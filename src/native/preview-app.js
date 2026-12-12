@@ -897,9 +897,19 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    // Redraw replaces exactly one ring. Subsequent rings extend that result.
    const part=d.waterReshape?d.waterRing[0]:d.ring==='hole'?(d.holePolygonIndex??polygons.length-1):polygons.length-1;
    if(ring==='outer'&&polygons.length>=NW_LIMITS.polygons||ring==='hole'&&polygons[part].holes.length>=NW_LIMITS.rings-1)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Native land ring limit reached',{},'editor');
+   // Ring additions never mutate previous geometry. Keep the original click order for editing.
+   (d.finished??=[]).push({points:d.points,polygons:d.polygons,ring:d.ring,waterReshape:d.waterReshape,holePolygonIndex:d.holePolygonIndex});
    d.waterReshape=false;d.holePolygonIndex=ring==='hole'?part:null;
    d.polygons=polygons;d.ring=ring;d.points=[];d.hover=null;clearDiagnostic();canvas.focus({preventScroll:true});paint();
   }catch(error){reportError(error);paint();}
+ }
+ function backLandPoint(){
+  const d=landDraft;
+  if(!d.points.length&&d.finished?.length){
+   Object.assign(d,d.finished.pop());
+   status('Previous ring reopened · Backspace removes a point · E reviews');
+  }else d.points.pop();
+  d.hover=null;clearDiagnostic();canvas.focus({preventScroll:true});paint();
  }
  function finishLandDraft(){
   const d=landDraft;if(!d||gesture||d.base!==host.view())return;
@@ -2205,7 +2215,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-land-draw-hole').addEventListener('click',()=>nextLandRing('hole'));
  el('nw-land-draw-part').addEventListener('click',()=>nextLandRing('outer'));
  el('nw-land-draw-review').addEventListener('click',finishLandDraft);
- el('nw-land-draw-back').addEventListener('click',()=>{if(landDraft&&!gesture){landDraft.points.pop();landDraft.hover=null;clearDiagnostic();canvas.focus({preventScroll:true});paint();}});
+ el('nw-land-draw-back').addEventListener('click',()=>{if(landDraft&&!gesture)backLandPoint();});
  function displayRoadReview(fromApi=false){
   el('nw-effects').textContent=review.effects.map(e=>e.actor+' '+e.action+' '+e.kind+' '+e.id).join('\n');
   el('nw-preview-label').textContent='REVIEW — '+(fromApi?'API request':'not applied');status('Review exact affected records');paint();
@@ -2410,7 +2420,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   }
  if(landDraft){
    if(e.key==='Escape'){e.preventDefault();clearReview();paint();status('Land drawing canceled');}
-   else if(!editable(e.target)&&!gesture&&e.key==='Backspace'){e.preventDefault();landDraft.points.pop();landDraft.hover=null;clearDiagnostic();paint();}
+   else if(!editable(e.target)&&!gesture&&e.key==='Backspace'){e.preventDefault();backLandPoint();}
    else if(!editable(e.target)&&!gesture&&e.key.toLowerCase()===editorPreferences.keys.apply){e.preventDefault();if(!e.repeat)finishLandDraft();}
    return;
   }
@@ -2664,7 +2674,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    {id:'retire',label:'Review deletion',visible:selected,reason:()=>imagery?.drawing||collection?.placing?'Finish or cancel drawing first':!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{
     const kind=el('nw-selected-kind').textContent,territory=['region','settlement','waterBody'].includes(kind),request=selectedIds.length>1?{operation:'group-retire',targetIds:[...selectedIds]}:{operation:kind==='accessPath'?'bridge-carrier-retire':kind==='bridgeSpan'?'bridge-retire':territory?'container-retire':kind==='road'?'road-retire':kind==='junction'?'junction-retire':'retire',targetId:selectedId};
     previewEditorRequest(request);
-    if(territory&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}
+    if(kind==='waterBody'&&review){
+     const removed=review.effects.filter(e=>e.kind==='bridgeSpan'&&e.action==='retire').length;
+     const warning=removed?' · remove '+removed+' bridge span'+(removed===1?'':'s'):'';
+     el('nw-preview-label').textContent='REVIEW — delete water'+warning;
+     status(removed?'Deletion removes the listed bridge spans, including any customizations. Check affected records before applying.':'Check affected records before deleting this water body.');
+    }else if(territory&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}
    }catch(error){reportError(error);}}},
    {id:'api-playground',label:'API Playground',reason:()=>weldPick||surveyMode!=='off'||vertexMode()!=='off'||el('nw-frontage-pick').checked?'Finish or cancel current targeting first':'',run:()=>{moveKey=false;playground.open();}},
    {id:'fit',label:'Fit city',reviewSafe:true,run:fitCity}
@@ -2672,7 +2687,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  });
  workbench.setCommands(editorCommands);
  collection=nwMountAssetCollection({doc,canvas,repaint:queuePaint,getView:()=>host.view(),getSelection:()=>selectedIds.length===1?selectedId:null,getReview:()=>review,busy:()=>!!(review||gesture||insertionDraft||landDraft||roadDraft||stampDraft),clear:()=>{clearReview();el('nw-vertex-mode').value='off';surveyReset();paint();},preview:previewEditorRequest,point:e=>insertionPoint(local(e)),exportPack:ids=>integration.api.world.exportAssetPack(ids),apply:()=>el('nw-apply').click(),status,onError:reportError});
- imagery=nwMountImagery({doc,canvas,getView:()=>host.view(),getSelection:()=>selectedIds.length===1?selectedId:null,busy:()=>!!(review||gesture||insertionDraft||landDraft||roadDraft||stampDraft),clear:()=>{collection?.cancelPlacement();clearReview();el('nw-vertex-mode').value='off';surveyReset();paint();},preview:previewEditorRequest,point:e=>insertionPoint(local(e)),repaint:queuePaint,editFootprint:()=>{workbench.activate('vertices');el('nw-vertex-mode').value='points';vertexKeys=[];syncVertexOptions();paint();status('Edit physical footprint vertices · artwork alignment stays fixed');},status,onError:reportError});
+ imagery=nwMountImagery({doc,canvas,footprint:points=>nwLandRingAddition([],points,'outer'),getView:()=>host.view(),getSelection:()=>selectedIds.length===1?selectedId:null,busy:()=>!!(review||gesture||insertionDraft||landDraft||roadDraft||stampDraft),clear:()=>{collection?.cancelPlacement();clearReview();el('nw-vertex-mode').value='off';surveyReset();paint();},preview:previewEditorRequest,point:e=>insertionPoint(local(e)),repaint:queuePaint,editFootprint:()=>{workbench.activate('vertices');el('nw-vertex-mode').value='points';vertexKeys=[];syncVertexOptions();paint();status('Edit physical footprint vertices · artwork alignment stays fixed');},status,onError:reportError});
  const paintDraftControls=doc.createElement('div');
  paintDraftControls.id='nw-paint-drawing';paintDraftControls.hidden=true;
  el('nw-preview-label').after(paintDraftControls);
@@ -2696,7 +2711,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  scatterEditor=nwMountScatterEditor({doc,canvas,view:()=>host.view(),camera:()=>camera,busy:paletteBusy,api:integration.api,currentReview:()=>review,cancel:cancelReviewedFromUI,repaint:paint,status,onError:reportError});
  themeEditor=nwMountThemeEditor({doc,view:()=>host.view(),busy:()=>paletteBusy()||!!appearanceEditor?.open||!!artworkEditor?.open||!!matchingEditor?.open||!!scatterEditor?.open||!!scatterEditor?.dirty||!!artworkImporter?.open||!!artworkPacks?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError,openScatter:key=>scatterEditor.openSource(key)});
  appearanceEditor=nwMountAppearanceEditor({doc,view:()=>host.view(),selection:()=>selectedIds.length===1?selectedId:null,busy:()=>paletteBusy()||!!themeEditor?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError});
- artworkEditor=nwMountArtworkEditor({doc,view:()=>host.view(),selection:()=>selectedIds.length===1?selectedId:null,busy:()=>paletteBusy()||!!themeEditor?.open||!!appearanceEditor?.open||!!scatterEditor?.open||!!matchingEditor?.open||!!artworkImporter?.open||!!artworkPacks?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError});
+ artworkEditor=nwMountArtworkEditor({doc,activeReview:()=>review&&integration.reviewIdFor(review),view:()=>host.view(),selection:()=>selectedIds.length===1?selectedId:null,busy:()=>paletteBusy()||!!themeEditor?.open||!!appearanceEditor?.open||!!scatterEditor?.open||!!matchingEditor?.open||!!artworkImporter?.open||!!artworkPacks?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError});
  matchingEditor=nwMountMatchingEditor({doc,view:()=>host.view(),selection:()=>selectedIds.length===1?selectedId:null,busy:()=>paletteBusy()||!!themeEditor?.open||!!appearanceEditor?.open||!!scatterEditor?.open||!!artworkImporter?.open||!!artworkPacks?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError,catalogue:artworkEditor});
  artworkImporter=nwMountArtworkImporter({doc,view:()=>host.view(),busy:()=>paletteBusy()||!!themeEditor?.open||!!appearanceEditor?.open||!!scatterEditor?.open||!!matchingEditor?.open||!!artworkPacks?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError,catalogue:artworkEditor});
  artworkPacks=nwMountArtworkPackEditor({doc,view:()=>host.view(),busy:()=>paletteBusy()||!!themeEditor?.open||!!appearanceEditor?.open||!!scatterEditor?.open||!!matchingEditor?.open||!!artworkImporter?.open||!!presetEditor?.open||!!presetUpdatesEditor?.open||!!artworkUpdatesEditor?.open,api:integration.api,repaint:paint,status,onError:reportError,catalogue:artworkEditor});

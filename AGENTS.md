@@ -1,3 +1,7 @@
+## Royal Stewardship RS-14B — owner approval 2026-12-12
+
+The owner approved [editing integrity](docs/development/reports/royal-stewardship-rs14b.md) for Siege S10, S12–S15 and S21 on 05a36534. Qualify the completed batch on draft PR #165. No further batch, Grand, merge or release.
+
 ## Royal Stewardship RS-14A — owner approval 2026-12-12
 
 The owner approved the [six preservation fixes](docs/development/reports/royal-stewardship-rs14a.md) after RS-10A qualified on 3cef6dc8. Keep archive and validation limits, qualify the completed batch on draft PR #165 and leave performance work and RS-14 sign-off separate. No Grand, merge or release.
