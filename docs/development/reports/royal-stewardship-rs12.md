@@ -69,3 +69,7 @@ done
 ~~~
 
 Compare input hashes first. For generated envelopes take one copy from envelopeCases and lakeVariants and reuse those bytes at each revision. For the graph comparison feed the RS-07 JSON of each checkout to the dependencies function in the RS-12 script. For browser comparisons match scene, view, density, camera, anchors, RGBA hash, paints and surfaces within each engine. The [PR checks](https://github.com/Onyxiadust/Mappo/pull/165/checks) and owner handoff identify the published commit and full hosted result independently of these local runs.
+
+### Qualification correction
+
+The [initial run on c91ef71f](https://github.com/Onyxiadust/Mappo/actions/runs/49013306539/job/150757605361) failed two routing assertions on shard 4. The two new current-engine tests were missing from the fast catalog. The classifier escalated ordinary pushes to complete qualification because the registrations were incomplete. Reproduced both failures locally, registered both cases in the existing fast suite and reran all 23 tests in tests/native-browser-tiers.test.js successfully. The only correction is catalog registration and this record. Test bodies, workflows, budgets, shard assignments, thresholds and standalone bytes remain unchanged. The corrected commit requires its own complete run.
