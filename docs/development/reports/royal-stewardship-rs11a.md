@@ -49,6 +49,32 @@ All four p95 values remain above 33 ms. Close views show the clearest improvemen
 
 Active work includes the handler and the drawing callback. The separate two-frame time approximates a presentation opportunity and excludes idle restoration. Milliseconds on this shared host cannot establish physical display latency or desktop frame rate. The 33 ms goal applies to active p95, not median time. Cold, warmup, per-session p95, variance, load and input records accompany the report.
 
+### Checking the effect of run order
+
+A separate run reversed order in the second pair in both browsers. Each cell has two fresh sessions and 200 measured events, with the same cold and warmup exclusions. The first pair started with the candidate in Chromium and the entry in Firefox. Keep these results separate from the three original pairs.
+
+| Browser and view | Active p95 before → after (ms) | Two-frame p95 before → after (ms) |
+| --- | ---: | ---: |
+| Chromium close | 131.1 → 53.3 | 141 → 95.2 |
+| Chromium Fit | 30 → 30.6 | 52.1 → 57 |
+| Firefox close | 109 → 55 | 128 → 69 |
+| Firefox Fit | 67 → 64 | 84 → 74 |
+
+The reduction at close zoom held in both orders. Fit showed little change in this check. The two-frame result in Chromium Fit was slower in both comparisons.
+
+For end-to-end editing, use the frozen RS-08 browser script in edit mode on the connected 2K city. Each iteration starts from the same file and moves building 9998 by 1 m with coordination enabled. Verify both affected IDs, accepted location and one Undo step. Time Review and Apply separately from click through the second callback. Exclude import, one cold move and two warmups per session.
+
+The first three pairs used 34, 33 and 33 measured moves per build and browser. Chromium always ran the candidate first. Firefox ran entry first in pairs one and three. Some final entry trials overlapped unrelated local checks. Repeat separately with 16 moves per session over two pairs, reversing order in the second pair, starting with entry in Chromium and candidate in Firefox. All 528 measured moves succeeded with the same per-browser work charges.
+
+| Browser and operation | Original median / p95 before → after (ms), 100 per build | Reversed order median / p95 before → after (ms), 32 per build |
+| --- | ---: | ---: |
+| Chromium Review | 919.4 / 1543.8 → 830.1 / 1213 | 738.4 / 994.2 → 773.2 / 1090.6 |
+| Chromium Apply | 978.3 / 1604 → 780.9 / 1151 | 785.6 / 1021.5 → 686.8 / 1041.2 |
+| Firefox Review | 1015 / 1532 → 996 / 1569 | 863 / 1295 → 851 / 1329 |
+| Firefox Apply | 1090 / 1661 → 948 / 1505 | 944 / 1347 → 834 / 1059 |
+
+Apply medians improved consistently. Review and upper-tail timings varied with order and load. Neither operation reached the 500 ms goal on this host.
+
 ## Preservation and coverage
 
 The same 31 host controls reproduced the RS-14 inputs, actions, effects, work, refusal status and 16 round trips. Sparse copy remains close to the Apply limit. The uninterrupted Q12 journey passed both ways. Building 72 and path 73 moved, the river and bridge changed, the roof was realigned, and a stale painted draft survived revalidation, cancelled Review and cancelled replacement. Its pending shape stayed out of Save. Explicit Apply, Undo, Redo and cross-browser reopening reproduced the earlier result. Only savedAt changed in the real final downloads. Applying that first move still consumes 99.42% of the work limit in Chromium and 99.39% in Firefox.
@@ -62,6 +88,8 @@ The Quickening UI observer now accepts the named legacy and active painter signa
 The published [implementation](https://github.com/Onyxiadust/Mappo/commit/eae0ce49583e096cbe401d7452f054cc52273cea) matches local tree 28d9626516f1e595dc14710696e78c4b46e733dd. The first [Chromium law job](https://github.com/Onyxiadust/Mappo/actions/runs/49022673352/job/150787863103) failed in RCV-09A. The test released a paused file read and polled a completion flag that did not yet exist. This prevented the check for discarded artwork. The owner approved the test and report correction on 12 December 2026.
 
 The test now initializes the flag, asserts a pending read, verifies cancellation before release, waits for the actual native read to finish, then checks after another frame that the desk remains closed, nothing is retained and no artwork was published. The HTML hash, coverage, deadlines and runner policy remain unchanged. The new run must pass all required jobs independently.
+
+The [next Chromium run](https://github.com/Onyxiadust/Mappo/actions/runs/49023630534/job/150791039352) passed G05–G08 and stopped at the corresponding preset cancellation check P08. Its separate completion flag had the same first-poll race. The same pending, cancelled and finished checks now cover the preset read. The test still checks for unchanged project and history, no retained text or choices, replacement and a competing edit. Neither run qualifies the branch.
 
 ## Reproducing the navigation and image comparisons
 
@@ -85,6 +113,7 @@ for e in chromium firefox; do
     node "$probe" "$out" "$out/entry.html" "$e" "$out/entry-$e-$mode.jsonl" "$mode"
   done
   node scripts/development/royal-canvas-rcv09a.mjs "$e" law
+  node scripts/development/royal-canvas-rcv09b1.mjs "$e" law
 done
 node --import ./scripts/development/native-current-tests.mjs --test --test-name-pattern='^RS-11|Quickening accepted options' tests/native-{preview,responsiveness}.test.js
 ```
