@@ -232,6 +232,20 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   return [task?.lane??r[5],r[1],name].join('/');
  });
  assert.equal(new Set(updated).size,177);
+ // The RS-07 parity checks postdate the immutable 177-group ledger.
+ const {scoutTimingSummary}=await import('../scripts/development/royal-express-timing.mjs');
+ const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re09-inventory.json',import.meta.url)));
+ const expected=[...updated,...['chromium','firefox'].map(e=>'current-api-'+e+'/'+e+'/qualifyParity')];
+ assert.deepEqual(Object.entries(roster).flatMap(([lane,groups])=>groups.map(g=>lane+'/'+g)).sort(),expected.sort());
+ const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
+ const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:roster[lane].map((key,i)=>{
+  const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};
+ })}));
+ assert.equal(scoutTimingSummary(clocks,sample).length,23);
+ for(const mutate of [a=>a.pop(),a=>a[0].name='substitution',a=>a[0].engine='firefox',a=>a[1].name=a[0].name]){
+  const bad=structuredClone(clocks);mutate(bad.find(r=>r.lane==='current-api-chromium').groups);
+  assert.throws(()=>scoutTimingSummary(bad,sample));
+ }
  for(const t of tasks){
   const group=t.layout?'qualifyImagery2kBrowser':t.id==='05'?'rcv05RoadWitness':'qualifyRcv'+t.id;
   assert.deepEqual(reference.find(r=>r.file===t.file),{engine:t.engine,group,file:t.file,lane:t.lane});
@@ -338,4 +352,38 @@ test('Frugal Steward requires references to finish successfully and rejects miss
  await assert.rejects(buildCurrentReference('unknown'),/Unknown reference task/);
  const worker=new Worker(new URL('../scripts/development/native-current-references.mjs',import.meta.url),{workerData:{kind:'native-current-reference-v1',task:'unknown'}});
  await assert.rejects(referenceResult(worker,'unknown'),/Unknown reference task/);
+});
+
+test('RE-09 census separates cancelled runner time and rejects incomplete or mixed successful samples',async()=>{
+ const {jobCensus,census}=await import('../scripts/development/royal-express-census.mjs');
+ const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const data=JSON.parse(readFileSync(new URL('../docs/development/metrics/royal-express-re09.json',import.meta.url)));
+ const successful=data.runs.filter(r=>r.result==='success');
+ assert.equal(successful.length,8);assert.equal(data.runs.length,12);
+ assert.equal(successful.flatMap(r=>r.browser.flatMap(b=>b[3])).length,1432);
+ const r=successful.at(-1),dir=mkdtempSync(join(tmpdir(),'re09-'));
+ const at=sec=>new Date(Date.parse(r.created)+1000*sec).toISOString();
+ const run={id:r.id,head_sha:r.source,run_attempt:r.attempt,created_at:r.created,conclusion:r.result,head_branch:'feature/new-world-native-foundation',
+  jobs:r.jobs.map(([id,name,s,e,conclusion,steps])=>({id,name,started_at:at(s),completed_at:at(e),conclusion,
+   steps:steps.map(([name,x,y,conclusion])=>({name,started_at:at(x),completed_at:at(y),conclusion}))}))};
+ const partial=structuredClone(run);partial.jobs.pop();
+ assert.throws(()=>jobCensus(partial));partial.conclusion='cancelled';
+ assert.equal(jobCensus(partial).elapsedSec,undefined);
+ partial.jobs[0].completed_at=null;assert.equal(jobCensus(partial).unknownJobs,1);
+ const put=(k,value)=>writeFileSync(join(dir,k+'.json'),JSON.stringify(value));
+ const identity={source:r.source,runId:String(r.id),attempt:String(r.attempt)},manifest={source:r.source,sha256:r.sha256};
+ const combined={...identity,manifest,kind:'native-successor-scout-candidate',tier:'scout',
+  node:{...identity,manifest,tier:'scout',node:{...identity,shards:16,tests:r.tests,environment:r.environment,
+   files:r.node.map(([file,shard,ms,tests])=>({file,shard,ms,tests}))}}};
+ try{
+  put('run',run);put('combined',combined);
+  for(const [lane,durationMs,,groups] of r.browser)put(lane,{...identity,version:1,sha256:r.sha256,lane,durationMs,passed:true,
+   groups:groups.map(([engine,name,offsetMs,durationMs])=>({engine,name,offsetMs,durationMs,passed:true}))});
+  assert.deepEqual(census([dir]).runs[0],r);
+  assert.throws(()=>census([dir,dir]));
+  put('combined',{...combined,attempt:'2'});assert.throws(()=>census([dir]));
+  combined.node.node.files[0].shard=0;put('combined',combined);assert.throws(()=>census([dir]));
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

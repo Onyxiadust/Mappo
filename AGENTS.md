@@ -1,3 +1,7 @@
+## Royal Express III RE-09 — owner approval 2026-12-12
+
+The owner approved [RE-09 timing and inventory](docs/development/reports/royal-express-re09.md) after RS-14C on 34cd104b. Keep the RE-08 execution matrix and every qualification check. The 100-worker planning ceiling does not activate additional workers. Redistribution, RS-14D, Grand, merge and release remain separate.
+
 ## Royal Stewardship RS-14C — owner approval 2026-12-12
 
 The owner approved [water and interaction repairs](docs/development/reports/royal-stewardship-rs14c.md) for S09, S16–S18 and S22–S24 after RS-14B. Qualify the completed batch on draft PR #165. S01 optimization, Grand, merge and release remain separate.

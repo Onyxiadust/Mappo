@@ -36,3 +36,9 @@ Measure the current schedule before changing assignments. Test the timer with de
 The owner approved [RE-08, the paired Scout trial](../../../development/reports/royal-express-re08.md) after RE-07. The trial retains 16 logical Node shards across eight jobs and moves four browser supplement groups within the existing 23 workers. Measure the result on normal completed batches.
 
 [Scout capacity study and proposed RE-09 through RE-11](../../../development/reports/royal-express-scale.md) models up to 200 concurrent jobs. The [updated speed study](../../../development/reports/royal-express-speed.md) proposes 53 workers after splitting independent Scout and API checks. The live schedule remains RE-08.
+
+## Royal Express III
+
+[RE-09 census](../../../development/reports/royal-express-re09.md) resumes Express after RS-14C. The current schedule retains 31 simultaneous workers within a planning ceiling of 100. The RE-08 timing baseline now includes both RS-07 parity calls. Use the current ledger for new comparisons and keep earlier ledgers frozen.
+
+Only measurement and inventory are approved. RE-10 should replay placement with the current calls and preserve dependencies before changing any assignment. Compare runner consumption and turnaround together. Resolve any proposed increase in runner use before activation.

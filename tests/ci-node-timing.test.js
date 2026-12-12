@@ -58,6 +58,11 @@ test('native reporter preserves TAP and records real per-file summaries under No
     assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/# pass 2/,r.stderr);
     const p=parseTiming(readFileSync(raw,'utf8'),dir,files.slice(0,2));
     assert.equal(p.files.length,2);assert.equal(p.total.counts.tests,2);
+    assert.equal(p.total.cases.length,2);
+    for(const c of p.total.cases){
+      assert.equal(c.name,'fixture');assert.equal(c.outcome,'pass');
+      assert(Number.isFinite(c.ms)&&c.ms>=0);assert(!c.file.includes('/'));
+    }
     assert.equal(p.files.reduce((n,x)=>n+x.counts.tests,0),2);
     writeFileSync(resolve(dir,files[0]),"const {test}=require('node:test'); test('bad',()=>{throw Error('fixture failure')});\n");
     const bad=spawnSync(process.execPath,['--test','--test-reporter=tap','--test-reporter-destination=stdout',

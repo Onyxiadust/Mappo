@@ -163,7 +163,9 @@ export function runTimedSelection({selected,flags=[],expected=selected,shard,sha
      report.files.some(x=>!x.success||x.counts.failed||x.counts.cancelled)) throw Error('Native timing reports incomplete or failed tests');
   if(report.files.reduce((n,x)=>n+x.counts.tests,0)!==report.total.counts.tests) throw Error('Native timing counts differ');
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
-  console.log('NODE_TIMING_REPORT '+JSON.stringify(report));
+  // Case timings stay in the uploaded shard report, outside the compact log.
+  const {cases,...total}=report.total;
+  console.log('NODE_TIMING_REPORT '+JSON.stringify({...report,total}));
 }
 function aggregate(directory,shards) {
   const reports=readdirSync(directory).filter(p=>/^node-\d+\.json$/.test(p)).map(p=>JSON.parse(readFileSync(resolve(directory,p),'utf8')));

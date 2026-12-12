@@ -69,14 +69,24 @@ export function timingSummary(rows,lanes,identity){
  return result.sort((a,b)=>b.durationMs-a.durationMs);
 }
 
+// The census is independent of the timing records. A missing or stale ledger
+// invalidates only the measurement, never the underlying browser evidence.
+export function scoutTimingSummary(rows,identity){
+ const roster=JSON.parse(readFileSync(new URL('./royal-express-re09-inventory.json',import.meta.url),'utf8'));
+ const summary=timingSummary(rows,Object.keys(roster),identity);
+ for(const row of rows){
+  assert.deepEqual(row.groups.map(g=>g.engine+'/'+g.name),roster[row.lane],row.lane);
+ }
+ return summary;
+}
+
 export function publishBrowserSummary(directory,prefix,lanes,identity){
  try{
   const rows=lanes.map(lane=>JSON.parse(readFileSync(resolve(directory,prefix+lane,filename),'utf8')));
-  const summary=timingSummary(rows,lanes,identity);
-  // Expected outer calls for this schedule, including six imagery sessions.
-  assert.equal(summary.reduce((sum,r)=>sum+r.groups,0),177);
+  const summary=scoutTimingSummary(rows,identity);
   const seconds=ms=>(ms/1000).toFixed(2);
   const lines=['## Royal Express browser timings','',
+   summary.length+' workers · '+summary.reduce((n,r)=>n+r.groups,0)+' measured groups.', '',
    'Measured inside each browser worker. Queue, runner setup, artifact upload and final verification are excluded.',
    'Other includes browser startup and cleanup. See royal-express-timing.json in each worker artifact for every group.','',
    '| Worker | Seconds | Groups | Longest group | Seconds | Other seconds |',
