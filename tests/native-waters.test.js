@@ -311,6 +311,22 @@ test('Shared-join completion supports wet joins while preserving protection and 
  const {groupBridgeInputs}=await import('../scripts/development/royal-group-bridge-browser.mjs'),{nwCreateEditorHost:create}=await import('../src/native/engine/preview-host.js'),{nwBuildTranslation}=await import('../src/native/engine/world-transformation.js'),{nwVerifyTranslationDelta}=await import('../src/native/engine/world-transaction-delta.js');let n=1012000;
  for(const mode of ['lock','wet']){const f=groupBridgeInputs();if(mode==='lock')f.document.project.world.policies.locks.push({targetId:f.ids.bridge,aspect:'geometry'});const h=create({entropy:()=>String(++n).padStart(32,'0')});h.open(new TextEncoder().encode(JSON.stringify(f.document)));const before=h.view(),history=h.history();const move=()=>h.previewCoordinated({targetId:f.ids.tail,dx:mode==='wet'?60:-.585,dy:mode==='wet'?0:7.802,allowClearance:false,allowReconstruction:false});if(mode==='wet'){const r=move();h.applyMove(r,r.effects.map(e=>e.id));h.undo();assert.deepEqual(h.view().document.project.world.entities,before.document.project.world.entities);}else{assert.throws(move);assert.equal(h.view(),before);assert.deepEqual(h.history(),history);}}
  const f=groupBridgeInputs(),q={targetId:f.ids.tail,dx:-.585,dy:7.802,allowClearance:false,allowReconstruction:false},r=nwBuildTranslation(f.document.project,q,nwCreateStructureMeter());assert(nwVerifyTranslationDelta(f.document.project,r.project,q,r.effects,nwCreateStructureMeter()));const forged=structuredClone(r.project);forged.world.entities.find(e=>e.id===f.ids.bridge).geometry.intervals[0].fromDistance++;assert.throws(()=>nwVerifyTranslationDelta(f.document.project,forged,q,r.effects,nwCreateStructureMeter()));assert.throws(()=>nwVerifyTranslationDelta(f.document.project,r.project,q,r.effects.filter(e=>e.id!==f.ids.bridge),nwCreateStructureMeter()));
+ // RS-10A. Exercise the active owned scope with a rebuilt bridge, a
+ // byte-identical detached copy and valid structural changes to its data.
+ const {nwBeginInfrastructureStructure,nwValidateStructure}=await import('../src/native/engine/world-structure.js');
+ function checked(project){
+  const meter=nwCreateStructureMeter(),close=nwBeginInfrastructureStructure(meter);
+  try{
+   nwValidateStructure(project,meter);
+   return nwVerifyTranslationDelta(f.document.project,project,q,r.effects,meter);
+  }finally{close();}
+ }
+ assert.deepEqual(checked(structuredClone(r.project)),r.effects);
+ assert.throws(()=>checked(forged),/dependent bridge completion differs/);
+ const altered=structuredClone(r.project);
+ altered.world.allocation.namespaces[0].highWater++;
+ assert.throws(()=>checked(altered),/dependent bridge completion differs/);
+
 });
 
 test('Moving a bridge automatically carries its free local dead end with explicit companion consent and exact recovery',async()=>{

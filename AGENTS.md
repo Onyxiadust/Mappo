@@ -1,3 +1,7 @@
+## Royal Stewardship RS-10A — owner approval 2026-12-12
+
+The owner approved [RS-10A](docs/development/reports/royal-stewardship-rs10a.md) after the RS-14 reassessment held sign-off on b44573f6. Restore illustrated movement after Open under existing limits and qualify on the current PR branch. Independent reassessment, other repairs, Grand, merge and release remain separate.
+
 ## Royal Stewardship RS-11A — owner approval 2026-12-12
 
 The owner approved [RS-11A](docs/development/reports/royal-stewardship-rs11a.md) after independent RS-14 testing held sign-off on 77e20f22. Correct redraw behavior, optimize close views and 2K editor refresh, and preserve the image, camera, history and work limits. Qualify the completed batch on the published PR branch. Independent reassessment, further batches, Grand, merge and release remain separate.

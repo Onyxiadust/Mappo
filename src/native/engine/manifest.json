@@ -306,8 +306,8 @@
     },
     {
       "name": "world-transaction-delta.js",
-      "sha256": "21152a701aac15624a31cc0a15cd26179d4e6d4e28b2b472b589af46a9a2059c",
-      "bytes": 16686
+      "sha256": "24d728b37be3eb1ec3189d2421ec3a312193f93ca6d34f139aa8be830b37c1b8",
+      "bytes": 17621
     },
     {
       "name": "world-transformation.js",

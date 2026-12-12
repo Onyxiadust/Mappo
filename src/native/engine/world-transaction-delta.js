@@ -4,7 +4,7 @@ import { NwDiagnosticError } from './world-diagnostic.js';
 // Independent effect inventory for the first translation-only capability.
 // No reliance on the generator's proposed write list; derive actual record
 // and intrinsic road endpoint changes against the exact accepted base.
-import { nwCreateStructureMeter,nwAssertMonotoneAllocation,nwIsProceduralOrigin } from './world-structure.js';
+import { nwOwnedStructureKnown,nwCreateStructureMeter,nwAssertMonotoneAllocation,nwIsProceduralOrigin } from './world-structure.js';
 import { nwValidateRelationships } from './world-relationships.js';
 import { nwCreateAuthority,nwRequireAuthority } from './world-authority.js';
 import { nwAccessGroupSameProvider } from './world-access.js';
@@ -161,6 +161,24 @@ function nwVerifyRoadRepairCore(before,after,i,reported,m,reassignments,allowNoR
  return actual;
 }
 
+// Bridge reconstruction often returns the same native records in a new
+// roster. Match the ordered JSON envelopes and every slot by identity.
+// A single miss (including an independently rebuilt bridge) falls back to
+// the original whole-project comparison. Never retain a result across calls.
+function nwSameBridgeProject(a,b,m){
+ function envelope(x,y,except){
+  const keys=Object.keys(x),other=Object.keys(y);
+  m.spend(1+keys.length+other.length);
+  return keys.length===other.length&&keys.every((k,i)=>
+   k===other[i]&&(k===except||Object.is(x[k],y[k])));
+ }
+ if(!nwOwnedStructureKnown(b,m))return false;
+ if(!envelope(a,b,'world')||!envelope(a.world,b.world,'entities'))return false;
+ const x=a.world.entities,y=b.world.entities;
+ if(x.length!==y.length)return false;
+ for(let i=0;i<x.length;i++){m.spend();if(x[i]!==y[i])return false;}
+ return true;
+}
 export function nwVerifyMovingBridges(before,after,i,reported,m,bridges,actors,verifyRoot){
  // Prove the original exact road/access delta with original bridge records
  // restored in a detached root. Then reconstruct the only allowed bridge
@@ -168,7 +186,7 @@ export function nwVerifyMovingBridges(before,after,i,reported,m,bridges,actors,v
  const oldIds=new Set();for(const e of before.world.entities){m.spend();oldIds.add(e.id);}const entities=after.world.entities.filter(e=>{m.spend();return oldIds.has(e.id);}).map(e=>{m.spend();return bridges.get(e.id)??e;});
  if(reported.some(e=>{m.spend();return e.kind==='bridgeSpan'&&e.action==='retire';})){const present=new Set();for(const e of entities){m.spend();present.add(e.id);}for(const e of bridges.values()){m.spend();if(!present.has(e.id))entities.push(e);}}
  const root={...after,world:{...after.world,allocation:before.world.allocation,entities}},rows=reported.filter(e=>{m.spend();return e.kind!=='bridgeSpan';}),actualRoot=verifyRoot(root,rows),completion=nwRepairMovedRoadBridges(before,root,m,i);
- if(!nwDeltaEqual(completion.project,after,m))nwDeltaFail('exact dependent bridge completion differs');
+ if(!nwSameBridgeProject(completion.project,after,m)&&!nwDeltaEqual(completion.project,after,m))nwDeltaFail('exact dependent bridge completion differs');
  const actual=[...actualRoot,...completion.effects.map(e=>actors?{...e,actor:'automated'}:e)].sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
  if(!nwDeltaEqual(actual,reported,m))nwDeltaFail('dependent bridge effect inventory differs');
  nwValidateRelationships(after,m);return actual;
