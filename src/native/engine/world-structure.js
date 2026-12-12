@@ -355,6 +355,54 @@ export function nwImageFramePoint(p,v){
  const x=v.x-p.x,y=v.y-p.y,d=p.ux*p.vy-p.uy*p.vx;
  return {x:(x*p.vy-y*p.vx)/d||0,y:(y*p.ux-x*p.uy)/d||0};
 }
+// Bounded moving-least-squares affine field over an image-space triangle mesh.
+// Footprint vertices are inserted into the grid so the dragged controls land
+// exactly on their new positions. The source PNG and shared pixels never change.
+export function nwProjectImageWarpMesh(p,polygons,m=nwCreateStructureMeter()){
+ if(!p.warp)return null;
+ const controls=[];
+ for(let i=0;i<polygons.length;i++){
+  const from=[p.warp.polygons[i].outer,...p.warp.polygons[i].holes],to=[polygons[i].outer,...polygons[i].holes];
+  for(let j=0;j<from.length;j++)for(let k=0;k<from[j].length;k++){m.spend();controls.push({p:from[j][k],q:nwImageFramePoint(p,to[j][k])});}
+ }
+ const points=[],triangles=[],cells=8;
+ for(let y=0;y<=cells;y++)for(let x=0;x<=cells;x++)points.push({x:x/cells-.5,y:y/cells-.5});
+ for(let y=0;y<cells;y++)for(let x=0;x<cells;x++){const a=y*(cells+1)+x,b=a+1,c=a+cells+1,d=c+1;triangles.push([a,b,d],[a,d,c]);}
+ const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ for(const control of controls){
+  const v=control.p;if(v.x<-.5||v.x>.5||v.y<-.5||v.y>.5)continue;
+  let found=false;for(const point of points){m.spend();if(point.x===v.x&&point.y===v.y){found=true;break;}}if(found)continue;
+  const index=points.length,split=[];let touched=false;
+  for(const t of triangles){
+   m.spend();const a=points[t[0]],b=points[t[1]],c=points[t[2]],area=cross(a,b,c),u=cross(a,b,v),w=cross(b,c,v),z=cross(c,a,v),epsilon=1e-14;
+   if(area>0&&u>=-epsilon&&w>=-epsilon&&z>=-epsilon){
+    touched=true;for(const [i,j] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]])if(Math.abs(cross(points[i],points[j],v))>epsilon)split.push([i,j,index]);
+   }else split.push(t);
+  }
+  if(touched){points.push({x:v.x,y:v.y});triangles.splice(0,triangles.length,...split);}
+ }
+ function mapped(v){
+  let weight=0,px=0,py=0,qx=0,qy=0;const ws=[];
+  for(const control of controls){
+   m.spend();const dx=v.x-control.p.x,dy=v.y-control.p.y,d=dx*dx+dy*dy;
+   if(d<1e-24)return {...control.q};
+   const w=1/(d*d);ws.push(w);weight+=w;px+=w*control.p.x;py+=w*control.p.y;qx+=w*control.q.x;qy+=w*control.q.y;
+  }
+  px/=weight;py/=weight;qx/=weight;qy/=weight;
+  let xx=0,xy=0,yy=0,ax=0,ay=0,bx=0,by=0;
+  for(let i=0;i<controls.length;i++){
+   m.spend();const c=controls[i],w=ws[i],x=c.p.x-px,y=c.p.y-py,u=c.q.x-qx,t=c.q.y-qy;
+   xx+=w*x*x;xy+=w*x*y;yy+=w*y*y;ax+=w*u*x;ay+=w*u*y;bx+=w*t*x;by+=w*t*y;
+  }
+  const determinant=xx*yy-xy*xy,dx=v.x-px,dy=v.y-py;
+  const result=determinant>1e-15*(xx+yy)*(xx+yy)?{x:qx+((ax*yy-ay*xy)*dx+(ay*xx-ax*xy)*dy)/determinant,y:qy+((bx*yy-by*xy)*dx+(by*xx-bx*xy)*dy)/determinant}:{x:v.x+qx-px,y:v.y+qy-py};
+  if(!Number.isFinite(result.x)||!Number.isFinite(result.y))throw new NwDiagnosticError('GEOMETRIC_CONFLICT','Artwork deformation is not finite');
+  return result;
+ }
+ const targets=points.map(mapped);
+ if(points.every((v,i)=>Math.abs(v.x-targets[i].x)<1e-14&&Math.abs(v.y-targets[i].y)<1e-14))return null;
+ return {points,targets,triangles};
+}
 export function nwCheckImageWarpTopology(p,polygons,m){
  if(!p?.warp)return;
  const source=p.warp.polygons;

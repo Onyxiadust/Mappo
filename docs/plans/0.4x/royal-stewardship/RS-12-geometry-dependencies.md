@@ -1,6 +1,6 @@
 # RS-12 | Remove rendering dependencies from shared geometry
 
-**V. The Workshop** · Implementation proposal, no authority to start
+**V. The Workshop** · Approved 2026-12-12 · [Implementation record](../../../development/reports/royal-stewardship-rs12.md)
 **Entry** — Integrated I–IV behavior and timing evidence.
 **Findings** — A1
 **Qualification scenes** — Q05 Q06 Q09 Q10

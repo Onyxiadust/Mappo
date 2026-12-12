@@ -1,8 +1,7 @@
 // Royal Waters: active F physical laws and bounded river-bank construction.
-import {NW_TRANSLATION_MAX} from './world-primitives.js';
+import {NW_TRANSLATION_MAX,NW_SERIALIZED_LIMITS} from './world-primitives.js';
 import {nwValidateRoadAccessContact} from './world-relationships.js';
 import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter} from './world-structure.js';
-import {NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwTakeWaterGeometry,nwBuildObstructionGrid,nwQueryObstructionGrid,nwAccelerationExactNumber,nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwSegmentRelation,nwRoadCentreline,nwValidateRoadCorridorContact,nwRoadTerminalDegrees,nwRoadSegmentLength,nwConstructRoadSplitPoint,nwValidateAreaShape,NW_GEOMETRY_LIMITS} from './world-geometry.js';
 const NW_WATER_BAD_KEYS=new Set(['__proto__','constructor','prototype']);
@@ -18,19 +17,19 @@ function nwWaterUnicode(s){
 export function nwOwnWaterData(value,m){
  if(!nwIsNativeWorkMeter(m))nwWaterDataFail('native meter required');
  let count=0,size=0;const seen=new Set(),encoder=new TextEncoder();
- const charge=(value)=>{const bytes=encoder.encode(value).length;m.spend(Math.max(1,Math.ceil(bytes/64)));size+=bytes;if(size>NW_ARCHIVE_LIMITS.bytes)nwWaterDataFail('file byte limit','RESOURCE_EXHAUSTED');};
+ const charge=(value)=>{const bytes=encoder.encode(value).length;m.spend(Math.max(1,Math.ceil(bytes/64)));size+=bytes;if(size>NW_SERIALIZED_LIMITS.bytes)nwWaterDataFail('file byte limit','RESOURCE_EXHAUSTED');};
  function copy(v,depth){
-  m.spend();if(++count>NW_ARCHIVE_LIMITS.values||depth>NW_ARCHIVE_LIMITS.depth)nwWaterDataFail('output depth or value limit','RESOURCE_EXHAUSTED');
+  m.spend();if(++count>NW_SERIALIZED_LIMITS.values||depth>NW_SERIALIZED_LIMITS.depth)nwWaterDataFail('output depth or value limit','RESOURCE_EXHAUSTED');
   if(v===null||typeof v==='boolean'){charge(JSON.stringify(v));return v;}
   if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwWaterDataFail('invalid number');charge(JSON.stringify(v));return v;}
-  if(typeof v==='string'){nwWaterUnicode(v);if(v.length>NW_ARCHIVE_LIMITS.token||JSON.stringify(v).length>NW_ARCHIVE_LIMITS.token)nwWaterDataFail('string token limit','RESOURCE_EXHAUSTED');charge(JSON.stringify(v));return v;}
+  if(typeof v==='string'){nwWaterUnicode(v);if(v.length>NW_SERIALIZED_LIMITS.token||JSON.stringify(v).length>NW_SERIALIZED_LIMITS.token)nwWaterDataFail('string token limit','RESOURCE_EXHAUSTED');charge(JSON.stringify(v));return v;}
   if(!v||typeof v!=='object'||!(Array.isArray(v)?Object.getPrototypeOf(v)===Array.prototype:[Object.prototype,null].includes(Object.getPrototypeOf(v))))nwWaterDataFail('plain data required');
   if(seen.has(v))nwWaterDataFail('cyclic data');seen.add(v);
   const array=Array.isArray(v),keys=Reflect.ownKeys(v),out=array?[]:{};charge(array?'[]':'{}');
   if(array&&(keys.length!==v.length+1||keys.some(k=>k!=='length'&&(typeof k!=='string'||! /^(0|[1-9][0-9]*)$/.test(k)||Number(k)>=v.length))))nwWaterDataFail('dense array required');
   const names=array?keys.filter(k=>k!=='length'):keys;
   if(!array)names.sort((a,b)=>{m.spend();if(typeof a!=='string'||typeof b!=='string')nwWaterDataFail('string keys required');return a<b?-1:a>b?1:0;});
-  for(const [index,key] of names.entries()){m.spend();if(index)charge(',');if(!array&&typeof key==='string')charge(JSON.stringify(key)+':');if(typeof key!=='string'||NW_WATER_BAD_KEYS.has(key))nwWaterDataFail('unsafe key');nwWaterUnicode(key);if(JSON.stringify(key).length>NW_ARCHIVE_LIMITS.token)nwWaterDataFail('key token limit');const d=Object.getOwnPropertyDescriptor(v,key);if(!d||!d.enumerable||!Object.hasOwn(d,'value'))nwWaterDataFail('accessor or hidden property');out[key]=copy(d.value,depth+1);}
+  for(const [index,key] of names.entries()){m.spend();if(index)charge(',');if(!array&&typeof key==='string')charge(JSON.stringify(key)+':');if(typeof key!=='string'||NW_WATER_BAD_KEYS.has(key))nwWaterDataFail('unsafe key');nwWaterUnicode(key);if(JSON.stringify(key).length>NW_SERIALIZED_LIMITS.token)nwWaterDataFail('key token limit');const d=Object.getOwnPropertyDescriptor(v,key);if(!d||!d.enumerable||!Object.hasOwn(d,'value'))nwWaterDataFail('accessor or hidden property');out[key]=copy(d.value,depth+1);}
   seen.delete(v);return out;
  }
  return copy(value,0);

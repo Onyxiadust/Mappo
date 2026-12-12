@@ -14,7 +14,8 @@ import { NwDiagnosticError } from './world-diagnostic.js';
 // Closed first-slice envelope; no legacy import, regeneration or repair.
 import { NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter } from './world-structure.js';
 import { nwValidateRelationships,nwCanonicalRelationshipGate } from './world-relationships.js';
-export const NW_ARCHIVE_LIMITS=Object.freeze({bytes:20*1024*1024,depth:64,values:1200000,token:4096,zoomMin:0.0001,zoomMax:10000});
+import {NW_SERIALIZED_LIMITS} from './world-primitives.js';
+export const NW_ARCHIVE_LIMITS=Object.freeze({...NW_SERIALIZED_LIMITS,zoomMin:0.0001,zoomMax:10000});
 const NW_ARCHIVE_KEYS=['format','formatVersion','documentId','appVersion','createdAt','savedAt','project'];
 const NW_BAD_KEYS=new Set(['__proto__','constructor','prototype']);
 function nwArchiveFail(message,code='INVALID_INPUT'){throw new NwDiagnosticError(code,('Native archive: '+message).slice(0,1000),{},'archive');}

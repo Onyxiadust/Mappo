@@ -89,10 +89,17 @@ test('Default F is the exact qualified candidate, with frozen rollback and subst
  assert.equal(sha(await buildRoyalStewardship10ReferenceBaseline()),directMove.reference.htmlSha256);
  const navigation=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-stewardship-rs11-candidate.json',import.meta.url)));
  assert.equal(navigation.baselineSha256,directMove.candidate.sha256);
- assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,navigation.reference.htmlSha256);
+ const {buildRoyalStewardship11Baseline,buildRoyalStewardship11ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');
+ const navigationHtml=await buildRoyalStewardship11Baseline();
+ assert.equal(sha(navigationHtml),navigation.candidate.sha256);
+ assert.equal(Buffer.byteLength(navigationHtml),navigation.candidate.bytes);
+ assert.equal(sha(await buildRoyalStewardship11ReferenceBaseline()),navigation.reference.htmlSha256);
+ const geometry=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-stewardship-rs12-candidate.json',import.meta.url)));
+ assert.equal(geometry.baselineSha256,navigation.candidate.sha256);
+ assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,geometry.reference.htmlSha256);
  const currentHtml=await buildPlayable();
- assert.equal(sha(currentHtml),navigation.candidate.sha256);
- assert.equal(Buffer.byteLength(currentHtml),navigation.candidate.bytes);
+ assert.equal(sha(currentHtml),geometry.candidate.sha256);
+ assert.equal(Buffer.byteLength(currentHtml),geometry.candidate.bytes);
  const {buildInactiveFPreview}=await import('../scripts/development/native-inactive-f.mjs');assert.equal(sha(await buildInactiveFPreview()),'b0ae4b0dda9a04e82a1984988b5ce067c1cf9ca9f1569d8a3100a4cdbce4472e');const fluencySeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-fluency-seal.json',import.meta.url))),{buildFrozenFluency}=await import('../scripts/development/royal-responsiveness.mjs');assert.equal(sha(await buildFrozenFluency()),fluencySeal.candidate.sha256);const priorSeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-responsiveness-seal.json',import.meta.url)));assert.equal(sha(await buildRealityBaseline()),priorSeal.candidate.sha256);const seal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reality-seal.json',import.meta.url)));assert.equal(sha(html),seal.candidate.sha256);assert.equal((await currentEngineInventory()).modules.length,56);assert.equal(sha(await readFile(new URL('../rollback/MappoStudio-before-F.html',import.meta.url))),ROLLBACK_SHA256);const m=await writeNativePreview(dir,source);assert.deepEqual(await verifyNativePreview(dir,source),m);await assert.rejects(()=>verifyNativePreview(dir,'b'.repeat(40)));await writeFile(join(dir,'current-engine.json'),JSON.stringify({active:false}));await assert.rejects(()=>verifyNativePreview(dir,source));await writeNativePreview(dir,source);await writeFile(join(dir,'mappo-new-world.html'),html+'\n');await assert.rejects(()=>verifyNativePreview(dir,source));}finally{await rm(dir,{recursive:true,force:true});}
 });
 test('Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates',()=>{
@@ -123,4 +130,48 @@ test('Archived E keeps exact source paths, shared fault scope and its own truste
  for(const row of archivedEInventory().modules)assert.equal(await readFile(new URL('../src/native/inactive-2k/'+row.name,import.meta.url),'utf8'),historySource('src/native/inactive-2k/'+row.name));
  let error;try{runtime.nwCreateEditorHost({researchDoubleWork:true});}catch(e){error=e;}
  assert(error);assert.equal(runtime.nwGetDiagnostic(error)?.code,'INVALID_INPUT');assert.equal(rootDiagnostic(error),null);assert.equal(runtime.nwGetDiagnostic({diagnostic:{code:'INVALID_INPUT'}}),null);
+});
+
+test('RS-12 active imports exclude domain-to-view edges and split the 23-member cycle',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const {dependencies}=await import('../scripts/development/royal-stewardship-rs12.mjs');
+ const env={...process.env};delete env.NODE_TEST_CONTEXT;
+ const run=(...args)=>JSON.parse(execFileSync(process.execPath,args,{env,encoding:'utf8'}));
+ const script='scripts/development/royal-stewardship-rs12.mjs';
+ // Two linked cycles, an acyclic entry and a duplicate import.
+ const control=dependencies({entry:'e',files:['e','a','b','c','d'].map(a=>[a]),
+  edges:['ea','ea','ab','ba','bc','cd','dc'].map(([a,b])=>[a,null,b])});
+ assert.deepEqual(control.cycles,[['a','b'],['c','d']]);
+ assert.equal(control.pairs.length,6);
+ const graph=run('--no-warnings','--experimental-vm-modules',script);
+ assert.deepEqual(graph.domainToPreview,[]);
+ assert.deepEqual(graph.scatterViews,[]);
+ assert(graph.cycles.every(group=>group.length<23));
+ assert(!graph.pairs.some(([from,to])=>from==='engine/world-water.js'&&to==='engine/world-archive.js'));
+ assert.deepEqual(run(script,'scatter'),{
+  mesh:'2757e07489db7ecc98691c38b7bb829ff8f90e991fa0a40cab7880e43c4edcc0',
+  radius:12.971121771072848,legacy:8.845903006477066,boundsWork:1605,
+  variants:[
+   {algorithm:'grid-jitter-1',count:12,digest:'44cc413abd9d24aaffaf6c01ea270f8e07e7a3d8ee50f56db66415eccfd723c5',work:13971},
+   {algorithm:'grid-jitter-2',count:4,digest:'274fa3da6b2056f97842a59d7eccfb616981320ce0ef4af1258bdce48b9f0081',work:14574}
+  ]});
+});
+
+test('RS-12 archive and water preserve shared serialized data boundaries and work charges',async()=>{
+ const {NW_SERIALIZED_LIMITS}=await import('../src/native/engine/world-primitives.js');
+ const {NW_ARCHIVE_LIMITS}=await import('../src/native/engine/world-archive.js');
+ const {nwOwnWaterData}=await import('../src/native/engine/world-water.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ assert.deepEqual(NW_SERIALIZED_LIMITS,{bytes:20971520,depth:64,values:1200000,token:4096});
+ assert.deepEqual(NW_ARCHIVE_LIMITS,{...NW_SERIALIZED_LIMITS,zoomMin:.0001,zoomMax:10000});
+ assert(Object.isFrozen(NW_SERIALIZED_LIMITS)&&Object.isFrozen(NW_ARCHIVE_LIMITS));
+ const meter=nwCreateStructureMeter(),text='x'.repeat(4094);
+ assert.equal(nwOwnWaterData(text,meter),text);
+ assert.equal(meter.snapshot().spent,65);
+ assert.throws(()=>nwOwnWaterData(text+'x',meter),e=>e.diagnostic.code==='RESOURCE_EXHAUSTED'&&/string token limit/.test(e.message));
+ assert.equal(meter.snapshot().spent,66);
+ let nested=null;
+ for(let d=0;d<64;d++)nested=[nested];
+ assert.deepEqual(nwOwnWaterData(nested,meter),nested);
+ assert.throws(()=>nwOwnWaterData([nested],meter),e=>e.diagnostic.code==='RESOURCE_EXHAUSTED'&&/depth/.test(e.message));
 });

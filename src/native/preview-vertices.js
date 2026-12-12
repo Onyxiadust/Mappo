@@ -1,5 +1,4 @@
-import {nwBuildImageWarpMesh} from './engine/preview-renderer.js';
-import {nwImageFramePoint} from './engine/world-structure.js';
+import {nwImageFramePoint,nwProjectImageWarpMesh} from './engine/world-structure.js';
 // RE-12G2: read-only screen guides and unvalidated render substitution.
 // No accepted-world mutation, validation, allocation or solver in this module.
 import { nwWorldToScreen } from './preview-renderer.js';
@@ -77,7 +76,7 @@ export function nwImageBoundaryVisual(area,polygons){
  const local=ps=>ps.map(poly=>{const ring=r=>r.map(v=>{const x=v.x-pose.x,y=v.y-pose.y;return {x:x*c+y*s,y:-x*s+y*c};});return {outer:ring(poly.outer),holes:poly.holes.map(ring)};});
  const before=local(area.polygons),after=local(polygons),source=p.warp?.polygons??before.map(poly=>({outer:poly.outer.map(v=>nwImageFramePoint(p,v)),holes:poly.holes.map(r=>r.map(v=>nwImageFramePoint(p,v)))}));
  const imagePlacement={...p,warp:{polygons:source}};
- try{return {...area,polygons,imagePlacement,imageWarpMesh:nwBuildImageWarpMesh(imagePlacement,after)};}
+ try{return {...area,polygons,imagePlacement,imageWarpMesh:nwProjectImageWarpMesh(imagePlacement,after)};}
  catch(error){if(!['RESOURCE_EXHAUSTED','GEOMETRIC_CONFLICT'].includes(error.diagnostic?.code))throw error;return {...area,polygons};}
 }
 export function nwVertexVisual(plan,guide,keys,dx,dy){

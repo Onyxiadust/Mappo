@@ -1,6 +1,5 @@
 import {nwBridgeDecks} from './world-water.js';
-import {nwBuildImageWarpMesh} from './preview-renderer.js';
-import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter,nwResolveImagery,nwImagePlacement,nwProjectImageFrame} from './world-structure.js';
+import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter,nwResolveImagery,nwImagePlacement,nwProjectImageFrame,nwProjectImageWarpMesh} from './world-structure.js';
 import {nwGeometryPointLocation,nwGeometryWorldPolygons,nwRoadCentreline} from './world-geometry.js';
 import {nwValidatePaletteShape,nwPaletteAppearanceRecordCount} from './world-palette.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
@@ -47,7 +46,7 @@ export function nwScatterStampBounds(definition,entities,m){
  const image=nwResolveImagery(definition,entities,m);
  if(image){
   const p=nwImagePlacement(definition,m,image);
-  if(p.warp)mesh=nwBuildImageWarpMesh(p,definition.geometry.polygons,m);
+  if(p.warp)mesh=nwProjectImageWarpMesh(p,definition.geometry.polygons,m);
   const points=mesh?.targets??[{x:-.5,y:-.5},{x:.5,y:-.5},{x:.5,y:.5},{x:-.5,y:.5}];
   for(const v of points){
    m.spend();

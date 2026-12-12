@@ -1,3 +1,7 @@
+## Royal Stewardship RS-12 — owner approval 2026-12-12
+
+The owner approved [RS-12](docs/development/reports/royal-stewardship-rs12.md) after dfef2457 qualified 33/33 on draft PR #165. Separate shared projection and data limits from rendering and archive orchestration. Preserve validation, pixels, work charges and compatibility. Qualify the completed batch on the published branch. RS-13, Grand, merge and release require separate approval.
+
 ## Royal Stewardship RS-11 — owner approval 2026-12-12
 
 The owner approved [RS-11](docs/development/reports/royal-stewardship-rs11.md) after 293a2de7 qualified 33/33 on draft PR #165. Optimize navigation and bound viewport backing surfaces while preserving picking, overlays, saved cameras and settled detail. Qualify the completed batch on the published branch. RS-12, Grand, merge and release require separate approval.
