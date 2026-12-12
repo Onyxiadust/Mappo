@@ -883,7 +883,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const waterRing=target?.kind==='waterBody'&&mode==='reshape'?(el('nw-water-ring').value||'0:0').split(':').map(Number):[0,0];
   if(target?.kind==='waterBody'&&mode==='reshape'&&(!Number.isInteger(waterRing[0])||!Number.isInteger(waterRing[1])||waterRing[1]<0||!target.geometry.polygons[waterRing[0]]||(waterRing[1]>0&&!target.geometry.polygons[waterRing[0]].holes[waterRing[1]-1]))){status('Choose a current shoreline or island ring',true);return;}
   landDraft={base:view,waterRing,waterReshape:target?.kind==='waterBody'&&mode==='reshape',originalWaterPolygons:target?.kind==='waterBody'?target.geometry.polygons:null,bridgeChanges:el('nw-water-with-bridge')?.checked?[bridgeDeclaration(el('nw-water-bridge-mode').value==='adjust')]:null,kind:target?.kind||(mode==='river-route'?'waterBody':mode),river:mode==='river-route',waterKind:el('nw-water-kind').value,waterName:el('nw-water-name').value,width:Number(el('nw-water-width').value),targetId:target?.id||null,polygons,ring:hole?'hole':'outer',append,holePolygonIndex:index,pose:building?target.geometry.transform:null,points:[],hover:null};
-  canvas.focus({preventScroll:true});status(append?'Draw one new '+(hole?'hole in polygon '+(index+1):'separate polygon part')+' · E reviews · Esc cancels':'Land drawing: click vertices · E reviews · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status(landDraft.river?'Draw one river route · E reviews · Esc cancels':append?'Draw one new '+(hole?'hole in polygon '+(index+1):'separate polygon part')+' · E reviews · Esc cancels':'Land drawing: click vertices · E reviews · Esc cancels');paint();
  }
  function landDraftRing(d){
   if(d.river)return nwConstructRiverBanks(d.points,d.width).polygons;
@@ -891,7 +891,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   return nwLandRingAddition(d.polygons,d.points,d.ring,d.holePolygonIndex??d.polygons.length-1);
  }
  function nextLandRing(ring){
-  const d=landDraft;if(!d||d.append||gesture||d.base!==host.view())return;
+  const d=landDraft;if(!d||d.append||d.river||gesture||d.base!==host.view())return;
   try{
    const polygons=landDraftRing(d);
    // Redraw replaces exactly one ring. Subsequent rings extend that result.
@@ -959,7 +959,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function paintLandDraft(width,height){
   const d=landDraft;
   el('nw-land-draw-start').disabled=!!d||!!review||!!gesture||!!roadDraft||!!insertionDraft||!!stampDraft;
-  for(const id of ['nw-land-draw-hole','nw-land-draw-part','nw-land-draw-review','nw-land-draw-back'])el(id).disabled=!d||!!d.brush||!!gesture||!!d.shared||!!d.append&&['nw-land-draw-hole','nw-land-draw-part'].includes(id);
+  for(const id of ['nw-land-draw-hole','nw-land-draw-part','nw-land-draw-review','nw-land-draw-back'])el(id).disabled=!d||!!d.brush||!!gesture||!!d.shared||(d.append||d.river)&&['nw-land-draw-hole','nw-land-draw-part'].includes(id);
   paintDraftControls.hidden=!d?.groundPaint&&!d?.brush;
   for(const button of [paintDraftHole,paintDraftPart,paintDraftBack,paintDraftReview])button.hidden=!!d?.brush;
   paintDraftHole.disabled=paintDraftPart.disabled=!d?.groundPaint||d.append||!!gesture;

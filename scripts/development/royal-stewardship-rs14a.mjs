@@ -44,7 +44,9 @@ try{
   assert.match(await get('status').innerText(),/Choose frontage/);
   await save();assert.match(await get('status').innerText(),/Pending edits were excluded/);
   await click('generate');assert(await get('replace').isVisible());
-  await click('replace-cancel');assert.equal(await card.getAttribute('aria-pressed'),'true');
+  await p.keyboard.press('Escape');await get('replace').waitFor({state:'hidden'});
+  assert.equal(await card.getAttribute('aria-pressed'),'true');
+  await click('generate');await click('replace-cancel');assert.equal(await card.getAttribute('aria-pressed'),'true');
   await click('generate');await click('replace-discard');assert.equal(await card.count(),0);
  },1610,950);
  await test('road',async({click,draw,key,get,snapshot})=>{
@@ -80,6 +82,16 @@ try{
   await click('scatter-review');await click('scatter-apply');
   const ops=await p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).scatter.sources[0].operations);
   assert.deepEqual(ops.map(o=>o.shape.radius),[12,15]);
+ });
+ await test('river',async({get,click,draw,key,snapshot})=>{
+  await click('all-controls');for(let i=0;i<3;i++)await click('zoom-out');
+  await get('live-snap').uncheck();await get('geometry-snap').selectOption('off');
+  await click('water-toggle');await click('water-route');
+  await draw([[102,330],[296,412],[121,555],[266,676]]);
+  for(const id of ['land-draw-hole','land-draw-part'])assert(await get(id).isDisabled());
+  await key('e');assert(await get('apply').isEnabled());await key('e');
+  const parts=(await snapshot()).entities.find(e=>e.kind==='waterBody').geometry.polygons;
+  assert.equal(parts.length,1);assert.equal(parts[0].outer.length,8);
  });
  await test('water',async({p,get,click,draw,key,snapshot,save,open})=>{
   const lake=async()=>(await snapshot()).entities.find(e=>e.kind==='waterBody').geometry.polygons;

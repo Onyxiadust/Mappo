@@ -2,10 +2,10 @@
   "baseline": "3cef6dc8b3acfca12aa77d0faebb8010c4968691",
   "baselineSha256": "f3ad445f454ab4afd5a56b17e0f915e522076b3b72b05a5dc171767b81b55d6e",
   "candidate": {
-    "sha256": "3902532ed6ded15551fbe5e8345f26a884a0112c7d556a249f28aa39b7da0d7c",
-    "bytes": 2161480
+    "bytes": 2161620,
+    "sha256": "95729a084cffe036450aa669a0cbc9244cc6e726402be349f4554c2f38383ea6"
   },
   "reference": {
-    "htmlSha256": "c6b093cf261ed7fc4f40290a73ec1230980015c97d133c4c74d8fa0bc940a553"
+    "htmlSha256": "0e000c4f001e0def6d67bec3b9c7e8c15954844a075f0bbb1497ff9040c28fb3"
   }
 }
