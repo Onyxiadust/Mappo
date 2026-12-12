@@ -19,7 +19,7 @@ import {nwMountImagery} from './preview-imagery.js';
 import {nwMountAssetCollection} from './preview-assets.js';
 import {nwBridgeHandleLayout,nwPickBridgeHandle,nwBridgeWidthSample} from './preview-bridge-handles.js';
 import {nwIsBridgeIntent,nwBridgeDecks,nwConstructRiverBanks} from './world-water.js';
-import {nwCreateEditorCommands} from './preview-editor-commands.js';
+import {nwCreateEditorCommands,nwCreateReplacementCoordinator} from './preview-editor-commands.js';
 import {nwCreateApiPlayground} from './preview-api-playground.js';
 import {nwCreateAuthority} from './world-authority.js';
 import {nwCreateWorkbench,nwCreateMapFrames,nwMapBacking} from './preview-workbench.js';
@@ -170,7 +170,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  diagnosticHeadline.id='nw-diagnostic-headline';diagnosticObjects.id='nw-diagnostic-objects';el('nw-diagnostic-evidence-empty').after(diagnosticObjects);diagnosticIssues.id='nw-diagnostic-issues';diagnosticIssues.setAttribute('aria-label','Why the edit stopped and what to try');diagnosticTechnical.id='nw-diagnostic-technical';diagnosticTechnicalTitle.textContent='Technical details and rejected attempts';diagnosticTechnical.append(diagnosticTechnicalTitle);
  for(const id of ['nw-diagnostic-code','nw-diagnostic-message','nw-diagnostic-precision','nw-diagnostic-causes','nw-diagnostic-evidence'])diagnosticTechnical.append(el(id));
  diagnosticPanel.prepend(diagnosticHeadline,diagnosticIssues);diagnosticPanel.append(diagnosticTechnical);diagnosticPanel.setAttribute('aria-live','polite');
- let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,openRequest=0,selectedId=null,gesture=null,review=null,nudge=null;
+ let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,selectedId=null,gesture=null,review=null,nudge=null;
  let bridgeWidgetCache=null;let diagnosticError=null,diagnosticCache=null,replicationClipboard=null,clipboardCache=null,weldPick=null,bridgePick=null,roadDraft=null,roadContextPoint=null,roadSplitContext=null,insertContextPoint=null,vertexContextPoint=null,ringContextPoint=null;
  let landDraft=null,insertionDraft=null,stampDraft=null,vertexReturnTool='select',waterControlTarget=null;
  let surveyPoints=[],surveyDone=false,surveyHit=null,surveyMode='off',surveyView=null;
@@ -342,10 +342,8 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   },error,{stage:'command'});
  }
  function finishAccepted(result,reason,presentation){
-  if(reason==='open'||reason==='generate'){
-   original=starting||reason==='open'&&!restoringRecovery?{session:result.session,document:result.document}:null;
-  }
-  dismiss();openRequest++;insertionDraft=null;stampDraft=null;review=null;nudge=null;vertexKeys=[];vertexBase=null;
+  replacement.accepted(result,reason,starting,restoringRecovery);
+  insertionDraft=null;stampDraft=null;review=null;nudge=null;vertexKeys=[];vertexBase=null;
   presenting=true;
   try{return nwFinishAccepted(result,{present:presentation,repair:v=>{clearReview();show(v,true);},notify:()=>{integration.publish(reason);scheduleRecovery();},report:(e,c)=>integration.reportFault(e,c)});}
   finally{presenting=false;}
@@ -1276,9 +1274,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>NW_ARCHIVE_LIMITS.bytes)throw new NwDiagnosticError('INVALID_INPUT','Native archive: file byte limit',{},'archive');
   try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}catch{throw new NwDiagnosticError('INVALID_INPUT','Native archive: invalid UTF-8',{},'archive');}
  }
- // The host publishes immutable views. Camera and layout belong to the workspace.
- // Compare authored domains only at a replacement boundary, including after Undo.
- let original=null,starting=true,decision=null;
+ let starting=true,decision=null;
  const prompt=doc.createElement('dialog'),question=doc.createElement('h2'),warning=doc.createElement('p');
  prompt.id='nw-replace';question.id='nw-replace-title';prompt.setAttribute('aria-labelledby',question.id);
  warning.textContent='Continuing discards this city’s history and pending work. Save a copy downloads the accepted revision and keeps this city open.';
@@ -1289,7 +1285,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const stay=choice('cancel','Cancel'),copy=choice('save','Save a copy'),discard=choice('discard','Discard and continue');
  stay.autofocus=true;doc.body.append(prompt);
  function dismiss(){decision=null;if(prompt.open)prompt.close();}
- prompt.addEventListener('cancel',dismiss);
+ function decide(choice){
+  const choose=decision;dismiss();choose?.(choice);
+ }
+ prompt.addEventListener('cancel',()=>decide('cancel'));
  prompt.addEventListener('close',()=>{if(!prompt.open)decision=null;});
  // Tool panels intercept outside clicks at document capture. Only the active
  // replacement dialog owns these buttons, including keyboard activation.
@@ -1297,9 +1296,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const button=event.target;
   if(!prompt.open||![stay,copy,discard].includes(button))return;
   event.stopPropagation();
-  const run=decision;dismiss();
-  if(button===copy)saveCopy();
-  else if(button===discard&&run)run();
+  decide(button===copy?'save':button===discard?'discard':'cancel');
  },true);
  function pendingWork(){
   return !!(review||gesture||roadDraft||landDraft||insertionDraft||stampDraft||bridgePick||weldPick||
@@ -1308,37 +1305,15 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    presetEditor?.draftActive||presetUpdatesEditor?.draftActive||artworkUpdatesEditor?.draftActive||
    groundPaint?.open||paletteDesk?.open);
  }
- function protectedWork(view){
-  if(!view)return false;
-  if(pendingWork()||!original||original.session!==view.session)return true;
-  const current=view.document,prior=original.document;
-  if(current===prior)return false;
-  // Replay can reorder records. Use the same indexed validation as Open.
-  if(!host.matchesProject(prior.project))return true;
-  return [...new Set([...Object.keys(current),...Object.keys(prior)])].some(key=>
-   !['project','workspace','savedAt'].includes(key)&&current[key]!==prior[key]&&JSON.stringify(current[key])!==JSON.stringify(prior[key]));
- }
- // Invalidate an outstanding read even if a draft is edited and then cancelled.
- function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target))openRequest++;}
+ const replacement=nwCreateReplacementCoordinator({
+  view:()=>host.view(),pending:pendingWork,blocked:()=>!!(review||gesture),
+  matchesProject:project=>host.matchesProject(project),checkArchive:bytes=>host.checkArchive(bytes),
+  present(title,choose){question.textContent=title;decision=choose;prompt.showModal();stay.focus();},
+  dismiss,saveCopy,stale:()=>status('City or request changed. Try again.'),reportError
+ });
+ // Invalidate a read even if a draft is edited and then cancelled.
+ function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target))replacement.invalidate();}
  for(const type of ['input','change','pointerdown','keydown'])doc.addEventListener(type,invalidate,true);
- function beginReplacement(){
-  dismiss();
-  const serial=++openRequest,view=host.view(),pending=pendingWork();
-  return ()=>serial===openRequest&&host.view()===view&&!review&&!gesture&&pendingWork()===pending;
- }
- function replaceCity(current,action,commit,bytes=null,fail=reportError){
-  if(!current())return;
-  const run=()=>{
-   if(!current()){status('City or request changed. Try again.');return;}
-   openRequest++;
-   try{commit();}catch(error){fail(error);}
-  };
-  if(!protectedWork(host.view()))return run();
-  // Reject malformed inputs before asking for discard. Host admission is still mandatory.
-  if(bytes)host.checkArchive(bytes);
-  question.textContent=action+' and replace “'+host.view().document.project.world.name+'”?';
-  decision=run;prompt.showModal();stay.focus();
- }
  function requestPublicOpen(bytes){
   if(gesture)throw new NwDiagnosticError('STALE_REVIEW','Mappo API: finish current pointer gesture first',{},'editor');
   const result=host.open(bytes);
@@ -1356,12 +1331,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function syncGenerationMode(){el('nw-generate').textContent=el('nw-playground').checked?'Generate playground':'Generate';}
  function generate(){
   if(review||gesture){blocked();return;}
-  const current=beginReplacement();
+  const request=replacement.begin();
   try{
    const seedText=el('nw-seed').value.trim();
    if(!/^\d{1,10}$/.test(seedText)||Number(seedText)>4294967295)throw new NwDiagnosticError('INVALID_INPUT','Seed must be an unsigned 32-bit integer',{},'editor');
    const spec={preset:el('nw-preset').value,seed:Number(seedText),name:el('nw-name').value,...(el('nw-playground').checked?{mode:'roads-only'}:{})};
-   replaceCity(current,spec.mode?'Generate playground':'Generate',()=>integration.api.world.generate({...spec,replace:true}));
+   request.offer(spec.mode?'Generate playground':'Generate',()=>integration.api.world.generate({...spec,replace:true}));
   }catch(e){reportError(e);}
  }
  function reviewedTranslation(){
@@ -1825,7 +1800,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-clear').addEventListener('click',()=>editorCommands.run('clear'));
  for(const id of ['nw-live-snap','nw-grid-step','nw-drag-axis','nw-geometry-snap','nw-snap-radius','nw-snap-pixel-cap'])el(id).addEventListener('change',()=>cancelGesture());
  function requestPublicReview(request){
-  openRequest++;dismiss();
+  replacement.supersede();
   scatterEditor?.beforeReview();themeEditor?.beforeReview();artworkImporter?.beforeReview();artworkPacks?.beforeReview();presetEditor?.beforeReview();presetUpdatesEditor?.beforeReview();artworkUpdatesEditor?.beforeReview();
   if(matchingEditor?.dirty&&request.operation!=='artwork-matching-edit')throw new NwDiagnosticError('INVALID_INPUT','Apply or Cancel the matching draft first');
   if(artworkEditor?.draftActive&&request.operation!=='artwork-catalogue-edit')throw new NwDiagnosticError('INVALID_INPUT','Apply or Cancel the catalogue draft first');
@@ -2504,12 +2479,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function restoreRecovery(previous){
   if(!el('nw-recovery-consent').checked){recoveryStatus('Confirm replacing the current world first');return;}
   if(review||gesture||roadDraft||landDraft||insertionDraft||stampDraft){blocked();return;}
-  const current=beginReplacement();
+  const request=replacement.begin();
   const refuse=error=>{syncRecovery();recoveryStatus('Recovery refused; current city retained');reportError(error);};
   try{
    const chosen=recovery.readInfo(previous);if(!chosen)throw Error('No recovery checkpoint');
    const text=archiveText(chosen.bytes);
-   replaceCity(current,previous?'Restore previous checkpoint':'Restore latest checkpoint',()=>{
+   request.offer(previous?'Restore previous checkpoint':'Restore latest checkpoint',()=>{
     const latest=recovery.readInfo(previous);
     if(!el('nw-recovery-consent').checked||!latest||latest.generation!==chosen.generation||
        latest.source!==chosen.source||archiveText(latest.bytes)!==text)throw Error('Checkpoint changed. Choose it again.');
@@ -2565,24 +2540,24 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  const picker=el('nw-open');
  let latestRead=0;
- picker.addEventListener('cancel',()=>{openRequest++;});
+ picker.addEventListener('cancel',()=>{replacement.invalidate();});
  picker.addEventListener('change',async()=>{
   const file=picker.files?.[0];picker.value='';
-  if(!file){openRequest++;return;}
-  if(review||gesture){openRequest++;blocked();return;}
+  if(!file){replacement.invalidate();return;}
+  if(review||gesture){replacement.invalidate();blocked();return;}
   // A focused text field can still owe a change event for an earlier edit.
   // Settle it before the read so showing the dialog cannot invalidate itself.
   const focused=doc.activeElement;
   if(focused!==picker&&focused?.matches('input,textarea'))focused.blur();
-  const current=beginReplacement();
+  const request=replacement.begin();
   const read=++latestRead;picker.setAttribute('aria-busy','true');
   try{
    if(file.size>NW_ARCHIVE_LIMITS.bytes)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Native archive exceeds byte limit',{},'editor');
    const bytes=new Uint8Array(await file.arrayBuffer());
-   if(!current())return;
+   if(!request.current())return;
    const text=archiveText(bytes);
-   replaceCity(current,'Open '+file.name,()=>integration.api.world.importArchive({text,replace:true}),bytes);
-  }catch(e){if(current())reportError(e);}
+   request.offer('Open '+file.name,()=>integration.api.world.importArchive({text,replace:true}),bytes);
+  }catch(e){if(request.current())reportError(e);}
   finally{if(read===latestRead)picker.removeAttribute('aria-busy');}
  });
  win.addEventListener('error',event=>{integration.reportFault(event.error||new Error(event.message||'Unhandled runtime error'),{stage:'runtime'});});

@@ -96,10 +96,17 @@ test('Default F is the exact qualified candidate, with frozen rollback and subst
  assert.equal(sha(await buildRoyalStewardship11ReferenceBaseline()),navigation.reference.htmlSha256);
  const geometry=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-stewardship-rs12-candidate.json',import.meta.url)));
  assert.equal(geometry.baselineSha256,navigation.candidate.sha256);
- assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,geometry.reference.htmlSha256);
+ const {buildRoyalStewardship12Baseline,buildRoyalStewardship12ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');
+ const geometryHtml=await buildRoyalStewardship12Baseline();
+ assert.equal(sha(geometryHtml),geometry.candidate.sha256);
+ assert.equal(Buffer.byteLength(geometryHtml),geometry.candidate.bytes);
+ assert.equal(sha(await buildRoyalStewardship12ReferenceBaseline()),geometry.reference.htmlSha256);
+ const lifecycle=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-stewardship-rs13-candidate.json',import.meta.url)));
+ assert.equal(lifecycle.baselineSha256,geometry.candidate.sha256);
+ assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,lifecycle.reference.htmlSha256);
  const currentHtml=await buildPlayable();
- assert.equal(sha(currentHtml),geometry.candidate.sha256);
- assert.equal(Buffer.byteLength(currentHtml),geometry.candidate.bytes);
+ assert.equal(sha(currentHtml),lifecycle.candidate.sha256);
+ assert.equal(Buffer.byteLength(currentHtml),lifecycle.candidate.bytes);
  const {buildInactiveFPreview}=await import('../scripts/development/native-inactive-f.mjs');assert.equal(sha(await buildInactiveFPreview()),'b0ae4b0dda9a04e82a1984988b5ce067c1cf9ca9f1569d8a3100a4cdbce4472e');const fluencySeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-fluency-seal.json',import.meta.url))),{buildFrozenFluency}=await import('../scripts/development/royal-responsiveness.mjs');assert.equal(sha(await buildFrozenFluency()),fluencySeal.candidate.sha256);const priorSeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-responsiveness-seal.json',import.meta.url)));assert.equal(sha(await buildRealityBaseline()),priorSeal.candidate.sha256);const seal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reality-seal.json',import.meta.url)));assert.equal(sha(html),seal.candidate.sha256);assert.equal((await currentEngineInventory()).modules.length,56);assert.equal(sha(await readFile(new URL('../rollback/MappoStudio-before-F.html',import.meta.url))),ROLLBACK_SHA256);const m=await writeNativePreview(dir,source);assert.deepEqual(await verifyNativePreview(dir,source),m);await assert.rejects(()=>verifyNativePreview(dir,'b'.repeat(40)));await writeFile(join(dir,'current-engine.json'),JSON.stringify({active:false}));await assert.rejects(()=>verifyNativePreview(dir,source));await writeNativePreview(dir,source);await writeFile(join(dir,'mappo-new-world.html'),html+'\n');await assert.rejects(()=>verifyNativePreview(dir,source));}finally{await rm(dir,{recursive:true,force:true});}
 });
 test('Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates',()=>{
@@ -174,4 +181,23 @@ test('RS-12 archive and water preserve shared serialized data boundaries and wor
  for(let d=0;d<64;d++)nested=[nested];
  assert.deepEqual(nwOwnWaterData(nested,meter),nested);
  assert.throws(()=>nwOwnWaterData([nested],meter),e=>e.diagnostic.code==='RESOURCE_EXHAUSTED'&&/depth/.test(e.message));
+});
+
+test('RS-13 mounted profile remains fixed and independent geometry controls retain their own work paths',async()=>{
+ const {nwCreateEditorHost,nwCreatePreviewHost}=await import('../src/native/engine/preview-host.js');
+ const {nwGetDiagnostic}=await import('../src/native/engine/world-diagnostic.js');
+ const fixed=nwCreateEditorHost(),keys=h=>Object.keys(h.attemptWork());
+ const basic=['review','apply'],indexed=[...basic,'indexReview'],applied=[...indexed,'indexApply'];
+ assert.deepEqual(keys(fixed),[...applied,'sealReview','sealApply']);
+ assert.deepEqual(keys(nwCreateEditorHost({qualifiedOnly:false,researchThousand:false})),keys(fixed));
+ for(const [geometryMode,expected] of [['scan',basic],['adaptive',indexed],['adaptive-proof',indexed],['adaptive-apply',applied],['adaptive-seal',keys(fixed)]]){
+  const h=nwCreateEditorHost({geometryMode,qualifiedOnly:false});
+  assert.deepEqual(keys(h),expected);assert.deepEqual(h.history(),fixed.history());
+  assert.equal(h.prepareJurisdiction,undefined);assert.equal(h.jurisdictionStats,undefined);
+  for(const option of [{researchUnexpected:true},{researchHistoryProofReuse:true},{editorProfile:null}]){
+   assert.throws(()=>nwCreateEditorHost({geometryMode,...option}),e=>nwGetDiagnostic(e)?.code==='INVALID_INPUT');
+  }
+ }
+ assert.deepEqual(keys(nwCreatePreviewHost()),basic);
+ assert.throws(()=>nwCreateEditorHost({geometryMode:'unqualified'}),e=>nwGetDiagnostic(e)?.code==='INVALID_INPUT');
 });

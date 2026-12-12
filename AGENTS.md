@@ -1,3 +1,7 @@
+## Royal Stewardship RS-13 — owner approval 2026-12-12
+
+The owner approved [RS-13](docs/development/reports/royal-stewardship-rs13.md) after 8ef9356e qualified 33/33 on draft PR #165. Isolate replacement decisions, Visual detail drafts and the production host profile. Preserve one publication authority and qualify the completed batch on the published branch. RS-14, Grand, merge and release require separate approval.
+
 ## Royal Stewardship RS-12 — owner approval 2026-12-12
 
 The owner approved [RS-12](docs/development/reports/royal-stewardship-rs12.md) after dfef2457 qualified 33/33 on draft PR #165. Separate shared projection and data limits from rendering and archive orchestration. Preserve validation, pixels, work charges and compatibility. Qualify the completed batch on the published branch. RS-13, Grand, merge and release require separate approval.

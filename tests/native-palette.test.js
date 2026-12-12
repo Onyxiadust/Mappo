@@ -576,3 +576,48 @@ test('RS-06 current Creator handbook and API examples match structural and visua
  assert(book.includes(NW_IMAGE_LIMITS.dimension+' px'));assert(book.includes(NW_IMAGE_LIMITS.inputBytes/1048576+' MiB'));
  for(const op of ['replicate','group-retire'])assert(guide.split('\n').find(line=>line.startsWith('| `'+op+'`')).includes(limits.entities.toLocaleString('en-US')));
 });
+
+test('RS-13 losing a review releases its receipt while retaining the drawing and checking the exact accepted owner',async()=>{
+ const {nwCreateScatterDraft,nwCreateScatterSource}=await import('../src/native/preview-scatter-editor.js');
+ let v={session:'A',revision:1,document:{documentId:'city',project:{world:{entities:[]}}}},review=null;
+ const d=nwCreateScatterDraft({view:()=>v,currentReview:()=>review});
+ d.load();const source=nwCreateScatterSource('a');d.state.sources.push(source);d.changed();
+ const shape={kind:'stroke',points:[{x:1,y:2}],radius:2};d.addShape(source,'paint',shape);
+ const text=JSON.stringify(d.state);
+ const preview=q=>{
+  assert.equal(q.text,text);assert.equal(q.expectedRevision,v.revision);
+  review={intent:{operation:'scatter-edit'},scatterState:JSON.parse(text)};
+  return {reviewId:'one',baseRevision:v.revision,intent:review.intent};
+ };
+ const receipt=d.preview(false,preview).receipt;assert.equal(d.receipt(),receipt);
+ review={...review};assert.equal(d.receipt(),null);
+ assert.equal(d.reconcile(false),'ended');assert.equal(JSON.stringify(d.state),text);
+ assert.equal(d.masks.length,1);assert(d.dirty);
+ v={...v,revision:2};assert.equal(d.reconcile(false),'keep');
+ assert.match(d.preview(false,preview).refusal,/City changed/);assert.equal(d.base.revision,1);
+ assert.throws(()=>d.preview(true,q=>({...preview(q),baseRevision:1})),/Review changed/);
+ assert.equal(d.receipt(),null);assert.equal(d.base.revision,1);
+ d.preview(true,preview);assert.equal(d.base,v);
+ const accepted=review;review=null;
+ v={...v,revision:3,document:{...v.document,scatter:JSON.parse(text)}};
+ assert(!d.matchesAcceptance({...accepted},v));assert(!d.matchesAcceptance(accepted,{...v,session:'B'}));
+ assert(!d.matchesAcceptance(accepted,{...v,document:{...v.document,scatter:null}}));
+ assert(d.matchesAcceptance(accepted,v));d.load();
+ assert(!d.dirty);assert.equal(d.receipt(),null);assert.deepEqual(d.masks,[]);
+ assert.notEqual(d.state,v.document.scatter);assert.deepEqual(d.state,v.document.scatter);
+});
+test('RS-13 conflicting sources cannot rebase, removal clears only its own overlays and a new session replaces drafts',async()=>{
+ const {nwCreateScatterDraft,nwCreateScatterSource}=await import('../src/native/preview-scatter-editor.js');
+ let v={session:1,revision:1,document:{documentId:'city',project:{world:{entities:[]}}}};
+ const d=nwCreateScatterDraft({view:()=>v,currentReview:()=>null});
+ d.load();const a=nwCreateScatterSource('a'),b=nwCreateScatterSource('b');
+ d.state.sources.push(a,b);d.changed();
+ const shape={kind:'stroke',points:[{x:1,y:2}],radius:2};
+ d.addShape(a,'paint',shape);d.addShape(b,'exclude',shape);d.remove('a');
+ assert.deepEqual(d.masks,[{sourceKey:'b',mode:'exclude',shape}]);assert.deepEqual(b.exclusions.custom,[shape]);
+ v={...v,revision:2,document:{...v.document,scatter:{sources:[a]}}};
+ assert.match(d.preview(true,()=>assert.fail()).refusal,/Saved sources changed/);
+ assert.equal(d.base.revision,1);assert.deepEqual(d.state.sources,[b]);
+ v={...v,session:2};assert.equal(d.reconcile(true),'replace');d.load();
+ assert.deepEqual(d.state.sources,[a]);assert(!d.dirty);assert.deepEqual(d.masks,[]);
+});

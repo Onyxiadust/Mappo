@@ -69,17 +69,34 @@ export function nwSecureNamespace(){
  if(!crypto||typeof crypto.getRandomValues!=='function')throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Secure entropy unavailable');
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 }
-// RC-7B production admission is narrower than research. The raw host
-// remains a reference oracle; both mounted hosts use the ratified factory.
-// No retry, new budget, persisted switch or external API mode selector.
+// Both mounted editors use this private, fixed profile. Keep the raw host
+// available for differential tests without exposing its switches in the UI.
 const NW_EDITOR_PROFILE=Symbol('qualified-editor-profile');
-const NW_EDITOR_PIPELINE=Object.freeze({researchReplicationIndex:true,researchHistoryIndex:true,researchCanonicalHistory:true,researchThousand:true,researchImmortal:true,researchLiving:true,researchLocality:true,researchHistoryLocality:true,researchAdmissionGrid:true,researchGridSeal:true,researchMovementBounds:true,researchMovementGrid:true,researchMovementProofGrid:true,researchHistoryGrid:true,researchMovementPreflight:true,researchMovementDiscovery:'grid',researchJurisdiction:true,researchJurisdictionProof:true,researchJurisdictionScribe:true,researchJurisdictionLifecycle:true,researchHistoryScribe:true,researchHistoryProofReuse:true,researchMovementAgenda:true,researchApplyProofReuse:true,researchRelationshipGrid:true,researchHighwayProofGrid:true});
+const NW_EDITOR_PIPELINE=Object.freeze({
+ qualifiedOnly:true,geometryMode:'adaptive-seal',editorProfile:NW_EDITOR_PROFILE,
+ researchReplicationIndex:true,researchHistoryIndex:true,researchCanonicalHistory:true,
+ researchThousand:true,researchImmortal:true,researchLiving:true,
+ researchLocality:true,researchHistoryLocality:true,researchAdmissionGrid:true,
+ researchGridSeal:true,researchMovementBounds:true,researchMovementGrid:true,
+ researchMovementProofGrid:true,researchHistoryGrid:true,researchMovementPreflight:true,
+ researchMovementDiscovery:'grid',researchJurisdiction:true,researchJurisdictionProof:true,
+ researchJurisdictionScribe:true,researchJurisdictionLifecycle:true,researchHistoryScribe:true,
+ researchHistoryProofReuse:true,researchMovementAgenda:true,researchApplyProofReuse:true,
+ researchRelationshipGrid:true,researchHighwayProofGrid:true
+});
 export function nwAppearanceDocumentCapabilities(document,m){return nwHostWaterDocument(document,document.project,m);}
-export function nwCreateEditorHost({geometryMode='adaptive-seal',...options}={}){
- for(const [key,value] of Object.entries(options))if(key==='editorProfile'||key.startsWith('research')&&value!==false&&value!==null&&value!==undefined)throw new NwDiagnosticError('INVALID_INPUT','Editor research options are not caller-selectable');
- return geometryMode==='adaptive-seal'
-  ?nwCreatePreviewHost({...options,...NW_EDITOR_PIPELINE,qualifiedOnly:true,geometryMode,editorProfile:NW_EDITOR_PROFILE})
-  :nwCreatePreviewHost({...options,qualifiedOnly:true,geometryMode});
+function nwEditorHostOptions(geometryMode,options){
+ for(const [key,value] of Object.entries(options)){
+  if(key==='editorProfile'||key.startsWith('research')&&value!==false&&value!==null&&value!==undefined)
+   throw new NwDiagnosticError('INVALID_INPUT','Editor research options are not caller-selectable');
+ }
+ if(geometryMode===NW_EDITOR_PIPELINE.geometryMode)return {...options,...NW_EDITOR_PIPELINE};
+ // Geometry controls still require qualified admission. They never receive
+ // the production proof authority. The host validates the requested mode.
+ return {...options,qualifiedOnly:true,geometryMode};
+}
+export function nwCreateEditorHost({geometryMode=NW_EDITOR_PIPELINE.geometryMode,...options}={}){
+ return nwCreatePreviewHost(nwEditorHostOptions(geometryMode,options));
 }
 export function nwEditorHostWork(host){
  const {review,apply}=host.attemptWork();

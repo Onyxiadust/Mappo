@@ -1,7 +1,7 @@
 import {nwContextSelection} from '../src/native/preview-inspection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nwCreateEditorCommands,nwCreateCommandMenu} from '../src/native/preview-editor-commands.js';
+import {nwCreateEditorCommands,nwCreateCommandMenu,nwCreateReplacementCoordinator} from '../src/native/preview-editor-commands.js';
 import {nwInspectorFacts} from '../src/native/preview-contextual-inspector.js';
 
 test('all command surfaces recheck availability and reject stale selection/revision tokens',()=>{
@@ -92,4 +92,47 @@ test('Focus selection follows reviewed geometry and retains accepted fallback fo
  assert.deepEqual(nwAdminFocus(accepted,['retired'],800,600,review),nwAdminFocus(accepted,['retired'],800,600));
  assert.deepEqual(nwAdminFocus(accepted,['moved','retired'],800,600,review),nwAdminFocus({...review,areas:[review.areas[0],accepted.areas[1]]},['moved','retired'],800,600));
  assert.equal(nwAdminFocus(accepted,['missing'],800,600,review),null);assert.equal(JSON.stringify({accepted,review}),before);
+});
+
+function replacementFixture(){
+ const state={view:{session:1,document:{project:{world:{name:'Town'}},workspace:{}}},pending:false,blocked:false,matches:true};
+ const actions=[];
+ const commands=nwCreateReplacementCoordinator({
+  view:()=>state.view,pending:()=>state.pending,blocked:()=>state.blocked,
+  matchesProject:()=>state.matches,checkArchive:bytes=>{if(!bytes.length)throw Error('invalid');},
+  dismiss:()=>{state.choose=null;},present:(title,choose)=>{state.choose=choose;},
+  saveCopy:()=>actions.push('save'),stale:()=>actions.push('stale'),reportError:e=>actions.push(e.message)
+ });
+ commands.accepted(state.view,'generate',true,false);
+ return {state,actions,commands,offer:()=>commands.begin().offer('Generate',()=>actions.push('generate'))};
+}
+test('RS-13 replacement requests expire on supersession, intervening input, blocked tools and accepted views',()=>{
+ const {state,commands,actions,offer}=replacementFixture();
+ const late=commands.begin(),newer=commands.begin();
+ late.offer('Open',()=>actions.push('late'));assert(!late.current());assert(newer.current());
+ commands.invalidate();assert(!newer.current());
+ state.pending=true;
+ offer();const stale=state.choose;state.blocked=true;stale('discard');
+ state.blocked=false;offer();const other=state.choose;state.view={...state.view};other('discard');
+ offer();const older=state.choose;commands.supersede();older('discard');
+ assert.deepEqual(actions,['stale','stale','stale']);
+ offer();const save=state.choose;save('save');save('discard');
+ offer();const cancel=state.choose;cancel('cancel');cancel('discard');
+ offer();const discard=state.choose;discard('discard');discard('discard');
+ assert.deepEqual(actions,['stale','stale','stale','save','generate']);
+});
+test('RS-13 clean replay ignores camera, protects authored domains and recovery, and preflights before discard',()=>{
+ const {state,commands,actions,offer}=replacementFixture();
+ state.view={...state.view,document:{...state.view.document,workspace:{camera:{}},savedAt:'later'}};
+ offer();assert.deepEqual(actions,['generate']);
+ state.matches=false;offer();assert(state.choose);state.choose('cancel');state.matches=true;
+ state.view={...state.view,document:{...state.view.document,scatter:{sources:[]}}};
+ offer();assert(state.choose);state.choose('cancel');
+ assert.throws(()=>commands.begin().offer('Open',()=>actions.push('bad'),new Uint8Array()),/invalid/);
+ assert(!state.choose);
+ commands.accepted(state.view,'open',false,true);offer();assert(state.choose);state.choose('cancel');
+ commands.accepted(state.view,'open',false,false);offer();assert(!state.choose);
+ commands.accepted(state.view,'generate',false,false);offer();assert(state.choose);
+ commands.begin().offer('Restore',()=>{throw Error('changed');},new Uint8Array([1]),e=>actions.push(e.message));
+ state.choose('discard');assert.deepEqual(actions,['generate','generate','changed']);
 });

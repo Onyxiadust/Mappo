@@ -71,3 +71,53 @@ export function nwCreateCommandMenu(doc,win){
   open(x,y){if(!commands)return;token=commands.token();surface.refresh();insertGroup.hidden=true;insertToggle.setAttribute('aria-expanded','false');const items=surface.buttons.filter(b=>b.dataset.command.startsWith('insert-'));insertToggle.hidden=!items.some(b=>!b.hidden);insertToggle.disabled=!items.some(b=>!b.hidden&&!b.disabled);menu.style.maxHeight=Math.max(80,win.innerHeight-12)+'px';menu.style.overflowY='auto';menu.hidden=false;const r=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(x,win.innerWidth-r.width-4))+'px';menu.style.top=Math.max(4,Math.min(y,win.innerHeight-r.height-4))+'px';focus(0);}
  });
 }
+
+// The adapter owns the dialog, file reads and downloads. A request borrows one
+// immutable view and can dispatch once. Only the host can admit a replacement.
+export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProject,checkArchive,
+ present,dismiss,saveCopy,stale,reportError}){
+ let original=null,serial=0;
+ function invalidate(){serial++;}
+ function supersede(){invalidate();dismiss();}
+ function accepted(result,reason,starting,restoring){
+  if(reason==='open'||reason==='generate'){
+   original=starting||reason==='open'&&!restoring?{session:result.session,document:result.document}:null;
+  }
+  supersede();
+ }
+ function protectedWork(owner,hasDraft){
+  if(!owner)return false;
+  if(hasDraft||!original||original.session!==owner.session)return true;
+  const current=owner.document,prior=original.document;
+  if(current===prior)return false;
+  // Replay can reorder records. Use the same indexed validation as Open.
+  if(!matchesProject(prior.project))return true;
+  return [...new Set([...Object.keys(current),...Object.keys(prior)])].some(key=>
+   !['project','workspace','savedAt'].includes(key)&&current[key]!==prior[key]&&JSON.stringify(current[key])!==JSON.stringify(prior[key]));
+ }
+ function begin(){
+  supersede();
+  const ticket=serial,owner=view(),hasDraft=pending();
+  const current=()=>ticket===serial&&view()===owner&&!blocked()&&pending()===hasDraft;
+  let offered=false;
+  function offer(action,commit,bytes=null,fail=reportError){
+   if(offered||!current())return;
+   offered=true;
+   let settled=false;
+   function choose(choice){
+    if(settled)return;
+    settled=true;
+    if(choice==='cancel')return;
+    if(!current()){stale();return;}
+    invalidate();
+    if(choice==='save')return saveCopy();
+    if(choice==='discard')try{commit();}catch(error){fail(error);}
+   }
+   if(!protectedWork(owner,hasDraft))return choose('discard');
+   if(bytes)checkArchive(bytes);
+   present(action+' and replace “'+owner.document.project.world.name+'”?',choose);
+  }
+  return Object.freeze({current,offer});
+ }
+ return Object.freeze({begin,accepted,supersede,invalidate});
+}

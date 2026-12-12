@@ -1,6 +1,6 @@
 # RS-13 | Give drafts one owner and commits one authority
 
-**V. The Workshop** · Implementation proposal, no authority to start
+**V. The Workshop** · Approved 2026-12-12 · [Implementation record](../../../development/reports/royal-stewardship-rs13.md)
 **Entry** — I–IV integrated. Coordinate with RS-12 before changing shared imports.
 **Findings** — A2
 **Qualification scenes** — Q01 Q02 Q04 Q12
