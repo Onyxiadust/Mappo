@@ -1852,7 +1852,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
     if(request.operation.startsWith('admin-')){const source=request.sourceId||host.view().document.project.world.relations.find(r=>r.id===request.relationId)?.sourceId;if(source&&selectedId!==source)inspect(source);}
     else if(request.targetId&&!['policy','asset-retire-definition','asset-remove-preserve','asset-rename','image-resource-retire'].includes(request.operation)&&selectedId!==request.targetId)inspect(request.targetId);
     review=request.operation==='policy'?host.previewPolicy(request):request.operation==='retire'?host.previewClearance(request):host.previewLand(request);
-    displayRoadReview(true);if(request.operation==='bridge-end-adjust'&&review.effects.some(e=>e.kind==='bridgeSpan'&&e.action==='create')){el('nw-preview-label').textContent='REVIEW — separate bridge sections · E applies · Esc cancels';status('Review separation into two independently editable bridge sections');}return review;
+    displayRoadReview(true);
+    if(request.operation==='container-retire'&&review.effects.some(e=>e.kind==='waterBody'&&e.action==='retire')){
+     const removed=review.effects.filter(e=>e.kind==='bridgeSpan'&&e.action==='retire').length;
+     const warning=removed?' · remove '+removed+' bridge span'+(removed===1?'':'s'):'';
+     el('nw-preview-label').textContent='REVIEW — delete water'+warning;
+     status(removed?'Deletion removes the listed bridge spans, including any customizations. Check affected records before applying.':'Check affected records before deleting this water body.');
+    }else if(request.operation==='bridge-end-adjust'&&review.effects.some(e=>e.kind==='bridgeSpan'&&e.action==='create')){el('nw-preview-label').textContent='REVIEW — separate bridge sections · E applies · Esc cancels';status('Review separation into two independently editable bridge sections');}return review;
    }
    if(['access-disconnect','access-reconnect','access-regenerate'].includes(request.operation)){
     if(selectedId!==request.targetId)inspect(request.targetId);
@@ -2674,12 +2680,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    {id:'retire',label:'Review deletion',visible:selected,reason:()=>imagery?.drawing||collection?.placing?'Finish or cancel drawing first':!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{
     const kind=el('nw-selected-kind').textContent,territory=['region','settlement','waterBody'].includes(kind),request=selectedIds.length>1?{operation:'group-retire',targetIds:[...selectedIds]}:{operation:kind==='accessPath'?'bridge-carrier-retire':kind==='bridgeSpan'?'bridge-retire':territory?'container-retire':kind==='road'?'road-retire':kind==='junction'?'junction-retire':'retire',targetId:selectedId};
     previewEditorRequest(request);
-    if(kind==='waterBody'&&review){
-     const removed=review.effects.filter(e=>e.kind==='bridgeSpan'&&e.action==='retire').length;
-     const warning=removed?' · remove '+removed+' bridge span'+(removed===1?'':'s'):'';
-     el('nw-preview-label').textContent='REVIEW — delete water'+warning;
-     status(removed?'Deletion removes the listed bridge spans, including any customizations. Check affected records before applying.':'Check affected records before deleting this water body.');
-    }else if(territory&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}
+    if(territory&&kind!=='waterBody'&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}
    }catch(error){reportError(error);}}},
    {id:'api-playground',label:'API Playground',reason:()=>weldPick||surveyMode!=='off'||vertexMode()!=='off'||el('nw-frontage-pick').checked?'Finish or cancel current targeting first':'',run:()=>{moveKey=false;playground.open();}},
    {id:'fit',label:'Fit city',reviewSafe:true,run:fitCity}

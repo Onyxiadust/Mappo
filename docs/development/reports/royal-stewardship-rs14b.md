@@ -4,7 +4,7 @@ The owner approved six Royal Siege repairs on RS-14A (`05a36534`). The [candidat
 
 | Finding | Behavior and verification |
 | --- | --- |
-| S10 | Review names water deletion and counts retiring bridge spans from the actual effects. Check a customized bridge, cancel, apply and undo. A deletion can still remove the customized span. |
+| S10 | Review names water deletion and counts retiring bridge spans from the actual effects. Check a customized bridge with Delete, cancel, then review from the Water panel, apply and undo. A deletion can still remove the customized span. |
 | S12 | Lock catalogue fields and actions during Review. Main Cancel unlocks the draft for a new Review and disables Apply, also covering S20. Check that the second reviewed name and width are saved. |
 | S13 | Prefer the selected building when opening the catalogue. Reopen on building 50 after 49 and verify the exported assignment. Explicit target changes inside the desk are still supported. |
 | S14 | Normalize image outlines with the land ring helper before computing image placement. Retain rejected points for Backspace. Repair a crossing and apply the clockwise outline. |

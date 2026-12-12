@@ -39,7 +39,9 @@ try{
   assert.match(await get('effects').textContent(),/retire bridgeSpan/);
   assert.deepEqual(await snapshot(),before);
   await key('Escape');assert.deepEqual(await snapshot(),before);
-  await key('Delete');await key('e');
+  await click('water-toggle');await click('water-delete');
+  assert.match(await get('preview-label').textContent(),/delete water · remove 1 bridge span/);
+  await get('map').focus();await key('e');
   assert(!(await snapshot()).entities.some(e=>['waterBody','bridgeSpan'].includes(e.kind)));
   await click('undo');assert.deepEqual((await snapshot()).entities,before.entities);
  });
