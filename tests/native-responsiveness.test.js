@@ -48,7 +48,7 @@ test('RS-11 navigation queues one draw, restores once and rejects stale work acr
  const frames=new Map(),timers=new Map(),draws=[];
  let id=0;
  const clock={requestAnimationFrame(fn){frames.set(++id,fn);return id;},cancelAnimationFrame:i=>frames.delete(i),
-  setTimeout(fn){timers.set(++id,fn);return id;},clearTimeout:i=>timers.delete(i)};
+  setTimeout(fn,delay){assert.equal(delay,160);timers.set(++id,fn);return id;},clearTimeout:i=>timers.delete(i)};
  const next=queue=>{assert.equal(queue.size,1);const [key,fn]=queue.entries().next().value;queue.delete(key);fn();};
  const q=nwCreateMapFrames(clock,moving=>{draws.push(moving);return moving;});
  for(let i=0;i<7;i++)q.queue(true);
@@ -73,4 +73,27 @@ test('RS-11 density fits ordinary 4K and bounds extreme aspect and DPR without c
   assert.equal(limited,w*h*r*r>8388608||Math.max(w,h)*r>8192);
   if(!limited)assert.equal(dpr,r);
  }
+});
+
+test('RS-11A delayed read preserves exactly one active draw and only its own idle restoration',async()=>{
+ const {rs11ActiveDraw}=await import('../scripts/development/royal-stewardship-rs11-frames.mjs');
+ const active={t:11,start:14,count:1,idle:7,armedAt:210,fromIdle:null};
+ const restore={t:594,start:600,count:1,idle:null,fromIdle:7,firedAt:512};
+ const early={paints:1,times:[active]},late={paints:2,times:[active,restore]};
+ const overview={overview:true},settled={...overview,settled:true};
+ assert.deepEqual(rs11ActiveDraw(early,overview),early);
+ assert.deepEqual(rs11ActiveDraw(late,overview),early);
+ assert.deepEqual(rs11ActiveDraw(late,settled),early);
+ const close={paints:1,times:[{...active,idle:null}]};
+ assert.deepEqual(rs11ActiveDraw(close,{overview:false,settled:true}),close);
+ assert.throws(()=>rs11ActiveDraw(late,{overview:false}));
+ assert.throws(()=>rs11ActiveDraw(early,settled));
+ assert.throws(()=>rs11ActiveDraw(close,overview));
+ for(const bad of [
+  {paints:0,times:[]},{paints:2,times:[active]},{paints:1,times:[restore]},
+  {paints:3,times:[active,restore,restore]},
+  {paints:2,times:[{...active,count:2},restore]},
+  ...[{fromIdle:null},{fromIdle:6},{t:11},{idle:8},{firedAt:100},{start:300}]
+   .map(change=>({paints:2,times:[active,{...restore,...change}]}))
+ ])assert.throws(()=>rs11ActiveDraw(bad,overview));
 });

@@ -291,7 +291,11 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  function offscreenArea(a){
   // A miter may reach farther than half a pixel. Overestimate its extent.
-  return a.kind!=='waterBody'&&offscreen(a.polygons.flatMap(p=>[...p.outer,...p.holes.flat()]),(Math.max(1,ctx.miterLimit||10)+2)/camera.zoom);
+  if(a.kind==='waterBody')return false;
+  // A single solid footprint already has the complete point list.
+  const polygon=a.polygons.length===1?a.polygons[0]:null;
+  const points=polygon&&!polygon.holes.length?polygon.outer:a.polygons.flatMap(p=>[...p.outer,...p.holes.flat()]);
+  return offscreen(points,(Math.max(1,ctx.miterLimit||10)+2)/camera.zoom);
  }
  function ring(points){const p=xy(points[0]);ctx.moveTo(p.x,p.y);for(let i=1;i<points.length;i++){const q=xy(points[i]);ctx.lineTo(q.x,q.y);}ctx.closePath();}
  function area(a,fill,stroke,terrain=null){if(offscreenArea(a)){ctx.beginPath();ctx.fillStyle=fill;if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;}return;}const trace=()=>{ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}};trace();let painted=false;if(terrain){ctx.save();try{ctx.clip('evenodd');painted=terrain(ctx,a)===true;}finally{ctx.restore();}trace();}if(!painted){ctx.fillStyle=fill;ctx.fill('evenodd');}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
@@ -384,9 +388,11 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  for(const a of plan.areas)if(a.kind==='parcel')area(a,'#dbe0ca','#9ca88d',ground);
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height);
  const waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
- const waterGround=styles&&waterBodies.length?nwWaterGroundBuffer(ctx):null;
  // Explicit Palette water materials/shorelines keep their existing complete compositor.
  const customWater=styles&&[...styles.city.keys(),...styles.regions.keys(),...[...styles.objects.values()].flatMap(map=>[...map.keys()])].some(slot=>slot.startsWith('water.'));
+ // Only a Palette fill can read the pre-water snapshot. Procedural water
+ // and the neutral fallback never restore the ground under an opacity mask.
+ const waterGround=customWater&&waterBodies.length?nwWaterGroundBuffer(ctx):null;
  let detailedWater=false;if(water&&!customWater){ctx.save();try{detailedWater=water(ctx,waterBodies)===true;}finally{ctx.restore();}}
  for(const a of waterBodies){
   if(!detailedWater)area(a,'#8ec8df',styles?null:'#367f9d');

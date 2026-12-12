@@ -190,7 +190,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  Object.defineProperty(win,'Mappo',{value:integration.api,writable:false,configurable:false,enumerable:true});
  const status=(s,error=false)=>{el('nw-status').textContent=s;el('nw-status').title=s;el('nw-status').dataset.error=String(error);};
  const blocked=()=>status('Apply or cancel this edit first',true);
- const mapFrames=nwCreateMapFrames(win,renderMap);
+ const mapFrames=nwCreateMapFrames(win,navigating=>renderMap(navigating,true));
  const quality=doc.createElement('span');
  quality.id='nw-map-quality';quality.hidden=true;quality.setAttribute('role','status');
  canvas.parentElement.append(quality);
@@ -539,12 +539,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   previewFrontage({operation:'frontage',targetId:frontageGuide.targetId,polygonIndex:edge.polygonIndex,edgeIndex:edge.edgeIndex});
  }
  function paint(){mapFrames.cancel();renderMap(false);}
- function renderMap(navigating){
+ function renderMap(navigating,queued=false){
   syncWaterControls();
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;
-   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}return paintScene(navigating);}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
+   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}return paintScene(navigating,queued);}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
  }
  function layerPlan(plan){
   if(!hiddenLayers.size)return plan;
@@ -614,7 +614,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   else if(canvasCenter&&(center.x!==canvasCenter.x||center.y!==canvasCenter.y))camera=nwPanCamera(camera,canvasCenter.x-center.x,canvasCenter.y-center.y);
   canvasCenter=center;
  }
- function paintScene(navigating){
+ function paintScene(navigating,queued){
   const view=host.view();if(!view)return;
   workbench.render({review,gesture,roadDraft:(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),error:diagnosticError,inspection:inspectorInfo,roots:inspectorRoots,world:view.document.project.world});
   const rect=canvas.getBoundingClientRect(),{width,height}=rect;
@@ -634,9 +634,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   // beneath translucent imported materials on the next repaint.
   ctx.lineJoin='miter';ctx.lineCap='butt';
   alignCamera(view,rect);
-  // A pointer move may follow the wheel before either callback runs. Pick
-  // against the new camera and include that highlight in this same draw.
-  if(navigating&&hoverFrame!==null){
+  // Pointer input can follow a wheel, tab return or idle restore before
+  // the queued callback runs. Resolve it under the aligned camera once,
+  // so a second callback cannot redraw the same frame just for hover.
+  if(queued&&hoverFrame!==null){
    win.cancelAnimationFrame(hoverFrame);
    updateHover(false);
   }
@@ -1191,7 +1192,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(groupMode&&!group)el('nw-unified').checked=previousUnified;
   if(group||groupMode){el('nw-adaptive').checked=false;el('nw-reconstruct').checked=false;}
   groupMode=group;el('nw-unified').disabled=group&&!groupMovable;if(group)el('nw-unified').checked=true;
-  selectedId=info?.id||null;el('nw-entity').value=selectedId||'';
+  selectedId=info?.id||null;
+  const picker=el('nw-entity'),selection=selectedId||'';
+  if(picker.selectedIndex<0||picker.value!==selection)picker.value=selection;
   el('nw-selection-count').textContent=String(selectedIds.length)+' selected';
   const counts=new Map();for(const id of selectedIds){const kind=byId.get(id).kind;counts.set(kind,(counts.get(kind)||0)+1);}
   el('nw-selection-summary').textContent=group?[...counts].map(([k,n])=>n+' '+k).join(' · ')+(groupMovable?' — group translation':' — unsupported group translation'):'';
@@ -1231,7 +1234,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  // Reconcile labels/order while retaining unchanged option nodes. Every accepted
  // view still rebuilds its semantic rows;selection and inspector refresh normally.
- function syncAcceptedOptions(select,rows){
+ function syncAcceptedOptions(select,rows,keep=false){
+  // Clearing and restoring the same selection can trigger a layout of every
+  // option. Reuse only a complete ordered match, including refreshed labels.
+  // The caller still resolves the final selection against the accepted view.
+  if(keep&&select.selectedIndex>=0&&select.children.length===rows.length&&rows.every(([value,label],i)=>{
+   const option=select.children[i];return option.value===value&&option.textContent===label;
+  }))return;
   const prior=new Map([...select.children].map(option=>[option.value,option]));
   const options=rows.map(([value,label])=>{
    const option=prior.get(value)||doc.createElement('option');
@@ -1262,11 +1271,11 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const v=view.document.workspace?.view;
   if(!keep){camera=v&&!v.fitOnLoad?{...v.camera}:null;canvasCenter=null;layoutFitPending=false;}gesture=null;selectedId=null;selectedIds=[];
   const list=el('nw-entity'),entities=w.entities.filter(e=>!['assetDefinition','imageResource'].includes(e.kind)).sort((a,b)=>a.kind<b.kind?-1:a.kind>b.kind?1:a.id<b.id?-1:a.id>b.id?1:0);
-  syncAcceptedOptions(list,[['','No selection'],...entities.map(e=>[e.id,e.kind+' · '+e.id.slice(e.id.lastIndexOf(':')+1)])]);
+  syncAcceptedOptions(list,[['','No selection'],...entities.map(e=>[e.id,e.kind+' · '+e.id.slice(e.id.lastIndexOf(':')+1)])],keep);
   for(const field of ['nw-road-start','nw-road-end']){
    const select=el(field),prior=select.value,rows=[['','Choose junction']];
    for(const e of entities)if(e.kind==='junction')rows.push([e.id,'Junction '+e.id.slice(e.id.lastIndexOf(':')+1)+' · '+e.geometry.position.x+', '+e.geometry.position.y]);
-   syncAcceptedOptions(select,rows);if(keep&&rows.some(([value])=>value===prior))select.value=prior;
+   syncAcceptedOptions(select,rows,keep);if(keep&&select.value!==prior&&rows.some(([value])=>value===prior))select.value=prior;
   }
   if(!keep)syncPivot(null);inspectSelection(nextSelection??(keep?priorIds:[]),keep?priorIds:[]);
  }

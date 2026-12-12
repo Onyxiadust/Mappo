@@ -4,6 +4,7 @@ import {appendFileSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadScene,hash} from './royal-stewardship-rs08-fixtures.mjs';
+import {rs11ActiveDraw} from './royal-stewardship-rs11-frames.mjs';
 import {nwReadMountedArchive} from './native-browser-helpers.mjs';
 
 const [dir,html,engine,output,mode='check']=process.argv.slice(2);
@@ -25,16 +26,43 @@ const probe=()=>{
   if(this.canvas.id==='nw-map'&&this.fillStyle==='#e6e5d8'&&args[0]===0&&args[1]===0)fills.push(performance.now());
   return fill.apply(this,args);
  };
- const raf=requestAnimationFrame.bind(window);
- window.requestAnimationFrame=fn=>raf(t=>{
-  const start=performance.now(),n=fills.length;
-  fn(t);
-  if(fills.length>n)times.push({t,ms:performance.now()-start,count:fills.length-n});
- });
+ // Record the exact timer created by a drawing callback, and tag only
+ // animation callbacks requested during that timer. Do not change its delay.
+ const raf=requestAnimationFrame.bind(window),timeout=window.setTimeout.bind(window);
+ let current=null,firing=null,generation=0;
+ window.setTimeout=(fn,delay,...args)=>{
+  if(delay!==160||typeof fn!=='function'||!current||fills.length===current.n)
+   return timeout(fn,delay,...args);
+  const id=timeout(function(...values){
+   firing={id,at:performance.now(),generation};
+   try{fn.apply(this,values);}finally{firing=null;}
+   // Deliver input after the timer queues the full draw, before the frame.
+   const interrupt=window.afterIdleRequest;window.afterIdleRequest=null;
+   interrupt?.();
+  },delay,...args);
+  if(current.idle!==null)throw Error('duplicate camera timer');
+  current.idle=id;current.armedAt=performance.now();
+  return id;
+ };
+ window.requestAnimationFrame=fn=>{
+  const source=firing;
+  return raf(t=>{
+   const start=performance.now(),n=fills.length;
+   current={n,idle:null};
+   try{fn(t);}finally{
+    // New input can upgrade a queued restoration to a moving frame.
+    // Require a fresh quiet timer as proof of that upgrade.
+    const upgraded=source&&source.generation!==generation&&current.idle!==null;
+    if(fills.length>n)times.push({t,start,ms:performance.now()-start,count:fills.length-n,
+     idle:current.idle,armedAt:current.armedAt,upgraded:upgraded?source.id:undefined,fromIdle:upgraded?null:source?.id??null,firedAt:source?.at});
+    current=null;
+   }
+  });
+ };
  const el=id=>document.getElementById('nw-'+id);
  window.surfaces=()=>[...surfaces].map(c=>[c.id,c.width,c.height]);
  window.framesReady=()=>new Promise(done=>raf(()=>raf(()=>done())));
- window.resetDraws=()=>{times.length=fills.length=0;};
+ window.resetDraws=()=>{generation++;times.length=fills.length=0;};
  window.wheels=events=>{
   const c=el('map'),{left,top,width,height}=c.getBoundingClientRect();
   window.resetDraws();
@@ -94,12 +122,24 @@ async function series(scene,dpr=1){
   const before=await camera(p);
   const input=await p.evaluate(events=>wheels(events),burst);
   await p.evaluate(()=>framesReady());
-  const active=await p.evaluate(()=>draws());
+  const overview=view==='fit'||view==='reduced';
+  // Force a late observer in the RS-14 repro without stalling the app.
+  const late=mode==='late'&&view==='reduced';
+  if(late)await p.waitForFunction(()=>draws().paints>=2);
+  const observed=await p.evaluate(()=>draws());
   await p.waitForTimeout(300);await p.evaluate(()=>framesReady());
   const end=await p.evaluate(()=>draws()),pixels=await p.evaluate(()=>window.pixels());
   const after=await camera(p),{c,anchors}=sequential(before,input);
   const surfaces=await p.evaluate(()=>window.surfaces());
-  log({scene,dpr,view,before,input,anchors,after,active,end,pixels,surfaces});
+  const row={scene,dpr,view,before,input,anchors,after,observed,end,pixels,surfaces};
+  let active=observed;
+  try{
+   if(mode!=='entry'){
+    active=rs11ActiveDraw(observed,{overview});
+    assert.deepEqual(rs11ActiveDraw(end,{overview,settled:true}),active);
+    if(late)assert.equal(observed.paints,2);
+   }
+  }finally{log({...row,active});}
   console.log(scene,dpr,view,Math.round(input.ms),active.paints,end.paints,active.times.map(r=>Math.round(r.ms)),after.zoom);
   for(const key in c)assert(Math.abs(c[key]-after[key])<.001,key+' '+JSON.stringify([c,after]));
   if(mode!=='entry'){
@@ -144,9 +184,11 @@ async function profile(session){
    });
    await p.mouse.wheel(0,i&1?60:-60);
    await p.waitForFunction(()=>window.sample!==null,null,{timeout:15000});
-   const row=await p.evaluate(()=>window.sample);
-   log({session,view,i,...row});
-   assert.equal(row.paints,1);assert.equal(row.times.length,1);
+   const {handler,proxy,...observed}=await p.evaluate(()=>window.sample);
+   let active;
+   try{active=rs11ActiveDraw(observed,{overview:view==='fit'});}
+   finally{log({session,view,i,handler,proxy,observed,...active});}
+   assert.equal(active.paints,1);assert.equal(active.times.length,1);
   }
   await p.waitForTimeout(350);await p.evaluate(()=>framesReady());
   const end=await camera(p),surfaces=await p.evaluate(()=>window.surfaces());
@@ -278,6 +320,58 @@ async function interruptions(){
  console.log(engine,'interruptions passed',densities);
  await p.close();
 }
+// A second hover callback used to draw the whole map again in the same
+// frame on tab return and on idle. Also exercise a newer wheel overtaking
+// a queued restore. Keep the complete failing traces before asserting.
+async function interleaved(){
+ const p=await fresh(),{bytes,record}=loadScene(dir,'illustrated');
+ await p.evaluate(text=>Mappo.world.importArchive({text,replace:true}).revision,bytes.toString());
+ await p.evaluate(()=>framesReady());
+ const results=[];
+ for(const kind of ['showHover','idleHover','control','newWheel']){
+  const before=await camera(p);
+  await p.evaluate(kind=>{
+   const hover=()=>{
+    const c=document.getElementById('nw-map'),r=c.getBoundingClientRect();
+    c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+   };
+   window.inputs=[];window.interrupted=false;
+   if(kind==='showHover'){
+    resetDraws();
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));hover();
+   }else{
+    if(kind==='idleHover')window.afterIdleRequest=hover;
+    if(kind==='newWheel')window.afterIdleRequest=()=>{
+     window.first=draws();inputs.push(wheels([[-5,0,1,-1]]));window.interrupted=true;
+    };
+    inputs.push(wheels(kind==='idleHover'?Array(3).fill([500,0,0,0]):[[20,0,0,0]]));
+   }
+  },kind);
+  if(kind!=='showHover')await p.waitForFunction(k=>(k!=='newWheel'||window.interrupted)&&draws().paints>=2,kind);
+  await p.evaluate(()=>framesReady());
+  const state=await p.evaluate(async()=>({observed:draws(),inputs:window.inputs,first:window.first,
+   text:document.getElementById('nw-hover').textContent,undo:Mappo.edit.history().undo,pixels:await window.pixels()}));
+  const row={kind,input:record.sha256,before,after:await camera(p),...state};
+  results.push(row);log(row);
+ }
+ for(const {kind,before,after,inputs,observed,first,text,undo} of results){
+  let target=before;
+  for(const input of inputs){assert.equal(input.sync,0);target=sequential(target,input).c;}
+  for(const k in target)assert(Math.abs(target[k]-after[k])<.001,kind+' '+k);
+  assert.equal(undo,0);
+  if(kind==='showHover')assert.match(text,/Hover: building/);
+  if(kind==='idleHover')assert.match(text,/Hover: junction/);
+  if(kind==='newWheel'){
+   rs11ActiveDraw(first,{overview:true});assert.equal(first.paints,1);
+   assert.equal(observed.times[0].upgraded,first.times[0].idle);
+  }
+  rs11ActiveDraw(observed,{overview:kind!=='showHover',settled:true});
+ }
+ await p.close();
+}
 async function stress(){
  const p=await fresh(),{bytes,record}=loadScene(dir,'citywide');
  await p.evaluate(text=>Mappo.world.importArchive({text,replace:true}).revision,bytes.toString());
@@ -290,14 +384,21 @@ async function stress(){
  for(let i=0;i<6;i++){
   const input=await p.evaluate(()=>wheels([[-60,0,0,0],[60,0,0,0]]));
   await p.evaluate(()=>framesReady());
-  const active=await p.evaluate(()=>draws());
+  if(mode==='late'&&i===5)await p.waitForFunction(()=>draws().paints>=2);
+  const observed=await p.evaluate(()=>draws());
+  log({scene:'citywide',burst:i,input,observed});
+  const active=rs11ActiveDraw(observed,{overview:true});
+  if(mode==='late'&&i===5)assert.equal(observed.paints,2);
   assert.equal(active.paints,1);assert.equal(input.sync,0);
   samples.push(active.times[0].ms);
  }
- await p.waitForFunction(()=>draws().paints===2,null,{timeout:90000});
+ await p.waitForFunction(()=>draws().paints>=2,null,{timeout:90000});
  const final=await p.evaluate(()=>window.pixels()),end=await camera(p),draw=await p.evaluate(()=>draws());
  const after=await p.evaluate(()=>window.surfaces());
  log({scene:'citywide',input:record.sha256,start,end,initial,final,samples,draw,before,after});
+ rs11ActiveDraw(draw,{overview:true,settled:true});
+ assert.equal(draw.paints,2);
+ assert.equal(await p.evaluate(()=>Mappo.edit.history().undo),0);
  assert.equal(final.hash,initial.hash);
  for(const k in start)assert(Math.abs(start[k]-end[k])<.001);
  assert.deepEqual(after,before);
@@ -335,7 +436,9 @@ async function compareEdges(entry){
 }
 try{
  if(mode==='compare')await compareEdges(process.argv[7]);
+ else if(mode==='race')await interleaved();
  else if(mode==='stress')await stress();
+ else if(mode==='late'){await series('illustrated',2);await stress();}
  else if(mode==='interrupt')await interruptions();
  else if(mode==='profile')await profile(Number(process.argv[7]));
  else{

@@ -224,7 +224,12 @@ export function quickeningUiHtml(html){
  const anchor='function nwMountPreview(doc=globalThis.document,win=globalThis.window){';assert.equal(out.split(anchor).length,2);
  out=out.replace(anchor,anchor+`\n const qUi={enabled:false,depth:0,rows:[],dropped:0};win.__nwQuickeningUi=qUi;
  function nwQuickeningUiClock(kind,run){if(!qUi.enabled)return run();const depth=qUi.depth++,start=performance.now();let success=false;try{const value=run();success=true;return value;}finally{qUi.depth--;if(qUi.rows.length<256)qUi.rows.push({kind,depth,success,ms:performance.now()-start});else qUi.dropped++;}}\n`);
- for(const [name,params]of [['show','view,keep=false,nextSelection=null'],['inspectSelection','ids,priorSelection=selectedIds'],['paintScene','']]){
+ // The frozen build has a parameterless painter. Forward the active
+ // painter's exact arguments as well, including its queued-hover flag.
+ assert.equal(out.split(' function paintScene(').length,2);
+ const painter=['','navigating','navigating,queued'].filter(args=>out.includes(' function paintScene('+args+'){'));
+ assert.equal(painter.length,1);
+ for(const [name,params]of [['show','view,keep=false,nextSelection=null'],['inspectSelection','ids,priorSelection=selectedIds'],['paintScene',painter[0]]]){
   const declaration=' function '+name+'('+params+'){';assert.equal(out.split(declaration).length,2);
   const privateName='nwQuickeningOriginal'+name;
   out=out.replace(declaration,' function '+name+'(...args){return nwQuickeningUiClock('+JSON.stringify(name)+',()=>'+privateName+'(...args));}\n function '+privateName+'('+params+'){');
@@ -303,8 +308,19 @@ export async function measureQuickeningApply({samples=3,tiles=128,includeInvento
 // Matched UI control rebuilds every option;all semantic rows and selection logic stay current.
 const NW_QUICKENING_OPTIONS_RECONCILE=" function syncAcceptedOptions(select,rows){\n  const prior=new Map([...select.children].map(option=>[option.value,option]));\n  const options=rows.map(([value,label])=>{\n   const option=prior.get(value)||doc.createElement('option');\n   if(option.textContent!==label)option.textContent=label;if(option.value!==value)option.value=value;\n   return option;\n  });\n  // Initial imports and different worlds still use one bulk insertion.\n  if(options.reduce((n,option)=>n+(option.parentElement===select),0)<options.length/2)select.replaceChildren(...options);\n  else{\n   // Remove obsolete nodes before aligning survivors:Undo must not move\n   // every following option past a deleted copy.\n   const wanted=new Set(options);for(const option of prior.values())if(!wanted.has(option))option.remove();\n   for(let i=0;i<options.length;i++)if(select.children[i]!==options[i])select.insertBefore(options[i],select.children[i]||null);\n   while(select.children.length>options.length)select.lastElementChild.remove();\n  }\n  select.value='';\n }";
 export function quickeningOptionsReferenceHtml(html){
- assert.equal(html.split(NW_QUICKENING_OPTIONS_RECONCILE).length,2);
- return html.replace(NW_QUICKENING_OPTIONS_RECONCILE,` function syncAcceptedOptions(select,rows){
+ // Preserve the pinned historical implementation. On RS-11A replace
+ // the complete helper, including the retained-selection fast path.
+ const marker=' function syncAcceptedOptions(';
+ assert.equal(html.split(marker).length,2);
+ let anchor=NW_QUICKENING_OPTIONS_RECONCILE;
+ if(html.includes(marker+'select,rows,keep=false){')){
+  const start=html.indexOf(marker),end=html.indexOf('\n function show(',start);
+  assert(end>start);
+  anchor=html.slice(start,end);
+  assert.equal(createHash('sha256').update(anchor).digest('hex'),'297d48ed972d61784695c15885695e5180fba89e1de3563084bd645413701c48');
+ }
+ assert.equal(html.split(anchor).length,2);
+ return html.replace(anchor,` function syncAcceptedOptions(select,rows){
   const options=rows.map(([value,label])=>{const option=doc.createElement('option');option.value=value;option.textContent=label;return option;});
   select.replaceChildren(...options);select.value='';
  }`);

@@ -1,3 +1,7 @@
+## Royal Stewardship RS-11A — owner approval 2026-12-12
+
+The owner approved [RS-11A](docs/development/reports/royal-stewardship-rs11a.md) after independent RS-14 testing held sign-off on 77e20f22. Correct redraw behavior, optimize close views and 2K editor refresh, and preserve the image, camera, history and work limits. Qualify the completed batch on the published PR branch. Independent reassessment, further batches, Grand, merge and release remain separate.
+
 ## Royal Stewardship RS-13 — owner approval 2026-12-12
 
 The owner approved [RS-13](docs/development/reports/royal-stewardship-rs13.md) after 8ef9356e qualified 33/33 on draft PR #165. Isolate replacement decisions, Visual detail drafts and the production host profile. Preserve one publication authority and qualify the completed batch on the published branch. RS-14, Grand, merge and release require separate approval.

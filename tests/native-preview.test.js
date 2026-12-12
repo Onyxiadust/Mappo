@@ -640,12 +640,22 @@ test('Royal Quickening detached freeze contender has no shallow-frozen shortcut 
 });
 
 test('Quickening accepted options retain nodes while refreshing order,labels,removals and selection reset',async()=>{
- const source=await readNativeArtifact(new URL('../src/native/preview-app.js',import.meta.url),'utf8'),start=source.indexOf(' function syncAcceptedOptions(select,rows){'),end=source.indexOf('\n function show(',start);assert(start>=0&&end>start);
+ const source=await readNativeArtifact(new URL('../src/native/preview-app.js',import.meta.url),'utf8'),start=source.indexOf(' function syncAcceptedOptions(select,rows,keep=false){'),end=source.indexOf('\n function show(',start);assert(start>=0&&end>start);
  let created=0,moved=0,removed=0,textWrites=0;
  const doc={createElement(tag){assert.equal(tag,'option');created++;let text='',value=null;return {get value(){return value??text;},set value(next){value=next;},parent:null,get parentElement(){return this.parent;},get textContent(){return text;},set textContent(value){textWrites++;text=value;},remove(){const p=this.parent;p.children.splice(p.children.indexOf(this),1);this.parent=null;removed++;}};}};
  const select={children:[],value:'',replaceChildren(...nodes){for(const o of this.children)o.parent=null;this.children=nodes;for(const o of nodes)o.parent=this;},get lastElementChild(){return this.children.at(-1);},insertBefore(node,ref){if(node.parent){const p=node.parent;p.children.splice(p.children.indexOf(node),1);}const at=ref?this.children.indexOf(ref):this.children.length;assert(at>=0);this.children.splice(at,0,node);node.parent=this;moved++;}};
  const sync=new Function('doc','return ('+source.slice(start,end)+');')(doc),rows=[['','No selection'],['a','Building a'],['b','Junction b · 1, 2']];sync(select,rows);const [blank,a,b]=select.children;assert.equal(blank.value,'');
  const counts=[created,moved,removed,textWrites];select.value='b';sync(select,rows);assert.equal(select.value,'');assert.deepEqual([created,moved,removed,textWrites],counts);assert.deepEqual(select.children,[blank,a,b]);
+ // A retained view can skip a redundant selection reset only when every
+ // row still agrees. A changed label, reordering or removal must reconcile.
+ select.selectedIndex=2;select.value='b';sync(select,rows,true);assert.equal(select.value,'b');
+ assert.deepEqual([created,moved,removed,textWrites],counts);
+ select.selectedIndex=-1;sync(select,rows,true);assert.equal(select.value,'');
+ select.selectedIndex=2;select.value='b';sync(select,[rows[0],rows[1],['b','Junction b · 1, 3']],true);
+ assert.equal(b.textContent,'Junction b · 1, 3');assert.equal(select.value,'');
+ select.value='b';sync(select,[rows[0],rows[2],rows[1]],true);
+ assert.deepEqual(select.children,[blank,b,a]);assert.equal(select.value,'');
+ sync(select,rows);
  sync(select,[['','No selection'],['b','Junction b · 3, 4'],['c','Building c']]);assert.equal(select.children[1],b);assert.equal(b.textContent,'Junction b · 3, 4');assert.equal(a.parent,null);assert.equal(removed,1);assert.equal(created,4);
  sync(select,[['c','Building c'],['','No selection']]);assert.equal(select.children[1],blank);assert.deepEqual(select.children.map(o=>o.value),['c','']);sync(select,[]);assert.equal(select.children.length,0);sync(select,[['','No selection'],['z','New world']]);assert.deepEqual(select.children.map(o=>o.value),['','z']);
  // Deleting an interior copy must remove only that node,not move every
@@ -655,6 +665,20 @@ test('Quickening accepted options retain nodes while refreshing order,labels,rem
  // Same IDs in a replacement world still refresh labels and ordering.
  sync(select,[['1023','Renamed junction'],['0','Renamed building']]);assert.equal(select.children[0],retained[1023]);assert.equal(select.children[1],retained[0]);assert.equal(select.children[0].textContent,'Renamed junction');assert.equal(select.value,'');
  const {quickeningUiHtml,quickeningOptionsReferenceHtml}=await import('../scripts/development/royal-memory-baseline.mjs'),html=await buildNativePreview(),control=quickeningOptionsReferenceHtml(quickeningUiHtml(html));new vm.Script(control.match(/<script>([\s\S]*?)<\/script>/)[1]);assert.throws(()=>quickeningOptionsReferenceHtml('invalid'));assert.equal(await buildNativePreview(),html);
+});
+
+test('RS-11A active UI observer forwards queued hover and its full-rebuild control replaces picker reuse',async()=>{
+ const {buildPlayable}=await import('../scripts/development/native-playable.mjs');
+ const {quickeningUiHtml,quickeningOptionsReferenceHtml}=await import('../scripts/development/royal-memory-baseline.mjs');
+ const html=await buildPlayable(),observed=quickeningUiHtml(html),rebuilt=quickeningOptionsReferenceHtml(observed);
+ assert(observed.includes('function nwQuickeningOriginalpaintScene(navigating,queued){'));
+ assert(observed.includes('function syncAcceptedOptions(select,rows,keep=false){'));
+ assert(!rebuilt.includes('function syncAcceptedOptions(select,rows,keep=false){'));
+ assert(rebuilt.includes("select.replaceChildren(...options);select.value='';"));
+ new vm.Script(rebuilt.match(/<script>([\s\S]*?)<\/script>/)[1]);
+ assert.throws(()=>quickeningUiHtml(html.replace('function paintScene(navigating,queued)','function paintScene(other)')));
+ assert.throws(()=>quickeningOptionsReferenceHtml(observed.replace('if(keep&&select.selectedIndex>=0','if(false&&select.selectedIndex>=0')));
+ assert.throws(()=>quickeningOptionsReferenceHtml(observed+' function syncAcceptedOptions(select,rows){}'));
 });
 
 test('compact browser snapshot witnesses compare every field,allocation and metadata and preserve failed evidence',async()=>{

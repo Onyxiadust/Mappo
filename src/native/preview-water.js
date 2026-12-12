@@ -14,10 +14,9 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId){
  if(!bodies.length)return false;const doc=ctx.canvas?.ownerDocument;if(!doc?.createElement)return false;
  let cache=NW_WATER_CONTEXTS.get(ctx);if(!cache){cache={tiles:new Map(),edge:doc.createElement('canvas')};NW_WATER_CONTEXTS.set(ctx,cache);}
  const {camera,width,height}=view,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom}),seed=nwGroundSeed(worldId),origin=xy({x:0,y:0});
- const visible=bodies; // Culling remains conservative; no shoreline is discarded.
  function trace(target,rows){target.beginPath();for(const body of rows)for(const polygon of body.polygons)for(const ring of [polygon.outer,...polygon.holes]){const p=xy(ring[0]);target.moveTo(p.x,p.y);for(const v of ring.slice(1)){const q=xy(v);target.lineTo(q.x,q.y);}target.closePath();}}
  for(const kind of ['lake','river','ocean']){
-  const kindRows=visible.filter(b=>(b.waterKind??'lake')===kind);if(!kindRows.length)continue;
+  const kindRows=bodies.filter(b=>(b.waterKind??'lake')===kind);if(!kindRows.length)continue;
  const groups=new Map();for(const body of kindRows){const options=view.waterOptions?.(kind,body.id)??{},k=JSON.stringify(options);if(!groups.has(k))groups.set(k,{rows:[],options});groups.get(k).rows.push(body);}
  for(const {rows,options} of groups.values()){
   const key=seed+':'+kind+':'+JSON.stringify(options);let entry=cache.tiles.get(key);
@@ -36,9 +35,26 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId){
  const target=edge.getContext('2d');
  // Each body's shoreline excludes every other wet polygon. This retains islands
  // and concave boundaries while suppressing seams inside overlapping water.
- for(const body of visible)for(const side of ['land','water']){
+ // The widest round bank stroke is 6 m, so allow 3 m on either side plus
+ // raster coverage. Reject only a complete miss of the backing surface.
+ // Keep every body in the fill and overlap masks, including islands.
+ const transform=ctx.getTransform();
+ function shorelineVisible(body){
+  const {a,b,c,d,e,f}=transform;
+  if(![a,d].every(Number.isFinite)||ctx.globalCompositeOperation!=='source-over'||b!==0||c!==0||e!==0||f!==0||!(a>0&&d>0))return true;
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const polygon of body.polygons)for(const ring of [polygon.outer,...polygon.holes])for(const vertex of ring){
+   const {x,y}=xy(vertex);
+   left=Math.min(left,x);right=Math.max(right,x);
+   top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  const pad=3*camera.zoom;
+  return !((right+pad)*a < -2||(bottom+pad)*d < -2||
+   (left-pad)*a>edge.width+2||(top-pad)*d>edge.height+2);
+ }
+ for(const body of bodies.filter(shorelineVisible))for(const side of ['land','water']){
   const options=view.waterOptions?.(body.waterKind??'lake',body.id)??{},bank=options.bankStrength??1,bankColor=nwAppearanceRGB(options.bankColor)??[177,157,111];
-  target.resetTransform();target.clearRect(0,0,edge.width,edge.height);target.setTransform(ctx.getTransform());
+  target.resetTransform();target.clearRect(0,0,edge.width,edge.height);target.setTransform(transform);
   target.save();target.lineJoin='round';target.lineCap='round';
   for(let layer=10;layer>=1;layer--){trace(target,[body]);target.lineWidth=(side==='land'?3:6)*layer/10*camera.zoom;target.strokeStyle=side==='land'?'rgba('+bankColor.join(',')+','+(.065*bank)+')':'rgba(154,211,191,'+(.075*bank)+')';target.stroke();}
   target.globalCompositeOperation='destination-out';trace(target,bodies.filter(other=>other!==body));target.fill('nonzero');
