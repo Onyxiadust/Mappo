@@ -894,7 +894,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const d=landDraft;if(!d||d.append||gesture||d.base!==host.view())return;
   try{
    const polygons=landDraftRing(d);
-   if(ring==='outer'&&polygons.length>=NW_LIMITS.polygons||ring==='hole'&&polygons.at(-1).holes.length>=NW_LIMITS.rings-1)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Native land ring limit reached',{},'editor');
+   // Redraw replaces exactly one ring. Subsequent rings extend that result.
+   const part=d.waterReshape?d.waterRing[0]:d.ring==='hole'?(d.holePolygonIndex??polygons.length-1):polygons.length-1;
+   if(ring==='outer'&&polygons.length>=NW_LIMITS.polygons||ring==='hole'&&polygons[part].holes.length>=NW_LIMITS.rings-1)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Native land ring limit reached',{},'editor');
+   d.waterReshape=false;d.holePolygonIndex=ring==='hole'?part:null;
    d.polygons=polygons;d.ring=ring;d.points=[];d.hover=null;clearDiagnostic();canvas.focus({preventScroll:true});paint();
   }catch(error){reportError(error);paint();}
  }
@@ -1309,7 +1312,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  },true);
  function pendingWork(){
   return !!(review||gesture||roadDraft||landDraft||insertionDraft||stampDraft||bridgePick||weldPick||
-   imagery?.drawing||scatterEditor?.pending||matchingEditor?.dirty||appearanceEditor?.draftActive||
+   imagery?.drawing||collection?.placing||scatterEditor?.pending||matchingEditor?.dirty||appearanceEditor?.draftActive||
    artworkEditor?.draftActive||themeEditor?.draftActive||artworkImporter?.draftActive||
    presetEditor?.draftActive||presetUpdatesEditor?.draftActive||artworkUpdatesEditor?.draftActive||
    groundPaint?.open||paletteDesk?.open);
@@ -2053,7 +2056,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  });
  el('nw-angle').addEventListener('input',()=>{clearReview();paint();});
  el('nw-rotation-clearance').addEventListener('change',()=>{clearReview();paint();});
- el('nw-allow-access-loss').addEventListener('change',()=>{clearReview();paint();});
+ // Consent changes invalidate a receipt, never the unsubmitted drawing.
+ el('nw-allow-access-loss').addEventListener('change',()=>{
+  if(review||nudge)clearReview();
+  else if(roadDraft||landDraft)canvas.focus({preventScroll:true});
+  paint();
+ });
  el('nw-next-disconnected').addEventListener('click',()=>{
   if(!selectionUnlocked()||!adminIdle()||!disconnectedIds.length)return;
   const index=(disconnectedIds.indexOf(selectedId)+1)%disconnectedIds.length;
@@ -2380,6 +2388,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(prompt.open)return;
   if(el('nw-api-playground')?.open||paletteDesk?.open||groundPaint?.open||styleExchange?.open||scatterEditor?.open||appearanceEditor?.open||artworkEditor?.open||matchingEditor?.open||artworkImporter?.open||artworkPacks?.open||presetEditor?.open||presetUpdatesEditor?.open||artworkUpdatesEditor?.open||themeEditor?.open)return;
   if(!el('nw-context-menu').hidden){if(e.key==='Escape'){e.preventDefault();adminCloseMenu();canvas.focus({preventScroll:true});}return;}
+  // Image footprints and stamp placements own the canvas until completed.
+  if((imagery?.drawing||collection?.placing)&&!editable(e.target)){
+   if(e.key==='Delete')e.preventDefault();
+   if(e.key==='Escape'&&e.target!==canvas){e.preventDefault();clearReview();paint();}
+   return;
+  }
   if(stampDraft){
    if(e.key==='Escape'){e.preventDefault();clearReview();paint();status('Paste canceled');}
    else if(!editable(e.target)&&!gesture&&e.key.toLowerCase()===editorPreferences.keys.apply){e.preventDefault();if(!e.repeat)finishStamp();}
@@ -2464,7 +2478,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  doc.addEventListener('click',e=>{if(review&&['nw-generate','nw-undo','nw-redo'].includes(e.target.closest('button')?.id)){e.preventDefault();e.stopImmediatePropagation();blocked();}},true);
  el('nw-generate').addEventListener('click',generate);
  el('nw-playground').addEventListener('change',syncGenerationMode);
- function fitCity(){clearHover();cancelGesture();camera=null;paint();}
+ function fitCity(){clearHover();cancelGesture();layoutFitPending=true;paint();}
  el('nw-fit').addEventListener('click',()=>editorCommands.run('fit'));
  function focusDiagnostic(ids=null){
   if(gesture)return;const overlay=diagnosticOverlay(host.view()),records=ids?overlay?.records.filter(r=>ids.includes(r.row.id)):overlay?.records;if(!records?.length)return;
@@ -2542,7 +2556,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   try{
    // Layout callbacks queue a refit; an immediate save must never serialize an empty camera.
    if(layoutFitPending||!camera)paint();
-   const bytes=integration.api.world.exportArchive({schemaVersion:2,view:{camera:{...camera},fitOnLoad:false}});
+   const bytes=integration.api.world.exportArchive({schemaVersion:2,view:{camera:{...(camera??nwFitCamera(host.view().plan.bounds,1,1))},fitOnLoad:!camera}});
    const url=URL.createObjectURL(new Blob([bytes],{type:'application/json'})),a=doc.createElement('a');
    a.href=url;a.download='new-world.mappo.json';a.click();win.setTimeout(()=>URL.revokeObjectURL(url),1000);status('Download prepared for revision '+revision+'.'+(pending?' Pending edits were excluded.':''));
   }catch(e){reportError(e);}
@@ -2647,7 +2661,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    {id:'duplicate',label:'Preview duplicate',visible:area,reason:()=>structural('nw-duplicate','Select eligible area objects'),run:()=>previewReplication(el('nw-copy-mode').value,selectedIds)},
    {id:'related',label:'Select related',visible:selected,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':structural('nw-select-related','No related selection available'),run:()=>{if(selectionUnlocked()&&adminIdle())inspectSelection(nwAdminRelated(host.view().document.project,selectedIds));}},
    {id:'clear',label:'Clear selection',visible:selected,reviewSafe:true,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':'',run:()=>{if(selectionUnlocked())inspect(null)}},
-   {id:'retire',label:'Review deletion',visible:selected,reason:()=>!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{
+   {id:'retire',label:'Review deletion',visible:selected,reason:()=>imagery?.drawing||collection?.placing?'Finish or cancel drawing first':!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{
     const kind=el('nw-selected-kind').textContent,territory=['region','settlement','waterBody'].includes(kind),request=selectedIds.length>1?{operation:'group-retire',targetIds:[...selectedIds]}:{operation:kind==='accessPath'?'bridge-carrier-retire':kind==='bridgeSpan'?'bridge-retire':territory?'container-retire':kind==='road'?'road-retire':kind==='junction'?'junction-retire':'retire',targetId:selectedId};
     previewEditorRequest(request);
     if(territory&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}

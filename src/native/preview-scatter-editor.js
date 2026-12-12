@@ -106,7 +106,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  const sourceSelect=make('select','nw-scatter-source');form.append(sourceSelect);
  const draft=nwCreateScatterDraft({view,currentReview});
  let selected=null,displayed=null;
- let mode=null,stroke=null,shape='brush',picked=null,brushRadius=10,cursor=null;
+ let mode=null,stroke=null,shape='brush',picked=null,cursor=null;
  const current=()=>draft.state?.sources.find(s=>s.key===selected);
  const counts=make('p','nw-scatter-counts');
  function updateCounts(){
@@ -120,10 +120,16 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  button('nw-scatter-remove','Remove source',()=>{if(busy()||!current())return;draft.remove(selected);selected=draft.state.sources[0]?.key??null;mark();render();},form);form.append(props);
  const tools=make('section','nw-scatter-tools');form.append(tools);
  const shapeLabel=make('label',null,'Paint shape'),shapeSelect=make('select','nw-scatter-shape');for(const [value,title] of [['brush','Brush'],['polygon','Polygon']]){const o=make('option',null,title);o.value=value;shapeSelect.append(o);}shapeLabel.append(shapeSelect);tools.append(shapeLabel);shapeSelect.addEventListener('change',()=>{shape=shapeSelect.value;stroke=null;repaint();});
- field(tools,'nw-scatter-radius','Brush radius (m)','number',brushRadius,v=>{brushRadius=v;},.1,100,1,false);
+ const radiusInput=field(tools,'nw-scatter-radius','Brush radius (m)','number',10,()=>{},.1,100,'any',false);
+ function validRadius(){
+  const r=radiusInput.valueAsNumber;
+  if(Number.isFinite(r)&&r>=.1&&r<=100)return r;
+  message.textContent='Enter a brush radius from 0.1 to 100 m. Previous marks are retained.';
+  return null;
+ }
  function arm(next){if(busy()||!current())return;mode=next;stroke=null;cursor=null;picked=null;message.textContent=next==='inspect'?'Click a visible instance to inspect it':shape==='polygon'?'Click polygon corners; E, Enter or Finish shape completes it':'Drag on the map; release to add a draft shape';canvas.focus({preventScroll:true});repaint();}
  for(const [key,title] of [['paint','Paint'],['erase','Erase'],['exclude','Exclude'],['inspect','Inspect instances']])button('nw-scatter-'+key,title,()=>arm(key),tools);
- function addShape(){const s=current();if(!s||!stroke||stroke.aborted)return;let mask;if(shape==='polygon'){if(stroke.points.length<3){message.textContent='A polygon needs at least three corners';return;}mask=nwScatterPolygonShape(stroke.points);}else mask={kind:'stroke',points:stroke.points,radius:brushRadius};
+ function addShape(){const s=current();if(!s||!stroke||stroke.aborted)return;let mask;if(shape==='polygon'){if(stroke.points.length<3){message.textContent='A polygon needs at least three corners';return;}mask=nwScatterPolygonShape(stroke.points);}else mask={kind:'stroke',points:stroke.points,radius:stroke.radius};
   draft.addShape(s,mode,mask);stroke=null;cursor=null;mark();message.textContent='Shape added to draft — Review to preview the distribution';repaint();}
  button('nw-scatter-finish','Finish shape',addShape,tools);button('nw-scatter-stop','Stop drawing',()=>{mode=null;stroke=null;repaint();},tools);
  const instance=make('section','nw-scatter-instance');form.append(instance);const instanceName=make('p','nw-scatter-instance-name');instance.append(instanceName);
@@ -201,8 +207,8 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  }
  function point(e){const rect=canvas.getBoundingClientRect(),c=camera();return{x:Math.round((c.x+(e.clientX-rect.left-rect.width/2)/c.zoom)*1000)/1000||0,y:Math.round((c.y-(e.clientY-rect.top-rect.height/2)/c.zoom)*1000)/1000||0};}
  const intercept=e=>{e.preventDefault();e.stopImmediatePropagation();};
- canvas.addEventListener('pointerdown',e=>{if(panel.hidden||!mode||busy()||e.button!==0)return;intercept(e);const p=point(e);cursor=p;if(mode==='inspect'){if(draft.dirty){message.textContent='Apply or reload draft changes before inspecting accepted instances';return;}const data=nwScatterPresentation(draft.base.document.scatter,draft.base.document.project,draft.base.document.palette??null);picked=nwScatterPick(data.instances,draft.base.document.project,selected,p);render();repaint();return;}if(shape==='polygon'){stroke??={points:[]};stroke.points.push(p);}else{stroke={points:[p],pointerId:e.pointerId};canvas.setPointerCapture(e.pointerId);}canvas.focus({preventScroll:true});repaint();},true);
- canvas.addEventListener('pointermove',e=>{if(!panel.hidden&&mode&&mode!=='inspect'&&shape==='polygon'&&!busy()){cursor=point(e);repaint();return;}if(!stroke||shape!=='brush'||stroke.pointerId!==e.pointerId||stroke.aborted)return;intercept(e);const p=point(e),last=stroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<Math.max(.25,brushRadius/6))return;if(stroke.points.length>=128){stroke.aborted=true;message.textContent='Stroke exceeds 128 points; it was discarded. Draw a shorter stroke.';repaint();return;}stroke.points.push(p);repaint();},true);
+ canvas.addEventListener('pointerdown',e=>{if(panel.hidden||!mode||busy()||e.button!==0)return;intercept(e);const p=point(e);cursor=p;if(mode==='inspect'){if(draft.dirty){message.textContent='Apply or reload draft changes before inspecting accepted instances';return;}const data=nwScatterPresentation(draft.base.document.scatter,draft.base.document.project,draft.base.document.palette??null);picked=nwScatterPick(data.instances,draft.base.document.project,selected,p);render();repaint();return;}if(shape==='polygon'){stroke??={points:[]};stroke.points.push(p);}else{const radius=validRadius();if(radius===null)return;stroke={points:[p],pointerId:e.pointerId,radius};canvas.setPointerCapture(e.pointerId);}canvas.focus({preventScroll:true});repaint();},true);
+ canvas.addEventListener('pointermove',e=>{if(!panel.hidden&&mode&&mode!=='inspect'&&shape==='polygon'&&!busy()){cursor=point(e);repaint();return;}if(!stroke||shape!=='brush'||stroke.pointerId!==e.pointerId||stroke.aborted)return;intercept(e);const p=point(e),last=stroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<Math.max(.25,stroke.radius/6))return;if(stroke.points.length>=128){stroke.aborted=true;message.textContent='Stroke exceeds 128 points; it was discarded. Draw a shorter stroke.';repaint();return;}stroke.points.push(p);repaint();},true);
  canvas.addEventListener('pointerup',e=>{if(!stroke||shape!=='brush'||stroke.pointerId!==e.pointerId)return;intercept(e);if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(stroke.aborted){stroke=null;repaint();return;}addShape();},true);
  function interruptBrush(e){
   if(stroke?.pointerId!==e.pointerId)return;
@@ -241,5 +247,5 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   reloadButton.textContent=hasDraft()?'Discard draft and reload saved sources':'Reload saved sources';
  }
  return Object.freeze({get open(){return !panel.hidden||presets.open;},get dirty(){return hasDraft();},get pending(){return hasDraft();},openSource(key){if(busy()||hasDraft())return status('Apply or Reload saved sources before opening another source');load();if(!draft.state.sources.some(s=>s.key===key))return status('Source no longer exists');selected=key;mode=null;stroke=null;panel.hidden=false;toggle.setAttribute('aria-expanded','true');render();message.textContent='No area painted yet — Paint, then Review and Apply.';repaint();},beforeReview(){presets.beforeReview();},presetOwnership(){return presets.ownership();},accepted,sync,
-  draw(ctx,{camera:c,width,height}){if(panel.hidden)return;ctx.save();for(const pending of draft.masks)nwDrawScatterMask(ctx,pending.shape,pending.mode,{camera:c,width,height});if(stroke){const points=shape==='polygon'&&cursor?[...stroke.points,cursor]:stroke.points;nwDrawScatterMask(ctx,shape==='polygon'?{kind:'polygon',polygons:[{outer:points,holes:[]}]}:{kind:'stroke',points,radius:brushRadius},mode,{camera:c,width,height});}if(picked){ctx.beginPath();ctx.arc(width/2+(picked.x-c.x)*c.zoom,height/2-(picked.y-c.y)*c.zoom,picked.radius*c.zoom+3,0,2*Math.PI);ctx.strokeStyle='#087b83';ctx.lineWidth=2;ctx.stroke();}ctx.restore();}});
+  draw(ctx,{camera:c,width,height}){if(panel.hidden)return;ctx.save();for(const pending of draft.masks)nwDrawScatterMask(ctx,pending.shape,pending.mode,{camera:c,width,height});if(stroke){const points=shape==='polygon'&&cursor?[...stroke.points,cursor]:stroke.points;nwDrawScatterMask(ctx,shape==='polygon'?{kind:'polygon',polygons:[{outer:points,holes:[]}]}:{kind:'stroke',points,radius:stroke.radius},mode,{camera:c,width,height});}if(picked){ctx.beginPath();ctx.arc(width/2+(picked.x-c.x)*c.zoom,height/2-(picked.y-c.y)*c.zoom,picked.radius*c.zoom+3,0,2*Math.PI);ctx.strokeStyle='#087b83';ctx.lineWidth=2;ctx.stroke();}ctx.restore();}});
 }

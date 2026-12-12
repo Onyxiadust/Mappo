@@ -1,3 +1,7 @@
+## Royal Stewardship RS-14A — owner approval 2026-12-12
+
+The owner approved the [six preservation fixes](docs/development/reports/royal-stewardship-rs14a.md) after RS-10A qualified on 3cef6dc8. Keep archive and validation limits, qualify the completed batch on draft PR #165 and leave performance work and RS-14 sign-off separate. No Grand, merge or release.
+
 ## Royal Stewardship RS-10A — owner approval 2026-12-12
 
 The owner approved [RS-10A](docs/development/reports/royal-stewardship-rs10a.md) after the RS-14 reassessment held sign-off on b44573f6. Restore illustrated movement after Open under existing limits and qualify on the current PR branch. Independent reassessment, other repairs, Grand, merge and release remain separate.

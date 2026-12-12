@@ -1,7 +1,10 @@
 // RP-2: bounded observational evidence and opt-in two-generation recovery.
 // No world authority, network, persistent journal, or untrusted error prose.
 import { nwGetDiagnostic,nwGetDiagnosticCauses } from './world-diagnostic.js';
-import { nwDecodeNativeDocument } from './world-archive.js';
+import { nwCreateEditorHost } from './preview-host.js';
+// Match normal Open with a fresh, isolated editor. No candidate may publish
+// into the active session or inherit a previous generation's verification.
+function nwRecoveryOpen(bytes){return nwCreateEditorHost().open(bytes);}
 export const NW_JOURNAL_LIMITS=Object.freeze({records:64,bytes:131072});
 export const NW_CHECKPOINT_LIMIT=1024*1024;
 export const NW_CHECKPOINT_KEY='mappo.native.recovery.v1';
@@ -55,7 +58,7 @@ export function nwCreateRecoverySlot(storage){
   }else if(key!==NW_CHECKPOINT_KEY)throw Error('Invalid alternate checkpoint');
   const bytes=encoder.encode(text);
   if(bytes.length>NW_CHECKPOINT_LIMIT)throw Error('Recovery checkpoint exceeds local limit');
-  const {document}=nwDecodeNativeDocument(bytes);
+  const {document}=nwRecoveryOpen(bytes);
   return {key,generation,bytes,name:document.project.world.name,text};
  }
  function inventory(store){
@@ -89,7 +92,7 @@ export function nwCreateRecoverySlot(storage){
   inspect(){const {valid,present,damaged}=inventory(storage());return {present,valid:valid.length,damaged};},
   write(bytes){
    if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>NW_CHECKPOINT_LIMIT)throw Error('Recovery checkpoint exceeds local limit');
-   nwDecodeNativeDocument(bytes);
+   nwRecoveryOpen(bytes);
    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
    const store=storage(),{valid}=inventory(store),latest=valid[0];
    const generation=(latest?.generation??0)+1;
