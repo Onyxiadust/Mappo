@@ -137,7 +137,7 @@ jobs:
       MAPPO_BROWSER_LANE: ${{ matrix.lane }}
     strategy:
       fail-fast: false
-      max-parallel: 23
+      max-parallel: 35
       matrix:
         lane: ${{ fromJSON(needs.plan.outputs.browser_matrix) }}
     runs-on: ubuntu-24.04

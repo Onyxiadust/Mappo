@@ -120,7 +120,7 @@ test('Fast evidence requires every selected case and cannot claim complete quali
 });
 
 test('Fast workflow is separate and pinned while complete suites remain explicitly gated and unchanged',async()=>{
- const {readFileSync}=await import('node:fs'),fast=readFileSync(new URL('../.github/workflows/native-fast.yml',import.meta.url),'utf8'),full=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8'),{workflowFindings}=await import('../scripts/development/native-security-sentinel.mjs');assert.deepEqual(workflowFindings(fast),[]);assert.equal([...fast.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...fast.matchAll(/^\s*image:/gm)].length,1);assert(fast.includes('Fast change checks complete (not qualification)'));assert(fast.includes('native-fast.mjs verify'));assert(full.includes("if: needs.plan.outputs.qualification == 'complete'"));assert(full.includes('native-successor-regression.mjs combined'));assert(full.includes('max-parallel: 16'));assert(full.includes('max-parallel: 23'));assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...full.matchAll(/^\s*image:/gm)].length,1);for(const file of ['native-inactive-browser-worker.mjs','native-inactive-two-k.mjs','native-inactive-f.mjs','royal-budget-f.mjs'])assert(readFileSync(new URL('../scripts/development/'+file,import.meta.url),'utf8').includes('currentProfilesRequested'));
+ const {readFileSync}=await import('node:fs'),fast=readFileSync(new URL('../.github/workflows/native-fast.yml',import.meta.url),'utf8'),full=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8'),{workflowFindings}=await import('../scripts/development/native-security-sentinel.mjs');assert.deepEqual(workflowFindings(fast),[]);assert.equal([...fast.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...fast.matchAll(/^\s*image:/gm)].length,1);assert(fast.includes('Fast change checks complete (not qualification)'));assert(fast.includes('native-fast.mjs verify'));assert(full.includes("if: needs.plan.outputs.qualification == 'complete'"));assert(full.includes('native-successor-regression.mjs combined'));assert(full.includes('max-parallel: 16'));assert(full.includes('max-parallel: 35'));assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...full.matchAll(/^\s*image:/gm)].length,1);for(const file of ['native-inactive-browser-worker.mjs','native-inactive-two-k.mjs','native-inactive-f.mjs','royal-budget-f.mjs'])assert(readFileSync(new URL('../scripts/development/'+file,import.meta.url),'utf8').includes('currentProfilesRequested'));
 });
 
 test('Exact isolated push protocol produces and independently verifies fast evidence while deferring qualification cases',async()=>{
@@ -204,13 +204,13 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
  assert.equal(rows.length,177);
  assert.equal(rows.filter(r=>r[0]!==r[5]).length,41);
  for(const col of [0,5]){
-  assert.deepEqual([...new Set(rows.map(r=>r[col]))].sort(),[...lanes].sort());
+  assert.deepEqual([...new Set(rows.map(r=>r[col]))].sort(),lanes.slice(0,23).sort());
   assert.equal(new Set(rows.map(r=>[r[col],r[1],r[2]].join('/'))).size,177);
  }
  assert.equal(canvasAssignments().length,74);
  assert.equal(imagery.length,6);
  assert.equal(new Set(imagery.map(t=>t.lane)).size,6);
- for(const t of imagery)assert.match(t.lane,/^palette-rp10-(chromium|firefox)-(village|connected|sparse|irregular)$/);
+ for(const t of imagery)assert.equal(t.lane,'current-imagery-'+t.engine+'-'+t.layout);
  // Compare the new producers with the frozen RE-01 inventory, including
  // the imagery session whose engine differs from its receiving worker.
  const reference=rows.filter(r=>r[3]).map(([,engine,group,file,,lane])=>({engine,group,file,lane}));
@@ -225,23 +225,38 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   assert.equal(row.lane,prefix+from);
   row.lane=prefix+to;
  }
+ // Apply RE-10 independently to the retained receipt identities.
+ const moves={
+  chromium:{'09b2':'connected','09b4':'irregular','09c3a':'irregular'},
+  firefox:{'08c':'connected','09a':'village','09b1':'extra','09c1':'extra','09b2':'extra','09b4':'extra'}
+ };
+ for(const row of reference){
+  if(row.file.startsWith('royal-imagery-2k-'))row.lane='current-imagery-'+row.file.slice(17,-5);
+  if(row.file.endsWith('-supplement.json')){
+   const target=moves[row.engine][row.group.slice(10)];
+   if(target)row.lane=target==='extra'?'current-supplement-firefox':'palette-rp10-'+row.engine+'-'+target;
+  }
+ }
  const updated=rows.map(r=>{
   const task=tasks.find(t=>t.file===r[3]);
   const name=task?.id?canvasTimingName(task):r[2];
   assert.equal(name,r[2]+(r[3].endsWith('-supplement.json')?'-supplement':''));
-  return [task?.lane??r[5],r[1],name].join('/');
+  let lane=task?.lane??r[5];
+  if(name==='qualifyHandsOnBrowser')lane='current-editing-'+r[1];
+  if(name==='qualifyFunctional2kBrowser')lane='current-functional-'+(lane.endsWith('courtyard')?'irregular':lane.split('-').at(-1));
+  return [lane,r[1],name].join('/');
  });
  assert.equal(new Set(updated).size,177);
  // The RS-07 parity checks postdate the immutable 177-group ledger.
  const {scoutTimingSummary}=await import('../scripts/development/royal-express-timing.mjs');
- const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re09-inventory.json',import.meta.url)));
+ const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re10-inventory.json',import.meta.url)));
  const expected=[...updated,...['chromium','firefox'].map(e=>'current-api-'+e+'/'+e+'/qualifyParity')];
  assert.deepEqual(Object.entries(roster).flatMap(([lane,groups])=>groups.map(g=>lane+'/'+g)).sort(),expected.sort());
  const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
  const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:roster[lane].map((key,i)=>{
   const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};
  })}));
- assert.equal(scoutTimingSummary(clocks,sample).length,23);
+ assert.equal(scoutTimingSummary(clocks,sample).length,35);
  for(const mutate of [a=>a.pop(),a=>a[0].name='substitution',a=>a[0].engine='firefox',a=>a[1].name=a[0].name]){
   const bad=structuredClone(clocks);mutate(bad.find(r=>r.lane==='current-api-chromium').groups);
   assert.throws(()=>scoutTimingSummary(bad,sample));

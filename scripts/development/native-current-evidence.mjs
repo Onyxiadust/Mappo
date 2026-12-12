@@ -59,7 +59,12 @@ const BUDGET_F_KINDS=['sparse','mixed-road'];
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const CORE_LANES=['scout','current-api-chromium','current-api-firefox','current-blockers-chromium','current-blockers-firefox'];
 export const SESSION_LANES=Object.freeze(['chromium','firefox'].flatMap(engine=>[...PLAYABILITY_SCENES.map(scene=>'current-playability-'+engine+'-'+scene),'current-law-'+engine]));
-export function currentBrowserLanes(tier='scout'){if(tier==='grand')return ['chromium-core','firefox-core','chromium-large','firefox-large'];assert.equal(tier,'scout');return [...CORE_LANES,...SESSION_LANES,...RP10_LANES.map(r=>r.lane),'palette-rp10-chromium-supplement','palette-rp10-firefox-supplement'];}
+const isolatedLanes=[
+ ...IMAGERY_2K_LANES.map(t=>t.lane),
+ 'current-editing-chromium','current-editing-firefox','current-supplement-firefox',
+ 'current-functional-connected','current-functional-sparse','current-functional-irregular'
+];
+export function currentBrowserLanes(tier='scout'){if(tier==='grand')return ['chromium-core','firefox-core','chromium-large','firefox-large'];assert.equal(tier,'scout');return [...CORE_LANES,...SESSION_LANES,...RP10_LANES.map(r=>r.lane),'palette-rp10-chromium-supplement','palette-rp10-firefox-supplement',...isolatedLanes];}
 export function verifyCurrentWorkerLanes(lanes){assert.deepEqual([...lanes].sort(),currentBrowserLanes().sort());return true;}
 export {currentBlockerInput,currentBlockerIdentity} from './native-current-references.mjs';
 export function verifyCurrentBlockers(r,m,inputs){verifyFluencySession(r.fluency);assert.equal(r.fluency.inputSha256,m.baseInputSha256);assert.equal(r.profile,CURRENT_PROFILE);assert.equal(r.rows.length,2);assert.deepEqual(inputs.map(x=>x.kind),['sparse','mixed-road']);for(const [i,e]of inputs.entries()){assert(e.counts);verifyCurrentBlockerRow({...r,kind:e.kind,rows:[r.rows[i]]},{...m,referenceSha256:m.rollbackSha256},e);}return true;}
@@ -72,7 +77,7 @@ export async function combineCurrentWorkflow(directory,identity){const {readdir}
  verifyScheduledFiles(scheduledFiles,IMAGERY_2K_LANES);
  const verificationStart=performance.now(),references=startCurrentReferences();
  try{
- const manifest=await verifyNativePreview(),workers=[];for(const lane of SESSION_LANES)assert.deepEqual(await verifyNativePreview(resolve(directory,prefix+lane),identity.source),manifest);let build=null;for(const lane of CORE_LANES){const dir=resolve(directory,prefix+lane);assert.deepEqual(await verifyNativePreview(dir,identity.source),manifest);const file=lane==='scout'?'browser-scout-evidence.json':lane.replace('current-api-','current-f-')+'.json';workers.push({lane,payload:JSON.parse(await readFile(resolve(dir,file))),...(lane.startsWith('current-api-')?{reality:JSON.parse(await readFile(resolve(directory,prefix+'scout','reality-'+lane.slice('current-api-'.length)+'.json'))),responsiveness:JSON.parse(await readFile(resolve(dir,'responsiveness-'+lane.slice('current-api-'.length)+'.json')))}:{})});if(lane!=='scout'){const m=await verifyCurrentApiPreview(dir,identity.source);if(build)assert.deepEqual(m,build);else build=m;}}const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs'),base=buildUnitedCityDocument(256,{columns:4,capacityAudit:true});const gestures=[];for(const engine of ['chromium','firefox'])for(const part of ['direct','editing']){const lane=part==='direct'?'scout':'current-blockers-'+engine;gestures.push(JSON.parse(await readFile(resolve(directory,prefix+lane,'hands-on-'+engine+'-'+part+'.json'))));}const inputsHandsOn=await handsOnInputIdentity();verifyHandsOnWorkers(gestures,manifest,identity,inputsHandsOn);
+ const manifest=await verifyNativePreview(),workers=[];for(const lane of [...SESSION_LANES,...isolatedLanes])assert.deepEqual(await verifyNativePreview(resolve(directory,prefix+lane),identity.source),manifest);let build=null;for(const lane of CORE_LANES){const dir=resolve(directory,prefix+lane);assert.deepEqual(await verifyNativePreview(dir,identity.source),manifest);const file=lane==='scout'?'browser-scout-evidence.json':lane.replace('current-api-','current-f-')+'.json';workers.push({lane,payload:JSON.parse(await readFile(resolve(dir,file))),...(lane.startsWith('current-api-')?{reality:JSON.parse(await readFile(resolve(directory,prefix+'scout','reality-'+lane.slice('current-api-'.length)+'.json'))),responsiveness:JSON.parse(await readFile(resolve(dir,'responsiveness-'+lane.slice('current-api-'.length)+'.json')))}:{})});if(lane!=='scout'){const m=await verifyCurrentApiPreview(dir,identity.source);if(build)assert.deepEqual(m,build);else build=m;}}const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs'),base=buildUnitedCityDocument(256,{columns:4,capacityAudit:true});const gestures=[];for(const engine of ['chromium','firefox'])for(const part of ['direct','editing']){const lane=part==='direct'?'scout':'current-editing-'+engine;gestures.push(JSON.parse(await readFile(resolve(directory,prefix+lane,'hands-on-'+engine+'-'+part+'.json'))));}const inputsHandsOn=await handsOnInputIdentity();verifyHandsOnWorkers(gestures,manifest,identity,inputsHandsOn);
  const playability=[];for(const engine of ['chromium','firefox'])for(const scene of PLAYABILITY_SCENES){const lane='current-playability-'+engine+'-'+scene;playability.push(JSON.parse(await readFile(resolve(directory,prefix+lane,'playability-'+engine+'-'+scene+'.json'))));}verifyPlayabilityWorkers(playability,manifest,identity,inputsHandsOn);
 const lawInput=lawBrowserInput();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+'current-law-'+engine,'royal-law-'+engine+'.json')));verifyRoyalLawReceipt(receipt,{...identity,sha256:manifest.sha256,engine,inputSha256:lawInput.inputSha256});}
 const watersInput=watersBrowserInputs();for(const engine of ['chromium','firefox'])verifyWatersReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-'+engine,'royal-waters-'+engine+'.json'))),{...identity,sha256:manifest.sha256,engine,inputSha256:watersInput.inputSha256});
@@ -92,7 +97,7 @@ const illustratedIdentity=await illustratedBrowserIdentity();for(const engine of
 for(const engine of ['chromium','firefox'])verifyArtworkReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-'+engine,'royal-artwork-'+engine+'.json'))),{...identity,...artworkBrowserIdentity(),sha256:manifest.sha256,engine});
 for(const engine of ['chromium','firefox'])verifyImageryReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-'+engine,'royal-imagery-'+engine+'.json'))),{...identity,...imageryBrowserIdentity(),sha256:manifest.sha256,engine});
 const functionalIdentity=functional2kIdentity();
-for(const engine of ['chromium','firefox'])for(const [scene,layout]of [['connected','connected'],['sparse','sparse'],['edited-courtyard','irregular']])verifyFunctional2kReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-playability-'+engine+'-'+scene,'royal-functional-assets-2k-'+engine+'-'+layout+'.json'))),{...identity,...functionalIdentity,sha256:manifest.sha256,engine,layouts:[layout]});
+for(const engine of ['chromium','firefox'])for(const layout of ['connected','sparse','irregular'])verifyFunctional2kReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-functional-'+layout,'royal-functional-assets-2k-'+engine+'-'+layout+'.json'))),{...identity,...functionalIdentity,sha256:manifest.sha256,engine,layouts:[layout]});
 const imageryIdentity=imagery2kIdentity();
 for(const {lane,engine,layout}of IMAGERY_2K_LANES)verifyImagery2kReceipt(JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-imagery-2k-'+engine+'-'+layout+'.json'))),{...identity,...imageryIdentity,sha256:manifest.sha256,engine,layouts:[layout]});
 const paletteIdentity=await paletteBrowserIdentity();
@@ -175,6 +180,28 @@ async function runCanvasGroups(lane,browser,engine,directory,measure){
 async function executeCurrentWorker(lane,measure){
  // Reconstruct the long deterministic prefix before any browser timer starts.
  const {chromium,firefox}=await import('playwright'),engines={chromium,firefox},dir=new URL('../../artifacts/native-preview/',import.meta.url),directory=fileURLToPath(dir);
+ if(isolatedLanes.includes(lane)){
+  const fresh=async(engine,run)=>{
+   const browser=await engines[engine].launch({headless:true});
+   try{return await run(browser);}finally{await browser.close();}
+  };
+  const imagery=IMAGERY_2K_LANES.find(t=>t.lane===lane);
+  if(imagery){
+   const {engine,layout}=imagery;
+   return fresh(engine,b=>measure('qualifyImagery2kBrowser',engine,()=>qualifyImagery2kBrowser(b,engine,directory,[layout])));
+  }
+  if(lane.startsWith('current-functional-')){
+   const layout=lane.slice('current-functional-'.length);
+   for(const engine of ['chromium','firefox']){
+    await fresh(engine,b=>measure('qualifyFunctional2kBrowser',engine,()=>qualifyFunctional2kBrowser(b,engine,directory,[layout])));
+   }
+   return;
+  }
+  if(lane==='current-supplement-firefox')return fresh('firefox',b=>runCanvasGroups(lane,b,'firefox',directory,measure));
+  assert(lane.startsWith('current-editing-'));
+  const engine=lane.slice('current-editing-'.length);
+  return fresh(engine,b=>measure('qualifyHandsOnBrowser',engine,()=>qualifyHandsOnBrowser(b,engine,directory,{part:'editing'})));
+ }
  if(lane.startsWith('palette-rp10-')){
   const row=RP10_LANES.find(r=>r.lane===lane);
   const engine=row?.engine??(lane==='palette-rp10-chromium-supplement'?'chromium':lane==='palette-rp10-firefox-supplement'?'firefox':null);
@@ -187,19 +214,12 @@ async function executeCurrentWorker(lane,measure){
     :await measure('qualifyRp10Supplement',engine,()=>qualifyRp10Supplement(browser,engine,directory));
    await runCanvasGroups(lane,browser,engine,directory,measure);
   }finally{await browser.close();}
-  const imagery=IMAGERY_2K_LANES.find(t=>t.lane===lane);
-  if(imagery){
-   const second=await engines[imagery.engine].launch({headless:true});
-   try{
-    await measure('qualifyImagery2kBrowser',imagery.engine,()=>qualifyImagery2kBrowser(second,imagery.engine,directory,[imagery.layout]));
-   }finally{await second.close();}
-  }
   return result;
  }
  if(lane.startsWith('current-playability-')){
   const engine=lane.split('-')[2],scene=lane.slice(('current-playability-'+engine+'-').length);
   assert(PLAYABILITY_SCENES.includes(scene));
-   const result=await measure('runPlayabilityScenes',engine,()=>runPlayabilityScenes(engines[engine],engine,[scene],directory)),browser=await engines[engine].launch({headless:true});try{await measure('qualifyFunctional2kBrowser',engine,()=>qualifyFunctional2kBrowser(browser,engine,directory,[scene==='edited-courtyard'?'irregular':scene]));}finally{await browser.close();}return result;
+  return measure('runPlayabilityScenes',engine,()=>runPlayabilityScenes(engines[engine],engine,[scene],directory));
  }
  const engine=lane.endsWith('chromium')?'chromium':'firefox';
  // Prepare the deterministic prefix before launching a browser; each cumulative
@@ -251,7 +271,6 @@ async function executeCurrentWorker(lane,measure){
    result=r;
   }
   else {const r=await measure('qualifyCurrentBlockers',engine,()=>qualifyCurrentBlockers(browser,engine,dir));
-   await measure('qualifyHandsOnBrowser',engine,()=>qualifyHandsOnBrowser(browser,engine,directory,{part:'editing'}));
    result=r;
   }
   await runCanvasGroups(lane,browser,engine,directory,measure);

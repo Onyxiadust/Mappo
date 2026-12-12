@@ -20,7 +20,7 @@ const tiers=Object.freeze(['scout','vanguard','grand']);
 const same=(a,b)=>isDeepStrictEqual(a,b);
 const exactKeys=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&same(Object.keys(value).sort(),[...keys].sort());
 const integerWithin=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
-// RE-08 packs physical Scout jobs only. Logical assignments, artifact IDs and
+// RE-10 balances physical Scout jobs only. Logical assignments, artifact IDs and
 // the independent sixteen-report verifier are shared with the other tiers.
 export function successorNodeJobs(plan){
  const shards=plan.execution.groups.map(g=>g.shard);
@@ -28,7 +28,7 @@ export function successorNodeJobs(plan){
   throw Error('Expected the complete ordered Node inventory');
  if(!tiers.includes(plan.tier))throw Error('Unknown Node tier');
  const pairs=plan.tier==='scout'
-  ?[[1,9],[14,5],[11,13],[6,16],[8,10],[2,12],[3,4],[15,7]]
+  ?[[1,5],[11,13],[6,16],[14,9],[2,12],[8,15],[3,7],[10,4]]
   :shards.map(shard=>[shard]);
  if(!same(pairs.flat().sort((a,b)=>a-b),shards))throw Error('Invalid Node partition');
  return pairs.map(([shard,second=0])=>({shard,second}));

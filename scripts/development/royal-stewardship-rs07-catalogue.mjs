@@ -75,7 +75,7 @@ export async function catalogue(){
   for(const sample of [0,1,2])scout(api,'responsiveness')('candidate-'+sample,
    ['rows',{profile:'responsive-candidate',sample}],{status:'passed',cancelAtomic:true,undoExact:true,redoExact:true});
   for(const part of ['direct','editing']){
-   const hands=family('scout',engine,part==='direct'?'scout':blockers,'hands-on-'+engine+'-'+part+'.json','hands-on');
+   const hands=family('scout',engine,part==='direct'?'scout':'current-editing-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
    for(const [scene,task] of cases[part])hands(scene+'-'+task,['trials',{scene,task}],'verified outcome');
   }
   for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(law,name)(field,[field]);
@@ -90,7 +90,7 @@ export async function catalogue(){
    const lane='current-playability-'+engine+'-'+scene;
    family('scout',engine,lane,'playability-'+engine+'-'+scene+'.json','playability')(scene,['status'],'passed');
    for(const type of ['functional-assets','imagery']){
-    const worker=type==='imagery'?IMAGERY_2K_LANES.find(t=>t.layout===layout&&t.engine===engine).lane:lane;
+    const worker=type==='imagery'?IMAGERY_2K_LANES.find(t=>t.layout===layout&&t.engine===engine).lane:'current-functional-'+layout;
     const check=family('scout',engine,worker,'royal-'+type+'-2k-'+engine+'-'+layout+'.json',type+'-2k-'+layout);
     for(const field of cases[type])check(field,['sessions',{layout},field]);
    }

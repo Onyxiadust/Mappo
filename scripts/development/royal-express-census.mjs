@@ -8,15 +8,19 @@ import {SUCCESSOR_NATIVE,SUCCESSOR_SHARED} from './native-successor-inventory.mj
 import {scoutTimingSummary} from './royal-express-timing.mjs';
 
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
-const roster=read(new URL('./royal-express-re09-inventory.json',import.meta.url));
+function inventory(revision){
+ return read(new URL('./royal-express-'+revision+'-inventory.json',import.meta.url));
+}
 const weights=read(new URL('./native-node-weights-20261207.json',import.meta.url));
 const assignment=measuredAssignments(weights,[...SUCCESSOR_NATIVE,...SUCCESSOR_SHARED].sort(),16);
 const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
-const pairs=['1 + 9','14 + 5','11 + 13','6 + 16','8 + 10','2 + 12','3 + 4','15 + 7'];
+const pairs={re10:['1 + 5','11 + 13','6 + 16','14 + 9','2 + 12','8 + 15','3 + 7','10 + 4'],
+ re09:['1 + 9','14 + 5','11 + 13','6 + 16','8 + 10','2 + 12','3 + 4','15 + 7']};
 const plan='Plan exact native qualification',complete='Successor scout combined evidence completeness';
-const workers=[...pairs.map(p=>'Successor scout Node (shard '+p+')'),
- ...Object.keys(roster).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
-const required=[plan,...workers,complete];
+function workerNames(revision){
+ return [...pairs[revision].map(p=>'Successor scout Node (shard '+p+')'),
+ ...Object.keys(inventory(revision)).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
+}
 const fields={
  jobs:['jobId','job','startSec','endSec','result','steps'],
  steps:['name','startSec','endSec','result'],
@@ -42,6 +46,8 @@ export function jobCensus(run){
  result.observedRunnerSec=known.reduce((n,[,,s,e])=>n+e-s,0);
  result.unknownJobs=jobs.length-known.length;
  if(run.conclusion!=='success')return result;
+ const workers=workerNames(jobs.length===33?'re09':'re10');
+ const required=[plan,...workers,complete];
  assert.equal(result.unknownJobs,0);
  assert.deepEqual(jobs.map(j=>j[1]).sort(),[...required].sort());
  assert(jobs.every(j=>j[4]==='success'));
@@ -85,8 +91,9 @@ export function censusRun(dir){
  assert.equal(n.tests,result.node.reduce((sum,r)=>sum+r[3],0));
  result.tests=n.tests;result.environment=n.environment;
  result.sha256=combined.manifest.sha256;
- const rows=Object.keys(roster).map(load);
- const summary=scoutTimingSummary(rows,{...identity,sha256:result.sha256});
+ const revision=result.jobs.length===33?'re09':'re10';
+ const rows=Object.keys(inventory(revision)).map(load);
+ const summary=scoutTimingSummary(rows,{...identity,sha256:result.sha256},revision);
  result.browser=rows.map(r=>[r.lane,r.durationMs,summary.find(s=>s.lane===r.lane).otherMs,
   r.groups.map(g=>[g.engine,g.name,g.offsetMs,g.durationMs])]);
  // Before RE-09 only file totals existed. Never interpolate case durations.

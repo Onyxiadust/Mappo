@@ -9,11 +9,11 @@ export const canvasIds=Object.freeze([
 const supplementDestinations={
  chromium:{
   '08b':'village','08c':'village','08d':'village','08e':'village',
-  '09a':'sparse','09b1':'connected','09c1':'sparse','09b2':'sparse'
+  '09a':'sparse','09b1':'connected','09c1':'sparse','09b2':'connected','09b4':'irregular','09c3a':'irregular'
  },
  firefox:{
-  '08b':'village','08c':'irregular','08e':'sparse',
-  '09a':'irregular','09b1':'irregular','09c1':'irregular','09c2':'irregular','09b2':'sparse'
+  '08b':'village','08c':'connected','08e':'sparse',
+  '09a':'village','09c2':'irregular'
  }
 };
 
@@ -26,7 +26,9 @@ export function canvasLane(id,engine,group){
    if(engine==='firefox'&&['09b1','09c1','09c2','09b2','09b3','09b4','09c3a'].includes(id))
     return 'current-blockers-firefox';
    return 'current-law-'+engine;
-  case 'supplement':return 'palette-rp10-'+engine+'-'+(supplementDestinations[engine][id]??'supplement');
+  case 'supplement':
+   if(engine==='firefox'&&['09b1','09c1','09b2','09b4'].includes(id))return 'current-supplement-firefox';
+   return 'palette-rp10-'+engine+'-'+(supplementDestinations[engine][id]??'supplement');
   default:throw Error('Unknown Canvas group '+group);
  }
 }

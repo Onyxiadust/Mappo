@@ -1,0 +1,251 @@
+{
+  "current-api-chromium": [
+    "chromium/currentMixedInput",
+    "chromium/qualifyParity",
+    "chromium/qualifyCurrentApi",
+    "chromium/qualifyResponsivenessBrowser",
+    "chromium/rcv02WorkflowWitness",
+    "chromium/rcv03GroundWitness",
+    "chromium/rcv04WaterWitness",
+    "chromium/rcv06RoofWitness",
+    "chromium/rcv07ScatterWitness",
+    "chromium/rcv05RoadWitness",
+    "chromium/qualifyRcv08b",
+    "chromium/qualifyRcv08c",
+    "chromium/qualifyRcv08d",
+    "chromium/qualifyRcv08e",
+    "chromium/qualifyRcv09a",
+    "chromium/qualifyRcv09b1",
+    "chromium/qualifyRcv09c1",
+    "chromium/qualifyRcv09c2",
+    "chromium/qualifyRcv09b2",
+    "chromium/qualifyRcv09b3",
+    "chromium/qualifyRcv09b4",
+    "chromium/qualifyRcv09c3a"
+  ],
+  "current-api-firefox": [
+    "firefox/currentMixedInput",
+    "firefox/qualifyParity",
+    "firefox/qualifyCurrentApi",
+    "firefox/qualifyResponsivenessBrowser",
+    "firefox/rcv02WorkflowWitness",
+    "firefox/rcv03GroundWitness",
+    "firefox/rcv04WaterWitness",
+    "firefox/rcv06RoofWitness",
+    "firefox/rcv07ScatterWitness"
+  ],
+  "current-blockers-chromium": [
+    "chromium/qualifyCurrentBlockers"
+  ],
+  "current-blockers-firefox": [
+    "firefox/qualifyCurrentBlockers",
+    "firefox/qualifyRcv09b1",
+    "firefox/qualifyRcv09c1",
+    "firefox/qualifyRcv09c2",
+    "firefox/qualifyRcv09b2",
+    "firefox/qualifyRcv09b3",
+    "firefox/qualifyRcv09b4",
+    "firefox/qualifyRcv09c3a"
+  ],
+  "current-editing-chromium": [
+    "chromium/qualifyHandsOnBrowser"
+  ],
+  "current-editing-firefox": [
+    "firefox/qualifyHandsOnBrowser"
+  ],
+  "current-functional-connected": [
+    "chromium/qualifyFunctional2kBrowser",
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-irregular": [
+    "chromium/qualifyFunctional2kBrowser",
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-sparse": [
+    "chromium/qualifyFunctional2kBrowser",
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-imagery-chromium-connected": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-chromium-irregular": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-chromium-sparse": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-connected": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-irregular": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-sparse": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-law-chromium": [
+    "chromium/qualifyRoyalLawBrowser",
+    "chromium/qualifyWatersBrowser",
+    "chromium/qualifyBridgesBrowser",
+    "chromium/qualifyAutomaticBridgesBrowser",
+    "chromium/qualifyWaterMovementBrowser",
+    "chromium/qualifyUsefulDiagnosticsBrowser",
+    "chromium/qualifyGroupBridgeBrowser",
+    "chromium/qualifyWatersLifecycleBrowser",
+    "chromium/qualifyWetJunctionBrowser",
+    "chromium/qualifyWaters2kBrowser",
+    "chromium/qualifyWaterUsabilityBrowser",
+    "chromium/qualifyBridgeMatrixBrowser",
+    "chromium/qualifyAssetsBrowser",
+    "chromium/qualifyImageryBrowser",
+    "chromium/qualifyArtworkBrowser",
+    "chromium/qualifyIllustratedBrowser",
+    "chromium/qualifyPortableBrowser",
+    "chromium/qualifyPaletteBrowser",
+    "chromium/qualifyPaletteDesk",
+    "chromium/qualifyPaletteTapestry",
+    "chromium/qualifyPaintedGround",
+    "chromium/qualifyLivingBrush",
+    "chromium/qualifyDressedHighways",
+    "chromium/qualifyPaintedWaters",
+    "chromium/qualifyStyleExchange",
+    "chromium/qualifyCreatorHandbook",
+    "chromium/qualifyRcv08b",
+    "chromium/qualifyRcv08c",
+    "chromium/qualifyRcv08d",
+    "chromium/qualifyRcv08e",
+    "chromium/qualifyRcv09a",
+    "chromium/qualifyRcv09b1",
+    "chromium/qualifyRcv09c1",
+    "chromium/qualifyRcv09c2",
+    "chromium/qualifyRcv09b2",
+    "chromium/qualifyRcv09b3",
+    "chromium/qualifyRcv09b4",
+    "chromium/qualifyRcv09c3a"
+  ],
+  "current-law-firefox": [
+    "firefox/qualifyRoyalLawBrowser",
+    "firefox/qualifyWatersBrowser",
+    "firefox/qualifyBridgesBrowser",
+    "firefox/qualifyAutomaticBridgesBrowser",
+    "firefox/qualifyWaterMovementBrowser",
+    "firefox/qualifyUsefulDiagnosticsBrowser",
+    "firefox/qualifyGroupBridgeBrowser",
+    "firefox/qualifyWatersLifecycleBrowser",
+    "firefox/qualifyWetJunctionBrowser",
+    "firefox/qualifyWaters2kBrowser",
+    "firefox/qualifyWaterUsabilityBrowser",
+    "firefox/qualifyBridgeMatrixBrowser",
+    "firefox/qualifyAssetsBrowser",
+    "firefox/qualifyImageryBrowser",
+    "firefox/qualifyArtworkBrowser",
+    "firefox/qualifyIllustratedBrowser",
+    "firefox/qualifyPortableBrowser",
+    "firefox/qualifyPaletteBrowser",
+    "firefox/qualifyPaletteDesk",
+    "firefox/qualifyPaletteTapestry",
+    "firefox/qualifyPaintedGround",
+    "firefox/qualifyLivingBrush",
+    "firefox/qualifyDressedHighways",
+    "firefox/qualifyPaintedWaters",
+    "firefox/qualifyStyleExchange",
+    "firefox/qualifyCreatorHandbook",
+    "firefox/qualifyRcv08b",
+    "firefox/qualifyRcv08c",
+    "firefox/qualifyRcv08d",
+    "firefox/qualifyRcv08e",
+    "firefox/qualifyRcv09a"
+  ],
+  "current-playability-chromium-connected": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-chromium-edited-courtyard": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-chromium-sparse": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-connected": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-edited-courtyard": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-sparse": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-supplement-firefox": [
+    "firefox/qualifyRcv09b1-supplement",
+    "firefox/qualifyRcv09c1-supplement",
+    "firefox/qualifyRcv09b2-supplement",
+    "firefox/qualifyRcv09b4-supplement"
+  ],
+  "palette-rp10-chromium-connected": [
+    "chromium/qualifyRp10Primary",
+    "chromium/qualifyRcv09b1-supplement",
+    "chromium/qualifyRcv09b2-supplement"
+  ],
+  "palette-rp10-chromium-irregular": [
+    "chromium/qualifyRp10Primary",
+    "chromium/qualifyRcv09b4-supplement",
+    "chromium/qualifyRcv09c3a-supplement"
+  ],
+  "palette-rp10-chromium-sparse": [
+    "chromium/qualifyRp10Primary",
+    "chromium/qualifyRcv09a-supplement",
+    "chromium/qualifyRcv09c1-supplement"
+  ],
+  "palette-rp10-chromium-supplement": [
+    "chromium/qualifyRp10Supplement",
+    "chromium/qualifyRcv09c2-supplement",
+    "chromium/qualifyRcv09b3-supplement"
+  ],
+  "palette-rp10-chromium-village": [
+    "chromium/qualifyRp10Primary",
+    "chromium/qualifyRcv08b-supplement",
+    "chromium/qualifyRcv08c-supplement",
+    "chromium/qualifyRcv08d-supplement",
+    "chromium/qualifyRcv08e-supplement"
+  ],
+  "palette-rp10-firefox-connected": [
+    "firefox/qualifyRp10Primary",
+    "firefox/qualifyRcv08c-supplement"
+  ],
+  "palette-rp10-firefox-irregular": [
+    "firefox/qualifyRp10Primary",
+    "firefox/qualifyRcv09c2-supplement"
+  ],
+  "palette-rp10-firefox-sparse": [
+    "firefox/qualifyRp10Primary",
+    "firefox/rcv05RoadWitness",
+    "firefox/qualifyRcv08b",
+    "firefox/qualifyRcv08c",
+    "firefox/qualifyRcv08d",
+    "firefox/qualifyRcv08e",
+    "firefox/qualifyRcv09a",
+    "firefox/qualifyRcv09b1",
+    "firefox/qualifyRcv09c1",
+    "firefox/qualifyRcv09c2",
+    "firefox/qualifyRcv09b2",
+    "firefox/qualifyRcv09b3",
+    "firefox/qualifyRcv09b4",
+    "firefox/qualifyRcv09c3a",
+    "firefox/qualifyRcv08e-supplement"
+  ],
+  "palette-rp10-firefox-supplement": [
+    "firefox/qualifyRp10Supplement",
+    "firefox/qualifyRcv08d-supplement",
+    "firefox/qualifyRcv09b3-supplement",
+    "firefox/qualifyRcv09c3a-supplement"
+  ],
+  "palette-rp10-firefox-village": [
+    "firefox/qualifyRp10Primary",
+    "firefox/qualifyRcv08b-supplement",
+    "firefox/qualifyRcv09a-supplement"
+  ],
+  "scout": [
+    "chromium/scoutSession",
+    "firefox/scoutSession",
+    "both/royalStewardship01"
+  ]
+}

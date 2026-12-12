@@ -71,8 +71,9 @@ export function timingSummary(rows,lanes,identity){
 
 // The census is independent of the timing records. A missing or stale ledger
 // invalidates only the measurement, never the underlying browser evidence.
-export function scoutTimingSummary(rows,identity){
- const roster=JSON.parse(readFileSync(new URL('./royal-express-re09-inventory.json',import.meta.url),'utf8'));
+export function scoutTimingSummary(rows,identity,revision='re10'){
+ assert(['re09','re10'].includes(revision));
+ const roster=JSON.parse(readFileSync(new URL('./royal-express-'+revision+'-inventory.json',import.meta.url),'utf8'));
  const summary=timingSummary(rows,Object.keys(roster),identity);
  for(const row of rows){
   assert.deepEqual(row.groups.map(g=>g.engine+'/'+g.name),roster[row.lane],row.lane);

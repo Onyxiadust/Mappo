@@ -1,3 +1,7 @@
+## Royal Express III RE-10 — owner approval 2026-12-12
+
+The owner approved [RE-10 redistribution](docs/development/reports/royal-express-re10.md) after RE-09 on 770d4b33. Qualify the selected 43-worker layout on draft PR #165. Preserve all prior checks and deadlines. RE-11, RS-14D, Grand, merge and release remain separate.
+
 ## Royal Express III RE-09 — owner approval 2026-12-12
 
 The owner approved [RE-09 timing and inventory](docs/development/reports/royal-express-re09.md) after RS-14C on 34cd104b. Keep the RE-08 execution matrix and every qualification check. The 100-worker planning ceiling does not activate additional workers. Redistribution, RS-14D, Grand, merge and release remain separate.
