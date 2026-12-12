@@ -76,7 +76,9 @@ async function fresh(dpr=1){
 }
 async function edit(){
  const {page,close}=await fresh(),get=id=>page.locator('#nw-'+id);
- const {record,bytes}=loadScene(dir,'connected'),q=record.actions[0],doc=JSON.parse(bytes);
+ const {record,bytes}=loadScene(dir,'connected'),doc=JSON.parse(bytes);
+ const {targetId,dx,dy}=record.actions[0];
+ const q=kind==='direct'?{operation:'translate-direct',targetId,dx,dy}:record.actions[0];
  const position=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
  doc.workspace.view.camera={x:position.x,y:position.y,zoom:4};
  const approved=[q.targetId,q.targetId.replace(/9998$/,'9999')];
@@ -86,15 +88,17 @@ async function edit(){
  const count=limit?Number(limit):[34,33,33][session];
  for(let i=-3;i<count;i++){
   const phase=i===-3?'cold':i<0?'warmup':'measured';
-  const open=await page.evaluate(({targetId,dx,dy})=>{
+  const open=await page.evaluate(({targetId,dx,dy,operation})=>{
    const t=performance.now();Mappo.world.importArchive({text:window.scene,replace:true});
    const open=performance.now()-t,get=k=>document.getElementById('nw-'+k);
    get('tool-select').click();
    if(get('all-controls').getAttribute('aria-expanded')!=='true')get('all-controls').click();
    const select=get('entity');select.value=targetId;select.dispatchEvent(new Event('change',{bubbles:true}));
    for(const field of ['dx','dy']){const el=get(field);for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.value=String(field==='dx'?dx:dy);}
-   for(const id of ['unified','adaptive','reconstruct'])if(get(id).checked!==(id==='unified'))get(id).click();
-   if(Mappo.edit.history().undo!==0||select.value!==targetId||!get('unified').checked||get('adaptive').checked||get('reconstruct').checked)throw Error('invalid setup');
+   const unified=operation!=='translate-direct';
+   const flags={unified,adaptive:false,reconstruct:false,...(!unified?{'access-repair':false}:{})};
+   for(const [id,checked] of Object.entries(flags))if(get(id).checked!==checked)get(id).click();
+   if(Mappo.edit.history().undo!==0||select.value!==targetId||Object.entries(flags).some(([id,checked])=>get(id).checked!==checked))throw Error('invalid setup');
    return open;
   },q);
   const review=await listen(page,'click','preview',()=>get('preview').click());
@@ -116,7 +120,7 @@ async function edit(){
 write({phase:'machine',engine,kind,session,version:browser.version(),viewport,manifest,cpu:cpus()[0].model,
  cores:availableParallelism(),os:release(),totalmem:totalmem(),free:freemem(),load:loadavg(),at:new Date()});
 try{
- if(kind==='edit')await edit();
+ if(kind==='edit'||kind==='direct')await edit();
  else if(['nav','stress'].includes(kind))await navigate();
  else throw Error('unknown series');
  write({phase:'end',at:new Date(),free:freemem(),load:loadavg()});

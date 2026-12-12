@@ -1,6 +1,6 @@
 # RS-10 | Make direct movement practical at city scale
 
-**IV. The Living City** · Implementation proposal, no authority to start
+**IV. The Living City** · Approved 2026-12-12 · [Implementation record](../../../development/reports/royal-stewardship-rs10.md)
 **Entry** — RS-08 baseline. Recheck the RS-09 water cases when integrated.
 **Findings** — M1
 **Qualification scenes** — Q08 Q09 Q11 Q12

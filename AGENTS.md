@@ -1,3 +1,7 @@
+## Royal Stewardship RS-10 — owner approval 2026-12-12
+
+The owner approved [RS-10](docs/development/reports/royal-stewardship-rs10.md) after 97ee7ddb qualified 33/33 on draft PR #165. Optimize direct movement of served buildings under the existing budgets and permissions. Verify the completed batch on the published branch SHA. RS-11, Grand, merge and release require separate approval.
+
 ## Royal Stewardship RS-09 — owner approval 2026-12-12
 
 The owner approved [RS-09](docs/development/reports/royal-stewardship-rs09.md) after 37625e56 qualified 33/33 on draft PR #165. Reduce work for distant water and access without changing budgets, geometry laws or save formats. Verify completed-batch qualification on the published SHA. RS-10, Grand, merge and release require separate approval.
