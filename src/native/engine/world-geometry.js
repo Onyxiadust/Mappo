@@ -1,4 +1,4 @@
-import {nwValidateWaterPhysical} from './world-water.js';
+import {nwValidateWaterPhysical,nwBridgeDecks} from './world-water.js';
 import {nwPreparationFrozenSeen} from './acceleration-clock.js';
 import {accelerationClock} from './acceleration-clock.js';
 import {nwLedgerMeasure} from './world-ledger.js';
@@ -670,7 +670,14 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
    }
   }
  }
- if(waters.length||bridgePresent)nwValidateWaterPhysical(project,m);
+ if(waters.length||bridgePresent){
+  // Only this invocation owns these transformed rows and the reconciled grid.
+  // Never let a caller supply a candidate list as evidence of separation.
+  const token={};
+  nwWaterGeometryScopes.set(token,{project,m,entities,buildings,index:bi});
+  try{nwValidateWaterPhysical(project,m,token);}
+  finally{nwWaterGeometryScopes.delete(token);}
+ }
  if(indexContext!==null)NW_GEO_INDEX_CONTEXTS.set(indexContext,{roads:ri,buildings:bi});
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:roads.length,buildings:buildings.length,work:m.snapshot(),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:rState.mode,buildings:bState.mode})}:{})});
  });
@@ -689,11 +696,16 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
   seen.add(v);
   for(const x of Object.values(v)){m.spend();todo.push(x);}
  }
- const w=base.world,es=new Map(),buildings=[],roads=[],ordinals=new Map();let waterPresent=false;
- for(const e of w.entities){m.spend();es.set(e.id,e);if(e.kind==='waterBody'||e.kind==='bridgeSpan')waterPresent=true;}
+ const w=base.world,es=new Map(),buildings=[],roads=[],ordinals=new Map(),wetBounds=[],deckCarriers=new Set();
+ for(const e of w.entities){m.spend();es.set(e.id,e);}
  for(const e of es.values()){
   m.spend();
-  if(e.kind==='building'){
+  if(e.kind==='waterBody'){
+   for(const p of e.geometry.polygons){m.spend();wetBounds.push({box:nwGeoBox(p.outer,m),radius:0});}
+  }else if(e.kind==='bridgeSpan'){
+   for(const interval of e.geometry.intervals){m.spend();deckCarriers.add(interval.carrierId);}
+   for(const deck of nwBridgeDecks(e,es,m)){m.spend();wetBounds.push({box:nwGeoBox(deck.points,m),radius:deck.width/2});}
+  }else if(e.kind==='building'){
    const polygons=nwGeoPrepared(e.geometry,m);
    ordinals.set(e.id,buildings.length);buildings.push({id:e.id,polygons,box:nwGeoPolyBox(polygons,m)});
   }else if(e.kind==='road'){
@@ -708,11 +720,11 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
   // No changes are written to the baseline, index, or accepted world.
   // Null is a deliberate unsupported-scope refusal, not successful proof.
   validate(project,q=nwCreateStructureMeter(),capture=null){
-   if(waterPresent)return null;
    const n=project.world;
    if(project.schemaVersion!==base.schemaVersion||n.id!==w.id||n.name!==w.name||n.units!==w.units||n.coordinateSystem!==w.coordinateSystem||n.policies!==w.policies)return null;
    let building=null,path=null,changedConnection=null,copy=false,copyStructure=null;const bindings=[];
    if(n.entities.length===w.entities.length+2&&n.relations.length===w.relations.length+3){
+    if(wetBounds.length)return null; // Water-aware restriction here is for movement only.
     copyStructure=nwValidateStructure(project,q);copy=true;
     for(let i=0;i<w.entities.length;i++){q.spend();if(n.entities[i]!==w.entities[i])return null;}
     for(let i=0;i<w.relations.length;i++){q.spend();if(n.relations[i]!==w.relations[i])return null;}
@@ -751,6 +763,19 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
     const e=nwGetDiagnostic(error);if(nwIsEngineRefusal(error,'geometry')&&e.code==='GEOMETRIC_CONFLICT'&&!e.affectedRecordIds.length)throw new NwDiagnosticError(e.code,e.message,{affectedRecordIds:[path.id]},'geometry');throw error;
    }
    const moved={id:building.id,polygons,box:nwGeoPolyBox(polygons,q)},ordinal=copy?buildings.length:ordinals.get(building.id);
+   // Full validation established this frozen base. Identity checks above
+   // exclude changes to water, bridges, road endpoints and other carriers.
+   // Prove separation on the *candidate*, including a retained path whose
+   // connection changed. Any possible contact requires the full water law.
+   if(wetBounds.length){
+    q.spend();const route=path??es.get(bindings[0].targetId);
+    if(deckCarriers.has(route.id))return null;
+    const corridor=nwGeoBox(route.geometry.points,q);
+    for(const {box,radius} of wetBounds){
+     q.spend(2);
+     if(nwGeoBoxesMeet(moved.box,box,radius)||nwGeoBoxesMeet(corridor,box,radius+route.payload.width/2))return null;
+    }
+   }
    const bh=nwGeoGridQuery(buildingGrid,moved.box,0,0,q),rh=nwGeoGridQuery(roadGrid,moved.box,0,0,q);
    let buildingVisits=0,roadVisits=0;
    for(const i of bh??buildings.keys()){
@@ -778,6 +803,14 @@ export function nwGeometryPointLocation(point,polygons,m){
  for(const p of polygons){m.spend();const loc=nwGeoInPolygon(point,p,m);
   if(loc==='inside')return loc;if(loc==='boundary')boundary=true;}
  return boundary?'boundary':'outside';
+}
+// Single use, synchronous handoff. A standalone water check prepares its own rows.
+const nwWaterGeometryScopes=new WeakMap();
+export function nwTakeWaterGeometry(token,project,m){
+ const scope=nwWaterGeometryScopes.get(token);
+ if(!scope||scope.project!==project||scope.m!==m)return null;
+ nwWaterGeometryScopes.delete(token);
+ return scope;
 }
 export function nwGeometryWorldPolygons(entity,m){
  return entity.geometry.kind==='localArea'?nwGeoPrepared(entity.geometry,m):entity.geometry.polygons;

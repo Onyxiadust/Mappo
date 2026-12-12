@@ -1,6 +1,6 @@
 # RS-09 | Stop distant water consuming unrelated edit budgets
 
-**IV. The Living City** · Implementation proposal, no authority to start
+**IV. The Living City** · [Approved 2026-12-12](../../../development/reports/royal-stewardship-rs09.md)
 **Entry** — Frozen RS-08 fixtures and work counters.
 **Findings** — G1
 **Qualification scenes** — Q08 Q09 Q10 Q12

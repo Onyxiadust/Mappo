@@ -532,3 +532,154 @@ test('RS-04 exact and excessive input bytes retain the archive ceiling through n
  assert.throws(()=>h.open(bytes),/file byte limit/);
  assert.equal(h.view(),before);assert.deepEqual(h.save(),nwEncodeActiveDocument(A));
 });
+
+test('RS-09 distant lakes allow a fourth creation, access repair and fifth removal through replay in a connected 2K city',async()=>{
+ const {waters2kInputs,waters2kCanonicalProject:canonical}=await import('../scripts/development/royal-waters-2k-browser.mjs');
+ const {distant,lake}=await import('../scripts/development/royal-stewardship-rs08-fixtures.mjs');
+ const {document,buildingId}=waters2kInputs();
+ const open=n=>{
+  const h=nwCreateActiveEditorHost();
+  h.open(new TextEncoder().encode(JSON.stringify(distant(document,n))));
+  const w=h.view().document.project.world;
+  assert.equal(w.entities.filter(e=>e.kind==='building').length,2048);
+  assert.equal(w.entities.filter(e=>e.kind==='waterBody').length,n);
+  assert(h.save().length);
+  return h;
+ };
+ const project=h=>canonical(h.view().document.project);
+ function commit(h,method,q,replay=true){
+  const before=project(h),depth=h.history().undo;
+  const review=h[method](q);
+  assert.deepEqual(project(h),before);
+  h.applyMove(review,review.effects.map(e=>e.id));
+  const after=project(h),work=h.attemptWork();
+  for(const [stage,limit] of [['review',2000000],['apply',4000000]]){
+   assert.equal(work[stage].limit,limit);
+   assert(work[stage].success&&work[stage].spent<=limit);
+  }
+  assert.equal(h.history().undo,depth+1);
+  if(replay){
+   h.undo();
+   // Undo retains the allocation high-water mark.
+   assert.deepEqual(project(h),{...before,world:{...before.world,allocation:after.world.allocation}});
+   h.redo();assert.deepEqual(project(h),after);
+   h.open(h.save());assert.deepEqual(project(h),after);
+  }
+  return after.world;
+ }
+ const create=open(0);
+ for(let k=0;k<4;k++){
+  const [lo,,hi]=lake(k);
+  const w=commit(create,'previewLand',{operation:'automatic-crossing',edit:{operation:'container-create',
+   containerKind:'waterBody',waterKind:'lake',name:'Lake',minX:lo.x,minY:lo.y,maxX:hi.x,maxY:hi.y}},k===3);
+  assert.equal(w.entities.filter(e=>e.kind==='waterBody').length,k+1);
+  assert.deepEqual(w.entities.filter(e=>e.kind!=='waterBody'),document.project.world.entities);
+  assert.deepEqual(w.relations,document.project.world.relations);
+ }
+ const move=open(3),building=w=>w.entities.find(e=>e.id===buildingId);
+ const before=project(move).world;
+ const moved=commit(move,'previewCoordinated',{targetId:buildingId,dx:.1,dy:0,allowClearance:false,allowReconstruction:false});
+ assert.equal(building(moved).geometry.transform.x,building(before).geometry.transform.x+.1);
+ assert.deepEqual(moved.relations.map(e=>[e.id,e.sourceId,e.targetId]),before.relations.map(e=>[e.id,e.sourceId,e.targetId]));
+ const retire=open(5),initial=project(retire).world;
+ const targetId=distant(document,5).project.world.entities.at(-1).id;
+ const retired=commit(retire,'previewLand',{operation:'container-retire',targetId});
+ assert.deepEqual(retired,{...initial,entities:initial.entities.filter(e=>e.id!==targetId)});
+});
+
+test('RS-09 grid agrees with exhaustive occupied-area checks for rotated, holed and multipart shores in record order',async()=>{
+ const {nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwValidateGeometry}=await import('../src/native/engine/world-geometry.js');
+ const {nwValidateWaterPhysical}=await import('../src/native/engine/world-water.js');
+ const f=city(),project=f.d.project;
+ const buildings=Array.from({length:48},(_,i)=>{
+  const b=f.building((i%8)*32,Math.floor(i/8)*32,6,6);
+  b.geometry.transform.rotation=[0,Math.PI/2,Math.PI/4][i%3];
+  return b;
+ });
+ const distant=f.water(-200,-200,20,20),water=f.water();
+ const check=()=>{
+  const m=nwCreateStructureMeter();
+  let ids=null;
+  outer:for(const body of [distant,water])for(const b of buildings){
+   const p=nwGeometryWorldPolygons(b,m),loc=nwClassifyOccupiedArea(p,body.geometry.polygons,m);
+   if(['contained','partial-overlap'].includes(loc)){ids=[b.id,body.id];break outer;}
+  }
+  const run=fn=>ids?assert.throws(fn,e=>e.diagnostic?.code==='GEOMETRIC_CONFLICT'&&
+   JSON.stringify(e.diagnostic.affectedRecordIds)===JSON.stringify(ids)):assert.doesNotThrow(fn);
+  // A foreign inventory must never substitute for actual geometry.
+  run(()=>nwValidateWaterPhysical(project,nwCreateStructureMeter(),{buildings:[],index:null}));
+  run(()=>nwValidateGeometry(project,nwCreateStructureMeter(),{broadPhase:'adaptive'}));
+  return ids;
+ };
+ for(const b of buildings){
+  const {x,y}=b.geometry.transform;
+  water.geometry.polygons=[{outer:ring(x-1,y-1,2,2),holes:[]},{outer:ring(800,800,1,1),holes:[]}];
+  assert.deepEqual(check(),[b.id,water.id]);
+ }
+ water.geometry.polygons=[{outer:ring(-8,-8,24,24),holes:[ring(-2,-2,10,10).reverse()]}];
+ assert.equal(check(),null);
+ for(const dx of [0,1e-10,-1e-10]){
+  water.geometry.polygons=[{outer:ring(6+dx,0,4,4),holes:[]}];
+  assert.equal(!!check(),dx<0);
+ }
+ water.geometry.polygons=[{outer:ring(-500,-500,2000,2000),holes:[]}];
+ assert.deepEqual(check(),[buildings[0].id,water.id]);
+});
+
+test('RS-09 long sparse carriers retain full swept width and decks find buildings beyond their centerline',async()=>{
+ const {nwValidateWaterPhysical}=await import('../src/native/engine/world-water.js');
+ for(const kind of ['road','accessPath'])for(const dy of [0,1e-10,-1e-10]){
+  const f=city(),water=f.water(-5000,-4000,2,2);
+  water.geometry.polygons.push({outer:ring(12000,2+dy,4,4),holes:[]});
+  const route=kind==='road'?f.road(4,-90000,90000):f.add('accessPath',{kind:'freePath',
+   points:[{x:-90000,y:0,z:0},{x:90000,y:0,z:0}]},{width:4,rights:'public'});
+  const validate=()=>nwValidateWaterPhysical(f.d.project,nwCreateStructureMeter());
+  if(dy<0)assert.throws(validate,e=>e.message.includes('unbridged wet corridor')&&
+   e.diagnostic.affectedRecordIds.join() === [route.id,water.id].join());
+  else assert.doesNotThrow(validate);
+ }
+ const f=city(),road=f.road(),bridge=f.bridge(road,20,80,10);
+ for(let i=0;i<40;i++)f.building(400+i*20,200);
+ const near=f.building(35,5);
+ const validate=()=>nwValidateWaterPhysical(f.d.project,nwCreateStructureMeter());
+ assert.doesNotThrow(validate);
+ near.geometry.transform.y-=1e-10;
+ assert.throws(validate,e=>e.message.includes('deck overlaps building')&&
+  e.diagnostic.affectedRecordIds.join() === [bridge.id,near.id].join());
+});
+
+test('RS-09 local proof falls back for shoreline, swept access, changed water and bridge contact',async()=>{
+ const {nwCreateResearchLocalGeometry,nwValidateGeometry}=await import('../src/native/engine/world-geometry.js');
+ const {buildUnitedCityDocument}=await import('../scripts/development/royal-connected-fixture.mjs');
+ const {distant}=await import('../scripts/development/royal-stewardship-rs08-fixtures.mjs');
+ const d=distant(buildUnitedCityDocument(1,{capacityAudit:true}).document,1);
+ const water=d.project.world.entities.at(-1);
+ water.geometry.polygons=[{outer:ring(91,10,2,3),holes:[]},{outer:ring(86.75,5,1,1),holes:[]}];
+ const h=nwCreateActiveEditorHost();h.open(new TextEncoder().encode(JSON.stringify(d)));
+ const base=h.view().document.project,guardian=nwCreateResearchLocalGeometry(base);
+ const replace=(id,update)=>({...base,world:{...base.world,entities:base.world.entities.map(e=>e.id===id?update(e):e)}});
+ const entity=n=>base.world.entities.find(e=>e.id.endsWith(':'+n));
+ const move=dx=>replace(entity(88).id,e=>({...e,geometry:{...e.geometry,transform:{...e.geometry.transform,x:82+dx}}}));
+ assert(guardian.validate(move(.1)));
+ assert.equal(guardian.validate(move(1)),null);
+ assert.equal(guardian.validate(replace(water.id,e=>structuredClone(e))),null);
+ const path=replace(entity(89).id,e=>({...e,geometry:{...e.geometry,points:e.geometry.points.map(p=>({...p,x:p.x+.3}))}}));
+ path.world.entities=path.world.entities.map(e=>e===entity(88)?move(.3).world.entities.find(b=>b.id===e.id):e);
+ for(const [p,id] of [[move(1.1),entity(88).id],[path,entity(89).id]]){
+  assert.equal(guardian.validate(p),null);
+  assert.throws(()=>nwValidateGeometry(p),e=>e.diagnostic?.affectedRecordIds.join()===[id,water.id].join());
+ }
+ const before=h.view(),history=h.history();
+ assert.throws(()=>h.previewCoordinated({targetId:entity(88).id,dx:1.1,dy:0,allowClearance:false,allowReconstruction:false}));
+ assert.equal(h.view(),before);assert.deepEqual(h.history(),history);
+ const bridgeDoc=structuredClone(d),w=bridgeDoc.project.world,a=w.allocation.namespaces[0];
+ w.entities.push({kind:'bridgeSpan',origin:'authored',id:'e:'+a.namespace+':'+(++a.highWater),
+  geometry:{kind:'carrierIntervals',intervals:[{carrierId:entity(89).id,fromDistance:1,toDistance:3}]},
+  payload:{name:'Path deck',deckWidth:1}});
+ bridgeDoc.requiredDomains.push('mappo.bridges/1');
+ const other=nwCreateActiveEditorHost();other.open(new TextEncoder().encode(JSON.stringify(bridgeDoc)));
+ const base2=other.view().document.project,guard2=nwCreateResearchLocalGeometry(base2);
+ const moved={...base2,world:{...base2.world,entities:base2.world.entities.map(e=>e.id===entity(88).id?
+  {...e,geometry:{...e.geometry,transform:{...e.geometry.transform,x:82.1}}}:e)}};
+ assert.equal(guard2.validate(moved),null);
+});

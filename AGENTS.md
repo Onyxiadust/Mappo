@@ -1,3 +1,7 @@
+## Royal Stewardship RS-09 — owner approval 2026-12-12
+
+The owner approved [RS-09](docs/development/reports/royal-stewardship-rs09.md) after 37625e56 qualified 33/33 on draft PR #165. Reduce work for distant water and access without changing budgets, geometry laws or save formats. Verify completed-batch qualification on the published SHA. RS-10, Grand, merge and release require separate approval.
+
 ## Royal Stewardship RS-08 — owner approval 2026-12-12
 
 The owner approved [RS-08](docs/development/reports/royal-stewardship-rs08.md) after c3f1d28 qualified on PR #165. Use shared Linux Xeon 8573C for repeatable comparisons. Desktop targets remain advisory. Retain the original timed series and compare like-for-like before attributing a change to the application. Never schedule the benchmark suite on every push. RS-09, scheduling changes, Grand, merge and release require separate approval.

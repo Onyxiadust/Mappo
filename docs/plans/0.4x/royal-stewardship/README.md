@@ -1,6 +1,6 @@
 # Royal Stewardship | Implementation guides
 
-**Ratified 2026-12-11.** The owner approved the balanced contract, S01–S10, O1–O8 and campaign sequence. [RS-01](RS-01-protect-world-replacement.md), [RS-02](RS-02-recovery-status.md), [RS-03](RS-03-retain-drafts.md), [RS-04](RS-04-archive-domains.md), [RS-05](RS-05-warped-artwork.md), [RS-06](RS-06-roads-and-limits.md) and [RS-07](RS-07-qualification-parity.md) qualified. The owner authorized [RS-08](RS-08-benchmark-baseline.md) for implementation, publication on the existing PR branch and CI. See the [RS-08 record](../../../development/reports/royal-stewardship-rs08.md). Each later batch requires separate approval.
+**Ratified 2026-12-11.** The owner approved the balanced contract, S01–S10, O1–O8 and campaign sequence. [RS-01](RS-01-protect-world-replacement.md), [RS-02](RS-02-recovery-status.md), [RS-03](RS-03-retain-drafts.md), [RS-04](RS-04-archive-domains.md), [RS-05](RS-05-warped-artwork.md), [RS-06](RS-06-roads-and-limits.md), [RS-07](RS-07-qualification-parity.md) and [RS-08](RS-08-benchmark-baseline.md) qualified. The owner authorized [RS-09](RS-09-water-and-access.md) for implementation, publication on the existing PR branch and CI. See the [RS-09 record](../../../development/reports/royal-stewardship-rs09.md). Each later batch requires separate approval.
 
 Use the guide for the authorized batch. The entry points are places to inspect, not a list of files that must change. Prefer the smallest change that passes all of the named controls. Keep every unrelated feature and prior approval intact.
 
