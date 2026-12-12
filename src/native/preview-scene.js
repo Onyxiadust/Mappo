@@ -11,6 +11,20 @@ import {nwDrawNative,nwWorldToScreen} from './engine/preview-renderer.js';
 // create an editable world, validate an edit or serialize a display choice.
 export const NW_PRESENTATION_MODES=Object.freeze(['artistic','hybrid','physical']);
 export const NW_PRESENTATION_PASSES=Object.freeze(['ground','territories','paint','water','carriers','buildings','junctions','editor']);
+// Shared parcel edges composite in draw order. Keep that order stable across
+// archive normalization without changing hit testing, stored entities or other layers.
+const NW_PARCEL_PLANS=new WeakMap();
+function nwParcelPresentation(plan){
+ const cached=NW_PARCEL_PLANS.get(plan);if(cached)return cached;
+ const parcels=plan.areas.filter(a=>a.kind==='parcel');
+ let result=plan;
+ if(parcels.some((a,i)=>i&&a.id<parcels[i-1].id)){
+  parcels.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  let index=0;
+  result=Object.freeze({...plan,areas:Object.freeze(plan.areas.map(a=>a.kind==='parcel'?parcels[index++]:a))});
+ }
+ NW_PARCEL_PLANS.set(plan,result);return result;
+}
 const NW_CANVAS_PHYSICAL_PLANS=new WeakMap();
 function nwCanvasPhysicalArea(area){
  if(!area.imagery)return area;
@@ -51,7 +65,7 @@ function nwCanvasPhysicalOutlines(ctx,plan,camera,width,height,selected,hover,li
  }finally{ctx.restore();}
 }
 export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false}={}){
- const {camera,width,height,mode}=view,physical=mode==='physical',plan=physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching);
+ const {camera,width,height,mode}=view,physical=mode==='physical',plan=nwParcelPresentation(physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
  const decorate=!physical&&!overview;
  const appearance=decorate?nwCanvasContext(scene.appearance,scene.project,scene.palette):null;
@@ -62,5 +76,5 @@ export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,h
  // Preserve the existing compositor and its exact pass order. An adapter,
  // rather than new physical geometry, owns artistic/inspection composition.
  nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,decorate&&view.groundDetail?ground:null,decorate&&view.waterDetail?water:null,decorate&&view.architecture.roofDetail?architecture:null,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,decorate&&view.roadDetail?carrier:null,overview);
- if(mode==='hybrid')nwCanvasPhysicalOutlines(ctx,scene.plan,camera,width,height,selected,hover,live);
+ if(mode==='hybrid')nwCanvasPhysicalOutlines(ctx,nwParcelPresentation(scene.plan),camera,width,height,selected,hover,live);
 }

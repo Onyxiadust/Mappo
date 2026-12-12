@@ -86,7 +86,7 @@ export function nwStampSample(source,point){
 // Editor-only preference: never modify external API requests.
 export function nwEditorConnectivityRequest(request,enabled,policy,targetKind){
  if(!enabled||Object.hasOwn(request,'allowAccessLoss')||request.directOnly===true||
-    !policy.permissiveOperations.includes(request.operation)||request.operation==='translate'&&['parcel','region','settlement'].includes(targetKind))return request;
+    !policy.permissiveOperations.includes(request.operation)||request.operation==='translate'&&['parcel','region','settlement','waterBody'].includes(targetKind))return request;
  return {...request,allowAccessLoss:true};
 }
 // UI gesture completion supplies consent only for exact, root-only area
@@ -985,7 +985,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const xy=p=>nwWorldToScreen(p,camera,width,height),trace=(points,close)=>{if(!points.length)return;const first=xy(points[0]);ctx.moveTo(first.x,first.y);for(const v of points.slice(1)){const q=xy(v);ctx.lineTo(q.x,q.y);}if(close)ctx.closePath();};
   ctx.save();ctx.strokeStyle='#087b83';ctx.fillStyle='rgba(8,123,131,.15)';ctx.lineWidth=2;
   for(const p of d.polygons){ctx.beginPath();trace(p.outer,true);for(const h of p.holes)trace(h,true);ctx.fill('evenodd');ctx.stroke();}
-  const points=[...d.points,...(d.hover?[d.hover.point]:[])];if(d.river&&points.length>=2){try{const banks=nwConstructRiverBanks(points,d.width);ctx.beginPath();for(const p of banks.polygons)trace(p.outer,true);ctx.fillStyle='rgba(70,157,200,.3)';ctx.fill('evenodd');ctx.stroke();}catch{ctx.strokeStyle='#ac3f35';}}ctx.beginPath();trace(points,points.length>=3);ctx.setLineDash([5,3]);ctx.stroke();ctx.setLineDash([]);
+  const points=[...d.points,...(d.hover?[d.hover.point]:[])];if(d.river&&points.length>=2){try{const banks=nwConstructRiverBanks(points,d.width);ctx.beginPath();for(const p of banks.polygons)trace(p.outer,true);ctx.fillStyle='rgba(70,157,200,.3)';ctx.fill('evenodd');ctx.stroke();}catch{ctx.strokeStyle='#ac3f35';}}ctx.beginPath();trace(points,!d.river&&points.length>=3);ctx.setLineDash([5,3]);ctx.stroke();ctx.setLineDash([]);
   for(const v of d.points){const p=xy(v);ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();ctx.stroke();}
   ctx.restore();if(d.hover?.hit)nwDrawSnap(ctx,d.hover.hit,camera,width,height);
   el('nw-preview-label').textContent=d.groundPaint?'LIVE — ground paint · E reviews':'LIVE — land drawing · E reviews';
@@ -1696,6 +1696,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   clearHover();alignCamera(host.view(),rect);
   const {width,height}=rect;
   camera=nwZoomCamera(camera,factor,{x:width/2,y:height/2},width,height);
+  if(imagery?.drawing||landDraft||roadDraft||insertionDraft||stampDraft)canvas.focus({preventScroll:true});
   mapFrames.queue(true);
  }
  el('nw-zoom-in').addEventListener('click',()=>centerZoom(1.25));
@@ -2129,10 +2130,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const waterButton=(id,title,run)=>{const button=doc.createElement('button');button.id=id;button.type='button';button.textContent=title;button.addEventListener('click',run);waterPanel.append(button);};
  waterButton('nw-water-route','Draw river route',()=>startLandDraft('river-route'));
  waterButton('nw-water-outline','Draw shoreline',()=>startLandDraft('waterBody'));
- waterField('nw-water-ring','Shoreline or island to redraw','select');
+ waterField('nw-water-ring','Redraw ring or choose part for new island','select');
  waterButton('nw-water-reshape','Redraw selected shoreline',()=>startLandDraft('reshape'));
  waterButton('nw-water-edit-banks','Edit banks — points and edges',()=>{if(inspectorInfo?.kind!=='waterBody'||selectedIds.length!==1)return;toggleVertexMode();canvas.focus({preventScroll:true});if(vertexMode()!=='off')status('Edit banks: drag points to bend, choose Edges to widen a stretch, or Insert to add detail. E reviews/applies; Esc cancels.');});
- waterButton('nw-water-island','Add island to selected water',()=>startLandDraft('append-hole'));
+ waterButton('nw-water-island','Add island to selected part',()=>startLandDraft('append-hole',Number(el('nw-water-ring').value.split(':')[0])));
  waterButton('nw-water-delete','Review water deletion',()=>{try{previewEditorRequest({operation:'container-retire',targetId:selectedId});}catch(error){reportError(error);}});
  function syncWaterControls(){
   const list=el('nw-water-ring');if(!list)return;

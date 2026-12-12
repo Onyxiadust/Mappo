@@ -461,8 +461,22 @@ function nwCompleteAutomaticBridges(root,i,m,onlyExistingRoads=null,waterBase=nu
  if(waterBase&&waters.length){
   nwWaterCheckLand(inventory,nwWaterPrepareBuildings(buildings,m),junctions.filter(e=>{m.spend();return !incident.has(e.id);}),m);
  }
- // A water edit may retire a crossing only when its previously wet deck and
- // every complete carrier are now dry. Unrelated dry authored decks survive.
+ // A separate wet deck on a shared carrier must not keep a newly dry span
+ // alive. Keep single-deck station repair and unrelated dry authored decks.
+ // Water edits leave carrier geometry unchanged. Index only when needed.
+ let wetCarriers=null;
+ function hasWetDeck(id){
+  if(!wetCarriers){
+   wetCarriers=new Set();
+   for(const deck of bridges)for(const interval of deck.geometry.intervals){
+    m.spend();const {carrierId,fromDistance,toDistance}=interval;
+    if(wetCarriers.has(carrierId))continue;
+    const line=nwAutoBridgePoints(es.get(carrierId),es);
+    if(nwAutoBridgeWet(nwWaterSlice(line,fromDistance,toDistance,m),deck.payload.deckWidth,waters,m))wetCarriers.add(carrierId);
+   }
+  }
+  return wetCarriers.has(id);
+ }
  // Use normal retirement authority, reservation and complete-delta validation;
  // never hide a deck solely in rendering or remove its underlying road/path.
  const retired=new Set();
@@ -479,7 +493,9 @@ function nwCompleteAutomaticBridges(root,i,m,onlyExistingRoads=null,waterBase=nu
     // Otherwise defer to repair; never clamp or extrapolate an old interval.
     const end=Math.max(a.fromDistance,a.toDistance),length=nwWaterLength(points,m);
     if(end>length&&!nwWaterTerminal(points,end,m)){if(nwAutoBridgeWet(points,Math.max(c.payload.width,b.payload.deckWidth),waters,m))isDry=false;continue;}
-    if(nwAutoBridgeWet(points,c.payload.width,waters,m)||nwAutoBridgeWet(nwWaterSlice(points,a.fromDistance,a.toDistance,m),b.payload.deckWidth,waters,m))isDry=false;
+    const carrierWet=nwAutoBridgeWet(points,c.payload.width,waters,m);
+    if(carrierWet&&(!waterBase||bridges.length<2||b.geometry.intervals.length!==1||!hasWetDeck(c.id)))isDry=false;
+    else if(nwAutoBridgeWet(nwWaterSlice(points,a.fromDistance,a.toDistance,m),b.payload.deckWidth,waters,m))isDry=false;
    }
    for(const a of prior.geometry.intervals){m.spend();const p=old.get(a.carrierId);if(p&&nwAutoBridgeWet(nwWaterSlice(nwAutoBridgePoints(p,old),a.fromDistance,a.toDistance,m),prior.payload.deckWidth,oldWaters,m))wasWet=true;}
    if(!wasWet||!isDry)continue;

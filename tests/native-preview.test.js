@@ -387,6 +387,7 @@ test('editor service review distinguishes explicit operations and shows exact tr
 test('editor permissive preference preserves strict single-parcel movement and admits building/network roots',()=>{
  const q={operation:'translate',targetId:'entity:1',dx:1,dy:0};
  assert.equal(nwEditorConnectivityRequest(q,true,NW_CONNECTIVITY_POLICY,'parcel'),q);
+ assert.equal(nwEditorConnectivityRequest(q,true,NW_CONNECTIVITY_POLICY,'waterBody'),q);
  for(const kind of ['building','road','junction'])assert.deepEqual(nwEditorConnectivityRequest(q,true,NW_CONNECTIVITY_POLICY,kind),{...q,allowAccessLoss:true});
 });
 

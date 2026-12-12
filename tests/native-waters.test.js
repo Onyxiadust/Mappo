@@ -699,3 +699,25 @@ test('RS-09 local proof falls back for shoreline, swept access, changed water an
   {...e,geometry:{...e.geometry,transform:{...e.geometry.transform,x:82.1}}}:e)}};
  assert.equal(guard2.validate(moved),null);
 });
+
+test('RS-14C retires only a newly dry deck sharing a road with a separate wet crossing',async()=>{
+ const {nwCreateEditorHost:create}=await import('../src/native/engine/preview-host.js');
+ let n=996000;
+ for(const mode of ['left','right','locked','overlap']){
+  const f=dryCrossingCity(),left=f.water(18,-8,10,16),right=f.water(68,-8,10,16),road=f.road();
+  const a=f.bridge(road,10,36,4),b=f.bridge(road,60,86,4);
+  b.payload.appearance='iron';
+  if(mode==='locked')f.d.project.world.policies.locks.push({targetId:a.id,aspect:'existence'});
+  if(mode==='overlap')f.water(18,-8,10,16);
+  const h=create({entropy:()=>String(++n).padStart(32,'0')});h.open(new TextEncoder().encode(JSON.stringify(f.d)));
+  const before=h.view(),reverse=mode==='right',q={operation:'container-retire',targetId:reverse?right.id:left.id};
+  if(mode==='locked'){assert.throws(()=>h.previewLand(q));assert.equal(h.view(),before);continue;}
+  const review=h.previewLand(q);
+  assert.deepEqual(review.effects.filter(e=>e.kind==='bridgeSpan').map(e=>[e.id,e.action]),mode==='overlap'?[]:[[(reverse?b:a).id,'retire']]);
+  assert.equal(h.view(),before);
+  h.applyMove(review,review.effects.map(e=>e.id));
+  const es=h.view().document.project.world.entities;
+  for(const kept of [road,reverse?a:b])assert.deepEqual(es.find(e=>e.id===kept.id),kept);
+  assert.equal(es.filter(e=>e.kind==='bridgeSpan').length,mode==='overlap'?2:1);
+ }
+});
