@@ -1,7 +1,7 @@
 # RS-08 | Freeze the workload and measure response time
 
-**III. The Proving Ground** · Implementation proposal, no authority to start
-**Entry** — RS-07 evidence map and post-I/II comparison build. Confirm O6 and O7.
+**III. The Proving Ground** · [Approved 2026-12-12](../../../development/reports/royal-stewardship-rs08.md)
+**Entry** — RS-07 evidence map and post-I/II comparison build. O6 and O7 confirmed. Use the shared Xeon Platinum 8573C Linux host for comparisons. Desktop targets stay advisory.
 **Findings** — T1, T2, R2, R3
 **Qualification scenes** — Q08 Q09 Q10 Q11 Q12
 

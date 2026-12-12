@@ -1,3 +1,7 @@
+## Royal Stewardship RS-08 — owner approval 2026-12-12
+
+The owner approved [RS-08](docs/development/reports/royal-stewardship-rs08.md) after c3f1d28 qualified on PR #165. Use shared Linux Xeon 8573C for repeatable comparisons. Desktop targets remain advisory. Retain the original timed series and compare like-for-like before attributing a change to the application. Never schedule the benchmark suite on every push. RS-09, scheduling changes, Grand, merge and release require separate approval.
+
 ## Royal Stewardship RS-07 — owner approval 2026-12-11
 
 The owner approved [RS-07](docs/development/reports/royal-stewardship-rs07.md) on PR #165 after 12a2928 passed 33/33. Verify the compiled graph, distinguish historical controls and bind named browser claims to the qualified build. Keep the existing compiler, workflow and lanes. Confirm completed-batch CI on the published SHA. RS-08, Grand, merge and release remain separate. Royal Express stays paused.

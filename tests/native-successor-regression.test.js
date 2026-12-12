@@ -372,3 +372,48 @@ test('RS-07 independently links Engine F, rejects broken bindings and repeats th
  }
  assert(builds[0].equals(builds[1]));
 });
+
+test('RS-08 nearest rank flags the slow tail and preserves missing, refused and timed-out attempts',async()=>{
+ const {distribution}=await import('../scripts/development/royal-stewardship-rs08-report.mjs');
+ const series=Array.from({length:100},(_,i)=>({status:'success',ms:i<6?750:20}));
+ const report=a=>distribution(a,100,x=>x.ms,500);
+ const r=report(series);
+ assert.equal(r.median,20);assert.equal(r.p95,750);assert.equal(r.max,750);
+ assert.equal(r.flag,'review');assert(r.complete);
+ const good=report(series.map(()=>({status:'success',ms:20})));
+ assert.equal(good.flag,'within');
+ const short=report(series.slice(1));
+ assert.equal(short.p95,750);assert.equal(short.flag,'coverage');assert.equal(short.missing,1);
+ const failed=report([...series.slice(3),{status:'refusal'},{status:'timeout'},{status:'error'}]);
+ assert.equal(failed.success,97);assert.equal(failed.attempts,100);assert.equal(failed.refusal,1);
+ assert.equal(failed.timeout,1);assert.equal(failed.error,1);assert.equal(failed.flag,'coverage');
+ assert.equal(report([{status:'refusal'}]).p95,null);
+ assert.throws(()=>report([{status:'success'}]),/invalid sample/);
+ assert.throws(()=>report([{status:'success',ms:-1}]),/invalid sample/);
+ assert.equal(report([...series,series[0]]).complete,false);
+});
+
+test('RS-08 frozen observations replay with three independent starts per browser and no mixed builds',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {summarize}=await import('../scripts/development/royal-stewardship-rs08-report.mjs');
+ const file=name=>readFileSync(new URL('../docs/development/metrics/royal-stewardship-rs08-'+name,import.meta.url));
+ const raw=JSON.parse(gunzipSync(file('observations.json.gz')));
+ assert.equal(raw.source,'c3f1d289cfa0ddd24fa7d92ccdc3bcbc24b22004');
+ assert.equal(raw.sha256,'dccbb408ca00583262c98795e60500448003a8de4fadfae32960bf696aef98e3');
+ assert.deepEqual(raw.fixtures,JSON.parse(file('fixtures.json')));
+ const summary=summarize(raw);
+ for(const engine of ['chromium','firefox']){
+  const result=summary[engine];
+  assert.equal(result.movement.review.proxy.success,100);
+  assert.equal(result.movement.apply.proxy.success,100);
+  assert.equal(Object.keys(result.navigation).length,13);
+  for(const profile of Object.values(result.navigation))assert.equal(profile.handler.success,300);
+ }
+ const a=raw.chromium.nav[0];
+ const first=a.find(r=>r.phase==='measured'),next=a.find(r=>r.phase==='measured'&&r.i===1);
+ first.i=next.i;
+ assert.throws(()=>summarize(raw),/missing or duplicate sample/);
+ first.i=0;
+ a[0].manifest.source='b'.repeat(40);
+ assert.throws(()=>summarize(raw),/strictly equal/);
+});
