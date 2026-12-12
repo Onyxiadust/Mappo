@@ -36,7 +36,7 @@ All four interleavings matched entry pixels, camera, hover text and empty histor
 
 Use the frozen RS-08 illustrated city with 2,048 served buildings, 8,248 entities, 8,448 relations, four water bodies and six spans. Its SHA-256 is d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649. The standalone is MappoStudio 0.4.0-dev, API 0.72.0, Schema 12. Entry SHA-256 f86a397242fa917f888c78b8b0f11968b9578a2a01150434e263da5a681cc401. Candidate SHA-256 878ae09e3d2991315f3e323c0b8ce91a99cad5115816d2617bf217e6ffbc0e82, 2,159,177 bytes.
 
-Shared Xeon 8573C, Debian 13, Node 24.24.0, headless Chromium 141.0.7390.37 and Firefox 153.0 at 1600 × 1000, DPR 1. Alternate builds within three pairs of fresh sessions per browser. Start with entry in Chromium and candidate in Firefox and reverse the order each pair. Use the saved camera, then Fit. Alternate trusted center wheels of −60 and +60. Check each live camera from the mounted Save control. Exclude one cold and three warmup events per session and view. Use nearest-rank statistics on 300 measured events per view, version and browser.
+Shared Xeon 8573C, Debian 13, Node 24.24.0, headless Chromium 141.0.7390.37 and Firefox 153.0 at 1600 × 1000, DPR 1. Each browser ran three pairs of fresh sessions. The original launcher always ran entry first in Chromium. Firefox ran candidate first in pairs one and three and entry first in pair two. Chromium results may include order effects. The archived timestamps establish this order. The replay below follows those timestamps. Use the saved camera, then Fit. Alternate trusted center wheels of −60 and +60. Check each live camera from the mounted Save control. Exclude one cold and three warmup events per session and view. Use nearest-rank statistics on 300 measured events per view, version and browser.
 
 | Browser and view | Entry work, median / p95 / max (ms) | RS-11A work, median / p95 / max (ms) | Work p95 change | Two-frame p95 (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ Shared Xeon 8573C, Debian 13, Node 24.24.0, headless Chromium 141.0.7390.37 and 
 | Firefox close | 56 / 94 / 207 | 36 / 69 / 205 | -26.6% | 106 → 82 |
 | Firefox Fit | 53 / 111 / 202 | 50 / 94 / 192 | -15.3% | 128 → 107 |
 
-All four p95 values remain above 33 ms. Close views show the clearest improvement. The small Chromium Fit change is within the observed session variation.
+All four p95 values remain above 33 ms. Close views show the clearest improvement. Chromium Fit active work changed little relative to session variation. Its two-frame p95 rose from 78.7 to 84.3 ms.
 
 Active work includes the handler and the drawing callback. The separate two-frame time approximates a presentation opportunity and excludes idle restoration. Milliseconds on this shared host cannot establish physical display latency or desktop frame rate. The 33 ms goal applies to active p95, not median time. Cold, warmup, per-session p95, variance, load and input records accompany the report.
 
@@ -57,7 +57,13 @@ Focused verification included 72 tests across the current engine and editor, plu
 
 The Quickening UI observer now accepts the named legacy and active painter signatures and pins the changed selection helper before replacing it in a private comparison. The separate Grand history control already failed to find its historical codec in the active entry bundle. That mismatch remains outside this UI correction. Preserve the old codec and plan a dedicated comparison before Grand. No Grand run or full-coverage credit is claimed. Use the published commit's Scout status for hosted qualification. Return the changed candidate for independent assessment.
 
-## Reproducing the comparisons
+## Scout correction
+
+The published [implementation](https://github.com/Onyxiadust/Mappo/commit/eae0ce49583e096cbe401d7452f054cc52273cea) matches local tree 28d9626516f1e595dc14710696e78c4b46e733dd. The first [Chromium law job](https://github.com/Onyxiadust/Mappo/actions/runs/49022673352/job/150787863103) failed in RCV-09A. The test released a paused file read and polled a completion flag that did not yet exist. This prevented the check for discarded artwork. The owner approved the test and report correction on 12 December 2026.
+
+The test now initializes the flag, asserts a pending read, verifies cancellation before release, waits for the actual native read to finish, then checks after another frame that the desk remains closed, nothing is retained and no artwork was published. The HTML hash, coverage, deadlines and runner policy remain unchanged. The new run must pass all required jobs independently.
+
+## Reproducing the navigation and image comparisons
 
 Use a clean checkout with the pinned baseline commit in local history and both Playwright browsers installed. In Bash, run the following from the repository root.
 
@@ -75,8 +81,24 @@ for e in chromium firefox; do
     node "$probe" "$out" "$html" "$e" "$out/$e-$mode.jsonl" "$mode"
   done
   node scripts/development/royal-stewardship-rs11a.mjs "$out" "$out/entry.html" "$html" "$e" "$out/parity-$e.jsonl"
+  for mode in check late; do
+    node "$probe" "$out" "$out/entry.html" "$e" "$out/entry-$e-$mode.jsonl" "$mode"
+  done
+  node scripts/development/royal-canvas-rcv09a.mjs "$e" law
 done
 node --import ./scripts/development/native-current-tests.mjs --test --test-name-pattern='^RS-11|Quickening accepted options' tests/native-{preview,responsiveness}.test.js
+```
+
+For the failing control, run the race probe on the earlier build. Require the specific extra-paint assertion in both engines and inspect the four recorded interleavings in each trace. The earlier build records all four before evaluating the assertion.
+
+```bash
+for e in chromium firefox; do
+  if node "$probe" "$out" "$out/entry.html" "$e" "$out/entry-$e-race.jsonl" race > "$out/entry-$e.log" 2>&1; then
+    echo "Unexpected pass on the entry build"
+    exit 1
+  fi
+  grep -F 'unexpected extra paint' "$out/entry-$e.log" || exit 1
+done
 ```
 
 Run one timing series per engine in parallel after the other checks finish.
@@ -86,7 +108,7 @@ measure_navigation() {
   local e=$1 i build page order
   for i in 0 1 2; do
     order='entry candidate'
-    if [[ $e == chromium && $i == 1 || $e == firefox && $i != 1 ]]; then
+    if [[ $e == firefox && $i != 1 ]]; then
       order='candidate entry'
     fi
     for build in $order; do
