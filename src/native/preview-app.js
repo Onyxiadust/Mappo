@@ -22,7 +22,7 @@ import {nwIsBridgeIntent,nwBridgeDecks,nwConstructRiverBanks} from './world-wate
 import {nwCreateEditorCommands} from './preview-editor-commands.js';
 import {nwCreateApiPlayground} from './preview-api-playground.js';
 import {nwCreateAuthority} from './world-authority.js';
-import {nwCreateWorkbench} from './preview-workbench.js';
+import {nwCreateWorkbench,nwCreateMapFrames,nwMapBacking} from './preview-workbench.js';
 import { NW_TRANSLATION_MAX } from './world-primitives.js';
 import {nwPlacementAngle,nwBuildingPlacementPose,nwPosePoint,nwPoseBasis} from './world-pose.js';
 import {NW_SURVEY_LIMIT,nwSurveyMeasure,nwSurveySelection,nwSurveyText,nwDrawSurvey} from './preview-survey.js';
@@ -170,7 +170,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  diagnosticHeadline.id='nw-diagnostic-headline';diagnosticObjects.id='nw-diagnostic-objects';el('nw-diagnostic-evidence-empty').after(diagnosticObjects);diagnosticIssues.id='nw-diagnostic-issues';diagnosticIssues.setAttribute('aria-label','Why the edit stopped and what to try');diagnosticTechnical.id='nw-diagnostic-technical';diagnosticTechnicalTitle.textContent='Technical details and rejected attempts';diagnosticTechnical.append(diagnosticTechnicalTitle);
  for(const id of ['nw-diagnostic-code','nw-diagnostic-message','nw-diagnostic-precision','nw-diagnostic-causes','nw-diagnostic-evidence'])diagnosticTechnical.append(el(id));
  diagnosticPanel.prepend(diagnosticHeadline,diagnosticIssues);diagnosticPanel.append(diagnosticTechnical);diagnosticPanel.setAttribute('aria-live','polite');
- let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,openRequest=0,selectedId=null,gesture=null,review=null,frame=null,nudge=null;
+ let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,openRequest=0,selectedId=null,gesture=null,review=null,nudge=null;
  let bridgeWidgetCache=null;let diagnosticError=null,diagnosticCache=null,replicationClipboard=null,clipboardCache=null,weldPick=null,bridgePick=null,roadDraft=null,roadContextPoint=null,roadSplitContext=null,insertContextPoint=null,vertexContextPoint=null,ringContextPoint=null;
  let landDraft=null,insertionDraft=null,stampDraft=null,vertexReturnTool='select',waterControlTarget=null;
  let surveyPoints=[],surveyDone=false,surveyHit=null,surveyMode='off',surveyView=null;
@@ -190,7 +190,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  Object.defineProperty(win,'Mappo',{value:integration.api,writable:false,configurable:false,enumerable:true});
  const status=(s,error=false)=>{el('nw-status').textContent=s;el('nw-status').title=s;el('nw-status').dataset.error=String(error);};
  const blocked=()=>status('Apply or cancel this edit first',true);
- const workbench=nwCreateWorkbench(doc,win,{busy:()=>!!gesture||!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft,onBlocked:blocked,onLayout:(preserve=false)=>{cancelGesture();if(bridgePick)cancelBridgePick();if(!preserve)layoutFitPending=true;queuePaint();},onToolChange:()=>{moveKey=false;clearReview();el('nw-vertex-mode').value='off';el('nw-frontage-pick').checked=false;vertexKeys=[];syncVertexOptions();paint();}});
+ const mapFrames=nwCreateMapFrames(win,renderMap);
+ const quality=doc.createElement('span');
+ quality.id='nw-map-quality';quality.hidden=true;quality.setAttribute('role','status');
+ canvas.parentElement.append(quality);
+ let lastSize=null;
+ const workbench=nwCreateWorkbench(doc,win,{busy:()=>!!gesture||!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft,onBlocked:blocked,onLayout:(preserve=false)=>{cancelGesture();if(bridgePick)cancelBridgePick();if(!preserve){mapFrames.cancel();layoutFitPending=true;}queuePaint();},onToolChange:()=>{moveKey=false;clearReview();el('nw-vertex-mode').value='off';el('nw-frontage-pick').checked=false;vertexKeys=[];syncVertexOptions();paint();}});
  const roadNotice=doc.createElement('p');
  roadNotice.id='nw-road-contact';roadNotice.hidden=true;roadNotice.setAttribute('role','status');
  roadNotice.style.cssText='border-left:3px solid #a76612;padding:5px 8px;background:#fff7e8;color:#543009;overflow-wrap:anywhere';
@@ -535,12 +540,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(!edge||!frontageGuide)return;
   previewFrontage({operation:'frontage',targetId:frontageGuide.targetId,polygonIndex:edge.polygonIndex,edgeIndex:edge.edgeIndex});
  }
- function paint(){
+ function paint(){mapFrames.cancel();renderMap(false);}
+ function renderMap(navigating){
   syncWaterControls();
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;
-   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}paintScene();}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
+   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}return paintScene(navigating);}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
  }
  function layerPlan(plan){
   if(!hiddenLayers.size)return plan;
@@ -603,21 +609,41 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(Math.abs(point.x)>NW_LIMITS.coordinate||Math.abs(point.y)>NW_LIMITS.coordinate){el('nw-survey-result').textContent='Point outside world coordinate limits';return;}
   surveyPoints.push({x:point.x,y:point.y});surveyReport();
  }
- function paintScene(){
+ function alignCamera(view,rect){
+  if(!rect.width||!rect.height)return;
+  const center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  if(!camera||layoutFitPending){camera=workbench.fit(view.plan.bounds,nwFitCamera);layoutFitPending=false;}
+  else if(canvasCenter&&(center.x!==canvasCenter.x||center.y!==canvasCenter.y))camera=nwPanCamera(camera,canvasCenter.x-center.x,canvasCenter.y-center.y);
+  canvasCenter=center;
+ }
+ function paintScene(navigating){
   const view=host.view();if(!view)return;
   workbench.render({review,gesture,roadDraft:(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),error:diagnosticError,inspection:inspectorInfo,roots:inspectorRoots,world:view.document.project.world});
-  const {width,height}=dimensions(),dpr=win.devicePixelRatio||1;
-  const cw=Math.max(1,Math.round(width*dpr)),ch=Math.max(1,Math.round(height*dpr));
-  if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const rect=canvas.getBoundingClientRect(),{width,height}=rect;
+  if(!width||!height){lastSize=null;return;}
+  const ratio=win.devicePixelRatio||1;
+  const {width:cw,height:ch,dpr,limited}=nwMapBacking(width,height,ratio);
+  lastSize={width,height,ratio};
+  // Shrink first, including a switch between portrait and landscape.
+  if(canvas.height>ch)canvas.height=ch;
+  if(canvas.width!==cw)canvas.width=cw;
+  if(canvas.height!==ch)canvas.height=ch;
+  ctx.setTransform(limited?cw/width:dpr,0,0,limited?ch/height:dpr,0,0);
+  quality.hidden=!limited;
+  if(limited)quality.textContent='Map resolution reduced to '+cw+' × '+ch+' to limit memory use.';
   // Each frame starts with Canvas's default stroke shape. Carrier painters
   // preserve state; previous-frame roads must not change territory strokes
   // beneath translucent imported materials on the next repaint.
   ctx.lineJoin='miter';ctx.lineCap='butt';
-  const rect=canvas.getBoundingClientRect(),center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  if(!camera||layoutFitPending){camera=workbench.fit(view.plan.bounds,nwFitCamera);layoutFitPending=false;}
-  else if(canvasCenter&&(center.x!==canvasCenter.x||center.y!==canvasCenter.y))camera=nwPanCamera(camera,canvasCenter.x-center.x,canvasCenter.y-center.y);
-  canvasCenter=center;
+  alignCamera(view,rect);
+  // A pointer move may follow the wheel before either callback runs. Pick
+  // against the new camera and include that highlight in this same draw.
+  if(navigating&&hoverFrame!==null){
+   win.cancelAnimationFrame(hoverFrame);
+   updateHover(false);
+  }
+  // Below half a CSS pixel per metre, defer surface detail until idle.
+  const overview=navigating&&camera.zoom<.5&&el('nw-display-mode').value!=='physical';
   if(stubCache?.view!==view||stubCache.review!==review){
    const roots=review?.intent?.targetIds??(review?.intent?.targetId?[review.intent.targetId]:[]),ids=new Set((review?.effects??[]).filter(e=>e.kind==='road'&&e.action==='translate'&&!roots.includes(e.id)).map(e=>e.id));
    stubCache={view,review,followers:ids.size?nwStubFollowersForSelection(view.document.project,roots).filter(f=>ids.has(f.roadId)):[]};
@@ -639,7 +665,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   // reviewed pose is drawn underneath its live replacement.
   themeEditor?.sync();scatterEditor?.sync();appearanceEditor?.sync();artworkEditor?.sync();matchingEditor?.sync();artworkImporter?.sync();artworkPacks?.sync();presetEditor?.sync();presetUpdatesEditor?.sync();artworkUpdatesEditor?.sync();
  const scene=presentation.scene({plan:layerPlan(live?gesture.background:vertexLive||review?.plan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null,draft:!!(live||vertexLive||review||themeEditor?.draftActive)});
-  nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
+  nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
   scatterEditor?.draw(ctx,{camera,width,height});
   const followerIds=new Set(shownStubFollowers.map(f=>f.roadId));
   if(followerIds.size){ctx.save();ctx.strokeStyle='#a76612';ctx.lineWidth=3;ctx.setLineDash([5,3]);for(const row of (live?.roads??review?.plan.roads??[])){if(!followerIds.has(row.id))continue;ctx.beginPath();const a=nwWorldToScreen(row.points[0],camera,width,height);ctx.moveTo(a.x,a.y);for(const p of row.points.slice(1)){const q=nwWorldToScreen(p,camera,width,height);ctx.lineTo(q.x,q.y);}ctx.stroke();for(const p of [row.points[0],row.points.at(-1)]){const q=nwWorldToScreen(p,camera,width,height);ctx.beginPath();ctx.arc(q.x,q.y,8,0,2*Math.PI);ctx.stroke();}}ctx.restore();}
@@ -663,8 +689,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(!live)showFacts();
   syncHistory();el('nw-generate').disabled=busy;el('nw-open').disabled=busy;
   el('nw-zoom').textContent=camera.zoom.toFixed(2)+' px/m';
+  return overview;
  }
- function queuePaint(){if(frame===null)frame=win.requestAnimationFrame(()=>{frame=null;paint();});}
+ function queuePaint(){mapFrames.queue();}
  function clearHover(){
   const redraw=!!hoverId&&!selectedIds.includes(hoverId);
   if(hoverFrame!==null){win.cancelAnimationFrame(hoverFrame);hoverFrame=null;}
@@ -978,7 +1005,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function queueHover(point){
   hoverPoint=point;if(gesture||hoverFrame!==null)return;
-  hoverFrame=win.requestAnimationFrame(()=>{
+  hoverFrame=win.requestAnimationFrame(()=>updateHover(true));
+ }
+ function updateHover(repaint){
    hoverFrame=null;if(gesture||!hoverPoint)return;
    const previous=hoverId;let hits=[];
    if(guidesVisible()&&!moveKey&&camera&&host.view()){
@@ -988,7 +1017,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
      hoverId=null;
      el('nw-hover').textContent=h.kind==='pivot'?(review?'Pivot · finish or discard the current edit first':'Pivot · drag to set rotation/scale center · double-click to reset'):h.kind==='rotate'?'Rotate · drag around pivot':h.kind==='move'?'Move · drag along '+h.axis.toUpperCase()+' axis':(h.edge||h.boundaryKey)?'Expand or contract this boundary · drag perpendicular to edge':'Expand or contract two adjacent boundaries · drag corner'+(layout.localFrame?' · building axes':'');
      canvas.style.cursor=h.kind==='pivot'||h.kind==='move'?'grab':h.kind==='rotate'?'crosshair':h.boundaryKey?'move':h.edge?(['e','w'].includes(h.edge)?'ew-resize':'ns-resize'):['ne','sw'].includes(h.corner)?'nesw-resize':'nwse-resize';
-     if(previous&&!selectedIds.includes(previous))paint();
+     if(repaint&&previous&&!selectedIds.includes(previous))paint();
      return;
     }
    }
@@ -996,8 +1025,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    hoverId=hits[0]?.id||null;
    el('nw-hover').textContent=hits.length?'Hover: '+hits[0].kind+(hits.length>1?' · '+hits.length+' overlapping · '+nwPreferenceLabel(editorPreferences.keys.cycle)+' to cycle':''):'';
    canvas.style.cursor=hoverId?'pointer':'crosshair';
-   if(previous!==hoverId&&(previous&&!selectedIds.includes(previous)||hoverId&&!selectedIds.includes(hoverId)))paint();
-  });
+   if(repaint&&previous!==hoverId&&(previous&&!selectedIds.includes(previous)||hoverId&&!selectedIds.includes(hoverId)))paint();
  }
  function selectAt(point,cycle=false,toggle=false){
   if(vertexMode()!=='off')return;
@@ -1019,7 +1047,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function dropGesture(restore=true){
   const g=gesture;gesture=null;el('nw-live-feedback').textContent='';
-  if(frame!==null){win.cancelAnimationFrame(frame);frame=null;}
+  if(g)mapFrames.cancel();
   if(g&&canvas.hasPointerCapture(g.id))canvas.releasePointerCapture(g.id);
   if(g?.pivotDrag&&restore)syncPivot(g.priorPivot?.pivot);
   else if(g?.transform&&restore){el(g.field).value=g.previousValue;el('nw-preview-label').textContent='Accepted city';}
@@ -1521,7 +1549,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    el('nw-dx').value=String(gesture.dx);el('nw-dy').value=String(gesture.dy);
    el('nw-preview-label').textContent='LIVE — unvalidated · release to review';
   }else if(gesture.box)gesture.end=p;
-  else camera=nwPanCamera(gesture.camera,dx,dy);
+  else {camera=nwPanCamera(gesture.camera,dx,dy);mapFrames.queue(true);return;}
   queuePaint();
  }
  canvas.addEventListener('pointermove',e=>{if(gesture)sampleGesture(e);else if(stampDraft){stampDraft.point=insertionPoint(local(e));queuePaint();}else if(insertionDraft){insertionDraft.point=insertionPoint(local(e));queuePaint();}else if(landDraft){try{landDraft.hover=landDraft.brush?{point:brushPoint(e)}:landDrawPoint(local(e));}catch{landDraft.hover=null;}queuePaint();}else if(roadDraft){try{roadDraft.hover=roadDrawPoint(local(e));}catch{roadDraft.hover=null;}queuePaint();}else if(surveyMode==='off')queueHover(local(e));});
@@ -1628,7 +1656,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    }else{clearReview();paint();}
    return;
   }
-  if(g.moved)paint();
+  if(g.moved)queuePaint();
   if(!g.moved&&!g.panOnly){
    if(el('nw-frontage-pick').checked&&frontageGuide){
     const {width,height}=dimensions(),edge=nwPickFrontageEdge(frontageGuide,local(e),camera,width,height);
@@ -1652,13 +1680,27 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const editable=target=>['INPUT','TEXTAREA','SELECT'].includes(target?.tagName)||target?.isContentEditable;
  doc.addEventListener('focusin',e=>{if(editable(e.target))moveKey=false;});
  win.addEventListener('keyup',e=>{if(e.key.toLowerCase()===editorPreferences.keys.move)moveKey=false;});
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden){moveKey=false;const redraw=clearHover();cancelGesture();if(redraw)paint();}});
+ doc.addEventListener('visibilitychange',()=>{
+  if(doc.hidden){moveKey=false;clearHover();cancelGesture();mapFrames.cancel();}
+  else queuePaint();
+ });
  canvas.addEventListener('wheel',e=>{
   if(!camera||gesture)return;e.preventDefault();clearHover();
-  const {width,height}=dimensions(),delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
-  camera=nwZoomCamera(camera,Math.exp(Math.max(-1,Math.min(1,-delta*.002))),local(e),width,height);paint();
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  alignCamera(host.view(),rect);
+  const {width,height}=rect,delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+  camera=nwZoomCamera(camera,Math.exp(Math.max(-1,Math.min(1,-delta*.002))),local(e),width,height);mapFrames.queue(true);
  },{passive:false});
- function centerZoom(factor){if(!camera||gesture)return;clearHover();const {width,height}=dimensions();camera=nwZoomCamera(camera,factor,{x:width/2,y:height/2},width,height);paint();}
+ function centerZoom(factor){
+  if(!camera||gesture)return;
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  clearHover();alignCamera(host.view(),rect);
+  const {width,height}=rect;
+  camera=nwZoomCamera(camera,factor,{x:width/2,y:height/2},width,height);
+  mapFrames.queue(true);
+ }
  el('nw-zoom-in').addEventListener('click',()=>centerZoom(1.25));
  el('nw-zoom-out').addEventListener('click',()=>centerZoom(.8));
  el('nw-survey-mode').addEventListener('change',()=>{
@@ -2545,7 +2587,25 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  });
  win.addEventListener('error',event=>{integration.reportFault(event.error||new Error(event.message||'Unhandled runtime error'),{stage:'runtime'});});
  win.addEventListener('unhandledrejection',event=>{integration.reportFault(event.reason,{stage:'unhandled-rejection'});});
- win.addEventListener('resize',()=>{clearHover();cancelGesture();paint();});
+ function resizeMap(){
+  const {width,height}=canvas.getBoundingClientRect();
+  if(lastSize?.width===width&&lastSize.height===height&&lastSize.ratio===(win.devicePixelRatio||1))return;
+  clearHover();cancelGesture();mapFrames.cancel();
+  if(!width||!height){lastSize=null;return;}
+  queuePaint();
+ }
+ win.addEventListener('resize',resizeMap);
+ if(win.ResizeObserver)new win.ResizeObserver(resizeMap).observe(canvas);
+ function watchDensity(){
+  const query=win.matchMedia?.('(resolution: '+(win.devicePixelRatio||1)+'dppx)');
+  query?.addEventListener?.('change',()=>{resizeMap();watchDensity();},{once:true});
+ }
+ watchDensity();
+ canvas.addEventListener('contextlost',()=>{
+  mapFrames.cancel();quality.hidden=false;
+  quality.textContent='Map drawing interrupted. Waiting for the browser to restore the canvas.';
+ });
+ canvas.addEventListener('contextrestored',paint);
  let permissionView=null,permissionSelection=null,commandAuthority=null,permissionReasons=new Map();
  function permissionReason(action){
   const view=host.view();if(!view)return 'No accepted world';

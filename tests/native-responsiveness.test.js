@@ -42,3 +42,35 @@ test('Responsiveness canvas probe observes only the armed trusted click and a la
 test('Responsiveness root handoff stays invocation-local and never exempts a disconnected station',async()=>{
  const {nwCreateResearchLocalGeometry}=await import('../src/native/engine/world-geometry.js'),{nwCreateResearchLocalRelationships}=await import('../src/native/engine/world-relationships.js'),input=await coronationFixture('compact',{buildings:32}),h=host(nwCreateEditorHost);h.open(new TextEncoder().encode(JSON.stringify(input.document)));const base=h.view().document.project,guardian=nwCreateResearchLocalGeometry(base),district=nwCreateResearchLocalRelationships(base);const r=h.previewCoordinated(input.requests.move),after=h.applyMove(r,r.effects.map(e=>e.id)).document.project;let roots=null;const proof=guardian.validate(after,nwCreateStructureMeter(),value=>roots=value);assert(proof);assert.equal(roots.building,after.world.entities.find(e=>e.id===proof.buildingId));assert(district.validate(after));let called=false;const broad={...after,world:{...after.world,name:'different world name'}};assert.equal(guardian.validate(broad,nwCreateStructureMeter(),()=>called=true),null);assert.equal(called,false);const binding=after.world.relations.find(x=>x.kind==='access-binding'&&x.sourceId===proof.buildingId),connection=after.world.relations.find(x=>x.kind==='connection'&&x.sourceId===binding.targetId),bad={...connection,payload:{...connection.payload,targetPort:{...connection.payload.targetPort,distance:connection.payload.targetPort.distance+1}}},changed={...after,world:{...after.world,relations:after.world.relations.map(x=>x===connection?bad:x)}};assert.throws(()=>district.validate(changed),e=>e.diagnostic?.code==='RELATIONSHIP_CONFLICT');assert(district.validate(after));
 });
+
+test('RS-11 navigation queues one draw, restores once and rejects stale work across replacement',async()=>{
+ const {nwCreateMapFrames}=await import('../src/native/preview-workbench.js');
+ const frames=new Map(),timers=new Map(),draws=[];
+ let id=0;
+ const clock={requestAnimationFrame(fn){frames.set(++id,fn);return id;},cancelAnimationFrame:i=>frames.delete(i),
+  setTimeout(fn){timers.set(++id,fn);return id;},clearTimeout:i=>timers.delete(i)};
+ const next=queue=>{assert.equal(queue.size,1);const [key,fn]=queue.entries().next().value;queue.delete(key);fn();};
+ const q=nwCreateMapFrames(clock,moving=>{draws.push(moving);return moving;});
+ for(let i=0;i<7;i++)q.queue(true);
+ q.queue();next(frames);
+ assert.deepEqual(draws,[true]);
+ const staleIdle=[...timers.values()][0];
+ q.queue(true);assert.equal(timers.size,0);staleIdle();next(frames);
+ next(timers);next(frames);
+ assert.deepEqual(draws,[true,true,false]);assert.equal(timers.size,0);
+ q.queue(true);const staleFrame=[...frames.values()][0];
+ q.cancel();q.queue();staleFrame();next(frames);
+ assert.deepEqual(draws,[true,true,false,false]);
+ assert.equal(q.pending(),false);
+});
+
+test('RS-11 density fits ordinary 4K and bounds extreme aspect and DPR without changing CSS coordinates',async()=>{
+ const {nwMapBacking}=await import('../src/native/preview-workbench.js');
+ for(const [w,h,r] of [[1600,671,2],[3840,2160,1],[1024,800,1.25],[7680,2160,2],[2160,7680,2],[100000,1,4],[1,100000,4],[4096,4096,4]]){
+  const {width,height,dpr,limited}=nwMapBacking(w,h,r);
+  assert.ok(width>=1&&height>=1&&width<=8192&&height<=8192&&width*height<=8388608);
+  assert.ok(Math.abs(width-w*dpr)<=1&&Math.abs(height-h*dpr)<=1);
+  assert.equal(limited,w*h*r*r>8388608||Math.max(w,h)*r>8192);
+  if(!limited)assert.equal(dpr,r);
+ }
+});

@@ -135,11 +135,17 @@ export function nwDrawPaintStroke(ctx,points,radius,xy,zoom,color){
  ctx.strokeStyle=color;ctx.lineWidth=2*radius*zoom;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
 }
 const NW_PAINT_VIEWPORT_BUFFERS=new WeakMap();
+// No intermediate grows past the main backing size, even transiently
+// when a wide viewport is replaced by a tall one or vice versa.
+function nwSizeViewportBuffer(canvas,w,h){
+ if(canvas.height>h)canvas.height=h;
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
+}
 function nwPaintViewportBuffer(ctx){
  let canvas=NW_PAINT_VIEWPORT_BUFFERS.get(ctx.canvas);
  if(!canvas){canvas=ctx.canvas.ownerDocument.createElement('canvas');NW_PAINT_VIEWPORT_BUFFERS.set(ctx.canvas,canvas);}
- if(canvas.width!==ctx.canvas.width)canvas.width=ctx.canvas.width;
- if(canvas.height!==ctx.canvas.height)canvas.height=ctx.canvas.height;
+ nwSizeViewportBuffer(canvas,ctx.canvas.width,ctx.canvas.height);
  return canvas;
 }
 
@@ -202,6 +208,29 @@ function nwPaintRoadMaterial(ctx,record,style,xy,zoom,line,initialDistance=recor
   nwPaintPaletteMaterial(ctx,local,origin,zoom,color=>line({...record,points:[frame.a,frame.b]},color));
  }
 }
+// A canvas-to-canvas copy can retain a snapshot of the entire viewport
+// for each tiny stroke. Keep rasterization in the original coordinate space,
+// then isolate the finished pixels with one 64 KiB scratch tile per map.
+const NW_EDGE_TRANSFERS=new WeakMap();
+function nwCompositeEdge(ctx,buffer,x,y,w,h,zoom){
+ const size=128;
+ if(zoom<.5&&w<=size&&h<=size&&buffer.width>size&&buffer.height>size){
+  let transfer=NW_EDGE_TRANSFERS.get(ctx.canvas);
+  if(!transfer){
+   const tile=ctx.canvas.ownerDocument.createElement('canvas');
+   tile.width=tile.height=size;
+   transfer=tile.getContext('2d',{willReadFrequently:true});
+   if(transfer)NW_EDGE_TRANSFERS.set(ctx.canvas,transfer);
+  }
+  if(transfer){
+   transfer.clearRect(0,0,w,h);
+   transfer.drawImage(buffer,x,y,w,h,0,0,w,h);
+   ctx.drawImage(transfer.canvas,0,0,w,h,x,y,w,h);
+   return;
+  }
+ }
+ ctx.drawImage(buffer,x,y,w,h,x,y,w,h);
+}
 function nwPaintRoadEdge(ctx,record,style,xy,zoom){
  const treatment=style.recipe.edge,half=record.width/2;
  const outside=treatment.side==='outside'?treatment.width:treatment.side==='center'?treatment.width/2:0;
@@ -227,7 +256,7 @@ function nwPaintRoadEdge(ctx,record,style,xy,zoom){
  ctx.save();
  try{
   // The current region clip remains active during compositing.
-  ctx.resetTransform();ctx.drawImage(buffer,left,top,right-left,bottom-top,left,top,right-left,bottom-top);
+  ctx.resetTransform();nwCompositeEdge(ctx,buffer,left,top,right-left,bottom-top,zoom);
  }finally{ctx.restore();}
 }
 
@@ -240,14 +269,13 @@ const NW_WATER_GROUND_BUFFERS=new WeakMap();
 function nwWaterGroundBuffer(ctx){
  let canvas=NW_WATER_GROUND_BUFFERS.get(ctx.canvas);
  if(!canvas){canvas=ctx.canvas.ownerDocument.createElement('canvas');NW_WATER_GROUND_BUFFERS.set(ctx.canvas,canvas);}
- if(canvas.width!==ctx.canvas.width)canvas.width=ctx.canvas.width;
- if(canvas.height!==ctx.canvas.height)canvas.height=ctx.canvas.height;
+ nwSizeViewportBuffer(canvas,ctx.canvas.width,ctx.canvas.height);
  const target=canvas.getContext('2d');target.resetTransform();
  target.clearRect(0,0,canvas.width,canvas.height);target.drawImage(ctx.canvas,0,0);
  return canvas;
 }
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false){
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -270,10 +298,12 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  function area(a,fill,stroke,terrain=null){if(offscreenArea(a)){ctx.beginPath();ctx.fillStyle=fill;if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;}return;}const trace=()=>{ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}};trace();let painted=false;if(terrain){ctx.save();try{ctx.clip('evenodd');painted=terrain(ctx,a)===true;}finally{ctx.restore();}trace();}if(!painted){ctx.fillStyle=fill;ctx.fill('evenodd');}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
  function line(a,stroke){if(offscreen(a.points,Math.max(.25/camera.zoom,a.width/2)+2/camera.zoom)){ctx.beginPath();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.5,a.width*camera.zoom);ctx.lineCap='round';ctx.lineJoin='round';return;}ctx.beginPath();const p=xy(a.points[0]);ctx.moveTo(p.x,p.y);for(const v of a.points.slice(1)){const q=xy(v);ctx.lineTo(q.x,q.y);}ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.5,a.width*camera.zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();}
  function bridgeDeck(a){const colors={wood:['#705444','#d8bc86'],stone:['#666965','#c3c6bf'],iron:['#344751','#8da4ae']}[a.appearance??'wood'];line(a,colors[0]);line({...a,width:Math.max(.01,a.width-Math.min(1,a.width*.3))},colors[1]);}
- const styles=nwPaletteRenderIndex(palette),worldOrigin=xy({x:0,y:0}),paletteMeter=styles?.regions.size?nwCreateStructureMeter():null;
+ // Keep authored paint layers and ground masks while deferring expensive
+ // carrier textures and shore decoration during overview navigation.
+ const groundStyles=nwPaletteRenderIndex(palette),styles=overview?null:groundStyles,worldOrigin=xy({x:0,y:0}),paletteMeter=styles?.regions.size?nwCreateStructureMeter():null;
  const regionShapes=new Map(),waterKinds=new Map(),incident=new Map();
- if(styles||carriers){
-  if(styles?.regions.size)for(const area of plan.areas)if(area.kind==='region'){
+ if(groundStyles||carriers){
+  if(groundStyles?.regions.size)for(const area of plan.areas)if(area.kind==='region'){
    regionShapes.set(area.id,{area,bounds:nwPaletteRenderBounds(area.polygons.flatMap(p=>p.outer))});
   }
   const roadRecords=new Map(plan.roads.map(row=>[row.id,row]));
@@ -340,12 +370,12 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   });
  }
  ctx.fillStyle='#e6e5d8';ctx.fillRect(0,0,width,height);if(ground){ctx.save();try{ground(ctx,{kind:'ground'});}finally{ctx.restore();}}
- nwDrawPaletteMaterial(ctx,styles?.city.get('ground.fill'),0,0,width,height,worldOrigin,camera.zoom);
+ nwDrawPaletteMaterial(ctx,groundStyles?.city.get('ground.fill'),0,0,width,height,worldOrigin,camera.zoom);
  for(const kind of ['settlement','region'])for(const a of plan.areas)if(a.kind===kind){
   if(kind==='settlement')area(a,'#d1d7bf','#7e9078',ground);
   else area(a,'#c4ccb2','#a2ad92',ground);
  }
- for(const mask of styles?.regions.get('ground.fill')??[]){
+ for(const mask of groundStyles?.regions.get('ground.fill')??[]){
   const shape=regionShapes.get(mask.id);
   if(!shape)continue;
   if(offscreenArea(shape.area))continue;
@@ -353,7 +383,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
  }
  for(const a of plan.areas)if(a.kind==='parcel')area(a,'#dbe0ca','#9ca88d',ground);
- if(styles?.paint.length)nwDrawPaintLayers(ctx,styles.paint,xy,worldOrigin,camera.zoom,width,height);
+ if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height);
  const waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
  const waterGround=styles&&waterBodies.length?nwWaterGroundBuffer(ctx):null;
  // Explicit Palette water materials/shorelines keep their existing complete compositor.
@@ -619,7 +649,7 @@ export function nwDrawImageFacade(ctx,a,camera,width,height){
     if(right>left&&bottom>top){
      let buffers=nwWarpBuffers.get(ctx.canvas);if(!buffers){buffers={color:ctx.canvas.ownerDocument.createElement('canvas'),alpha:ctx.canvas.ownerDocument.createElement('canvas')};nwWarpBuffers.set(ctx.canvas,buffers);}
      const sources=nwOpaqueWarpSources(image),w=right-left,h=bottom-top;
-     for(const key of ['color','alpha']){const buffer=buffers[key];if(buffer.width!==w)buffer.width=w;if(buffer.height!==h)buffer.height=h;const target=buffer.getContext('2d',{willReadFrequently:true});target.setTransform(1,0,0,1,0,0);target.clearRect(0,0,w,h);target.setTransform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e-left,matrix.f-top);target.globalAlpha=1;target.globalCompositeOperation='source-over';nwPaintWarpedImage(target,sources[key],mesh);}
+     for(const key of ['color','alpha']){const buffer=buffers[key];nwSizeViewportBuffer(buffer,w,h);const target=buffer.getContext('2d',{willReadFrequently:true});target.setTransform(1,0,0,1,0,0);target.clearRect(0,0,w,h);target.setTransform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e-left,matrix.f-top);target.globalAlpha=1;target.globalCompositeOperation='source-over';nwPaintWarpedImage(target,sources[key],mesh);}
      const rgb=buffers.color.getContext('2d').getImageData(0,0,w,h),mask=buffers.alpha.getContext('2d').getImageData(0,0,w,h);
      for(let i=0;i<rgb.data.length;i+=4){const a=mask.data[i];for(let k=0;k<3;k++)rgb.data[i+k]=a?Math.round(rgb.data[i+k]*255/a):0;rgb.data[i+3]=Math.round(a*mask.data[i+3]/255);}
      buffers.color.getContext('2d').putImageData(rgb,0,0);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buffers.color,left,top);ctx.restore();

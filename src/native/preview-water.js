@@ -29,7 +29,11 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId){
   entry.pattern.setTransform({a:camera.zoom/2,b:0,c:0,d:-camera.zoom/2,e:origin.x,f:origin.y});
   ctx.save();trace(ctx,rows);ctx.clip('nonzero');ctx.fillStyle=entry.pattern;ctx.fillRect(0,0,width,height);ctx.restore();
  }}
- const edge=cache.edge;if(edge.width!==ctx.canvas.width||edge.height!==ctx.canvas.height){edge.width=ctx.canvas.width;edge.height=ctx.canvas.height;}const target=edge.getContext('2d');
+ const edge=cache.edge;
+ if(edge.height>ctx.canvas.height)edge.height=ctx.canvas.height;
+ if(edge.width!==ctx.canvas.width)edge.width=ctx.canvas.width;
+ if(edge.height!==ctx.canvas.height)edge.height=ctx.canvas.height;
+ const target=edge.getContext('2d');
  // Each body's shoreline excludes every other wet polygon. This retains islands
  // and concave boundaries while suppressing seams inside overlapping water.
  for(const body of visible)for(const side of ['land','water']){

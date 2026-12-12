@@ -50,16 +50,17 @@ function nwCanvasPhysicalOutlines(ctx,plan,camera,width,height,selected,hover,li
   ctx.stroke();
  }finally{ctx.restore();}
 }
-export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null}={}){
+export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false}={}){
  const {camera,width,height,mode}=view,physical=mode==='physical',plan=physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching);
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
- const appearance=physical?null:nwCanvasContext(scene.appearance,scene.project,scene.palette);
+ const decorate=!physical&&!overview;
+ const appearance=decorate?nwCanvasContext(scene.appearance,scene.project,scene.palette):null;
  const ground=(target,surface)=>{const family='ground.'+(surface.kind==='ground'?'background':surface.kind);return nwAppearanceLayers(target,appearance,family,surface.id,view,options=>nwDrawGroundSurface(target,surface,view,scene.worldId,options));};
  const water=(target,bodies)=>nwAppearanceWaterLayers(target,appearance,view,waterOptions=>nwDrawWaterScene(target,bodies,{...view,waterOptions},scene.worldId));
  const carrier=(target,record,kind,incident)=>{const source=kind==='junction'?(incident??[]).slice().sort((a,b)=>a.id<b.id?-1:1)[0]:record,family=kind==='junction'||kind==='road'?'road':kind==='path'?'path':'bridge.'+(record.appearance??'wood');return nwAppearanceLayers(target,appearance,family,source?.id,view,options=>nwDrawCarrier(target,record,kind,view,scene.worldId,incident,options));};
  const architecture=(target,areas,phase)=>{if(!appearance)return nwDrawArchitecture(target,areas,view,scene.worldId,phase);for(const area of areas){const r=nwAppearanceRoof(appearance,area.id),l=appearance.state.defaults.lighting??{},saved={roofProfile:r.profile??'auto',roofMaterial:r.material??'auto',roofHeight:r.visualHeightMetres??3,lightAngle:l.directionDegrees??135,lightIntensity:l.intensity??.6,lightColor:(l.color??'#fff1d0ff').slice(0,7),roofShadows:l.shadows??true},options={...view.architecture,...saved,...(view.previewArchitecture?view.architecture:{})};nwDrawArchitecture(target,[area],{...view,architecture:options,roofColor:r.color},scene.worldId,phase);}return true;};
  // Preserve the existing compositor and its exact pass order. An adapter,
  // rather than new physical geometry, owns artistic/inspection composition.
- nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,!physical&&view.groundDetail?ground:null,!physical&&view.waterDetail?water:null,!physical&&view.architecture.roofDetail?architecture:null,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,!physical&&view.roadDetail?carrier:null);
+ nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,decorate&&view.groundDetail?ground:null,decorate&&view.waterDetail?water:null,decorate&&view.architecture.roofDetail?architecture:null,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,decorate&&view.roadDetail?carrier:null,overview);
  if(mode==='hybrid')nwCanvasPhysicalOutlines(ctx,scene.plan,camera,width,height,selected,hover,live);
 }

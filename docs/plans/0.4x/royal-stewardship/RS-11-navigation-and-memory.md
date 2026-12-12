@@ -1,6 +1,6 @@
 # RS-11 | Keep the camera responsive without changing the map
 
-**IV. The Living City** · Implementation proposal, no authority to start
+**IV. The Living City** · Approved 2026-12-12 · [Implementation record](../../../development/reports/royal-stewardship-rs11.md)
 **Entry** — RS-05 projection controls and RS-08 measurements.
 **Findings** — B1, R2, R3
 **Qualification scenes** — Q06 Q08 Q10 Q12

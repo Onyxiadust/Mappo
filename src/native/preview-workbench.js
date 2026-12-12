@@ -41,6 +41,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  #nw-preview-label,#nw-live-feedback{font-size:12px}#nw-preview-label{margin:4px 0}#nw-diagnostic{max-height:24vh;overflow:auto;margin:6px 0!important;padding:6px!important}
  #nw-review-strip[data-state=live]{border-color:#c58d2c}#nw-review-strip[data-state=refused]{border-color:#ac3f35}#nw-review-strip[data-state=review]{border-color:#087b83}
  footer{padding:5px max(16px,calc((100vw - 1888px)/2));font-size:11px;gap:9px}#nw-status{max-width:min(750px,55vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nw-identity{display:none}
+ #nw-map-quality{position:absolute;z-index:4;left:16px;top:32px;max-width:45%;pointer-events:none;background:#fff4cd;color:#5b4013;border:1px solid #b58e45;border-radius:4px;padding:4px 8px;font-size:12px}
  #nw-hover{position:absolute;left:16px;top:2px;pointer-events:none;background:#faf9f3dd;border-radius:4px;padding:3px 6px}
  #nw-inspector-collapse{float:right}body.nw-inspector-hidden aside{display:none}body.nw-inspector-hidden #nw-review-strip{right:max(16px,calc((100vw - 1888px)/2))}
  #nw-tool-hint{font-size:12px;color:#566255}.nw-document label{font-size:12px}#nw-history{font-size:11px}
@@ -157,4 +158,45 @@ export function nwWorkbenchFit(bounds,safe,viewport,fitCamera){
  next.x=Math.max(-limit,Math.min(limit,next.x-(safe.x+safe.width/2-viewport.width/2)/next.zoom));
  next.y=Math.max(-limit,Math.min(limit,next.y+(safe.y+safe.height/2-viewport.height/2)/next.zoom));
  return next;
+}
+
+// Camera changes are synchronous. Only the drawing is deferred. A full draw
+// (selection, edit, replacement) supersedes both pending navigation callbacks.
+export function nwCreateMapFrames(win,draw){
+ let frame=null,idle=null,moving=false;
+ function stopIdle(){
+  if(idle!==null)win.clearTimeout(idle);
+  idle=null;
+ }
+ function cancel(){
+  if(frame!==null)win.cancelAnimationFrame(frame);
+  frame=null;moving=false;stopIdle();
+ }
+ function queue(navigate=false){
+  if(navigate){moving=true;stopIdle();}
+  if(frame!==null)return;
+  const ticket=win.requestAnimationFrame(()=>{
+   if(frame!==ticket)return;
+   frame=null;
+   const active=moving;moving=false;stopIdle();
+   if(draw(active)){
+    // Start the quiet interval after submission, even on a slow overview.
+    const restore=win.setTimeout(()=>{
+     if(idle!==restore)return;
+     idle=null;queue();
+    },160);
+    idle=restore;
+   }
+  });
+  frame=ticket;
+ }
+ return {queue,cancel,pending:()=>frame!==null||idle!==null};
+}
+
+export function nwMapBacking(w,h,ratio){
+ const pixels=8388608,edge=8192;
+ const dpr=Math.min(ratio,edge/Math.max(w,h),Math.sqrt(pixels/(w*h)));
+ const limited=dpr<ratio||Math.round(w*ratio)*Math.round(h*ratio)>pixels;
+ const size=limited?Math.floor:Math.round;
+ return {width:Math.max(1,size(w*dpr)),height:Math.max(1,size(h*dpr)),dpr,limited};
 }
