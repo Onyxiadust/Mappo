@@ -1,3 +1,7 @@
+## Royal Canvas RCV-11 — owner approved December 12, 2026 Pacific
+
+The owner approved [The Gilded Horizon](docs/plans/0.4x/royal-canvas-contract.md) on draft PR #165. Scope covers clean PNG export, visual polish and detached rendering and storage measurements. See [results and recommendations](docs/development/reports/royal-canvas-rcv11.md). GPU activation, save changes, capacity increases, owner visual acceptance, RCV-12, Grand, merge and release remain separate decisions.
+
 ## Royal Canvas RCV-10 — owner approved December 12, 2026 Pacific
 
 On draft PR #165 the owner approved [The Eye of the Kingdom](docs/plans/0.4x/royal-canvas-contract.md) after 09D. Scope covers measured Canvas 2D display optimizations, session quality, bounded caching and diagnostics. See [measurements](docs/development/reports/royal-canvas-rcv10.md). GD12 visual decisions remain unrecorded. No capacity, API, save, GPU, Grand, merge or release approval is implied.

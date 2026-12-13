@@ -24,6 +24,7 @@
     "src/native/preview-creator-handbook.js",
     "src/native/preview-diagnostics.js",
     "src/native/preview-editor-commands.js",
+    "src/native/preview-export.js",
     "src/native/preview-failure.js",
     "src/native/preview-frontage.js",
     "src/native/preview-gallery-examples.js",

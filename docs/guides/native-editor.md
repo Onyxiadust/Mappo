@@ -5,6 +5,14 @@ Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d0
 
 [Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.72.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
+## Export a map image (RCV-11)
+
+Open **Export PNG** on the top bar. The preview starts at 1,920 × 1,080 pixels. Choose **City and vegetation** to fit the accepted city and scattered objects with a margin. **Current view** keeps your map center and includes the full canvas area. A different aspect ratio can reveal extra map along one axis.
+
+Change the pixel dimensions, choose **Preview**, then **Download PNG**. Each side can be 64–4,096 pixels with up to 8,388,608 pixels overall. For 4K, enter 3,840 × 2,160. To frame a square, try 2,048 × 2,048.
+
+The PNG uses full artistic detail and all accepted layers, including layers hidden in the editor. It excludes pending edits, selections, handles, warning symbols and session display overrides. Apply artwork changes first if you want them included. If the accepted city changes during export, close and reopen Export PNG. Use Save native for an editable project.
+
 ## Render quality (RCV-10)
 
 Open **Workspace → Render quality**. In All controls, look beside the Display settings. Quality is a session preference. It does not change your city, history, artwork files or physical picking.

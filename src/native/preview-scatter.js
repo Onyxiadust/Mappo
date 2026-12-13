@@ -14,7 +14,7 @@ export function nwDrawScatter(ctx,state,project,palette,view){
 }
 // Keep placement evidence untouched. Draw and inspect with the actual extent
 // even when a v1 stamp would have been culled. Resolve each warp once per pass.
-function nwScatterDisplay(project,meter){
+export function nwScatterDisplay(project,meter){
  let entities=null;
  const bounds=new Map();
  return i=>{

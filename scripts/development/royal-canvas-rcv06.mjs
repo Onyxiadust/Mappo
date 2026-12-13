@@ -32,7 +32,7 @@ export function rcv06Probe(documents){
  return {profiles:true,rotated:true,fallback:true,holes:true,imagePrecedence:true,lighting:true,shadows:true,worldAnchors:true,highDpr:true,physicalModeExact:true,pickingExact:true,history:true,saveOpen:true,inputExact:true,timings};
 }
 
-export async function rcv06Identity(){const files=['src/native/preview-architecture.js','src/native/preview-scene.js','src/native/preview-ground.js','src/native/preview-app.js','src/native/preview-workspace-controls.js','src/native/engine/preview-renderer.js','src/native/engine/manifest.json','scripts/development/royal-canvas-rcv06.mjs'],rows=[];for(const file of files)rows.push([file,hash(await readFile(resolve(root,file)))]);return {producerSha256:hash(JSON.stringify(rows)),inputSha256:rcv06Fixture().inputSha256};}
+export async function rcv06Identity(){const files=['src/native/preview-architecture.js','src/native/preview-scene.js','src/native/preview-export.js','src/native/preview-scatter.js','src/native/preview-ground.js','src/native/preview-app.js','src/native/preview-workspace-controls.js','src/native/engine/preview-renderer.js','src/native/engine/manifest.json','scripts/development/royal-canvas-rcv06.mjs'],rows=[];for(const file of files)rows.push([file,hash(await readFile(resolve(root,file)))]);return {producerSha256:hash(JSON.stringify(rows)),inputSha256:rcv06Fixture().inputSha256};}
 export async function rcv06RoofWitness(browser,engine,directory){
  const manifest=await verifyNativePreview(directory),fixture=rcv06Fixture(),identity=await rcv06Identity(),inventory=await currentEngineInventory(),names=new Set(inventory.modules.map(r=>r.name)),native=resolve(root,'src/native'),engineRoot=resolve(native,'engine'),html=await buildNativePreviewGraph(file=>dirname(file)===native&&names.has(basename(file))?resolve(engineRoot,basename(file)):file,async file=>{const source=await readFile(file,'utf8');return file===resolve(native,'preview-app.js')?source+'\nglobalThis.__rcv06Roof = '+rcv06Probe.toString()+';\n':source;}),diagnostic=resolve(directory,'rcv06-diagnostic.html');await writeFile(diagnostic,html);
  const page=await browser.newPage({viewport:{width:1800,height:1100},offline:true}),errors=[],network=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
@@ -60,6 +60,36 @@ export async function rcv06RoofWitness(browser,engine,directory){
   await page.locator('#nw-display-mode').selectOption('physical');
   const bare=hash(await image());
   await quality.selectOption('maximum');assert.equal(hash(await image()),bare);
+  // RCV-11 exports the accepted artistic scene, independently of editor state.
+  const png=id=>page.locator('#nw-png-'+id);
+  const fingerprint=()=>page.evaluate(()=>{
+   const archive=JSON.parse(Mappo.world.exportArchive());delete archive.savedAt;
+   return JSON.stringify([archive,Mappo.edit.history()]);
+  });
+  const accepted=await fingerprint();
+  await png('open').click();await png('save:enabled').waitFor({state:'visible'});
+  const art=await png('preview').evaluate(c=>c.toDataURL());
+  assert.notEqual(hash(art),bare);
+  const [file]=await Promise.all([page.waitForEvent('download'),png('save').click()]);
+  const bytes=await readFile(await file.path());
+  assert.equal(bytes.readUInt32BE(16),1920);assert.equal(bytes.readUInt32BE(20),1080);
+  assert.equal(bytes.toString('base64'),art.split(',')[1]);
+  await png('width').fill('4096');await png('height').fill('2049');await png('render').click();
+  assert(await png('save').isDisabled());assert.match(await png('status').textContent(),/8,388,608/);
+  await png('extent').selectOption('view');await png('width').fill('640');await png('height').fill('360');
+  await png('render').click();await png('save:enabled').waitFor({state:'visible'});
+  assert.match(await png('status').textContent(),/640 × 360/);
+  await page.keyboard.press('Escape');await png('dialog').waitFor({state:'hidden'});
+  assert.equal(await fingerprint(),accepted);assert.equal(hash(await image()),bare);
+  await page.locator('#nw-display-mode').selectOption('artistic');
+  await quality.selectOption('performance');
+  await png('extent').evaluate(e=>{e.value='city';});
+  await png('width').evaluate(e=>{e.value='1920';});await png('height').evaluate(e=>{e.value='1080';});
+  await png('open').click();await png('save:enabled').waitFor({state:'visible'});
+  assert.equal(hash(await png('preview').evaluate(c=>c.toDataURL())),hash(art));
+  await page.evaluate(text=>{Mappo.world.importArchive({text,replace:true});},JSON.stringify(fixture.documents.plain));
+  await png('save').click();assert(await png('save').isDisabled());
+  assert.match(await png('status').textContent(),/changed/);await png('close').click();
   await page.goto(pathToFileURL(diagnostic).href);const result=await page.evaluate(d=>globalThis.__rcv06Roof(d),fixture.documents);await page.locator('#rcv06-reference').screenshot({path:resolve(directory,'rcv06-'+engine+'-roof.png')});const receipt={version:1,kind:'royal-canvas-rcv06-roof',...manifest,...identity,engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,probeSha256:hash(html),beforeSha256:hash(beforePng),afterSha256:hash(afterPng),toggleAtomic:true,...result,errors,network};verifyRcv06Roof(receipt,{...manifest,...identity,engine,runId:receipt.runId,attempt:receipt.attempt});await writeFile(resolve(directory,'royal-canvas-rcv06-'+engine+'.json'),JSON.stringify(receipt,null,2)+'\n');console.log('RCV06_ROOFS '+engine+' passed');return receipt;
  }finally{await page.close();}
 }

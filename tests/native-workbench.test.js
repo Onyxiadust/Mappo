@@ -48,6 +48,20 @@ test('RCV-02 presentation borrows immutable accepted inputs and invalidates on r
  const frame=nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720});assert(Object.isFrozen(frame));assert(Object.isFrozen(frame.view.camera));assert.equal(frame.view.mode,'artistic');assert.equal(frame.view.time,null);
  assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:0},width:1280,height:720}));assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720,mode:'gpu'}));assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720,time:1}));assert.throws(()=>p.scene({...input,revision:-1}));
  assert.equal(JSON.stringify(view),before);
+ const {nwPngFrame,nwPngScene}=await import('../src/native/preview-export.js');
+ const bounds={minX:-15,minY:-5,maxX:5,maxY:5};
+ const viewport={camera:{x:1,y:2,zoom:3},width:800,height:600};
+ const full=nwPngFrame('city',4096,2048,bounds,viewport);
+ assert.equal(full.camera.x,-5);assert.equal(full.camera.y,0);assert(full.camera.zoom*20<4096);
+ assert.deepEqual(nwPngFrame('view',1600,1200,null,viewport).camera,{x:1,y:2,zoom:6});
+ assert.deepEqual(nwPngFrame('view',1600,600,null,viewport).camera,viewport.camera);
+ for(const [x,y] of [[63,64],[64,63],[4096,2049],[4097,64],[64,4097],[256.5,100],[NaN,1024],[128,Infinity]])
+  assert.throws(()=>nwPngFrame('city',x,y,bounds,viewport));
+ assert.throws(()=>nwPngFrame('other',100,100,bounds,viewport));
+ assert.throws(()=>nwPngFrame('view',100,100,bounds,{...viewport,width:0}));
+ const warned=Object.freeze({kind:'building',disconnected:true}),clean=nwPngScene({...view,plan:{...view.plan,areas:[warned]}});
+ assert.equal(clean.plan.areas[0].disconnected,false);assert.equal(warned.disconnected,true);
+ assert.equal(clean.project,view.document.project);assert.equal(clean.draft,false);
 });
 test('RCV-02 artistic adapter preserves the complete original draw stream and overlay arguments',async()=>{
  const {nwCreatePresentation,nwComposePresentation,nwRenderPresentation}=await import('../src/native/preview-scene.js');

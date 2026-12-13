@@ -21,7 +21,7 @@ function nwGalleryGrain(x,y,seed){
  h=Math.imul(h^(h>>>13),1274126177);
  return ((h^(h>>>16))>>>0)%19-9;
 }
-function nwGalleryRoof(index,color,variant){
+export function nwGalleryRoof(index,color,variant){
  return nwGalleryPixels(96,(x,y)=>{
   const u=Math.min(x,95-x),v=Math.min(y,95-y),hip=variant&&v<u-12;
   const along=hip?y:x,across=hip?x:y,depth=hip?v:u;

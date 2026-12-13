@@ -1,4 +1,5 @@
-import {NW_GALLERY,nwGalleryTheme} from './preview-gallery.js';
+import {nwImageCanvas} from './engine/preview-renderer.js';
+import {NW_GALLERY,nwGalleryTheme,nwGalleryRoof} from './preview-gallery.js';
 import {NW_GALLERY_EXAMPLES,NW_GALLERY_PALETTE_SCHEMA} from './preview-gallery-examples.js';
 import {NW_CREATOR_SURFACES} from './preview-creator-handbook.js';
 import {NW_SHARED_ARTWORK_PACK_SCHEMA} from './engine/world-artwork-pack.js';
@@ -61,7 +62,18 @@ export function nwMountCreatorDesk({make,button,download}){
   strip.style.cssText='display:flex;width:100%;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px';
   strip.setAttribute('aria-hidden','true');
   for(const color of colors){const s=make('span');s.style.cssText='flex:1;background:'+color;strip.append(s);}
-  card.append(strip,make('strong',name),make('p',description));grid.append(card);
+  const roofs=make('div');
+  roofs.style.cssText='display:flex;gap:6px;width:100%;margin-bottom:8px';
+  desk.addEventListener('toggle',()=>{
+   if(!desk.open||roofs.childElementCount)return;
+   for(const variant of [0,1]){
+    const sample=nwImageCanvas(nwGalleryRoof(i,colors[0],variant),desk.ownerDocument);
+    sample.style.cssText='width:calc(50% - 3px);max-width:96px;height:auto;border-radius:3px';
+    sample.setAttribute('aria-label',name+(variant?' hipped roof':' gabled roof'));
+    roofs.append(sample);
+   }
+  });
+  card.append(strip,roofs,make('strong',name),make('p',description));grid.append(card);
   action(card,'Download '+name,'theme-'+i,()=>{
    const theme=nwGalleryTheme(i);nwValidateTheme(theme);
    download(JSON.stringify(theme),name.replaceAll(' ','-')+'.mappo-theme.json');

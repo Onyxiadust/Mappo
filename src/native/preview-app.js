@@ -1,3 +1,4 @@
+import {nwMountPngExport} from './preview-export.js';
 import {nwMountThemeEditor} from './preview-theme-editor.js';
 import {nwMountArtworkUpdatesEditor} from './preview-artwork-updates-editor.js';
 import {nwMountPresetUpdatesEditor} from './preview-preset-updates-editor.js';
@@ -2216,7 +2217,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   try{if(p.widget?.internal){const index=p.intervalIndex,key=p.which==='start'?'fromDistance':'toDistance';previewEditorRequest({operation:'bridge-end-adjust',targetId:p.entity.id,intervalIndex:index,end:p.which,distance:p.preview.geometry.intervals[index][key]});}else previewEditorRequest({operation:'bridge-reshape',targetId:p.entity.id,intervals:p.preview.geometry.intervals,name:p.entity.payload.name,deckWidth:p.preview.payload.deckWidth});}catch(error){reportError(error);paint();}
  },true);
  canvas.addEventListener('pointercancel',cancelBridgePick,true);canvas.addEventListener('lostpointercapture',()=>{if(bridgePick?.dragging)cancelBridgePick();},true);win.addEventListener('blur',()=>{if(bridgePick)cancelBridgePick();});
- doc.addEventListener('keydown',e=>{if(prompt.open)return;if(!bridgePick?.dragging&&!(bridgePick&&e.key==='Escape'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape')cancelBridgePick();},true);
+ doc.addEventListener('keydown',e=>{if(prompt.open||pngDialog.open)return;if(!bridgePick?.dragging&&!(bridgePick&&e.key==='Escape'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape')cancelBridgePick();},true);
 
  const compactBridge=doc.createElement('details');compactBridge.id='nw-bridge-inspector';compactBridge.hidden=true;compactBridge.open=true;const compactSummary=doc.createElement('summary');compactSummary.textContent='Bridge';compactBridge.append(compactSummary);doc.querySelector('aside').prepend(compactBridge);
  const compactField=(id,title,tag='input')=>{const l=doc.createElement('label'),f=doc.createElement(tag);l.textContent=title;f.id=id;l.append(f);compactBridge.append(l);return f;};
@@ -2410,7 +2411,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-undo').addEventListener('click',()=>replayFromUI('undo'));
  el('nw-redo').addEventListener('click',()=>replayFromUI('redo'));
  win.addEventListener('keydown',e=>{
-  if(prompt.open)return;
+  if(prompt.open||pngDialog.open)return;
   if(el('nw-api-playground')?.open||paletteDesk?.open||groundPaint?.open||styleExchange?.open||scatterEditor?.open||appearanceEditor?.open||artworkEditor?.open||matchingEditor?.open||artworkImporter?.open||artworkPacks?.open||presetEditor?.open||presetUpdatesEditor?.open||artworkUpdatesEditor?.open||themeEditor?.open)return;
   if(!el('nw-context-menu').hidden){if(e.key==='Escape'){e.preventDefault();adminCloseMenu();canvas.focus({preventScroll:true});}return;}
   // Image footprints and stamp placements own the canvas until completed.
@@ -2576,6 +2577,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  });
  syncRecovery();
  el('nw-save').addEventListener('click',saveCopy);
+ const pngDialog=nwMountPngExport(doc,win,()=>host.view(),()=>{
+  if(layoutFitPending||!camera)paint();
+  return {...dimensions(),camera:{...camera}};
+ });
  function saveCopy(){
   const revision=host.view().revision,pending=pendingWork();
   try{
