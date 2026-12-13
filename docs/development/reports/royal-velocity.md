@@ -19,3 +19,9 @@ Run npm run build or npm run inventory in the full development checkout before s
 The generator accepts the existing literal top-level test convention. It carries reviewed selections forward, appends new fast names in source order and checks the known suite tree against RV-01. A separate dispatch parser verifies exact membership. The reviewed baseline and push parent constrain policy and previous names. Changes to suite membership, removals, renames or deferrals require explicit review and a policy update. Dynamic registrations are unsupported. Use full Git history. The generator does not stage or commit files. On CI only the checked-in list is accepted. The existing fast event verifier checks selected passes, skips, failures and duplicates. Full Scout still inventories all active files. This is an independent consistency check inside the repository, not an external trust boundary.
 
 Rollback restores the prior package scripts and planning step, retaining all test cases and their explicit registrations. No change to permissions, runner types, deadlines, required checks or the application.
+
+## RV-03 · Session measurement
+
+The mounted editor now records only visible camera rendering work, on the actual backing surface. No hardware name, persistent device profile or external calls. The rolling pressure estimate uses eight valid samples, a three-of-five slow signal and eight consecutive fast samples for recovery. Full-detail timing has a separate smoothed estimate. Changing the session view, surface size or density discards old observations. The existing movement and idle rendering decisions remain unchanged here.
+
+The local workbench and responsiveness tests cover invalid inputs, reset and recovery. Chromium Hamlet and Sparse matched entry settled pixels at both densities. Rollback removes the sampler and its call sites. The canvas size and portable data limits are unchanged.

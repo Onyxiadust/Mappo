@@ -160,6 +160,30 @@ export function nwWorkbenchFit(bounds,safe,viewport,fitCamera){
  return next;
 }
 
+// Per mounted editor. Only camera draws participate in the pressure estimate.
+// Keep eight durations, not device identifiers, image references or map snapshots.
+export function nwCreateNavigationBudget(){
+ const recent=[];
+ let scope=null,fullMs=null;
+ function reset(){recent.length=0;scope=null;fullMs=null;}
+ function configure(key){
+  if(scope!==key){reset();scope=key;}
+ }
+ function sample(ms,full){
+  if(!Number.isFinite(ms)||ms<0||scope===null)return;
+  if(recent.length===8)recent.shift();
+  recent.push(ms);
+  if(full)fullMs=fullMs===null?ms:fullMs*.75+ms*.25;
+ }
+ function read(){
+  const ready=recent.length===8;
+  return {samples:recent.length,ready,fullMs:ready?fullMs:null,
+   slow:ready&&recent.slice(-5).filter(ms=>ms>33).length>=3,
+   fast:ready&&recent.every(ms=>ms<22)};
+ }
+ return {configure,reset,sample,read};
+}
+
 // Camera changes are synchronous. Only the drawing is deferred. A full draw
 // (selection, edit, replacement) supersedes both pending navigation callbacks.
 export function nwCreateMapFrames(win,draw){

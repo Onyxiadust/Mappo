@@ -23,7 +23,7 @@ import {nwIsBridgeIntent,nwBridgeDecks,nwConstructRiverBanks} from './world-wate
 import {nwCreateEditorCommands,nwCreateReplacementCoordinator} from './preview-editor-commands.js';
 import {nwCreateApiPlayground} from './preview-api-playground.js';
 import {nwCreateAuthority} from './world-authority.js';
-import {nwCreateWorkbench,nwCreateMapFrames,nwMapBacking} from './preview-workbench.js';
+import {nwCreateWorkbench,nwCreateNavigationBudget,nwCreateMapFrames,nwMapBacking} from './preview-workbench.js';
 import { NW_TRANSLATION_MAX } from './world-primitives.js';
 import {nwPlacementAngle,nwBuildingPlacementPose,nwPosePoint,nwPoseBasis} from './world-pose.js';
 import {NW_SURVEY_LIMIT,nwSurveyMeasure,nwSurveySelection,nwSurveyText,nwDrawSurvey} from './preview-survey.js';
@@ -191,6 +191,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  Object.defineProperty(win,'Mappo',{value:integration.api,writable:false,configurable:false,enumerable:true});
  const status=(s,error=false)=>{el('nw-status').textContent=s;el('nw-status').title=s;el('nw-status').dataset.error=String(error);};
  const blocked=()=>status('Apply or cancel this edit first',true);
+ const budget=nwCreateNavigationBudget();
  const mapFrames=nwCreateMapFrames(win,navigating=>renderMap(navigating,true));
  const quality=doc.createElement('span');
  quality.id='nw-map-quality';quality.hidden=true;quality.setAttribute('role','status');
@@ -665,8 +666,14 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   // reviewed pose is drawn underneath its live replacement.
   themeEditor?.sync();scatterEditor?.sync();appearanceEditor?.sync();artworkEditor?.sync();matchingEditor?.sync();artworkImporter?.sync();artworkPacks?.sync();presetEditor?.sync();presetUpdatesEditor?.sync();artworkUpdatesEditor?.sync();
  const scene=presentation.scene({plan:layerPlan(live?gesture.background:vertexLive||review?.plan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null,draft:!!(live||vertexLive||review||themeEditor?.draftActive)});
-  const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics?performance.now():0;
+  const displayMode=el('nw-display-mode').value;
+  budget.configure([scene.worldId,scene.revision,width,height,ratio,cw,ch,displayMode,el('nw-render-quality').value].join('|'));
+  const movingCamera=navigating&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
+   !roadDraft&&!landDraft&&!insertionDraft&&!stampDraft&&!imagery?.drawing&&
+   !collection?.placing&&!bridgePick?.dragging&&(!gesture||!gesture.edit&&!gesture.box&&!gesture.vertex&&!gesture.transform&&!gesture.pivotDrag);
+  const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
   const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
+  if(movingCamera)budget.sample(performance.now()-started,!overview);
   const statsOutput=el('nw-render-stats');
   statsOutput.hidden=!diagnostics;
   if(diagnostics){
@@ -1686,7 +1693,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  doc.addEventListener('focusin',e=>{if(editable(e.target))moveKey=false;});
  win.addEventListener('keyup',e=>{if(e.key.toLowerCase()===editorPreferences.keys.move)moveKey=false;});
  doc.addEventListener('visibilitychange',()=>{
-  if(doc.hidden){moveKey=false;clearHover();cancelGesture();mapFrames.cancel();}
+  if(doc.hidden){budget.reset();moveKey=false;clearHover();cancelGesture();mapFrames.cancel();}
   else queuePaint();
  });
  canvas.addEventListener('wheel',e=>{
@@ -2618,7 +2625,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function resizeMap(){
   const {width,height}=canvas.getBoundingClientRect();
   if(lastSize?.width===width&&lastSize.height===height&&lastSize.ratio===(win.devicePixelRatio||1))return;
-  clearHover();cancelGesture();mapFrames.cancel();
+  budget.reset();clearHover();cancelGesture();mapFrames.cancel();
   if(!width||!height){lastSize=null;return;}
   queuePaint();
  }

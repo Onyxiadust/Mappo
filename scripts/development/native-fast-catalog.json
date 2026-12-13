@@ -496,7 +496,8 @@
         "RCV-09C3A joint9216 records include both existing tracker charges and independent overflow is atomic",
         "RCV-09C3A readonly API inspection preserves pending Review and generic coordinator uses one published event",
         "RCV-09C3A inherited appearance and absent catalogue remain absent while empty ownership trackers advance",
-        "RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits"
+        "RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits",
+        "RV-03 session budget warms up on valid camera samples and forgets changed surfaces"
       ],
       "deferred": []
     },
