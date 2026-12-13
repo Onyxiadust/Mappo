@@ -21,10 +21,10 @@ export function canvasLane(id,engine,group){
  assert(['chromium','firefox'].includes(engine));
  assert(canvasIds.includes(id)||(id==='05'&&group==='api'));
  switch(group){
-  case 'api':return engine==='firefox'?'palette-rp10-firefox-sparse':'current-api-chromium';
+  case 'api':return engine==='firefox'?'current-canvas-firefox':'current-api-chromium';
   case 'law':
    if(engine==='firefox'&&['09b1','09c1','09c2','09b2','09b3','09b4','09c3a'].includes(id))
-    return 'current-blockers-firefox';
+    return 'current-canvas-firefox';
    return 'current-law-'+engine;
   case 'supplement':
    if(engine==='firefox'&&['09b1','09c1','09b2','09b4'].includes(id))return 'current-supplement-firefox';
@@ -33,11 +33,12 @@ export function canvasLane(id,engine,group){
  }
 }
 
-// Sparse now runs both API and supplement checks for the same Canvas IDs.
+// Firefox Canvas carries both API and law checks for the same IDs.
 // Preserve the engine/name uniqueness required by the timing verifier.
-export function canvasTimingName({id,group}){
+export function canvasTimingName({id,group,lane}){
  if(id==='05')return 'rcv05RoadWitness';
- return 'qualifyRcv'+id+(group==='supplement'?'-supplement':'');
+ const suffix=group==='supplement'?'-supplement':group==='law'&&lane==='current-canvas-firefox'?'-law':'';
+ return 'qualifyRcv'+id+suffix;
 }
 
 export function canvasAssignments(){

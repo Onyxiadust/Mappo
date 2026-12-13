@@ -1,3 +1,7 @@
+## Royal Express III RE-12 — owner approval 2026-12-12
+
+The owner approved [RE-12 browser journeys](docs/development/reports/royal-express-re12.md) after RE-11 qualified on bee0cc8f. Verify the 49-worker Scout trial on draft PR #165. Retain the complete transaction and cross-browser checks. RE-13, RS-14D, Grand, merge and release remain separate.
+
 ## Royal Express III RE-11 — owner approval 2026-12-12
 
 The owner approved [RE-11 dispatch and redundant execution](docs/development/reports/royal-express-re11.md) after the RE-10 qualification on 265b0000. Use one draft push planner. Retain distinct fast and full evidence, independent security checks and the 43-worker Scout schedule. Qualify on PR #165. RE-12, RS-14D, Grand, merge and release remain separate.

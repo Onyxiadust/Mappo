@@ -42,13 +42,16 @@ const inventory=nwExpectedApiInventory(apiContract),results=[],rotation=[],repre
 const mode=process.env.MAPPO_PREVIEW_MODE||'scout';
 if(!['scout','vanguard-rotation'].includes(mode))throw Error('Invalid bounded browser mode');
 // Reality overlaps the main browser. Measure each engine's wall time once.
-const timing=mode==='scout'&&process.env.MAPPO_BROWSER_LANE==='scout'?browserClock('scout',manifest):null;
+const lane=process.env.MAPPO_BROWSER_LANE;
+const split=mode==='scout'&&['scout','scout-firefox'].includes(lane);
+const selected=split?[lane==='scout'?chromium:firefox]:[chromium,firefox];
+const timing=split?browserClock(lane,manifest):null;
 let timingPassed=false;
 try{
-for(const engine of [chromium,firefox]){
+for(const engine of selected){
  const session=async()=>{
  const browser=await engine.launch({headless:true});
- const realityBrowser=mode==='scout'&&process.env.MAPPO_BROWSER_LANE==='scout'?await engine.launch({headless:true}):null;
+ const realityBrowser=split?await engine.launch({headless:true}):null;
  // The same retained Reality evidence moves here from the overloaded API lane.
  // Separate browsers preserve Firefox focus; settle failures immediately and
  // rethrow before this worker can publish successful evidence.
@@ -1360,25 +1363,31 @@ for(const engine of [chromium,firefox]){
   await page.screenshot({path:new URL(engine.name()+'-scout.png',dir).pathname});
   results.push({engine:engine.name(),offline:true,generation:true,render:true,publicApi:true,review:true,history:true,archive:true,invalidPreserved:true,rotation:true});
   // Completed current batches only; ordinary fast smoke stays bounded.
-  if(mode==='scout'&&process.env.MAPPO_BROWSER_LANE==='scout')await qualifyHandsOnBrowser(browser,engine.name(),new URL('.',dir).pathname,{part:'direct'});
+  if(split)await qualifyHandsOnBrowser(browser,engine.name(),new URL('.',dir).pathname,{part:'direct'});
   if(reality){const result=await reality;if(result.error)throw result.error;}
  }finally{await browser.close();if(realityBrowser)await realityBrowser.close();}
  };
  if(timing)await timing.measure('scoutSession',engine.name(),session);
  else await session();
 }
-verifyScoutWitnesses(results);
-verifyRotationWitnesses(representative,'scout');
+// Cross-engine equality is checked on the joined result by the verifier.
+if(split){
+ assert.deepEqual(results.map(r=>r.engine),[selected[0].name()]);
+ assert.deepEqual(representative.map(r=>r.browser),[selected[0].name()]);
+}else{
+ verifyScoutWitnesses(results);
+ verifyRotationWitnesses(representative,'scout');
+}
 if(mode==='vanguard-rotation'){
  const totalTrials=verifyRotationWitnesses(rotation,'vanguard');
  await writeFile(new URL('browser-vanguard-rotation.json',dir),JSON.stringify({version:1,tier:'vanguard',category:'rotation',manifest,totalTrials,browsers:rotation},null,2)+'\n');
  console.log('NATIVE_BROWSER_VANGUARD_ROTATION '+JSON.stringify({totalTrials,browsers:rotation.map(r=>({engine:r.browser,accepted:r.trials.filter(t=>t.accepted).length,refused:r.trials.filter(t=>!t.accepted).length}))}));
 }
-if(timing)await timing.measure('royalStewardship01','both',()=>import('./royal-stewardship-rs01.mjs'));
-else if(mode==='scout')await import('./royal-stewardship-rs01.mjs');
+if(split&&lane==='scout')await timing.measure('royalStewardship01','both',()=>import('./royal-stewardship-rs01.mjs'));
+else if(!split&&mode==='scout')await import('./royal-stewardship-rs01.mjs');
 assert.deepEqual(await verifyNativePreview(),manifest);
 await writeFile(new URL('browser-results.json',dir),JSON.stringify(results,null,2)+'\n');
-await writeFile(new URL('browser-scout-evidence.json',dir),JSON.stringify({version:3,tier:'scout',mode,source:manifest.source,runId:process.env.GITHUB_RUN_ID||null,attempt:process.env.GITHUB_RUN_ATTEMPT||null,manifest,results,representativeRotation:representative},null,2)+'\n');
+await writeFile(new URL('browser-scout-evidence.json',dir),JSON.stringify({version:3,tier:'scout',...(split?{part:lane}:{}),mode,source:manifest.source,runId:process.env.GITHUB_RUN_ID||null,attempt:process.env.GITHUB_RUN_ATTEMPT||null,manifest,results,representativeRotation:representative},null,2)+'\n');
 console.log('NATIVE_BROWSER_SCOUT '+JSON.stringify(results));
 timingPassed=true;
 }finally{timing?.publish(timingPassed);}

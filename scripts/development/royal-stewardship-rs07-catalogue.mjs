@@ -41,10 +41,11 @@ export async function catalogue(){
   };
  }
  for(const engine of engines){
+  const session=engine==='firefox'?'scout-firefox':'scout';
   const api='current-api-'+engine,law='current-law-'+engine,blockers='current-blockers-'+engine;
   const scout=(lane,stem,feature=stem)=>family('scout',engine,lane,stem+'-'+engine+'.json',feature);
   for(const [tier,witnesses] of [['scout',SCOUT_WITNESSES],['grand',cases.grand]]){
-   const small=tier==='scout',lane=small?'scout':engine+'-core',file=small?'browser-scout-evidence.json':'browser-lane.json';
+   const small=tier==='scout',lane=small?session:engine+'-core',file=small?'browser-scout-evidence.json':'browser-lane.json';
    const core=family(tier,engine,lane,file,'core');
    for(const name of witnesses)if(name!=='largeCityRatification')core(name,['results',{engine},name]);
    const rotate=family(tier,engine,lane,file,'rotation');
@@ -67,20 +68,21 @@ export async function catalogue(){
   parity('scaleError',['scaleError'],{code:'INVALID_INPUT'});
   parity('offline',['offline']);parity('handbook',['methodsSha256'],'verified outcome');
   const operations=scout(api,'current-f');
-  for(const id of cases.api)operations(id,['workflows',{id}],{status:'passed',cancel:true,consent:true,stale:true,exactReplay:true,reopened:true});
+  const baseOperations=scout('current-base-'+engine,'current-f');
+  for(const [i,id] of cases.api.entries())(i<20?baseOperations:operations)(id,['workflows',{id}],{status:'passed',cancel:true,consent:true,stale:true,exactReplay:true,reopened:true});
   for(const width of [1600,2560])for(const group of ['mixed','controls'])operations(group+'-'+width,
    [group,{width,height:900}],{cancel:true,exactReplay:true});
   for(const id of cases.blockers)scout(blockers,'current-blockers')(id,['rows',{id}],{status:'passed'});
-  for(const id of cases.reality)scout('scout','reality')(id,['trials',{id}],{status:'passed'});
+  for(const id of cases.reality)scout(session,'reality')(id,['trials',{id}],{status:'passed'});
   for(const sample of [0,1,2])scout(api,'responsiveness')('candidate-'+sample,
    ['rows',{profile:'responsive-candidate',sample}],{status:'passed',cancelAtomic:true,undoExact:true,redoExact:true});
   for(const part of ['direct','editing']){
-   const hands=family('scout',engine,part==='direct'?'scout':'current-editing-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
+   const hands=family('scout',engine,part==='direct'?session:'current-editing-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
    for(const [scene,task] of cases[part])hands(scene+'-'+task,['trials',{scene,task}],'verified outcome');
   }
   for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(law,name)(field,[field]);
   for(const edit of ['solid','texture','border','reset'])scout(law,'royal-palette-desk')(edit,['acceptedEdits',{value:edit}],edit);
-  for(const id of cases.bridges)scout(law,'bridge-lifecycle-matrix')(id,['rows',{id}],'verified outcome');
+  for(const id of cases.bridges)scout('current-matrix-'+engine,'bridge-lifecycle-matrix')(id,['rows',{id}],'verified outcome');
   for(const [id,fields] of Object.entries(cases.canvas)){
    const lane=id==='05'?canvasAssignments().find(t=>t.engine===engine&&t.id===id).lane:api;
    const path=id==='02'?['witness']:id==='07'?['flags']:[];

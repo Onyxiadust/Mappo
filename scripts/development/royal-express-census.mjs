@@ -17,8 +17,13 @@ const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
 const pairs={re10:['1 + 5','11 + 13','6 + 16','14 + 9','2 + 12','8 + 15','3 + 7','10 + 4'],
  re09:['1 + 9','14 + 5','11 + 13','6 + 16','8 + 10','2 + 12','3 + 4','15 + 7']};
 const plan='Plan exact native qualification',complete='Successor scout combined evidence completeness';
+function revisionOf(jobs){
+ const revision={33:'re09',45:'re10',51:'re12'}[jobs.length];
+ assert(revision,'Unknown qualification roster');
+ return revision;
+}
 function workerNames(revision){
- return [...pairs[revision].map(p=>'Successor scout Node (shard '+p+')'),
+ return [...pairs[revision==='re12'?'re10':revision].map(p=>'Successor scout Node (shard '+p+')'),
  ...Object.keys(inventory(revision)).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
 }
 const fields={
@@ -50,11 +55,11 @@ export function jobCensus(run){
  result.unknownJobs=jobs.length-known.length;
  if(run.conclusion!=='success')return result;
  if(skipped.length){
-  assert.equal(jobs.length,45);
+  assert([45,51].includes(jobs.length));
   assert.deepEqual(skipped.map(j=>j[1]).sort(),fast.sort());
   result.skippedFast=skipped.map(j=>j[1]);
  }
- const workers=workerNames(jobs.length===33?'re09':'re10');
+ const workers=workerNames(revisionOf(jobs));
  const required=[plan,...workers,complete];
  assert.equal(result.unknownJobs,0);
  assert.deepEqual(jobs.map(j=>j[1]).sort(),[...required].sort());
@@ -99,7 +104,7 @@ export function censusRun(dir){
  assert.equal(n.tests,result.node.reduce((sum,r)=>sum+r[3],0));
  result.tests=n.tests;result.environment=n.environment;
  result.sha256=combined.manifest.sha256;
- const revision=result.jobs.length===33?'re09':'re10';
+ const revision=revisionOf(result.jobs);
  const rows=Object.keys(inventory(revision)).map(load);
  const summary=scoutTimingSummary(rows,{...identity,sha256:result.sha256},revision);
  result.browser=rows.map(r=>[r.lane,r.durationMs,summary.find(s=>s.lane===r.lane).otherMs,

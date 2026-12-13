@@ -1176,7 +1176,7 @@
         "RP-10 history boundary evicts only according to retained32-entry policy without inventing infinite Undo",
         "RP-10 receipts fail closed on missing reordered duplicated foreign stale and falsely successful evidence",
         "RP-10 supplement receipts cannot turn an omitted visual pressure or refusal case into acceptance",
-        "RE-10 preserves the 13 original and 10 RP-10 lanes with 12 isolated browser workers",
+        "RE-12 preserves the 13 original and 10 RP-10 lanes with 18 isolated browser workers",
         "RP-10 report counts272 actual transactions separately from pressure physics and refusals",
         "RP-10 renderer omits only offscreen ordinary work while wide edges junctions and overlays remain drawable",
         "RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence"
