@@ -1,4 +1,4 @@
-import {scoutAssignments} from './royal-express-node.mjs';
+import {scoutAssignments,browserDispatch} from './royal-express-node.mjs';
 import {currentBrowserLanes,combineCurrentWorkflow} from './native-current-evidence.mjs';
 import {inspectPushRoute} from './native-push-routing.mjs';
 import {scoutExecutionLanes,combineScoutWorkers} from './native-scout-balance.mjs';
@@ -24,7 +24,7 @@ const integerWithin=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 
 export function successorNodeJobs(plan){
  const shards=plan.execution.groups.map(g=>g.shard);
- const count=plan.tier==='scout'?24:16;
+ const count=plan.tier==='scout'?23:16;
  if(!tiers.includes(plan.tier)||plan.execution.shards!==count||
     !same(shards,Array.from({length:count},(_,i)=>i+1)))
   throw Error('Expected the complete ordered Node inventory');
@@ -42,7 +42,7 @@ export function deriveSuccessorPlan(inventory,weights,{source,runId,attempt,tier
     !same(inventory.historical,[...inventory.historical].sort()))
   throw Error('Invalid successor regression classification');
  const tests=[...inventory.native,...inventory.shared].sort();
- const execution=tier==='scout'?{shards:24,groups:scoutAssignments(weights,tests)}
+ const execution=tier==='scout'?{shards:23,groups:scoutAssignments(weights,tests)}
   :{shards:16,groups:measuredAssignments(weights,tests,16)};
  const groups=execution.groups.map(g=>({...g,lane:'native'}));
  return {version:1,source,runId,attempt,tier,legacyAnchor:LEGACY_ANCHOR,legacyTree:LEGACY_TREE,
@@ -310,8 +310,22 @@ function context(env){
 async function cli(mode,args,env=process.env){
  if(mode==='full-browser'&&args.length===0)return fullBrowser(env);
  const {identity,inventory,weights,inactiveTwoK,coronation,budgetF,inactiveF}=context(env);
+ if(mode==='references'&&args.length===0&&identity.tier==='scout'){
+  const {startCurrentReferences,readReferenceRecord}=await import('./native-current-references.mjs');
+  const manifest=await verifyNativePreview(undefined,identity.source);
+  const refs=startCurrentReferences();
+  try{
+   const record={version:1,identity,manifest,values:await refs.finish()};
+   readReferenceRecord(record,identity,manifest);
+   appendFileSync(env.GITHUB_OUTPUT,'record='+JSON.stringify(record)+'\n');
+  }finally{await refs.close();}
+  return;
+ }
  if(mode==='browser-combine'&&args.length===1&&identity.tier==='scout'){
-  await combineCurrentWorkflow(args[0],identity);
+  const {readReferenceRecord}=await import('./native-current-references.mjs');
+  const manifest=await verifyNativePreview(undefined,identity.source);
+  const values=readReferenceRecord(JSON.parse(env.MAPPO_REFERENCE_RECORD),identity,manifest);
+  await combineCurrentWorkflow(args[0],identity,values);
   const {sealBrowser}=await import('./royal-stewardship-rs07-coverage.mjs');
   await sealBrowser(args[0],identity,await verifyNativePreview(undefined,identity.source));
   return;
@@ -355,7 +369,7 @@ async function cli(mode,args,env=process.env){
  if(mode==='plan'&&args.length===1){
   const plan=deriveSuccessorPlan(inventory,weights,identity);
   writeFileSync(args[0],JSON.stringify(plan,null,2)+'\n');
-  if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'matrix='+JSON.stringify(successorNodeJobs(plan))+'\n'+'tier='+identity.tier+'\n'+'browser_matrix='+JSON.stringify(currentBrowserLanes(identity.tier))+'\n');
+  if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'matrix='+JSON.stringify(successorNodeJobs(plan))+'\n'+'tier='+identity.tier+'\n'+'browser_matrix='+JSON.stringify(browserDispatch(currentBrowserLanes(identity.tier),identity.tier))+'\n');
   console.log('NATIVE_SUCCESSOR_PLAN '+JSON.stringify({source:plan.source,tier:plan.tier,files:plan.tests.length,shards:plan.execution.shards}));
   return;
  }

@@ -53,7 +53,7 @@ test('successor rejects narrowed plans, stale reports, wrong lanes and substitut
 
 test('native Scout is the routine draft gate; deeper qualification remains explicit',()=>{
  const workflow=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8');
- for(const part of ["branches: ['feature/new-world-native-foundation']","'[native-successor-full]'","MAPPO_SUCCESSOR_TIER: ${{ needs.plan.outputs.tier }}","gh api repos/Onyxiadust/Mappo/pulls/165","fetch-depth: 0","native-successor-regression.mjs plan","native-successor-regression.mjs lane","native-successor-regression.mjs run","native-successor-regression.mjs combined","needs: [plan, node, browser]","test \"$NODE_RESULT\" = success","github.run_attempt"])assert(workflow.includes(part),part);
+ for(const part of ["branches: ['feature/new-world-native-foundation']","'[native-successor-full]'","MAPPO_SUCCESSOR_TIER: ${{ needs.plan.outputs.tier }}","gh api repos/Onyxiadust/Mappo/pulls/165","fetch-depth: 0","native-successor-regression.mjs plan","native-successor-regression.mjs lane","native-successor-regression.mjs run","native-successor-regression.mjs combined","needs: [plan, node, browser, references]","test \"$NODE_RESULT\" = success","github.run_attempt"])assert(workflow.includes(part),part);
  assert(!workflow.includes('workflow_dispatch:'));assert(!workflow.includes('merge_group:'));assert(!workflow.includes('MAPPO_SUCCESSOR_TIER: grand'));assert(workflow.includes("if: needs.plan.outputs.tier == 'grand'"));
  const script=readFileSync(new URL('../scripts/development/native-successor-regression.mjs',import.meta.url),'utf8');
  assert(script.includes("appendFileSync(env.GITHUB_OUTPUT,'matrix='"));
@@ -161,7 +161,7 @@ test('full successor candidate independently binds full native Node and both com
  refused.rotation.browsers.forEach(r=>r.trials.find(t=>!t.accepted).code='RESOURCE_EXHAUSTED');
  assert.throws(()=>verifySuccessorFull(p,reports,refused,manifest,inventory,weights,id));
  const workflow=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8');
- for(const part of ['[native-successor-full]','full-browser','browser-full-evidence.json','needs.plan.outputs.tier','needs: [plan, node, browser]'])assert(workflow.includes(part),part);
+ for(const part of ['[native-successor-full]','full-browser','browser-full-evidence.json','needs.plan.outputs.tier','needs: [plan, node, browser, references]'])assert(workflow.includes(part),part);
 });
 
 
@@ -171,14 +171,14 @@ test('browser diagnostics upload on failure while all qualification job results 
  assert.match(browser,/- uses: actions\/upload-artifact@[a-f0-9]{40}[^\n]*\n        if: always\(\)\n        with:\n          name: successor-browser-/);
  assert(!workflow.includes('continue-on-error:'));
  for(const result of ['PLAN_RESULT','NODE_RESULT','BROWSER_RESULT'])assert(workflow.includes('test "$'+result+'" = success'));
- assert(workflow.includes('needs: [plan, node, browser]'));
+ assert(workflow.includes('needs: [plan, node, browser, references]'));
 });
 
 test('native scheduling uses qualified native weights and conserves derived split timing without changing the shared historical manifest',()=>{
  const native=JSON.parse(readFileSync(new URL('../scripts/development/native-node-weights.json',import.meta.url),'utf8'));
  assert.equal(native.source,'1c7adb270af97ddeb03b90500f4a6df8173a3d34');assert.equal(native.runId,'47619556752');assert.equal(native.files.length,77);assert.equal(new Set(native.files.map(r=>r.file)).size,77);
  const partition=native.files.filter(r=>r.sourceFile===native.partitionSource.file);assert.equal(partition.length,13);assert(Math.abs(partition.reduce((n,r)=>n+r.ms,0)-native.partitionSource.ms)<.001);
- assert(partition.every(r=>r.basis.includes('estimate')));assert.deepEqual(deriveSuccessorPlan(inventory,native,identity).execution.shards,24);
+ assert(partition.every(r=>r.basis.includes('estimate')));assert.deepEqual(deriveSuccessorPlan(inventory,native,identity).execution.shards,23);
  const producer=readFileSync(new URL('../scripts/development/native-successor-regression.mjs',import.meta.url),'utf8');assert(producer.includes("json('scripts/development/native-node-weights.json')"));
  const historical=JSON.parse(readFileSync(new URL('../scripts/ci-node-weights.json',import.meta.url),'utf8'));assert.equal(historical.source,'c959c45cb8cfdc64984187f664924ddd568b4327');
 });
@@ -264,10 +264,10 @@ test('Exact inactive F HTML completes both former blockers through the full brow
  }finally{for(const [k,v]of savedEnv)if(v===undefined)delete process.env[k];else process.env[k]=v;for(const [k,v]of savedGlobals)if(v===undefined)delete globalThis[k];else globalThis[k]=v;await rm(dir,{recursive:true,force:true});}
 });
 
-test('RE-13 independent Scout jobs cover the complete measured assignment and propagate failures',async()=>{
+test('RE-14 independent Scout jobs cover the complete measured assignment and propagate failures',async()=>{
  const {successorNodeJobs}=await import('../scripts/development/native-successor-regression.mjs');
  const singles=n=>Array.from({length:n},(_,i)=>({shard:i+1}));
- assert.deepEqual(successorNodeJobs(plan),singles(24));
+ assert.deepEqual(successorNodeJobs(plan),singles(23));
  for(const tier of ['grand','vanguard'])assert.deepEqual(successorNodeJobs(deriveSuccessorPlan(inventory,weights,{...identity,tier})),singles(16));
  for(const change of [p=>p.execution.groups.pop(),p=>p.execution.groups.reverse(),
   p=>p.execution.groups[0].shard=2,p=>p.execution.shards=8,p=>p.tier='unknown']){
@@ -285,7 +285,7 @@ test('RE-13 independent Scout jobs cover the complete measured assignment and pr
  assert(job.includes('include: ${{ fromJSON(needs.plan.outputs.matrix) }}'));
  assert(job.includes('fail-fast: false'));
  assert(!job.includes('continue-on-error'));
- assert(job.includes('max-parallel: 24'));
+ assert(job.includes('max-parallel: 23'));
  assert(!job.includes('matrix.second'));
  assert(job.includes('mjs run successor-plan/successor-plan.json ${{ matrix.shard }} successor-${{ matrix.shard }}.json'));
  assert(job.includes('name: successor-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}'));

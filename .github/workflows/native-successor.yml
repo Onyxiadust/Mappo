@@ -76,8 +76,8 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      # Scout uses 24 independent jobs. Grand retains 16.
-      max-parallel: 24
+      # Scout uses 23 test jobs plus one independent reference job. Grand retains 16.
+      max-parallel: 23
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
@@ -185,9 +185,38 @@ jobs:
           path: ${{ needs.plan.outputs.tier == 'grand' && format('artifacts/native-preview/lanes/{0}', matrix.lane) || 'artifacts/native-preview/' }}
           if-no-files-found: error
           retention-days: 14
+  references:
+    name: Successor scout independent references
+    if: needs.plan.outputs.qualification == 'complete' && needs.plan.outputs.tier == 'scout'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MAPPO_SUCCESSOR_TIER: scout
+    outputs:
+      record: ${{ steps.reference.outputs.record }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (reviewed immutable commit)
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (reviewed immutable commit)
+        with:
+          node-version: '22.23.5'
+      - name: Verify qualified Node and npm toolchain
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+      - name: Reconstruct both source references independently
+        id: reference
+        run: |
+          node scripts/development/native-standalone.mjs
+          node scripts/development/native-standalone.mjs --verify
+          node scripts/development/native-successor-regression.mjs references
   complete:
     name: Successor ${{ needs.plan.outputs.tier }} combined evidence completeness
-    needs: [plan, node, browser]
+    needs: [plan, node, browser, references]
     env:
       MAPPO_SUCCESSOR_TIER: ${{ needs.plan.outputs.tier }}
     if: always() && needs.plan.result != 'skipped' && needs.plan.outputs.qualification == 'complete'
@@ -196,6 +225,7 @@ jobs:
     steps:
       - name: Require every planned job to pass
         env:
+          REFERENCE_RESULT: ${{ needs.references.result }}
           PLAN_RESULT: ${{ needs.plan.result }}
           NODE_RESULT: ${{ needs.node.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
@@ -203,6 +233,7 @@ jobs:
           test "$PLAN_RESULT" = success
           test "$NODE_RESULT" = success
           test "$BROWSER_RESULT" = success
+          if test "$MAPPO_SUCCESSOR_TIER" = scout; then test "$REFERENCE_RESULT" = success; else test "$REFERENCE_RESULT" = skipped; fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (reviewed immutable commit)
         with:
           ref: ${{ github.sha }}
@@ -230,6 +261,8 @@ jobs:
           path: browser-workers
           merge-multiple: false
       - name: Independently verify exact combined regression evidence
+        env:
+          MAPPO_REFERENCE_RECORD: ${{ needs.references.outputs.record }}
         run: |
           node scripts/development/native-standalone.mjs
           node scripts/development/native-standalone.mjs --verify

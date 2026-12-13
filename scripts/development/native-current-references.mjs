@@ -31,7 +31,7 @@ export function referenceResult(worker,task){
  });
 }
 
-// Two bounded workers share the existing aggregation runner. Each reconstructs
+// Two bounded workers share the independent reference runner. Each reconstructs
 // its reference from source and never reads a browser artifact or a cache.
 export function startCurrentReferences(){
  const workers=[];
@@ -53,4 +53,27 @@ if(!isMainThread&&workerData?.kind==='native-current-reference-v1'){
  const reference=await buildCurrentReference(task);
  console.log('RE04_REFERENCE '+JSON.stringify({task,durationMs:Math.round(performance.now()-start)}));
  parentPort.postMessage(reference);
+}
+
+// Only the separate source-only job can supply this output via needs.
+// Match the locally rebuilt manifest and every hosted identity field.
+export function readReferenceRecord(record,identity,manifest){
+ assert.equal(identity.tier,'scout');
+ assert.equal(manifest.source,identity.source);
+ assert.equal(record.version,1);
+ assert.deepEqual(record.identity,identity);
+ assert.deepEqual(record.manifest,manifest);
+ const [mixed,inputs]=record.values;
+ assert.equal(record.values.length,2);
+ assert.match(mixed.mixedInputSha256,/^[a-f0-9]{64}$/);
+ assert.equal(mixed.targetId,'e:00000000000000000000000000000002:16713');
+ assert.deepEqual(inputs.map(x=>[x.kind,x.layout,x.id,x.prefix]),[
+  ['sparse','sparse','copy-functional',0],['mixed-road','mixed','road-width',18]
+ ]);
+ for(const row of inputs){
+  assert.match(row.inputSha256,/^[a-f0-9]{64}$/);
+  assert.match(row.targetId,/^e:.+/);
+  for(const k of ['entities','buildings'])assert(Number.isSafeInteger(row.counts[k])&&row.counts[k]>0);
+ }
+ return record.values;
 }

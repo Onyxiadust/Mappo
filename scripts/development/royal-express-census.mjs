@@ -16,15 +16,17 @@ const weights=read(new URL('./native-node-weights-20261207.json',import.meta.url
 const inventoryFiles=[...SUCCESSOR_NATIVE,...SUCCESSOR_SHARED].sort();
 const pairs={re10:['1 + 5','11 + 13','6 + 16','14 + 9','2 + 12','8 + 15','3 + 7','10 + 4'],
  re09:['1 + 9','14 + 5','11 + 13','6 + 16','8 + 10','2 + 12','3 + 4','15 + 7']};
+const reference='Successor scout independent references';
 const plan='Plan exact native qualification',complete='Successor scout combined evidence completeness';
 function revisionOf(jobs){
  const revision={33:'re09',45:'re10',51:'re12',102:'re13'}[jobs.length];
  assert(revision,'Unknown qualification roster');
  return revision;
 }
-function workerNames(revision){
+function workerNames(revision,parallel){
  const names=revision==='re13'?Array.from({length:24},(_,i)=>String(i+1)):pairs[revision==='re12'?'re10':revision];
- return [...names.map(p=>'Successor scout Node (shard '+p+')'),
+ if(parallel)names.pop();
+ return [...(parallel?[reference]:[]),...names.map(p=>'Successor scout Node (shard '+p+')'),
  ...Object.keys(inventory(revision)).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
 }
 const fields={
@@ -60,7 +62,7 @@ export function jobCensus(run){
   assert.deepEqual(skipped.map(j=>j[1]).sort(),fast.sort());
   result.skippedFast=skipped.map(j=>j[1]);
  }
- const workers=workerNames(revisionOf(jobs));
+ const workers=workerNames(revisionOf(jobs),jobs.length===102&&jobs.some(j=>j[1]===reference));
  const required=[plan,...workers,complete];
  assert.equal(result.unknownJobs,0);
  assert.deepEqual(jobs.map(j=>j[1]).sort(),[...required].sort());
@@ -94,7 +96,7 @@ export function censusRun(dir){
  assert.deepEqual(combined.node.manifest,combined.manifest);
  assert.equal(combined.node.tier,'scout');
  const n=combined.node.node;
- const assignment=result.jobs.length===102?scoutAssignments(weights,inventoryFiles):measuredAssignments(weights,inventoryFiles,16);
+ const assignment=result.jobs.length===102?scoutAssignments(weights,inventoryFiles,!result.jobs.some(j=>j[1]===reference)):measuredAssignments(weights,inventoryFiles,16);
  const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
  assert.equal(n.shards,assignment.length);
  assert.equal(n.files.length,files.length);

@@ -22,7 +22,7 @@ test('Royal Guard active draft workflow external actions and browser containers 
 
 
 test('Royal Guard every active CI setup-node step pins and verifies the exact toolchain',()=>{
- for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',7],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-inquisition.yml',4]]){
+ for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',8],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-inquisition.yml',4]]){
   const workflow=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
   assert.equal([...workflow.matchAll(/^\s*node-version:\s*'22\.23\.5'\s*$/gm)].length,count,name);
   assert.equal([...workflow.matchAll(/^\s*node-version:/gm)].length,count,name);

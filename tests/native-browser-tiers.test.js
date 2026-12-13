@@ -127,13 +127,13 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert.deepEqual(workflowFindings(full),[]);
  assert(!existsSync(new URL('../.github/workflows/native-fast.yml',import.meta.url)));
  assert.equal(full.split('native-fast.mjs plan ').length,2);
- assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,7);
+ assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,8);
  assert.equal([...full.matchAll(/^\s*image:/gm)].length,2);
  const jobs={};
  const parts=full.split('\njobs:\n')[1].split(/^  ([a-z-]+):\n/gm);
  for(let i=1;i<parts.length;i+=2)jobs[parts[i]]=parts[i+1];
- assert.deepEqual(Object.keys(jobs),['plan','node','browser','complete','fast-node','fast-browser','fast-complete']);
- for(const id of ['fast-node','fast-browser','fast-complete','node','browser','complete']){
+ assert.deepEqual(Object.keys(jobs),['plan','node','browser','references','complete','fast-node','fast-browser','fast-complete']);
+ for(const id of ['fast-node','fast-browser','fast-complete','node','browser','references','complete']){
   const fast=id.startsWith('fast-');
   const guard=jobs[id].match(/^    if: (.*)$/m)[1];
   assert(guard.includes("needs.plan.outputs.qualification == '"+(fast?'fast':'complete')+"'"));
@@ -145,7 +145,7 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
  assert(jobs['fast-complete'].includes('native-fast.mjs verify'));
  assert(jobs.complete.includes('native-successor-regression.mjs combined'));
- assert(full.includes('max-parallel: 24')&&full.includes('max-parallel: 76'));
+ assert(full.includes('max-parallel: 23')&&full.includes('max-parallel: 76'));
  const file='tests/example.test.js',read=()=>"test('one',()=>{});\ntest('two',()=>{});";
  const catalog={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['two']}]};
  checkDispatchCatalog(catalog,read);
@@ -391,6 +391,19 @@ test('Swift Messenger reports portable test paths without accepting a foreign fi
 test('Frugal Steward requires references to finish successfully and rejects missing or failed workers',async()=>{
  const {Worker}=await import('node:worker_threads');
  const {referenceResult,buildCurrentReference}=await import('../scripts/development/native-current-references.mjs');
+ const {readReferenceRecord}=await import('../scripts/development/native-current-references.mjs');
+ const identity={source:'a'.repeat(40),runId:'1',attempt:'1',tier:'scout'};
+ const manifest={source:identity.source,sha256:'b'.repeat(64)};
+ const row={inputSha256:manifest.sha256,targetId:'e:example',counts:{entities:4,buildings:2}};
+ const record={version:1,identity,manifest,values:[
+  {mixedInputSha256:manifest.sha256,targetId:'e:00000000000000000000000000000002:16713'},
+  [{...row,kind:'sparse',layout:'sparse',id:'copy-functional',prefix:0},
+   {...row,kind:'mixed-road',layout:'mixed',id:'road-width',prefix:18}]]};
+ assert.deepEqual(readReferenceRecord(structuredClone(record),identity,manifest),record.values);
+ for(const change of [r=>r.identity.source='other',r=>r.identity.attempt='2',r=>r.identity.runId='2',
+  r=>r.manifest.sha256='other',r=>r.values.pop(),r=>r.values[1].reverse(),r=>r.values[0].mixedInputSha256='']){
+  const bad=structuredClone(record);change(bad);assert.throws(()=>readReferenceRecord(bad,identity,manifest));
+ }
  const run=source=>referenceResult(new Worker(source,{eval:true}),'test');
  assert.deepEqual(await run("require('node:worker_threads').parentPort.postMessage({hash:'expected'});"),{hash:'expected'});
  await assert.rejects(run('process.exit(0);'),/without a result/);
@@ -415,14 +428,23 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const run={id:r.id,head_sha:r.source,run_attempt:r.attempt,created_at:r.created,conclusion:r.result,head_branch:'feature/new-world-native-foundation',
   jobs:r.jobs.map(([id,name,s,e,conclusion,steps])=>({id,name,started_at:at(s),completed_at:at(e),conclusion,
    steps:steps.map(([name,x,y,conclusion])=>({name,started_at:at(x),completed_at:at(y),conclusion}))}))};
- // Replay RE-11's runnerless skips alongside the complete RE-13 layout.
+ // Replay RE-11's runnerless skips alongside the complete RE-14 layout.
  const current=structuredClone(run);
  const {currentBrowserLanes}=await import('../scripts/development/native-current-evidence.mjs');
  const {successorNodeJobs}=await import('../scripts/development/native-successor-regression.mjs');
- const jobs=successorNodeJobs({tier:'scout',execution:{shards:24,groups:Array.from({length:24},(_,i)=>({shard:i+1}))}});
+ const {browserDispatch}=await import('../scripts/development/royal-express-node.mjs');
+ const lanes=currentBrowserLanes(),order=browserDispatch(lanes,'scout');
+ assert.deepEqual([...order].sort(),[...lanes].sort());
+ assert.equal(order[0],'current-blockers-firefox');
+ assert(order.indexOf('current-supplement-firefox-08b')<30);
+ assert.throws(()=>browserDispatch(lanes.slice(1),'scout'));
+ assert.throws(()=>browserDispatch([...lanes,lanes[0]],'scout'));
+ assert.deepEqual(browserDispatch(currentBrowserLanes('grand'),'grand'),currentBrowserLanes('grand'));
+ const jobs=successorNodeJobs({tier:'scout',execution:{shards:23,groups:Array.from({length:23},(_,i)=>({shard:i+1}))}});
  const worker=run.jobs.find(j=>j.name.includes('Node (shard'));
  current.jobs=run.jobs.filter(j=>!j.name.includes('Node (shard')&&!j.name.includes('browser witnesses ('));
  const add=(name,overrides={})=>current.jobs.push({...worker,name,id:current.jobs.length+1,...overrides});
+ add('Successor scout independent references');
  for(const {shard} of jobs)add('Successor scout Node (shard '+shard+')');
  for(const lane of currentBrowserLanes())add('Successor scout offline browser witnesses ('+lane+')');
  assert.equal(current.jobs.length,102);

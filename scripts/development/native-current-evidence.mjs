@@ -1,5 +1,5 @@
 import {qualifyParity,verifyParityReceipt} from './royal-stewardship-rs07-browser.mjs';
-import {startCurrentReferences,currentBlockerInput,currentBlockerIdentity} from './native-current-references.mjs';
+import {currentBlockerInput,currentBlockerIdentity} from './native-current-references.mjs';
 import {canvasAssignments,canvasLane,canvasTimingName,verifyScheduledFiles} from './royal-express-schedule.mjs';
 import {browserClock,publishBrowserSummary} from './royal-express-timing.mjs';
 import {qualifyRcv09c3a,verifyRcv09c3a,rcv09c3aIdentity,RCV09C3A_GROUPS} from './royal-canvas-rcv09c3a.mjs';
@@ -88,14 +88,13 @@ export function joinScoutSessions(chromium,firefox){
  return {...common(chromium),results,representativeRotation};
 }
 export function verifyCurrentWorkers(workers,manifest,identity,build,baseInputs,blockerInputs){assert.deepEqual(workers.map(w=>w.lane).sort(),[...CORE_LANES].sort());assert.equal(workers.length,5);const core=workers.find(w=>w.lane==='scout').payload;for(const k of ['source','runId','attempt'])assert.equal(core[k],identity[k]);assert.deepEqual(core.manifest,manifest);assert.equal(core.mode,'scout');assert.equal(core.version,3);verifyScoutWitnesses(core.results);verifyRotationWitnesses(core.representativeRotation,'scout');assert.equal(build.sha256,manifest.sha256);assert.equal(build.active,true);assert.equal(build.profile,CURRENT_PROFILE);for(const engine of ['chromium','firefox']){verifyCurrentApiReceipt(workers.find(w=>w.lane==='current-api-'+engine).payload,{...build,...identity,...baseInputs,engine});verifyRealityReceipt(workers.find(w=>w.lane==='current-api-'+engine).reality,{...identity,engine,sha256:build.sha256,inputSha256:baseInputs.baseInputSha256});verifyResponsivenessReceipt(workers.find(w=>w.lane==='current-api-'+engine).responsiveness,{...identity,engine,candidateSha256:build.sha256,baselineSha256:'b8845eae9fc04ec467f633671d46529b9e2362c94bfc3fc066657b540a3be9d4',inputSha256:baseInputs.baseInputSha256});verifyCurrentBlockers(workers.find(w=>w.lane==='current-blockers-'+engine).payload,{...build,...identity,...baseInputs,engine},blockerInputs);}return core;}
-export async function combineCurrentWorkflow(directory,identity){const {readdir}=await import('node:fs/promises'),{resolve}=await import('node:path');const expected=currentBrowserLanes(),prefix='successor-browser-'+identity.runId+'-'+identity.attempt+'-',dirs=await readdir(directory);assert(dirs.every(d=>d.startsWith(prefix)));verifyCurrentWorkerLanes(dirs.map(d=>d.slice(prefix.length)));
+export async function combineCurrentWorkflow(directory,identity,values){const {readdir}=await import('node:fs/promises'),{resolve}=await import('node:path');const expected=currentBrowserLanes(),prefix='successor-browser-'+identity.runId+'-'+identity.attempt+'-',dirs=await readdir(directory);assert(dirs.every(d=>d.startsWith(prefix)));verifyCurrentWorkerLanes(dirs.map(d=>d.slice(prefix.length)));
  const scheduledFiles=[];
  for(const lane of expected){
   for(const file of await readdir(resolve(directory,prefix+lane)))scheduledFiles.push({lane,file});
  }
  verifyScheduledFiles(scheduledFiles,IMAGERY_2K_LANES);
- const verificationStart=performance.now(),references=startCurrentReferences();
- try{
+ const verificationStart=performance.now();
  const manifest=await verifyNativePreview(),workers=[];
  const folder=lane=>resolve(directory,prefix+lane);
  const receipt=async(lane,file)=>JSON.parse(await readFile(resolve(folder(lane),file)));
@@ -181,7 +180,7 @@ for(const engine of ['chromium','firefox']){
  const scatterPresetIdentity=await rcv09b3Identity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09B3_GROUPS)){const lane=canvasLane('09b3',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09b3-'+engine+'-'+group+'.json')));verifyRcv09b3(receipt,{...manifest,...identity,...scatterPresetIdentity,engine,group});}
  const scatterThemeIdentity=await rcv09b4Identity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09B4_GROUPS)){const lane=canvasLane('09b4',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09b4-'+engine+'-'+group+'.json')));verifyRcv09b4(receipt,{...manifest,...identity,...scatterThemeIdentity,engine,group});}
  const themeUpdateIdentity=await rcv09c3aIdentity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09C3A_GROUPS)){const lane=canvasLane('09c3a',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09c3a-'+engine+'-'+group+'.json')));verifyRcv09c3a(receipt,{...manifest,...identity,...themeUpdateIdentity,engine,group});}
- const [mixed,inputs]=await references.finish();
+ const [mixed,inputs]=values;
  const baseInputs={baseInputSha256:hash(JSON.stringify(base.document)),...mixed};
  for(const engine of ['chromium','firefox']){
   const path=resolve(directory,prefix+'current-api-'+engine,'rs07-parity-'+engine+'.json');
@@ -190,7 +189,7 @@ for(const engine of ['chromium','firefox']){
  const core=verifyCurrentWorkers(workers,manifest,identity,build,baseInputs,inputs);
  publishBrowserSummary(directory,prefix,expected,{...identity,sha256:manifest.sha256});
  await writeFile('artifacts/native-preview/browser-scout-evidence.json',JSON.stringify(core,null,2)+'\n');console.log('CURRENT_F_COMBINED '+JSON.stringify({...identity,sha256:manifest.sha256,active:true,workers:expected.length,apiPerEngine:30,mixedPerEngine:2,controlsPerEngine:2,blockersPerEngine:2}));console.log('RE04_VERIFICATION '+JSON.stringify({durationMs:Math.round(performance.now()-verificationStart)}));return core;
- }finally{await references.close();}
+
 }
 export async function runCurrentWorker(lane){
  assert(currentBrowserLanes().includes(lane)&&!lane.startsWith('scout'));assert.equal(process.env.MAPPO_BROWSER_LANE,lane);
