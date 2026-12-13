@@ -1171,6 +1171,8 @@
     {
       "file": "tests/native-palette-rp10.test.js",
       "fast": [
+        "RCV-12A composites small edge rectangles through one tile at editing zoom and draws roads in archive order",
+        "RCV-12A reuses archive order for shadows and roofs without reordering the source areas",
         "RP-10 fixtures independently admit exact13 and2048 counts with shared illustrated ownership",
         "RP-10 diagnostic packs preserve16 slots exact source pixels and distinct same-name lineages",
         "RP-10 exact-scene first installed pack preserves physical state history and save admission",
