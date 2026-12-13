@@ -1,3 +1,7 @@
+## Operation Royal Reflex — second approval December 13, 2026 Pacific
+
+The owner approved RRF-04 through RRF-06 together on draft #165 from 3c9f56f3. Combine [Apply, sparse copy and history replay](docs/development/reports/royal-reflex-history.md) in one candidate. Retain independent verification, exact output, all existing limits and Scout. RRF-07, Grand, merge and release remain separate.
+
 ## Operation Royal Reflex — owner approved December 13, 2026 Pacific
 
 RRF-01 through RRF-03 cover [editing baselines, profiling and Review optimization](docs/development/reports/royal-reflex.md) from 5e8f6d21 on draft #165. Preserve exact canonical output, work budgets and qualification. Apply optimization, copy efficiency, history optimization, broader qualification, Grand, merge and release remain separate.

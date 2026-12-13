@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {cpus,availableParallelism,totalmem,freemem,loadavg,release} from 'node:os';
 import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
-// Paired Review-only follow-up. Use the frozen RS-08 connected input and
+// Paired Review, Apply and history follow-up. Use the frozen RS-08 connected input and
 // the same trusted click and second-frame observer for both standalone builds.
 const [dir,engine,kind,entry,candidate,out,limit='10']=process.argv.slice(2);
 const builds=[entry,candidate].map(file=>({file:resolve(file),sha256:hash(readFileSync(file))}));
@@ -82,14 +82,14 @@ async function edit(){
  const position=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
  doc.workspace.view.camera={x:position.x,y:position.y,zoom:4};
  const approved=[q.targetId,q.targetId.replace(/9998$/,'9999')];
- const plan={q,approved,camera:doc.workspace.view.camera,order:['import','select','preview','apply','verify']};
+ const plan={q,approved,camera:doc.workspace.view.camera,order:['import','select','preview','apply','undo','redo','verify']};
  write({phase:'plan',input:hash(doc),plan,actions:hash(plan)});
  for(const build of builds){
   const {page,close}=await fresh(build);
   await page.evaluate(text=>{window.scene=text;},JSON.stringify(doc));
   pages.push({page,close,build});
  }
- let expected;
+ let expected;const workByBuild=new Map();
  for(let i=-3;i<count;i++)for(const {page,build} of i%2?[...pages].reverse():pages){
   await page.bringToFront();
   const get=id=>page.locator('#nw-'+id);
@@ -118,14 +118,25 @@ async function edit(){
   },q.targetId);
   assert.equal(after.undo,1);assert.deepEqual(after.position,{...position,y:position.y+1});
   assert(info.work.success&&after.work.success);
-  const project=await page.evaluate(async()=>{
+  const digestProject=()=>page.evaluate(async()=>{
    const bytes=new TextEncoder().encode(JSON.stringify(Mappo.world.getSnapshot().project));
    const digest=await crypto.subtle.digest('SHA-256',bytes);
    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   });
-  const witness={project,effects:info.effects,reviewWork:info.work.spent,applyWork:after.work.spent};
+  const project=await digestProject();
+  const undo=await listen(page,'click','undo',()=>get('undo').click());
+  const undone=await digestProject();
+  assert.equal(await page.evaluate(()=>Mappo.edit.history().redo),1);
+  assert.notEqual(undone,project);
+  const redo=await listen(page,'click','redo',()=>get('redo').click());
+  assert.equal(await digestProject(),project);
+  assert.equal(await page.evaluate(()=>Mappo.edit.history().undo),1);
+  assert(after.work.spent<=4000000);
+  if(!workByBuild.has(build.sha256))workByBuild.set(build.sha256,after.work.spent);
+  assert.equal(after.work.spent,workByBuild.get(build.sha256));
+  const witness={project,undone,effects:info.effects,reviewWork:info.work.spent};
   expected??=witness;assert.deepEqual(witness,expected);
-  write({phase,i,sha256:build.sha256,project,status:'success',open,review,apply,reviewWork:info.work.spent,applyWork:after.work.spent,heap:after.heap});
+  write({phase,i,sha256:build.sha256,project,status:'success',open,review,apply,undo,redo,undone,reviewWork:info.work.spent,applyWork:after.work.spent,heap:after.heap});
   if(i%5===0)console.log(engine,kind,i,review.handler,apply.handler);
  }
  for(const {close} of pages)await close();

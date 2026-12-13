@@ -141,10 +141,12 @@ test('Default F is the exact qualified candidate, with frozen rollback and subst
  assert.equal(velocity07.baselineSha256,velocity05.candidate.sha256);
  const reflex03=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reflex-rrf03-candidate.json',import.meta.url)));
  assert.equal(reflex03.baselineSha256,velocity07.candidate.sha256);
- assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,reflex03.reference.htmlSha256);
+ const reflex06=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reflex-rrf06-candidate.json',import.meta.url)));
+ assert.equal(reflex06.baselineSha256,reflex03.candidate.sha256);
+ assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,reflex06.reference.htmlSha256);
  const currentHtml=await buildPlayable();
- assert.equal(sha(currentHtml),reflex03.candidate.sha256);
- assert.equal(Buffer.byteLength(currentHtml),reflex03.candidate.bytes);
+ assert.equal(sha(currentHtml),reflex06.candidate.sha256);
+ assert.equal(Buffer.byteLength(currentHtml),reflex06.candidate.bytes);
  const {buildInactiveFPreview}=await import('../scripts/development/native-inactive-f.mjs');assert.equal(sha(await buildInactiveFPreview()),'b0ae4b0dda9a04e82a1984988b5ce067c1cf9ca9f1569d8a3100a4cdbce4472e');const fluencySeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-fluency-seal.json',import.meta.url))),{buildFrozenFluency}=await import('../scripts/development/royal-responsiveness.mjs');assert.equal(sha(await buildFrozenFluency()),fluencySeal.candidate.sha256);const priorSeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-responsiveness-seal.json',import.meta.url)));assert.equal(sha(await buildRealityBaseline()),priorSeal.candidate.sha256);const seal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reality-seal.json',import.meta.url)));assert.equal(sha(html),seal.candidate.sha256);assert.equal((await currentEngineInventory()).modules.length,56);assert.equal(sha(await readFile(new URL('../rollback/MappoStudio-before-F.html',import.meta.url))),ROLLBACK_SHA256);const m=await writeNativePreview(dir,source);assert.deepEqual(await verifyNativePreview(dir,source),m);await assert.rejects(()=>verifyNativePreview(dir,'b'.repeat(40)));await writeFile(join(dir,'current-engine.json'),JSON.stringify({active:false}));await assert.rejects(()=>verifyNativePreview(dir,source));await writeNativePreview(dir,source);await writeFile(join(dir,'mappo-new-world.html'),html+'\n');await assert.rejects(()=>verifyNativePreview(dir,source));}finally{await rm(dir,{recursive:true,force:true});}
 });
 test('Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates',()=>{
@@ -302,4 +304,72 @@ test('Royal Reflex Review fragments match the independent full writer across tex
  const bad=structuredClone(base);bad.world.entities.at(-1).payload.name='Bad\ud800';
  assert.throws(()=>nwCreateResearchCanonicalScribe(freeze(bad)),/unpaired surrogate/);
  assert.deepEqual(first.encode(base).bytes,nwResearchCanonicalPayload(base));
+});
+
+test('Royal Reflex compares both packed sides exactly, including chunk boundaries and final bytes',async()=>{
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwPackFluentHistoryBytes,nwHistoryMatchesBytes,nwUnpackHistoryBytes}=await import('../src/native/engine/world-history-bytes.js');
+ const before=Uint8Array.from({length:8193},(_,i)=>i%251),after=new Uint8Array(before);
+ after[4096]^=1;
+ const pair=nwPackFluentHistoryBytes(before,after,[],nwCreateStructureMeter());
+ for(const [side,bytes] of [before,after].entries()){
+  assert.deepEqual(nwUnpackHistoryBytes(pair,side,nwCreateStructureMeter()),bytes);
+  const m=nwCreateStructureMeter();
+  assert(nwHistoryMatchesBytes(pair,side,bytes,m));
+  assert.throws(()=>nwHistoryMatchesBytes(pair,side,bytes,nwCreateStructureMeter(m.snapshot().spent-1)),/work exhausted/);
+  assert(!nwHistoryMatchesBytes(pair,side,bytes.subarray(1),nwCreateStructureMeter()));
+  for(const i of [0,127,128,2047,2048,4096,bytes.length-1]){
+   const changed=bytes.slice();changed[i]^=1;
+   assert(!nwHistoryMatchesBytes(pair,side,changed,nwCreateStructureMeter()));
+  }
+ }
+ assert.throws(()=>nwHistoryMatchesBytes({...pair},0,before,nwCreateStructureMeter()),/private history/);
+ assert.throws(()=>nwHistoryMatchesBytes(pair,2,before,nwCreateStructureMeter()),/private history/);
+});
+
+test('Royal Reflex translated integer rings retain winding, envelope and topology checks within a single meter',async()=>{
+ const {nwCreateStructureMeter,nwBeginInfrastructureStructure,nwReflexActive}=await import('../src/native/engine/world-structure.js');
+ const {nwAccelerationRing}=await import('../src/native/engine/world-geometry.js');
+ const m=nwCreateStructureMeter(),close=nwBeginInfrastructureStructure(m,true);
+ const outcome=(ring,sign,meter)=>{
+  try{nwAccelerationRing(ring,sign,meter);return 'valid';}catch(e){return e.message;}
+ };
+ try{
+  for(const coords of [
+   [[0,0],[5,0],[1,4]],[[0,0],[8,0],[8,6],[0,6]],
+   [[0,0],[6,0],[2,2],[6,4],[0,4]],[[0,0],[8,6],[8,0],[0,6]],
+   [[0,0],[8,0],[8,0],[0,6]],[[0,0],[0.001,0],[8,6],[0,6]]
+  ])for(const dx of [0,-33,99999,30,0.25])for(const sign of [1,-1]){
+   const ring=coords.map(([x,y])=>({x:x+dx,y}));
+   assert.equal(outcome(ring,sign,m),outcome(ring,sign,nwCreateStructureMeter()));
+  }
+ }finally{close();}
+ assert(!nwReflexActive(m));
+});
+
+test('Royal Reflex sparse 2K copy leaves one quarter of Apply available and preserves allocation on replay',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {functionalAssets2kInput}=await import('../scripts/development/royal-functional-assets-2k.mjs');
+ const {buildUnitedCityDocument}=await import('../scripts/development/royal-connected-fixture.mjs');
+ const {document}=functionalAssets2kInput('sparse');
+ const {requests}=buildUnitedCityDocument(256,{columns:16,capacityAudit:true});
+ const h=nwCreateEditorHost({now:()=>document.savedAt});
+ h.open(Buffer.from(JSON.stringify(document)));
+ const baseline=h.view().document.project;
+ const refused=h.previewReplication(requests.copy);
+ assert.throws(()=>h.applyMove(refused,[]),/consent/);
+ assert.equal(h.view().document.project,baseline);
+ assert.equal(h.history().undo,0);
+ const review=h.previewReplication(requests.copy);
+ h.applyMove(review,review.effects.map(e=>e.id));
+ const work=h.attemptWork().apply;
+ assert.equal(work.limit,4000000);
+ assert(work.success&&work.spent<=3000000);
+ const after=h.view().document.project;
+ assert(after.world.entities.length>baseline.world.entities.length);
+ h.undo();
+ assert.deepEqual(h.view().document.project.world.allocation,after.world.allocation);
+ assert.deepEqual(h.view().document.project.world.entities,baseline.world.entities);
+ assert.deepEqual(h.view().document.project.world.relations,baseline.world.relations);
+ h.redo();assert.deepEqual(h.view().document.project,after);
 });

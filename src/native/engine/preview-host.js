@@ -8,9 +8,9 @@ import {NW_ARTWORK_DOMAIN,nwValidateArtwork,nwEmptyArtwork,nwArtworkEmpty,nwArtw
 import {NW_CANVAS_DOMAIN,nwValidateCanvas,nwCanvasEmpty,nwCanvasChanges,nwCanvasSyncOrder,nwCanvasAfterPhysical} from './world-canvas.js';
 import {NW_SCATTER_DOMAIN,NW_SCATTER_CURRENT,nwEvaluateScatter,nwValidateScatterState,nwScatterValidateRequest} from './world-scatter.js';
 import {nwValidateCityPalette,nwHasPaletteScopes,nwHasPalettePaint,nwHasPaletteBrush,nwHasPaletteUpdates} from './world-palette.js';
-import {nwBeginOwnedStructure,nwBeginInfrastructureStructure,nwOwnedRetainAllocation,nwOwnedStructureKnown} from './world-structure.js';
+import {nwReflexActive,nwBeginOwnedStructure,nwBeginInfrastructureStructure,nwOwnedRetainAllocation,nwOwnedStructureKnown} from './world-structure.js';
 import {nwTwoKBeginFrozen,accelerationClock} from './acceleration-clock.js';
-import {nwPackFluentHistoryBytes,nwUnpackHistoryBytes,nwHistoryStorage} from './world-history-bytes.js';
+import {nwPackFluentHistoryBytes,nwHistoryMatchesBytes,nwHistoryStorage} from './world-history-bytes.js';
 import {nwLedgerMeasure} from './world-ledger.js';
 import {nwNormalizeAccessService,nwChooseAccessService,nwBuildAccessService,nwVerifyAccessServiceDelta} from './world-access-service.js';
 import {nwReviewConnectivity,nwVerifyConnectivityReview} from './world-connectivity-policy.js';
@@ -364,7 +364,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
    return accepted;
   }
   const replayFacts=nwCreateFactCache();nwAttachFacts(m,replayFacts);
-  const closeReplayOwned=nwBeginOwnedStructure(m);let success=false;const historyScopes=[];
+  const closeReplayOwned=editorQualifiedProfile?nwBeginInfrastructureStructure(m,true):nwBeginOwnedStructure(m);let success=false;const historyScopes=[];
   // Authenticated by this call's successful full canonical gates only.
   // Stored snapshots are private and deeply immutable. Discard on return
   // or exception; no Apply/candidate/previous-replay receipt is accepted.
@@ -418,13 +418,15 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   });
   try{
   const {document,plan}=nwRequireIndependentVerification(()=>{
-  replayFacts.registerWorld(entry.before,m);replayFacts.registerWorld(entry.after,m);
+  if(!nwReflexActive(m)){replayFacts.registerWorld(entry.before,m);replayFacts.registerWorld(entry.after,m);}
   const expected=direction==='undo'?entry.after:entry.before,target=direction==='undo'?entry.before:entry.after;
-  const expectedBytes=entry.packed?nwUnpackHistoryBytes(entry.packed,direction==='undo'?1:0,m):direction==='undo'?entry.afterBytes:entry.beforeBytes;
-  const targetBytes=entry.packed?nwUnpackHistoryBytes(entry.packed,direction==='undo'?0:1,m):direction==='undo'?entry.beforeBytes:entry.afterBytes;
-  if(base.session!==entry.session||!sameBytes(canonical('stored-expected',expected),expectedBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','History base differs');
+  // Compare fresh canonical encodings directly against both private manifests.
+  const expectedSide=direction==='undo'?1:0;
+  const matches=(side,bytes)=>entry.packed?nwHistoryMatchesBytes(entry.packed,side,bytes,m):sameBytes(bytes,side?entry.afterBytes:entry.beforeBytes,m);
+  const expectedBytes=canonical('stored-expected',expected);
+  if(base.session!==entry.session||!matches(expectedSide,expectedBytes))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','History base differs');
   const targetCanonical=canonical('stored-target',target);
-  if(!sameBytes(targetCanonical,targetBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','History target differs');
+  if(!matches(1-expectedSide,targetCanonical))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','History target differs');
   const allocation=base.document.project.world.allocation;
   const expectedLive=retainAllocation(expected,allocation,m),targetLive=retainAllocation(target,allocation,m);
   if(researchThousand){
@@ -726,7 +728,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(!p||p.paletteEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Stale or absent move review');
    const expected=review.effects.map(e=>e.id);
    if(!Array.isArray(approvedIds)||approvedIds.length!==expected.length||approvedIds.some((id,i)=>id!==expected[i]))throw new NwDiagnosticError('CONSENT_REQUIRED','Exact affected-record consent required');
-   const m=editMeter(APPLY_WORK);const retirementScopedApply=p.clearance&&["retire","group-retire"].includes(review.intent.operation);const transformScopedApply=!!(retirementScopedApply||p.group||p.rotation||p.scale||p.vertex||p.road||p.land||p.scopedMove);const closeOwned=p.movementProof?nwBeginInfrastructureStructure(m):retirementScopedApply||p.road||p.land||p.scale||p.rotation||p.scopedMove?nwBeginInfrastructureStructure(m):transformScopedApply?nwBeginOwnedStructure(m):p.movementProof||p.copyProof||p.road&&review.intent.operation==="road-split"?nwBeginOwnedStructure(m):()=>{};let success=false;
+   const m=editMeter(APPLY_WORK);const retirementScopedApply=p.clearance&&["retire","group-retire"].includes(review.intent.operation);const transformScopedApply=!!(retirementScopedApply||p.group||p.rotation||p.scale||p.vertex||p.road||p.land||p.scopedMove);const closeOwned=p.movementProof||editorQualifiedProfile&&p.copyProof?nwBeginInfrastructureStructure(m,editorQualifiedProfile):retirementScopedApply||p.road||p.land||p.scale||p.rotation||p.scopedMove?nwBeginInfrastructureStructure(m,editorQualifiedProfile):transformScopedApply?nwBeginOwnedStructure(m):p.movementProof||p.copyProof||p.road&&review.intent.operation==="road-split"?nwBeginOwnedStructure(m):()=>{};let success=false;
    const applyScribe=researchJurisdictionScribe&&(transformScopedApply||p.movementProof||editorQualifiedProfile&&(p.copyProof||p.road&&review.intent.operation==='road-split'))&&jurisdiction?.base===p.base?jurisdiction.scribe:null;
    // A bounded immutable writer cache may follow this entry through replay.
    // It grants no validation authority and is counted in history capacity.
@@ -763,7 +765,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    const project=p.base.document.project;
    // Fresh per Apply: never borrow Review facts or validation receipts.
    // Registration and all lookups spend the original Apply allowance.
-   if(compactCopy||p.movementProof||transformScopedApply){const applyFacts=nwCreateFactCache();nwAttachFacts(m,applyFacts);applyFacts.registerWorld(project,m);}
+   if(compactCopy||p.movementProof||transformScopedApply){const applyFacts=nwCreateFactCache();nwAttachFacts(m,applyFacts);if(!nwReflexActive(m))applyFacts.registerWorld(project,m);}
    const construct=()=>nwLedgerMeasure(m,'apply-reconstruction',()=>applyProof(()=>nwRequireIndependentVerification(()=>p.service?nwBuildAccessService(project,review.intent,p.reservation,m):p.vertex?nwBuildReviewedVertexEdit(project,review.intent,p.reservation,m):p.frontage?nwBuildReviewedFrontage(project,review.intent,p.reservation,m):p.scale?nwBuildReviewedScale(project,review.intent,p.reservation,m):p.rotation?nwBuildReviewedRotation(project,review.intent,p.reservation,m,p.allowGroupClearance):p.group?nwBuildReviewedGroup(project,review.intent,p.reservation,m,p.allowGroupClearance):p.formation?nwBuildReviewedFormation(project,review.intent,p.reservation,m):p.replication?nwBuildReviewedReplication(project,review.intent,p.reservation,m,researchAccessRadius,editorQualifiedProfile?'grid':null):p.road?nwBuildRoadEdit(project,review.intent,p.reservation,m):p.construction?nwBuildFunctionalConstruction(project,review.intent,p.reservation,m):p.land?nwBuildLand(project,review.intent,p.reservation,m):p.clearance?nwBuildClearance(project,review.intent,p.reservation,m):p.access?nwBuildAccess(project,review.intent,p.reservation,m):p.policy?nwBuildPolicy(project,review.intent,m):p.coordinated?nwBuildCoordinated(project,review.intent,p.reservation,m):nwBuildTranslation(project,review.intent,m))));
    const complete=next=>{
    const verifyApply=()=>nwLedgerMeasure(m,'apply-proof',()=>applyProof(()=>nwRequireIndependentVerification(()=>{

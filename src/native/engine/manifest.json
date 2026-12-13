@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "7c112a8112b7ef7d55fd3a6aeac0e84bb2c9fb56cdbeacd26e1069cb1494e6a6",
-      "bytes": 127017
+      "sha256": "59bd3b5444166b37a439b50c778d3680bc474e65aa3abe8b53fb0c1028605d9f",
+      "bytes": 127234
     },
     {
       "name": "preview-renderer.js",
@@ -161,8 +161,8 @@
     },
     {
       "name": "world-facts.js",
-      "sha256": "5b0f614cab1a7f6c39ae4d7d463a056462a8ac03d1b2427920354631dc2a4d36",
-      "bytes": 3240
+      "sha256": "129f58ff78198125d0a8f56d2ba20cc8b24f8d95df85561796dec8fe93f529e7",
+      "bytes": 3318
     },
     {
       "name": "world-formation.js",
@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "514541aa88d5c881c64d65066ed2260baba57f7b513a575ca91fdf338830ab8d",
-      "bytes": 59878
+      "sha256": "f0878ea265cc0d4af3634908d628062f84b557228fd1c3feffd9de049fda210e",
+      "bytes": 60872
     },
     {
       "name": "world-group-delta.js",
@@ -196,8 +196,8 @@
     },
     {
       "name": "world-history-bytes.js",
-      "sha256": "8be4e3d109f4ab6b745a69404e444698fdaf4c6937292cbc8d31bddf88ea1a19",
-      "bytes": 9828
+      "sha256": "9a3c7ef72ca1ddd8ccd813b046e2c1ee0cd0fee1a1242861159920dfb2a6fdc0",
+      "bytes": 10480
     },
     {
       "name": "world-land.js",
@@ -291,8 +291,8 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "15a5fdf4640b3acd94d450dd5a407cafa307516cff4c90ebe35f1964acc7fba1",
-      "bytes": 37894
+      "sha256": "d59c1bdb47a488398858dab62780b153ee830e8ff9de5de0312f163a878154a8",
+      "bytes": 39016
     },
     {
       "name": "world-theme-updates.js",

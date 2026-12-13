@@ -232,7 +232,13 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  nwText(w.name,256,'world name');nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
  for(const e of nwArray(w.entities,NW_LIMITS.entities,'entities',m)){
-  nwRecord(e,['id','kind','origin','geometry','payload'],'entity',m);nwAddressIn(e.id,allocation);
+  const scope=nwOwnedScope(m),shells=scope?.entityShapes;
+  if(shells)m.spend();
+  if(!shells?.has(e)){
+   nwRecord(e,['id','kind','origin','geometry','payload'],'entity',m);
+   if(shells&&scope.active){m.spend();shells.add(e);}
+  }
+  nwAddressIn(e.id,allocation);
   if(ids.has(e.id))nwFail('duplicate address');ids.set(e.id,'entity');entities.set(e.id,e);
   nwChoice(e.kind,NW_KINDS,'entity kind');nwChoice(e.origin,NW_ORIGINS,'origin');
   nwGeometry(e.geometry,e.kind,m);nwPayload(e.payload,e.kind,allocation,m);if(e.payload.imagePlacement?.warp)nwCheckImageWarpTopology(e.payload.imagePlacement,e.geometry.polygons,m);if(e.payload.imagery){imagePixels+=e.payload.imagery.width*e.payload.imagery.height;if(imagePixels>NW_IMAGE_LIMITS.worldPixels)nwFail('city decoded imagery exceeds sixteen MiB','RESOURCE_EXHAUSTED');}
@@ -306,17 +312,33 @@ function nwOwnedAliasProject(project,m,scope){
  if(project.world!==w||project.schemaVersion!==prior.schemaVersion||w.id!==old.id||w.name!==old.name||w.units!==old.units||w.coordinateSystem!==old.coordinateSystem||w.allocation!==old.allocation||w.entities!==old.entities||w.relations!==old.relations||w.policies!==old.policies)return null;
  scope.proofs.set(project,proof);scope.rosters.set(w.entities,project);return proof;
 }
-export function nwBeginInfrastructureStructure(m){
- const close=nwBeginOwnedStructure(m),s=nwOwnedScope(m);s.infrastructure=true;s.geometryShapes=new WeakMap();s.payloadShapes=new WeakMap();s.relationShapes=new WeakSet();return close;
+export function nwReflexRingScope(m){return nwOwnedScope(m)?.ringToken;}
+export function nwReflexActive(m){return nwOwnedScope(m)?.reflex===true;}
+export function nwBeginInfrastructureStructure(m,reflex=false){
+ const close=nwBeginOwnedStructure(m),s=nwOwnedScope(m);s.infrastructure=true;s.reflex=reflex;if(reflex){s.ringToken=Object.freeze({});s.entityShapes=new WeakSet();s.pathPoints=new WeakSet();}s.geometryShapes=new WeakMap();s.payloadShapes=new WeakMap();s.relationShapes=new WeakSet();return close;
+}
+// Only the checked, frozen keys used by geometry predicates qualify.
+// No identity from preparation, Review or an earlier replay is consulted.
+export function nwReflexFactKey(m,key){
+ const s=nwOwnedScope(m);
+ if(!s?.reflex||s.active)return false;
+ m.spend();
+ return s.geometryShapes.has(key)||s.pathPoints.has(key)||s.payloadShapes.get(key)==='building';
 }
 function nwGeometry(g,kind,m){
  const s=nwOwnedScope(m);if(!s?.infrastructure)return nwOwnedOriginalGeometry(g,kind,m);
  m.spend();if(s.geometryShapes.get(g)===kind)return;
- nwOwnedOriginalGeometry(g,kind,m);if(s.active&&Object.isFrozen(g))s.geometryShapes.set(g,kind);
+ nwOwnedOriginalGeometry(g,kind,m);if(s.active&&Object.isFrozen(g)){
+  s.geometryShapes.set(g,kind);
+  if(s.reflex&&kind==='accessPath'){m.spend();s.pathPoints.add(g.points);}
+ }
 }
 function nwPayload(p,kind,allocation,m){
  const s=nwOwnedScope(m);if(!s?.infrastructure)return nwOwnedOriginalPayload(p,kind,allocation,m);
- m.spend();if(s.payloadShapes.get(p)===kind){if(kind==='road'){nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);}return;}
+ m.spend();if(s.payloadShapes.get(p)===kind){if(kind==='road'){nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);}
+  if((kind==='building'||kind==='assetDefinition')&&Object.hasOwn(p,'imageResourceId'))nwAddressIn(p.imageResourceId,allocation);
+  if(kind==='building'&&Object.hasOwn(p,'assetDefinitionId'))nwAddressIn(p.assetDefinitionId,allocation);
+  return;}
  nwOwnedOriginalPayload(p,kind,allocation,m);if(s.active&&Object.isFrozen(p))s.payloadShapes.set(p,kind);
 }
 function nwRelation(r,allocation,m){

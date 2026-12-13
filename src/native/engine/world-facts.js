@@ -1,3 +1,4 @@
+import {nwReflexFactKey} from './world-structure.js';
 import { NwDiagnosticError } from './world-diagnostic.js';
 // NW-09: bounded runtime-only pure geometry facts. Never store validation
 // receipts, effective authority, candidate worlds or search results.
@@ -33,7 +34,7 @@ export function nwCreateFactCache(){
  function fact(m,kind,keys,scalar,compute){
   // Unchanged accepted object identity is exact, not a hash of a mutable
   // candidate. New/changed geometry is computed on the reference path.
-  if(!keys.every(k=>k&&typeof k==='object'&&trusted.has(k)))return compute();
+  if(!keys.every(k=>k&&typeof k==='object'&&(trusted.has(k)||nwReflexFactKey(m,k))))return compute();
   charge(m,1+keys.length);
   const key=kind+'|'+keys.map(k=>{if(!ids.has(k))ids.set(k,++serial);return ids.get(k);}).join('|')+'|'+scalar;
   const prior=entries.get(key);

@@ -71,6 +71,24 @@ export function nwPackHistoryBytes(before,after,retained,m,fluent=false){
  const manifests=Object.freeze([beforeManifest,pack(after,null,anchors)]),pair=Object.freeze({version:1,beforeLength:before.length,afterLength:after.length});NW_HISTORY_BYTE_PAIRS.set(pair,{manifests});return pair;
 }
 export function nwPackFluentHistoryBytes(before,after,retained,m){return nwPackHistoryBytes(before,after,retained,m,true);}
+// Skip assembling a second contiguous copy. Every chunk is checked in order.
+export function nwHistoryMatchesBytes(pair,side,bytes,m){
+ nwHistoryBytesCheck(m);
+ if((side!==0&&side!==1)||!(bytes instanceof Uint8Array))nwHistoryBytesFail();
+ const manifest=nwHistoryBytesData(pair).manifests[side];
+ m.spend();
+ if(bytes.length!==manifest.length)return false;
+ let at=0;
+ for(const chunk of manifest.chunks){
+  m.spend();
+  const end=at+chunk.bytes.length;
+  if(end>manifest.length)nwHistoryBytesFail();
+  if(!nwHistoryBytesEqualRange(chunk.bytes,bytes,at,end,m))return false;
+  at=end;
+ }
+ if(at!==manifest.length)nwHistoryBytesFail();
+ return true;
+}
 export function nwUnpackHistoryBytes(pair,side,m){
  nwHistoryBytesCheck(m);if(side!==0&&side!==1)nwHistoryBytesFail();const manifest=nwHistoryBytesData(pair).manifests[side],out=new Uint8Array(manifest.length);m.spend(Math.max(1,Math.ceil(out.length/64)));let at=0;
  for(const chunk of manifest.chunks){m.spend();if(at+chunk.bytes.length>out.length)nwHistoryBytesFail();out.set(chunk.bytes,at);at+=chunk.bytes.length;}

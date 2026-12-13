@@ -7,7 +7,7 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // NW-01c B: native geometry and flat physical interaction stage.
 // Structural validation is mandatory first. No mutation, legacy imports or
 // accepted-world authority. Coordinates refer to represented binary64 values.
-import { NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
+import { nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
 import { nwPureFact } from './world-facts.js';
 
 export const NW_GEOMETRY_LIMITS=Object.freeze({edge:0.01,area:0.0001,exactSurcharge:8});
@@ -80,7 +80,29 @@ function nwGeoArea2(r,m){
  }
  return twice;
 }
+// A translation of an integer ring preserves every edge, winding, area
+// and intersection. Within the coordinate envelope, differences are exact.
+// Keep the complete ordered sequence and sign, never a hash or a bounding box.
+// This bounded table belongs to one authenticated Apply or replay scope.
+const nwReflexRings=new WeakMap();
 function nwGeoCheckRing(r,sign,m){
+ const token=nwReflexRingScope(m);
+ if(!token||r.length<3||r.length>16)return nwGeoCheckRingExact(r,sign,m);
+ let key=String(sign);
+ for(const p of r){
+  m.spend();
+  if(!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||
+     Math.abs(p.x)>NW_LIMITS.coordinate||Math.abs(p.y)>NW_LIMITS.coordinate)return nwGeoCheckRingExact(r,sign,m);
+  key+='|'+(p.x-r[0].x)+','+(p.y-r[0].y);
+ }
+ m.spend();
+ let seen=nwReflexRings.get(token);
+ if(seen?.has(key))return;
+ nwGeoCheckRingExact(r,sign,m);
+ if(!seen){seen=new Set();nwReflexRings.set(token,seen);}
+ if(seen.size<256){m.spend();seen.add(key);}
+}
+function nwGeoCheckRingExact(r,sign,m){
  for(let i=0;i<r.length;i++){
   nwGeoPoint(r[i]);nwGeoLengthFloor(r[i],r[(i+1)%r.length],m);
  }
