@@ -1,3 +1,4 @@
+import {scoutAssignments} from './royal-express-node.mjs';
 import {currentBrowserLanes,combineCurrentWorkflow} from './native-current-evidence.mjs';
 import {inspectPushRoute} from './native-push-routing.mjs';
 import {scoutExecutionLanes,combineScoutWorkers} from './native-scout-balance.mjs';
@@ -20,18 +21,14 @@ const tiers=Object.freeze(['scout','vanguard','grand']);
 const same=(a,b)=>isDeepStrictEqual(a,b);
 const exactKeys=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&same(Object.keys(value).sort(),[...keys].sort());
 const integerWithin=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
-// RE-10 balances physical Scout jobs only. Logical assignments, artifact IDs and
-// the independent sixteen-report verifier are shared with the other tiers.
+
 export function successorNodeJobs(plan){
  const shards=plan.execution.groups.map(g=>g.shard);
- if(plan.execution.shards!==16||!same(shards,Array.from({length:16},(_,i)=>i+1)))
+ const count=plan.tier==='scout'?24:16;
+ if(!tiers.includes(plan.tier)||plan.execution.shards!==count||
+    !same(shards,Array.from({length:count},(_,i)=>i+1)))
   throw Error('Expected the complete ordered Node inventory');
- if(!tiers.includes(plan.tier))throw Error('Unknown Node tier');
- const pairs=plan.tier==='scout'
-  ?[[1,5],[11,13],[6,16],[14,9],[2,12],[8,15],[3,7],[10,4]]
-  :shards.map(shard=>[shard]);
- if(!same(pairs.flat().sort((a,b)=>a-b),shards))throw Error('Invalid Node partition');
- return pairs.map(([shard,second=0])=>({shard,second}));
+ return shards.map(shard=>({shard}));
 }
 
 export function deriveSuccessorPlan(inventory,weights,{source,runId,attempt,tier}){
@@ -45,7 +42,8 @@ export function deriveSuccessorPlan(inventory,weights,{source,runId,attempt,tier
     !same(inventory.historical,[...inventory.historical].sort()))
   throw Error('Invalid successor regression classification');
  const tests=[...inventory.native,...inventory.shared].sort();
- const execution={shards:16,groups:measuredAssignments(weights,tests,16)};
+ const execution=tier==='scout'?{shards:24,groups:scoutAssignments(weights,tests)}
+  :{shards:16,groups:measuredAssignments(weights,tests,16)};
  const groups=execution.groups.map(g=>({...g,lane:'native'}));
  return {version:1,source,runId,attempt,tier,legacyAnchor:LEGACY_ANCHOR,legacyTree:LEGACY_TREE,
   tests,historical:[...inventory.historical],execution:{...execution,groups}};
@@ -361,11 +359,11 @@ async function cli(mode,args,env=process.env){
   console.log('NATIVE_SUCCESSOR_PLAN '+JSON.stringify({source:plan.source,tier:plan.tier,files:plan.tests.length,shards:plan.execution.shards}));
   return;
  }
- if(mode==='lane'&&args.length===3){
+ if(mode==='lane'&&args.length===2){
   const plan=verifySuccessorPlan(json(args[0]),inventory,weights,identity);
   const shard=Number(args[1]),group=plan.execution.groups[shard-1];
   if(!Number.isSafeInteger(shard)||!group||group.shard!==shard||!env.GITHUB_OUTPUT)throw Error('Invalid successor lane context');
-  if(!successorNodeJobs(plan).some(job=>job.shard===shard&&String(job.second)===args[2]))throw Error('Unexpected Node job assignment');
+  if(!successorNodeJobs(plan).some(job=>job.shard===shard))throw Error('Unexpected Node job assignment');
   appendFileSync(env.GITHUB_OUTPUT,'lane='+group.lane+'\n');
   console.log('NATIVE_SUCCESSOR_LANE '+JSON.stringify({source:identity.source,shard,lane:group.lane}));
   return;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {scoutAssignments} from './royal-express-node.mjs';
 import {measuredAssignments} from '../ci-node-timing.mjs';
 import {SUCCESSOR_NATIVE,SUCCESSOR_SHARED} from './native-successor-inventory.mjs';
 import {scoutTimingSummary} from './royal-express-timing.mjs';
@@ -12,18 +13,18 @@ function inventory(revision){
  return read(new URL('./royal-express-'+revision+'-inventory.json',import.meta.url));
 }
 const weights=read(new URL('./native-node-weights-20261207.json',import.meta.url));
-const assignment=measuredAssignments(weights,[...SUCCESSOR_NATIVE,...SUCCESSOR_SHARED].sort(),16);
-const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
+const inventoryFiles=[...SUCCESSOR_NATIVE,...SUCCESSOR_SHARED].sort();
 const pairs={re10:['1 + 5','11 + 13','6 + 16','14 + 9','2 + 12','8 + 15','3 + 7','10 + 4'],
  re09:['1 + 9','14 + 5','11 + 13','6 + 16','8 + 10','2 + 12','3 + 4','15 + 7']};
 const plan='Plan exact native qualification',complete='Successor scout combined evidence completeness';
 function revisionOf(jobs){
- const revision={33:'re09',45:'re10',51:'re12'}[jobs.length];
+ const revision={33:'re09',45:'re10',51:'re12',102:'re13'}[jobs.length];
  assert(revision,'Unknown qualification roster');
  return revision;
 }
 function workerNames(revision){
- return [...pairs[revision==='re12'?'re10':revision].map(p=>'Successor scout Node (shard '+p+')'),
+ const names=revision==='re13'?Array.from({length:24},(_,i)=>String(i+1)):pairs[revision==='re12'?'re10':revision];
+ return [...names.map(p=>'Successor scout Node (shard '+p+')'),
  ...Object.keys(inventory(revision)).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
 }
 const fields={
@@ -55,7 +56,7 @@ export function jobCensus(run){
  result.unknownJobs=jobs.length-known.length;
  if(run.conclusion!=='success')return result;
  if(skipped.length){
-  assert([45,51].includes(jobs.length));
+  assert([45,51,102].includes(jobs.length));
   assert.deepEqual(skipped.map(j=>j[1]).sort(),fast.sort());
   result.skippedFast=skipped.map(j=>j[1]);
  }
@@ -93,7 +94,9 @@ export function censusRun(dir){
  assert.deepEqual(combined.node.manifest,combined.manifest);
  assert.equal(combined.node.tier,'scout');
  const n=combined.node.node;
- assert.equal(n.shards,16);
+ const assignment=result.jobs.length===102?scoutAssignments(weights,inventoryFiles):measuredAssignments(weights,inventoryFiles,16);
+ const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
+ assert.equal(n.shards,assignment.length);
  assert.equal(n.files.length,files.length);
  const index=new Map(n.files.map(r=>[r.file,r]));
  result.node=files.map(([file,shard])=>{

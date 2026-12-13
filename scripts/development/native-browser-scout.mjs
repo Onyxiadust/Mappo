@@ -1,7 +1,6 @@
 import {browserClock} from './royal-express-timing.mjs';
 import {openReplacingCity,clickReplacingCity} from './native-replacement-actions.mjs';
 import {qualifyRealityBrowser} from './royal-reality-browser.mjs';
-import {qualifyHandsOnBrowser} from './royal-hands-on-browser.mjs';
 import {unitedCityFixture} from './royal-connected-fixture.mjs';
 // Swift Preview Scout: independent mounted smoke in both offline browsers.
 import assert from 'node:assert/strict';
@@ -1362,8 +1361,6 @@ for(const engine of selected){
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   await page.screenshot({path:new URL(engine.name()+'-scout.png',dir).pathname});
   results.push({engine:engine.name(),offline:true,generation:true,render:true,publicApi:true,review:true,history:true,archive:true,invalidPreserved:true,rotation:true});
-  // Completed current batches only; ordinary fast smoke stays bounded.
-  if(split)await qualifyHandsOnBrowser(browser,engine.name(),new URL('.',dir).pathname,{part:'direct'});
   if(reality){const result=await reality;if(result.error)throw result.error;}
  }finally{await browser.close();if(realityBrowser)await realityBrowser.close();}
  };

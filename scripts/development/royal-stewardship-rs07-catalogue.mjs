@@ -74,13 +74,13 @@ export async function catalogue(){
    [group,{width,height:900}],{cancel:true,exactReplay:true});
   for(const id of cases.blockers)scout(blockers,'current-blockers')(id,['rows',{id}],{status:'passed'});
   for(const id of cases.reality)scout(session,'reality')(id,['trials',{id}],{status:'passed'});
-  for(const sample of [0,1,2])scout(api,'responsiveness')('candidate-'+sample,
+  for(const sample of [0,1,2])scout('current-responsive-'+engine,'responsiveness')('candidate-'+sample,
    ['rows',{profile:'responsive-candidate',sample}],{status:'passed',cancelAtomic:true,undoExact:true,redoExact:true});
   for(const part of ['direct','editing']){
-   const hands=family('scout',engine,part==='direct'?session:'current-editing-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
+   const hands=family('scout',engine,'current-'+part+'-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
    for(const [scene,task] of cases[part])hands(scene+'-'+task,['trials',{scene,task}],'verified outcome');
   }
-  for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(law,name)(field,[field]);
+  for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(name==='royal-waters-2k'?'current-waters-'+engine:law,name)(field,[field]);
   for(const edit of ['solid','texture','border','reset'])scout(law,'royal-palette-desk')(edit,['acceptedEdits',{value:edit}],edit);
   for(const id of cases.bridges)scout('current-matrix-'+engine,'bridge-lifecycle-matrix')(id,['rows',{id}],'verified outcome');
   for(const [id,fields] of Object.entries(cases.canvas)){
@@ -92,7 +92,7 @@ export async function catalogue(){
    const lane='current-playability-'+engine+'-'+scene;
    family('scout',engine,lane,'playability-'+engine+'-'+scene+'.json','playability')(scene,['status'],'passed');
    for(const type of ['functional-assets','imagery']){
-    const worker=type==='imagery'?IMAGERY_2K_LANES.find(t=>t.layout===layout&&t.engine===engine).lane:'current-functional-'+layout;
+    const worker=type==='imagery'?IMAGERY_2K_LANES.find(t=>t.layout===layout&&t.engine===engine).lane:'current-functional-'+engine+'-'+layout;
     const check=family('scout',engine,worker,'royal-'+type+'-2k-'+engine+'-'+layout+'.json',type+'-2k-'+layout);
     for(const field of cases[type])check(field,['sessions',{layout},field]);
    }

@@ -42,3 +42,5 @@ The owner approved [RE-08, the paired Scout trial](../../../development/reports/
 [RE-09 census](../../../development/reports/royal-express-re09.md) resumes Express after RS-14C. The census measured 31 simultaneous workers within a planning ceiling of 100. The RE-08 timing baseline now includes both RS-07 parity calls. Use the current ledger for new comparisons and keep earlier ledgers frozen.
 
 [RE-10 redistribution](../../../development/reports/royal-express-re10.md) qualified 43 simultaneous workers in [610 seconds](https://github.com/Onyxiadust/Mappo/actions/runs/49042544810). [RE-11 dispatch](../../../development/reports/royal-express-re11.md) brings fast and complete jobs under one planner while retaining distinct evidence. [RE-12](../../../development/reports/royal-express-re12.md) separates independent browser sessions while preserving each continuous history.
+
+[RE-13](../../../development/reports/royal-express-re13.md) trials the 100-worker ceiling with 24 Node jobs and 76 browser jobs.

@@ -1,3 +1,7 @@
+## Royal Express III RE-13 — owner approval 2026-12-12
+
+After RE-12 on 9de2a619 the owner approved [the 100-worker trial](docs/development/reports/royal-express-re13.md). Prioritize elapsed time on standard runners. Preserve the full qualification contract and verify on draft PR #165. RE-14, RS-14D, Grand, merge and release remain separate.
+
 ## Royal Express III RE-12 — owner approval 2026-12-12
 
 The owner approved [RE-12 browser journeys](docs/development/reports/royal-express-re12.md) after RE-11 qualified on bee0cc8f. Verify the 49-worker Scout trial on draft PR #165. Retain the complete transaction and cross-browser checks. RE-13, RS-14D, Grand, merge and release remain separate.

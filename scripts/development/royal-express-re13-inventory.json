@@ -1,0 +1,337 @@
+{
+  "current-api-chromium": [
+    "chromium/currentMixedInput",
+    "chromium/qualifyParity",
+    "chromium/qualifyCurrentApi",
+    "chromium/rcv02WorkflowWitness",
+    "chromium/rcv03GroundWitness",
+    "chromium/rcv04WaterWitness",
+    "chromium/rcv06RoofWitness",
+    "chromium/rcv07ScatterWitness"
+  ],
+  "current-api-firefox": [
+    "firefox/currentMixedInput",
+    "firefox/qualifyParity",
+    "firefox/qualifyCurrentApi",
+    "firefox/rcv02WorkflowWitness",
+    "firefox/rcv03GroundWitness",
+    "firefox/rcv04WaterWitness",
+    "firefox/rcv06RoofWitness",
+    "firefox/rcv07ScatterWitness"
+  ],
+  "current-base-chromium": [
+    "chromium/qualifyCurrentApiBase"
+  ],
+  "current-base-firefox": [
+    "firefox/qualifyCurrentApiBase"
+  ],
+  "current-blockers-chromium": [
+    "chromium/qualifyCurrentBlockers"
+  ],
+  "current-blockers-firefox": [
+    "firefox/qualifyCurrentBlockers"
+  ],
+  "current-canvas-chromium": [
+    "chromium/rcv05RoadWitness",
+    "chromium/qualifyRcv08b",
+    "chromium/qualifyRcv08c",
+    "chromium/qualifyRcv08d",
+    "chromium/qualifyRcv08e",
+    "chromium/qualifyRcv09a",
+    "chromium/qualifyRcv09b1",
+    "chromium/qualifyRcv09c1",
+    "chromium/qualifyRcv09c2",
+    "chromium/qualifyRcv09b2",
+    "chromium/qualifyRcv09b3",
+    "chromium/qualifyRcv09b4",
+    "chromium/qualifyRcv09c3a"
+  ],
+  "current-canvas-firefox": [
+    "firefox/rcv05RoadWitness",
+    "firefox/qualifyRcv08b",
+    "firefox/qualifyRcv08c",
+    "firefox/qualifyRcv08d",
+    "firefox/qualifyRcv08e",
+    "firefox/qualifyRcv09a",
+    "firefox/qualifyRcv09b1",
+    "firefox/qualifyRcv09c1",
+    "firefox/qualifyRcv09c2",
+    "firefox/qualifyRcv09b2",
+    "firefox/qualifyRcv09b3",
+    "firefox/qualifyRcv09b4",
+    "firefox/qualifyRcv09c3a"
+  ],
+  "current-canvas-law-chromium": [
+    "chromium/qualifyRcv08b-law",
+    "chromium/qualifyRcv08c-law",
+    "chromium/qualifyRcv08d-law",
+    "chromium/qualifyRcv08e-law",
+    "chromium/qualifyRcv09a-law",
+    "chromium/qualifyRcv09b1-law",
+    "chromium/qualifyRcv09c1-law",
+    "chromium/qualifyRcv09c2-law",
+    "chromium/qualifyRcv09b2-law",
+    "chromium/qualifyRcv09b3-law",
+    "chromium/qualifyRcv09b4-law",
+    "chromium/qualifyRcv09c3a-law"
+  ],
+  "current-canvas-law-firefox": [
+    "firefox/qualifyRcv08b-law",
+    "firefox/qualifyRcv08c-law",
+    "firefox/qualifyRcv08d-law",
+    "firefox/qualifyRcv08e-law",
+    "firefox/qualifyRcv09a-law",
+    "firefox/qualifyRcv09b1-law",
+    "firefox/qualifyRcv09c1-law",
+    "firefox/qualifyRcv09c2-law",
+    "firefox/qualifyRcv09b2-law",
+    "firefox/qualifyRcv09b3-law",
+    "firefox/qualifyRcv09b4-law",
+    "firefox/qualifyRcv09c3a-law"
+  ],
+  "current-direct-chromium": [
+    "chromium/qualifyHandsOnDirect"
+  ],
+  "current-direct-firefox": [
+    "firefox/qualifyHandsOnDirect"
+  ],
+  "current-editing-chromium": [
+    "chromium/qualifyHandsOnBrowser"
+  ],
+  "current-editing-firefox": [
+    "firefox/qualifyHandsOnBrowser"
+  ],
+  "current-functional-chromium-connected": [
+    "chromium/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-chromium-irregular": [
+    "chromium/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-chromium-sparse": [
+    "chromium/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-firefox-connected": [
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-firefox-irregular": [
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-functional-firefox-sparse": [
+    "firefox/qualifyFunctional2kBrowser"
+  ],
+  "current-imagery-chromium-connected": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-chromium-irregular": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-chromium-sparse": [
+    "chromium/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-connected": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-irregular": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-imagery-firefox-sparse": [
+    "firefox/qualifyImagery2kBrowser"
+  ],
+  "current-law-chromium": [
+    "chromium/qualifyRoyalLawBrowser",
+    "chromium/qualifyWatersBrowser",
+    "chromium/qualifyBridgesBrowser",
+    "chromium/qualifyAutomaticBridgesBrowser",
+    "chromium/qualifyWaterMovementBrowser",
+    "chromium/qualifyUsefulDiagnosticsBrowser",
+    "chromium/qualifyGroupBridgeBrowser",
+    "chromium/qualifyWatersLifecycleBrowser",
+    "chromium/qualifyWetJunctionBrowser",
+    "chromium/qualifyWaterUsabilityBrowser",
+    "chromium/qualifyAssetsBrowser",
+    "chromium/qualifyImageryBrowser",
+    "chromium/qualifyArtworkBrowser",
+    "chromium/qualifyIllustratedBrowser",
+    "chromium/qualifyPortableBrowser",
+    "chromium/qualifyPaletteBrowser",
+    "chromium/qualifyPaletteDesk",
+    "chromium/qualifyPaletteTapestry",
+    "chromium/qualifyPaintedGround",
+    "chromium/qualifyLivingBrush",
+    "chromium/qualifyDressedHighways",
+    "chromium/qualifyPaintedWaters",
+    "chromium/qualifyStyleExchange",
+    "chromium/qualifyCreatorHandbook"
+  ],
+  "current-law-firefox": [
+    "firefox/qualifyRoyalLawBrowser",
+    "firefox/qualifyWatersBrowser",
+    "firefox/qualifyBridgesBrowser",
+    "firefox/qualifyAutomaticBridgesBrowser",
+    "firefox/qualifyWaterMovementBrowser",
+    "firefox/qualifyUsefulDiagnosticsBrowser",
+    "firefox/qualifyGroupBridgeBrowser",
+    "firefox/qualifyWatersLifecycleBrowser",
+    "firefox/qualifyWetJunctionBrowser",
+    "firefox/qualifyWaterUsabilityBrowser",
+    "firefox/qualifyAssetsBrowser",
+    "firefox/qualifyImageryBrowser",
+    "firefox/qualifyArtworkBrowser",
+    "firefox/qualifyIllustratedBrowser",
+    "firefox/qualifyPortableBrowser",
+    "firefox/qualifyPaletteBrowser",
+    "firefox/qualifyPaletteDesk",
+    "firefox/qualifyPaletteTapestry",
+    "firefox/qualifyPaintedGround",
+    "firefox/qualifyLivingBrush",
+    "firefox/qualifyDressedHighways",
+    "firefox/qualifyPaintedWaters",
+    "firefox/qualifyStyleExchange",
+    "firefox/qualifyCreatorHandbook"
+  ],
+  "current-matrix-chromium": [
+    "chromium/qualifyBridgeMatrixBrowser"
+  ],
+  "current-matrix-firefox": [
+    "firefox/qualifyBridgeMatrixBrowser"
+  ],
+  "current-playability-chromium-connected": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-chromium-edited-courtyard": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-chromium-sparse": [
+    "chromium/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-connected": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-edited-courtyard": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-playability-firefox-sparse": [
+    "firefox/runPlayabilityScenes"
+  ],
+  "current-responsive-chromium": [
+    "chromium/qualifyResponsivenessBrowser"
+  ],
+  "current-responsive-firefox": [
+    "firefox/qualifyResponsivenessBrowser"
+  ],
+  "current-supplement-chromium-08b": [
+    "chromium/qualifyRcv08b-supplement"
+  ],
+  "current-supplement-chromium-08c": [
+    "chromium/qualifyRcv08c-supplement"
+  ],
+  "current-supplement-chromium-08d": [
+    "chromium/qualifyRcv08d-supplement"
+  ],
+  "current-supplement-chromium-08e": [
+    "chromium/qualifyRcv08e-supplement"
+  ],
+  "current-supplement-chromium-09a": [
+    "chromium/qualifyRcv09a-supplement"
+  ],
+  "current-supplement-chromium-09b1": [
+    "chromium/qualifyRcv09b1-supplement"
+  ],
+  "current-supplement-chromium-09b2": [
+    "chromium/qualifyRcv09b2-supplement"
+  ],
+  "current-supplement-chromium-09b3": [
+    "chromium/qualifyRcv09b3-supplement"
+  ],
+  "current-supplement-chromium-09b4": [
+    "chromium/qualifyRcv09b4-supplement"
+  ],
+  "current-supplement-chromium-09c1": [
+    "chromium/qualifyRcv09c1-supplement"
+  ],
+  "current-supplement-chromium-09c2": [
+    "chromium/qualifyRcv09c2-supplement"
+  ],
+  "current-supplement-chromium-09c3a": [
+    "chromium/qualifyRcv09c3a-supplement"
+  ],
+  "current-supplement-firefox-08b": [
+    "firefox/qualifyRcv08b-supplement"
+  ],
+  "current-supplement-firefox-08c": [
+    "firefox/qualifyRcv08c-supplement"
+  ],
+  "current-supplement-firefox-08d": [
+    "firefox/qualifyRcv08d-supplement"
+  ],
+  "current-supplement-firefox-08e": [
+    "firefox/qualifyRcv08e-supplement"
+  ],
+  "current-supplement-firefox-09a": [
+    "firefox/qualifyRcv09a-supplement"
+  ],
+  "current-supplement-firefox-09b1": [
+    "firefox/qualifyRcv09b1-supplement"
+  ],
+  "current-supplement-firefox-09b2": [
+    "firefox/qualifyRcv09b2-supplement"
+  ],
+  "current-supplement-firefox-09b3": [
+    "firefox/qualifyRcv09b3-supplement"
+  ],
+  "current-supplement-firefox-09b4": [
+    "firefox/qualifyRcv09b4-supplement"
+  ],
+  "current-supplement-firefox-09c1": [
+    "firefox/qualifyRcv09c1-supplement"
+  ],
+  "current-supplement-firefox-09c2": [
+    "firefox/qualifyRcv09c2-supplement"
+  ],
+  "current-supplement-firefox-09c3a": [
+    "firefox/qualifyRcv09c3a-supplement"
+  ],
+  "current-waters-chromium": [
+    "chromium/qualifyWaters2kBrowser"
+  ],
+  "current-waters-firefox": [
+    "firefox/qualifyWaters2kBrowser"
+  ],
+  "palette-rp10-chromium-connected": [
+    "chromium/qualifyRp10Primary"
+  ],
+  "palette-rp10-chromium-irregular": [
+    "chromium/qualifyRp10Primary"
+  ],
+  "palette-rp10-chromium-sparse": [
+    "chromium/qualifyRp10Primary"
+  ],
+  "palette-rp10-chromium-supplement": [
+    "chromium/qualifyRp10Supplement"
+  ],
+  "palette-rp10-chromium-village": [
+    "chromium/qualifyRp10Primary"
+  ],
+  "palette-rp10-firefox-connected": [
+    "firefox/qualifyRp10Primary"
+  ],
+  "palette-rp10-firefox-irregular": [
+    "firefox/qualifyRp10Primary"
+  ],
+  "palette-rp10-firefox-sparse": [
+    "firefox/qualifyRp10Primary"
+  ],
+  "palette-rp10-firefox-supplement": [
+    "firefox/qualifyRp10Supplement"
+  ],
+  "palette-rp10-firefox-village": [
+    "firefox/qualifyRp10Primary"
+  ],
+  "scout": [
+    "chromium/scoutSession",
+    "both/royalStewardship01"
+  ],
+  "scout-firefox": [
+    "firefox/scoutSession"
+  ]
+}

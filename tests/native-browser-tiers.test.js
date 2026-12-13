@@ -145,7 +145,7 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
  assert(jobs['fast-complete'].includes('native-fast.mjs verify'));
  assert(jobs.complete.includes('native-successor-regression.mjs combined'));
- assert(full.includes('max-parallel: 16')&&full.includes('max-parallel: 41'));
+ assert(full.includes('max-parallel: 24')&&full.includes('max-parallel: 76'));
  const file='tests/example.test.js',read=()=>"test('one',()=>{});\ntest('two',()=>{});";
  const catalog={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['two']}]};
  checkDispatchCatalog(catalog,read);
@@ -257,45 +257,38 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   assert.equal(row.lane,prefix+from);
   row.lane=prefix+to;
  }
- // Apply RE-10 independently to the retained receipt identities.
- const moves={
-  chromium:{'09b2':'connected','09b4':'irregular','09c3a':'irregular'},
-  firefox:{'08c':'connected','09a':'village','09b1':'extra','09c1':'extra','09b2':'extra','09b4':'extra'}
- };
+ // Map each frozen evidence name independently of the production router.
  for(const row of reference){
-  if(row.file.startsWith('royal-imagery-2k-'))row.lane='current-imagery-'+row.file.slice(17,-5);
-  if(row.file.endsWith('-supplement.json')){
-   const target=moves[row.engine][row.group.slice(10)];
-   if(target)row.lane=target==='extra'?'current-supplement-firefox':'palette-rp10-'+row.engine+'-'+target;
-  }
- }
- for(const row of reference){
-  if(row.engine==='firefox'&&(row.file.endsWith('-api.json')||row.group==='rcv05RoadWitness'||row.lane==='current-blockers-firefox')){
-   row.lane='current-canvas-firefox';
-  }
+  const {engine,file}=row;
+  if(file.startsWith('royal-imagery-2k-'))row.lane='current-imagery-'+file.slice(17,-5);
+  else if(file.endsWith('-supplement.json'))row.lane='current-supplement-'+engine+'-'+row.group.slice(10);
+  else if(file.endsWith('-law.json'))row.lane='current-canvas-law-'+engine;
+  else row.lane='current-canvas-'+engine;
  }
  const updated=rows.map(r=>{
   const task=tasks.find(t=>t.file===r[3]);
   const name=task?.id?canvasTimingName(task):r[2];
-  assert.equal(name,r[2]+(r[3].endsWith('-supplement.json')?'-supplement':task?.group==='law'&&task.lane==='current-canvas-firefox'?'-law':''));
+  assert.equal(name,r[2]+(r[3].endsWith('-supplement.json')?'-supplement':r[3].endsWith('-law.json')?'-law':''));
   let lane=task?.lane??r[5];
   if(name==='scoutSession'&&r[1]==='firefox')lane='scout-firefox';
   if(name==='qualifyBridgeMatrixBrowser')lane='current-matrix-'+r[1];
   if(name==='qualifyHandsOnBrowser')lane='current-editing-'+r[1];
-  if(name==='qualifyFunctional2kBrowser')lane='current-functional-'+(lane.endsWith('courtyard')?'irregular':lane.split('-').at(-1));
+  if(name==='qualifyResponsivenessBrowser')lane='current-responsive-'+r[1];
+  if(name==='qualifyWaters2kBrowser')lane='current-waters-'+r[1];
+  if(name==='qualifyFunctional2kBrowser')lane='current-functional-'+r[1]+'-'+(lane.endsWith('courtyard')?'irregular':lane.split('-').at(-1));
   return [lane,r[1],name].join('/');
  });
  assert.equal(new Set(updated).size,177);
  // The RS-07 parity checks postdate the immutable 177-group ledger.
  const {scoutTimingSummary}=await import('../scripts/development/royal-express-timing.mjs');
- const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re12-inventory.json',import.meta.url)));
- const expected=[...updated,...['chromium','firefox'].flatMap(e=>['current-api-'+e+'/'+e+'/qualifyParity','current-base-'+e+'/'+e+'/qualifyCurrentApiBase'])];
+ const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re13-inventory.json',import.meta.url)));
+ const expected=[...updated,...['chromium','firefox'].flatMap(e=>['current-api-'+e+'/'+e+'/qualifyParity','current-base-'+e+'/'+e+'/qualifyCurrentApiBase','current-direct-'+e+'/'+e+'/qualifyHandsOnDirect'])];
  assert.deepEqual(Object.entries(roster).flatMap(([lane,groups])=>groups.map(g=>lane+'/'+g)).sort(),expected.sort());
  const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
  const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:roster[lane].map((key,i)=>{
   const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};
  })}));
- assert.equal(scoutTimingSummary(clocks,sample).length,41);
+ assert.equal(scoutTimingSummary(clocks,sample).length,76);
  for(const mutate of [a=>a.pop(),a=>a[0].name='substitution',a=>a[0].engine='firefox',a=>a[1].name=a[0].name]){
   const bad=structuredClone(clocks);mutate(bad.find(r=>r.lane==='current-api-chromium').groups);
   assert.throws(()=>scoutTimingSummary(bad,sample));
@@ -422,17 +415,17 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const run={id:r.id,head_sha:r.source,run_attempt:r.attempt,created_at:r.created,conclusion:r.result,head_branch:'feature/new-world-native-foundation',
   jobs:r.jobs.map(([id,name,s,e,conclusion,steps])=>({id,name,started_at:at(s),completed_at:at(e),conclusion,
    steps:steps.map(([name,x,y,conclusion])=>({name,started_at:at(x),completed_at:at(y),conclusion}))}))};
- // Replay RE-11's runnerless skips alongside the complete RE-12 layout.
+ // Replay RE-11's runnerless skips alongside the complete RE-13 layout.
  const current=structuredClone(run);
  const {currentBrowserLanes}=await import('../scripts/development/native-current-evidence.mjs');
  const {successorNodeJobs}=await import('../scripts/development/native-successor-regression.mjs');
- const pairs=successorNodeJobs({tier:'scout',execution:{shards:16,groups:Array.from({length:16},(_,i)=>({shard:i+1}))}});
+ const jobs=successorNodeJobs({tier:'scout',execution:{shards:24,groups:Array.from({length:24},(_,i)=>({shard:i+1}))}});
  const worker=run.jobs.find(j=>j.name.includes('Node (shard'));
  current.jobs=run.jobs.filter(j=>!j.name.includes('Node (shard')&&!j.name.includes('browser witnesses ('));
  const add=(name,overrides={})=>current.jobs.push({...worker,name,id:current.jobs.length+1,...overrides});
- for(const {shard,second} of pairs)add('Successor scout Node (shard '+shard+' + '+second+')');
+ for(const {shard} of jobs)add('Successor scout Node (shard '+shard+')');
  for(const lane of currentBrowserLanes())add('Successor scout offline browser witnesses ('+lane+')');
- assert.equal(current.jobs.length,51);
+ assert.equal(current.jobs.length,102);
  const elapsed=jobCensus(current).observedRunnerSec;
  for(const name of ['Build and change-relevant unit checks','Relevant runtime offline browser smoke','Fast change checks complete (not qualification)']){
   add(name,{conclusion:'skipped',steps:[],started_at:null,completed_at:null});

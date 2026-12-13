@@ -6,39 +6,20 @@ export const canvasIds=Object.freeze([
  '08b','08c','08d','08e','09a','09b1','09c1','09c2','09b2','09b3','09b4','09c3a'
 ]);
 
-const supplementDestinations={
- chromium:{
-  '08b':'village','08c':'village','08d':'village','08e':'village',
-  '09a':'sparse','09b1':'connected','09c1':'sparse','09b2':'connected','09b4':'irregular','09c3a':'irregular'
- },
- firefox:{
-  '08b':'village','08c':'connected','08e':'sparse',
-  '09a':'village','09c2':'irregular'
- }
-};
-
 export function canvasLane(id,engine,group){
  assert(['chromium','firefox'].includes(engine));
  assert(canvasIds.includes(id)||(id==='05'&&group==='api'));
  switch(group){
-  case 'api':return engine==='firefox'?'current-canvas-firefox':'current-api-chromium';
-  case 'law':
-   if(engine==='firefox'&&['09b1','09c1','09c2','09b2','09b3','09b4','09c3a'].includes(id))
-    return 'current-canvas-firefox';
-   return 'current-law-'+engine;
-  case 'supplement':
-   if(engine==='firefox'&&['09b1','09c1','09b2','09b4'].includes(id))return 'current-supplement-firefox';
-   return 'palette-rp10-'+engine+'-'+(supplementDestinations[engine][id]??'supplement');
+  case 'api':return 'current-canvas-'+engine;
+  case 'law':return 'current-canvas-law-'+engine;
+  case 'supplement':return 'current-supplement-'+engine+'-'+id;
   default:throw Error('Unknown Canvas group '+group);
  }
 }
 
-// Firefox Canvas carries both API and law checks for the same IDs.
-// Preserve the engine/name uniqueness required by the timing verifier.
-export function canvasTimingName({id,group,lane}){
+export function canvasTimingName({id,group}){
  if(id==='05')return 'rcv05RoadWitness';
- const suffix=group==='supplement'?'-supplement':group==='law'&&lane==='current-canvas-firefox'?'-law':'';
- return 'qualifyRcv'+id+suffix;
+ return 'qualifyRcv'+id+(group==='supplement'?'-supplement':group==='law'?'-law':'');
 }
 
 export function canvasAssignments(){
