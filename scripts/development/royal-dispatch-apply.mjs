@@ -31,10 +31,10 @@ const controls=`
     throw Error('Proposal changed. Review again.');
    const token=integration.reviewIdFor(review);
    if(!token)throw Error('Review expired. Review again.');
-   const checked=performance.now();
+   const editorWork=review.work,checked=performance.now();
    integration.api.edit.apply(token,shown.effects.map(e=>e.id));
    rd.sync(); // Direct moves may update selection without calling show().
-   rdLastCommit={recheck:checked-start,apply:performance.now()-checked};
+   rdLastCommit={editorWork,recheck:checked-start,apply:performance.now()-checked};
   }catch(error){
    clearReview();paint();status('Worker Apply stopped · '+error.message,true);
   }finally{rdBusy=false;}

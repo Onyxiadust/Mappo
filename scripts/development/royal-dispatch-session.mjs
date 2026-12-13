@@ -61,7 +61,8 @@ async function run(worker,round){
     if(el(k).checked!==v)el(k).click();
   },{text:JSON.stringify(doc),mode});
   await ready(page);
-  const states=[await digest(page)];
+  const states=[await digest(page)],replays=[];
+  let snapshot=worker?await page.evaluate(()=>Mappo.world.exportArchive()):null;
   let undo=0;
   for(const [i,[index,camera,dy,commit=false]] of sequence.entries()){
    const target=ids[index],id={round,build,i,target,dy,camera,commit};
@@ -126,10 +127,16 @@ async function run(worker,round){
     assert.notEqual(digestNow,states.at(-1));
     const y=await page.evaluate(target=>Mappo.world.getEntity(target).geometry.transform.y,target);
     assert.equal(y,buildings.find(e=>e.id===target).geometry.transform.y+dy);
+    if(worker){
+     replays.push({snapshot,target,dy,i,spent:result.spent});
+     snapshot=await page.evaluate(()=>Mappo.world.exportArchive());
+    }
     states.push(digestNow);
    }else assert.equal(digestNow,states[0]);
    row.project=digestNow;
-   const witness={effects:row.effects,spent:row.spent,project:row.project,undo};
+   assert(Number.isSafeInteger(row.spent)&&row.spent>0&&row.spent<=2000000);
+   // Compare like host states. A reopened worker has no warm editor history.
+   const witness={effects:row.effects,spent:worker&&commit?row.split.editorWork:row.spent,project:row.project,history:row.history};
    if(!reference.has(i))reference.set(i,witness);
    assert.deepEqual(witness,reference.get(i));
    rows.push(row);log({phase:'measured',...row});
@@ -148,6 +155,21 @@ async function run(worker,round){
   }
   await page.evaluate(()=>Mappo.world.importArchive({text:Mappo.world.exportArchive(),replace:true}));
   await ready(page);assert.equal(await digest(page),states[6]);
+  // Independent, untimed fresh-open comparison in the same browser.
+  // Run after the measured session and its Undo/Redo/reopen checks.
+  for(const {snapshot,target,dy,i,spent} of replays){
+   const fresh=await page.evaluate(({snapshot,target,dy,mode})=>{
+    Mappo.world.importArchive({text:snapshot,replace:true});
+    const move={targetId:target,dx:0,dy};
+    const request=mode==='edit'?{...move,operation:'translate',allowClearance:false,allowReconstruction:false}:{...move,operation:'translate-direct'};
+    const result=Mappo.edit.preview(request);
+    const work=Mappo.edit.lastAttempt().work.spent;
+    Mappo.edit.cancel(result.reviewId);
+    return work;
+   },{snapshot,target,dy,mode});
+   log({phase:'fresh',i,round,spent,fresh});
+   assert.equal(fresh,spent,'Worker versus reopened native Review work');
+  }
   log({phase:'verified',build,round,undoRedo:true,reopened:true,stale:worker,states});
  }catch(e){
   log({phase:'failure',build,round,message:e.message.slice(0,600),faults,ui:await page.evaluate(()=>[window.el?.('status')?.textContent,window.rdPilot?.read()]).catch(()=>null)});
