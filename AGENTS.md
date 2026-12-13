@@ -1,3 +1,7 @@
+## Operation Royal Dispatch — combined drawing approved December 13, 2026 Pacific
+
+The owner approved [RD-03C](docs/development/reports/royal-dispatch-03c.md) from 1ad4c75e on draft #165. Combine cached repeats with regional drawing for changed proposals and standard drawing for unsupported views. Benchmark against RRF-07, RD-03A and RD-03B. Preserve one read-only worker, standard application, save limits and synchronous authority. Activation, Group B, Grand, merge and release remain separate.
+
 ## Operation Royal Dispatch — partial redraw approved December 13, 2026 Pacific
 
 The owner approved [RD-03B](docs/development/reports/royal-dispatch-03b.md) from d98f7771 on draft #165. Compare partial drawing with the standard editor and RD-03A in the detached read-only pilot. Preserve full drawing for unsupported views, the current default, authority and save limits. Activation, extra workers, Group B, Grand, merge and release remain separate.

@@ -7,7 +7,9 @@ import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 import {rdBaseline,rdBuild} from './royal-dispatch.mjs';
 import {rdDisplayBuild} from './royal-dispatch-display.mjs';
 import {rdRegionBuild} from './royal-dispatch-region.mjs';
-const region=process.argv[9]==='region';
+import {rdCombinedBuild} from './royal-dispatch-combined.mjs';
+const combined=process.argv[9]==='combined',regional=process.argv[12];
+const region=combined||process.argv[9]==='region';
 const follow=region||process.argv[9]==='display',prior=process.argv[10];
 const [dir,entry,pilot,engine,mode,out,n='10']=process.argv.slice(2);
 const art=region&&process.argv[11]==='art';
@@ -16,7 +18,8 @@ const q=art?{targetId:record.actions[0],dx:0,dy:0.5}:record.actions[0],target=do
 doc.workspace.view.camera={x:target.x,y:target.y,zoom:4};
 assert.equal(hash(readFileSync(entry)),rdBaseline);
 if(follow)assert.equal((region?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(prior,'utf8'));
-assert.equal((region?rdRegionBuild:follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
+if(combined)assert.equal(rdRegionBuild(readFileSync(entry,'utf8')),readFileSync(regional,'utf8'));
+assert.equal((combined?rdCombinedBuild:region?rdRegionBuild:follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
 assert(!existsSync(out)&&['direct','edit'].includes(mode)&&Number.isInteger(+n)&&+n>0);
 const log=row=>appendFileSync(out,JSON.stringify(row)+'\n');
 const type=(await import('playwright'))[engine];
@@ -29,7 +32,7 @@ async function fresh(id){
  page.on('pageerror',e=>faults.push(e.message));
  page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))faults.push(r.url());});
  const t=time();
- await page.goto(pathToFileURL(resolve(id==='A'?entry:follow&&id==='B'?prior:pilot)).href+(id==='B'&&!follow?'#sync':''));
+ await page.goto(pathToFileURL(resolve(id==='A'?entry:follow&&id==='B'?prior:combined&&id==='C'?regional:pilot)).href+(id==='B'&&!follow?'#sync':''));
  await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
  const start=time()-t;
  const opened=await page.evaluate(({text,q,mode})=>{
@@ -48,7 +51,7 @@ async function fresh(id){
   }
   return open;
  },{text:JSON.stringify(doc),q,mode});
- if(id==='C'||follow&&id==='B')await page.waitForFunction(()=>rdPilot.read().state==='ready');
+ if(id==='C'||id==='D'||follow&&id==='B')await page.waitForFunction(()=>rdPilot.read().state==='ready');
  log({phase:'startup',id,start,opened,ready:time()-t,worker:await page.evaluate(()=>window.rdPilot?.read())});
  return page;
 }
@@ -109,7 +112,7 @@ async function trial(id,i,condition){
  const row=await page.evaluate(()=>{
   cleanProbe();return {...obs,effects:el('effects').textContent,disabled:el('apply').disabled,spent:window.rdPilot?.spent()??Mappo.edit.lastAttempt().work.spent,worker:window.rdPilot?.read(),undo:Mappo.edit.history().undo};
  });
- assert(row.trusted&&row.undo===0&&row.disabled===(id==='C'||follow&&id==='B'));
+ assert(row.trusted&&row.undo===0&&row.disabled===(id==='C'||id==='D'||follow&&id==='B'));
  assert.deepEqual(row.effects.match(/e:[a-f0-9]{32}:\d+/g)?.sort(),[q.targetId,q.targetId.replace(/9998$/,'9999')].sort());
  if(sent)assert(row.wheelTrusted&&row.changed!==row.zoom&&sent>row.click&&sent<row.result);
  const key=i+condition;
@@ -120,9 +123,15 @@ async function trial(id,i,condition){
  effects??=row.effects;assert.equal(row.effects,effects);
  const result={phase:i<0?'setup':'measured',condition,id,i,error,dispatch,sent,...row,witness,
   completion:row.done-row.click,input:sent?row.camera-sent:null,queue:sent?row.wheel-sent:null};
+ if(combined)result.cancel=await page.evaluate(async()=>{
+  const t=performance.now();el('cancel').click();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(el('effects').textContent||Mappo.edit.history().undo!==0)throw Error('Cancel failed');
+  return performance.now()-t;
+ });
  log(result);
  console.log(i,id,condition,Math.round(result.completion),Math.round(result.input??0));
- await page.evaluate(()=>el('cancel').click());
+ if(!combined)await page.evaluate(()=>el('cancel').click());
  if(sent){
   await page.mouse.move(pos.map.x,pos.map.y);await page.mouse.wheel(0,60);
   await page.waitForFunction(z=>el('zoom').textContent===z,row.zoom,{timeout:3000});
@@ -170,7 +179,7 @@ async function visuals(){
  for(const fit of [true,false]){
   doc.workspace.view.fitOnLoad=fit;
   const refs=[];
-  for(const id of 'BC'){
+  for(const id of combined?'BD':'BC'){
    const page=await fresh(id);
    if(!fit)await page.evaluate(()=>el('focus-selection').click());
    for(const [index,dy] of (art?[0.5,0.25]:[1,1,1,0.5,0.5,0.5,0.5,0.5]).entries()){
@@ -188,7 +197,12 @@ async function visuals(){
     if(id==='B')refs.push(item);
     else{
      assert.deepEqual(item,refs[index]);
-     if(art){
+     if(combined){
+      const partial=[1,1,1,2,2,3,3,3][index];
+      assert.equal(r.display.partial,fit&&!art?partial:0);
+      assert.equal(r.display.hits,fit&&!art?index+1-partial:0);
+      assert.equal(r.display.fullDraw,fit&&!art?0:index+1);
+     }else if(art){
       assert.equal(r.display.partial,0);
       assert.equal(r.display.full,index+1);
      }else if(region)assert.equal(r.display.partial,fit?index+1:0);
@@ -206,19 +220,19 @@ async function visuals(){
 }
 let effects;const plans=new Map();const cost=new Map();
 try{
- log({phase:'machine',engine,mode,version:browser.version(),prior:follow?hash(readFileSync(prior)):null,baseline:rdBaseline,candidate:hash(readFileSync(pilot)),scene:hash(doc),n:+n});
+ log({phase:'machine',regional:combined?hash(readFileSync(regional)):null,engine,mode,version:browser.version(),prior:follow?hash(readFileSync(prior)):null,baseline:rdBaseline,candidate:hash(readFileSync(pilot)),scene:hash(doc),n:+n});
  if(art||follow&&process.argv[11]==='visual')await visuals();
  else{
- for(const id of 'ABC')pages[id]=await fresh(id);
- const orders=['ABC','CBA','BCA','ACB','CAB','BAC'];
+ for(const id of combined?'ABCD':'ABC')pages[id]=await fresh(id);
+ const orders=combined?['ABDC','BCAD','CDBA','DACB']:['ABC','CBA','BCA','ACB','CAB','BAC'];
  if(process.argv[9]==='escape'){
-  for(let i=0;i<+n;i++)for(const id of orders[i%6])await escapeTrial(id,i);
+  for(let i=0;i<+n;i++)for(const id of orders[i%orders.length])await escapeTrial(id,i);
  }else for(let i=-3;i<+n;i++){
   for(const condition of i===-3?['quiet']:i%2?['wheel','quiet']:['quiet','wheel']){
-   for(const id of orders[(i+6+(condition==='wheel'?1:0))%6])await trial(id,i,condition);
+   for(const id of orders[(i+6+(condition==='wheel'?1:0))%orders.length])await trial(id,i,condition);
   }
  }
- if(follow)for(let i=0;i<+n;i++)for(const id of orders[i%6])await trial(id,i,'varied');
+ if(follow)for(let i=0;i<+n;i++)for(const id of orders[i%orders.length])await trial(id,i,'varied');
  }
  assert.deepEqual(faults,[]);log({phase:'end'});
 }catch(e){
