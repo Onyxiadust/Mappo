@@ -132,20 +132,27 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  const jobs={};
  const parts=full.split('\njobs:\n')[1].split(/^  ([a-z-]+):\n/gm);
  for(let i=1;i<parts.length;i+=2)jobs[parts[i]]=parts[i+1];
- assert.deepEqual(Object.keys(jobs),['plan','node','browser','references','complete','fast-node','fast-browser','fast-complete']);
- for(const id of ['fast-node','fast-browser','fast-complete','node','browser','references','complete']){
+ assert.deepEqual(Object.keys(jobs),['plan','node','browser','browser-later','references','complete','fast-node','fast-browser','fast-complete']);
+ for(const id of ['fast-node','fast-browser','fast-complete','node','browser','browser-later','references','complete']){
   const fast=id.startsWith('fast-');
   const guard=jobs[id].match(/^    if: (.*)$/m)[1];
   assert(guard.includes("needs.plan.outputs.qualification == '"+(fast?'fast':'complete')+"'"));
   assert(!guard.includes('||'));
   assert(!jobs[id].includes(fast?'native-successor-regression.mjs':'native-fast.mjs'));
  }
+ assert(jobs['browser-later'].includes('needs: [plan, references]'));
+ assert(jobs['browser-later'].includes('max-parallel: 40'));
+ assert(jobs['browser-later'].includes('needs.plan.outputs.later_matrix'));
+ assert(jobs['browser-later'].includes('steps: *browser_steps'));
+ assert(jobs['browser-later'].includes('container: *browser_container'));
+ assert(jobs['browser'].includes('steps: &browser_steps'));
+ assert(jobs['browser'].includes('container: &browser_container'));
  assert(jobs['fast-browser'].includes("needs.plan.outputs.fast_browser == 'true'"));
  assert(jobs['fast-complete'].includes('needs: [plan, fast-node, fast-browser]'));
  assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
  assert(jobs['fast-complete'].includes('native-fast.mjs verify'));
  assert(jobs.complete.includes('native-successor-regression.mjs combined'));
- assert(full.includes('max-parallel: 23')&&full.includes('max-parallel: 76'));
+ assert(full.includes('max-parallel: 23')&&full.includes('max-parallel: 36'));
  const file='tests/example.test.js',read=()=>"test('one',()=>{});\ntest('two',()=>{});";
  const catalog={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['two']}]};
  checkDispatchCatalog(catalog,read);
@@ -432,9 +439,18 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const current=structuredClone(run);
  const {currentBrowserLanes}=await import('../scripts/development/native-current-evidence.mjs');
  const {successorNodeJobs}=await import('../scripts/development/native-successor-regression.mjs');
- const {browserDispatch}=await import('../scripts/development/royal-express-node.mjs');
+ const {browserDispatch,browserWaves}=await import('../scripts/development/royal-express-node.mjs');
  const lanes=currentBrowserLanes(),order=browserDispatch(lanes,'scout');
  assert.deepEqual([...order].sort(),[...lanes].sort());
+ const {first,later}=browserWaves(lanes,'scout');
+ assert.equal(first.length,36);assert.equal(later.length,40);
+ assert.deepEqual([...first,...later],order);
+ assert.deepEqual(browserWaves([...lanes].reverse(),'scout'),{first,later});
+ assert.deepEqual(browserWaves(currentBrowserLanes('grand'),'grand'),{first:currentBrowserLanes('grand'),later:[]});
+ for(const name of ['current-blockers-chromium','current-base-firefox','current-editing-firefox',
+  'palette-rp10-chromium-sparse','current-playability-chromium-edited-courtyard','current-playability-firefox-edited-courtyard']){
+  assert(first.includes(name),name);
+ }
  assert.equal(order[0],'current-blockers-firefox');
  assert(order.indexOf('current-supplement-firefox-08b')<30);
  assert.throws(()=>browserDispatch(lanes.slice(1),'scout'));

@@ -1,4 +1,4 @@
-import {scoutAssignments,browserDispatch} from './royal-express-node.mjs';
+import {scoutAssignments,browserWaves} from './royal-express-node.mjs';
 import {currentBrowserLanes,combineCurrentWorkflow} from './native-current-evidence.mjs';
 import {inspectPushRoute} from './native-push-routing.mjs';
 import {scoutExecutionLanes,combineScoutWorkers} from './native-scout-balance.mjs';
@@ -369,7 +369,8 @@ async function cli(mode,args,env=process.env){
  if(mode==='plan'&&args.length===1){
   const plan=deriveSuccessorPlan(inventory,weights,identity);
   writeFileSync(args[0],JSON.stringify(plan,null,2)+'\n');
-  if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'matrix='+JSON.stringify(successorNodeJobs(plan))+'\n'+'tier='+identity.tier+'\n'+'browser_matrix='+JSON.stringify(browserDispatch(currentBrowserLanes(identity.tier),identity.tier))+'\n');
+  const {first,later}=browserWaves(currentBrowserLanes(identity.tier),identity.tier);
+  if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'matrix='+JSON.stringify(successorNodeJobs(plan))+'\n'+'tier='+identity.tier+'\n'+'browser_matrix='+JSON.stringify(first)+'\nlater_matrix='+JSON.stringify(later)+'\n');
   console.log('NATIVE_SUCCESSOR_PLAN '+JSON.stringify({source:plan.source,tier:plan.tier,files:plan.tests.length,shards:plan.execution.shards}));
   return;
  }
