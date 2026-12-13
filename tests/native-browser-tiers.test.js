@@ -495,3 +495,22 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
   combined.node.node.files[0].shard=0;put('combined',combined);assert.throws(()=>census([dir]));
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('RV-02 generates only additive fast entries and checks membership, names and deferrals independently',async()=>{
+ const {generateCatalog,verifyCatalog}=await import('../scripts/development/velocity-catalog.mjs');
+ const file='tests/native-fixture.test.js',prior={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['slow']}]};
+ const original="test('one',()=>{});\ntest('slow',()=>{});\n";
+ const source=()=>original+"test('new',()=>{});\n";
+ assert.deepEqual(generateCatalog(prior,()=>original),prior);
+ const fresh=generateCatalog(prior,source);
+ assert.deepEqual(fresh.suites[0].fast,['one','new']);
+ verifyCatalog(fresh,prior,source);
+ assert.throws(()=>verifyCatalog(prior,prior,source));
+ assert.throws(()=>verifyCatalog({...fresh,suites:[]},prior,source));
+ const changed=structuredClone(fresh);changed.suites[0].deferred.push(changed.suites[0].fast.pop());
+ assert.throws(()=>verifyCatalog(changed,prior,source));
+ for(const bad of [original.replace('one','renamed'),original.split('\n')[0],original+original,
+  original+"test.skip('skip',()=>{});",original+"test(computed,()=>{});",original+"  test('nested',()=>{});"]){
+  assert.throws(()=>generateCatalog(prior,()=>bad));
+ }
+});

@@ -5,6 +5,9 @@
   "type": "module",
   "description": "Offline native Schema 12 city editor",
   "scripts": {
+    "inventory": "node scripts/development/velocity-catalog.mjs --local",
+    "inventory:check": "node scripts/development/velocity-catalog.mjs --check",
+    "prebuild": "npm run inventory",
     "build": "node scripts/development/native-playable.mjs",
     "verify": "node scripts/development/native-playable.mjs --verify",
     "test": "node --test tests/*.test.js",

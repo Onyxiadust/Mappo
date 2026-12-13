@@ -157,7 +157,8 @@
         "Swift Messenger rejects incomplete cross-run or substituted offline evidence",
         "Swift Messenger reports portable test paths without accepting a foreign file of the same name",
         "Frugal Steward requires references to finish successfully and rejects missing or failed workers",
-        "RE-09 census separates cancelled runner time and rejects incomplete or mixed successful samples"
+        "RE-09 census separates cancelled runner time and rejects incomplete or mixed successful samples",
+        "RV-02 generates only additive fast entries and checks membership, names and deferrals independently"
       ],
       "deferred": []
     },

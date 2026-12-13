@@ -44,6 +44,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           gh api repos/Onyxiadust/Mappo/pulls/165 --jq '[.state,.draft,.head.ref,.head.sha] | @tsv' > candidate.tsv
           test "$(cat candidate.tsv)" = "$(printf 'open\ttrue\tfeature/new-world-native-foundation\t%s' "$GITHUB_SHA")"
+      - name: Verify generated inventory against reviewed policy and push parent
+        run: node scripts/development/velocity-catalog.mjs --check
       - name: Route exact push scope
         id: pushroute
         run: node scripts/development/native-fast.mjs plan native-fast-plan.json
