@@ -497,12 +497,16 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   // Direct movement can use the same bounded spatial checks as infrastructure.
   // Read the data descriptor only. The translation builder still validates the
   // request and keeps the existing provider without choosing a repair strategy.
-  const moveTarget=["move","coordinated"].includes(kind)?Object.getOwnPropertyDescriptor(request??{},"targetId")?.value:null;
-  const scopedMove=["move","coordinated"].includes(kind)&&project.world.entities.some(e=>{
+  // Access-only movement keeps its own route choice and independent delta.
+  // Share the bounded movement checks only for the qualified editor host.
+  const accessMove=editorQualifiedProfile&&kind==="access";
+  const inspectMove=accessMove||kind==="move"||kind==="coordinated";
+  const moveTarget=inspectMove?Object.getOwnPropertyDescriptor(request??{},"targetId")?.value:null;
+  const scopedMove=inspectMove&&project.world.entities.some(e=>{
    m.spend();
    if(e.id!==moveTarget)return false;
-   return ["region","settlement","parcel","road","junction"].includes(e.kind)||
-    editorQualifiedProfile&&kind==="move"&&e.kind==="building"&&e.payload.functionalClass==="access-required";
+   return !accessMove&&["region","settlement","parcel","road","junction"].includes(e.kind)||
+    editorQualifiedProfile&&(kind==="move"||accessMove)&&e.kind==="building"&&e.payload.functionalClass==="access-required";
   });
   const retirementScopedReview=kind==="clearance"&&["retire","group-retire"].includes(Object.getOwnPropertyDescriptor(request??{},"operation")?.value);const transformScopedReview=retirementScopedReview||scopedMove||["group","rotation","scale","vertex","road","land"].includes(kind);const closeReviewOwned=kind==="coordinated"?nwBeginInfrastructureStructure(m):retirementScopedReview||scopedMove||["road","land","scale","rotation"].includes(kind)?nwBeginInfrastructureStructure(m):transformScopedReview?nwBeginOwnedStructure(m):["coordinated","replication"].includes(kind)||kind==="road"&&Object.getOwnPropertyDescriptor(request??{},"operation")?.value==="road-split"?nwBeginOwnedStructure(m):()=>{};let success=false;
   const reviewLawStats={captured:0,reused:0,fallbacks:0,immutableWork:0};
@@ -525,7 +529,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   const roadLifecycle=road&&intent.operation==='road-reshape'&&intent.allowAccessLoss===true;
    const construction=land&&nwIsFunctionalConstruction(intent,project,m);
   const buildCandidate=()=>nwLedgerMeasure(m,'review-candidate',()=>{
-  const chosen=construction?nwChooseFunctionalConstruction(project,intent,m):roadLifecycle?nwChooseRoadReshapeLifecycle(project,intent,m):service?nwChooseAccessService(project,intent,m):vertex?nwChooseVertexEdit(project,request,m):frontage?nwChooseFrontage(project,intent,m):scale?nwChooseScale(project,intent,m):rotation?nwChooseRotation(project,intent,m,allowGroupClearance):group?nwChooseGroupCandidate(project,intent,m,allowGroupClearance,directOnly):formation?nwChooseFormation(project,intent,m):replication?(researchConnectedLocality||editorQualifiedProfile?nwWithResearchRouteBounds(m,()=>nwChooseReplication(project,intent,m,researchAccessRadius,editorQualifiedProfile?'grid':null)):nwChooseReplication(project,intent,m)):access?nwChooseAccess(project,intent,m):coordinated?nwChooseCoordinated(project,intent,m,researchMovementBounds,researchMovementGrid,researchMovementDiscovery,researchMovementPreflight,jurisdiction?.base===base&&jurisdiction.district?jurisdiction:null,researchMovementAgenda):null;
+  const chosen=construction?nwChooseFunctionalConstruction(project,intent,m):roadLifecycle?nwChooseRoadReshapeLifecycle(project,intent,m):service?nwChooseAccessService(project,intent,m):vertex?nwChooseVertexEdit(project,request,m):frontage?nwChooseFrontage(project,intent,m):scale?nwChooseScale(project,intent,m):rotation?nwChooseRotation(project,intent,m,allowGroupClearance):group?nwChooseGroupCandidate(project,intent,m,allowGroupClearance,directOnly):formation?nwChooseFormation(project,intent,m):replication?(researchConnectedLocality||editorQualifiedProfile?nwWithResearchRouteBounds(m,()=>nwChooseReplication(project,intent,m,researchAccessRadius,editorQualifiedProfile?'grid':null)):nwChooseReplication(project,intent,m)):access?nwChooseAccess(project,intent,m,scopedMove?'grid':null):coordinated?nwChooseCoordinated(project,intent,m,researchMovementBounds,researchMovementGrid,researchMovementDiscovery,researchMovementPreflight,jurisdiction?.base===base&&jurisdiction.district?jurisdiction:null,researchMovementAgenda):null;
   const reservation=construction?chosen.plan:service||vertex||frontage||scale||rotation||formation||replication?chosen.plan:roadLifecycle?chosen.plan:road?nwReserveRoadEdit(project,intent,m):land?nwReserveLand(project,intent,m):clearance?nwPlanClearance(project,intent,m):access||coordinated||group?chosen.plan:null;
   const proposal=construction?chosen.proposal:service||vertex||frontage||scale||rotation||formation||replication?chosen.proposal:roadLifecycle?chosen.proposal:road?nwBuildRoadEdit(project,intent,reservation,m):land?nwBuildLand(project,intent,reservation,m):clearance?nwBuildClearance(project,intent,reservation,m):access||coordinated||group?chosen.proposal:policy?nwBuildPolicy(project,intent,m):nwBuildTranslation(project,request,m);
   return {chosen,reservation,proposal};

@@ -462,7 +462,12 @@ function nwRepairCandidate(base,intent,plan,m,clearance=false){
  nwRepairPolicy(c,plan,m);
  const points=nwRepairPoints(c,plan);
  const path={...c.path,geometry:{...c.path.geometry,points}};
- const connection={...c.connection,targetId:plan.roadId,payload:{...c.connection.payload,targetPort:plan.station}};
+ // Open restores canonical key order. Do not publish a rebind solely
+ // because a generated station lists the same fields in another order.
+ const port=c.connection.payload.targetPort;
+ const unchanged=c.connection.targetId===plan.roadId&&port.kind===plan.station.kind&&
+  port.distance===plan.station.distance&&port.side===plan.station.side;
+ const connection=unchanged?c.connection:{...c.connection,targetId:plan.roadId,payload:{...c.connection.payload,targetPort:plan.station}};
  const effects=[{id:c.building.id,kind:'building',action:'translate',actor:'manual'}];
  if(!nwRepairEq(path,c.path,m))effects.push({id:path.id,kind:path.kind,action:'reshape',actor:'automated'});
  if(!nwRepairEq(connection,c.connection,m))effects.push({id:connection.id,kind:connection.kind,action:'rebind',actor:'automated'});
@@ -590,8 +595,10 @@ export function nwAccessRoutePoints(base,intent,plan,m=nwCreateStructureMeter(),
  nwRepairPolicy(c,plan,m);
  return nwRepairPoints(c,station);
 }
-export function nwChooseAccess(base,intent,m=nwCreateStructureMeter()){
- const candidates=nwAccessPlans(base,intent,m);
+export function nwChooseAccess(base,intent,m=nwCreateStructureMeter(),inventory=null){
+ // Scope obstacle preparation to this search. Preserve provider ranking,
+ // exact contact predicates and the independent reconstruction at Apply.
+ const candidates=nwAccessPlans(base,intent,m,false,inventory);
  let last='no eligible road station';
  for(const plan of candidates){
   m.spend();
@@ -621,7 +628,11 @@ export function nwVerifyAccessDelta(base,after,intent,plan,reported,m=nwCreateSt
  for(const e of b.relations){
   m.spend();const old=prior.get(e.id);if(!old||seen.has(e.id))nwRepairFail('delta relation identity changed','INTERNAL_VERIFICATION_DEFECT');seen.add(e.id);
   if(e.id===c.connection.id){
-   if(!eq({...old,targetId:plan.roadId,payload:{...old.payload,targetPort:plan.station}},e))nwRepairFail('delta service rebind differs','INTERNAL_VERIFICATION_DEFECT');
+   const station=old.payload.targetPort;
+   const changed=old.targetId!==plan.roadId||station.kind!==plan.station.kind||
+    station.distance!==plan.station.distance||station.side!==plan.station.side;
+   const expected=changed?{...old,targetId:plan.roadId,payload:{...old.payload,targetPort:plan.station}}:old;
+   if(!eq(expected,e))nwRepairFail('delta service rebind differs','INTERNAL_VERIFICATION_DEFECT');
    if(!eq(old,e))actual.push({id:e.id,kind:e.kind,action:'rebind',actor:'automated'});
   }else if(!eq(old,e))nwRepairFail('delta unrelated relation changed','INTERNAL_VERIFICATION_DEFECT');
  }

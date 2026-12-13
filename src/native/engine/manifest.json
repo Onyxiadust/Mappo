@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "0e9fa4f333ede5b91043e633ea7e2dcb67d34da2d9b76fab320c27969a1d4f0a",
-      "bytes": 126739
+      "sha256": "7c112a8112b7ef7d55fd3a6aeac0e84bb2c9fb56cdbeacd26e1069cb1494e6a6",
+      "bytes": 127017
     },
     {
       "name": "preview-renderer.js",
@@ -96,8 +96,8 @@
     },
     {
       "name": "world-access.js",
-      "sha256": "0ec677e1e4b3dfc1cf91b797871990d273d4d4e6cb0a863d43671f2d5792c94a",
-      "bytes": 70145
+      "sha256": "8b5ab081e4e4f51ed4cc65b48a99d3a332d0c549b90cd2e729db3dc6d3819d78",
+      "bytes": 70933
     },
     {
       "name": "world-archive.js",
@@ -291,8 +291,8 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "fba0f879d80cb668e7df148304d98d6b4fa395e57616e721e5d084813f98e7e3",
-      "bytes": 37645
+      "sha256": "15a5fdf4640b3acd94d450dd5a407cafa307516cff4c90ebe35f1964acc7fba1",
+      "bytes": 37894
     },
     {
       "name": "world-theme-updates.js",

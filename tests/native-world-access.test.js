@@ -206,3 +206,32 @@ test('Royal Access B2c: shared transform comparison admits only verified improve
 test('Inactive native F exact2048operation matrix retains complete lifecycle and original independent law',async()=>{
  const {measureInactiveFOperations}=await import('../scripts/development/native-inactive-f.mjs'),r=await measureInactiveFOperations();assert.equal(r.rows.length,30);assert.equal(r.active,false);assert.equal(r.rectangles,false);for(const x of r.rows){assert.equal(x.status,'passed',x.id);assert.equal(x.independent.status,'passed');assert.equal(x.independent.limit,6000000);assert.equal(x.work.review.limit,2000000);assert.equal(x.work.apply.limit,4000000);for(const k of ['undoWork','redoWork']){assert.equal(x[k].limit,4000000);assert(x[k].success);}}console.log('NATIVE_F_OPERATIONS '+JSON.stringify(r));
 });
+
+test('RS-14D indexed access preserves ranked stations and exact consent after Open',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwAccessPlans:plans,nwChooseAccess:choose,nwVerifyAccessDelta:verify}=await import('../src/native/engine/world-access.js');
+ const {nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const {host,building,path,connection}=accessFixture();
+ const h=nwCreateEditorHost(),base=h.open(host.save()).document.project;
+ for(const [dx,dy] of [[0,1],[1,0]]){
+  const q={targetId:building.id,dx,dy},intent=nwNormalizeAccess(q);
+  assert.deepEqual(plans(base,intent,meter(),false,'grid'),plans(base,intent));
+  const {plan,proposal}=choose(base,intent,meter(),'grid');
+  verify(base,proposal.project,intent,plan,proposal.effects);
+  const forged=structuredClone(proposal.project);
+  forged.world.relations.find(r=>r.id===connection.id).payload.targetPort.distance+=1;
+  assert.throws(()=>verify(base,forged,intent,plan,proposal.effects),/rebind/);
+  const ids=[building.id,path.id,...(dx?[connection.id]:[])].sort();
+  const review=h.previewAccess(q);
+  assert.deepEqual(review.effects.map(x=>x.id),ids);
+  assert.throws(()=>h.applyMove(review,ids.slice(1)),/consent/);
+  assert.equal(h.view().document.project,base);
+  assert.throws(()=>h.applyMove(review,ids),/Stale/);
+  assert.equal(h.history().undo,0);
+ }
+ const review=h.previewAccess({targetId:building.id,dx:0,dy:1});
+ const result=apply(h,review);
+ assert.deepEqual(result.world.relations,base.world.relations);
+ assert.deepEqual(h.undo().document.project,base);
+ assert.deepEqual(h.redo().document.project,result);
+});

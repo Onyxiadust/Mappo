@@ -565,7 +565,8 @@
         "Royal Access B1: direct comparison uses physical path geometry rather than the plan length field",
         "Royal Access B2a: opt-in nearer provider beats eligible original and cold replay is exact",
         "Royal Access B2a: denied optional provider retains original; worse and equal replay refused",
-        "Royal Access B2c: shared transform comparison admits only verified improvement and respects reserve"
+        "Royal Access B2c: shared transform comparison admits only verified improvement and respects reserve",
+        "RS-14D indexed access preserves ranked stations and exact consent after Open"
       ],
       "deferred": [
         "Inactive native F exact2048operation matrix retains complete lifecycle and original independent law"

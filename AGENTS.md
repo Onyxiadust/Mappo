@@ -1,3 +1,7 @@
+## Royal Stewardship RS-14D — owner approval 2026-12-12
+
+On f856a8d5 the owner approved [editing engine optimization and access-only repair](docs/development/reports/royal-stewardship-rs14d.md) with full Scout on draft PR #165. Further batches, final acceptance, Grand, merge and release remain separate.
+
 ## Royal Express III RE-16 — owner approval 2026-12-12
 
 After RE-15 on 2637108e the owner approved [the Scout blocker optimization](docs/development/reports/royal-express-re16.md). Retain the two-wave schedule and qualify on draft PR #165. Subsequent batches, Grand, merge and release remain separate.

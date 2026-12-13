@@ -55,7 +55,7 @@ async function move(label,operation,dy=1){
  return after;
 }
 try{
- for(const mode of ['translate-direct','translate']){
+ for(const mode of ['translate-access','translate-direct','translate']){
   await open(origin,bytes);
   await move('original',mode);
   await open(origin,bytes);

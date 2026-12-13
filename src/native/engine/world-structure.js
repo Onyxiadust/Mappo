@@ -60,10 +60,14 @@ function nwSafe(v,min,label){if(!Number.isSafeInteger(v)||v<min)nwFail(label);re
 function nwNumber(v,min,max,label){if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||Object.is(v,-0))nwFail(label,typeof v==='number'&&Number.isFinite(v)&&['x','y'].includes(label)&&(v<min||v>max)?'GEOMETRIC_CONFLICT':'INVALID_INPUT');return v;}
 function nwPositive(v,max,label){nwNumber(v,0,max,label);if(v===0)nwFail(label);return v;}
 function nwNamespace(v){if(typeof v!=='string'||!NW_NS.test(v))nwFail('namespace');return v;}
-export function nwParseAddress(id){
+function nwAddressMatch(id){
  if(typeof id!=='string'||id.length>51)nwFail('address');
  const match=NW_ID.exec(id);
  if(!match)nwFail('address');
+ return match;
+}
+export function nwParseAddress(id){
+ const match=nwAddressMatch(id);
  return Object.freeze({namespace:match[1],sequence:nwSafe(Number(match[2]),1,'sequence')});
 }
 function nwAllocation(a,m){
@@ -79,8 +83,10 @@ function nwAllocation(a,m){
  return map;
 }
 function nwAddressIn(id,map){
- const parsed=nwParseAddress(id);
- if(!map.has(parsed.namespace)||parsed.sequence>map.get(parsed.namespace))nwFail('address outside allocation');
+ // Internal membership checks need no temporary frozen public address.
+ const match=nwAddressMatch(id),sequence=nwSafe(Number(match[2]),1,'sequence');
+ const high=map.get(match[1]);
+ if(high===undefined||sequence>high)nwFail('address outside allocation');
  return id;
 }
 // Allocation plans are detached arithmetic, NOT host receipts or commit authority.
@@ -269,8 +275,16 @@ export function nwValidateStructure(...args){return nwOwnedStructureCapture(args
 const nwOwnedStructureScopes=new WeakMap();
 function nwOwnedScope(m){const s=nwOwnedStructureScopes.get(m);return s&&!s.closed?s:null;}
 export function nwBeginOwnedStructure(m){if(!nwIsNativeWorkMeter(m)||nwOwnedScope(m))nwFail('invalid owned structure scope','INTERNAL_VERIFICATION_DEFECT');m.spend();const state={active:null,proofs:new WeakMap(),rosters:new WeakMap(),capture:true,closed:false};nwOwnedStructureScopes.set(m,state);return ()=>{state.closed=true;nwOwnedStructureScopes.delete(m);};}
-function nwOwnedStructureFreeze(v,m){const frame=nwOwnedScope(m)?.active;if(frame){m.spend();if(!frame.objects.has(v)){frame.objects.add(v);if(!Object.isFrozen(v)){m.spend();Object.freeze(v);}}}return v;}
-function nwOwnedStructureCapture(project,m,run){const scope=nwOwnedScope(m);if(!scope)return run();const prior=scope.proofs.get(project)??nwOwnedAliasProject(project,m,scope);if(prior){m.spend();return Object.freeze({...prior,work:m.snapshot()});}if(!scope.capture)return run();if(scope.active)nwFail('nested owned structural traversal','INTERNAL_VERIFICATION_DEFECT');const frame={project,objects:new Set()};scope.active=frame;try{const result=run();scope.proofs.set(project,result);m.spend();scope.rosters.set(project.world.entities,project);return result;}finally{scope.active=null;}}
+function nwOwnedStructureFreeze(v,m){
+ // Repeated visits already see a frozen object. Keep every charge and
+ // descriptor check without retaining a second set of the entire traversal.
+ if(nwOwnedScope(m)?.active){
+  m.spend();
+  if(!Object.isFrozen(v)){m.spend();Object.freeze(v);}
+ }
+ return v;
+}
+function nwOwnedStructureCapture(project,m,run){const scope=nwOwnedScope(m);if(!scope)return run();const prior=scope.proofs.get(project)??nwOwnedAliasProject(project,m,scope);if(prior){m.spend();return Object.freeze({...prior,work:m.snapshot()});}if(!scope.capture)return run();if(scope.active)nwFail('nested owned structural traversal','INTERNAL_VERIFICATION_DEFECT');scope.active={project};try{const result=run();scope.proofs.set(project,result);m.spend();scope.rosters.set(project.world.entities,project);return result;}finally{scope.active=null;}}
 export function nwOwnedStructureSeal(project,m){const scope=nwOwnedScope(m);if(!scope?.proofs.has(project))return false;m.spend();scope.capture=false;return true;}
 export function nwOwnedRetainAllocation(project,allocation,m){const scope=nwOwnedScope(m),proof=scope?.proofs.get(project);if(!proof)return null;nwAssertMonotoneAllocation(project.world.allocation,allocation,m);if(project.world.allocation===allocation)return project;
  // Repeat the complete allocator validator at this private boundary.
