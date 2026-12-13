@@ -50,3 +50,7 @@ Generate fixtures with scripts/development/royal-stewardship-rs08-fixtures.mjs i
 Revert this batch with its manifest, tests and HTML bindings to restore RV-07. Keep the existing independent checks for candidate construction and Apply. Investigate coordinated relationship preparation separately before trying to reuse any validation result. Owner approval ends at RRF-03.
 
 [Entry verification](../checkpoints/royal-velocity-rv07.json) · [Candidate](../metrics/royal-reflex-rrf03-candidate.json) · [Comparisons](../metrics/royal-reflex-rrf03-comparison.json)
+
+### Qualification record
+
+[Scout 49154052404](https://github.com/Onyxiadust/Mappo/actions/runs/49154052404) on 1be4a407 failed. [Sentinel 49154052388](https://github.com/Onyxiadust/Mappo/actions/runs/49154052388) passed. The plan and all 23 Node reports were present. Only 75 of 76 browser archives arrived. Each returned browser ZIP matched its recorded digest, and all 75 timing reports indicated success for this source and HTML. The missing archive belonged to palette-rp10-firefox-connected. Its cause is unconfirmed. The separate local 62-law suite passed. Request another full qualification with unchanged application, tests and deadlines. No combining evidence across attempts.
