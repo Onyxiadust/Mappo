@@ -1,7 +1,7 @@
 // node scripts/development/royal-velocity.mjs chromium fixtures out.jsonl 10 entry.html candidate.html
 // Fixtures are the eight frozen chromium-*.json saves from RCV-12.
 import assert from 'node:assert/strict';
-import {appendFileSync,readFileSync} from 'node:fs';
+import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -94,6 +94,10 @@ async function run({p,errors,build},id,dpr,round,input){
  });
  assert.deepEqual(errors,[]);assert.equal(result.events.length,12);
  const {events,frames,image,...memory}=result;
+ if(process.env.RV_IMAGES&&round===0){
+  const phase=build===builds[0].sha?'before':'after';
+  writeFileSync(resolve(process.env.RV_IMAGES,[engine,id,dpr,phase].join('-')+'.png'),Buffer.from(image,'base64'));
+ }
  const last=events.at(-1);
  const rows=events.map(e=>({kind:e.type,ms:e.end-e.t,handlerMs:e.end-e.start}));
  assert(rows.every(e=>Number.isFinite(e.ms)&&e.ms>=0));
@@ -104,7 +108,8 @@ async function run({p,errors,build},id,dpr,round,input){
 try{
  for(const id of process.env.RV_SCENES?.split(',')??scenes){
   const text=readFileSync(resolve(fixtures,'chromium-'+id+'.json'),'utf8');
-  for(const dpr of [1,2]){
+  for(const dpr of process.env.RV_DPR?[Number(process.env.RV_DPR)]:[1,2]){
+   assert([1,2].includes(dpr));
    const pages=[];
    try{
     for(const build of builds)pages.push(await open(build,text,dpr));

@@ -49,3 +49,64 @@ All 145 focused Node tests passed. Mounted Capital in both engines matched the i
 ### RV-05A · First observer correction
 
 Scout 49143374724 failed Node shard 20, while Sentinel 49143374761 passed. The private RS-11A timing wrapper recognized zero painter signatures after the new restoration argument. The failing assertion reproduced locally in 222 ms. Extend the exact signature list by one and check the forwarded argument and unsupported signature rejection. Local retest passed in 429 ms. These durations are test execution times. The HTML is byte-identical to RV-05. Revert the wrapper and expectations with the corresponding painter signature if rolling back.
+
+## RV-06 · Alternating comparison
+
+The baseline was 0a25f477 and the candidate was 1623dc82. Both browsers ran together on the shared Linux host. Each of the 32 cases used ten alternating pairs, 120 trusted inputs per build. All 640 settled images matched within each case. No route had more than one map draw after the final input frame. The evidence includes both first-round images for every case.
+
+28/32 met the campaign goal. 9 baseline and 20 candidate cases met 100 ms outright. 26 improved. Median paired p95 change was -30.6%. The last frame finished later in 24 cases at p95.
+
+All times are milliseconds. Lower is better. The last column scores input response only. Settled time includes the final input, any quiet interval, scheduling and the full render. With ten rounds, p95 settled time is the slowest round.
+
+| Browser, scene, density | Median | p95 | Change | Settled p95 | Goal |
+|---|---:|---:|---:|---:|---|
+| Chromium Capital 1× | 226.2 → 32.1 | 448.7 → 294.0 | -34.5% | 368.7 → 535.0 | Met |
+| Chromium Capital 2× | 338.0 → 31.6 | 1168.0 → 789.8 | -32.4% | 490.8 → 877.1 | Met |
+| Chromium Hamlet 1× | 33.5 → 34.9 | 66.1 → 84.1 | +27.2% | 53.6 → 173.8 | Met |
+| Chromium Hamlet 2× | 96.0 → 18.3 | 190.3 → 130.8 | -31.3% | 177.2 → 269.1 | Met |
+| Chromium Township 1× | 36.3 → 35.1 | 72.9 → 70.8 | -2.9% | 58.5 → 93.3 | Met |
+| Chromium Township 2× | 76.4 → 20.5 | 150.5 → 105.4 | -30.0% | 121.0 → 230.4 | Met |
+| Chromium Metropolis 1× | 32.9 → 31.7 | 205.7 → 75.9 | -63.1% | 474.2 → 484.4 | Met |
+| Chromium Metropolis 2× | 36.0 → 35.4 | 286.5 → 113.8 | -60.3% | 650.5 → 629.0 | Met |
+| Chromium Sparse 1× | 29.5 → 27.3 | 146.5 → 64.8 | -55.8% | 297.1 → 248.2 | Met |
+| Chromium Sparse 2× | 31.8 → 30.1 | 184.4 → 91.6 | -50.3% | 317.9 → 350.0 | Met |
+| Chromium Irregular 1× | 28.3 → 27.5 | 146.2 → 73.1 | -50.0% | 427.5 → 276.8 | Met |
+| Chromium Irregular 2× | 32.6 → 30.8 | 179.1 → 83.9 | -53.2% | 340.8 → 257.2 | Met |
+| Chromium Connected 1× | 29.0 → 30.9 | 134.7 → 72.7 | -46.0% | 287.6 → 249.4 | Met |
+| Chromium Connected 2× | 30.3 → 30.1 | 170.4 → 95.0 | -44.2% | 310.7 → 313.4 | Met |
+| Chromium Illustrated 1× | 36.6 → 36.8 | 255.5 → 91.5 | -64.2% | 401.1 → 469.9 | Met |
+| Chromium Illustrated 2× | 34.7 → 37.7 | 342.5 → 105.4 | -69.2% | 540.4 → 597.2 | Met |
+| Firefox Capital 1× | 137.0 → 39.0 | 245.0 → 125.0 | -49.0% | 234.0 → 528.0 | Met |
+| Firefox Capital 2× | 217.0 → 70.0 | 303.0 → 230.0 | -24.1% | 302.0 → 580.0 | Met |
+| Firefox Hamlet 1× | 28.0 → 27.0 | 48.0 → 48.0 | +0.0% | 51.0 → 69.0 | Met |
+| Firefox Hamlet 2× | 90.0 → 37.0 | 157.0 → 79.0 | -49.7% | 157.0 → 333.0 | Met |
+| Firefox Township 1× | 36.0 → 35.0 | 54.0 → 49.0 | -9.3% | 54.0 → 206.0 | Met |
+| Firefox Township 2× | 90.0 → 38.0 | 129.0 → 80.0 | -38.0% | 167.0 → 327.0 | Met |
+| Firefox Metropolis 1× | 62.0 → 60.0 | 94.0 → 98.0 | +4.3% | 563.0 → 567.0 | Met |
+| Firefox Metropolis 2× | 94.0 → 90.0 | 139.0 → 131.0 | -5.8% | 610.0 → 648.0 | Miss |
+| Firefox Sparse 1× | 48.0 → 50.0 | 84.0 → 80.0 | -4.8% | 424.0 → 546.0 | Met |
+| Firefox Sparse 2× | 64.0 → 65.0 | 104.0 → 98.0 | -5.8% | 431.0 → 487.0 | Met |
+| Firefox Irregular 1× | 49.0 → 49.0 | 77.0 → 81.0 | +5.2% | 503.0 → 421.0 | Met |
+| Firefox Irregular 2× | 70.0 → 67.0 | 115.0 → 116.0 | +0.9% | 517.0 → 474.0 | Miss |
+| Firefox Connected 1× | 52.0 → 50.0 | 78.0 → 77.0 | -1.3% | 374.0 → 446.0 | Met |
+| Firefox Connected 2× | 68.0 → 65.0 | 111.0 → 113.0 | +1.8% | 502.0 → 482.0 | Miss |
+| Firefox Illustrated 1× | 57.0 → 57.0 | 89.0 → 87.0 | -2.2% | 421.0 → 439.0 | Met |
+| Firefox Illustrated 2× | 78.0 → 75.0 | 136.0 → 115.0 | -15.4% | 510.0 → 642.0 | Miss |
+
+Chromium 141.0.7390.0 peak observed canvas area in millions of pixels 10.94 10.94 and peak reported JS heap in MiB 11.35 11.35 in baseline then candidate order.
+
+Firefox 153.0 peak observed canvas area in millions of pixels 11.13 11.13 in baseline then candidate order. Firefox did not expose a heap counter.
+
+### Investigation and disposition
+
+Chromium Hamlet 1× rose 27.2% in the primary run. Ten additional isolated alternating pairs (RV_SCENES=hamlet RV_DPR=1) measured 57.6 → 57.4 ms at p95, with exact images. The slowdown did not reproduce. The main score retains the original result. Set RV_IMAGES to an existing directory to save first-round PNG pairs.
+
+All four misses were in Firefox at 2×. Of the 76 candidate inputs above 100 ms across those four cases, 51 were pan movements and 25 were wheel inputs. Inspect both paths, starting with Metropolis. The distant overview already simplifies the scene. Profile its drawing costs before reducing further detail. Changing only the idle delay cannot fix slow frames during sustained movement.
+
+- RV-01 and RV-02. Keep the benchmark and independent inventory checks. Correction authority expires with this campaign.
+- RV-03. Keep session measurement and unchanged portable limits. The results describe this Linux host only.
+- RV-04. Keep the session switch and temporary detail in the draft. Revisit high-density Firefox before general acceptance. The button correction preserved the exact registration test.
+- RV-05. Keep cancellation of obsolete work. Revise the delay heuristic after separately comparing fixed and adaptive waits with the same motion detail. The combined comparison cannot isolate the contribution of either change. Full detail often came back later.
+- RV-06. Evidence complete. The performance goal was missed in four cases. Hold final acceptance for owner review. Switching off Adaptive navigation restores the prior camera policy for the session. Reverting the RV-03 through RV-05 application changes and corresponding build pins restores the entry renderer while retaining test tooling.
+
+The [comparison data](../metrics/royal-velocity-comparison.json) contains input and image hashes, timing distributions summarized by percentile, and memory observations. No release or artistic sign-off.
