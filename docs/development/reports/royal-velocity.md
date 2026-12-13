@@ -45,3 +45,7 @@ Keep 160 ms without eight samples and a full redraw estimate. Otherwise wait 80 
 The delay starts after reduced drawing. A full redraw and browser scheduling still take additional time. The RS-11 standalone observer recognizes the bounded delay range. The default 160 ms scheduler assertion remains unchanged. Rollback restores the RV-04A frame scheduler, pan release and fixed delay. No saved preferences or files change.
 
 All 145 focused Node tests passed. Mounted Capital in both engines matched the immediate project snapshot and current-view PNG preview against full detail. Synthetic direction reversals, hide/show events, blur, viewport resize, display modes and the switch were exercised. These controls are separate from trusted latency measurements.
+
+### RV-05A · First observer correction
+
+Scout 49143374724 failed Node shard 20, while Sentinel 49143374761 passed. The private RS-11A timing wrapper recognized zero painter signatures after the new restoration argument. The failing assertion reproduced locally in 222 ms. Extend the exact signature list by one and check the forwarded argument and unsupported signature rejection. Local retest passed in 429 ms. These durations are test execution times. The HTML is byte-identical to RV-05. Revert the wrapper and expectations with the corresponding painter signature if rolling back.

@@ -225,9 +225,9 @@ export function quickeningUiHtml(html){
  out=out.replace(anchor,anchor+`\n const qUi={enabled:false,depth:0,rows:[],dropped:0};win.__nwQuickeningUi=qUi;
  function nwQuickeningUiClock(kind,run){if(!qUi.enabled)return run();const depth=qUi.depth++,start=performance.now();let success=false;try{const value=run();success=true;return value;}finally{qUi.depth--;if(qUi.rows.length<256)qUi.rows.push({kind,depth,success,ms:performance.now()-start});else qUi.dropped++;}}\n`);
  // The frozen build has a parameterless painter. Forward the active
- // painter's exact arguments as well, including its queued-hover flag.
+ // painter's exact arguments as well, including queued hover and idle restoration.
  assert.equal(out.split(' function paintScene(').length,2);
- const painter=['','navigating','navigating,queued'].filter(args=>out.includes(' function paintScene('+args+'){'));
+ const painter=['','navigating','navigating,queued','navigating,queued,restoring'].filter(args=>out.includes(' function paintScene('+args+'){'));
  assert.equal(painter.length,1);
  for(const [name,params]of [['show','view,keep=false,nextSelection=null'],['inspectSelection','ids,priorSelection=selectedIds'],['paintScene',painter[0]]]){
   const declaration=' function '+name+'('+params+'){';assert.equal(out.split(declaration).length,2);

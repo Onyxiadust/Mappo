@@ -672,12 +672,12 @@ test('RS-11A active UI observer forwards queued hover and its full-rebuild contr
  const {buildPlayable}=await import('../scripts/development/native-playable.mjs');
  const {quickeningUiHtml,quickeningOptionsReferenceHtml}=await import('../scripts/development/royal-memory-baseline.mjs');
  const html=await buildPlayable(),observed=quickeningUiHtml(html),rebuilt=quickeningOptionsReferenceHtml(observed);
- assert(observed.includes('function nwQuickeningOriginalpaintScene(navigating,queued){'));
+ assert(observed.includes('function nwQuickeningOriginalpaintScene(navigating,queued,restoring){'));
  assert(observed.includes('function syncAcceptedOptions(select,rows,keep=false){'));
  assert(!rebuilt.includes('function syncAcceptedOptions(select,rows,keep=false){'));
  assert(rebuilt.includes("select.replaceChildren(...options);select.value='';"));
  new vm.Script(rebuilt.match(/<script>([\s\S]*?)<\/script>/)[1]);
- assert.throws(()=>quickeningUiHtml(html.replace('function paintScene(navigating,queued)','function paintScene(other)')));
+ assert.throws(()=>quickeningUiHtml(html.replace('function paintScene(navigating,queued,restoring)','function paintScene(other)')));
  assert.throws(()=>quickeningOptionsReferenceHtml(observed.replace('if(keep&&select.selectedIndex>=0','if(false&&select.selectedIndex>=0')));
  assert.throws(()=>quickeningOptionsReferenceHtml(observed+' function syncAcceptedOptions(select,rows){}'));
 });
