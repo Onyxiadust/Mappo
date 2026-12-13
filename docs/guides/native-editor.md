@@ -5,6 +5,18 @@ Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d0
 
 [Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.72.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
+## Render quality (RCV-10)
+
+Open **Workspace → Render quality**. In All controls, look beside the Display settings. Quality is a session preference. It does not change your city, history, artwork files or physical picking.
+
+- **Balanced** is the default. Procedural roofs smaller than 6 CSS pixels across use a single lit base color without ridges or shadows.
+- **Performance** uses the same shortcut below 16 CSS pixels. Try it while navigating a crowded city.
+- **Maximum quality** retains full procedural shading, shadows and terrain transitions at every settled zoom, subject to your individual detail controls.
+
+Zoom in to restore the detail. Attached and matched images keep their existing precedence. On parcels without an appearance layer, Balanced skips edge fades thinner than half a device pixel and Performance skips them below one device pixel. The normal ground tile, parcel outline and paint remain visible. Physical mode uses the original inspection view.
+
+Turn on **Show roof diagnostics** to see the most recent scene draw time, detailed and simplified roof counts, culling and cache reuse. Scene draw measures synchronous work submitted to Canvas. It excludes the remaining editor overlays and the browser’s final display work. Counts exclude image-covered buildings. Uncached entries still render. The cache is discarded when its scene or lighting inputs change.
+
 ## Try the Creator Desk (RCV-09D)
 
 Open **Style Packs → Creator Desk**. Choose a theme and download its JSON file. Close Style Packs, then open **Palette → Themes → Import theme**. Select the file, review the proposed changes and choose Apply. Undo reverses the import in one step. Downloading alone leaves your city untouched.

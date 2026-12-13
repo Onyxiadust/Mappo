@@ -385,7 +385,10 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   area(shape.area,'#c4ccb2','#a2ad92');
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
  }
- for(const a of plan.areas)if(a.kind==='parcel')area(a,'#dbe0ca','#9ca88d',ground);
+ for(const a of plan.areas)if(a.kind==='parcel'){
+  const tile=ground?.parcelFill?.(ctx,a);
+  area(a,tile||'#dbe0ca','#9ca88d',tile?null:ground);
+ }
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height);
  const waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
  // Explicit Palette water materials/shorelines keep their existing complete compositor.
@@ -480,7 +483,13 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    nwPaintRoadEdge(ctx,r,style,xy,camera.zoom);
   });
  }
- for(const a of plan.areas)if(a.kind==='building'&&!a.imagery)area(a,a.disconnected?'#e5af68':'#ad8b65',a.disconnected?'#b85a21':'#765e45',architecture?((target,area)=>architecture(target,[area],'roof')):null);
+ // A tiny procedural roof can use the existing even-odd fill directly.
+ // Keep holes, outlines, image precedence and overlay ordering unchanged.
+ const roof=architecture?((target,area)=>architecture(target,[area],'roof')):null;
+ for(const a of plan.areas)if(a.kind==='building'&&!a.imagery){
+  const simple=architecture?.simpleFill?.(a);
+  area(a,simple??(a.disconnected?'#e5af68':'#ad8b65'),a.disconnected?'#b85a21':'#765e45',simple?null:roof);
+ }
  nwPaintImagery(ctx,plan,camera,width,height);
  for(const j of plan.junctions){
   const p=xy(j.position);

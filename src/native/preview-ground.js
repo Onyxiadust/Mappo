@@ -28,10 +28,16 @@ function nwGroundPattern(ctx,seed,kind,options={}){
  for(let y=0;y<tile.height;y++)for(let x=0;x<tile.width;x++){const p=nwGroundPixel(seed,kind,x,y),base=NW_GROUND_COLORS[kind],color=nwAppearanceRGB(options.color)??base,variation=options.variation??1;pixels.data.set(p.map((v,i)=>i===3?255:Math.max(0,Math.min(255,Math.round(color[i]+(v-base[i])*variation)))),(y*tile.width+x)*4);}
  target.putImageData(pixels,0,0);const pattern=ctx.createPattern(tile,'repeat');if(!pattern)return null;cache.set(key,{tile,pattern});while(cache.size>NW_GROUND_CACHE_ENTRIES)cache.delete(cache.keys().next().value);return pattern;
 }
-export function nwDrawGroundSurface(ctx,surface,{camera,width,height},worldId,options={}){
+export function nwGroundFill(ctx,surface,{camera,width,height},worldId,options={}){
  const kind=surface.kind;if(!NW_GROUND_COLORS[kind])return false;const pattern=nwGroundPattern(ctx,nwGroundSeed(worldId),kind,options);if(!pattern)return false;
  const scale=NW_GROUND_REPEAT_METRES*camera.zoom/NW_GROUND_TILE_PIXELS,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom});
- const origin=xy({x:0,y:0});pattern.setTransform({a:scale,b:0,c:0,d:-scale,e:origin.x,f:origin.y});ctx.fillStyle=pattern;ctx.fillRect(0,0,width,height);
+ const origin=xy({x:0,y:0});pattern.setTransform({a:scale,b:0,c:0,d:-scale,e:origin.x,f:origin.y});return pattern;
+}
+export function nwDrawGroundSurface(ctx,surface,view,worldId,options={}){
+ const {camera,width,height}=view,kind=surface.kind;
+ const pattern=nwGroundFill(ctx,surface,view,worldId,options);if(!pattern)return false;
+ ctx.fillStyle=pattern;ctx.fillRect(0,0,width,height);
+ const xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom});
  // Inward-only transitions: the caller's exact even-odd mask remains active.
  // Blend to the parent terrain tone; do not expand or rewrite physical rings.
  if(surface.polygons&&kind!=='ground'){

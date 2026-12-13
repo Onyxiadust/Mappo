@@ -21,6 +21,14 @@ export function nwRoofOptions({roofDetail=true,roofProfile='auto',roofMaterial='
  if(typeof roofDetail!=='boolean'||typeof roofShadows!=='boolean'||!NW_ROOF_PROFILES.includes(roofProfile)||!['auto','tile','slate','thatch','stone'].includes(roofMaterial)||!Number.isFinite(roofHeight)||roofHeight<0||roofHeight>30||!Number.isFinite(lightAngle)||lightAngle<0||lightAngle>360||!Number.isFinite(lightIntensity)||lightIntensity<0||lightIntensity>1||!/^#[a-f0-9]{6}$/i.test(lightColor))throw Error('Unsupported roof display settings');
  return Object.freeze({roofDetail,roofProfile,roofMaterial,roofHeight,lightAngle,lightIntensity,lightColor,roofShadows});
 }
+function nwRoofColors(seed,o,roofColor,tint){
+ const base=roofColor?nwAppearanceRGB(roofColor):NW_ROOF_PALETTES[o.roofMaterial==='auto'?seed%4:['tile','slate','thatch','stone'].indexOf(o.roofMaterial)];
+ return shade=>'rgb('+base.map((n,i)=>Math.round(Math.min(255,Math.max(0,n*(.75+shade*o.lightIntensity*.4)*(1-o.lightIntensity*.16+o.lightIntensity*.16*tint[i]))))).join(',')+')';
+}
+export function nwRoofBaseColor(area,worldId,o,roofColor){
+ const tint=[1,3,5].map(i=>parseInt(o.lightColor.slice(i,i+2),16)/255);
+ return nwRoofColors(nwGroundSeed((worldId??'')+':'+area.id),o,roofColor,tint)(1);
+}
 export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
  const {camera,width,height,architecture:o}=view,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom}),angle=o.lightAngle*Math.PI/180,light=[Math.cos(angle),Math.sin(angle)],tint=[1,3,5].map(i=>parseInt(o.lightColor.slice(i,i+2),16)/255);
  const path=points=>{ctx.beginPath();points.forEach((v,i)=>{const p=xy(v);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();};
@@ -30,8 +38,8 @@ export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
   ctx.save();ctx.fillStyle='rgba(38,35,40,'+(o.lightIntensity*.24)+')';
   for(const a of areas){if(a.imagery||!visible(a))continue;ctx.beginPath();for(const polygon of a.polygons)for(const ring of [polygon.outer,...polygon.holes]){ring.forEach((v,i)=>{const p=xy({x:v.x-light[0]*o.roofHeight*.7,y:v.y-light[1]*o.roofHeight*.7});if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();}ctx.fill('evenodd');}ctx.restore();return true;
  }
- const a=areas[0];if(a.imagery||!visible(a))return false;const g=nwRoofGeometry(a),seed=nwGroundSeed((worldId??'')+':'+a.id),profile=!g.supported?'flat':o.roofProfile==='auto'?['gabled','hipped','flat'][seed%3]:o.roofProfile,base=view.roofColor?nwAppearanceRGB(view.roofColor):NW_ROOF_PALETTES[o.roofMaterial==='auto'?seed%4:['tile','slate','thatch','stone'].indexOf(o.roofMaterial)];
- const color=shade=>'rgb('+base.map((n,i)=>Math.round(Math.min(255,Math.max(0,n*(.75+shade*o.lightIntensity*.4)*(1-o.lightIntensity*.16+o.lightIntensity*.16*tint[i]))))).join(',')+')';
+ const a=areas[0];if(a.imagery||!visible(a))return false;const g=nwRoofGeometry(a),seed=nwGroundSeed((worldId??'')+':'+a.id),profile=!g.supported?'flat':o.roofProfile==='auto'?['gabled','hipped','flat'][seed%3]:o.roofProfile;
+ const color=nwRoofColors(seed,o,view.roofColor,tint);
  ctx.fillStyle=color(1);ctx.fillRect(0,0,width,height); // Caller clips the exact physical rings, including holes.
  if(profile!=='flat'){
   const faces=g[profile];for(let i=0;i<faces.length;i++){const normal=g.angle+(profile==='gabled'?(i===0?Math.PI/2:-Math.PI/2):(i===0?Math.PI/2:i===2?-Math.PI/2:i===1?0:Math.PI));path(faces[i]);ctx.fillStyle=color(1+Math.cos(normal-angle)*.65);ctx.fill();}

@@ -1,3 +1,7 @@
+## Royal Canvas RCV-10 — owner approved December 12, 2026 Pacific
+
+On draft PR #165 the owner approved [The Eye of the Kingdom](docs/plans/0.4x/royal-canvas-contract.md) after 09D. Scope covers measured Canvas 2D display optimizations, session quality, bounded caching and diagnostics. See [measurements](docs/development/reports/royal-canvas-rcv10.md). GD12 visual decisions remain unrecorded. No capacity, API, save, GPU, Grand, merge or release approval is implied.
+
 ## Royal Canvas RCV-09D — owner approved December 12, 2026 Pacific
 
 The owner accepted Royal Stewardship on 222985fa with the documented limits and approved [Creator Desk and Demonstrations](docs/plans/0.4x/royal-canvas-rcv09d.md), three optional themes and GD01–12 on draft PR #165. Retain the existing schedule and protections. GD12 is owner visual review. Whole-theme ownership, RCV-10, Grand, merge and release remain separate.

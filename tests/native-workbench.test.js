@@ -108,6 +108,32 @@ test('RCV-06 derives rotated rectangular roofs and flat complex fallbacks withou
 });
 test('RCV-06 display options are bounded session values and reject unsupported light profiles heights and materials',async()=>{
  const {nwRoofOptions}=await import('../src/native/preview-architecture.js');assert(Object.isFrozen(nwRoofOptions()));for(const roofProfile of ['auto','flat','gabled','hipped'])assert.equal(nwRoofOptions({roofProfile}).roofProfile,roofProfile);for(const o of [{roofHeight:-1},{roofHeight:31},{roofHeight:NaN},{lightAngle:361},{lightIntensity:2},{lightColor:'javascript:bad'},{roofMaterial:'script'},{roofProfile:'execute'},{roofShadows:'yes'},{roofDetail:1}])assert.throws(()=>nwRoofOptions(o));
+ const {nwRoofPass,nwComposePresentation,NW_ROOF_CACHE_LIMIT}=await import('../src/native/preview-scene.js');
+ const scene={worldId:'one'},camera={x:0,y:0,zoom:1};
+ const pass=(quality,settings={},source=scene,pose=camera)=>nwRoofPass(source,
+  nwComposePresentation(source,{camera:pose,width:128,height:128,quality,architecture:settings}).view,null);
+ const shape=(i,w=5,x=0)=>({id:String(i),polygons:[{outer:[{x,y:0},{x:x+w,y:0},{x:x+w,y:w},{x,y:w}],holes:[]}]});
+ const a=shape(1),edge=shape(2,6),far=shape(3,5,200),image={...shape(4),imagery:{}};
+ const render=(draw,areas)=>{draw({},areas,'shadows');return draw;};
+ assert.throws(()=>pass('ultra'));
+ const options={roofShadows:false};
+ const cold=render(pass('balanced',options),[a,edge,far,image]);
+ assert.match(cold.simpleFill(a),/^rgb/);assert.equal(cold.simpleFill(edge),null);
+ assert.equal(cold.simpleFill(far),null);assert.equal(cold.simpleFill(image),null);
+ assert.equal(cold.stats.culled,1);assert.equal(cold.stats.entries,3);
+ const warm=render(pass('performance',options),[a,edge]);
+ assert.equal(warm.stats.hits,2);assert.equal(warm.simpleFill(a),cold.simpleFill(a));assert(warm.simpleFill(edge));
+ assert.equal(render(pass('maximum',options),[a]).simpleFill(a),null);
+ assert.equal(render(pass('balanced',options,scene,{...camera,zoom:4}),[a]).simpleFill(a),null);
+ const changed=render(pass('balanced',{...options,lightIntensity:0}),[a]);
+ assert.equal(changed.stats.misses,1);assert.notEqual(changed.simpleFill(a),warm.simpleFill(a));
+ const replacement=render(pass('balanced',options,{...scene}),[a]);assert.equal(replacement.stats.hits,0);
+ const large=Array.from({length:NW_ROOF_CACHE_LIMIT+3},(_,i)=>shape(i)),other={...scene};
+ for(let round=0;round<2;round++){
+  const batch=render(pass('balanced',options,other),large);
+  assert.equal(batch.stats.entries,4096);assert.equal(batch.stats.bypassed,3);
+  assert.equal(batch.stats.hits,round*4096);assert(batch.simpleFill(large.at(-1)));
+ }
 });
 test('RCV-06 mandatory roof receipts reject missing clipping image precedence history lighting and stale identities',async()=>{
  const {verifyRcv06Roof}=await import('../scripts/development/royal-canvas-rcv06.mjs'),e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:10,engine:'chromium',runId:'1',attempt:'1',inputSha256:'c'.repeat(64),producerSha256:'d'.repeat(64)},flags=['toggleAtomic','profiles','rotated','fallback','holes','imagePrecedence','lighting','shadows','worldAnchors','highDpr','physicalModeExact','pickingExact','history','saveOpen','inputExact'],r={version:1,kind:'royal-canvas-rcv06-roof',...e,...Object.fromEntries(flags.map(k=>[k,true])),probeSha256:'e'.repeat(64),beforeSha256:'f'.repeat(64),afterSha256:'1'.repeat(64),timings:{warmTechnical:[1,2,3],warmDetail:[3,4,5]},errors:[],network:[]};assert(verifyRcv06Roof(r,e));for(const mutate of [...flags.map(k=>x=>delete x[k]),x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.afterSha256=x.beforeSha256,x=>x.timings.warmDetail.pop(),x=>x.network.push('https://unexpected.invalid')]){const b=structuredClone(r);mutate(b);assert.throws(()=>verifyRcv06Roof(b,e));}

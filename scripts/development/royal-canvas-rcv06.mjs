@@ -32,11 +32,34 @@ export function rcv06Probe(documents){
  return {profiles:true,rotated:true,fallback:true,holes:true,imagePrecedence:true,lighting:true,shadows:true,worldAnchors:true,highDpr:true,physicalModeExact:true,pickingExact:true,history:true,saveOpen:true,inputExact:true,timings};
 }
 
-export async function rcv06Identity(){const files=['src/native/preview-architecture.js','src/native/preview-scene.js','src/native/engine/preview-renderer.js','src/native/engine/manifest.json','scripts/development/royal-canvas-rcv06.mjs'],rows=[];for(const file of files)rows.push([file,hash(await readFile(resolve(root,file)))]);return {producerSha256:hash(JSON.stringify(rows)),inputSha256:rcv06Fixture().inputSha256};}
+export async function rcv06Identity(){const files=['src/native/preview-architecture.js','src/native/preview-scene.js','src/native/preview-ground.js','src/native/preview-app.js','src/native/preview-workspace-controls.js','src/native/engine/preview-renderer.js','src/native/engine/manifest.json','scripts/development/royal-canvas-rcv06.mjs'],rows=[];for(const file of files)rows.push([file,hash(await readFile(resolve(root,file)))]);return {producerSha256:hash(JSON.stringify(rows)),inputSha256:rcv06Fixture().inputSha256};}
 export async function rcv06RoofWitness(browser,engine,directory){
  const manifest=await verifyNativePreview(directory),fixture=rcv06Fixture(),identity=await rcv06Identity(),inventory=await currentEngineInventory(),names=new Set(inventory.modules.map(r=>r.name)),native=resolve(root,'src/native'),engineRoot=resolve(native,'engine'),html=await buildNativePreviewGraph(file=>dirname(file)===native&&names.has(basename(file))?resolve(engineRoot,basename(file)):file,async file=>{const source=await readFile(file,'utf8');return file===resolve(native,'preview-app.js')?source+'\nglobalThis.__rcv06Roof = '+rcv06Probe.toString()+';\n':source;}),diagnostic=resolve(directory,'rcv06-diagnostic.html');await writeFile(diagnostic,html);
  const page=await browser.newPage({viewport:{width:1800,height:1100},offline:true}),errors=[],network=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
  try{await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');await page.locator('#nw-all-controls').click();if(!await page.locator('#nw-administration').evaluate(e=>e.open))await page.locator('#nw-administration > summary').click();await page.locator('#nw-open').setInputFiles({name:'roofs.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture.documents.plain))});await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');const before=await page.evaluate(()=>Mappo.world.getSnapshot()),history=await page.evaluate(()=>Mappo.edit.history());assert(await page.locator('#nw-roof-detail').isChecked());await page.locator('#nw-roof-detail').uncheck();const beforePng=await page.locator('#nw-map').screenshot({path:resolve(directory,'rcv06-'+engine+'-before.png')});await page.locator('#nw-roof-detail').check();const afterPng=await page.locator('#nw-map').screenshot({path:resolve(directory,'rcv06-'+engine+'-after.png')});assert.notEqual(hash(beforePng),hash(afterPng));assert.deepEqual(await page.evaluate(()=>Mappo.world.getSnapshot()),before);assert.deepEqual(await page.evaluate(()=>Mappo.edit.history()),history);
+  // The session controls must work in the actual offline build. Compare
+  // close zoom against Maximum and exercise tiny roofs on the same input.
+  const quality=page.locator('#nw-render-quality'),stats=page.locator('#nw-render-stats');
+  assert.equal(await quality.inputValue(),'balanced');
+  await page.locator('#nw-render-diagnostics').check();
+  const image=()=>page.locator('#nw-map').evaluate(c=>c.toDataURL());
+  const close=hash(await image());
+  for(const level of ['maximum','performance','balanced']){
+   await quality.selectOption(level);assert.equal(hash(await image()),close);
+  }
+  assert.match(await stats.textContent(),/0 misses/);
+  assert.deepEqual(await page.evaluate(()=>Mappo.world.getSnapshot()),before);
+  assert.deepEqual(await page.evaluate(()=>Mappo.edit.history()),history);
+  const small=structuredClone(fixture.documents.plain);
+  small.workspace.view.camera.zoom=.1;
+  await page.evaluate(text=>{Mappo.world.importArchive({text,replace:true});},JSON.stringify(small));
+  assert.match(await stats.textContent(),/[1-9]\d* simplified/);
+  const distant=hash(await image());
+  await quality.selectOption('maximum');assert.notEqual(hash(await image()),distant);
+  await quality.selectOption('balanced');assert.equal(hash(await image()),distant);
+  await page.locator('#nw-display-mode').selectOption('physical');
+  const bare=hash(await image());
+  await quality.selectOption('maximum');assert.equal(hash(await image()),bare);
   await page.goto(pathToFileURL(diagnostic).href);const result=await page.evaluate(d=>globalThis.__rcv06Roof(d),fixture.documents);await page.locator('#rcv06-reference').screenshot({path:resolve(directory,'rcv06-'+engine+'-roof.png')});const receipt={version:1,kind:'royal-canvas-rcv06-roof',...manifest,...identity,engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,probeSha256:hash(html),beforeSha256:hash(beforePng),afterSha256:hash(afterPng),toggleAtomic:true,...result,errors,network};verifyRcv06Roof(receipt,{...manifest,...identity,engine,runId:receipt.runId,attempt:receipt.attempt});await writeFile(resolve(directory,'royal-canvas-rcv06-'+engine+'.json'),JSON.stringify(receipt,null,2)+'\n');console.log('RCV06_ROOFS '+engine+' passed');return receipt;
  }finally{await page.close();}
 }
