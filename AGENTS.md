@@ -1,3 +1,7 @@
+## Operation Royal Dispatch — follow-up approved December 13, 2026 Pacific
+
+The owner approved [RD-03A](docs/development/reports/royal-dispatch-03a.md) from c33dd0f8 on draft #165. Reduce display transfer and repeated drawing in the detached Review experiment. Compare with both RRF-07 and RD-03. Keep one worker, existing limits and the standard editor. No worker writes, activation, Group B, Grand, merge or release.
+
 ## Operation Royal Dispatch — approved December 13, 2026 Pacific
 
 The owner approved [revised Batch A](docs/plans/0.4x/royal-dispatch.md) from d1c110b5 on draft #165. Inherit RRF-07 instead of a standalone RD-01. RD-02 and RD-03 cover a detached offline scheduler, one Review worker and comparative probes. Preserve the current default, synchronous API, limits and save formats. No background commit authority. Group B, extra workers, activation, Grand, merge and release remain separate.

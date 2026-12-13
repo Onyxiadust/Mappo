@@ -5,12 +5,15 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 import {rdBaseline,rdBuild} from './royal-dispatch.mjs';
+import {rdDisplayBuild} from './royal-dispatch-display.mjs';
+const follow=process.argv[9]==='display',prior=process.argv[10];
 const [dir,entry,pilot,engine,mode,out,n='10']=process.argv.slice(2);
 const {record,bytes}=loadScene(dir,'connected'),doc=JSON.parse(bytes);
 const q=record.actions[0],target=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
 doc.workspace.view.camera={x:target.x,y:target.y,zoom:4};
 assert.equal(hash(readFileSync(entry)),rdBaseline);
-assert.equal(rdBuild(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
+if(follow)assert.equal(rdBuild(readFileSync(entry,'utf8')),readFileSync(prior,'utf8'));
+assert.equal((follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
 assert(!existsSync(out)&&['direct','edit'].includes(mode)&&Number.isInteger(+n)&&+n>0);
 const log=row=>appendFileSync(out,JSON.stringify(row)+'\n');
 const type=(await import('playwright'))[engine];
@@ -23,7 +26,7 @@ async function fresh(id){
  page.on('pageerror',e=>faults.push(e.message));
  page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))faults.push(r.url());});
  const t=time();
- await page.goto(pathToFileURL(resolve(id==='A'?entry:pilot)).href+(id==='B'?'#sync':''));
+ await page.goto(pathToFileURL(resolve(id==='A'?entry:follow&&id==='B'?prior:pilot)).href+(id==='B'&&!follow?'#sync':''));
  await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
  const start=time()-t;
  const opened=await page.evaluate(({text,q,mode})=>{
@@ -42,7 +45,7 @@ async function fresh(id){
   }
   return open;
  },{text:JSON.stringify(doc),q,mode});
- if(id==='C')await page.waitForFunction(()=>rdPilot.read().state==='ready');
+ if(id==='C'||follow&&id==='B')await page.waitForFunction(()=>rdPilot.read().state==='ready');
  log({phase:'startup',id,start,opened,ready:time()-t,worker:await page.evaluate(()=>window.rdPilot?.read())});
  return page;
 }
@@ -56,6 +59,7 @@ async function clock(page){
 }
 async function trial(id,i,condition){
  const page=pages[id];
+ if(follow)await page.evaluate(v=>el('dy').value=String(v),condition==='varied'?0.5+i/32:1);
  await page.bringToFront();
  const button=page.locator('#nw-preview');
  await button.scrollIntoViewIfNeeded();
@@ -102,14 +106,14 @@ async function trial(id,i,condition){
  const row=await page.evaluate(()=>{
   cleanProbe();return {...obs,effects:el('effects').textContent,disabled:el('apply').disabled,spent:window.rdPilot?.spent()??Mappo.edit.lastAttempt().work.spent,worker:window.rdPilot?.read(),undo:Mappo.edit.history().undo};
  });
- assert(row.trusted&&row.undo===0&&row.disabled===(id==='C'));
+ assert(row.trusted&&row.undo===0&&row.disabled===(id==='C'||follow&&id==='B'));
  assert.deepEqual(row.effects.match(/e:[a-f0-9]{32}:\d+/g)?.sort(),[q.targetId,q.targetId.replace(/9998$/,'9999')].sort());
  if(sent)assert(row.wheelTrusted&&row.changed!==row.zoom&&sent>row.click&&sent<row.result);
  const key=i+condition;
  if(!cost.has(key))cost.set(key,row.spent);
  assert.equal(row.spent,cost.get(key));
  const witness=id==='A'?null:hash(await page.evaluate(()=>rdPilot.inspect()));
- if(witness){expected??=witness;assert.equal(witness,expected);}
+ if(witness){const k=condition==='varied'?i:'fixed';if(!plans.has(k))plans.set(k,witness);assert.equal(witness,plans.get(k));}
  effects??=row.effects;assert.equal(row.effects,effects);
  const result={phase:i<0?'setup':'measured',condition,id,i,error,dispatch,sent,...row,witness,
   completion:row.done-row.click,input:sent?row.camera-sent:null,queue:sent?row.wheel-sent:null};
@@ -157,9 +161,47 @@ async function escapeTrial(id,i){
  else assert(row.review>sent);
  log({phase:'escape',i,id,sent,error,...row,input:row.ack-sent});
 }
-let expected,effects;const cost=new Map();
+// Separate untimed check. Compare exact plans and backing canvas bytes
+// within a browser, including a close camera and a zoom transition.
+async function visuals(){
+ for(const fit of [true,false]){
+  doc.workspace.view.fitOnLoad=fit;
+  const refs=[];
+  for(const id of 'BC'){
+   const page=await fresh(id);
+   if(!fit)await page.evaluate(()=>el('focus-selection').click());
+   for(const [index,dy] of [1,1,1,0.5,0.5,0.5,0.5,0.5].entries()){
+    if(index===5)await page.evaluate(k=>el(k).click(),fit?'zoom-in':'zoom-out');
+    await page.evaluate(v=>{el('dy').value=String(v);el('preview').click();},dy);
+    await page.waitForFunction(()=>el('status').textContent.startsWith('Worker Review ready'));
+    await wait(250);
+    const r=await page.evaluate(()=>({
+     pixels:el('map').toDataURL(),zoom:el('zoom').textContent,
+     plan:rdPilot.inspect(),display:rdPilot.read().display,disabled:el('apply').disabled
+    }));
+    assert(r.disabled&&r.plan&&r.pixels.length>1000);
+    const item={pixels:hash(r.pixels),plan:hash(r.plan),zoom:r.zoom};
+    log({phase:'visual',id,fit,index,dy,...item,display:r.display});
+    if(id==='B')refs.push(item);
+    else{
+     assert.deepEqual(item,refs[index]);
+     assert.equal(r.display.hits,[0,0,1,1,1,1,1,2][index]);
+     assert(r.display.bytes<=8388608);
+    }
+    await page.evaluate(()=>el('cancel').click());
+   }
+   assert.notEqual(refs[4].zoom,refs[5].zoom);
+   assert.notEqual(refs[1].plan,refs[3].plan);
+   if(!fit)assert.notEqual(refs[1].pixels,refs[3].pixels);
+   await page.close();
+  }
+ }
+}
+let effects;const plans=new Map();const cost=new Map();
 try{
- log({phase:'machine',engine,mode,version:browser.version(),baseline:rdBaseline,candidate:hash(readFileSync(pilot)),scene:hash(doc),n:+n});
+ log({phase:'machine',engine,mode,version:browser.version(),prior:follow?hash(readFileSync(prior)):null,baseline:rdBaseline,candidate:hash(readFileSync(pilot)),scene:hash(doc),n:+n});
+ if(follow&&process.argv[11]==='visual')await visuals();
+ else{
  for(const id of 'ABC')pages[id]=await fresh(id);
  const orders=['ABC','CBA','BCA','ACB','CAB','BAC'];
  if(process.argv[9]==='escape'){
@@ -168,6 +210,8 @@ try{
   for(const condition of i===-3?['quiet']:i%2?['wheel','quiet']:['quiet','wheel']){
    for(const id of orders[(i+6+(condition==='wheel'?1:0))%6])await trial(id,i,condition);
   }
+ }
+ if(follow)for(let i=0;i<+n;i++)for(const id of orders[i%6])await trial(id,i,'varied');
  }
  assert.deepEqual(faults,[]);log({phase:'end'});
 }catch(e){
