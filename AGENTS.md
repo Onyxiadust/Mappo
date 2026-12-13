@@ -1,3 +1,7 @@
+## Royal Canvas RCV-12A — owner approved December 12, 2026 Pacific
+
+The [Grand Exhibition](docs/plans/0.4x/royal-canvas-contract.md) held acceptance at 1f04c3a1. The owner authorized bounded edge compositing, stable road and building drawing order and repeat comparisons on draft PR #165. See [correction and checks](docs/development/reports/royal-canvas-rcv12a.md). Owner artistic review, final acceptance, Grand displacement, merge and release remain separate.
+
 ## Royal Canvas RCV-11 — owner approved December 12, 2026 Pacific
 
 The owner approved [The Gilded Horizon](docs/plans/0.4x/royal-canvas-contract.md) on draft PR #165. Scope covers clean PNG export, visual polish and detached rendering and storage measurements. See [results and recommendations](docs/development/reports/royal-canvas-rcv11.md). GPU activation, save changes, capacity increases, owner visual acceptance, RCV-12, Grand, merge and release remain separate decisions.

@@ -211,9 +211,10 @@ function nwPaintRoadMaterial(ctx,record,style,xy,zoom,line,initialDistance=recor
 // for each tiny stroke. Keep rasterization in the original coordinate space,
 // then isolate the finished pixels with one 64 KiB scratch tile per map.
 const NW_EDGE_TRANSFERS=new WeakMap();
-function nwCompositeEdge(ctx,buffer,x,y,w,h,zoom){
+function nwCompositeEdge(ctx,buffer,x,y,w,h){
+ // The device-pixel rectangle, not world zoom, determines whether it fits.
  const size=128;
- if(zoom<.5&&w<=size&&h<=size&&buffer.width>size&&buffer.height>size){
+ if(w<=size&&h<=size&&buffer.width>size&&buffer.height>size){
   let transfer=NW_EDGE_TRANSFERS.get(ctx.canvas);
   if(!transfer){
    const tile=ctx.canvas.ownerDocument.createElement('canvas');
@@ -255,7 +256,7 @@ function nwPaintRoadEdge(ctx,record,style,xy,zoom){
  ctx.save();
  try{
   // The current region clip remains active during compositing.
-  ctx.resetTransform();nwCompositeEdge(ctx,buffer,left,top,right-left,bottom-top,zoom);
+  ctx.resetTransform();nwCompositeEdge(ctx,buffer,left,top,right-left,bottom-top);
  }finally{ctx.restore();}
 }
 
@@ -304,6 +305,10 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  // Keep authored paint layers and ground masks while deferring expensive
  // carrier textures and shore decoration during overview navigation.
  const groundStyles=nwPaletteRenderIndex(palette),styles=overview?null:groundStyles,worldOrigin=xy({x:0,y:0}),paletteMeter=styles?.regions.size?nwCreateStructureMeter():null;
+ // Match archive ID order for overlaps, without changing the plan used by picking.
+ const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+ const roads=plan.roads.slice().sort(byId);
+ const buildings=plan.areas.filter(a=>a.kind==='building').sort(byId);
  const regionShapes=new Map(),waterKinds=new Map(),incident=new Map();
  if(groundStyles||carriers){
   if(groundStyles?.regions.size)for(const area of plan.areas)if(area.kind==='region'){
@@ -321,7 +326,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
     }
    }
   }
-  for(const records of incident.values())records.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  for(const records of incident.values())records.sort(byId);
  }
  function traceArea(shape){ctx.beginPath();for(const p of shape.polygons){ring(p.outer);for(const h of p.holes)ring(h);}}
  function clipped(shape,paint){
@@ -466,8 +471,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    clipped(shape.area,()=>{excludeRegions(layers.slice(index+1));waterShore(body,mask.style);});
   }
  }
- if(architecture){ctx.save();try{architecture(ctx,plan.areas.filter(a=>a.kind==='building'),'shadows');}finally{ctx.restore();}}
- for(const r of plan.roads)paletteLine(r,'road.surface','#f8f4e9');
+ if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
+ for(const r of roads)paletteLine(r,'road.surface','#f8f4e9');
  for(const r of plan.paths)if(r.kind!=='bridgeSpan')paletteLine(r,'path.surface','#a89a80');
  const bridgeStations=new Map();
  for(const deck of plan.paths)if(deck.kind==='bridgeSpan'){
@@ -486,7 +491,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  // A tiny procedural roof can use the existing even-odd fill directly.
  // Keep holes, outlines, image precedence and overlay ordering unchanged.
  const roof=architecture?((target,area)=>architecture(target,[area],'roof')):null;
- for(const a of plan.areas)if(a.kind==='building'&&!a.imagery){
+ for(const a of buildings)if(!a.imagery){
   const simple=architecture?.simpleFill?.(a);
   area(a,simple??(a.disconnected?'#e5af68':'#ad8b65'),a.disconnected?'#b85a21':'#765e45',simple?null:roof);
  }
@@ -523,7 +528,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  cullOrdinary=false;
  function outline(ids,color,inner,weight){
   for(const a of plan.areas)if(ids.has(a.id)){ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
-  for(const records of [plan.roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(styles)paletteLine(l,records===plan.roads?'road.surface':'path.surface',inner);else line(l,inner);}
+  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
   for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
  }
  const selected=new Set(Array.isArray(selectedId)?selectedId:selectedId?[selectedId]:[]);
@@ -532,7 +537,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  if(selected.size)outline(selected,'#087b83','#cce9df',3);
  // Use a screen-space warning glyph as well as color; never infer loss
  // from unvalidated live geometry. The renderer's plan carries the facts.
- for(const a of plan.areas)if(a.kind==='building'&&a.disconnected){
+ for(const a of buildings)if(a.disconnected){
   const ring=a.polygons[0]?.outer;if(!ring?.length)continue;
   let x=0,y=0;for(const p of ring){x+=p.x;y+=p.y;}
   const p=xy({x:x/ring.length,y:y/ring.length});

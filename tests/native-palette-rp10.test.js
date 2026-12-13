@@ -72,7 +72,7 @@ test('RP-10 renderer omits only offscreen ordinary work while wide edges junctio
 });
 test('RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence',async()=>{
  const {spawnSync}=await import('node:child_process'),{mkdtemp,rm,readFile}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{resolve,join}=await import('node:path'),{fileURLToPath,pathToFileURL}=await import('node:url'),root=fileURLToPath(new URL('../',import.meta.url)),dir=await mkdtemp(join(tmpdir(),'rp10-container-owner-'));
- const {buildRoyalPaletteReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs'),{createHash}=await import('node:crypto'),canvas=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-canvas-rcv11-candidate.json',import.meta.url)));
+ const {buildRoyalPaletteReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs'),{createHash}=await import('node:crypto'),canvas=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-canvas-rcv12a-candidate.json',import.meta.url)));
  const {buildRoyalCanvas09B1ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09B1ReferenceBaseline()).digest('hex'),'dc8c08ff802306ddb44a2e66265024addac3351fba30c168b019fe1548ab0424','Frozen09B1 reference remains unchanged');
  const {buildRoyalCanvas09C1ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09C1ReferenceBaseline()).digest('hex'),'f70548bb6ff99a3b0313eac43f827e6b6810a3e0ce2fe34502bcc17cd43fc433','Frozen09C1 reference remains unchanged');
  const {buildRoyalCanvas09C2ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09C2ReferenceBaseline()).digest('hex'),'6d0f6f97b7d71622a4c10a38ec8589e03d94b4add8648bfdb28a6a388df39f1d','Frozen09C2 reference remains unchanged');
@@ -90,4 +90,48 @@ test('RP-10 renderer parity requires immutable reference and every DPR case befo
  for(const id of RP10_RENDER_CASES){const f=rp10RenderFixture(id);assert.equal(f.counts.buildings,13);admitRoyalAssets(rp10Bytes(f.document));}
  const r={reference:{rendererSource:RP10_RENDER_BASE,rendererSha256:RP10_RENDER_BASE_SHA,htmlSha256:'a'.repeat(64)},rows:[1,2].flatMap(dpr=>RP10_RENDER_CASES.map(id=>({id,dpr,inputSha256:'b'.repeat(64),referencePngSha256:'c'.repeat(64),candidatePngSha256:'c'.repeat(64),pixelsExact:true,physicalExact:true,pickingExact:true}))),errors:[],network:[]};verifyRp10RenderParity(r);
  for(const mutate of [r=>r.rows.pop(),r=>r.reference.rendererSha256='d'.repeat(64),r=>r.rows[0].candidatePngSha256='d'.repeat(64),r=>r.rows[0].pickingExact=false,r=>r.errors.push('error')]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRp10RenderParity(bad));}
+});
+
+test('RCV-12A composites small edge rectangles through one tile at editing zoom and draws roads in archive order',async()=>{
+ const {nwDrawNative}=await import('../src/native/engine/preview-renderer.js');
+ const copies=[];
+ function canvas(){
+  const c={width:640,height:480,ownerDocument:{createElement:canvas}};
+  const ctx=new Proxy({canvas:c,getTransform:()=>({a:2,b:0,c:0,d:2,e:0,f:0}),
+   drawImage(source,...rect){if(c===map)copies.push({source,rect});}
+  },{get:(target,key)=>key in target?target[key]:()=>{}});
+  c.getContext=()=>ctx;
+  return c;
+ }
+ const map=canvas();
+ const edge={key:'edge',name:'Border',slot:'road.edge',opacity:.4,material:{kind:'solid',color:'#aa5533ff'},edge:{width:1,side:'outside'}};
+ const palette={libraries:[{key:'l',pack:{recipes:[edge],resources:[]}}],city:[{slot:'road.edge',libraryKey:'l',recipeKey:'edge'}],objects:[],regions:[],paintLayers:[]};
+ const road=(id,x,length)=>({id,points:[{x,y:0},{x:x+length,y:0}],width:4});
+ const roads=Object.freeze([road('r:2',10,8),road('r:3',-40,80),road('r:10',-10,8)]);
+ const plan={areas:[],roads,paths:[],junctions:[],images:[]};
+ const draw=rows=>nwDrawNative(map.getContext('2d'),{...plan,roads:rows},{x:0,y:0,zoom:2},320,240,null,null,null,null,palette);
+ draw(roads);
+ assert.equal(copies.length,3);
+ const [a,b,wide]=copies;
+ assert.equal(a.source.width,128);
+ assert.equal(a.source.height,128);
+ assert.equal(a.source,b.source);
+ assert(a.rect[4]<b.rect[4],'r:10 precedes r:2');
+ assert.equal(wide.source.width,map.width);
+ assert(wide.rect[2]>128);
+ draw([...roads].reverse());
+ assert.deepEqual(copies.slice(3),copies.slice(0,3));
+ assert.equal(copies[3].source,a.source);
+});
+
+test('RCV-12A reuses archive order for shadows and roofs without reordering the source areas',async()=>{
+ const {nwDrawNative}=await import('../src/native/engine/preview-renderer.js');
+ const building=id=>({id,kind:'building',polygons:[{outer:[{x:0,y:0},{x:1,y:0},{x:1,y:1}],holes:[]}]});
+ const areas=Object.freeze([building('b:2'),building('b:10')]);
+ const ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const passes=[];
+ const architecture=(_ctx,rows,phase)=>{passes.push([phase,...rows.map(row=>row.id)]);return false;};
+ nwDrawNative(ctx,{areas,roads:[],paths:[],junctions:[],images:[]},{x:0,y:0,zoom:1},320,240,null,null,null,null,null,[],null,null,architecture);
+ assert.deepEqual(passes,[['shadows','b:10','b:2'],['roof','b:10'],['roof','b:2']]);
+ assert.equal(areas[0].id,'b:2');
 });
