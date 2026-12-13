@@ -89,7 +89,8 @@ export async function runAuthority({browser,round,candidate,city,reference,mode,
    assert.deepEqual(witness,reference.get(i));
    if(commit)states.push(project);
    const row={...id,...witness,pose,spent,selection:selected-start,review:review.ms,decision:decision.ms,visible,ready:visible,
-    resync:0,workerMs:+decision.data.ms,compact:commit&&decision.data.compact==='true'};
+    resync:0,reviewCosts:JSON.parse(review.data.costs),decisionCosts:JSON.parse(decision.data.costs),
+    reviewDraw:+review.data.draw,decisionDraw:+decision.data.draw,workerMs:+decision.data.ms,compact:commit&&decision.data.compact==='true'};
    rows.push(row);log({phase:'measured',...row});
   }
   const check=async n=>{
@@ -113,6 +114,18 @@ export async function runAuthority({browser,round,candidate,city,reference,mode,
   await page.setInputFiles('#nw-open',{name:'copy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))});
   await wait();assert.equal(hash((await save()).project),states[6]);
   assert(await page.evaluate(()=>el('undo').disabled&&el('redo').disabled));
+  await page.setInputFiles('#nw-open',city);await wait();
+  await page.evaluate(target=>{
+   el('entity').value=target;el('entity').dispatchEvent(new Event('change'));
+   el('operation').value='rotate';el('operation').dispatchEvent(new Event('input'));el('angle').value='1';
+  },ids[0]);
+  const rotation=await action('preview'),rotated=await action('apply');
+  const witness={effects:rotation.effects,history:rotated.history,project:hash((await save()).project)};
+  assert.deepEqual(witness,reference.get('rotation'));assert.notEqual(witness.project,states[0]);
+  await action('recover');assert.equal(hash((await save()).project),witness.project);
+  await action('undo');assert.equal(hash((await save()).project),states[0]);
+  await action('redo');assert.equal(hash((await save()).project),witness.project);
+  log({phase:'rotation',round,...witness});
   log({phase:'verified',build,round,undoRedo:true,reopened:true,stale:true,consent:true,states});
  }catch(e){
   log({phase:'failure',build,round,message:e.stack.slice(0,800),faults,ui:await page.evaluate(()=>el('status').textContent).catch(()=>null)});

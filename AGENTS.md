@@ -1,3 +1,7 @@
+## Royal Dispatch — ongoing worker pilot December 13, 2026 Pacific
+
+Continue the isolated worker per owner direction. [RD-04A](docs/development/reports/royal-dispatch-04a.md) measures input and publication costs and extends the pilot to building rotation. Retain the RD-04 boundaries.
+
 ## Royal Dispatch — persistent worker approved December 13, 2026 Pacific
 
 The owner authorized one worker to retain the city, validated proposals and history in the isolated [RD-04 pilot](docs/development/reports/royal-dispatch-04.md). This supersedes read-only worker restrictions for this pilot alone. Keep the main thread responsible for input and rendering. GitHub Actions sessions only. No default activation, public API change, Grand, merge or release.

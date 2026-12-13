@@ -24,6 +24,8 @@ function rdAuthority(){
   const {targetId,dx,dy,direct}=q;
   require(typeof direct==='boolean'&&Number.isFinite(dx)&&Number.isFinite(dy)&&
    host.view().document.project.world.entities.some(e=>e.kind==='building'&&e.id===targetId),'Invalid building move');
+  if(q.operation==='rotate')return host.previewRotation({operation:'rotate',targetIds:[targetId],angleDegrees:q.angle},false);
+  require(q.operation==='move','Unknown operation');
   const move={targetId,dx,dy};
   return direct?host.previewMove(move):host.previewCoordinated({...move,allowClearance:false,allowReconstruction:false});
  }
@@ -56,7 +58,8 @@ function rdAuthority(){
   if(locked||tag?.version!==1||!Number.isSafeInteger(tag.job)||tag.job<=lastJob)return;
   locked=true;lastJob=tag.job;
   const begin=performance.now(),before=host.view();
-  const send=(result,transfer=[])=>postMessage({tag,kind,result,ms:performance.now()-begin,reviews,commits},transfer);
+  const costs={};
+  const send=(result,transfer=[])=>postMessage({tag,kind,result,costs,ms:performance.now()-begin,reviews,commits},transfer);
   try{
    if(kind==='open'){
     require(!before&&!session,'Session already open');
@@ -73,7 +76,9 @@ function rdAuthority(){
     held=null;host.cancelMove();
     const review=preview(input.q);reviews++;
     require(host.isReviewCurrent(review),'Missing proposal');
+    costs.native=performance.now()-begin;
     const delta=rdDiff(before.plan,review.plan);
+    costs.diff=performance.now()-begin-costs.native;
     held={review,base:before,token:tag.job,intent:tag.intent};
     send({token:tag.job,delta,plan:delta?null:review.plan,effects:review.effects,work:host.attemptWork().review.spent});
     return;
@@ -87,8 +92,10 @@ function rdAuthority(){
    }else throw Error('Unsupported command');
    const after=host.view();
    require(after.revision===before.revision+1,'Invalid revision');
+   const finish=performance.now();costs.native=finish-begin;
    const delta=rdDiff(before.plan,after.plan);
-   const proof=await stamp();commits++;
+   const hashed=performance.now();costs.diff=hashed-finish;
+   const proof=await stamp();costs.proof=performance.now()-hashed;commits++;
    send({proof,delta,plan:delta?null:after.plan});
   }catch(e){
    held=null;host.cancelMove();

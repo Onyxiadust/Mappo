@@ -18,7 +18,7 @@ assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
 const [engine,mode]=process.argv.slice(2);
 assert(['firefox','chromium'].includes(engine)&&['direct','edit'].includes(mode));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
-const out=authority?'artifacts/rd04':'artifacts/rd03d';
+const out=authority?'artifacts/rd04a':'artifacts/rd03d';
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',pilot=out+'/MappoStudio-RD03D.html';
@@ -40,7 +40,7 @@ const sequence=[
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
  engine,mode,version:browser.version(),standard:rdBaseline,pilot:hash(html),fixture:hash(doc),ids};
-const candidate=out+'/MappoStudio-RD04.html',city=out+'/Mappo-RD04-City.mappo.json';
+const candidate=out+'/MappoStudio-RD04A.html',city=out+'/Mappo-RD04A-City.mappo.json';
 if(authority){
  const generated=rdAuthorityBuild(source);
  meta.authority=hash(generated);
@@ -189,6 +189,19 @@ async function run(worker,round){
    assert.equal(actual,expected,'Reopened native Apply must reproduce the committed project');
    log({phase:'fresh',i,round,spent,fresh,actual,expected});
   }
+  if(authority&&!worker&&round===0){
+   const rotation=await page.evaluate(({target,text})=>{
+    Mappo.world.importArchive({text,replace:true});
+    Mappo.edit.preview({operation:'rotate',targetIds:[target],angleDegrees:1});
+    const effects=el('effects').textContent;
+    if(el('apply').disabled)throw Error(el('status').textContent);
+    el('apply').click();
+    return {effects,history:Mappo.edit.history()};
+   },{target:ids[0],text:JSON.stringify(doc)});
+   assert.equal(rotation.history.undo,1);
+   reference.set('rotation',{...rotation,project:await digest(page)});
+   log({phase:'rotation-control',...reference.get('rotation')});
+  }
   log({phase:'verified',build,round,undoRedo:true,reopened:true,stale:worker,states});
  }catch(e){
   log({phase:'failure',build,round,message:e.message.slice(0,600),faults,ui:await page.evaluate(()=>[window.el?.('status')?.textContent,window.rdPilot?.read()]).catch(()=>null)});
@@ -211,5 +224,5 @@ try{
  }
  writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2));
  console.log(JSON.stringify(summary));
- appendFileSync(env.GITHUB_STEP_SUMMARY,'### '+(authority?'RD-04 ':'RD-03D ')+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
+ appendFileSync(env.GITHUB_STEP_SUMMARY,'### '+(authority?'RD-04A ':'RD-03D ')+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
 }finally{await browser.close();}
