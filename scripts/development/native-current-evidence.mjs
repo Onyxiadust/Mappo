@@ -337,6 +337,41 @@ export function verifyCurrentBlockerRow(r,m,e){
 }
 function originalOracle(html){const anchor='\nnwMountPreview();\n})();',script=html.slice(html.lastIndexOf('<script>')+8,html.lastIndexOf('</script>'));assert.equal(script.split(anchor).length,2);return script.replace(anchor,()=>`\nglobalThis.__nwInactiveFOracle=bytes=>{const m=nwCreateStructureMeter(),token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token);try{return {project:nwWithResearchRelationshipGrid(m,()=>nwDecodeNativeDocument(bytes,m)).document.project,work:{limit:6000000,...m.snapshot()}};}finally{scope.close();nwResetGeometryIndexContext(token);}};\n})();`);}
 export async function qualifyCurrentBlockers(browser,engine,dir){
- const m=await writeCurrentApiPreview(fileURLToPath(dir)),oracle=originalOracle(await readFile(new URL('../../rollback/MappoStudio-before-F.html',import.meta.url),'utf8')),page=await browser.newPage({viewport:{width:2560,height:900},offline:true}),errors=[],network=[],inputs=[],r={version:1,source:m.source,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,engine,profile:CURRENT_PROFILE,active:true,rectangles:false,artifactSha256:m.sha256,playableSha256:m.playableSha256,referenceSha256:m.rollbackSha256,inventorySha256:m.inventorySha256,rows:[]};page.on('pageerror',e=>errors.push(e.message));page.on('request',q=>{if(/^https?:/.test(q.url()))network.push(q.url());});
- try{await page.goto(new URL('current-f.html',dir).href);await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');assert(await page.evaluate(()=>!window.__nwTwoKHost&&!window.__nwTwoKResearch));await page.addScriptTag({content:oracle});for(const kind of ['sparse','mixed-road']){const input=await currentBlockerInput(kind),meta=currentBlockerIdentity(input,kind);inputs.push(meta);await page.evaluate(text=>window.Mappo.world.importArchive({text,replace:true}),JSON.stringify(input.document));const counts=await page.evaluate(()=>{const es=window.Mappo.world.getSnapshot().project.world.entities;return {buildings:es.filter(e=>e.kind==='building').length,entities:es.length};});assert.deepEqual(counts,meta.counts);const row=await page.evaluate(async({spec,code})=>(0,eval)('('+code+')')(window.Mappo,spec,window.__nwInactiveFOracle),{spec:{...input.spec,publicRequest:breakthroughPublicRequest(input.spec)},code:runCurrentPublicOperation.toString()});r.rows.push({...row,...meta,buildings:counts.buildings});}r.fluency=await qualifyFluencySession(page);Object.assign(r,{status:'passed',offline:true,errors,network});const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs'),baseInputSha256=hash(JSON.stringify(buildUnitedCityDocument(256,{columns:4,capacityAudit:true}).document));verifyCurrentBlockers(r,{...m,baseInputSha256,engine,runId:r.runId,attempt:r.attempt},inputs);await writeFile(new URL('current-blockers-'+engine+'.json',dir),JSON.stringify(r,null,2)+'\n');console.log('CURRENT_F_BLOCKERS '+JSON.stringify(r));}catch(e){await writeFile(new URL('current-blockers-'+engine+'-failed.json',dir),JSON.stringify({...r,failure:String(e.message),errors,network},null,2)+'\n');throw e;}finally{await page.close();}await verifyCurrentApiPreview(fileURLToPath(dir));return r;
+ const m=await writeCurrentApiPreview(fileURLToPath(dir)),oracle=originalOracle(await readFile(new URL('../../rollback/MappoStudio-before-F.html',import.meta.url),'utf8')),page=await browser.newPage({viewport:{width:2560,height:900},offline:true}),errors=[],network=[],inputs=[],r={version:1,source:m.source,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,engine,profile:CURRENT_PROFILE,active:true,rectangles:false,artifactSha256:m.sha256,playableSha256:m.playableSha256,referenceSha256:m.rollbackSha256,inventorySha256:m.inventorySha256,rows:[]};
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',q=>{if(/^https?:/.test(q.url()))network.push(q.url());});
+ const phases={};
+ const timed=async(name,run)=>{
+  const start=performance.now();
+  try{return await run();}finally{phases[name]=Math.round(performance.now()-start);}
+ };
+ try{
+  await page.goto(new URL('current-f.html',dir).href);
+  await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+  assert(await page.evaluate(()=>!window.__nwTwoKHost&&!window.__nwTwoKResearch));
+  await page.addScriptTag({content:oracle});
+  for(const kind of ['sparse','mixed-road']){
+   const input=await timed(kind+'Input',()=>currentBlockerInput(kind)),meta=currentBlockerIdentity(input,kind);
+   inputs.push(meta);
+   await page.evaluate(text=>window.Mappo.world.importArchive({text,replace:true}),JSON.stringify(input.document));
+   const counts=await page.evaluate(()=>{const es=window.Mappo.world.getSnapshot().project.world.entities;return {buildings:es.filter(e=>e.kind==='building').length,entities:es.length};});
+   assert.deepEqual(counts,meta.counts);
+   const row=await timed(kind+'Operation',()=>page.evaluate(async({spec,code})=>(0,eval)('('+code+')')(window.Mappo,spec,window.__nwInactiveFOracle),{spec:{...input.spec,publicRequest:breakthroughPublicRequest(input.spec)},code:runCurrentPublicOperation.toString()}));
+   r.rows.push({...row,...meta,buildings:counts.buildings});
+  }
+  r.fluency=await timed('fluency',()=>qualifyFluencySession(page));
+  Object.assign(r,{status:'passed',offline:true,errors,network});
+  const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs'),baseInputSha256=hash(JSON.stringify(buildUnitedCityDocument(256,{columns:4,capacityAudit:true}).document));
+  verifyCurrentBlockers(r,{...m,baseInputSha256,engine,runId:r.runId,attempt:r.attempt},inputs);
+  await writeFile(new URL('current-blockers-'+engine+'.json',dir),JSON.stringify(r,null,2)+'\n');
+  console.log('CURRENT_F_BLOCKERS '+JSON.stringify(r));
+ }catch(e){
+  await writeFile(new URL('current-blockers-'+engine+'-failed.json',dir),JSON.stringify({...r,failure:String(e.message),errors,network},null,2)+'\n');
+  throw e;
+ }finally{
+  console.log('RE16_BLOCKER_MS '+JSON.stringify({engine,phases}));
+  await page.close();
+ }
+ await verifyCurrentApiPreview(fileURLToPath(dir));
+ return r;
 }

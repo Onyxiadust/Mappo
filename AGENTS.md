@@ -1,3 +1,7 @@
+## Royal Express III RE-16 — owner approval 2026-12-12
+
+After RE-15 on 2637108e the owner approved [the Scout blocker optimization](docs/development/reports/royal-express-re16.md). Retain the two-wave schedule and qualify on draft PR #165. Subsequent batches, Grand, merge and release remain separate.
+
 ## Royal Express III RE-15 — owner approval 2026-12-12
 
 After RE-14 on 6a0551c5 the owner approved [RE-15 priority dispatch](docs/development/reports/royal-express-re15.md). Qualify on draft PR #165 using standard runners and the same checks. Subsequent batches, Grand, merge and release remain separate.
