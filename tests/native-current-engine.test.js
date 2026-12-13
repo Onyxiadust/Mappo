@@ -139,10 +139,12 @@ test('Default F is the exact qualified candidate, with frozen rollback and subst
  assert.equal(velocity05.baselineSha256,velocity04a.candidate.sha256);
  const velocity07=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-velocity-rv07-candidate.json',import.meta.url)));
  assert.equal(velocity07.baselineSha256,velocity05.candidate.sha256);
- assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,velocity07.reference.htmlSha256);
+ const reflex03=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reflex-rrf03-candidate.json',import.meta.url)));
+ assert.equal(reflex03.baselineSha256,velocity07.candidate.sha256);
+ assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,reflex03.reference.htmlSha256);
  const currentHtml=await buildPlayable();
- assert.equal(sha(currentHtml),velocity07.candidate.sha256);
- assert.equal(Buffer.byteLength(currentHtml),velocity07.candidate.bytes);
+ assert.equal(sha(currentHtml),reflex03.candidate.sha256);
+ assert.equal(Buffer.byteLength(currentHtml),reflex03.candidate.bytes);
  const {buildInactiveFPreview}=await import('../scripts/development/native-inactive-f.mjs');assert.equal(sha(await buildInactiveFPreview()),'b0ae4b0dda9a04e82a1984988b5ce067c1cf9ca9f1569d8a3100a4cdbce4472e');const fluencySeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-fluency-seal.json',import.meta.url))),{buildFrozenFluency}=await import('../scripts/development/royal-responsiveness.mjs');assert.equal(sha(await buildFrozenFluency()),fluencySeal.candidate.sha256);const priorSeal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-responsiveness-seal.json',import.meta.url)));assert.equal(sha(await buildRealityBaseline()),priorSeal.candidate.sha256);const seal=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reality-seal.json',import.meta.url)));assert.equal(sha(html),seal.candidate.sha256);assert.equal((await currentEngineInventory()).modules.length,56);assert.equal(sha(await readFile(new URL('../rollback/MappoStudio-before-F.html',import.meta.url))),ROLLBACK_SHA256);const m=await writeNativePreview(dir,source);assert.deepEqual(await verifyNativePreview(dir,source),m);await assert.rejects(()=>verifyNativePreview(dir,'b'.repeat(40)));await writeFile(join(dir,'current-engine.json'),JSON.stringify({active:false}));await assert.rejects(()=>verifyNativePreview(dir,source));await writeNativePreview(dir,source);await writeFile(join(dir,'mappo-new-world.html'),html+'\n');await assert.rejects(()=>verifyNativePreview(dir,source));}finally{await rm(dir,{recursive:true,force:true});}
 });
 test('Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates',()=>{
@@ -265,4 +267,39 @@ test('RS-13 mounted profile remains fixed and independent geometry controls reta
  }
  assert.deepEqual(keys(nwCreatePreviewHost()),basic);
  assert.throws(()=>nwCreateEditorHost({geometryMode:'unqualified'}),e=>nwGetDiagnostic(e)?.code==='INVALID_INPUT');
+});
+
+test('Royal Reflex Review fragments match the independent full writer across text, numbers and replacement',async()=>{
+ const {nwGenerateTown}=await import('../src/native/engine/town-generator.js');
+ const {nwCreateResearchCanonicalScribe,nwResearchCanonicalPayload}=await import('../src/native/engine/world-archive.js');
+ const {nwResearchCanonicalPayload:reference}=await import('../src/native/world-archive.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const freeze=v=>{if(v&&typeof v==='object'){for(const child of Object.values(v))freeze(child);Object.freeze(v);}return v;};
+ const {project}=nwGenerateTown({preset:'small',seed:123,name:'Reflex',worldNamespace:'a'.repeat(32),allocationNamespace:'b'.repeat(32)});
+ assert.deepEqual(nwResearchCanonicalPayload(project),reference(project));
+ const original=structuredClone(project),w=original.world,alloc=w.allocation.namespaces[0];
+ const lake={id:'e:'+alloc.namespace+':'+(++alloc.highWater),kind:'waterBody',origin:'authored',
+  geometry:{kind:'area',z:0,polygons:[{outer:[{x:0.001,y:5},{x:4.25,y:5},{x:4.25,y:7}],holes:[]}]},
+  payload:{name:'Lac “東” 🏰',waterKind:'lake'}};
+ w.entities.push(lake);
+ const base=freeze(original),first=nwCreateResearchCanonicalScribe(base);
+ for(const name of ['ASCII','Quote " slash \\ and line\nfeed','A\u0000B','漢字 🌊']){
+  const replacement=freeze({...lake,payload:{...lake.payload,name}});
+  const next=freeze({...base,world:{...w,entities:[...w.entities.slice(0,-1),replacement]}});
+  const meter=nwCreateStructureMeter(),fresh=nwCreateResearchCanonicalScribe(next,meter);
+  const reused=nwCreateResearchCanonicalScribe(next,nwCreateStructureMeter(),first);
+  const expected=nwResearchCanonicalPayload(next);
+  const decoded=JSON.parse(new TextDecoder().decode(expected));
+  assert.deepEqual(decoded.world.entities.find(e=>e.id===lake.id),replacement);
+  const retained=[...decoded.world.entities,...decoded.world.relations].reduce((sum,r)=>sum+Buffer.byteLength(JSON.stringify(r)),0);
+  assert.equal(fresh.retainedBytes,retained);
+  assert.deepEqual(fresh.encode(next).bytes,expected);
+  assert.deepEqual(reused.encode(next).bytes,expected);
+  assert.equal(fresh.retainedBytes,reused.retainedBytes);
+  assert.equal(fresh.records,w.entities.length+w.relations.length);
+  assert.throws(()=>nwCreateResearchCanonicalScribe(next,nwCreateStructureMeter(meter.snapshot().spent-1)),/work exhausted/);
+ }
+ const bad=structuredClone(base);bad.world.entities.at(-1).payload.name='Bad\ud800';
+ assert.throws(()=>nwCreateResearchCanonicalScribe(freeze(bad)),/unpaired surrogate/);
+ assert.deepEqual(first.encode(base).bytes,nwResearchCanonicalPayload(base));
 });

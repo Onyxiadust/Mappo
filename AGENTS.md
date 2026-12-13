@@ -1,3 +1,7 @@
+## Operation Royal Reflex — owner approved December 13, 2026 Pacific
+
+RRF-01 through RRF-03 cover [editing baselines, profiling and Review optimization](docs/development/reports/royal-reflex.md) from 5e8f6d21 on draft #165. Preserve exact canonical output, work budgets and qualification. Apply optimization, copy efficiency, history optimization, broader qualification, Grand, merge and release remain separate.
+
 ## Operation Royal Velocity — owner ratified December 13, 2026 Pacific
 
 RV-01 through RV-06 are approved in sequence on draft PR #165. Follow the [campaign contract](docs/plans/0.4x/royal-velocity.md). Two bounded correction rounds per reproduced issue within the active batch only. Require a verified same-head Scout and Security Sentinel per batch. Stop for unexplained crashes, repeatable regressions or failed gates. No merge, release, Grand displacement or artistic sign-off.

@@ -1,0 +1,225 @@
+{
+  "builds": [
+    "d75f825d41198b18bc8d45346cd7fece1fa7d5e5a4433069b9d81b25020fdce6",
+    "47ec2c30fb5ab8b56e066113c44fa2efac91dd92006ff11e2e941216363d9138"
+  ],
+  "fixture": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+  "baseline": {
+    "firefox-direct": {
+      "n": 5,
+      "review": [
+        646,
+        646
+      ],
+      "apply": [
+        780,
+        912
+      ],
+      "reviewWork": 1188587,
+      "applyWork": 3243928
+    },
+    "firefox-edit": {
+      "n": 5,
+      "review": [
+        747,
+        804
+      ],
+      "apply": [
+        799,
+        811
+      ],
+      "reviewWork": 1153708,
+      "applyWork": 3243928
+    },
+    "chromium-direct": {
+      "n": 5,
+      "review": [
+        637.8,
+        969.7
+      ],
+      "apply": [
+        619.2,
+        836.8
+      ],
+      "reviewWork": 1189088,
+      "applyWork": 3244931
+    },
+    "chromium-edit": {
+      "n": 5,
+      "review": [
+        747.5,
+        796.9
+      ],
+      "apply": [
+        668.5,
+        722.2
+      ],
+      "reviewWork": 1152786,
+      "applyWork": 3244931
+    }
+  },
+  "paired": {
+    "final-firefox-direct": {
+      "entry": {
+        "n": 10,
+        "review": [
+          643.5,
+          909
+        ],
+        "apply": [
+          833.0,
+          2159
+        ],
+        "reviewWork": 1188587,
+        "applyWork": 3243928
+      },
+      "candidate": {
+        "n": 10,
+        "review": [
+          659.0,
+          2170
+        ],
+        "apply": [
+          835.0,
+          1841
+        ],
+        "reviewWork": 1188587,
+        "applyWork": 3243928
+      },
+      "project": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+      "browser": "153.0"
+    },
+    "repeat-firefox-direct": {
+      "entry": {
+        "n": 10,
+        "review": [
+          690.0,
+          787
+        ],
+        "apply": [
+          877.5,
+          1312
+        ],
+        "reviewWork": 1188587,
+        "applyWork": 3243928
+      },
+      "candidate": {
+        "n": 10,
+        "review": [
+          666.0,
+          856
+        ],
+        "apply": [
+          822.5,
+          1058
+        ],
+        "reviewWork": 1188587,
+        "applyWork": 3243928
+      },
+      "project": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+      "browser": "153.0"
+    },
+    "final-firefox-edit": {
+      "entry": {
+        "n": 10,
+        "review": [
+          857.0,
+          988
+        ],
+        "apply": [
+          948.0,
+          1057
+        ],
+        "reviewWork": 1153708,
+        "applyWork": 3243928
+      },
+      "candidate": {
+        "n": 10,
+        "review": [
+          778.5,
+          1014
+        ],
+        "apply": [
+          886.0,
+          1020
+        ],
+        "reviewWork": 1153708,
+        "applyWork": 3243928
+      },
+      "project": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+      "browser": "153.0"
+    },
+    "final-chromium-direct": {
+      "entry": {
+        "n": 10,
+        "review": [
+          639.5,
+          749.8
+        ],
+        "apply": [
+          628.8,
+          697.3
+        ],
+        "reviewWork": 1189088,
+        "applyWork": 3244931
+      },
+      "candidate": {
+        "n": 10,
+        "review": [
+          543.9,
+          674.3
+        ],
+        "apply": [
+          654.6,
+          787.1
+        ],
+        "reviewWork": 1189088,
+        "applyWork": 3244931
+      },
+      "project": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+      "browser": "141.0.7390.0"
+    },
+    "final-chromium-edit": {
+      "entry": {
+        "n": 10,
+        "review": [
+          738.5,
+          838.9
+        ],
+        "apply": [
+          673.4,
+          879.4
+        ],
+        "reviewWork": 1152786,
+        "applyWork": 3244931
+      },
+      "candidate": {
+        "n": 10,
+        "review": [
+          682.3,
+          809.9
+        ],
+        "apply": [
+          703.3,
+          766.6
+        ],
+        "reviewWork": 1152786,
+        "applyWork": 3244931
+      },
+      "project": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+      "browser": "141.0.7390.0"
+    }
+  },
+  "diagnostic": {
+    "firefox": {
+      "entry": 374.5,
+      "one": 299.0,
+      "two": 265.0
+    },
+    "chromium": {
+      "entry": 262.3,
+      "one": 194.8,
+      "two": 195.3
+    }
+  }
+}

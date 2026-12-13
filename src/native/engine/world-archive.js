@@ -195,7 +195,23 @@ function nwArchiveCanonicalProject(project,m){
 // Called only on known validated records. Writes bounded UTF-8, stable
 // code-unit key order, preserves ordered geometry arrays and exact numbers.
 function nwArchiveWrite(root,m,fragmentCache=null,details=false){
- const encoder=new TextEncoder();let parts=[];let size=0,nodes=0,maxDepth=0,reused=0;
+ return nwArchiveWriter(m,fragmentCache,details)(root);
+}
+// Review may prepare thousands of individual immutable fragments. Share
+// only encoder and escaped field names across records in this one pass.
+function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
+ const encoder=new TextEncoder(),fields=fragmentsOnly?new Map():null;
+ let parts,size,nodes,maxDepth,reused;
+ function field(k,comma){
+  if(!fields)return (comma?',':'')+JSON.stringify(k)+':';
+  let pair=fields.get(k);
+  if(!pair){
+   const suffix=JSON.stringify(k)+':';
+   pair=[suffix,','+suffix];
+   if(fields.size<128&&k.length<=64)fields.set(k,pair);
+  }
+  return pair[comma?1:0];
+ }
  function emit(s){m.spend(1+Math.ceil(s.length/64));const len=/[^\x00-\x7f]/.test(s)?encoder.encode(s).byteLength:s.length;if(len>NW_ARCHIVE_LIMITS.bytes-size)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');size+=len;parts.push(s);}
  function write(v,depth,prefix=''){
   m.spend();if(depth>NW_ARCHIVE_LIMITS.depth||++nodes>NW_ARCHIVE_LIMITS.values)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');maxDepth=Math.max(maxDepth,depth);
@@ -209,13 +225,33 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 
   if(fragmentCache&&v&&typeof v==='object'){m.spend();const f=fragmentCache.get(v);if(f){nodes+=f.nodes-1;maxDepth=Math.max(maxDepth,depth+f.maxDepth);if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');reused++;emit(prefix+f.text);return;}}
   if(v===null||typeof v==='boolean'){emit(prefix+JSON.stringify(v));return;}
-  if(typeof v==='string'){nwArchiveUnicode(v);const s=JSON.stringify(v);if(s.length>NW_ARCHIVE_LIMITS.token)nwArchiveFail('output token limit','RESOURCE_EXHAUSTED');emit(prefix+s);return;}
-  if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwArchiveFail('output number','INTERNAL_VERIFICATION_DEFECT');emit(prefix+JSON.stringify(v));return;}
+  if(typeof v==='string'){
+   nwArchiveUnicode(v);
+   // Validated strings without escapes have exactly their quoted JSON form.
+   const s=fragmentsOnly&&!/[\x00-\x1f"\\]/.test(v)?'"'+v+'"':JSON.stringify(v);
+   if(s.length>NW_ARCHIVE_LIMITS.token)nwArchiveFail('output token limit','RESOURCE_EXHAUSTED');
+   emit(prefix+s);return;
+  }
+  if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwArchiveFail('output number','INTERNAL_VERIFICATION_DEFECT');emit(prefix+(fragmentsOnly?String(v):JSON.stringify(v)));return;}
   if(Array.isArray(v)){emit(prefix+'[');for(let i=0;i<v.length;i++)write(v[i],depth+1,i?',':'');emit(']');return;}
   if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));emit(prefix+'{');
-  for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,(i?',':'')+JSON.stringify(k)+':');}emit('}');
+  for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');
  }
- write(root,0);const result=parts.join(''),bytes=encoder.encode(result);if(bytes.byteLength!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');return details?{bytes,text:result,nodes,maxDepth,reused}:bytes;
+ return root=>{
+  parts=[];size=nodes=maxDepth=reused=0;
+  write(root,0);
+  const text=parts.join('');
+  // For ASCII JSON every code unit is exactly one UTF-8 byte. Retain the
+  // independent byte count check and use the encoder for all other text.
+  if(fragmentsOnly){
+   const byteLength=/[^\x00-\x7f]/.test(text)?encoder.encode(text).byteLength:text.length;
+   if(byteLength!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+   return {text,nodes,maxDepth,byteLength};
+  }
+  const bytes=encoder.encode(text);
+  if(bytes.byteLength!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+  return details?{bytes,text,nodes,maxDepth,reused}:bytes;
+ };
 }
 // Detached Royal Scribe experiment: serialization only, NOT a native
 // relationship proof, canonical gate, archive admission, or host authority.
@@ -246,13 +282,14 @@ function nwAccelerationOriginalnwCreateResearchCanonicalScribe(base,m=nwCreateSt
  }
  // Reuse only private writer fragments for the identical immutable record.
  // Structure and deep immutability above are checked afresh on this meter.
+ const writeFragment=nwArchiveWriter(m,null,true,true);
  const previous=NW_SCRIBE_FRAGMENTS.get(prior),fragments=new Map();let retainedBytes=0;
  for(const record of nwArchiveSort([...base.world.entities,...base.world.relations],r=>r.id,m)){
   m.spend();if(previous)m.spend();
-  const old=previous?.get(record),f=old??nwArchiveWrite(record,m,null,true);
-  retainedBytes+=old?old.byteLength:f.bytes.byteLength;
+  const f=previous?.get(record)??Object.freeze(writeFragment(record));
+  retainedBytes+=f.byteLength;
   if(retainedBytes>NW_ARCHIVE_LIMITS.bytes)nwArchiveFail('scribe retained fragment limit','RESOURCE_EXHAUSTED');
-  fragments.set(record,old??Object.freeze({text:f.text,nodes:f.nodes,maxDepth:f.maxDepth,byteLength:f.bytes.byteLength}));
+  fragments.set(record,f);
  }
  const scribe=Object.freeze({
   retainedBytes,records:fragments.size,
