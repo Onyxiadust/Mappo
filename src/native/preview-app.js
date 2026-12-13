@@ -643,8 +643,6 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    win.cancelAnimationFrame(hoverFrame);
    updateHover(false);
   }
-  // Below half a CSS pixel per metre, defer surface detail until idle.
-  const overview=navigating&&camera.zoom<.5&&el('nw-display-mode').value!=='physical';
   if(stubCache?.view!==view||stubCache.review!==review){
    const roots=review?.intent?.targetIds??(review?.intent?.targetId?[review.intent.targetId]:[]),ids=new Set((review?.effects??[]).filter(e=>e.kind==='road'&&e.action==='translate'&&!roots.includes(e.id)).map(e=>e.id));
    stubCache={view,review,followers:ids.size?nwStubFollowersForSelection(view.document.project,roots).filter(f=>ids.has(f.roadId)):[]};
@@ -671,11 +669,18 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const movingCamera=navigating&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
    !roadDraft&&!landDraft&&!insertionDraft&&!stampDraft&&!imagery?.drawing&&
    !collection?.placing&&!bridgePick?.dragging&&(!gesture||!gesture.edit&&!gesture.box&&!gesture.vertex&&!gesture.transform&&!gesture.pivotDrag);
+  // Keep the original distant overview. Only a live camera can opt into
+  // further temporary reductions. Full draws and exports ignore the budget.
+  const adaptive=movingCamera&&el('nw-adaptive-navigation').checked;
+  const baseline=navigating&&camera.zoom<.5&&displayMode!=='physical';
+  const detail=adaptive&&!baseline?budget.detail(performance.now()):0;
+  const overview=baseline||detail>0;
   const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
-  const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
-  if(movingCamera)budget.sample(performance.now()-started,!overview);
+  const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,keepRoofs:detail===1,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
+  if(adaptive)budget.sample(performance.now()-started,!overview);
   const statsOutput=el('nw-render-stats');
   statsOutput.hidden=!diagnostics;
+  if(diagnostics)statsOutput.dataset.motion=baseline?'overview':detail===1?'textures':detail===2?'simple':'full';
   if(diagnostics){
    const ms=(performance.now()-started).toFixed(1),r=roofStats;
    statsOutput.textContent='Scene draw '+ms+' ms · '+(r?'Procedural roofs '+r.detailed+' detailed, '+r.simple+' simplified, '+r.culled+' culled · Cache '+r.entries+' entries, '+r.hits+' hits, '+r.misses+' misses, '+r.bypassed+' uncached':'Procedural roofs inactive');
@@ -1728,6 +1733,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-origin-filter').addEventListener('change',()=>{filterCache=null;cancelGesture();if(clearHover())paint();});
  const bridgeOption=doc.createElement('option');bridgeOption.value='bridgeSpan';bridgeOption.textContent='Bridge';el('nw-kind').append(bridgeOption);const bridgeLayerLabel=doc.createElement('label'),bridgeLayer=doc.createElement('input');bridgeLayer.type='checkbox';bridgeLayer.id='nw-layer-bridgeSpan';bridgeLayer.checked=true;bridgeLayerLabel.append(bridgeLayer,doc.createTextNode('Bridges'));el('nw-layers-all').before(bridgeLayerLabel);
  const waterOption=doc.createElement('option');waterOption.value='waterBody';waterOption.textContent='Water';el('nw-kind').append(waterOption);const waterLayerLabel=doc.createElement('label'),waterLayer=doc.createElement('input');waterLayer.type='checkbox';waterLayer.id='nw-layer-waterBody';waterLayer.checked=true;waterLayerLabel.append(waterLayer,doc.createTextNode('Water'));el('nw-layers-all').before(waterLayerLabel);
+ el('nw-adaptive-navigation').addEventListener('change',()=>{budget.reset();paint();});
  for(const id of ['nw-render-quality','nw-render-diagnostics'])el(id).addEventListener('change',()=>paint());
  el('nw-display-mode').addEventListener('change',()=>{paint();});
  el('nw-ground-detail').addEventListener('change',()=>{paint();});

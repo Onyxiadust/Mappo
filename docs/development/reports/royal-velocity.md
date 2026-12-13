@@ -25,3 +25,9 @@ Rollback restores the prior package scripts and planning step, retaining all tes
 The mounted editor now records only visible camera rendering work, on the actual backing surface. No hardware name, persistent device profile or external calls. The rolling pressure estimate uses eight valid samples, a three-of-five slow signal and eight consecutive fast samples for recovery. Full-detail timing has a separate smoothed estimate. Changing the session view, surface size or density discards old observations. The existing movement and idle rendering decisions remain unchanged here.
 
 The local workbench and responsiveness tests cover invalid inputs, reset and recovery. Chromium Hamlet and Sparse matched entry settled pixels at both densities. Rollback removes the sampler and its call sites. The canvas size and portable data limits are unchanged.
+
+## RV-04 · Adaptive motion
+
+Workspace now has a session switch. Above the original overview threshold, the first reduction reuses the overview surface treatment but retains roofs. The second uses the existing simplified overview. The full scene still carries editor overlays, picking geometry and image positions. Disabling adaptation immediately resets the pressure window and repaints. The original rule for distant maps remains available with either switch position.
+
+The mounted control probe checks operation in Artistic and Hybrid, Physical exclusion, disabling adaptation, matching settled pixels and unchanged project content. It deliberately uses synthetic input for state checks only. Timings use the separate trusted-input harness. Capital and Hamlet pilot comparisons alternate builds for two rounds per density. Initial observations included full-detail work at the end of a pan before the first wheel input. Review that transition during RV-05. Rollback restores the previous presentation arguments and removes the session control and detail selector.

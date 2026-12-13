@@ -164,8 +164,8 @@ export function nwWorkbenchFit(bounds,safe,viewport,fitCamera){
 // Keep eight durations, not device identifiers, image references or map snapshots.
 export function nwCreateNavigationBudget(){
  const recent=[];
- let scope=null,fullMs=null;
- function reset(){recent.length=0;scope=null;fullMs=null;}
+ let scope=null,fullMs=null,level=0,changed=-Infinity;
+ function reset(){recent.length=0;scope=null;fullMs=null;level=0;changed=-Infinity;}
  function configure(key){
   if(scope!==key){reset();scope=key;}
  }
@@ -181,7 +181,15 @@ export function nwCreateNavigationBudget(){
    slow:ready&&recent.slice(-5).filter(ms=>ms>33).length>=3,
    fast:ready&&recent.every(ms=>ms<22)};
  }
- return {configure,reset,sample,read};
+ function detail(now){
+  const {slow,fast}=read();
+  if(now-changed>=250){
+   const next=slow?Math.min(2,level+1):fast?Math.max(0,level-1):level;
+   if(level!==next){level=next;changed=now;}
+  }
+  return level;
+ }
+ return {configure,reset,sample,read,detail};
 }
 
 // Camera changes are synchronous. Only the drawing is deferred. A full draw

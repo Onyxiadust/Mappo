@@ -426,3 +426,16 @@ test('RV-03 session budget warms up on valid camera samples and forgets changed 
  budget.configure('surface-b');assert.equal(budget.read().samples,0);
  budget.reset();budget.sample(70,true);assert.equal(budget.read().ready,false);
 });
+
+test('RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually',async()=>{
+ const {nwCreateNavigationBudget}=await import('../src/native/preview-workbench.js');
+ const b=nwCreateNavigationBudget();b.configure('a');
+ for(const ms of [70,70,70,40,5,33,80])b.sample(ms,true);
+ assert.equal(b.detail(10),0);
+ b.sample(34,true);assert.equal(b.detail(20),1);
+ assert.equal(b.detail(269),1);assert.equal(b.detail(270),2);
+ for(let i=0;i<7;i++)b.sample(10,false);
+ assert.equal(b.detail(700),2);b.sample(21,false);
+ assert.equal(b.detail(710),1);assert.equal(b.detail(959),1);assert.equal(b.detail(960),0);
+ b.configure('b');assert.equal(b.detail(970),0);
+});

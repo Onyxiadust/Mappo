@@ -13,6 +13,12 @@ Change the pixel dimensions, choose **Preview**, then **Download PNG**. Each sid
 
 The PNG uses full artistic detail and all accepted layers, including layers hidden in the editor. It excludes pending edits, selections, handles, warning symbols and session display overrides. Apply artwork changes first if you want them included. If the accepted city changes during export, close and reopen Export PNG. Use Save native for an editable project.
 
+## Adaptive navigation (Royal Velocity)
+
+Open **Workspace → Adaptive navigation**. It starts on for each session. After eight camera frames the editor can temporarily simplify surface textures during slow pans and zooms, then reduce decorative roofs and shadows if needed. Artistic and Hybrid views return to your chosen quality when you stop. Physical view, your saved map and PNG exports keep their existing behavior.
+
+Turn it off to use the original zoom-based overview. Distant maps can still simplify while moving. This setting affects only the open session.
+
 ## Render quality (RCV-10)
 
 Open **Workspace → Render quality**. In All controls, look beside the Display settings. Quality is a session preference. It does not change your city, history, artwork files or physical picking.

@@ -497,7 +497,8 @@
         "RCV-09C3A readonly API inspection preserves pending Review and generic coordinator uses one published event",
         "RCV-09C3A inherited appearance and absent catalogue remain absent while empty ownership trackers advance",
         "RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits",
-        "RV-03 session budget warms up on valid camera samples and forgets changed surfaces"
+        "RV-03 session budget warms up on valid camera samples and forgets changed surfaces",
+        "RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually"
       ],
       "deferred": []
     },

@@ -29,7 +29,11 @@ export function nwCreateWorkspaceControls(doc,aside,advancedPanel){
  const statsLabel=make('label',null,'Show roof diagnostics'),stats=make('input','nw-render-diagnostics');
  stats.type='checkbox';statsLabel.prepend(stats);
  const report=make('p','nw-render-stats');report.hidden=true;
- displayLabel.after(qualityLabel,statsLabel,report);
+ const adaptiveLabel=make('label',null,'Adaptive navigation'),adaptive=make('input','nw-adaptive-navigation');
+ adaptive.type='checkbox';adaptive.checked=true;
+ adaptive.title='Session only. Reduce temporary detail during slow pan and zoom. Turn off to use the original zoom rule.';
+ adaptiveLabel.prepend(adaptive);
+ displayLabel.after(qualityLabel,adaptiveLabel,statsLabel,report);
  const groundLabel=make('label',null,'Ground detail'),ground=make('input','nw-ground-detail');ground.type='checkbox';ground.checked=true;ground.title='Procedural built-in terrain; turn off for the original technical appearance. Session only.';groundLabel.prepend(ground);displayLabel.after(groundLabel);
  const waterLabel=make('label',null,'Water detail'),water=make('input','nw-water-detail');water.type='checkbox';water.checked=true;water.title='Static built-in water and banks; imported water styles keep their original appearance. Session only.';waterLabel.prepend(water);groundLabel.after(waterLabel);
  const roadLabel=make('label',null,'Road detail'),road=make('input','nw-road-detail');road.type='checkbox';road.checked=true;road.title='Built-in stone roads, earth paths and bridge decks. Imported carrier styles retain their original appearance. Session only.';roadLabel.prepend(road);waterLabel.after(roadLabel);
@@ -41,7 +45,7 @@ export function nwCreateWorkspaceControls(doc,aside,advancedPanel){
  const previewLabel=make('label',null,'Temporary roof/light preview override'),previewToggle=make('input','nw-preview-architecture');previewToggle.type='checkbox';previewToggle.checked=false;previewLabel.prepend(previewToggle);waterLabel.after(previewLabel);const previewReset=make('button','nw-reset-preview-architecture','Reset temporary preview');previewReset.type='button';previewLabel.after(previewReset);
  const scatterLabel=make('label',null,'Vegetation and props'),scatter=make('input','nw-scatter-detail');scatter.type='checkbox';scatter.checked=true;scatter.title='Display visual distributions; hiding them does not remove saved sources.';scatterLabel.prepend(scatter);waterLabel.after(scatterLabel);
  const rows=[
-  [workspace,['nw-display-mode','nw-render-quality','nw-render-diagnostics','nw-render-stats','nw-ground-detail','nw-water-detail','nw-road-detail','nw-scatter-detail','nw-preview-architecture','nw-reset-preview-architecture',...roofFields]],
+  [workspace,['nw-display-mode','nw-render-quality','nw-adaptive-navigation','nw-render-diagnostics','nw-render-stats','nw-ground-detail','nw-water-detail','nw-road-detail','nw-scatter-detail','nw-preview-architecture','nw-reset-preview-architecture',...roofFields]],
   [frontage,['nw-frontage-current','nw-frontage-pick','nw-frontage-edge','nw-frontage-preview']],
   [land,['nw-land-operation','nw-land-load','nw-land-minx','nw-land-miny','nw-land-maxx','nw-land-maxy','nw-land-axis','nw-land-cut','nw-land-preview']],
   [measure,['nw-surveyor']],
