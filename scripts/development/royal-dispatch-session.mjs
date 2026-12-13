@@ -9,13 +9,16 @@ import {nwReadMountedArchive} from './native-browser-helpers.mjs';
 import {rdBaseline} from './royal-dispatch.mjs';
 import {rdApplyBuild} from './royal-dispatch-apply.mjs';
 
+import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
+import {runAuthority} from './royal-dispatch-authority-session.mjs';
+const authority=process.argv[4]==='authority';
 const env=process.env;
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
 const [engine,mode]=process.argv.slice(2);
 assert(['firefox','chromium'].includes(engine)&&['direct','edit'].includes(mode));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
-const out='artifacts/rd03d';
+const out=authority?'artifacts/rd04':'artifacts/rd03d';
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',pilot=out+'/MappoStudio-RD03D.html';
@@ -37,6 +40,12 @@ const sequence=[
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
  engine,mode,version:browser.version(),standard:rdBaseline,pilot:hash(html),fixture:hash(doc),ids};
+const candidate=out+'/MappoStudio-RD04.html',city=out+'/Mappo-RD04-City.mappo.json';
+if(authority){
+ const generated=rdAuthorityBuild(source);
+ meta.authority=hash(generated);
+ writeFileSync(candidate,generated);writeFileSync(city,JSON.stringify(doc));
+}
 log({phase:'meta',...meta});
 const faults=[],rows=[],reference=new Map(),meters=new Map();
 function compareMeter(key,work){
@@ -187,11 +196,14 @@ async function run(worker,round){
  }finally{await page.close();}
 }
 try{
- for(const [round,order] of [[0,[false,true]],[1,[true,false]]])for(const worker of order)await run(worker,round);
- assert.deepEqual(faults,[]);assert.equal(rows.length,56);
+ for(const [round,order] of [[0,[false,'authority',true]],[1,[true,'authority',false]]])for(const worker of order){
+  if(worker!=='authority')await run(worker,round);
+  else if(authority)await runAuthority({browser,round,candidate,city,reference,mode,hash,frames,sequence,ids,log,rows,compareMeter,faults});
+ }
+ assert.deepEqual(faults,[]);assert.equal(rows.length,authority?84:56);
  const summary={...meta,count:rows.length,timings:{}};
  const median=values=>{const sorted=values.sort((a,b)=>a-b),n=sorted.length;return Math.round(5*(sorted[(n-1)>>1]+sorted[n>>1]))/10;};
- for(const build of ['standard','pilot'])for(const commit of [false,true]){
+ for(const build of Object.keys(Object.groupBy(rows,r=>r.build)))for(const commit of [false,true]){
   const group=rows.filter(r=>r.build===build&&r.commit===commit);
   const stats=summary.timings[build+(commit?'Apply':'Cancel')]={n:group.length};
   for(const metric of ['selection','review','decision','visible','resync','ready'])stats[metric]=median(group.map(x=>x[metric]));
@@ -199,5 +211,5 @@ try{
  }
  writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2));
  console.log(JSON.stringify(summary));
- appendFileSync(env.GITHUB_STEP_SUMMARY,'### RD-03D '+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
+ appendFileSync(env.GITHUB_STEP_SUMMARY,'### '+(authority?'RD-04 ':'RD-03D ')+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
 }finally{await browser.close();}

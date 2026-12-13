@@ -1,3 +1,7 @@
+## Royal Dispatch — persistent worker approved December 13, 2026 Pacific
+
+The owner authorized one worker to retain the city, validated proposals and history in the isolated [RD-04 pilot](docs/development/reports/royal-dispatch-04.md). This supersedes read-only worker restrictions for this pilot alone. Keep the main thread responsible for input and rendering. GitHub Actions sessions only. No default activation, public API change, Grand, merge or release.
+
 ## Operation Royal Dispatch — editing sessions approved December 13, 2026 Pacific
 
 The owner approved [RD-03D](docs/development/reports/royal-dispatch-03d.md) and enabling Apply on worker previews in the detached pilot. Run these sessions on GitHub Actions only. Use the authoritative editor to recheck and commit once. Preserve the standard build, synchronous API, save limits and history. No independent worker writes, automatic activation, Grand, merge or release.

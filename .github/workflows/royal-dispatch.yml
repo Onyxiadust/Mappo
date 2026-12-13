@@ -1,4 +1,4 @@
-name: Mappo Royal Dispatch RD-03D
+name: Mappo Royal Dispatch sessions
 on:
   push:
     branches: ['feature/new-world-native-foundation']
@@ -7,7 +7,7 @@ permissions:
   pull-requests: read
 jobs:
   sessions:
-    if: github.repository == 'Onyxiadust/Mappo' && contains(github.event.head_commit.message, 'RD-03D')
+    if: github.repository == 'Onyxiadust/Mappo' && (contains(github.event.head_commit.message, 'RD-03D') || contains(github.event.head_commit.message, 'RD-04'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -59,12 +59,13 @@ jobs:
         env:
           HOME: /root
           ENGINE: ${{ matrix.engine }}
+          PHASE: ${{ contains(github.event.head_commit.message, 'RD-04') && 'authority' || 'legacy' }}
           MODE: ${{ matrix.mode }}
-        run: node scripts/development/royal-dispatch-session.mjs "$ENGINE" "$MODE"
+        run: node scripts/development/royal-dispatch-session.mjs "$ENGINE" "$MODE" "$PHASE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: rd03d-${{ matrix.engine }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/rd03d/
+          name: ${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04' || 'rd03d' }}-${{ matrix.engine }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04' || 'rd03d' }}/
           if-no-files-found: error
           retention-days: 14
