@@ -38,7 +38,12 @@ const browser=await (await import('playwright'))[engine].launch({headless:true})
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
  engine,mode,version:browser.version(),standard:rdBaseline,pilot:hash(html),fixture:hash(doc),ids};
 log({phase:'meta',...meta});
-const faults=[],rows=[],reference=new Map();
+const faults=[],rows=[],reference=new Map(),meters=new Map();
+function compareMeter(key,work){
+ assert(Number.isSafeInteger(work)&&work>0&&work<=2000000,key);
+ if(!meters.has(key))meters.set(key,work);
+ assert.equal(work,meters.get(key),key);
+}
 const frames=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))));
 const ready=page=>page.waitForFunction(()=>!window.rdPilot||rdPilot.read().state==='ready',null,{timeout:30000});
 async function digest(page){
@@ -128,15 +133,17 @@ async function run(worker,round){
     const y=await page.evaluate(target=>Mappo.world.getEntity(target).geometry.transform.y,target);
     assert.equal(y,buildings.find(e=>e.id===target).geometry.transform.y+dy);
     if(worker){
-     replays.push({snapshot,target,dy,i,spent:result.spent});
+     replays.push({snapshot,target,dy,i,spent:result.spent,expected:digestNow});
      snapshot=await page.evaluate(()=>Mappo.world.exportArchive());
     }
     states.push(digestNow);
    }else assert.equal(digestNow,states[0]);
    row.project=digestNow;
-   assert(Number.isSafeInteger(row.spent)&&row.spent>0&&row.spent<=2000000);
+   compareMeter(build+'-review-'+i,row.spent);
+   if(worker&&commit)compareMeter('recheck-'+i,row.split.editorWork);
    // Compare like host states. A reopened worker has no warm editor history.
-   const witness={effects:row.effects,spent:worker&&commit?row.split.editorWork:row.spent,project:row.project,history:row.history};
+   const witness={effects:row.effects,project:row.project,history:row.history};
+   if(!commit)witness.spent=row.spent;
    if(!reference.has(i))reference.set(i,witness);
    assert.deepEqual(witness,reference.get(i));
    rows.push(row);log({phase:'measured',...row});
@@ -157,18 +164,21 @@ async function run(worker,round){
   await ready(page);assert.equal(await digest(page),states[6]);
   // Independent, untimed fresh-open comparison in the same browser.
   // Run after the measured session and its Undo/Redo/reopen checks.
-  for(const {snapshot,target,dy,i,spent} of replays){
+  for(const {snapshot,target,dy,i,spent,expected} of replays){
    const fresh=await page.evaluate(({snapshot,target,dy,mode})=>{
     Mappo.world.importArchive({text:snapshot,replace:true});
     const move={targetId:target,dx:0,dy};
     const request=mode==='edit'?{...move,operation:'translate',allowClearance:false,allowReconstruction:false}:{...move,operation:'translate-direct'};
     const result=Mappo.edit.preview(request);
     const work=Mappo.edit.lastAttempt().work.spent;
-    Mappo.edit.cancel(result.reviewId);
+    el('apply').click();
+    if(Mappo.edit.history().undo!==1)throw Error(el('status').textContent);
     return work;
    },{snapshot,target,dy,mode});
-   log({phase:'fresh',i,round,spent,fresh});
-   assert.equal(fresh,spent,'Worker versus reopened native Review work');
+   compareMeter('fresh-'+i,fresh);
+   const actual=await digest(page);
+   assert.equal(actual,expected,'Reopened native Apply must reproduce the committed project');
+   log({phase:'fresh',i,round,spent,fresh,actual,expected});
   }
   log({phase:'verified',build,round,undoRedo:true,reopened:true,stale:worker,states});
  }catch(e){
