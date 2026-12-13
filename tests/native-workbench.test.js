@@ -439,3 +439,32 @@ test('RV-04 motion detail needs pressure, changes at most once per 250 ms and re
  assert.equal(b.detail(710),1);assert.equal(b.detail(959),1);assert.equal(b.detail(960),0);
  b.configure('b');assert.equal(b.detail(970),0);
 });
+
+test('RV-05 full redraw estimates tune quiet time independently of moving samples',async()=>{
+ const {nwCreateNavigationBudget}=await import('../src/native/preview-workbench.js');
+ const b=nwCreateNavigationBudget();
+ b.configure('a');
+ for(let i=0;i<8;i++)b.sample(40,false);
+ assert.equal(b.delay(),160);
+ b.rememberFull(0);assert.equal(b.delay(),80);
+ b.rememberFull(400);assert.equal(b.delay(),150);
+ b.rememberFull(1200);assert.equal(b.delay(),240);
+ assert.equal(b.read().slow,true);
+ b.configure('resize');assert.equal(b.delay(),160);
+ for(let i=0;i<7;i++)b.sample(50,true);
+ assert.equal(b.delay(),160);b.sample(50,true);assert.equal(b.delay(),115);
+ b.reset();assert.equal(b.delay(),160);
+});
+
+test('RV-05 a wheel can overtake a queued restore and only the final quiet frame is measured',async()=>{
+ const {nwCreateMapFrames}=await import('../src/native/preview-workbench.js');
+ let frame,idle,id=0,ms=80;
+ const draws=[];
+ const win={requestAnimationFrame(fn){frame=fn;return ++id;},cancelAnimationFrame(){},
+  setTimeout(fn,d){assert.equal(d,ms);idle=fn;return ++id;},clearTimeout(){}};
+ const q=nwCreateMapFrames(win,(active,restore)=>{draws.push([active,restore]);return active;},()=>ms);
+ q.queue(true);frame();idle();ms=240;q.queue(true);frame();idle();frame();
+ assert.deepEqual(draws,[[true,false],[true,false],[false,true]]);
+ assert.equal(q.pending(),false);
+ q.queue(true);frame();q.cancel();idle();assert.equal(q.pending(),false);
+});

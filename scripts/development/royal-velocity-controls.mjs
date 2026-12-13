@@ -35,23 +35,44 @@ try{
    field('fit').click();setField('display-mode',mode);setField('adaptive-navigation',on);
    const snapshot=()=>{const d=JSON.parse(Mappo.world.exportArchive());delete d.savedAt;delete d.workspace;return JSON.stringify(d);};
    const before=snapshot(),steps=await trace(count);
+   const immediate=snapshot()===before;
+   const exportPng=async()=>{
+    field('png-extent').value='view';field('png-open').click();
+    for(let i=0;i<120&&field('png-save').disabled;i++)await new Promise(ok=>requestAnimationFrame(ok));
+    if(field('png-save').disabled)throw Error(field('png-status').textContent);
+    const png=field('png-preview').toDataURL();field('png-close').click();return png;
+   };
+   const probe=mode==='artistic'&&on;
+   const image=probe?await exportPng():null;
    await new Promise(ok=>setTimeout(ok,350));
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
    const settled=field('map').toDataURL(),restored=field('render-stats').dataset.motion;
+   const pngExact=!probe||image===await exportPng();
    setField('render-quality','balanced');
    const pixels=settled===field('map').toDataURL();
    field('zoom-in').click();
    await new Promise(ok=>requestAnimationFrame(ok));
    field('zoom-out').click();
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-   return {mode,on,steps,restored,pixels,button:field('render-stats').dataset.motion,unchanged:snapshot()===before};
+   return {mode,on,steps,restored,pixels,immediate,pngExact,button:field('render-stats').dataset.motion,unchanged:snapshot()===before};
   },{mode,on,count});
   console.log(JSON.stringify(row));rows.push(row);
   assert.equal(row.button,'full');
-  assert(row.pixels&&row.unchanged&&row.restored==='full');
+  assert(row.immediate&&row.pngExact&&row.pixels&&row.unchanged&&row.restored==='full');
   assert(row.steps.slice(0,8).every(x=>x==='full'));
   if(mode==='physical'||!on)assert(row.steps.every(x=>x==='full'));
  }
  assert(rows[0].steps.includes('textures'),'Capital should trigger measured simplification');
+ await p.evaluate(async()=>{
+  setField('adaptive-navigation',true);await trace(12);
+  Object.defineProperty(document,'hidden',{configurable:true,value:true});
+  document.dispatchEvent(new Event('visibilitychange'));
+  delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+  if(field('render-stats').dataset.motion!=='full')throw Error('tab restore');
+  await trace(12);window.dispatchEvent(new Event('blur'));
+ });
+ await p.setViewportSize({width:1234,height:812});
+ await p.waitForFunction(()=>field('render-stats').dataset.motion==='full');
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}

@@ -192,7 +192,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const status=(s,error=false)=>{el('nw-status').textContent=s;el('nw-status').title=s;el('nw-status').dataset.error=String(error);};
  const blocked=()=>status('Apply or cancel this edit first',true);
  const budget=nwCreateNavigationBudget();
- const mapFrames=nwCreateMapFrames(win,navigating=>renderMap(navigating,true));
+ const mapFrames=nwCreateMapFrames(win,(moving,restore)=>renderMap(moving,true,restore),budget.delay);
  const quality=doc.createElement('span');
  quality.id='nw-map-quality';quality.hidden=true;quality.setAttribute('role','status');
  canvas.parentElement.append(quality);
@@ -541,12 +541,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   previewFrontage({operation:'frontage',targetId:frontageGuide.targetId,polygonIndex:edge.polygonIndex,edgeIndex:edge.edgeIndex});
  }
  function paint(){mapFrames.cancel();renderMap(false);}
- function renderMap(navigating,queued=false){
+ function renderMap(navigating,queued=false,restoring=false){
   syncWaterControls();
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;
-   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}return paintScene(navigating,queued);}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
+   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}return paintScene(navigating,queued,restoring);}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}
  }
  function layerPlan(plan){
   if(!hiddenLayers.size)return plan;
@@ -616,7 +616,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   else if(canvasCenter&&(center.x!==canvasCenter.x||center.y!==canvasCenter.y))camera=nwPanCamera(camera,canvasCenter.x-center.x,canvasCenter.y-center.y);
   canvasCenter=center;
  }
- function paintScene(navigating,queued){
+ function paintScene(navigating,queued,restoring){
   const view=host.view();if(!view)return;
   workbench.render({review,gesture,roadDraft:(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),error:diagnosticError,inspection:inspectorInfo,roots:inspectorRoots,world:view.document.project.world});
   const rect=canvas.getBoundingClientRect(),{width,height}=rect;
@@ -666,18 +666,19 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const scene=presentation.scene({plan:layerPlan(live?gesture.background:vertexLive||review?.plan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null,draft:!!(live||vertexLive||review||themeEditor?.draftActive)});
   const displayMode=el('nw-display-mode').value;
   budget.configure([scene.worldId,scene.revision,width,height,ratio,cw,ch,displayMode,el('nw-render-quality').value].join('|'));
-  const movingCamera=navigating&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
+  const movingCamera=(navigating||restoring)&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
    !roadDraft&&!landDraft&&!insertionDraft&&!stampDraft&&!imagery?.drawing&&
    !collection?.placing&&!bridgePick?.dragging&&(!gesture||!gesture.edit&&!gesture.box&&!gesture.vertex&&!gesture.transform&&!gesture.pivotDrag);
   // Keep the original distant overview. Only a live camera can opt into
   // further temporary reductions. Full draws and exports ignore the budget.
   const adaptive=movingCamera&&el('nw-adaptive-navigation').checked;
   const baseline=navigating&&camera.zoom<.5&&displayMode!=='physical';
-  const detail=adaptive&&!baseline?budget.detail(performance.now()):0;
+  const detail=adaptive&&navigating&&!baseline?budget.detail(performance.now()):0;
   const overview=baseline||detail>0;
   const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
   const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,keepRoofs:detail===1,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
-  if(adaptive)budget.sample(performance.now()-started,!overview);
+  if(adaptive&&restoring)budget.rememberFull(performance.now()-started);
+  else if(adaptive)budget.sample(performance.now()-started,!overview);
   const statsOutput=el('nw-render-stats');
   statsOutput.hidden=!diagnostics;
   if(diagnostics)statsOutput.dataset.motion=baseline?'overview':detail===1?'textures':detail===2?'simple':'full';
@@ -1673,7 +1674,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    }else{clearReview();paint();}
    return;
   }
-  if(g.moved)queuePaint();
+  // The release can include a final pan delta. Let a following wheel
+  // supersede its restore instead of blocking input with a full draw.
+  if(g.moved)mapFrames.queue(el('nw-adaptive-navigation').checked&&el('nw-display-mode').value!=='physical');
   if(!g.moved&&!g.panOnly){
    if(el('nw-frontage-pick').checked&&frontageGuide){
     const {width,height}=dimensions(),edge=nwPickFrontageEdge(frontageGuide,local(e),camera,width,height);

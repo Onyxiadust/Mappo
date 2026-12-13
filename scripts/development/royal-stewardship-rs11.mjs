@@ -31,7 +31,7 @@ const probe=()=>{
  const raf=requestAnimationFrame.bind(window),timeout=window.setTimeout.bind(window);
  let current=null,firing=null,generation=0;
  window.setTimeout=(fn,delay,...args)=>{
-  if(delay!==160||typeof fn!=='function'||!current||fills.length===current.n)
+  if(!Number.isInteger(delay)||delay<80||delay>240||typeof fn!=='function'||!current||fills.length===current.n)
    return timeout(fn,delay,...args);
   const id=timeout(function(...values){
    firing={id,at:performance.now(),generation};

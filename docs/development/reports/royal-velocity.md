@@ -35,3 +35,13 @@ The mounted control probe checks operation in Artistic and Hybrid, Physical excl
 ### RV-04A · First registration correction
 
 Scout 49141462224 failed the Chromium Village round trip after 21.57 s in the primary probe. Sentinel 49141462239 passed. The same failure reproduced locally. A second mounted Capital probe identified temporary textures still active two animation frames after discrete zoom. Two subsequent local Village launches rejected a rebuilt manifest without a source identity before testing. Keep the exact image assertion and its original deadline. For adaptive button steps at zoom 0.5 or above, cancel pending motion and queue a full frame. The probe now reads full within two frames. Wheel and drag movement still use the temporary budget. Rollback is confined to centerZoom in preview-app and the corresponding build pins.
+
+The corrected local Village route completed four exact registrations in 1050, 1007, 1020 and 951 ms. The original matched after 1405, 1521 and 1819 ms before failing on the fourth. These single observations describe the reproduction only. Hosted Village passed in 25.06 s on Scout 49142554678. The aggregate and Sentinel passed for 7f463871.
+
+## RV-05 · Full detail after motion
+
+Keep 160 ms without eight samples and a full redraw estimate. Otherwise wait 80 ms plus 70% of the smoothed full presentation time, capped at 240 ms. A completed restoration updates only the cost estimate. New movement overtakes even a restoration already waiting for its animation frame. Pan release keeps the last camera delta eligible for motion detail, so an immediately following wheel no longer has to wait for an unconditional full frame. Button clicks retain the RV-04A fix. Turning adaptation off restores the original timing.
+
+The delay starts after reduced drawing. A full redraw and browser scheduling still take additional time. The RS-11 standalone observer recognizes the bounded delay range. The default 160 ms scheduler assertion remains unchanged. Rollback restores the RV-04A frame scheduler, pan release and fixed delay. No saved preferences or files change.
+
+All 145 focused Node tests passed. Mounted Capital in both engines matched the immediate project snapshot and current-view PNG preview against full detail. Synthetic direction reversals, hide/show events, blur, viewport resize, display modes and the switch were exercised. These controls are separate from trusted latency measurements.

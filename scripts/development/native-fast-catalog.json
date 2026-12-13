@@ -498,7 +498,9 @@
         "RCV-09C3A inherited appearance and absent catalogue remain absent while empty ownership trackers advance",
         "RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits",
         "RV-03 session budget warms up on valid camera samples and forgets changed surfaces",
-        "RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually"
+        "RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually",
+        "RV-05 full redraw estimates tune quiet time independently of moving samples",
+        "RV-05 a wheel can overtake a queued restore and only the final quiet frame is measured"
       ],
       "deferred": []
     },

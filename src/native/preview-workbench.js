@@ -173,7 +173,14 @@ export function nwCreateNavigationBudget(){
   if(!Number.isFinite(ms)||ms<0||scope===null)return;
   if(recent.length===8)recent.shift();
   recent.push(ms);
-  if(full)fullMs=fullMs===null?ms:fullMs*.75+ms*.25;
+  if(full)rememberFull(ms);
+ }
+ function rememberFull(ms){
+  if(scope!==null&&Number.isFinite(ms)&&ms>=0)fullMs=fullMs===null?ms:fullMs*.75+ms*.25;
+ }
+ function delay(){
+  if(recent.length<8||fullMs===null)return 160;
+  return Math.min(240,Math.round(80+.7*fullMs));
  }
  function read(){
   const ready=recent.length===8;
@@ -189,12 +196,12 @@ export function nwCreateNavigationBudget(){
   }
   return level;
  }
- return {configure,reset,sample,read,detail};
+ return {configure,reset,sample,read,detail,rememberFull,delay};
 }
 
 // Camera changes are synchronous. Only the drawing is deferred. A full draw
 // (selection, edit, replacement) supersedes both pending navigation callbacks.
-export function nwCreateMapFrames(win,draw){
+export function nwCreateMapFrames(win,draw,delay=()=>160){
  let frame=null,idle=null,moving=false;
  function stopIdle(){
   if(idle!==null)win.clearTimeout(idle);
@@ -204,19 +211,19 @@ export function nwCreateMapFrames(win,draw){
   if(frame!==null)win.cancelAnimationFrame(frame);
   frame=null;moving=false;stopIdle();
  }
- function queue(navigate=false){
+ function queue(navigate=false,restoring=false){
   if(navigate){moving=true;stopIdle();}
   if(frame!==null)return;
   const ticket=win.requestAnimationFrame(()=>{
    if(frame!==ticket)return;
    frame=null;
    const active=moving;moving=false;stopIdle();
-   if(draw(active)){
+   if(draw(active,restoring&&!active)){
     // Start the quiet interval after submission, even on a slow overview.
     const restore=win.setTimeout(()=>{
      if(idle!==restore)return;
-     idle=null;queue();
-    },160);
+     idle=null;queue(false,true);
+    },delay());
     idle=restore;
    }
   });
