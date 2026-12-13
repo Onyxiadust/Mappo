@@ -1,3 +1,7 @@
+## Operation Royal Reflex — qualification approved December 13, 2026 Pacific
+
+The owner approved [RRF-07 comparative qualification](docs/development/reports/royal-reflex-qualification.md) on draft #165. Compare the RV-07 entry directly with afa0b491. Preserve the RRF-06 application and current limits. Grand, merge and release remain separate.
+
 ## Operation Royal Reflex — second approval December 13, 2026 Pacific
 
 The owner approved RRF-04 through RRF-06 together on draft #165 from 3c9f56f3. Combine [Apply, sparse copy and history replay](docs/development/reports/royal-reflex-history.md) in one candidate. Retain independent verification, exact output, all existing limits and Scout. RRF-07, Grand, merge and release remain separate.

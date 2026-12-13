@@ -1,0 +1,1444 @@
+{
+  "entry": "5e8f6d2138ef445a05c471f2c8b29406d52649b7",
+  "candidate": "afa0b4917dcb08150cfd73011c6c4de36a5e7029",
+  "html": [
+    "d75f825d41198b18bc8d45346cd7fece1fa7d5e5a4433069b9d81b25020fdce6",
+    "b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756"
+  ],
+  "browser": {
+    "Chromium direct": {
+      "review": {
+        "before": 699.0,
+        "after": 638.0,
+        "fasterPercent": 8.7,
+        "wins": 7,
+        "worst": [
+          782.7,
+          702.1
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "apply": {
+        "before": 707.4,
+        "after": 643.3,
+        "fasterPercent": 9.1,
+        "wins": 7,
+        "worst": [
+          792.8,
+          752.2
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "both": {
+        "before": 1381.3,
+        "after": 1268.3,
+        "fasterPercent": 8.2,
+        "wins": 8,
+        "worst": [
+          1527.9,
+          1454.3
+        ],
+        "atLeastOneSecond": [
+          10,
+          10
+        ]
+      },
+      "undo": {
+        "before": 721.2,
+        "after": 567.2,
+        "fasterPercent": 21.4,
+        "wins": 10,
+        "worst": [
+          833.6,
+          707.3
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 685.5,
+        "after": 566.8,
+        "fasterPercent": 17.3,
+        "wins": 10,
+        "worst": [
+          754.9,
+          671.3
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "open": {
+        "before": 1051.2,
+        "after": 1064.0,
+        "fasterPercent": -1.2,
+        "wins": 5,
+        "worst": [
+          1205.3,
+          1719.8
+        ],
+        "atLeastOneSecond": null
+      },
+      "reviewWork": {
+        "before": 1189088.0,
+        "after": 1189088.0,
+        "fasterPercent": 0.0,
+        "wins": 0,
+        "worst": [
+          1189088,
+          1189088
+        ],
+        "atLeastOneSecond": null
+      },
+      "applyWork": {
+        "before": 3244931.0,
+        "after": 2695141.0,
+        "fasterPercent": 16.9,
+        "wins": 10,
+        "worst": [
+          3244931,
+          2695141
+        ],
+        "atLeastOneSecond": null
+      }
+    },
+    "Chromium coordinated": {
+      "review": {
+        "before": 774.6,
+        "after": 749.7,
+        "fasterPercent": 3.2,
+        "wins": 5,
+        "worst": [
+          868.6,
+          943.6
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "apply": {
+        "before": 693.6,
+        "after": 653.3,
+        "fasterPercent": 5.8,
+        "wins": 7,
+        "worst": [
+          1056,
+          734.7
+        ],
+        "atLeastOneSecond": [
+          1,
+          0
+        ]
+      },
+      "both": {
+        "before": 1478.6,
+        "after": 1412.1,
+        "fasterPercent": 4.5,
+        "wins": 6,
+        "worst": [
+          1829.9,
+          1592.1
+        ],
+        "atLeastOneSecond": [
+          10,
+          10
+        ]
+      },
+      "undo": {
+        "before": 658.8,
+        "after": 556.8,
+        "fasterPercent": 15.5,
+        "wins": 9,
+        "worst": [
+          844.1,
+          658.5
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 674.3,
+        "after": 565.1,
+        "fasterPercent": 16.2,
+        "wins": 10,
+        "worst": [
+          922.3,
+          620.9
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "open": {
+        "before": 1024.1,
+        "after": 1025.5,
+        "fasterPercent": -0.1,
+        "wins": 5,
+        "worst": [
+          1229.4,
+          1235.9
+        ],
+        "atLeastOneSecond": null
+      },
+      "reviewWork": {
+        "before": 1152786.0,
+        "after": 1152786.0,
+        "fasterPercent": 0.0,
+        "wins": 0,
+        "worst": [
+          1152786,
+          1152786
+        ],
+        "atLeastOneSecond": null
+      },
+      "applyWork": {
+        "before": 3244931.0,
+        "after": 2695141.0,
+        "fasterPercent": 16.9,
+        "wins": 10,
+        "worst": [
+          3244931,
+          2695141
+        ],
+        "atLeastOneSecond": null
+      }
+    },
+    "Firefox direct": {
+      "review": {
+        "before": 670.0,
+        "after": 636.0,
+        "fasterPercent": 5.1,
+        "wins": 5,
+        "worst": [
+          777,
+          897
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "apply": {
+        "before": 837.0,
+        "after": 732.0,
+        "fasterPercent": 12.5,
+        "wins": 7,
+        "worst": [
+          1029,
+          909
+        ],
+        "atLeastOneSecond": [
+          1,
+          0
+        ]
+      },
+      "both": {
+        "before": 1482.0,
+        "after": 1361.5,
+        "fasterPercent": 8.1,
+        "wins": 6,
+        "worst": [
+          1721,
+          1679
+        ],
+        "atLeastOneSecond": [
+          10,
+          10
+        ]
+      },
+      "undo": {
+        "before": 654.0,
+        "after": 557.5,
+        "fasterPercent": 14.8,
+        "wins": 8,
+        "worst": [
+          779,
+          661
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 705.5,
+        "after": 562.0,
+        "fasterPercent": 20.3,
+        "wins": 10,
+        "worst": [
+          925,
+          680
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "open": {
+        "before": 1088.0,
+        "after": 1084.5,
+        "fasterPercent": 0.3,
+        "wins": 5,
+        "worst": [
+          1202,
+          1493
+        ],
+        "atLeastOneSecond": null
+      },
+      "reviewWork": {
+        "before": 1188587.0,
+        "after": 1188587.0,
+        "fasterPercent": 0.0,
+        "wins": 0,
+        "worst": [
+          1188587,
+          1188587
+        ],
+        "atLeastOneSecond": null
+      },
+      "applyWork": {
+        "before": 3243928.0,
+        "after": 2694138.0,
+        "fasterPercent": 16.9,
+        "wins": 10,
+        "worst": [
+          3243928,
+          2694138
+        ],
+        "atLeastOneSecond": null
+      }
+    },
+    "Firefox coordinated": {
+      "review": {
+        "before": 869.0,
+        "after": 787.0,
+        "fasterPercent": 9.4,
+        "wins": 7,
+        "worst": [
+          2055,
+          1864
+        ],
+        "atLeastOneSecond": [
+          2,
+          2
+        ]
+      },
+      "apply": {
+        "before": 807.0,
+        "after": 778.5,
+        "fasterPercent": 3.5,
+        "wins": 5,
+        "worst": [
+          1613,
+          1038
+        ],
+        "atLeastOneSecond": [
+          2,
+          1
+        ]
+      },
+      "both": {
+        "before": 1709.5,
+        "after": 1541.0,
+        "fasterPercent": 9.9,
+        "wins": 6,
+        "worst": [
+          3668,
+          2902
+        ],
+        "atLeastOneSecond": [
+          10,
+          10
+        ]
+      },
+      "undo": {
+        "before": 744.5,
+        "after": 640.5,
+        "fasterPercent": 14.0,
+        "wins": 8,
+        "worst": [
+          1928,
+          1859
+        ],
+        "atLeastOneSecond": [
+          2,
+          1
+        ]
+      },
+      "redo": {
+        "before": 738.5,
+        "after": 603.0,
+        "fasterPercent": 18.3,
+        "wins": 7,
+        "worst": [
+          845,
+          1257
+        ],
+        "atLeastOneSecond": [
+          0,
+          1
+        ]
+      },
+      "open": {
+        "before": 1155.5,
+        "after": 1136.5,
+        "fasterPercent": 1.6,
+        "wins": 6,
+        "worst": [
+          1474,
+          1457
+        ],
+        "atLeastOneSecond": null
+      },
+      "reviewWork": {
+        "before": 1153708.0,
+        "after": 1153708.0,
+        "fasterPercent": 0.0,
+        "wins": 0,
+        "worst": [
+          1153708,
+          1153708
+        ],
+        "atLeastOneSecond": null
+      },
+      "applyWork": {
+        "before": 3243928.0,
+        "after": 2694138.0,
+        "fasterPercent": 16.9,
+        "wins": 10,
+        "worst": [
+          3243928,
+          2694138
+        ],
+        "atLeastOneSecond": null
+      }
+    }
+  },
+  "host": {
+    "copy": {
+      "review": {
+        "before": 798.5,
+        "after": 814.5,
+        "fasterPercent": -2.0,
+        "wins": 2,
+        "worst": [
+          839.7,
+          1036.5
+        ],
+        "atLeastOneSecond": [
+          0,
+          1
+        ]
+      },
+      "apply": {
+        "before": 892.6,
+        "after": 779.6,
+        "fasterPercent": 12.7,
+        "wins": 4,
+        "worst": [
+          1110.8,
+          1195.0
+        ],
+        "atLeastOneSecond": [
+          1,
+          1
+        ]
+      },
+      "both": {
+        "before": 1691.1,
+        "after": 1594.1,
+        "fasterPercent": 5.7,
+        "wins": 4,
+        "worst": [
+          1950.5,
+          2231.5
+        ],
+        "atLeastOneSecond": [
+          5,
+          5
+        ]
+      },
+      "undo": {
+        "before": 679.6,
+        "after": 603.8,
+        "fasterPercent": 11.1,
+        "wins": 4,
+        "worst": [
+          720.2,
+          691.3
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 637.4,
+        "after": 534.2,
+        "fasterPercent": 16.2,
+        "wins": 4,
+        "worst": [
+          669.9,
+          789.8
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "work": {
+        "before": 3823004,
+        "after": 2989313,
+        "fasterPercent": 21.8,
+        "wins": 5,
+        "worst": [
+          3823004,
+          2989313
+        ],
+        "atLeastOneSecond": null
+      },
+      "undoWork": {
+        "before": 3632046,
+        "after": 2425287,
+        "fasterPercent": 33.2,
+        "wins": 5,
+        "worst": [
+          3632046,
+          2425287
+        ],
+        "atLeastOneSecond": null
+      },
+      "redoWork": {
+        "before": 3615834,
+        "after": 2409075,
+        "fasterPercent": 33.4,
+        "wins": 5,
+        "worst": [
+          3615834,
+          2409075
+        ],
+        "atLeastOneSecond": null
+      }
+    },
+    "direct": {
+      "review": {
+        "before": 597.5,
+        "after": 530.6,
+        "fasterPercent": 11.2,
+        "wins": 4,
+        "worst": [
+          631.5,
+          647.2
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "apply": {
+        "before": 667.3,
+        "after": 546.4,
+        "fasterPercent": 18.1,
+        "wins": 4,
+        "worst": [
+          675.1,
+          721.1
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "both": {
+        "before": 1250.7,
+        "after": 1135.4,
+        "fasterPercent": 9.2,
+        "wins": 4,
+        "worst": [
+          1306.7,
+          1327.3
+        ],
+        "atLeastOneSecond": [
+          5,
+          5
+        ]
+      },
+      "undo": {
+        "before": 646.4,
+        "after": 473.1,
+        "fasterPercent": 26.8,
+        "wins": 5,
+        "worst": [
+          711.5,
+          545.2
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 607.1,
+        "after": 430.2,
+        "fasterPercent": 29.1,
+        "wins": 5,
+        "worst": [
+          701.6,
+          539.1
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "work": {
+        "before": 3246564,
+        "after": 2696774,
+        "fasterPercent": 16.9,
+        "wins": 5,
+        "worst": [
+          3246564,
+          2696774
+        ],
+        "atLeastOneSecond": null
+      },
+      "undoWork": {
+        "before": 3520012,
+        "after": 2314240,
+        "fasterPercent": 34.3,
+        "wins": 5,
+        "worst": [
+          3520012,
+          2314240
+        ],
+        "atLeastOneSecond": null
+      },
+      "redoWork": {
+        "before": 3520012,
+        "after": 2314240,
+        "fasterPercent": 34.3,
+        "wins": 5,
+        "worst": [
+          3520012,
+          2314240
+        ],
+        "atLeastOneSecond": null
+      }
+    },
+    "coordinated": {
+      "review": {
+        "before": 766.6,
+        "after": 776.2,
+        "fasterPercent": -1.3,
+        "wins": 2,
+        "worst": [
+          875.5,
+          829.0
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "apply": {
+        "before": 734.0,
+        "after": 634.7,
+        "fasterPercent": 13.5,
+        "wins": 5,
+        "worst": [
+          816.3,
+          671.2
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "both": {
+        "before": 1519.6,
+        "after": 1368.4,
+        "fasterPercent": 10.0,
+        "wins": 5,
+        "worst": [
+          1627.4,
+          1463.7
+        ],
+        "atLeastOneSecond": [
+          5,
+          5
+        ]
+      },
+      "undo": {
+        "before": 630.6,
+        "after": 520.9,
+        "fasterPercent": 17.4,
+        "wins": 5,
+        "worst": [
+          706.1,
+          687.0
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "redo": {
+        "before": 615.2,
+        "after": 508.0,
+        "fasterPercent": 17.4,
+        "wins": 4,
+        "worst": [
+          646.8,
+          684.3
+        ],
+        "atLeastOneSecond": [
+          0,
+          0
+        ]
+      },
+      "work": {
+        "before": 3246564,
+        "after": 2696774,
+        "fasterPercent": 16.9,
+        "wins": 5,
+        "worst": [
+          3246564,
+          2696774
+        ],
+        "atLeastOneSecond": null
+      },
+      "undoWork": {
+        "before": 3520012,
+        "after": 2314240,
+        "fasterPercent": 34.3,
+        "wins": 5,
+        "worst": [
+          3520012,
+          2314240
+        ],
+        "atLeastOneSecond": null
+      },
+      "redoWork": {
+        "before": 3520012,
+        "after": 2314240,
+        "fasterPercent": 34.3,
+        "wins": 5,
+        "worst": [
+          3520012,
+          2314240
+        ],
+        "atLeastOneSecond": null
+      }
+    }
+  },
+  "raw": {
+    "campaign-chromium-direct.jsonl": "f9d3dcbb8bdce02245fbf490beb6c32ea661885a40ecf03cded152ec16908221",
+    "campaign-chromium-edit.jsonl": "c3c25509f53b278b44e389fc6e1fe50d512f7954348497c9db1399d3777df1c3",
+    "campaign-firefox-direct.jsonl": "b7a8625f43d088e57e992d241097b437cbab9a5a907c0a5a952a8be695842cf3",
+    "campaign-firefox-edit.jsonl": "a5740f1d31e569d3119ec53e727da1e4e46661c27c0b33d5a55e9248026b48bd",
+    "host.jsonl": "4584c6471041e879c0239601f5ba8a7d5510ad365ec5c43d1a73a0fda2c17262",
+    "controls.jsonl": "4fed8bc8ef07843aa0f5df91aa768bb4bec261ddaa4f2b3970e96af911739159",
+    "writer.jsonl": "acc017911ac7617ea8b8b6e1fe9978345d66487cc80d8aa8ef0867c2caf04538"
+  },
+  "controls": [
+    {
+      "name": "8-previewMove",
+      "input": "d562fbfbeabf491684e123b1716378fca36cfa9018d625cb045e19f60a99ee8a",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "6ce779157859d47e335c5cf9f7c908038c208abfd3ec4f1dee4e36f1d94c23d1",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 37787,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 15364,
+        "undo": 16531,
+        "redo": 16531
+      },
+      "candidate": {
+        "apply": 13786,
+        "undo": 12489,
+        "redo": 12489
+      },
+      "bytes": 16980,
+      "archive": "65da3da21a947547742aedf317e98c87ff9fb2caf6727cf985fc74b636097ffd"
+    },
+    {
+      "name": "8-previewCoordinated",
+      "input": "d562fbfbeabf491684e123b1716378fca36cfa9018d625cb045e19f60a99ee8a",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "6ce779157859d47e335c5cf9f7c908038c208abfd3ec4f1dee4e36f1d94c23d1",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 37787,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 15364,
+        "undo": 16531,
+        "redo": 16531
+      },
+      "candidate": {
+        "apply": 13786,
+        "undo": 12489,
+        "redo": 12489
+      },
+      "bytes": 16980,
+      "archive": "65da3da21a947547742aedf317e98c87ff9fb2caf6727cf985fc74b636097ffd"
+    },
+    {
+      "name": "128-previewMove",
+      "input": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "d0ec8ff7a5b0803f5434ddba0e6d79678e571ff5e0ce8b3d17ec6904d2a12fe3",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 599203,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 202373,
+        "undo": 217182,
+        "redo": 217182
+      },
+      "candidate": {
+        "apply": 168343,
+        "undo": 142382,
+        "redo": 142382
+      },
+      "bytes": 270827,
+      "archive": "7e4f5021c78531f6d3d69f30e903fc7e3b1f6cca58300369c5b9ec11d1ad67ea"
+    },
+    {
+      "name": "128-previewCoordinated",
+      "input": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "d0ec8ff7a5b0803f5434ddba0e6d79678e571ff5e0ce8b3d17ec6904d2a12fe3",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 599203,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 202373,
+        "undo": 217182,
+        "redo": 217182
+      },
+      "candidate": {
+        "apply": 168343,
+        "undo": 142382,
+        "redo": 142382
+      },
+      "bytes": 270827,
+      "archive": "7e4f5021c78531f6d3d69f30e903fc7e3b1f6cca58300369c5b9ec11d1ad67ea"
+    },
+    {
+      "name": "512-previewMove",
+      "input": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "ab4e4f25c9232f33e76f760a837e65de2ee3c9bae387aabc99de23b65d73e8fe",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 2410446,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 809327,
+        "undo": 867430,
+        "redo": 867430
+      },
+      "candidate": {
+        "apply": 672145,
+        "undo": 566910,
+        "redo": 566910
+      },
+      "bytes": 1090534,
+      "archive": "3bbae3fb6a67c9ce3a28bb0265cbdff03741e0b5b33726d6da33942a778658e1"
+    },
+    {
+      "name": "512-previewCoordinated",
+      "input": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "ab4e4f25c9232f33e76f760a837e65de2ee3c9bae387aabc99de23b65d73e8fe",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 2410446,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 809327,
+        "undo": 867430,
+        "redo": 867430
+      },
+      "candidate": {
+        "apply": 672145,
+        "undo": 566910,
+        "redo": 566910
+      },
+      "bytes": 1090534,
+      "archive": "3bbae3fb6a67c9ce3a28bb0265cbdff03741e0b5b33726d6da33942a778658e1"
+    },
+    {
+      "name": "1024-previewMove",
+      "input": "903e1ae773734c9855d8f40abe08a5f358a8a3cd2f489761e9e6ab15069320d8",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "06df4cc5f93930ec0931ba1f6658a9e7da8d4747cb639132a1b918e15612bd25",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 4831615,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 1619014,
+        "undo": 1734864,
+        "redo": 1734864
+      },
+      "candidate": {
+        "apply": 1344296,
+        "undo": 1133086,
+        "redo": 1133086
+      },
+      "bytes": 2187766,
+      "archive": "a2053bdc131011bc48f41daa49147b7b93ffde0271545ebcd4691b0358d75bd0"
+    },
+    {
+      "name": "1024-previewCoordinated",
+      "input": "903e1ae773734c9855d8f40abe08a5f358a8a3cd2f489761e9e6ab15069320d8",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "06df4cc5f93930ec0931ba1f6658a9e7da8d4747cb639132a1b918e15612bd25",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 4831615,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 1619014,
+        "undo": 1734864,
+        "redo": 1734864
+      },
+      "candidate": {
+        "apply": 1344296,
+        "undo": 1133086,
+        "redo": 1133086
+      },
+      "bytes": 2187766,
+      "archive": "a2053bdc131011bc48f41daa49147b7b93ffde0271545ebcd4691b0358d75bd0"
+    },
+    {
+      "name": "2048-previewMove",
+      "input": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "3ea2910ee924fb35e322fc3cf80bc940fe917a13f2a62ed851fa63471680ec7f",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9704221,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3238469,
+        "undo": 3471008,
+        "redo": 3471008
+      },
+      "candidate": {
+        "apply": 2688679,
+        "undo": 2265240,
+        "redo": 2265240
+      },
+      "bytes": 4396163,
+      "archive": "81921a60a6aea3368b514917642f17fce293487f4f3e843951b23eab7d798c9a"
+    },
+    {
+      "name": "2048-previewCoordinated",
+      "input": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "3ea2910ee924fb35e322fc3cf80bc940fe917a13f2a62ed851fa63471680ec7f",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9704221,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3238469,
+        "undo": 3471008,
+        "redo": 3471008
+      },
+      "candidate": {
+        "apply": 2688679,
+        "undo": 2265240,
+        "redo": 2265240
+      },
+      "bytes": 4396163,
+      "archive": "81921a60a6aea3368b514917642f17fce293487f4f3e843951b23eab7d798c9a"
+    },
+    {
+      "name": "2304-previewMove",
+      "input": "47dfec7ed97cc8a8a51cb257f0f67700f2f4a56f1b513f32cac1b9a28f975227",
+      "method": "previewMove",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "status": "edited",
+      "project": "db7e0a8cf6c85f61fd500da67452ddd3a6f4f3626eec935b6e750a3d45e5df12",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 10923952,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3643323,
+        "undo": 3905130,
+        "redo": 3905130
+      },
+      "candidate": {
+        "apply": 3024765,
+        "undo": 2548252,
+        "redo": 2548252
+      },
+      "bytes": 4949163,
+      "archive": "0e6e20c0f5a0f19e006a459910561a786a43609c186fc37bd75e648a73a26d1d"
+    },
+    {
+      "name": "2304-previewCoordinated",
+      "input": "47dfec7ed97cc8a8a51cb257f0f67700f2f4a56f1b513f32cac1b9a28f975227",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "db7e0a8cf6c85f61fd500da67452ddd3a6f4f3626eec935b6e750a3d45e5df12",
+      "effects": "58ec098da3ddb044b23fd43a98ed8ea387b1eb376e1894407430875a34cc4da4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 10923952,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3643323,
+        "undo": 3905130,
+        "redo": 3905130
+      },
+      "candidate": {
+        "apply": 3024765,
+        "undo": 2548252,
+        "redo": 2548252
+      },
+      "bytes": 4949163,
+      "archive": "0e6e20c0f5a0f19e006a459910561a786a43609c186fc37bd75e648a73a26d1d"
+    },
+    {
+      "name": "sparse-previewCoordinated",
+      "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+      "method": "previewCoordinated",
+      "query": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 1,
+        "dy": 0,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "status": "edited",
+      "project": "f0f6b96088b87e00525ebf6497cfaef6e4a01f038fc3790f2d2316b6448b045b",
+      "effects": "3b1f29f4ed52c0e3db23f263e34fe7d0622944cfd4e3dffe1afd7e229a1ee317",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9731108,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3515927,
+        "undo": 3631563,
+        "redo": 3631563
+      },
+      "candidate": {
+        "apply": 2966139,
+        "undo": 2424959,
+        "redo": 2424959
+      },
+      "bytes": 4409626,
+      "archive": "991743da9a2b0e5f582f3476fafefed0820c0fbd56059c4c58f7b0acdce6d9ca"
+    },
+    {
+      "name": "sparse-previewReplication",
+      "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+      "method": "previewReplication",
+      "query": {
+        "operation": "replicate",
+        "targetIds": [
+          "e:00000000000000000000000000000002:72"
+        ],
+        "mode": "copy",
+        "dx": 11,
+        "dy": 0
+      },
+      "status": "edited",
+      "project": "b89cee813edf817122cf23e415b9ed4219a1377d30a3bc31bff64e8e3bb403b8",
+      "effects": "0d50bcb738b4a2c8a10569751ea9e270f651c9a099e0ea3641232657ff3e00c4",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9733059,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3823004,
+        "undo": 3632046,
+        "redo": 3615834
+      },
+      "candidate": {
+        "apply": 2989313,
+        "undo": 2425287,
+        "redo": 2409075
+      },
+      "bytes": 4411057,
+      "archive": "345e52e6d4c53ef24928b268f861651e8b9839c55df562535604e4364eee54da"
+    },
+    {
+      "name": "sparse-previewRoad",
+      "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+      "method": "previewRoad",
+      "query": {
+        "operation": "road-split",
+        "targetId": "e:00000000000000000000000000000002:70",
+        "distance": 24
+      },
+      "status": "edited",
+      "project": "19fe04a195072a076a1280315a13290e96798710ccf1428a515f8e352a7dc682",
+      "effects": "92ff2f26083cd5b89b5a7c85917efe4577ce38179f20f114601d1f1f9477eb41",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9732829,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3555711,
+        "undo": 3631396,
+        "redo": 3615172
+      },
+      "candidate": {
+        "apply": 3006039,
+        "undo": 2424871,
+        "redo": 2408647
+      },
+      "bytes": 4410081,
+      "archive": "6126c56499930cc8139bd4ddab0036e23afb312b799c73b7e37d40c371acc8c4"
+    },
+    {
+      "name": "sparse-previewRotation",
+      "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+      "method": "previewRotation",
+      "query": {
+        "operation": "rotate",
+        "targetIds": [
+          "e:00000000000000000000000000000002:71"
+        ],
+        "angleDegrees": 90
+      },
+      "status": "edited",
+      "project": "1e396b61a29c7317ee10fb36c430d04ffb342d8b20bfacda5caaf4c07f2f89ff",
+      "effects": "96f8537fb46562390749ea0242c7ee09b3e1bb53b3e41f8345c7366bbd82138a",
+      "history": {
+        "undo": 1,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 9730590,
+        "byteLimit": 16777216
+      },
+      "entry": {
+        "apply": 3593811,
+        "undo": 3622690,
+        "redo": 3622690
+      },
+      "candidate": {
+        "apply": 3044138,
+        "undo": 2416147,
+        "redo": 2416147
+      },
+      "bytes": 4409626,
+      "archive": "7a9c7941861007e8ad898a4f9fe4255a726c0250e51b3763d50b5d1699394051"
+    },
+    {
+      "name": "connected",
+      "input": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+      "status": "saved",
+      "project": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+      "effects": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "history": {
+        "undo": 0,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 0,
+        "byteLimit": 16777216
+      },
+      "entry": {},
+      "candidate": {},
+      "bytes": 4396278,
+      "archive": "68f6a2a7b010792fc0a21f3e719fd55b8cba730f7ff7963d95d2f09f93e89fca"
+    },
+    {
+      "name": "citywide",
+      "input": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c",
+      "status": "saved",
+      "project": "084a484dfbc1deb8ee6487646de5bb32e9d6f42cfea6ceb2ec5961bb7b3e341e",
+      "effects": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "history": {
+        "undo": 0,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 0,
+        "byteLimit": 16777216
+      },
+      "entry": {},
+      "candidate": {},
+      "bytes": 4465092,
+      "archive": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c"
+    },
+    {
+      "name": "illustrated",
+      "input": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+      "status": "saved",
+      "project": "084a484dfbc1deb8ee6487646de5bb32e9d6f42cfea6ceb2ec5961bb7b3e341e",
+      "effects": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "history": {
+        "undo": 0,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 0,
+        "byteLimit": 16777216
+      },
+      "entry": {},
+      "candidate": {},
+      "bytes": 4463891,
+      "archive": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649"
+    },
+    {
+      "name": "flat",
+      "input": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515",
+      "status": "saved",
+      "project": "da9fec2afe6169f1f665af447e35504ee39d1f08e014ee24052c924dfaa81a59",
+      "effects": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "history": {
+        "undo": 0,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 0,
+        "byteLimit": 16777216
+      },
+      "entry": {},
+      "candidate": {},
+      "bytes": 4463733,
+      "archive": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515"
+    }
+  ],
+  "writer": [
+    {
+      "id": "connected",
+      "sha": "74584cbaed8b85ff6bde76a9168b215864611bb8251468e6c2f621b63ed33bc9",
+      "bytes": 4395977,
+      "records": 16639,
+      "retained": 4378973,
+      "preparation": {
+        "spent": 2283254,
+        "remaining": 3716746
+      },
+      "writer": {
+        "spent": 567297,
+        "remaining": 5432703
+      },
+      "reused": 16639
+    },
+    {
+      "id": "sparse",
+      "sha": "eee464173a4973d8a8a1007a9fbbf6f276e04d03280b8a87d000f96a90f41b7e",
+      "bytes": 4409325,
+      "records": 16639,
+      "retained": 4392324,
+      "preparation": {
+        "spent": 2294318,
+        "remaining": 3705682
+      },
+      "writer": {
+        "spent": 578668,
+        "remaining": 5421332
+      },
+      "reused": 16639
+    },
+    {
+      "id": "illustrated",
+      "sha": "084a484dfbc1deb8ee6487646de5bb32e9d6f42cfea6ceb2ec5961bb7b3e341e",
+      "bytes": 4413279,
+      "records": 16696,
+      "retained": 4396218,
+      "preparation": {
+        "spent": 2225191,
+        "remaining": 3774809
+      },
+      "writer": {
+        "spent": 569238,
+        "remaining": 5430762
+      },
+      "reused": 16696
+    },
+    {
+      "id": "flat",
+      "sha": "da9fec2afe6169f1f665af447e35504ee39d1f08e014ee24052c924dfaa81a59",
+      "bytes": 4413142,
+      "records": 16696,
+      "retained": 4396081,
+      "preparation": {
+        "spent": 2225051,
+        "remaining": 3774949
+      },
+      "writer": {
+        "spent": 569205,
+        "remaining": 5430795
+      },
+      "reused": 16696
+    },
+    {
+      "id": "citywide",
+      "sha": "084a484dfbc1deb8ee6487646de5bb32e9d6f42cfea6ceb2ec5961bb7b3e341e",
+      "bytes": 4413279,
+      "records": 16696,
+      "retained": 4396218,
+      "preparation": {
+        "spent": 2225191,
+        "remaining": 3774809
+      },
+      "writer": {
+        "spent": 569238,
+        "remaining": 5430762
+      },
+      "reused": 16696
+    }
+  ]
+}
