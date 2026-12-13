@@ -20,6 +20,22 @@ export function parseChangedPaths(text){
 export function registeredTitles(source){
  const rows=[...source.matchAll(/^test\('((?:\\.|[^'])*)'/gm)];assert.equal(rows.length,[...source.matchAll(/^test\(/gm)].length,'Unclassified test registration');return rows.map(m=>m[1].replaceAll("\\'","'"));
 }
+// Check registrations even for explicit batches that bypass fast selection.
+// An invalid catalogue would otherwise fail inside the full Node matrix.
+export function checkDispatchCatalog(catalog,read){
+ assert.equal(catalog.version,1);
+ const files=new Set();
+ for(const {file,fast,deferred} of catalog.suites){
+  assert(/^tests\/[a-z0-9-]+\.test\.js$/.test(file)&&!files.has(file),'Invalid or duplicate suite '+file);
+  files.add(file);
+  assert(Array.isArray(fast)&&Array.isArray(deferred),file);
+  const expected=[...fast,...deferred];
+  assert.equal(new Set(expected).size,expected.length,'Duplicate registration in '+file);
+  const actual=registeredTitles(read(file));
+  assert.deepEqual(actual.sort(),expected.sort(),'Update fast and deferred registrations for '+file);
+ }
+ assert(catalog.baseline.length&&catalog.baseline.every(file=>files.has(file)),'Unknown baseline suite');
+}
 function dependencies(file,read,seen=new Set()){
  if(seen.has(file))return seen;seen.add(file);const source=read(file);const imports=[...source.matchAll(/(?:^|(?<=;))\s*import\s*(?:[^;]+?\bfrom\s*)?['"]([^'"]+)['"]\s*;?/gm)];assert.equal(imports.length,[...source.matchAll(/(?:^|(?<=;))\s*import\b/gm)].length,'Unsupported static dependency');for(const m of imports){if(!m[1].startsWith('.'))continue;const p=posix.normalize(posix.join(posix.dirname(file),m[1]));assert(safe(p));dependencies(p,read,seen);}return seen;
 }

@@ -119,8 +119,40 @@ test('Fast evidence requires every selected case and cannot claim complete quali
  const {verifyFastTestEvents,verifyFastEvidence}=await import('../scripts/development/native-fast.mjs'),{resolve}=await import('node:path'),p={mode:'fast',qualification:false,source:'a'.repeat(40),runId:'42',attempt:'1',browser:false,selections:[{file:'tests/native-browser-tiers.test.js',titles:['selected']}]},events=[{event:'test:pass',file:resolve('tests/native-browser-tiers.test.js'),name:'selected',nesting:0,skip:false,todo:false}],manifest={source:p.source},node={version:1,kind:'native-fast-checks',qualification:false,source:p.source,runId:p.runId,attempt:p.attempt,plan:p,manifest,passed:1,events};assert.equal(verifyFastTestEvents(p,events),1);const receipt=verifyFastEvidence(p,node,null,manifest);assert.equal(receipt.kind,'native-fast-change-checks');assert.equal(receipt.qualification,false);assert.equal(receipt.fullExperimentalCorpus,false);assert.equal(receipt.legacyGateCredit,false);for(const mutate of [x=>x.pop(),x=>x.push(x[0]),x=>x[0].skip=true,x=>x[0].todo=true,x=>x[0].event='test:fail',x=>x[0].name='unknown']){const bad=structuredClone(events);mutate(bad);assert.throws(()=>verifyFastTestEvents(p,bad));}assert.throws(()=>verifyFastEvidence({...p,browser:true},node,null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,qualification:true},null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,source:'b'.repeat(40)},null,manifest));
 });
 
-test('Fast workflow is separate and pinned while complete suites remain explicitly gated and unchanged',async()=>{
- const {readFileSync}=await import('node:fs'),fast=readFileSync(new URL('../.github/workflows/native-fast.yml',import.meta.url),'utf8'),full=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8'),{workflowFindings}=await import('../scripts/development/native-security-sentinel.mjs');assert.deepEqual(workflowFindings(fast),[]);assert.equal([...fast.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...fast.matchAll(/^\s*image:/gm)].length,1);assert(fast.includes('Fast change checks complete (not qualification)'));assert(fast.includes('native-fast.mjs verify'));assert(full.includes("if: needs.plan.outputs.qualification == 'complete'"));assert(full.includes('native-successor-regression.mjs combined'));assert(full.includes('max-parallel: 16'));assert(full.includes('max-parallel: 35'));assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,4);assert.equal([...full.matchAll(/^\s*image:/gm)].length,1);for(const file of ['native-inactive-browser-worker.mjs','native-inactive-two-k.mjs','native-inactive-f.mjs','royal-budget-f.mjs'])assert(readFileSync(new URL('../scripts/development/'+file,import.meta.url),'utf8').includes('currentProfilesRequested'));
+test('RE-11 dispatches once and keeps fast and complete evidence mutually exclusive',async()=>{
+ const {readFileSync,existsSync}=await import('node:fs');
+ const full=readFileSync(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8');
+ const {workflowFindings}=await import('../scripts/development/native-security-sentinel.mjs');
+ const {checkDispatchCatalog}=await import('../scripts/development/native-push-routing.mjs');
+ assert.deepEqual(workflowFindings(full),[]);
+ assert(!existsSync(new URL('../.github/workflows/native-fast.yml',import.meta.url)));
+ assert.equal(full.split('native-fast.mjs plan ').length,2);
+ assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,7);
+ assert.equal([...full.matchAll(/^\s*image:/gm)].length,2);
+ const jobs={};
+ const parts=full.split('\njobs:\n')[1].split(/^  ([a-z-]+):\n/gm);
+ for(let i=1;i<parts.length;i+=2)jobs[parts[i]]=parts[i+1];
+ assert.deepEqual(Object.keys(jobs),['plan','node','browser','complete','fast-node','fast-browser','fast-complete']);
+ for(const id of ['fast-node','fast-browser','fast-complete','node','browser','complete']){
+  const fast=id.startsWith('fast-');
+  const guard=jobs[id].match(/^    if: (.*)$/m)[1];
+  assert(guard.includes("needs.plan.outputs.qualification == '"+(fast?'fast':'complete')+"'"));
+  assert(!guard.includes('||'));
+  assert(!jobs[id].includes(fast?'native-successor-regression.mjs':'native-fast.mjs'));
+ }
+ assert(jobs['fast-browser'].includes("needs.plan.outputs.fast_browser == 'true'"));
+ assert(jobs['fast-complete'].includes('needs: [plan, fast-node, fast-browser]'));
+ assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
+ assert(jobs['fast-complete'].includes('native-fast.mjs verify'));
+ assert(jobs.complete.includes('native-successor-regression.mjs combined'));
+ assert(full.includes('max-parallel: 16')&&full.includes('max-parallel: 35'));
+ const file='tests/example.test.js',read=()=>"test('one',()=>{});\ntest('two',()=>{});";
+ const catalog={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['two']}]};
+ checkDispatchCatalog(catalog,read);
+ for(const change of [c=>c.suites[0].fast.pop(),c=>c.suites[0].deferred.push('one'),c=>c.suites.push(c.suites[0]),c=>c.baseline.push('missing')]){
+  const bad=structuredClone(catalog);change(bad);assert.throws(()=>checkDispatchCatalog(bad,read));
+ }
+ for(const file of ['native-inactive-browser-worker.mjs','native-inactive-two-k.mjs','native-inactive-f.mjs','royal-budget-f.mjs'])assert(readFileSync(new URL('../scripts/development/'+file,import.meta.url),'utf8').includes('currentProfilesRequested'));
 });
 
 test('Exact isolated push protocol produces and independently verifies fast evidence while deferring qualification cases',async()=>{
@@ -304,7 +336,7 @@ test('Swift Messenger scopes reviewed browser changes and preserves broad and co
  assert.equal(route([...paths,'.github/workflows/native-fast.yml']).mode,'complete');
  for(const marker of ['[native-batch]','[native-activation]','[native-release]','[native-successor-full]'])
   assert.equal(route(paths,marker).mode,'complete');
- const workflow=read('.github/workflows/native-fast.yml');
+ const workflow=read('.github/workflows/native-successor.yml');
  assert(workflow.includes('native-fast.mjs browser fast-route/native-fast-plan.json'));
  assert(!workflow.includes('run: node scripts/development/native-browser-scout.mjs'));
  assert(read('scripts/development/native-fast-browser.mjs').includes("new URL('../../docs/api/0.72.0/manifest.json',import.meta.url)"));
@@ -383,6 +415,25 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const run={id:r.id,head_sha:r.source,run_attempt:r.attempt,created_at:r.created,conclusion:r.result,head_branch:'feature/new-world-native-foundation',
   jobs:r.jobs.map(([id,name,s,e,conclusion,steps])=>({id,name,started_at:at(s),completed_at:at(e),conclusion,
    steps:steps.map(([name,x,y,conclusion])=>({name,started_at:at(x),completed_at:at(y),conclusion}))}))};
+ // Replay RE-11's runnerless skips alongside the complete RE-10 layout.
+ const current=structuredClone(run);
+ const {currentBrowserLanes}=await import('../scripts/development/native-current-evidence.mjs');
+ const {successorNodeJobs}=await import('../scripts/development/native-successor-regression.mjs');
+ const pairs=successorNodeJobs({tier:'scout',execution:{shards:16,groups:Array.from({length:16},(_,i)=>({shard:i+1}))}});
+ const worker=run.jobs.find(j=>j.name.includes('Node (shard'));
+ current.jobs=run.jobs.filter(j=>!j.name.includes('Node (shard')&&!j.name.includes('browser witnesses ('));
+ const add=(name,overrides={})=>current.jobs.push({...worker,name,id:current.jobs.length+1,...overrides});
+ for(const {shard,second} of pairs)add('Successor scout Node (shard '+shard+' + '+second+')');
+ for(const lane of currentBrowserLanes())add('Successor scout offline browser witnesses ('+lane+')');
+ assert.equal(current.jobs.length,45);
+ const elapsed=jobCensus(current).observedRunnerSec;
+ for(const name of ['Build and change-relevant unit checks','Relevant runtime offline browser smoke','Fast change checks complete (not qualification)']){
+  add(name,{conclusion:'skipped',steps:[],started_at:null,completed_at:null});
+ }
+ assert.equal(jobCensus(current).observedRunnerSec,elapsed);
+ for(const mutate of [a=>a.pop(),a=>a.at(-1).conclusion='success',a=>a.at(-1).name='unknown',a=>a[2].conclusion='skipped',a=>a.at(-1).steps=worker.steps]){
+  const bad=structuredClone(current);mutate(bad.jobs);assert.throws(()=>jobCensus(bad));
+ }
  const partial=structuredClone(run);partial.jobs.pop();
  assert.throws(()=>jobCensus(partial));partial.conclusion='cancelled';
  assert.equal(jobCensus(partial).elapsedSec,undefined);

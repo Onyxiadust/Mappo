@@ -1,3 +1,7 @@
+## Royal Express III RE-11 — owner approval 2026-12-12
+
+The owner approved [RE-11 dispatch and redundant execution](docs/development/reports/royal-express-re11.md) after the RE-10 qualification on 265b0000. Use one draft push planner. Retain distinct fast and full evidence, independent security checks and the 43-worker Scout schedule. Qualify on PR #165. RE-12, RS-14D, Grand, merge and release remain separate.
+
 ## Royal Express III RE-10 — owner approval 2026-12-12
 
 The owner approved [RE-10 redistribution](docs/development/reports/royal-express-re10.md) after RE-09 on 770d4b33. Qualify the selected 43-worker layout on draft PR #165. Preserve all prior checks and deadlines. RE-11, RS-14D, Grand, merge and release remain separate.

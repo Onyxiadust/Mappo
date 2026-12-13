@@ -37,15 +37,23 @@ export function jobCensus(run){
  assert.equal(run.head_branch,'feature/new-world-native-foundation');
  assert(['success','failure','cancelled','timed_out'].includes(run.conclusion));
  const time=value=>value==null||!Number.isFinite(Date.parse(value))?null:(Date.parse(value)-origin)/1000;
- const jobs=run.jobs.map(j=>[j.id,j.name,time(j.started_at),time(j.completed_at),j.conclusion,
+ const all=run.jobs.map(j=>[j.id,j.name,time(j.started_at),time(j.completed_at),j.conclusion,
   (j.steps??[]).map(s=>[s.name,time(s.started_at),time(s.completed_at),s.conclusion])]);
+ const fast=['Build and change-relevant unit checks','Relevant runtime offline browser smoke','Fast change checks complete (not qualification)'];
+ const skipped=all.filter(j=>fast.includes(j[1])&&j[4]==='skipped'&&j[5].length===0);
+ const jobs=all.filter(j=>!skipped.includes(j));
  const result={id:run.id,source:run.head_sha,attempt:run.run_attempt,created:run.created_at,result:run.conclusion,jobs};
- assert(jobs.every(j=>Number.isSafeInteger(j[0])&&j[0]>0));
- assert.equal(new Set(jobs.map(j=>j[0])).size,jobs.length);
+ assert(all.every(j=>Number.isSafeInteger(j[0])&&j[0]>0));
+ assert.equal(new Set(all.map(j=>j[0])).size,all.length);
  const known=jobs.filter(([, ,s,e])=>Number.isFinite(s)&&Number.isFinite(e)&&s>=0&&e>=s);
  result.observedRunnerSec=known.reduce((n,[,,s,e])=>n+e-s,0);
  result.unknownJobs=jobs.length-known.length;
  if(run.conclusion!=='success')return result;
+ if(skipped.length){
+  assert.equal(jobs.length,45);
+  assert.deepEqual(skipped.map(j=>j[1]).sort(),fast.sort());
+  result.skippedFast=skipped.map(j=>j[1]);
+ }
  const workers=workerNames(jobs.length===33?'re09':'re10');
  const required=[plan,...workers,complete];
  assert.equal(result.unknownJobs,0);

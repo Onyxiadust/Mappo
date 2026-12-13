@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {inspectPushRoute} from './native-push-routing.mjs';
+import {checkDispatchCatalog,inspectPushRoute} from './native-push-routing.mjs';
 import {verifyNativePreview,writeNativePreview} from './native-playable.mjs';
 import {verifyScoutWitnesses} from './native-browser-tiers.mjs';
 import {verifyRotationWitnesses} from './native-browser-rotation.mjs';
@@ -20,7 +20,23 @@ export function verifyFastEvidence(plan,node,browser,manifest,checks){
  if(plan.browser){assert(browser);for(const k of ['source','runId','attempt'])assert.equal(browser[k],plan[k]);assert.deepEqual(browser.manifest,manifest);verifyFastFeatures(plan,browser,manifest,checks);verifyScoutWitnesses(browser.results);verifyRotationWitnesses(browser.representativeRotation,'scout');}else assert.equal(browser,null);
  return {version:1,kind:'native-fast-change-checks',source:plan.source,runId:plan.runId,attempt:plan.attempt,qualification:false,fullExperimentalCorpus:false,legacyGateCredit:false,passed:node.passed,files:plan.selections.length,browser:plan.browser,browserScope:plan.browserScope,manifest};
 }
-async function cli(mode,args){const plan=inspectPushRoute();if(mode==='plan'){assert.equal(args.length,1);writeFileSync(args[0],JSON.stringify(plan,null,2)+'\n');if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'mode='+plan.mode+'\nbrowser='+plan.browser+'\n');console.log('NATIVE_PUSH_ROUTE '+JSON.stringify(plan));return;}assert.equal(plan.mode,'fast');const saved=json(args[0]);assert(same(saved,plan),'Route differs from exact checkout/push/run');
+async function cli(mode,args){
+ const plan=inspectPushRoute();
+ if(mode==='plan'){
+  assert.equal(args.length,1);
+  assert(['fast','complete'].includes(plan.mode)&&typeof plan.browser==='boolean');
+  checkDispatchCatalog(json('scripts/development/native-fast-catalog.json'),file=>readFileSync(file,'utf8'));
+  writeFileSync(args[0],JSON.stringify(plan,null,2)+'\n');
+  if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'mode='+plan.mode+'\nbrowser='+plan.browser+'\n');
+  if(process.env.GITHUB_STEP_SUMMARY){
+   const route=plan.mode==='complete'?'Native qualification requested. Require the combined evidence job.':
+    'Fast checks only. '+plan.selections.length+' suites selected. Browser smoke '+(plan.browser?'required':'omitted')+'. No qualification credit.';
+   appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Royal Express dispatch\n\n'+route+'\n');
+  }
+  console.log('NATIVE_PUSH_ROUTE '+JSON.stringify(plan));
+  return;
+ }
+ assert.equal(plan.mode,'fast');const saved=json(args[0]);assert(same(saved,plan),'Route differs from exact checkout/push/run');
  if(mode==='browser'){
   assert.equal(args.length,1);
   const {runFastBrowser}=await import('./native-fast-browser.mjs');

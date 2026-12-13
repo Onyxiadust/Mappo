@@ -15,14 +15,14 @@ test('Royal Guard active draft workflow external actions and browser containers 
    assert(m&&refs[m[1]]===m[2],name+': unreviewed action '+action);
   }
   const images=[...workflow.matchAll(/^\s*image:\s*(\S+)/gm)].map(m=>m[1]);
-  assert.deepEqual(images,Array(['ci.yml','native-security-sentinel.yml'].includes(name)?0:name==='royal-inquisition.yml'?2:1).fill('mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'));
+  assert.deepEqual(images,Array(['ci.yml','native-security-sentinel.yml'].includes(name)?0:['native-successor.yml','royal-inquisition.yml'].includes(name)?2:1).fill('mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'));
  }
 });
 
 
 
 test('Royal Guard every active CI setup-node step pins and verifies the exact toolchain',()=>{
- for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',4],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-inquisition.yml',4]]){
+ for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',7],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-inquisition.yml',4]]){
   const workflow=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
   assert.equal([...workflow.matchAll(/^\s*node-version:\s*'22\.23\.5'\s*$/gm)].length,count,name);
   assert.equal([...workflow.matchAll(/^\s*node-version:/gm)].length,count,name);
@@ -64,12 +64,10 @@ test('Royal Guard Sentinel checks active workflows and fails closed on malformed
 test('PR 165 checks and manual gates follow the transferred repository',()=>{
  const workflow=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
  const repo='Onyxiadust/Mappo';
- for(const name of ['native-fast','native-successor']){
-  const text=workflow(name);
-  assert(text.includes('gh api repos/'+repo+'/pulls/165 '));
-  assert(text.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
-  assert(text.includes('open\\ttrue\\tfeature/new-world-native-foundation\\t%s'));
- }
+ const text=workflow('native-successor');
+ assert.equal(text.split('gh api repos/'+repo+'/pulls/165 ').length,2);
+ assert(text.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
+ assert(text.includes('open\\ttrue\\tfeature/new-world-native-foundation\\t%s'));
  const guard="github.repository == '"+repo+"'";
  assert(workflow('native-successor').includes('if: '+guard));
  const gates=workflow('royal-inquisition').split('\n').filter(line=>line.includes('github.repository'));
