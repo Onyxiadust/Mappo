@@ -1,3 +1,7 @@
+## Operation Royal Dispatch — partial redraw approved December 13, 2026 Pacific
+
+The owner approved [RD-03B](docs/development/reports/royal-dispatch-03b.md) from d98f7771 on draft #165. Compare partial drawing with the standard editor and RD-03A in the detached read-only pilot. Preserve full drawing for unsupported views, the current default, authority and save limits. Activation, extra workers, Group B, Grand, merge and release remain separate.
+
 ## Operation Royal Dispatch — follow-up approved December 13, 2026 Pacific
 
 The owner approved [RD-03A](docs/development/reports/royal-dispatch-03a.md) from c33dd0f8 on draft #165. Reduce display transfer and repeated drawing in the detached Review experiment. Compare with both RRF-07 and RD-03. Keep one worker, existing limits and the standard editor. No worker writes, activation, Group B, Grand, merge or release.

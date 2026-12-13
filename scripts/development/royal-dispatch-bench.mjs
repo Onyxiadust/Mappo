@@ -6,14 +6,17 @@ import assert from 'node:assert/strict';
 import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 import {rdBaseline,rdBuild} from './royal-dispatch.mjs';
 import {rdDisplayBuild} from './royal-dispatch-display.mjs';
-const follow=process.argv[9]==='display',prior=process.argv[10];
+import {rdRegionBuild} from './royal-dispatch-region.mjs';
+const region=process.argv[9]==='region';
+const follow=region||process.argv[9]==='display',prior=process.argv[10];
 const [dir,entry,pilot,engine,mode,out,n='10']=process.argv.slice(2);
-const {record,bytes}=loadScene(dir,'connected'),doc=JSON.parse(bytes);
-const q=record.actions[0],target=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
+const art=region&&process.argv[11]==='art';
+const {record,bytes}=loadScene(dir,art?'illustrated':'connected'),doc=JSON.parse(bytes);
+const q=art?{targetId:record.actions[0],dx:0,dy:0.5}:record.actions[0],target=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
 doc.workspace.view.camera={x:target.x,y:target.y,zoom:4};
 assert.equal(hash(readFileSync(entry)),rdBaseline);
-if(follow)assert.equal(rdBuild(readFileSync(entry,'utf8')),readFileSync(prior,'utf8'));
-assert.equal((follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
+if(follow)assert.equal((region?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(prior,'utf8'));
+assert.equal((region?rdRegionBuild:follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
 assert(!existsSync(out)&&['direct','edit'].includes(mode)&&Number.isInteger(+n)&&+n>0);
 const log=row=>appendFileSync(out,JSON.stringify(row)+'\n');
 const type=(await import('playwright'))[engine];
@@ -170,7 +173,7 @@ async function visuals(){
   for(const id of 'BC'){
    const page=await fresh(id);
    if(!fit)await page.evaluate(()=>el('focus-selection').click());
-   for(const [index,dy] of [1,1,1,0.5,0.5,0.5,0.5,0.5].entries()){
+   for(const [index,dy] of (art?[0.5,0.25]:[1,1,1,0.5,0.5,0.5,0.5,0.5]).entries()){
     if(index===5)await page.evaluate(k=>el(k).click(),fit?'zoom-in':'zoom-out');
     await page.evaluate(v=>{el('dy').value=String(v);el('preview').click();},dy);
     await page.waitForFunction(()=>el('status').textContent.startsWith('Worker Review ready'));
@@ -185,14 +188,18 @@ async function visuals(){
     if(id==='B')refs.push(item);
     else{
      assert.deepEqual(item,refs[index]);
-     assert.equal(r.display.hits,[0,0,1,1,1,1,1,2][index]);
+     if(art){
+      assert.equal(r.display.partial,0);
+      assert.equal(r.display.full,index+1);
+     }else if(region)assert.equal(r.display.partial,fit?index+1:0);
+     else assert.equal(r.display.hits,[0,0,1,1,1,1,1,2][index]);
      assert(r.display.bytes<=8388608);
     }
     await page.evaluate(()=>el('cancel').click());
    }
-   assert.notEqual(refs[4].zoom,refs[5].zoom);
-   assert.notEqual(refs[1].plan,refs[3].plan);
-   if(!fit)assert.notEqual(refs[1].pixels,refs[3].pixels);
+   if(!art)assert.notEqual(refs[4].zoom,refs[5].zoom);
+   assert.notEqual(refs[1].plan,refs[art?0:3].plan);
+   if(!fit)assert.notEqual(refs[1].pixels,refs[art?0:3].pixels);
    await page.close();
   }
  }
@@ -200,7 +207,7 @@ async function visuals(){
 let effects;const plans=new Map();const cost=new Map();
 try{
  log({phase:'machine',engine,mode,version:browser.version(),prior:follow?hash(readFileSync(prior)):null,baseline:rdBaseline,candidate:hash(readFileSync(pilot)),scene:hash(doc),n:+n});
- if(follow&&process.argv[11]==='visual')await visuals();
+ if(art||follow&&process.argv[11]==='visual')await visuals();
  else{
  for(const id of 'ABC')pages[id]=await fresh(id);
  const orders=['ABC','CBA','BCA','ACB','CAB','BAC'];
