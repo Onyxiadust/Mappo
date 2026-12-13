@@ -1717,7 +1717,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const {width,height}=rect;
   camera=nwZoomCamera(camera,factor,{x:width/2,y:height/2},width,height);
   if(imagery?.drawing||landDraft||roadDraft||insertionDraft||stampDraft)canvas.focus({preventScroll:true});
-  mapFrames.queue(true);
+  // A button step is a completed view, even during a pending motion frame.
+  if(camera.zoom>=.5&&el('nw-adaptive-navigation').checked){mapFrames.cancel();queuePaint();}
+  else mapFrames.queue(true);
  }
  el('nw-zoom-in').addEventListener('click',()=>centerZoom(1.25));
  el('nw-zoom-out').addEventListener('click',()=>centerZoom(.8));

@@ -39,9 +39,15 @@ try{
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
    const settled=field('map').toDataURL(),restored=field('render-stats').dataset.motion;
    setField('render-quality','balanced');
-   return {mode,on,steps,restored,pixels:settled===field('map').toDataURL(),unchanged:snapshot()===before};
+   const pixels=settled===field('map').toDataURL();
+   field('zoom-in').click();
+   await new Promise(ok=>requestAnimationFrame(ok));
+   field('zoom-out').click();
+   await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+   return {mode,on,steps,restored,pixels,button:field('render-stats').dataset.motion,unchanged:snapshot()===before};
   },{mode,on,count});
   console.log(JSON.stringify(row));rows.push(row);
+  assert.equal(row.button,'full');
   assert(row.pixels&&row.unchanged&&row.restored==='full');
   assert(row.steps.slice(0,8).every(x=>x==='full'));
   if(mode==='physical'||!on)assert(row.steps.every(x=>x==='full'));
