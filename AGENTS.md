@@ -1,3 +1,7 @@
+## Operation Royal Dispatch — editing sessions approved December 13, 2026 Pacific
+
+The owner approved [RD-03D](docs/development/reports/royal-dispatch-03d.md) and enabling Apply on worker previews in the detached pilot. Run these sessions on GitHub Actions only. Use the authoritative editor to recheck and commit once. Preserve the standard build, synchronous API, save limits and history. No independent worker writes, automatic activation, Grand, merge or release.
+
 ## Operation Royal Dispatch — combined drawing approved December 13, 2026 Pacific
 
 The owner approved [RD-03C](docs/development/reports/royal-dispatch-03c.md) from 1ad4c75e on draft #165. Combine cached repeats with regional drawing for changed proposals and standard drawing for unsupported views. Benchmark against RRF-07, RD-03A and RD-03B. Preserve one read-only worker, standard application, save limits and synchronous authority. Activation, Group B, Grand, merge and release remain separate.

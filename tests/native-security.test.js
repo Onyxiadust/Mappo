@@ -6,7 +6,7 @@ import {plan,assignment,seedFor} from '../scripts/development/royal-inquisition-
 import {mutants} from '../scripts/development/royal-inquisition-mutants.mjs';
 test('Royal Guard active draft workflow external actions and browser containers are immutable',()=>{
  const refs={"checkout":"11d5960a326750d5838078e36cf38b85af677262","setup-node":"49933ea5288caeca8642d1e84afbd3f7d6820020","upload-artifact":"ea165f8d65b6e75b540449e92b4886f43607fa02","download-artifact":"d3f86a106a0bac45b974a628896c90dbdf5c8093"};
- for(const name of ['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-inquisition.yml']){
+ for(const name of ['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml']){
   const workflow=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
   const actions=[...workflow.matchAll(/\buses:\s*([^\s#]+)/g)].map(m=>m[1]);
   assert(actions.length>0,name);
@@ -22,7 +22,7 @@ test('Royal Guard active draft workflow external actions and browser containers 
 
 
 test('Royal Guard every active CI setup-node step pins and verifies the exact toolchain',()=>{
- for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',8],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-inquisition.yml',4]]){
+ for(const [name,count] of [['native-preview.yml',2],['native-successor.yml',8],['native-security-sentinel.yml',1],['royal-procession.yml',1],['royal-dispatch.yml',1],['royal-inquisition.yml',4]]){
   const workflow=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
   assert.equal([...workflow.matchAll(/^\s*node-version:\s*'22\.23\.5'\s*$/gm)].length,count,name);
   assert.equal([...workflow.matchAll(/^\s*node-version:/gm)].length,count,name);
@@ -40,7 +40,7 @@ test('Royal Guard Sentinel recognizes credential patterns without emitting token
 });
 
 test('Royal Guard Sentinel checks active workflows and fails closed on malformed audit responses',()=>{
- for(const name of ['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-inquisition.yml']){
+ for(const name of ['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml']){
   const text=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
   assert.deepEqual(workflowFindings(text),[],name);
   assert(workflowFindings(text.replace(/actions\/checkout@[a-f0-9]{40}/,'actions/checkout@v4')).includes('unapproved-action-reference'));
