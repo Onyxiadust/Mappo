@@ -1,3 +1,7 @@
+## Operation Royal Velocity — owner ratified December 13, 2026 Pacific
+
+RV-01 through RV-06 are approved in sequence on draft PR #165. Follow the [campaign contract](docs/plans/0.4x/royal-velocity.md). Two bounded correction rounds per reproduced issue within the active batch only. Require a verified same-head Scout and Security Sentinel per batch. Stop for unexplained crashes, repeatable regressions or failed gates. No merge, release, Grand displacement or artistic sign-off.
+
 ## Royal Canvas RCV-12A — owner approved December 12, 2026 Pacific
 
 The [Grand Exhibition](docs/plans/0.4x/royal-canvas-contract.md) held acceptance at 1f04c3a1. The owner authorized bounded edge compositing, stable road and building drawing order and repeat comparisons on draft PR #165. See [correction and checks](docs/development/reports/royal-canvas-rcv12a.md). Owner artistic review, final acceptance, Grand displacement, merge and release remain separate.
