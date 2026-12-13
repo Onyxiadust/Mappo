@@ -178,9 +178,12 @@ export function nwCreateNavigationBudget(){
  function rememberFull(ms){
   if(scope!==null&&Number.isFinite(ms)&&ms>=0)fullMs=fullMs===null?ms:fullMs*.75+ms*.25;
  }
- function delay(){
+ function delay(held=false){
   if(recent.length<8||fullMs===null)return 160;
-  return Math.min(240,Math.round(80+.7*fullMs));
+  // Leave room for a gap between drag events. Release submits its own
+  // camera frame, which can use the shorter settling interval.
+  if(held)return Math.min(240,Math.round(80+.7*fullMs));
+  return Math.min(110,Math.round(80+.15*fullMs));
  }
  function read(){
   const ready=recent.length===8;

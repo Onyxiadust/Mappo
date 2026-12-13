@@ -447,12 +447,12 @@ test('RV-05 full redraw estimates tune quiet time independently of moving sample
  for(let i=0;i<8;i++)b.sample(40,false);
  assert.equal(b.delay(),160);
  b.rememberFull(0);assert.equal(b.delay(),80);
- b.rememberFull(400);assert.equal(b.delay(),150);
- b.rememberFull(1200);assert.equal(b.delay(),240);
+ b.rememberFull(400);assert.equal(b.delay(true),150);assert.equal(b.delay(),95);
+ b.rememberFull(1200);assert.equal(b.delay(true),240);assert.equal(b.delay(),110);
  assert.equal(b.read().slow,true);
  b.configure('resize');assert.equal(b.delay(),160);
  for(let i=0;i<7;i++)b.sample(50,true);
- assert.equal(b.delay(),160);b.sample(50,true);assert.equal(b.delay(),115);
+ assert.equal(b.delay(),160);b.sample(50,true);assert.equal(b.delay(),88);
  b.reset();assert.equal(b.delay(),160);
 });
 

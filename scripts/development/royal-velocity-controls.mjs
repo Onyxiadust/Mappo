@@ -5,9 +5,10 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const [engine,html,save]=process.argv.slice(2);
+const density=Number(process.env.RV_DPR||1);
 const browser=await ({chromium,firefox})[engine].launch({executablePath:process.env.RV_BROWSER||undefined});
 try{
- const p=await browser.newPage({offline:true,viewport:{width:1440,height:960}});
+ const p=await browser.newPage({offline:true,deviceScaleFactor:density,viewport:{width:1440,height:960}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.goto(pathToFileURL(html).href);
@@ -34,7 +35,8 @@ try{
   const row=await p.evaluate(async({mode,on,count})=>{
    field('fit').click();setField('display-mode',mode);setField('adaptive-navigation',on);
    const snapshot=()=>{const d=JSON.parse(Mappo.world.exportArchive());delete d.savedAt;delete d.workspace;return JSON.stringify(d);};
-   const before=snapshot(),steps=await trace(count);
+   const width=()=>field('map').width;
+   const native=width(),before=snapshot(),steps=await trace(count),moving=width();
    const immediate=snapshot()===before;
    const exportPng=async()=>{
     field('png-extent').value='view';field('png-open').click();
@@ -46,7 +48,7 @@ try{
    const image=probe?await exportPng():null;
    await new Promise(ok=>setTimeout(ok,350));
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-   const settled=field('map').toDataURL(),restored=field('render-stats').dataset.motion;
+   const final=width(),settled=field('map').toDataURL(),restored=field('render-stats').dataset.motion;
    const pngExact=!probe||image===await exportPng();
    setField('render-quality','balanced');
    const pixels=settled===field('map').toDataURL();
@@ -54,9 +56,13 @@ try{
    await new Promise(ok=>requestAnimationFrame(ok));
    field('zoom-out').click();
    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-   return {mode,on,steps,restored,pixels,immediate,pngExact,button:field('render-stats').dataset.motion,unchanged:snapshot()===before};
+   return {mode,on,native,moving,final,steps,restored,pixels,immediate,pngExact,button:field('render-stats').dataset.motion,unchanged:snapshot()===before};
   },{mode,on,count});
   console.log(JSON.stringify(row));rows.push(row);
+  assert.equal(row.final,row.native,'restore the original backing size');
+  if(density===2&&row.steps.at(-1)!=='full'){
+   assert(Math.abs(row.native-2*row.moving)<=1,'temporary 1x backing');
+  }else assert.equal(row.moving,row.native);
   assert.equal(row.button,'full');
   assert(row.immediate&&row.pngExact&&row.pixels&&row.unchanged&&row.restored==='full');
   assert(row.steps.slice(0,8).every(x=>x==='full'));

@@ -192,7 +192,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const status=(s,error=false)=>{el('nw-status').textContent=s;el('nw-status').title=s;el('nw-status').dataset.error=String(error);};
  const blocked=()=>status('Apply or cancel this edit first',true);
  const budget=nwCreateNavigationBudget();
- const mapFrames=nwCreateMapFrames(win,(moving,restore)=>renderMap(moving,true,restore),budget.delay);
+ const mapFrames=nwCreateMapFrames(win,(moving,restore)=>renderMap(moving,true,restore),()=>budget.delay(!!gesture));
  const quality=doc.createElement('span');
  quality.id='nw-map-quality';quality.hidden=true;quality.setAttribute('role','status');
  canvas.parentElement.append(quality);
@@ -622,19 +622,8 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   const rect=canvas.getBoundingClientRect(),{width,height}=rect;
   if(!width||!height){lastSize=null;return;}
   const ratio=win.devicePixelRatio||1;
-  const {width:cw,height:ch,dpr,limited}=nwMapBacking(width,height,ratio);
+  const backing=nwMapBacking(width,height,ratio);
   lastSize={width,height,ratio};
-  // Shrink first, including a switch between portrait and landscape.
-  if(canvas.height>ch)canvas.height=ch;
-  if(canvas.width!==cw)canvas.width=cw;
-  if(canvas.height!==ch)canvas.height=ch;
-  ctx.setTransform(limited?cw/width:dpr,0,0,limited?ch/height:dpr,0,0);
-  quality.hidden=!limited;
-  if(limited)quality.textContent='Map resolution reduced to '+cw+' × '+ch+' to limit memory use.';
-  // Each frame starts with Canvas's default stroke shape. Carrier painters
-  // preserve state; previous-frame roads must not change territory strokes
-  // beneath translucent imported materials on the next repaint.
-  ctx.lineJoin='miter';ctx.lineCap='butt';
   alignCamera(view,rect);
   // Pointer input can follow a wheel, tab return or idle restore before
   // the queued callback runs. Resolve it under the aligned camera once,
@@ -665,7 +654,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   themeEditor?.sync();scatterEditor?.sync();appearanceEditor?.sync();artworkEditor?.sync();matchingEditor?.sync();artworkImporter?.sync();artworkPacks?.sync();presetEditor?.sync();presetUpdatesEditor?.sync();artworkUpdatesEditor?.sync();
  const scene=presentation.scene({plan:layerPlan(live?gesture.background:vertexLive||review?.plan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null,draft:!!(live||vertexLive||review||themeEditor?.draftActive)});
   const displayMode=el('nw-display-mode').value;
-  budget.configure([scene.worldId,scene.revision,width,height,ratio,cw,ch,displayMode,el('nw-render-quality').value].join('|'));
+  budget.configure([scene.worldId,scene.revision,width,height,ratio,backing.width,backing.height,displayMode,el('nw-render-quality').value].join('|'));
   const movingCamera=(navigating||restoring)&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
    !roadDraft&&!landDraft&&!insertionDraft&&!stampDraft&&!imagery?.drawing&&
    !collection?.placing&&!bridgePick?.dragging&&(!gesture||!gesture.edit&&!gesture.box&&!gesture.vertex&&!gesture.transform&&!gesture.pivotDrag);
@@ -673,8 +662,24 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   // further temporary reductions. Full draws and exports ignore the budget.
   const adaptive=movingCamera&&el('nw-adaptive-navigation').checked;
   const baseline=navigating&&camera.zoom<.5&&displayMode!=='physical';
-  const detail=adaptive&&navigating&&!baseline?budget.detail(performance.now()):0;
+  const pressure=adaptive&&navigating?budget.detail(performance.now()):0;
+  const detail=baseline?0:pressure;
   const overview=baseline||detail>0;
+  // Keep the native backing in the budget key. A temporary surface must
+  // never reset the sample window or change the CSS camera coordinates.
+  const {width:cw,height:ch,dpr,limited}=pressure&&backing.dpr>1
+   ?nwMapBacking(width,height,1):backing;
+  // Shrink first, including a switch between portrait and landscape.
+  if(canvas.height>ch)canvas.height=ch;
+  if(canvas.width!==cw)canvas.width=cw;
+  if(canvas.height!==ch)canvas.height=ch;
+  ctx.setTransform(limited?cw/width:dpr,0,0,limited?ch/height:dpr,0,0);
+  quality.hidden=!limited;
+  if(limited)quality.textContent='Map resolution reduced to '+cw+' × '+ch+' to limit memory use.';
+  // Each frame starts with Canvas's default stroke shape. Carrier painters
+  // preserve state; previous-frame roads must not change territory strokes
+  // beneath translucent imported materials on the next repaint.
+  ctx.lineJoin='miter';ctx.lineCap='butt';
   const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
   const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,keepRoofs:detail===1,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
   if(adaptive&&restoring)budget.rememberFull(performance.now()-started);
