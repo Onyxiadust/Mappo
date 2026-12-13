@@ -246,7 +246,7 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   assert.deepEqual([...new Set(rows.map(r=>r[col]))].sort(),lanes.slice(0,23).sort());
   assert.equal(new Set(rows.map(r=>[r[col],r[1],r[2]].join('/'))).size,177);
  }
- assert.equal(canvasAssignments().length,74);
+ assert.equal(canvasAssignments().length,80);
  assert.equal(imagery.length,6);
  assert.equal(new Set(imagery.map(t=>t.lane)).size,6);
  for(const t of imagery)assert.equal(t.lane,'current-imagery-'+t.engine+'-'+t.layout);
@@ -291,6 +291,10 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
  const roster=JSON.parse(readFileSync(new URL('../scripts/development/royal-express-re13-inventory.json',import.meta.url)));
  const expected=[...updated,...['chromium','firefox'].flatMap(e=>['current-api-'+e+'/'+e+'/qualifyParity','current-base-'+e+'/'+e+'/qualifyCurrentApiBase','current-direct-'+e+'/'+e+'/qualifyHandsOnDirect'])];
  assert.deepEqual(Object.entries(roster).flatMap(([lane,groups])=>groups.map(g=>lane+'/'+g)).sort(),expected.sort());
+ for(const engine of ['chromium','firefox'])for(const [group,lane] of [['api','current-canvas-'+engine],['law','current-canvas-law-'+engine],['supplement','current-supplement-'+engine+'-09c3a']]){
+  reference.push({engine,group:'qualifyRcv09d',file:'royal-canvas-rcv09d-'+engine+'-'+group+'.json',lane});
+  roster[lane].push(engine+'/qualifyRcv09d'+(group==='api'?'':'-'+group));
+ }
  const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
  const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:roster[lane].map((key,i)=>{
   const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};

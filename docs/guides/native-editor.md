@@ -5,6 +5,14 @@ Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d0
 
 [Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.72.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
+## Try the Creator Desk (RCV-09D)
+
+Open **Style Packs → Creator Desk**. Choose a theme and download its JSON file. Close Style Packs, then open **Palette → Themes → Import theme**. Select the file, review the proposed changes and choose Apply. Undo reverses the import in one step. Downloading alone leaves your city untouched.
+
+For illustrated roofs, enable the matching rule during import. It starts on Skip. The samples target rectangular buildings near 8 × 8 metres. Other shapes can still use the theme’s procedural colors. Local images and manual choices take priority. Pine March also offers an empty woodland source. Choose Add empty and then paint the area yourself. Themes are snapshots. Use **Export theme** to share a revised copy.
+
+To commission a texture or roof, download the corresponding brief and edit the art direction. For structured files, choose the matching format, download its schema and valid example, and use the importer listed beside them. The invalid example deliberately includes an extra `cityGeometry` field. Remove it before retrying. Imported appearance files never need your map coordinates or project history.
+
 ## Update tracked theme parts together (RCV-09C3A)
 
 Open **Palette → Themes → Update tracked theme parts** and choose one update-bundle1 JSON file. Materials, appearance and artwork start at **Skip**. Choose **Update existing** for wanted parts; choose each material destination explicitly. Only already installed/tracked matching families with strictly newer incoming revisions qualify. A snapshot theme's appearance/artwork is not automatically enrolled; native tracked installation remains in the individual controls.
@@ -49,7 +57,7 @@ Preview the whole choice on the map, **Review theme**, then **Apply theme** once
 
 ## Tracked artwork updates (RCV-09C2)
 
-Current development API is0.69.0; the older baseline above documents the original handbook. Open **Palette → Artwork catalogue** for **Install tracked artwork**, **Update tracked artwork**, **Manage tracked artwork** and **Export updateable artwork**.
+Open **Palette → Artwork catalogue** for **Install tracked artwork**, **Update tracked artwork**, **Manage tracked artwork** and **Export updateable artwork**.
 
 1. Export selected accepted catalogue entries as a new artwork family at revision1, or choose an externally authored artwork-pack2 file to install. Installation adds unassigned entries; existing assignments and rules do not change.
 2. For an update, choose a strictly newer revision of the same family. Compare installed base, current and incoming entry definitions. Local edits, local deletion and explicit Keep choices stay pinned; Use incoming explicitly replaces the complete entry and clears its pin. New entries require explicit selection. Removed source entries are kept as ordinary local artwork unless explicitly deleted; referenced entries cannot be deleted.

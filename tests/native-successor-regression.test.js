@@ -301,17 +301,19 @@ test('RS-07 requires the named behavior on the same build and distinguishes out-
  for(const file of new Set(required.map(r=>r.test)))assert(readFileSync(new URL('../'+file,import.meta.url)).length);
  // Pin names, parameters, expected values, selectors, browser and assignment.
  // The lane-independent RE-09 contract stays fixed through redistribution.
- assert.equal(digest(required.map(({lane,...row})=>row)),'5d272286254ca259220f276fbb4ae98cd5790a3a53418f7852898f0d86e84672');
- assert.equal(digest(required),'156418599fcd27d0d98417a6ac92f834ce3bd22e1dc4e1eb5687958f6270f224');
+ const previous=required.filter(r=>r.feature!=='royal-canvas-rcv09d');
+ assert.equal(digest(required),'17c75b701ecf35ac16cfc67da28a792a27af27096b6578306cedf1175e4c8767');
+ assert.equal(digest(previous.map(({lane,...row})=>row)),'5d272286254ca259220f276fbb4ae98cd5790a3a53418f7852898f0d86e84672');
+ assert.equal(digest(previous),'156418599fcd27d0d98417a6ac92f834ce3bd22e1dc4e1eb5687958f6270f224');
  const build={source:'a'.repeat(40),sha256:'b'.repeat(64),graphSha256:'c'.repeat(64),attempt:'1'};
  // In-memory protocol fixtures only. They never reach an artifact or the CLI.
  const fixture=r=>({inputKind:'test',inputSha256:digest(keyOf(r)),receiptSha256:digest(r),observed:true});
  const scout=indexRows(required,{...build,runId:'11',tier:'scout'},fixture);
  const grand=indexRows(required,{...build,runId:'12',tier:'grand'},fixture);
- assert.equal(scout.rows.length,1912);assert.equal(grand.rows.length,288);
- assert.equal(scout.omissions.length,288);assert.equal(grand.omissions.length,1912);
+ assert.equal(scout.rows.length,1934);assert.equal(grand.rows.length,288);
+ assert.equal(scout.omissions.length,288);assert.equal(grand.omissions.length,1934);
  const expected={scout,grand};
- assert.equal(verifyBrowserUnion(required,[scout,grand],expected),2200);
+ assert.equal(verifyBrowserUnion(required,[scout,grand],expected),2222);
  for(const index of [scout,grand])assert.throws(()=>verifyBrowserUnion(required,[index],expected),/both tiers/);
  const broken=structuredClone(grand);broken.build.sha256='d'.repeat(64);
  assert.throws(()=>verifyBrowserUnion(required,[scout,broken],expected),/different sha256|wrong build/);

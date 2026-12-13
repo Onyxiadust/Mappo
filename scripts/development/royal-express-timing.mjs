@@ -71,9 +71,14 @@ export function timingSummary(rows,lanes,identity){
 
 // The census is independent of the timing records. A missing or stale ledger
 // invalidates only the measurement, never the underlying browser evidence.
-export function scoutTimingSummary(rows,identity,revision='re13'){
- assert(['re09','re10','re12','re13'].includes(revision));
- const roster=JSON.parse(readFileSync(new URL('./royal-express-'+revision+'-inventory.json',import.meta.url),'utf8'));
+export function scoutTimingSummary(rows,identity,revision='rcv09d'){
+ assert(['re09','re10','re12','re13','rcv09d'].includes(revision));
+ const roster=JSON.parse(readFileSync(new URL('./royal-express-'+ (revision==='rcv09d'?'re13':revision) +'-inventory.json',import.meta.url),'utf8'));
+ if(revision==='rcv09d')for(const engine of ['chromium','firefox']){
+  roster['current-canvas-'+engine].push(engine+'/qualifyRcv09d');
+  roster['current-canvas-law-'+engine].push(engine+'/qualifyRcv09d-law');
+  roster['current-supplement-'+engine+'-09c3a'].push(engine+'/qualifyRcv09d-supplement');
+ }
  const summary=timingSummary(rows,Object.keys(roster),identity);
  for(const row of rows){
   assert.deepEqual(row.groups.map(g=>g.engine+'/'+g.name),roster[row.lane],row.lane);

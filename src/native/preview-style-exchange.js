@@ -1,3 +1,4 @@
+import {nwMountCreatorDesk} from './preview-creator-desk.js';
 import {NW_CREATOR_GUIDE,NW_CREATOR_SURFACES,nwCreatorStarterPack,nwCreatorHandbookText,nwCreatorTileGuide,nwCreatorDiagnostic} from './preview-creator-handbook.js';
 import {nwPaletteParseText,nwEncodePalettePack,nwEncodeStyleCollection,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
 import {NW_PALETTE_SLOTS,nwValidatePalettePack,nwValidateStyleCollection,nwPaletteInstall,nwPaletteUpdate,nwPaletteRemoveLibrary,nwPaletteReferenceCount,nwPaletteExportLibrary,nwPaletteLibraryRecipes,nwPaletteResource} from './engine/world-palette.js';
@@ -259,6 +260,7 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
  }
  handbookButton('Download surface template','surface-template',()=>template(false));
  handbookButton('Download edge template','edge-template',()=>template(true));
+ dialog.append(nwMountCreatorDesk({make,button,download}));
  dialog.append(handbook);
  dialog.addEventListener('close',()=>{serial++;pending=null;keys=[];choices=[];base=null;});
  return {get open(){return dialog.open;}};

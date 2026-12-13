@@ -361,6 +361,29 @@ test('RP-09 independent public examples cover every surface at documented metre 
 });
 
 test('RP-09 offline starter and handbook agree with public samples without granting world authority',async()=>{
+ const {gallerySource}=await import('../scripts/development/royal-gallery-examples.mjs');
+ const {readFileSync}=await import('node:fs');
+ assert.equal(gallerySource(),readFileSync(new URL('../src/native/preview-gallery-examples.js',import.meta.url),'utf8'));
+ const {NW_GALLERY_EXAMPLES}=await import('../src/native/preview-gallery-examples.js');
+ const {NW_DESK_FORMATS}=await import('../src/native/preview-creator-desk.js');
+ const checks={
+  'palette-1':nwValidatePalettePack,
+  'artwork-1':(await import('../src/native/engine/world-artwork-pack.js')).nwSharedValidateArtworkPack,
+  'artwork-2':(await import('../src/native/engine/world-artwork-updates.js')).nwValidateArtworkPackV2,
+  'appearance-1':(await import('../src/native/engine/world-canvas-preset.js')).nwSharedValidateCanvasPreset,
+  'appearance-2':(await import('../src/native/engine/world-preset-updates.js')).nwValidatePresetV2,
+  'scatter-1':(await import('../src/native/engine/world-scatter-preset.js')).nwValidateScatterPreset,
+  'theme-1':(await import('../src/native/engine/world-theme.js')).nwValidateTheme,
+  'theme-2':(await import('../src/native/engine/world-theme.js')).nwValidateTheme,
+  'updates-1':(await import('../src/native/engine/world-theme-updates.js')).nwValidateThemeUpdate
+ };
+ assert.deepEqual(Object.keys(checks),Object.keys(NW_DESK_FORMATS));
+ for(const [key,validate] of Object.entries(checks)){
+  const example=NW_GALLERY_EXAMPLES[key];
+  validate(example);
+  assert.throws(()=>validate({...example,cityGeometry:[]}),/unknown|field|key/i);
+  assert.throws(()=>validate({...example,formatVersion:999}));
+ }
  const {nwCreatorStarterPack,nwCreatorHandbookText,NW_CREATOR_SURFACES,nwCreatorTileGuide}=await import('../src/native/preview-creator-handbook.js');
  const pack=nwCreatorStarterPack();assert.equal(nwValidatePalettePack(pack).summary.recipes,16);
  assert.deepEqual(pack.recipes.map(recipe=>recipe.slot),NW_PALETTE_SLOTS);

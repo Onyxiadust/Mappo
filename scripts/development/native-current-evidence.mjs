@@ -3,6 +3,7 @@ import {currentBlockerInput,currentBlockerIdentity} from './native-current-refer
 import {canvasAssignments,canvasLane,canvasTimingName,verifyScheduledFiles} from './royal-express-schedule.mjs';
 import {browserClock,publishBrowserSummary} from './royal-express-timing.mjs';
 import {qualifyRcv09c3a,verifyRcv09c3a,rcv09c3aIdentity,RCV09C3A_GROUPS} from './royal-canvas-rcv09c3a.mjs';
+import {qualifyRcv09d,verifyRcv09d,rcv09dIdentity,RCV09D_GROUPS} from './royal-canvas-rcv09d.mjs';
 import {qualifyRcv09b4,verifyRcv09b4,rcv09b4Identity,RCV09B4_GROUPS} from './royal-canvas-rcv09b4.mjs';
 import {qualifyRcv09b3,verifyRcv09b3,rcv09b3Identity,RCV09B3_GROUPS} from './royal-canvas-rcv09b3.mjs';
 import {qualifyRcv09b2,verifyRcv09b2,rcv09b2Identity,RCV09B2_GROUPS} from './royal-canvas-rcv09b2.mjs';
@@ -180,6 +181,7 @@ for(const engine of ['chromium','firefox']){
  const scatterPresetIdentity=await rcv09b3Identity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09B3_GROUPS)){const lane=canvasLane('09b3',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09b3-'+engine+'-'+group+'.json')));verifyRcv09b3(receipt,{...manifest,...identity,...scatterPresetIdentity,engine,group});}
  const scatterThemeIdentity=await rcv09b4Identity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09B4_GROUPS)){const lane=canvasLane('09b4',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09b4-'+engine+'-'+group+'.json')));verifyRcv09b4(receipt,{...manifest,...identity,...scatterThemeIdentity,engine,group});}
  const themeUpdateIdentity=await rcv09c3aIdentity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09C3A_GROUPS)){const lane=canvasLane('09c3a',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09c3a-'+engine+'-'+group+'.json')));verifyRcv09c3a(receipt,{...manifest,...identity,...themeUpdateIdentity,engine,group});}
+ const creatorGalleryIdentity=await rcv09dIdentity();for(const engine of ['chromium','firefox'])for(const group of Object.keys(RCV09D_GROUPS)){const lane=canvasLane('09d',engine,group),receipt=JSON.parse(await readFile(resolve(directory,prefix+lane,'royal-canvas-rcv09d-'+engine+'-'+group+'.json')));verifyRcv09d(receipt,{...manifest,...identity,...creatorGalleryIdentity,engine,group});}
  const [mixed,inputs]=values;
  const baseInputs={baseInputSha256:hash(JSON.stringify(base.document)),...mixed};
  for(const engine of ['chromium','firefox']){
@@ -206,7 +208,7 @@ export async function runCurrentWorker(lane){
 const canvasChecks={
  '08b':qualifyRcv08b,'08c':qualifyRcv08c,'08d':qualifyRcv08d,'08e':qualifyRcv08e,
  '09a':qualifyRcv09a,'09b1':qualifyRcv09b1,'09c1':qualifyRcv09c1,'09c2':qualifyRcv09c2,
- '09b2':qualifyRcv09b2,'09b3':qualifyRcv09b3,'09b4':qualifyRcv09b4,'09c3a':qualifyRcv09c3a
+ '09b2':qualifyRcv09b2,'09b3':qualifyRcv09b3,'09b4':qualifyRcv09b4,'09c3a':qualifyRcv09c3a, '09d':qualifyRcv09d
 };
 
 async function runCanvasGroups(lane,browser,engine,directory,measure){

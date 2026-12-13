@@ -1,3 +1,7 @@
+## Royal Canvas RCV-09D — owner approved December 12, 2026 Pacific
+
+The owner accepted Royal Stewardship on 222985fa with the documented limits and approved [Creator Desk and Demonstrations](docs/plans/0.4x/royal-canvas-rcv09d.md), three optional themes and GD01–12 on draft PR #165. Retain the existing schedule and protections. GD12 is owner visual review. Whole-theme ownership, RCV-10, Grand, merge and release remain separate.
+
 ## Royal Stewardship RS-14D — owner approval 2026-12-12
 
 On f856a8d5 the owner approved [editing engine optimization and access-only repair](docs/development/reports/royal-stewardship-rs14d.md) with full Scout on draft PR #165. Further batches, final acceptance, Grand, merge and release remain separate.

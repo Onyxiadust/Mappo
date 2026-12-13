@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 
 export const canvasIds=Object.freeze([
- '08b','08c','08d','08e','09a','09b1','09c1','09c2','09b2','09b3','09b4','09c3a'
+ '08b','08c','08d','08e','09a','09b1','09c1','09c2','09b2','09b3','09b4','09c3a','09d'
 ]);
 
 export function canvasLane(id,engine,group){
@@ -12,7 +12,7 @@ export function canvasLane(id,engine,group){
  switch(group){
   case 'api':return 'current-canvas-'+engine;
   case 'law':return 'current-canvas-law-'+engine;
-  case 'supplement':return 'current-supplement-'+engine+'-'+id;
+  case 'supplement':return 'current-supplement-'+engine+'-'+(id==='09d'?'09c3a':id);
   default:throw Error('Unknown Canvas group '+group);
  }
 }
@@ -44,8 +44,8 @@ export function scheduledReceipts(imagery){
 // copies in an unexpected worker, even if the intended worker has a valid one.
 export function verifyScheduledFiles(files,imagery){
  const expected=scheduledReceipts(imagery);
- assert.equal(expected.length,80);
- assert.equal(new Set(expected.map(t=>t.file)).size,80);
+ assert.equal(expected.length,86);
+ assert.equal(new Set(expected.map(t=>t.file)).size,86);
  const managed=/^(?:royal-canvas-rcv(?:05|08[b-e]|09)|royal-imagery-2k-).*\.json$/;
  const actual=files.filter(t=>managed.test(t.file));
  const key=t=>t.lane+'/'+t.file;
