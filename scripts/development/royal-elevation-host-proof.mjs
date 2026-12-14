@@ -1,4 +1,5 @@
 // Test-only copy of the maintained engine. No runtime opt-in or host override.
+import {enableTrial} from './royal-elevation-candidate.mjs';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -19,13 +20,13 @@ export async function verifyTerrainHost(){
    assert.equal(createHash('sha256').update(body).digest('hex'),sha256);
    if(name==='world-structure.js'){
     assert.match(body,/export const NW_TERRAIN_ADMISSION=false;/);
-    body=body.replace('NW_TERRAIN_ADMISSION=false','NW_TERRAIN_ADMISSION=true');
+    body=enableTrial(body);
    }
    await writeFile(join(dir,name),body);
   }
   const load=name=>import(pathToFileURL(join(dir,name)).href);
   const {nwEmptyProject,nwCreateStructureMeter}=await load('world-structure.js');
-  const {nwEncodeNativeDocument:encode,nwDecodeNativeDocument:decode}=await load('world-archive.js');
+  const {nwEncodeNativeDocument:encode,nwDecodeNativeDocument:decode,NW_ARCHIVE_LIMITS}=await load('world-archive.js');
   const {nwAppearanceDocumentCapabilities:wrap,nwCreateEditorHost}=await load('preview-host.js');
   const {nwValidateGeometry}=await load('world-geometry.js');
   const w='a'.repeat(32),ns='b'.repeat(32),id=n=>'e:'+ns+':'+n;
@@ -58,6 +59,12 @@ export async function verifyTerrainHost(){
    const effects=review.effects.map(e=>e.id);
    host.applyMove(review,effects);return effects;
   }
+  const beforeOversize=host.view(),historyBeforeOversize=host.history();
+  assert.equal(NW_ARCHIVE_LIMITS.bytes,20*1024*1024);
+  const oversized=new Uint8Array(NW_ARCHIVE_LIMITS.bytes+1);
+  oversized.fill(32);oversized.set(bytes);
+  assert.throws(()=>host.open(oversized),e=>e.diagnostic?.code==='INVALID_INPUT'&&e.message.includes('file byte limit'));
+  assert.equal(host.view(),beforeOversize);assert.deepEqual(host.history(),historyBeforeOversize);
   const bands=decode(bytes).document.project.world.entities;
   for(const b of bands)edit({operation:'terrain-create',...b.payload,polygons:b.geometry.polygons});
   const rows=()=>host.view().document.project.world.entities;
@@ -66,7 +73,19 @@ export async function verifyTerrainHost(){
   assert.deepEqual(edit(height),[id(1),id(2),id(3)]);
   host.undo();assert.equal(rows()[0].payload.deltaMm,25000);host.redo();assert.equal(rows()[0].payload.deltaMm,30000);
   const move={operation:'terrain-transform',targetId:id(1),pivotX:50,pivotY:50,dx:10,dy:10,angleDegrees:90,scaleX:2,scaleY:1};
-  edit(move);host.undo();host.redo();
+  const originalTree=rows();
+  assert.deepEqual(edit(move),[id(1),id(2),id(3)]);
+  const moved=rows();
+  for(const [index,entity] of moved.entries()){
+   const prior=originalTree[index];
+   assert.deepEqual(entity.payload,prior.payload);
+   for(const [k,{x,y}] of prior.geometry.polygons[0].outer.entries()){
+    const point=entity.geometry.polygons[0].outer[k];
+    assert(Math.abs(point.x-(110-y))<1e-10&&Math.abs(point.y-(2*x-40))<1e-10);
+   }
+  }
+  host.undo();assert.deepEqual(rows(),originalTree);
+  host.redo();assert.deepEqual(rows(),moved);
   assert.throws(()=>edit({operation:'terrain-copy',targetId:id(1),parentId:null,dx:150,dy:0}),/leaf/);
   assert.throws(()=>edit({operation:'terrain-retire',targetId:id(1)}),/leaf/);
   edit({operation:'terrain-retire',targetId:id(3)});host.undo();host.redo();
@@ -129,6 +148,111 @@ export async function verifyTerrainHost(){
    const x=bridge.geometry.intervals[0].toDistance-30;
    commit(terrain(x-0.2,2,1,2));
    reject(()=>h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
+   // Reverse placement: make a physical record first and try to raise
+   // ground through it. Then exercise both admission paths and Open on
+   // the same malformed document independently of the original preview.
+   const {nwCreateResearchLocalGeometry,nwCreateGeometryIndexContext}=await load('world-geometry.js');
+   function overlap(x,y,width,depth){
+    reject(()=>terrain(x,y,width,depth));
+    const before=h.view(),history=h.history(),base=before.document.project;
+    const local=nwCreateResearchLocalGeometry(base);
+    const doc=structuredClone(before.document),world=doc.project.world;
+    const ns=world.allocation.namespaces[0];
+    world.entities.push({id:'e:'+ns.namespace+':'+(++ns.highWater),origin:'authored',kind:'terrainBand',
+     geometry:{kind:'area',z:0,polygons:rectangle(x,y,width,depth)},payload:{name:'Conflict',parentId:null,deltaMm:1}});
+    const input=wrap(doc,nwCreateStructureMeter());
+    assert.equal(local.validate(doc.project),null);
+    for(const options of [{broadPhase:'scan'},{broadPhase:'adaptive',localBase:base,indexContext:nwCreateGeometryIndexContext()}]){
+     reject(()=>nwValidateGeometry(doc.project,nwCreateStructureMeter(),options));
+    }
+    reject(()=>h.open(new TextEncoder().encode(JSON.stringify(input))));
+    assert.equal(h.view(),before);assert.deepEqual(h.history(),history);
+    commit(terrain(-400,-400,20,20));
+    const valid=h.view().document.project;
+    assert.equal(nwCreateResearchLocalGeometry(valid).validate(valid),null);
+    const proof=nwValidateGeometry(valid,nwCreateStructureMeter(),{broadPhase:'adaptive',localBase:valid});
+    assert.equal(proof.locality,undefined);
+    h.undo();assert.deepEqual(h.view().document.project.world.entities,base.world.entities);
+    h.redo();assert.deepEqual(h.view().document.project,valid);
+   }
+   h.undo();
+   commit(h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
+   overlap(x-0.2,2,1,2);
+   for(const make of [
+    ()=>h.previewRoad(road),()=>h.previewLand(path),
+    ()=>h.previewRoad({operation:'junction-create',x:0,y:0}),
+    ()=>h.previewLand({operation:'create',minX:5,minY:5,maxX:25,maxY:25}),
+    ()=>h.previewLand({operation:'building-create',minX:5,minY:5,maxX:25,maxY:25,height:5}),
+    ()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Lake',polygons:rectangle(5,5,20,20)})
+   ]){
+    h.open(flat);commit(make());overlap(0,0,10,10);
+   }
+   console.log('EL07 reverse placement, full and scoped admission, atomic Open and replay passed for seven physical kinds');
+  }
+  // EL01: the same namespaces, seed and timestamp must yield identical
+  // generation and archive bytes on both sides of the admission switch.
+  const {nwCreateEditorHost:standardHost}=await import('../../src/native/engine/preview-host.js');
+  function generated(create){
+   let n=0;
+   const h=create({entropy:()=>String(++n).padStart(32,'0'),now:()=>d.savedAt});
+   h.generate({preset:'small',seed:42,name:'Level control'});
+   return h.save();
+  }
+  assert.deepEqual(generated(nwCreateEditorHost),generated(standardHost));
+  // EL03 and EL09: exact negative and zero surfaces, retained allocation,
+  // and history eviction on the existing entry and byte limits.
+  {
+   const h=nwCreateEditorHost({now:()=>d.savedAt});h.open(flat);
+   const apply=q=>{
+    const r=h.previewLand(q);h.applyMove(r,r.effects.map(e=>e.id));
+    return r.effects[0].id;
+   };
+   const {nwPrepareTerrainBands:prepare}=await load('world-geometry.js');
+   const current=()=>h.view().document.project.world;
+   const surface=()=>prepare(current().entities).surface({x:50,y:50}).heightMm;
+   const add=(parentId,deltaMm,x,size)=>apply({operation:'terrain-create',parentId,deltaMm,name:'Contour',polygons:shape(x,x,size)});
+   const low=add(null,-10000,0,100);assert.equal(surface(),-10000);
+   const mid=add(low,5000,10,80);assert.equal(surface(),-5000);
+   const top=add(mid,5000,20,60);assert.equal(surface(),0);
+   const highWater=()=>current().allocation.namespaces[0].highWater;
+   const copy={operation:'terrain-copy',targetId:top,parentId:null,dx:150,dy:0};
+   const first=apply(copy),copiedBytes=h.save(),mark=highWater();
+   h.undo();assert.equal(highWater(),mark);assert(!current().entities.some(e=>e.id===first));
+   h.redo();assert.deepEqual(h.save(),copiedBytes);
+   h.undo();const next=apply(copy);assert.notEqual(next,first);assert(highWater()>mark);
+   assert.equal(h.history().redo,0);
+   apply({operation:'terrain-retire',targetId:next});
+   h.undo();assert(current().entities.some(e=>e.id===next));h.redo();
+   assert(!current().entities.some(e=>e.id===next));
+   for(let n=1;n<=33;n++)apply({operation:'terrain-height',targetId:top,deltaMm:5000+n});
+   assert.equal(h.history().undo,32);assert(h.history().bytes<=16*1024*1024);
+   const end=h.save();
+   for(let n=32;n>=1;n--){h.undo();assert.equal(surface(),n);}
+   assert.throws(()=>h.undo());assert.equal(surface(),1);
+   for(let n=2;n<=33;n++){h.redo();assert.equal(surface(),n);}
+   assert.deepEqual(h.save(),end);
+  }
+  // EL06: independent verification must reject a plausible but substituted
+  // subtree, an incomplete effect list and a fabricated reservation.
+  {
+   const {nwNormalizeLandIntent,nwReserveLand,nwBuildLand,nwVerifyLandDelta}=await load('world-land.js');
+   const h=nwCreateEditorHost();h.open(bytes);
+   const base=h.view().document.project,intent=nwNormalizeLandIntent(height);
+   const res=nwReserveLand(base,intent,nwCreateStructureMeter());
+   const change=nwBuildLand(base,intent,res);
+   const verify=(project=change.project,effects=change.effects,allocation=res)=>nwVerifyLandDelta(base,project,intent,allocation,effects);
+   verify();
+   const wrong=change.project.world.entities.slice();
+   wrong[1]={...wrong[1],payload:{...wrong[1].payload,deltaMm:35001}};
+   for(const attempt of [
+    ()=>verify({...change.project,world:{...change.project.world,entities:wrong}}),
+    ()=>verify(undefined,change.effects.slice(1)),
+    ()=>verify(undefined,undefined,{...res,addresses:[id(42)]})
+   ])assert.throws(attempt,e=>e.diagnostic?.code==='INTERNAL_VERIFICATION_DEFECT');
+   const before=h.view(),hist=h.history();
+   for(const invalid of [{...height,deltaMm:100000000},{operation:'terrain-reshape',targetId:id(1),polygons:shape(0,0,9)}]){
+    assert.throws(()=>h.previewLand(invalid));assert.equal(h.view(),before);assert.deepEqual(h.history(),hist);
+   }
   }
   // Exercise the prior envelopes through their original host operations.
   const {rcv07Fixture}=await import('./royal-canvas-rcv07.mjs');

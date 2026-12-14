@@ -1001,6 +1001,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function paintLandDraft(width,height){
   const d=landDraft;
+  // Long refusal details must leave the canvas centre available for
+  // continuing a terrain ring. Keep all diagnostics accessible by scrolling.
+  if(NW_TERRAIN_ADMISSION){
+   const strip=el('nw-review-strip'),drawing=d?.kind==='terrainBand';
+   strip.style.maxHeight=drawing?'40%':'';
+   strip.style.overflowY=drawing?'auto':'';
+  }
   el('nw-land-draw-start').disabled=!!d||!!review||!!gesture||!!roadDraft||!!insertionDraft||!!stampDraft;
   for(const id of ['nw-land-draw-hole','nw-land-draw-part','nw-land-draw-review','nw-land-draw-back'])el(id).disabled=!d||!!d.brush||!!gesture||!!d.shared||(d.append||d.river)&&['nw-land-draw-hole','nw-land-draw-part'].includes(id);
   paintDraftControls.hidden=!d?.groundPaint&&!d?.brush;
@@ -1369,7 +1376,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  // Invalidate a read even if a draft is edited and then cancelled.
  function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target))replacement.invalidate();}
  for(const type of ['input','change','pointerdown','keydown'])doc.addEventListener(type,invalidate,true);
+ // API clients must respect the same unfinished terrain drawing as the UI.
+ function requireSettledTerrainDraft(){
+  if(landDraft?.kind==='terrainBand')throw new NwDiagnosticError('INVALID_INPUT','Finish or cancel the terrain drawing first',{},'editor');
+ }
  function requestPublicOpen(bytes){
+  requireSettledTerrainDraft();
   if(gesture)throw new NwDiagnosticError('STALE_REVIEW','Mappo API: finish current pointer gesture first',{},'editor');
   const result=host.open(bytes);
   return finishAccepted(result,'open',()=>{clearReview();show(result);status(result.addedDomains?
@@ -1377,6 +1389,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    'Native archive opened');});
  }
  function requestPublicGenerate(spec){
+  requireSettledTerrainDraft();
   if(gesture)throw new NwDiagnosticError('STALE_REVIEW','Mappo API: finish current pointer gesture first',{},'editor');
   try{
    const result=host.generate(spec);
@@ -2440,6 +2453,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   clearReview();paint();status('Move canceled');
  }
  function requestPublicHistory(direction){
+  requireSettledTerrainDraft();
   if(gesture)throw new NwDiagnosticError('STALE_REVIEW','Mappo API: finish current pointer gesture first',{},'editor');
   return replay(direction,true);
  }
