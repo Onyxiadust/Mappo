@@ -1,9 +1,7 @@
 // RE-01. Shared metered hierarchy for native admission and surface queries.
-// Geometry functions are called only after both modules have initialized.
 import {NW_NATIVE_LIMITS,NW_NATIVE_ADDRESS_PATTERN} from './world-primitives.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwCreateStructureMeter} from './world-structure.js';
-import {nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation} from './world-geometry.js';
 // Private helpers stay scoped in the flat offline bundle.
 const nwTerrainModel=(()=>{
 const ELEVATION_MAX_MM=NW_NATIVE_LIMITS.coordinate*1000;
@@ -29,6 +27,8 @@ function nwTerrainMetres(text){
 }
 function nwTerrainRelativeMm(absoluteMm,parentMm){return height(height(absoluteMm)-height(parentMm));}
 function point(value,m){const p=record(value,['x','y'],m);for(const k of ['x','y'])if(typeof p[k]!=='number'||!Number.isFinite(p[k])||Math.abs(p[k])>NW_NATIVE_LIMITS.coordinate)fail('coordinate outside envelope');return Object.freeze(p);}
+// Geometry binds its predicates once, keeping terrain independent of its caller.
+function nwCreateTerrainPreparation({nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation}){
 function band(value,m){
  const r=record(value,['id','kind','origin','geometry','payload'],m),g=record(r.geometry,['kind','z','polygons'],m),p=record(r.payload,['name','parentId','deltaMm'],m);
  address(r.id);if(r.kind!=='terrainBand'||!['generated','authored','imported','duplicated','reconstructed'].includes(r.origin))fail('terrain kind or origin');
@@ -70,8 +70,10 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
   return Object.freeze({kind:'surface',bandId:deepest?.id??null,heightMm:deepest?info.get(deepest.id).absolute:0});
  }});
 }
- return Object.freeze({nwPrepareTerrainBands,nwTerrainRelativeMm,nwTerrainMetres});
+ return nwPrepareTerrainBands;
+}
+ return Object.freeze({nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
 })();
-export const nwPrepareTerrainBands=nwTerrainModel.nwPrepareTerrainBands;
+export const nwCreateTerrainPreparation=nwTerrainModel.nwCreateTerrainPreparation;
 export const nwTerrainRelativeMm=nwTerrainModel.nwTerrainRelativeMm;
 export const nwTerrainMetres=nwTerrainModel.nwTerrainMetres;

@@ -1,3 +1,7 @@
+## Qualification scheduling — December 14, 2026 Pacific
+
+Run focused incremental checks before full qualification. For new qualification work, prefer new standard GitHub Actions shards when measured startup, queue and test times predict a shorter end-to-end run. The owner confirms capacity above 100 concurrent jobs. Keep coverage, deadlines and evidence requirements intact. No paid larger runners.
+
 ## Royal Elevation — Batch I approved December 14, 2026 Pacific
 
 Owner approved RE-01–02 as written in the [charter](docs/plans/0.4x/royal-elevation.md), including EL01–EL12, proposed terrain contract and interim empty-ground restrictions. [RE-01A checkpoint](docs/development/reports/royal-elevation-re01a.md) is detached and not an activation or completion claim. Continue only within Batch I, preserve existing tests and limits, no terrain activation until full admission/occupancy/history/format proofs, no Grand, merge or release.

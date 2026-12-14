@@ -188,7 +188,7 @@ export async function verifyTerrainHost(){
   assert.throws(()=>denied.previewLand(height),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
   assert.equal(denied.view(),unchanged);
   const {nwValidateStructure}=await load('world-structure.js');
-  const {nwPrepareTerrainBands}=await load('world-terrain.js');
+  const {nwPrepareTerrainBands}=await load('world-geometry.js');
   function band(n,v=4){
    const x=n%128*5,y=Math.floor(n/128)*5,outer=Array.from({length:v},(_,i)=>({x:x+Math.cos(i*2*Math.PI/v),y:y+Math.sin(i*2*Math.PI/v)}));
    return {id:id(n),kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{name:'Band '+n,deltaMm:1,parentId:null}};

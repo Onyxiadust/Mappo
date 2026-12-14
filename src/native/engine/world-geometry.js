@@ -1,4 +1,4 @@
-import {nwPrepareTerrainBands} from './world-terrain.js';
+import {nwCreateTerrainPreparation} from './world-terrain.js';
 import {nwValidateWaterPhysical,nwBridgeDecks} from './world-water.js';
 import {nwPreparationFrozenSeen} from './acceleration-clock.js';
 import {accelerationClock} from './acceleration-clock.js';
@@ -10,6 +10,8 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // accepted-world authority. Coordinates refer to represented binary64 values.
 import { nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
 import { nwPureFact } from './world-facts.js';
+
+export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
 
 export const NW_GEOMETRY_LIMITS=Object.freeze({edge:0.01,area:0.0001,exactSurcharge:8});
 const nwGeoBits=new DataView(new ArrayBuffer(8));
