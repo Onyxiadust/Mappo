@@ -1,3 +1,7 @@
+## Royal Ascendancy — Batch I approved December 13, 2026 Pacific
+
+Owner authorized operations 01–03. [Batch I evidence and census](docs/development/reports/royal-ascendancy-batch-i.md) records Royal Dispatch retirement to archive/royal-dispatch-rd31, the existing bounded Royal Stewardship acceptance, and all 118 historical charter rows with remaining evidence work. This supersedes earlier Dispatch continuation directions: standard RRF-07 engine remains sole production authority, no hybrid routing, no worker activation or further Dispatch push markers. Retain all prior tests and research files; no speculative optimization. Batch II generator work, new formats, Grand, merge, release and deployment require separate authorization.
+
 ## Royal Dispatch — revised Batch III approved December 13, 2026 Pacific
 
 RD-12 through RD-15 cover profiling, redundant work, incremental computation and paired benchmarks in the experimental editor. Preserve independent verification, history, authority and standard behavior. Use GitHub Actions. Further parallelism, activation, Grand, merge and release are separate.
