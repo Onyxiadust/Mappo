@@ -1,8 +1,9 @@
 // RD-04E. Assemble a separate full-interface experiment from the pinned editor.
 // Never mount a second editor to repeat an accepted worker edit.
 import assert from 'node:assert/strict';
-import {rdAuthorityBuild,rdRecovered} from './royal-dispatch-authority.mjs';
-import {rdEqual} from './royal-dispatch-display.mjs';
+import {rdAuthorityBuild,rdRecovered,rdAssemble} from './royal-dispatch-authority.mjs';
+import {rdRoster,rdDocumentPatch,rdMergeRows,rdMergeDocument,rdStableOptions,rdFreezeProjection,rdInstallCache} from './royal-dispatch-incremental.mjs';
+import {rdEqual,rdExpand} from './royal-dispatch-display.mjs';
 
 function mountDispatch(){
  const row=doc.querySelector('.nw-document');
@@ -21,7 +22,27 @@ function mountDispatch(){
   note.dataset.phase=name;note.textContent=message;toggle.textContent=host===reader?'Use standard':'Try worker';
   toggle.disabled=!!active;restart.hidden=host!==reader||!!original;restart.disabled=!!active;
  };
+ let idleTimer,idleCallback;
+ function disarm(){
+  clearTimeout(idleTimer);if(idleCallback!==undefined)win.cancelIdleCallback?.(idleCallback);
+  idleCallback=undefined;
+ }
+ function arm(){
+  disarm();
+  if(!rdFlags.idle||!worker||failed||active||ticket||original||!proof)return;
+  const revision=proof.revision,owner=worker;
+  const prepare=()=>{
+   if(owner!==worker||active||ticket||gesture||failed||proof.revision!==revision||doc.hidden)return;
+   worker.postMessage({kind:'warm',tag:{session,generation,revision}});
+  };
+  idleTimer=setTimeout(()=>{
+   if(win.requestIdleCallback)idleCallback=win.requestIdleCallback(prepare,{timeout:600});
+   else prepare();
+  },700);
+ }
+ for(const type of ['wheel','pointerdown','keydown','input'])win.addEventListener(type,()=>{if(rdFlags.idle&&worker)arm();},true);
  function stop(){
+  disarm();
   clearTimeout(clock);active=null;worker?.terminate();worker=null;
   if(url)URL.revokeObjectURL(url);url=null;
  }
@@ -64,6 +85,7 @@ function mountDispatch(){
  }
  function request(kind,input={},command=null){
   if(active||failed||!worker)throw Error('Worker busy or offline');
+  disarm();
   const tag={version:1,generation,session,job:++job,intent,revision:proof.revision};
   active={tag,kind,command,input};
   phase(kind,'Worker • '+kind+' in progress');
@@ -72,12 +94,27 @@ function mountDispatch(){
  }
  const confirmView=(r,keep,selection=null)=>{
   if(!r.document||!r.fullPlan||r.document.project.world.id!==view.document.project.world.id)throw Error('Unexpected city');
-  const next=nwHostFreeze({document:r.document,plan:r.fullPlan,session:view.session,revision:baseRevision+r.proof.revision-1});
+  const fast=!!keep&&rdFlags.inspector&&rdStableOptions(view,{document:r.document,plan:r.fullPlan});
+  note.dataset.fast=String(fast);
+  const next=(r.patch?rdFreezeProjection:nwHostFreeze)({document:r.document,plan:r.fullPlan,session:view.session,revision:baseRevision+r.proof.revision-1});
   stats=r.stats;proof=r.proof;view=next;
-  if(keep)finishAccepted(next,keep,()=>show(next,true,selection));
+  if(keep)finishAccepted(next,keep,()=>{
+   if(!fast)return show(next,true,selection);
+   surveyReset(true);savedGroups.adopt(next.session);adminCloseMenu();layerCache=null;filterCache=null;
+   el('nw-revision').textContent=String(next.revision);
+   const previous=selectedIds;
+   gesture=null;selectedId=null;selectedIds=[];
+   inspectSelection(selection??previous,previous);
+  });
   else{clearReview();show(next,true);}
  };
  function receive(m){
+  if(m.kind==='warm'){
+   if(m.tag.generation===generation&&m.tag.session===session&&m.tag.revision===proof?.revision){
+    note.dataset.idle=JSON.stringify(m.preparation);
+   }
+   return;
+  }
   if(!active||m.kind!==active.kind||!rdEqual(m.tag,active.tag))return;
   const {kind,tag,input,command}=active,r=m.result;
   active=null;clearTimeout(clock);
@@ -87,6 +124,17 @@ function mountDispatch(){
    clearReview();paint();phase('ready',m.error);return;
   }
   note.dataset.prepared=JSON.stringify(m.costs.prepared??null);note.dataset.workerMs=String(m.ms);note.dataset.commits=String(m.commits);
+  note.dataset.metrics=JSON.stringify(m.metrics);
+  note.dataset.compact=String(!!r.delta);
+  if(r.delta){
+   if(!rdFlags.delta||tag.revision!==proof.revision)throw Error('Stale display update');
+   const plan=rdAssemble(view.plan,r.delta);
+   if(kind==='review')r.preview.plan=plan;
+   else{
+    if(!write.has(kind)||!r.patch)throw Error('Missing document update');
+    r.document=rdMergeDocument(view.document,r.patch);r.fullPlan=plan;
+   }
+  }
   if(kind==='open'){
    if(original){
     if(!rdEqual(JSON.parse(archiveText(bytes)).project,r.document.project))throw Error('City changed during transfer');
@@ -96,7 +144,7 @@ function mountDispatch(){
   }else if(kind==='review'){
    if(tag.intent!==intent||!rdEqual(selectedIds,input.q.targetIds))return phase('ready','Changed selection or input • preview again');
    if(r.token!==tag.job||!r.effects.length||!r.preview.plan)throw Error('Invalid proposal');
-   review=nwHostFreeze({...r.preview,effects:r.effects});
+   review=(r.delta?rdFreezeProjection:nwHostFreeze)({...r.preview,effects:r.effects});
    ticket={token:r.token,q:input.q,key:input.key,review};
    el('nw-effects').textContent=review.effects.map(e=>(e.actor?e.actor+' ':'')+e.action+' '+e.kind+' '+e.id).join('\n');
    el('nw-preview-label').textContent='REVIEW — '+input.q.operation+' · '+r.work+' work';
@@ -116,7 +164,7 @@ function mountDispatch(){
    a.download='Mappo-RD04E.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
    status('Saved confirmed city');
   }
-  phase('ready',explain);
+  phase('ready',explain);arm();
  }
  function change(){
   if(active||pendingWork()||prompt.open||doc.querySelector('dialog[open]'))return status('Finish the current action first',true);
@@ -158,7 +206,7 @@ function mountDispatch(){
   }
   if(k==='restart'){clearReview();try{start();}catch(error){fail(error.message);}return;}
   if(failed||gesture)return;
-  if(k==='cancel'){clearReview();syncHistory();paint();phase('ready',explain);return;}
+  if(k==='cancel'){clearReview();syncHistory();paint();phase('ready',explain);arm();return;}
   if(k==='save'){request(k,{camera});return;}
   if(Object.hasOwn(operations,k)){
    clearReview();paint();request('review',{q:query(k),key:k});return;
@@ -202,19 +250,38 @@ function mountDispatch(){
  },true);
  win.addEventListener('input',()=>{if(host===reader&&(ticket||active?.kind==='review')){clearReview();paint();}},true);
  win.addEventListener('contextmenu',e=>{if(host===reader){e.preventDefault();e.stopImmediatePropagation();}},true);
- phase('standard','RD-04E • enable on a fresh plain city');
+ phase('standard','RD-04I • enable on a fresh plain city');
 }
 
 function replaceOne(s,before,after){
  assert.equal(s.split(before).length,2,before);
  return s.replace(before,()=>after);
 }
-export function rdEditorBuild(source,prewarm=false){
+export function rdEditorBuild(source,prewarm=false,variant='combined'){
+ const flags={idle:['combined','idle'].includes(variant),delta:['combined','delta'].includes(variant),
+  inspector:['combined','inspector'].includes(variant),cache:['combined','cache'].includes(variant)};
  const pilot=rdAuthorityBuild(source);
  let worker=pilot.slice(pilot.indexOf('<script>')+8,pilot.lastIndexOf('</script>'));
+ if(flags.cache)worker=rdInstallCache(worker,replaceOne);
+ if(flags.idle){
+  worker=replaceOne(worker,'  rdAuditStorage(){',`  rdIdle(){
+   if(!accepted||pending||lastPreparationBase===accepted)return null;
+   try{prepareJurisdiction();}catch(e){if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))throw e;}
+   return lastPreparationWork;
+  },
+  rdAuditStorage(){`);
+  worker=replaceOne(worker,'const {tag,kind,input}=data;',`const {tag,kind,input}=data;
+   if(kind==='warm'){
+    if(!locked&&!held&&session===tag.session&&generation===tag.generation&&host.view()?.revision+offset===tag.revision){
+     const preparation=host.rdIdle();
+     if(preparation)postMessage({kind,tag,preparation});
+    }
+    return;
+   }`);
+ }
  // A test-only arm moves the existing per-revision preparation to open.
  // The native meter and invalidation paths stay intact.
- if(prewarm){
+ if(prewarm&&!flags.idle){
   worker=replaceOne(worker,'  rdAuditStorage(){','  rdPrepare:prepareJurisdiction,\n  rdAuditStorage(){');
   worker=replaceOne(worker,'send(await restore(input));return;',`const restored=await restore(input);
     if(!input.initial){host.rdPrepare();costs.prepared=host.preparationWork();}
@@ -222,17 +289,25 @@ export function rdEditorBuild(source,prewarm=false){
  }
  // Send a read-only display snapshot. No receipts or native history cross.
  const send='const send=(result,transfer=[])=>postMessage({tag,kind,result,costs,ms:performance.now()-begin,reviews,commits},transfer);';
+ worker=replaceOne(worker,'const rdAcceptedBytes=new WeakMap();',`const rdAcceptedBytes=new WeakMap();
+  const rdMetrics={hits:0,misses:0,grid:'none'};
+  ${rdRoster.toString()}
+  ${rdDocumentPatch.toString()}`);
  worker=replaceOne(worker,send,`const send=(result,transfer=[])=>{
+   const compact=${flags.delta}&&result.delta&&result.delta.changes.length;
    if(kind==='review'){
     const {intent,plan,strategy,connectivity,groupReassignments,work}=held.review;
-    result.preview={intent,plan,strategy,connectivity,groupReassignments,work};
-    delete result.plan;delete result.delta;
+    result.preview={intent,strategy,connectivity,groupReassignments,work};
+    if(!compact){result.preview.plan=plan;delete result.delta;}
    }else if(result.proof){
     const {document,plan}=host.view();
-    delete result.plan;delete result.delta;delete result.entities;
-    Object.assign(result,{document,fullPlan:plan,stats:host.factStats()});
+    const patch=compact&&rdDocumentPatch(before.document,document);
+    if(patch)result.patch=patch;
+    else{delete result.delta;Object.assign(result,{document,fullPlan:plan});}
+    result.stats=host.factStats();delete result.entities;
    }
-   postMessage({tag,kind,result,costs,ms:performance.now()-begin,reviews,commits},transfer);
+   delete result.plan;
+   postMessage({tag,kind,result,costs,metrics:rdMetrics,ms:performance.now()-begin,reviews,commits},transfer);
   };`);
  // Only this separate artifact contains the switch. Keep the ordinary
  // application and its synchronous API available when the switch is off.
@@ -247,6 +322,8 @@ export function rdEditorBuild(source,prewarm=false){
  html=replaceOne(html,hook,` let rdReader;
  {${rdEqual.toString()}
  ${rdRecovered.toString()}
+ const rdFlags=${JSON.stringify(flags)};
+ ${[rdMergeRows,rdMergeDocument,rdStableOptions,rdFreezeProjection,rdExpand,rdAssemble].map(fn=>fn.toString()).join('\n')}
  const rdWorkerCode=${JSON.stringify(worker).replaceAll('<','\\u003c')};
  ${code}
  mountDispatch();

@@ -38,7 +38,7 @@ function rdChanges(base,plan){
  }
  return {structural:true,bounds:plan.bounds,changes};
 }
-function rdAssemble(base,delta){
+export function rdAssemble(base,delta){
  if(!delta.structural)return rdExpand(base,delta);
  const next=rdExpand(base,{bounds:delta.bounds,changes:[]});
  if(!Array.isArray(delta.changes)||!delta.changes.length||delta.changes.length>32||

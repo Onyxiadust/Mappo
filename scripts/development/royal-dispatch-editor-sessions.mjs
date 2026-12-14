@@ -6,24 +6,33 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdEditorBuild} from './royal-dispatch-editor.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04e';
+const env=process.env,[engine,route]=process.argv.slice(2),series=route.startsWith('series-'),out=series?'artifacts/rd04i':'artifacts/rd04e';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const mode=route.replace('editor-','');
+const arm=route.replace(/^(editor|series)-/,'');
+const isolated=['idle','delta','inspector','cache'].includes(arm)&&series;
+const variant=isolated?arm:series?'combined':'legacy';
+const mode=isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
 const actions={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',delete:'retire',copy:'duplicate',cache:'preview',recover:'preview',wheel:'preview'};
 assert(['firefox','chromium'].includes(engine)&&Object.hasOwn(actions,mode));
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const html=rdEditorBuild(source),candidate=out+'/MappoStudio-RD04E.html';
+const html=rdEditorBuild(source,false,variant),candidate=out+(series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
+const prior=out+'/previous.html';
+if(series){
+ const old=(await import('../../artifacts/rd04e-source/scripts/development/royal-dispatch-editor.mjs')).rdEditorBuild(source);
+ assert.equal(hash(old),'d891314b84e9b633073cca987b4cb79b833b7e85693da48c819396ce137278a8');
+ writeFileSync(prior,old);
+}
 writeFileSync(candidate,html);
 const warm=out+'/test-warm.html';
-if(mode==='cache')writeFileSync(warm,rdEditorBuild(source,true));
+if(mode==='cache')writeFileSync(warm,rdEditorBuild(source,true,'legacy'));
 const city=waters2kInputs().document,buildings=city.project.world.entities.filter(e=>e.kind==='building');
 const target=buildings.at(-1),id=target.id,t=target.geometry.transform,dx=t.x>350?-200:200;
 const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
 let text=JSON.stringify(city);
-const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,standard:hash(source),worker:hash(html),fixture:hash(text)};
+const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,standard:hash(source),worker:hash(html),fixture:hash(text)};
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const errors=[];let count=0;
 async function open(build){
@@ -54,10 +63,12 @@ async function open(build){
    await frames2();
    const elapsed=performance.now()-begin;
    if(['preview','rotate','resize','retire','duplicate'].includes(k)&&el('apply').disabled)throw Error('No proposal '+k+' '+problem());
-   return {elapsed,native:+info()?.dataset.workerMs||0};
+   const d=info()?.dataset;
+   return {elapsed,native:+d?.workerMs||0,fast:d?.fast,compact:d?.compact,
+    metrics:JSON.parse(d?.metrics??'null'),idle:JSON.parse(d?.idle??'null')};
   };
  },worker);
- await p.goto(pathToFileURL(resolve(worker?build==='warm'?warm:candidate:file)).href);
+ await p.goto(pathToFileURL(resolve(worker?build==='previous'?prior:build==='warm'?warm:candidate:file)).href);
  await p.waitForFunction(()=>el('status')?.textContent==='Native city generated',null,{timeout:12000}).catch(()=>{throw Error('Startup '+JSON.stringify(errors));});
  await p.evaluate(text=>{Mappo.world.importArchive({text,replace:true});},text);
  return p;
@@ -77,6 +88,7 @@ async function sample(build,round){
    }
    await frames2();
   },{id,second:other.id,mode,dx});
+  const original=series?await digest(p):null;
   const setup=w?await p.evaluate(()=>act('rd-switch')):null;
   const prepared=w?await p.evaluate(()=>JSON.parse(info().dataset.prepared)):null;
   if(build==='warm')assert(prepared?.success);
@@ -89,7 +101,10 @@ async function sample(build,round){
   // Selecting the pair above prepared standard's first group review.
   // The fresh worker has no such state. Give it the same preview/cancel.
   if(mode==='group'&&w){await act('preview');await act('cancel');}
-  const base=await digest(p);
+  const base=original??await digest(p);
+  if(series&&['pause','idle','boundary'].includes(arm)){
+   await p.waitForTimeout(arm==='boundary'?735:1800);
+  }
   if(mode==='recover'&&w){
    await p.evaluate(async id=>{
     let denied=false;
@@ -130,6 +145,11 @@ async function sample(build,round){
   const effects=await p.evaluate(()=>el('effects').textContent.trim().split('\n').map(x=>x.split(' ').at(-1)));
   assert(effects.length&&effects.every(Boolean));
   const apply=await act('apply');
+  if(series&&build==='worker'){
+   if(['idle','pause'].includes(arm))assert(first.idle?.success,'No successful preparation during idle window');
+   if(['delta','combined'].includes(variant))assert(first.compact==='true'&&apply.compact==='true','Missing compact edit');
+   if(['inspector','combined'].includes(variant))assert.equal(apply.fast,String(!['copy','delete'].includes(mode)));
+  }
   const history=await p.evaluate(()=>Mappo.edit.history());assert.equal(history.undo,1,await p.evaluate(()=>problem()));
   const project=await digest(p);assert.notEqual(project,base);
   const inspector=await p.evaluate(()=>[el('selected-kind').textContent,el('selected-id').textContent,el('selection-count').textContent,el('counts').textContent]);
@@ -137,8 +157,30 @@ async function sample(build,round){
    await act('rd-restart');assert.equal(await digest(p),project);
    await act('save');assert.equal(hash(await p.evaluate(async()=>JSON.parse(await saved.text()).project)),project);
   }
-  await act('undo');const undo=await digest(p);
-  await act('redo');assert.equal(await digest(p),project);
+  const follow=[],states=[];
+  const trace=async stage=>{
+   await p.evaluate(()=>{el('dx').value='0';el('dy').value='-.25';el('unified').checked=true;});
+   const preview=await act('preview');await act('cancel');
+   follow.push({stage,preview});
+  };
+  if(['cache','sequence'].includes(arm)&&series)await trace('after-apply');
+  const back=await act('undo');const undo=await digest(p);
+  if(['cache','sequence'].includes(arm)&&series)await trace('after-undo');
+  const forward=await act('redo');assert.equal(await digest(p),project);
+  if(['cache','sequence'].includes(arm)&&series){
+   await trace('after-redo');
+   await p.evaluate(other=>{
+    el('entity').value=other;el('entity').dispatchEvent(new Event('change',{bubbles:true}));
+    el('dy').value='.25';el('unified').checked=true;el('zoom-in').click();
+   },other.id);
+   const preview=await act('preview'),commit=await act('apply');
+   follow.push({stage:'next-building',preview,commit});
+   states.push(await digest(p));
+   assert.notEqual(states[0],project);
+   await act('undo');assert.equal(await digest(p),project);
+   await act('redo');assert.equal(await digest(p),states[0]);
+   if(build==='worker')assert(follow.some(x=>x.preview.metrics.hits>0),'No immutable record reuse');
+  }
   let branch=null;
   if(mode==='recover'){
    // Another building, same city. Restore a nonempty redo branch before
@@ -161,8 +203,8 @@ async function sample(build,round){
    assert.equal(await p.evaluate(()=>Mappo.edit.history().undo),0);
    await p.evaluate(()=>{el('preview').click();if(el('apply').disabled)throw Error(problem());el('cancel').click();});
   }
-  const witness={base,project,undo,history,inspector,effects,branch};
-  log({phase:'result',build,round,setup,prepared,first,repeat,apply,wheel,witness});count++;
+  const witness={base,project,undo,history,inspector,effects,branch,states};
+  log({phase:'result',build,round,setup,prepared,first,repeat,apply,wheel,follow,back,forward,witness});count++;
   return witness;
  }finally{await p.close();}
 }
@@ -175,11 +217,13 @@ try{
   await p.close();
  }
  writeFileSync(out+'/city.json',text);
- const builds=mode==='cache'?['worker','warm']:['standard','worker'];
- const rounds=mode==='recover'?2:mode==='wheel'?10:6;
+ const builds=series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
+ const rounds=mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
  for(let i=0;i<rounds;i++){
-  const a=await sample(builds[i%2],i),b=await sample(builds[1-i%2],i);
-  assert.deepEqual(a,b);
+  const order=builds.slice(i%builds.length).concat(builds.slice(0,i%builds.length));
+  if(builds.length===3&&i>=3)order.reverse();
+  const reference=await sample(order[0],i);
+  for(const name of order.slice(1))assert.deepEqual(await sample(name,i),reference);
  }
  assert.deepEqual(errors,[]);
  writeFileSync(out+'/summary.json',JSON.stringify({...meta,version:browser.version(),rounds,count}));
