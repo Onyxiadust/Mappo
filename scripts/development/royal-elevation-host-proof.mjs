@@ -136,6 +136,111 @@ export async function verifyTerrainHost(){
    }
    const rectangle=(x,y,w,h)=>[{outer:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],holes:[]}];
    const terrain=(x,y,w,t)=>h.previewLand({operation:'terrain-create',name:'Plateau',parentId:null,deltaMm:10000,polygons:rectangle(x,y,w,t)});
+   h.open(flat);
+   const hollow=commit(h.previewLand({operation:'terrain-create',name:'Quarry',parentId:null,deltaMm:-12000,polygons:rectangle(-10,-20,60,60)}));
+   commit(h.previewRoad({operation:'road-draw',nodes:[{x:0,y:0},{x:40,y:0}],width:6}));
+   const served=h.previewLand({operation:'building-create',minX:15,minY:10,maxX:25,maxY:20,height:3,frontage:'auto'});
+   assert.deepEqual(served.effects.map(e=>e.kind).sort(),['access-binding','accessPath','building','connection']);
+   commit(served);
+   const built=h.view().document.project;
+   assert.equal(built.world.entities.find(e=>e.id===hollow).payload.deltaMm,-12000);
+   const reopened=nwCreateEditorHost();reopened.open(h.save());assert.deepEqual(reopened.view().document.project,built);
+   reject(()=>h.previewLand({operation:'terrain-reshape',targetId:hollow,polygons:rectangle(-50,-50,120,120)}));
+   reject(()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Reservoir',polygons:rectangle(1,8,4,4)}));
+   console.log('Kingdom Above functional frontage and depression passed');
+   // The same road records feed picking and painting. Verify both material
+   // families and the uphill overlay independently of canvas rasterization.
+   const {nwDrawNative}=await load('preview-renderer.js');
+   function drawRamp(mode,selection=null,hover=null){
+    const surfaces=[],arrows=[],walls=[],lights=[];
+    const ctx=new Proxy({
+     createLinearGradient(x,y,endX,endY){
+      const stops=[];lights.push({x,endX,stops});
+      return {addColorStop(t,color){stops.push([t,color]);}};
+     },
+     beginPath(){this.vertices=[];},
+     moveTo(x,y){this.vertices.push([x,y]);},
+     lineTo(x,y){this.vertices.push([x,y]);},
+     stroke(){
+      if(this.lineCap==='butt'&&this.vertices.length>2)walls.push(this.vertices);
+      if(this.lineCap==='round'&&this.vertices.length>=3&&arrows.at(-1)!==this.vertices)arrows.push(this.vertices);
+     }
+    },{get:(o,key)=>o[key]??(()=>{})});
+    const road={id:'ascent',width:3,points:[{x:-20,y:0},{x:20,y:0}],incline:'ramp',riseMm:5000,grade:12.5};
+    const foot={...road,id:'descent',incline:'footRamp',riseMm:-5000};
+    const plan={roads:[road,foot],paths:[],areas:[],junctions:[],images:[]};
+    const carrier=(_ctx,row,kind)=>{surfaces.push([row.id,kind]);return true;};
+    nwDrawNative(ctx,plan,{x:0,y:0,zoom:3},200,120,selection,null,hover,null,null,[],null,null,null,null,carrier,false,mode);
+    assert(walls.length>0);
+    if(mode==='relief'){
+     assert(walls[0][3][1]>walls[0][1][1]);
+     assert.equal(walls[0][0][1],walls[0].at(-1)[1]);
+     assert.deepEqual(lights.slice(0,2).map(l=>Math.sign(l.endX-l.x)),[1,-1]);
+     assert.deepEqual(lights[0].stops,lights[1].stops);
+     assert(lights[0].stops.length>2);
+    }else assert.equal(lights.length,0);
+    assert(surfaces.length>=2);
+    for(const [id,kind] of surfaces)assert.equal(kind,id==='ascent'?'road':'path');
+    return arrows.map(points=>Math.sign(points[1][0]-points[0][0]));
+   }
+   assert.deepEqual(drawRamp('relief'),[]);
+   assert.deepEqual(drawRamp('cartographic',null,'descent'),[]);
+   assert.deepEqual(drawRamp('relief','descent'),[-1]);
+   assert.deepEqual(drawRamp('cartographic','ascent'),[1]);
+   assert.deepEqual(drawRamp('elevation','ascent'),[1,-1]);
+   const shift={operation:'terrain-transform',targetId:hollow,dx:10,dy:-5,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1};
+   const protectedTown=decode(h.save()).document;
+   protectedTown.project.world.policies.locks.push({targetId:built.world.entities.find(e=>e.kind==='building').id,aspect:'geometry'});
+   const restricted=nwCreateEditorHost();restricted.open(encode(protectedTown));
+   const originalView=restricted.view();
+   for(const command of [shift,{operation:'terrain-height',targetId:hollow,deltaMm:12000}]){
+    assert.throws(()=>restricted.previewLand(command),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
+    assert.equal(restricted.view(),originalView);
+   }
+   const lift=h.previewLand(shift);
+   assert.deepEqual(lift.effects.map(e=>e.kind).sort(),['accessPath','building','junction','junction','road','terrainBand']);
+   commit(lift);
+   assert.deepEqual(h.view().document.project.world.relations,built.world.relations);
+   h.undo();assert.deepEqual(h.view().document.project,built);
+
+   h.open(flat);
+   const terrace=commit(terrain(0,0,100,100));
+   const node=(x,y)=>commit(h.previewRoad({operation:'junction-create',x,y}));
+   const startId=node(-15,50),endId=node(15,50),otherId=node(-50,50);
+   const q={operation:'terrain-ramp',startId,endId,width:2,mode:'road',interior:[]};
+   const frozen=h.view(),history=h.history();
+   assert.throws(()=>h.previewLand(q),/grade/);
+   assert.throws(()=>h.previewLand({...q,endId:otherId}),/adjacent/);
+   assert.throws(()=>h.previewLand({...q,mode:'foot',width:32}),/landing|cliff/);
+   assert.equal(h.view(),frozen);assert.deepEqual(h.history(),history);
+   const limited=decode(h.save()).document;
+   limited.project.world.policies.rules.push({targetId:startId,actor:'manual',action:'connect',decision:'deny'});
+   const protectedNode=nwCreateEditorHost();protectedNode.open(encode(limited));
+   assert.throws(()=>protectedNode.previewLand({...q,mode:'foot'}),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
+   const walk=commit(h.previewLand({...q,mode:'foot'}));
+   assert.equal(h.view().document.project.world.entities.find(e=>e.id===walk).payload.class,'footRamp');
+   h.undo();assert.equal(decode(h.save()).document.formatVersion,9);
+   const ramp=commit(h.previewLand({...q,interior:[{x:-15,y:70},{x:15,y:70}]}));
+   const linked=h.save(),doc=decode(linked).document;
+   assert.equal(doc.formatVersion,10);assert.deepEqual(doc.requiredDomains,['mappo.terrain/1','mappo.ramps/1']);
+   assert.throws(()=>oldDecode(linked));
+   const reader=nwCreateEditorHost();reader.open(linked);assert.deepEqual(reader.view().document.project,doc.project);
+   for(const bad of [{...doc,formatVersion:9,requiredDomains:['mappo.terrain/1']},{...doc,requiredDomains:['mappo.terrain/1']},
+    {...doc,requiredDomains:doc.requiredDomains.slice().reverse()}]){
+    const before=reader.view();assert.throws(()=>reader.open(new TextEncoder().encode(JSON.stringify(bad))));assert.equal(reader.view(),before);
+   }
+   commit(h.previewLand({operation:'terrain-height',targetId:terrace,deltaMm:17500}));
+   h.undo();
+   assert.throws(()=>h.previewLand({operation:'terrain-height',targetId:terrace,deltaMm:17501}),/grade/);
+   assert.throws(()=>h.previewRoad({operation:'road-reshape',targetId:ramp,interior:[]}),/grade/);
+   commit(h.previewRoad({operation:'road-reshape',targetId:ramp,interior:[{x:-15,y:80},{x:15,y:80}]}));
+   commit(h.previewLand({...shift,targetId:terrace,dx:1,dy:0}));
+   assert.equal(h.view().document.project.world.entities.find(e=>e.id===endId).geometry.position.x,16);
+   h.undo();h.undo();assert.deepEqual(h.view().document.project,doc.project);
+   commit(h.previewRoad({operation:'road-retire',targetId:ramp}));
+   assert.equal(decode(h.save()).document.formatVersion,9);
+   h.undo();assert.deepEqual(h.view().document.project,doc.project);
+   h.open(flat);
    commit(terrain(0,0,20,20));
    const road={operation:'road-draw',nodes:[{x:-30,y:-2},{x:30,y:-2}],width:4};
    reject(()=>h.previewRoad(road));
@@ -148,9 +253,18 @@ export async function verifyTerrainHost(){
    const accepted=h.view().document.project;
    h.undo();h.redo();assert.deepEqual(h.view().document.project,accepted);
    const shelfId=accepted.world.entities.find(e=>e.kind==='terrainBand').id;
-   reject(()=>h.previewLand({operation:'terrain-height',targetId:shelfId,deltaMm:20000}));
+   for(const q of [{operation:'terrain-height',targetId:shelfId,deltaMm:20000},
+    {operation:'terrain-transform',targetId:shelfId,dx:50,dy:0,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1}]){
+    const r=h.previewLand(q);
+    assert(r.effects.some(e=>e.id===onShelf));
+    assert.throws(()=>h.applyMove(r,[shelfId]));
+    assert.deepEqual(h.view().document.project,accepted);
+    commit(h.previewLand(q));
+    const edited=h.view().document.project;
+    h.undo();assert.deepEqual(h.view().document.project,accepted);h.redo();assert.deepEqual(h.view().document.project,edited);h.undo();
+   }
    reject(()=>h.previewLand({operation:'terrain-retire',targetId:shelfId}));
-   reject(()=>h.previewLand({operation:'terrain-transform',targetId:shelfId,dx:50,dy:0,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1}));
+   assert.throws(()=>h.previewLand({operation:'terrain-transform',targetId:shelfId,dx:0,dy:0,pivotX:0,pivotY:0,angleDegrees:30,scaleX:1,scaleY:1}),/translation only/);
    reject(()=>h.previewLand({operation:'terrain-create',parentId:shelfId,deltaMm:2000,name:'Below',polygons:rectangle(2,2,16,16)}));
    commit(h.previewMove({targetId:onShelf,dx:1,dy:1}));
    h.undo();h.undo();
