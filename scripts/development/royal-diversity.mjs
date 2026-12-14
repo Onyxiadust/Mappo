@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -20,6 +20,7 @@ export function diversityArchive(project){
 export function verifyDiversitySeeds(){
  verifySettlementBounds();
  verifyRoadInputs();
+ verifyLotInputs();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -266,9 +267,71 @@ export function measureRoadTowns(){
  ])check(seed,{...town,centers:3,target,openPercent,density:100,direction},{pattern,loops:pattern==='organic'?10:0,curvature:100});
  return {cases,homes,peak,shapes:shapes.size,profiles:profiles.size};
 }
+const lotOptions={frontage:80,depth:85,variation:90};
+function verifyLotInputs(){
+ const q=input('small',42,'city'),s={...settlementSettings,target:8};
+ for(const bad of [null,{},...[-1,101,1.5,-0,NaN].map(depth=>({...lotOptions,depth})),{...lotOptions,extra:1}]){
+  assert.throws(()=>nwGenerateParcelTown(q,s,roadOptions,bad),/parcel settings/);
+ }
+ const r=nwGenerateParcelTown(q,s,roadOptions,lotOptions);
+ inspect(r.project,s.target);
+ assert.throws(()=>nwGenerateParcelTown(q,s,roadOptions,lotOptions,nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+
+export function measureParcelTowns(){
+ let cases=0,homes=0,peak=0,many=0;
+ for(const pattern of NW_ROAD_PATTERNS)for(const target of [72,192,12]){
+  const q=input('large',target===72?42:0xffffffff,'city');
+  const s={...settlementSettings,target,density:target===72?72:100,openPercent:target===72?18:40};
+  const o={...roadOptions,pattern};
+  const lots=target===72?lotOptions:target===192?{frontage:100,depth:100,variation:100}:{frontage:0,depth:0,variation:0};
+  const run=()=>nwGenerateParcelTown(q,s,o,lots);
+  const {project,settlement:p,evidence}=run(),es=project.world.entities;
+  const old=nwGenerateRoadTown(q,s,o);
+  const fixed=w=>w.entities.filter(e=>e.kind!=='parcel');
+  assert.deepEqual(fixed(project.world),fixed(old.project.world));
+  assert.deepEqual(project.world.relations,old.project.world.relations);
+  assert.deepEqual(p.open,old.settlement.open);
+  const bytes=nwCanonicalWorldBytes(project);
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(run().project));
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(nwDecodeNativeDocument(diversityArchive(project)).document.project));
+  inspect(project,target);
+  assert.equal(evidence.requiredBindings,target);
+  const cells=es.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer);
+  assert.equal(cells.length,target);
+  const inside=(r,p)=>r.every((a,i)=>{
+   const b=r[(i+1)%r.length];
+   return (b.x-a.x)*(p.y-a.y)>(b.y-a.y)*(p.x-a.x);
+  });
+  for(const {geometry:g} of es.filter(e=>e.kind==='building')){
+   const {x,y,rotation:t}=g.transform,c=Math.cos(t),d=Math.sin(t);
+   const corners=g.polygons[0].outer.map(p=>({x:x+p.x*c-p.y*d,y:y+p.x*d+p.y*c}));
+   assert.equal(cells.filter(r=>corners.every(p=>inside(r,p))).length,1);
+  }
+  for(const pnt of p.open)assert(!cells.some(r=>inside(r,pnt)));
+  // Convex separating axes, independent of generation and the land validator.
+  const apart=(r,t)=>r.some((a,i)=>{
+   const b=r[(i+1)%r.length];
+   return t.every(p=>(b.x-a.x)*(p.y-a.y)<(b.y-a.y)*(p.x-a.x));
+  });
+  for(const [i,r] of cells.entries()){
+   assert(r.every(v=>inside(p.outer,v)));
+   for(let j=0;j<i;j++)assert(apart(r,cells[j])||apart(cells[j],r));
+   if(r.length>4)many++;
+  }
+  if(target===72)assert(new Set(cells.map(r=>Math.round(r.reduce((sum,a,i)=>{
+   const b=r[(i+1)%r.length];return sum+a.x*b.y-a.y*b.x;
+  },0)/2))).size>25);
+  cases++;homes+=target;peak=Math.max(peak,evidence.work.spent);
+ }
+ assert(many>0);
+ return {cases,homes,peak,many};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
  console.log(measureSettlementPlans());
  console.log(measureRoadTowns());
+ console.log(measureParcelTowns());
 }

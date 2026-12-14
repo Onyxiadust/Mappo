@@ -1,3 +1,7 @@
+## Royal Diversity — Batch IV approved December 14, 2026 Pacific
+
+The owner approved [The Royal Surveyors](docs/plans/0.4x/royal-diversity.md) for irregular parcels, frontage and subdivision. Keep generation internal, preserve roads and functional access, and defer complex buildings to Batch V. Classic, saves and the public API stay unchanged. Further batches require separate approval.
+
 ## Royal Diversity — Batch III approved December 14, 2026 Pacific
 
 The owner approved [The Great Road Revolution](docs/plans/0.4x/royal-diversity.md) for connected road strategies and functional frontage. Keep the road generator internal, preserve Classic and existing saves, and leave expansion and mountain generation paused. Batch IV and later require separate approval.
