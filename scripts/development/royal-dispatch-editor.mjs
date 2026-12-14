@@ -1,3 +1,4 @@
+import {rdProfile} from './royal-dispatch-profile.mjs';
 // RD-04E. Assemble a separate full-interface experiment from the pinned editor.
 // Never mount a second editor to repeat an accepted worker edit.
 import {rdParallelSource} from './royal-dispatch-parallel.mjs';
@@ -316,6 +317,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined',options={}
    delete result.plan;
    postMessage({tag,kind,result,costs,metrics:rdMetrics,ms:performance.now()-begin,reviews,commits},transfer);
   };`);
+ if(options.profile)worker=rdProfile(worker,replaceOne);
  // Only this separate artifact contains the switch. Keep the ordinary
  // application and its synchronous API available when the switch is off.
  let html=replaceOne(source,'const host=nwCreateEditorHost(),presentation=nwCreatePresentation();',

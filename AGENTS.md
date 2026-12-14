@@ -1,3 +1,7 @@
+## Royal Dispatch — revised Batch III approved December 13, 2026 Pacific
+
+RD-12 through RD-15 cover profiling, redundant work, incremental computation and paired benchmarks in the experimental editor. Preserve independent verification, history, authority and standard behavior. Use GitHub Actions. Further parallelism, activation, Grand, merge and release are separate.
+
 ## Royal Dispatch — Batch II approved December 13, 2026 Pacific
 
 The owner approved [Batch II](docs/development/reports/royal-dispatch-11.md) for report interruption and experimental parallel edit computation. Keep the authority exclusive, compare on GitHub Actions and retain the standard editor. Further expansion, Grand, activation, merge and release remain separate.

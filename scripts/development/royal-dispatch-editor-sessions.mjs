@@ -6,9 +6,9 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdEditorBuild} from './royal-dispatch-editor.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),batch=route.startsWith('parallel-'),series=batch||route.startsWith('series-'),out=batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
+const env=process.env,[engine,route]=process.argv.slice(2),profile=route.startsWith('profile-'),batch=route.startsWith('parallel-'),series=profile||batch||route.startsWith('series-'),out=profile?'artifacts/rd12':batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const arm=route.replace(/^(editor|series|parallel)-/,'');
+const arm=route.replace(/^(editor|series|parallel|profile)-/,'');
 const isolated=['idle','delta','inspector','cache'].includes(arm)&&series;
 const variant=isolated?arm:series?'combined':'legacy';
 const contention=batch&&/^interrupt[0-3]$/.test(arm);
@@ -21,9 +21,13 @@ mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const html=rdEditorBuild(source,false,variant,{audit,unavailable:arm==='unavailable'}),candidate=out+(batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
+const html=rdEditorBuild(source,false,variant,{profile,audit,unavailable:arm==='unavailable'}),candidate=out+(profile?'/profile.html':batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
 const prior=out+'/previous.html';
-if(batch){
+if(profile){
+ const old=rdEditorBuild(source);
+ assert.equal(hash(old),'4cdb46f8f94fe4f4322c7e2ccf9ff2ec72c6ab1567615d086c849d2562aaad9c');
+ writeFileSync(prior,old);
+}else if(batch){
  const old=(await import('../../artifacts/rd08-source/scripts/development/royal-dispatch-editor.mjs')).rdEditorBuild(source);
  assert.equal(hash(old),'943437568372987f338e78e8032abd361565a337662bfe8cbab056c3e49bc7c5');
  writeFileSync(prior,old);
@@ -173,6 +177,7 @@ async function sample(build,round){
   const effects=await p.evaluate(()=>el('effects').textContent.trim().split('\n').map(x=>x.split(' ').at(-1)));
   assert(effects.length&&effects.every(Boolean));
   const apply=await act('apply');
+  if(profile&&build==='worker')for(const step of [first,apply])assert(step.metrics.spans.nwHostFreeze&&step.metrics.costs.native>0);
   if(batch&&build==='worker'){
    const expected=arm==='unavailable'?'fallback':['copy','delete'].includes(mode)?'serial':'parallel';
    for(const step of [first,apply]){
@@ -265,8 +270,8 @@ try{
   await p.close();
  }
  writeFileSync(out+'/city.json',text);
- const builds=contention?['serial','queued','running','previous']:compare?['serial','packed','worker']:batch?['standard','previous','worker']:series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
- const rounds=batch?(contention?4:compare?6:2):mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
+ const builds=profile?['previous','worker']:contention?['serial','queued','running','previous']:compare?['serial','packed','worker']:batch?['standard','previous','worker']:series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
+ const rounds=profile?3:batch?(contention?4:compare?6:2):mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
  for(let i=0;i<rounds;i++){
   const offset=(i+((compare||contention)?Number(arm.at(-1)):0))%builds.length;
   const order=builds.slice(offset).concat(builds.slice(0,offset));
