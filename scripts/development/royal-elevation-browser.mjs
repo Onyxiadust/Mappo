@@ -173,6 +173,16 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    });
   },JSON.stringify(saved));
   assert.deepEqual(blocked,['INVALID_INPUT','INVALID_INPUT','INVALID_INPUT']);
+  await read();
+  assert.match(await get('status').textContent(),/Pending edits were excluded/);
+  // Complete the rejected drawing without starting another tool.
+  await get('terrain-parent').selectOption(await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).bandId));
+  await get('terrain-height').fill('5');
+  for(const [x,y] of [[6,0],[0,6]]){
+   const v=await point(x,y);await page.mouse.click(v.x,v.y);
+  }
+  await key('e');
+  assert(await get('apply').isEnabled(),await get('status').textContent());
   assert.deepEqual(await snap(),beforeDraw);
   await key('Escape');
   const pick=await point(0,0);await page.mouse.click(pick.x,pick.y);
@@ -202,6 +212,11 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await apply();
   const afterVertex=(await read()).project.world.entities.find(e=>e.id===leaf);
   assert.notDeepEqual(afterVertex.geometry,afterMove.geometry);
+  const dirty=await snap();
+  await get('open').setInputFiles({name:'replace.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(empty))});
+  await get('replace-cancel').click();
+  assert.deepEqual(await snap(),dirty);
+  console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
