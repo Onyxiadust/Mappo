@@ -211,6 +211,7 @@ test('Inactive native F compact actual2Klayout preserves all six lifecycles and 
  const {inactiveFRuntime}=await import('../scripts/development/native-inactive-f.mjs'),{measureCoronationLayout}=await import('../scripts/development/royal-coronation.mjs'),r=await measureCoronationLayout('compact',{runtime:inactiveFRuntime});assert.equal(r.status,'passed');assert.equal(r.rows.length,6);for(const x of r.rows){assert.equal(x.status,'passed',x.id);assert.equal(x.independent.status,'passed');assert.equal(x.work.review.limit,2000000);assert.equal(x.work.apply.limit,4000000);for(const k of ['undoWork','redoWork']){assert(x[k].success);assert.equal(x[k].limit,4000000);}}console.log('NATIVE_F_LAYOUT '+JSON.stringify(r));
 });
 
+import {nwCheckTerrainOccupancy} from '../src/native/engine/world-geometry.js';
 import {nwPrepareTerrainBands,nwTerrainMetres,nwTerrainRelativeMm} from '../scripts/development/royal-elevation-model.mjs';
 const ep=(x,y)=>({x,y});
 const er=(x,y,w,h)=>[ep(x,y),ep(x+w,y),ep(x+w,y+h),ep(x,y+h)];
@@ -230,6 +231,34 @@ test('elevation detached signed millimetres and nested cliff queries',()=>{
  const restored=nwPrepareTerrainBands(JSON.parse(JSON.stringify(model.bands)).reverse());assert.deepEqual(restored.bands,model.bands);eqSurface(restored,50,50,eid(3),40000);
 });
 test('elevation detached strict hierarchy and invalid topology',()=>{
+ // RE-01B: inspect the same final candidate in either insertion order.
+ const plateau=eb(99,er(0,0,10,10),-1000);
+ function occupancy(make,conflict=true){
+  const f=fixture(),object=make(f),before=JSON.stringify(f);
+  for(const rows of [[plateau,...f.world.entities],[...f.world.entities,plateau]]){
+   const map=new Map(rows.map(e=>[e.id,e])),meter=nwCreateStructureMeter();
+   const run=()=>nwCheckTerrainOccupancy(map,meter);
+   if(conflict)assert.throws(run,error=>error.diagnostic?.code==='GEOMETRIC_CONFLICT'&&error.diagnostic.affectedRecordIds.includes(object.id)&&error.diagnostic.affectedRecordIds.includes(plateau.id));
+   else run();
+   assert.throws(()=>nwCheckTerrainOccupancy(map,nwCreateStructureMeter(meter.snapshot().spent-1)),error=>error.diagnostic?.code==='RESOURCE_EXHAUSTED');
+  }
+  assert.equal(JSON.stringify(f),before);
+ }
+ occupancy(f=>junction(f,10,10));
+ occupancy(f=>building(f,9,9));
+ occupancy(f=>building(f,12,5,undefined,Math.PI/2));
+ occupancy(f=>land(f,[poly(rect(-5,-5,20,20))]));
+ occupancy(f=>land(f,[poly(rect(-5,4,20,1))],'waterBody'));
+ occupancy(f=>land(f,[poly(rect(-5,-5,20,20),[rect(-1,-1,12,12).reverse()])],'waterBody'),false);
+ occupancy(f=>road(f,junction(f,-5,-3),junction(f,15,-3)));
+ occupancy(f=>road(f,junction(f,-5,-3.001),junction(f,15,-3.001)),false);
+ const path=(f,y)=>add(f,'accessPath',{kind:'freePath',points:[xyz(-5,y),xyz(15,y)]},{width:2,rights:'public'});
+ occupancy(f=>path(f,11));
+ occupancy(f=>path(f,11.001),false);
+ occupancy(f=>add(f,'bridgeSpan',{kind:'carrierIntervals',intervals:[{carrierId:path(f,12).id,fromDistance:4,toDistance:16}]},{name:'Deck',deckWidth:4}));
+ occupancy(f=>land(f,[poly(rect(-5,-5,20,20))],'region'),false);
+ occupancy(f=>land(f,[poly(rect(-5,-5,20,20))],'settlement'),false);
+ occupancy(f=>building(f,100,100),false);
  const root=eb(1,er(0,0,100,100),1000),child=eb(2,er(20,20,20,20),1000,eid(1));
  const concave=eb(1,[ep(0,0),ep(100,0),ep(100,100),ep(60,100),ep(60,30),ep(40,30),ep(40,100),ep(0,100)],1000);
  const invalid=[[root,eb(2,er(10,10,10,10),1)],[root,eb(2,er(90,90,20,20),1)],[root,eb(2,er(100,20,20,20),1)],[root,eb(2,er(0,0,100,100),1,eid(1))],[root,eb(2,er(0,10,10,10),1,eid(1))],[root,child,eb(3,er(25,25,5,5),1,eid(1))],[concave,eb(2,er(20,40,60,10),1,eid(1))],[eb(1,er(0,0,10,10),1,eid(1))],[eb(1,er(0,0,100,100),1,eid(2)),child],[child],[root,root],[eb(1,er(0,0,10,10),0)],[eb(1,er(0,0,10,10),1.5)],[eb(1,er(0,0,10,10),Infinity)],[eb(1,er(0,0,10,10),100000001)],[eb(1,er(0,0,10,10).reverse(),1)],[eb(1,[ep(0,0),ep(10,10),ep(0,10),ep(10,0)],1)],[eb(1,er(0,0,100,100),100000000),eb(2,er(10,10,10,10),1,eid(1))]];

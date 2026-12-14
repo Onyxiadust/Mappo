@@ -641,14 +641,14 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   previous=NW_GEO_INDEX_CONTEXTS.get(indexContext);NW_GEO_INDEX_CONTEXTS.set(indexContext,null);
  }
  const counts=pairTelemetry?{roadRoad:0,buildingBuilding:0,roadBuilding:0,roadRoadNarrow:0,buildingBuildingNarrow:0,roadBuildingNarrow:0}:null;
- const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false;
+ const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false;
  const boundary=localBase?nwGeoLocalBoundary(localBase,project,m):null;
  if(boundary)return nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext);
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);}
  for(const e of entities.values()){
   m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;
   try{
-  if(g.kind==='area'){nwGeoCheckCached(g.polygons,m);if(e.kind==='waterBody')waters.push(e);}
+  if(g.kind==='area'){nwGeoCheckCached(g.polygons,m);if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
   else if(g.kind==='localArea'){
    const ps=nwTwoKPreparedShape(g,m);
    if(e.payload.height<NW_GEOMETRY_LIMITS.edge)nwGeoFail('height below numerical floor');
@@ -700,6 +700,7 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   try{nwValidateWaterPhysical(project,m,token);}
   finally{nwWaterGeometryScopes.delete(token);}
  }
+ if(terrainPresent)nwCheckTerrainOccupancy(entities,m);
  if(indexContext!==null)NW_GEO_INDEX_CONTEXTS.set(indexContext,{roads:ri,buildings:bi});
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:roads.length,buildings:buildings.length,work:m.snapshot(),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:rState.mode,buildings:bState.mode})}:{})});
  });
@@ -1046,4 +1047,53 @@ export function nwBridgeJunctionFollowers(world,moved,selected,m=nwCreateStructu
   if(eligible)result.push({roadId:road.id,junctionId,sharedId});
  }
  return result;
+}
+
+// RE-01B. Independent check of the complete candidate after structure, shape
+// and water validation. No dependence on edit direction, selection or caches
+// supplied by the caller. Terrain admission remains closed during qualification.
+export function nwCheckTerrainOccupancy(entities,m){
+ const bands=[];
+ for(const e of entities.values()){
+  m.spend();
+  if(e.kind==='terrainBand'){
+   const polygons=e.geometry.polygons;
+   bands.push({id:e.id,polygons,box:nwGeoPolyBox(polygons,m)});
+  }
+ }
+ if(!bands.length)return;
+ function check(e,box,radius,contact){
+  for(const band of bands){
+   m.spend();
+   if(nwGeoBoxesMeet(box,band.box,radius)&&contact(band.polygons)){
+    nwGeoFail('terrain requires unoccupied ground','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
+   }
+  }
+ }
+ function corridor(e,points,width){
+  const radius=width/2;
+  check(e,nwGeoBox(points,m),radius,ps=>nwGeometryPathHitsPolygons(points,radius,ps,m));
+ }
+ for(const e of entities.values()){
+  m.spend();
+  switch(e.kind){
+   case 'settlement':case 'region':case 'assetDefinition':case 'imageResource':case 'terrainBand':break;
+   case 'junction':{
+    const p=e.geometry.position;
+    check(e,nwGeoBox([p],m),0,ps=>nwGeometryPointLocation(p,ps,m)!=='outside');
+    break;
+   }
+   case 'building':case 'parcel':case 'waterBody':{
+    const shape=nwGeometryWorldPolygons(e,m);
+    check(e,nwGeoPolyBox(shape,m),0,ps=>nwGeometryPolygonsContact(shape,ps,m));
+    break;
+   }
+   case 'road':corridor(e,nwRoadCentreline(e,entities),e.payload.width);break;
+   case 'accessPath':corridor(e,e.geometry.points,e.payload.width);break;
+   case 'bridgeSpan':
+    for(const deck of nwBridgeDecks(e,entities,m)){m.spend();corridor(e,deck.points,deck.width);}
+    break;
+   default:nwGeoFail('unclassified terrain occupancy','UNSUPPORTED_CAPABILITY');
+  }
+ }
 }

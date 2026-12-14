@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "f0878ea265cc0d4af3634908d628062f84b557228fd1c3feffd9de049fda210e",
-      "bytes": 60872
+      "sha256": "38c2b89923d460dec9065603ef0124618e286693b39ee93bb05918ffeca3fa5c",
+      "bytes": 62836
     },
     {
       "name": "world-group-delta.js",
