@@ -131,6 +131,71 @@ export async function verifyTerrainHost(){
    commit(terrain(x-0.2,2,1,2));
    reject(()=>h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
   }
+  // EL01: the same namespaces, seed and timestamp must yield identical
+  // generation and archive bytes on both sides of the admission switch.
+  const {nwCreateEditorHost:standardHost}=await import('../../src/native/engine/preview-host.js');
+  function generated(create){
+   let n=0;
+   const h=create({entropy:()=>String(++n).padStart(32,'0'),now:()=>d.savedAt});
+   h.generate({preset:'small',seed:42,name:'Level control'});
+   return h.save();
+  }
+  assert.deepEqual(generated(nwCreateEditorHost),generated(standardHost));
+  // EL03 and EL09: exact negative and zero surfaces, retained allocation,
+  // and history eviction on the existing entry and byte limits.
+  {
+   const h=nwCreateEditorHost({now:()=>d.savedAt});h.open(flat);
+   const apply=q=>{
+    const r=h.previewLand(q);h.applyMove(r,r.effects.map(e=>e.id));
+    return r.effects[0].id;
+   };
+   const {nwPrepareTerrainBands:prepare}=await load('world-geometry.js');
+   const current=()=>h.view().document.project.world;
+   const surface=()=>prepare(current().entities).surface({x:50,y:50}).heightMm;
+   const add=(parentId,deltaMm,x,size)=>apply({operation:'terrain-create',parentId,deltaMm,name:'Contour',polygons:shape(x,x,size)});
+   const low=add(null,-10000,0,100);assert.equal(surface(),-10000);
+   const mid=add(low,5000,10,80);assert.equal(surface(),-5000);
+   const top=add(mid,5000,20,60);assert.equal(surface(),0);
+   const highWater=()=>current().allocation.namespaces[0].highWater;
+   const copy={operation:'terrain-copy',targetId:top,parentId:null,dx:150,dy:0};
+   const first=apply(copy),copiedBytes=h.save(),mark=highWater();
+   h.undo();assert.equal(highWater(),mark);assert(!current().entities.some(e=>e.id===first));
+   h.redo();assert.deepEqual(h.save(),copiedBytes);
+   h.undo();const next=apply(copy);assert.notEqual(next,first);assert(highWater()>mark);
+   assert.equal(h.history().redo,0);
+   apply({operation:'terrain-retire',targetId:next});
+   h.undo();assert(current().entities.some(e=>e.id===next));h.redo();
+   assert(!current().entities.some(e=>e.id===next));
+   for(let n=1;n<=33;n++)apply({operation:'terrain-height',targetId:top,deltaMm:5000+n});
+   assert.equal(h.history().undo,32);assert(h.history().bytes<=16*1024*1024);
+   const end=h.save();
+   for(let n=32;n>=1;n--){h.undo();assert.equal(surface(),n);}
+   assert.throws(()=>h.undo());assert.equal(surface(),1);
+   for(let n=2;n<=33;n++){h.redo();assert.equal(surface(),n);}
+   assert.deepEqual(h.save(),end);
+  }
+  // EL06: independent verification must reject a plausible but substituted
+  // subtree, an incomplete effect list and a fabricated reservation.
+  {
+   const {nwNormalizeLandIntent,nwReserveLand,nwBuildLand,nwVerifyLandDelta}=await load('world-land.js');
+   const h=nwCreateEditorHost();h.open(bytes);
+   const base=h.view().document.project,intent=nwNormalizeLandIntent(height);
+   const res=nwReserveLand(base,intent,nwCreateStructureMeter());
+   const change=nwBuildLand(base,intent,res);
+   const verify=(project=change.project,effects=change.effects,allocation=res)=>nwVerifyLandDelta(base,project,intent,allocation,effects);
+   verify();
+   const wrong=change.project.world.entities.slice();
+   wrong[1]={...wrong[1],payload:{...wrong[1].payload,deltaMm:35001}};
+   for(const attempt of [
+    ()=>verify({...change.project,world:{...change.project.world,entities:wrong}}),
+    ()=>verify(undefined,change.effects.slice(1)),
+    ()=>verify(undefined,undefined,{...res,addresses:[id(42)]})
+   ])assert.throws(attempt,e=>e.diagnostic?.code==='INTERNAL_VERIFICATION_DEFECT');
+   const before=h.view(),hist=h.history();
+   for(const invalid of [{...height,deltaMm:100000000},{operation:'terrain-reshape',targetId:id(1),polygons:shape(0,0,9)}]){
+    assert.throws(()=>h.previewLand(invalid));assert.equal(h.view(),before);assert.deepEqual(h.history(),hist);
+   }
+  }
   // Exercise the prior envelopes through their original host operations.
   const {rcv07Fixture}=await import('./royal-canvas-rcv07.mjs');
   const {rcv08dFixture}=await import('./royal-canvas-rcv08d.mjs');

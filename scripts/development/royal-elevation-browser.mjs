@@ -160,8 +160,17 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.deepEqual(inventory.methods,Object.keys(manifest.methods).sort());
   const snap=()=>page.evaluate(()=>window.Mappo.world.getSnapshot());
   const beforeDraw=await snap();
-  const origin=await point(0,0);await get('terrain-draw').click();await page.mouse.click(origin.x,origin.y);await key('Backspace');
-  await page.mouse.click(origin.x,origin.y);await key('e');
+  await get('terrain-parent').selectOption(await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).bandId));
+  await get('terrain-height').fill('5');
+  await get('terrain-draw').click();
+  async function vertex(x,y,count){
+   await get('map').scrollIntoViewIfNeeded();
+   const v=await point(x,y);
+   assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.id,v),'nw-map');
+   await page.mouse.click(v.x,v.y);
+   assert((await get('live-feedback').textContent()).includes('· '+count+' vertices'),await get('live-feedback').textContent());
+  }
+  await vertex(0,0,1);await vertex(5,1,2);await key('Backspace');await key('e');
   assert.equal(await get('apply').isEnabled(),false);assert.deepEqual(await snap(),beforeDraw);
   // An invalid ring must stay editable even if another API client attempts
   // to replace the world or replay history while the user is drawing.
@@ -176,11 +185,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await read();
   assert.match(await get('status').textContent(),/Pending edits were excluded/);
   // Complete the rejected drawing without starting another tool.
-  await get('terrain-parent').selectOption(await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).bandId));
-  await get('terrain-height').fill('5');
-  for(const [x,y] of [[6,0],[0,6]]){
-   const v=await point(x,y);await page.mouse.click(v.x,v.y);
-  }
+  await vertex(6,0,2);await vertex(0,6,3);
   await key('e');
   assert(await get('apply').isEnabled(),await get('status').textContent());
   assert.deepEqual(await snap(),beforeDraw);
