@@ -173,7 +173,7 @@ function nwOwnedOriginalPayload(p,kind,allocation,m){
  else if(kind==='road'||kind==='accessPath'){
   nwRecord(p,kind==='road'?['startId','endId','width','class','rights']:['width','rights'],'path payload',m);
   nwPositive(p.width,NW_LIMITS.coordinate,'width');nwChoice(p.rights,['public','closed'],'rights');
-  if(kind==='road'){nwChoice(p.class,['ordinary'],'road class');nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);if(p.startId===p.endId)nwFail('same road endpoints');}
+  if(kind==='road'){nwChoice(p.class,NW_TERRAIN_ADMISSION?['ordinary','ramp','footRamp']:['ordinary'],'road class');nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);if(p.startId===p.endId)nwFail('same road endpoints');}
  }else{
   nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
   if(Object.hasOwn(p,'imageResourceId')){nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagery'))nwFail('image must use either inline pixels or one shared resource');}

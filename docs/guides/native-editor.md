@@ -1,9 +1,9 @@
 # Royal Handbook — MappoStudio native editor
 
-Development build 0.4.0-dev · Schema 12 · API 0.73.0.
+Development build 0.4.0-dev · Schema 12 · API 0.74.0.
 Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d00b0a6b1cb8c3ad, Native Qualification [47423014261](https://github.com/xbwtyz/Mappo/actions/runs/47423014261). Not a release or deployment.
 
-[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.73.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
+[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.74.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
 ## Draw a plateau or basin
 
@@ -13,7 +13,7 @@ Select the plateau, click **Use selection as support** and draw a smaller outlin
 
 **Terrain view** switches between Relief for shaded cliff faces, Cartographic for precise outlines and Elevation for absolute height colours. Labels show the final height followed by the change from the supporting surface. The editor starts in Relief each time you open it. The views share the same coordinates and history.
 
-Keep a separate copy of an existing city before adding terrain. Terrain uses format 9, which older versions cannot open. See [terrain editing and compatibility](../api/0.73.0/integration.md).
+Keep a separate copy of an existing city before adding terrain. Terrain uses format 9. Cities with ramps use format 10, which older versions cannot open. See [terrain editing and compatibility](../api/0.74.0/integration.md).
 
 ## Build a mountaintop town
 
@@ -22,7 +22,15 @@ Keep a separate copy of an existing city before adding terrain. Terrain uses for
 3. Place a functional building near the road. Review the proposed base elevation, entrance and access path before applying. Select an object to see its supporting surface. Use the Terrain filter to select the ground underneath.
 4. To build on another level, start a separate road there. No ramps or cross-cliff routes are available yet.
 
-A building cannot overhang a cliff. A parcel cannot enclose a different surface in its filled area. Occupied terrain is protected against changes, including changes to a parent that would affect descendants. Water and bridge decks must stay off terrain. Use this build to reopen towns on terraces. Older Royal Relief builds reject occupied terrain.
+A building cannot overhang a cliff. A parcel cannot enclose a different surface in its filled area. Water and bridge decks must stay off terrain. Use this build to reopen towns on terraces. Older Royal Relief builds reject occupied terrain.
+
+## Connect two levels
+
+Place one junction on each side of a cliff. In **Terrain**, choose Road or Foot and set the width in metres. Choose **Draw ramp**, click the first junction, click any bends and finish on the other junction. Use Backspace to remove a bend or Escape to cancel. Check the grade and press **E** to apply. Uphill chevrons mark road climbs in amber and foot climbs in teal. To change bends, select the ramp and edit the road interior points.
+
+Connect one parent and child at a time. A road needs at least four metres of horizontal route per metre of rise. A foot ramp needs two. To climb 20 m, draw at least 80 m of road or 40 m of foot route. Keep bends and landings clear of the rim and cross it exactly once. Use a level street for building access.
+
+Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted.
 
 ## Export a map image (RCV-11)
 

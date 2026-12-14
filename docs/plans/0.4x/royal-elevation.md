@@ -108,3 +108,9 @@ Preserve current entity 9,216, relation 10,240, coordinates +/-100 km, vertices 
 src/native/engine/world-structure.js, world-geometry.js, world-primitives.js, world-land.js, world-transaction-delta.js, world-authority.js, world-archive.js, preview-host.js; new world-terrain.js in maintained graph; src/native/public-api.js, version.js, preview-app.js, preview-tools.js, preview-vertices.js, preview-scene.js, preview-renderer.js; native-playable build graph/inventory, current-engine tests, archive/history/authority and mounted witnesses; docs/api and handbook. Preserve historical immutable engine graphs and manifests. Exact paths depend on bounded dependency census.
 
 **Original approval request (approved):** RE-01 and RE-02 as written, including proposed terrain domain/format, mm semantics, initial depth, temporary empty-ground guard and exact tests. No code, runtime, build, API, format or workflow change by this documentation commit. Group II is separately authorized after Group I qualifies.
+
+## Batch III · Royal Ascension
+
+Approved 14 December 2026. Under E12 the owner authorized format 10 and `mappo.ramps/1` only for cities with ramps, preserving formats 1–9 otherwise. Road classes `ramp` and `footRamp` reuse junctions and editable road bends. The initial design limits road grade to 25% and foot grade to 50% over plan length. Require one adjacent-level crossing per connection. See [API 0.74.0](../../api/0.74.0/reference.md).
+
+Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted. Water on terraces remains outside this batch.

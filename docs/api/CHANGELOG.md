@@ -1,5 +1,9 @@
 # MappoStudio API history
 
+## 0.74.0 · Royal Ascension
+
+The [development API](0.74.0/reference.md) adds `edit.ramps` and `terrain-ramp`. Occupied terrain translations and height changes include the affected occupants in Review. Schema 12 reserves format 10 and `mappo.ramps/1` for projects containing ramps. Formats 1–9 retain their existing requirements.
+
 ## 0.73.0 · Royal Elevation
 
 The [development API](0.73.0/reference.md) adds world.surface, the terrainBand entity kind, and six terrain operations through edit.preview. Format 9 requires mappo.terrain/1 and at least one band. Terrain-free projects keep their previous formats. Readers through 0.72.0 refuse terrain archives.
