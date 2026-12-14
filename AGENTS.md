@@ -1,3 +1,7 @@
+## Royal Diversity — Batch II approved December 14, 2026 Pacific
+
+The owner approved [The Birth of Settlements](docs/plans/0.4x/royal-diversity.md) including seeded centers, silhouettes, building count, density, direction and open sites. Keep Classic as the standard generator and the new planner internal. No settlement expansion, historical growth, terrain generation or new persistence. Batch III and later work require separate approval.
+
 ## Royal Diversity — revised constitution and Batch I approved December 14, 2026 Pacific
 
 Owner ratified [Royal Diversity](docs/plans/0.4x/royal-diversity.md) with D09 deferred. Batch I covers RDV-01–04 only. Preserve Classic, keep candidate generation internal and run focused seed and archive checks before qualification. Later batches and persistence changes need separate owner approval. Royal Expansion is shelved and Mountain Kingdom is on hold.
