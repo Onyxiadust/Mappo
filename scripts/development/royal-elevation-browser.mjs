@@ -104,12 +104,12 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     codes.push([name,code]);
    }
    const root=world.getEntities('terrainBand').find(b=>b.payload.parentId===null);
-   reject('occupied footprint',()=>edit.preview({operation:'building-create',minX:-4,minY:-4,maxX:4,maxY:4,height:3}));
+   reject('occupied footprint',()=>edit.preview({operation:'building-create',minX:10,minY:-4,maxX:15,maxY:4,height:3}));
    for(const requiredDomains of [[],['mappo.terrain/2'],['mappo.terrain/1','mappo.terrain/1']]){
     reject('domain',()=>world.importArchive({text:JSON.stringify({...doc,requiredDomains}),replace:true}));
    }
    const invalid=structuredClone(doc),w=invalid.project.world,ns=w.allocation.namespaces[0];
-   w.entities.push({id:'e:'+ns.namespace+':'+(++ns.highWater),kind:'junction',origin:'authored',geometry:{kind:'point',position:{x:0,y:0,z:0}},payload:{}});
+   w.entities.push({id:'e:'+ns.namespace+':'+(++ns.highWater),kind:'junction',origin:'authored',geometry:{kind:'point',position:{x:12,y:0,z:0}},payload:{}});
    reject('occupied archive',()=>world.importArchive({text:JSON.stringify(invalid),replace:true}));
    const height={operation:'terrain-height',targetId:root.id,deltaMm:26000};
    reject('extra property',()=>edit.preview({...height,extra:true}));
@@ -232,6 +232,49 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await get('replace-cancel').click();
   assert.deepEqual(await snap(),dirty);
   console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
+  assert.deepEqual(errors,[]);
+  await open(saved);
+  const building={operation:'building-create',minX:-4,minY:-4,maxX:4,maxY:4,height:6};
+  const house=await page.evaluate(q=>Mappo.edit.preview(q),building);
+  assert.match(await get('terrain-review').textContent(),/building base.*40 m/);
+  await get('apply').click();
+  const placed=await read(),houseId=house.effects.find(e=>e.kind==='building').id;
+  assert(placed.project.world.entities.some(e=>e.id===houseId));
+  const commit=async q=>page.evaluate(q=>{
+   const r=Mappo.edit.preview(q);Mappo.edit.apply(r.reviewId,r.effects.map(e=>e.id));
+   return r.effects;
+  },q);
+  await commit({operation:'land-create',minX:-6,minY:-6,maxX:6,maxY:6});
+  await commit({operation:'road-draw',nodes:[{x:-8,y:8},{x:8,y:8}],width:2});
+  await commit({operation:'automatic-crossing',edit:{operation:'path-create',points:[{x:-8,y:-8},{x:8,y:-8}],width:1}});
+  const built=await read();
+  for(const kind of ['building','parcel','road','junction','accessPath'])assert(built.project.world.entities.some(e=>e.kind===kind),kind);
+  const failures=await page.evaluate(()=>{
+   const {edit,world}=Mappo,result=[];
+   for(const q of [{operation:'building-create',minX:10,minY:-2,maxX:14,maxY:2,height:4},
+    {operation:'road-draw',nodes:[{x:11,y:-6},{x:11,y:6}],width:2},
+    {operation:'terrain-height',targetId:world.surface({x:0,y:0}).bandId,deltaMm:-10000}]){
+    const before=JSON.stringify([edit.history(),world.getSnapshot()]);
+    try{edit.preview(q);}catch(e){result.push(e.diagnostic?.code);}
+    if(before!==JSON.stringify([edit.history(),world.getSnapshot()]))throw Error('Rejected placement changed town');
+   }
+   return result;
+  });
+  assert.deepEqual(failures,Array(3).fill('GEOMETRIC_CONFLICT'));
+  await page.evaluate(()=>{Mappo.edit.undo();Mappo.edit.redo();});
+  assert.deepEqual((await read()).project,built.project);
+  await open(built);
+  await get('fit').click();
+  assert.deepEqual((await read()).project,built.project);
+  for(const mode of ['cartographic','elevation','relief']){
+   await display.selectOption(mode);
+   const pos=await point(0,0);
+   await page.mouse.click(pos.x,pos.y);
+   assert.equal(await get('entity').inputValue(),houseId);
+   assert.match(await get('terrain-base').textContent(),/40 m/);
+   await page.mouse.click((await point(30,0)).x,pos.y);
+  }
+  console.log('Kingdom Above passed',engine,'nested building, road, junctions, parcel, path, refusal, review, pick and replay');
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){

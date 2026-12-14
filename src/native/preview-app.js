@@ -545,7 +545,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function paint(){mapFrames.cancel();renderMap(false);}
  function renderMap(navigating,queued=false,restoring=false){
-  syncWaterControls();terrainPanel?.sync();
+  syncWaterControls();terrainPanel?.sync(review);
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;

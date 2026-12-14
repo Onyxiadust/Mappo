@@ -15,6 +15,15 @@ Select the plateau, click **Use selection as support** and draw a smaller outlin
 
 Keep a separate copy of an existing city before adding terrain. Terrain uses format 9, which older versions cannot open. See [terrain editing and compatibility](../api/0.73.0/integration.md).
 
+## Build a mountaintop town
+
+1. Draw the terraces before placing structures. Leave room for roads and paths.
+2. Draw a road entirely on one level. Keep both shoulders and the ends clear of the cliff.
+3. Place a functional building near the road. Review the proposed base elevation, entrance and access path before applying. Select an object to see its supporting surface. Use the Terrain filter to select the ground underneath.
+4. To build on another level, start a separate road there. No ramps or cross-cliff routes are available yet.
+
+A building cannot overhang a cliff. A parcel cannot enclose a different surface in its filled area. Occupied terrain is protected against changes, including changes to a parent that would affect descendants. Water and bridge decks must stay off terrain. Use this build to reopen towns on terraces. Older Royal Relief builds reject occupied terrain.
+
 ## Export a map image (RCV-11)
 
 Open **Export PNG** on the top bar. The preview starts at 1,920 × 1,080 pixels. Choose **City and vegetation** to fit the accepted city and scattered objects with a margin. **Current view** keeps your map center and includes the full canvas area. A different aspect ratio can reveal extra map along one axis.

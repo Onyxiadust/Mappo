@@ -42,6 +42,16 @@ Royal Diversity precedes terrain-dependent generation; it is still separately au
 
 # Proposed exact Batch I scope (RE-01–02)
 
+## Batch II · Kingdom Above
+
+Approved 14 December 2026 after the [Royal Relief qualification](https://github.com/Onyxiadust/Mappo/actions/runs/49383160655). This supersedes the interim Batch I exclusion for construction. Preserve that exclusion on terrain edits until the occupied-ground review contract in Batch III.
+
+- RE-03A–C derive one supporting band for each physical footprint and require matching support across access relations. Accept buildings, parcels, junctions and full-width roads and paths.
+- RE-03D–F reject cliff contact, including enclosed boundaries and disconnected components. Show the supporting height in selection and Review. Check the actual map in each display mode.
+- RE-03G–H verify copy, move, replay and portable round trips. Keep the flat controls and distant-band 2K case. Add a connected 2,048-building town on an 80 m shelf, then construct another building, save, undo, redo and reopen.
+
+No new stored height field, schema migration, ramp, change to occupied terrain, elevated water, bridge or generator change. Keep all work budgets and CI deadlines.
+
 ## RE-01: Foundation of Stone
 
 The current engine has strict closed entity grammar and first-slice z=0 for point, path, area and transforms (world-structure.js), planar corridor and water law (world-geometry.js), and portable formats 1–8 with requiredDomains (world-archive.js). Do not loosen these globally. Use a new first-party world-terrain module inside the maintained engine graph, never the old historical/reference engine. Reuse exact ring/orientation/segment predicates, ordinary allocator, transaction/delta/authority and canonical writer; no second authoritative world.

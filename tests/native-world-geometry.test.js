@@ -211,7 +211,7 @@ test('Inactive native F compact actual2Klayout preserves all six lifecycles and 
  const {inactiveFRuntime}=await import('../scripts/development/native-inactive-f.mjs'),{measureCoronationLayout}=await import('../scripts/development/royal-coronation.mjs'),r=await measureCoronationLayout('compact',{runtime:inactiveFRuntime});assert.equal(r.status,'passed');assert.equal(r.rows.length,6);for(const x of r.rows){assert.equal(x.status,'passed',x.id);assert.equal(x.independent.status,'passed');assert.equal(x.work.review.limit,2000000);assert.equal(x.work.apply.limit,4000000);for(const k of ['undoWork','redoWork']){assert(x[k].success);assert.equal(x[k].limit,4000000);}}console.log('NATIVE_F_LAYOUT '+JSON.stringify(r));
 });
 
-import {nwCheckTerrainOccupancy} from '../src/native/engine/world-geometry.js';
+import {nwCheckTerrainOccupancy,nwValidateGeometry as nwVerifyOccupiedGeometry} from '../src/native/engine/world-geometry.js';
 import {nwPrepareTerrainBands,nwTerrainMetres,nwTerrainRelativeMm} from '../scripts/development/royal-elevation-model.mjs';
 const ep=(x,y)=>({x,y});
 const er=(x,y,w,h)=>[ep(x,y),ep(x+w,y),ep(x+w,y+h),ep(x,y+h)];
@@ -261,6 +261,31 @@ test('elevation detached strict hierarchy and invalid topology',()=>{
  occupancy(f=>land(f,[poly(rect(-5,-5,20,20))],'region'),false);
  occupancy(f=>land(f,[poly(rect(-5,-5,20,20))],'settlement'),false);
  occupancy(f=>building(f,100,100),false);
+ // Occupied surfaces in the maintained graph. Retain the exclusion cases
+ // above for edits to the ground itself, including reverse insertion order.
+ const verify=(bands,make,valid)=>{
+  const f=fixture();f.world.entities.push(...structuredClone(bands));f.world.allocation.namespaces[0].highWater=bands.length;
+  make(f);
+  for(const broadPhase of ['scan','adaptive']){
+   f.world.entities.reverse();
+   const run=()=>nwVerifyOccupiedGeometry(f,nwCreateStructureMeter(),{broadPhase});
+   if(valid)run();else assert.throws(run,e=>e.diagnostic?.code==='GEOMETRIC_CONFLICT'&&e.message.includes('cliff'));
+  }
+ };
+ const notch=eb(1,[ep(0,0),ep(100,0),ep(100,100),ep(60,100),ep(60,30),ep(40,30),ep(40,100),ep(0,100)],-5000);
+ verify([notch],f=>building(f,25,50,undefined,Math.PI/3),true);
+ verify([notch],f=>building(f,38,48,undefined,-Math.PI/4),false);
+ verify([notch],f=>land(f,[poly(rect(20,40,60,10))]),false);
+ verify([notch],f=>road(f,junction(f,10,50),junction(f,90,50)),false);
+ verify([notch],f=>road(f,junction(f,10,27),junction(f,90,27)),false);
+ verify([notch],f=>road(f,junction(f,10,26.999),junction(f,90,26.999)),true);
+ const nested=[eb(1,er(0,0,100,100),10000),eb(2,er(30,30,20,20),-10000,eid(1))];
+ verify(nested,f=>building(f,40,40),true);
+ verify(nested,f=>land(f,[poly(rect(15,15,60,60))]),false);
+ verify(nested,f=>land(f,[poly(rect(15,15,60,60),[rect(25,25,30,30).reverse()])]),true);
+ verify(nested,f=>building(f,0,0,[poly(rect(35,35,5,5)),poly(rect(105,35,5,5))]),false);
+ verify(nested,f=>junction(f,50,40),false);
+ verify(nested,f=>junction(f,49.999,40),true);
  const root=eb(1,er(0,0,100,100),1000),child=eb(2,er(20,20,20,20),1000,eid(1));
  const concave=eb(1,[ep(0,0),ep(100,0),ep(100,100),ep(60,100),ep(60,30),ep(40,30),ep(40,100),ep(0,100)],1000);
  const invalid=[[root,eb(2,er(10,10,10,10),1)],[root,eb(2,er(90,90,20,20),1)],[root,eb(2,er(100,20,20,20),1)],[root,eb(2,er(0,0,100,100),1,eid(1))],[root,eb(2,er(0,10,10,10),1,eid(1))],[root,child,eb(3,er(25,25,5,5),1,eid(1))],[concave,eb(2,er(20,40,60,10),1,eid(1))],[eb(1,er(0,0,10,10),1,eid(1))],[eb(1,er(0,0,100,100),1,eid(2)),child],[child],[root,root],[eb(1,er(0,0,10,10),0)],[eb(1,er(0,0,10,10),1.5)],[eb(1,er(0,0,10,10),Infinity)],[eb(1,er(0,0,10,10),100000001)],[eb(1,er(0,0,10,10).reverse(),1)],[eb(1,[ep(0,0),ep(10,10),ep(0,10),ep(10,0)],1)],[eb(1,er(0,0,100,100),100000000),eb(2,er(10,10,10,10),1,eid(1))]];

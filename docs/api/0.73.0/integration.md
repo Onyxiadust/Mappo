@@ -10,7 +10,13 @@ Choose **Terrain → Terrain view**. Relief shows shaded walls and shadows. Cart
 4. Use Q and drag, or enter offsets and positive scale factors. Rotation and resize use the center of the selected outline’s bounds. Descendants move together. Vertex edits must leave every child inside.
 5. To duplicate a leaf, choose the destination support and enter the offset. Its relative rise stays the same. Delete children individually before removing a parent.
 
-Buildings, parcels, roads, paths, junctions, water and bridge decks must stay off the entire terrain footprint, including edges. This restriction applies even to a nested surface whose absolute elevation returns to zero. Regions and settlements may overlap terrain.
+## Build on a terrace
+
+Create terrain first. Place a parcel or building, draw a road, or create a junction or access path inside a single surface. Use the selection and review readouts to check base elevation. The deepest containing band supplies the height, including in depressions. All components of a multipart footprint must share that support. Roads and access paths must clear each cliff across their full width, including end caps. Access connections must share a surface. Neither touching the rim nor spanning a cliff is allowed.
+
+An occupied band cannot be raised, moved, reshaped or deleted. Its ancestors are also protected. A new band cannot enclose existing physical objects. Water and bridge decks remain outside terrain. Regions and settlements may overlap terrain.
+
+Support is derived on validation. Geometry stays planar and there is no separate editable base height. The archive stays at format 9. Earlier Royal Relief builds reject occupied terrain even though they can read empty bands. Keep separate backups.
 
 A project that can open within the preparation allowance can still exceed the smaller Review allowance. Preserve the saved project on refusal. Recovery remains opt-in with a 1 MiB checkpoint limit.
 

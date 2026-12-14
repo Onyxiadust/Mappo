@@ -23,6 +23,10 @@ Use a single polygon with a counterclockwise exterior and empty holes. Omit the 
 
 Review the complete effect list, including descendants. Apply only after consent with the returned review ID and every effect ID in order. Cancel to discard. A stale review, partial consent, a locked descendant, an occupied footprint or an exhausted budget leaves the accepted project unchanged. Start a fresh review after refusal.
 
+## Object support
+
+Buildings, parcels, junctions, roads and access paths can occupy a single terrace. The complete occupied shape must avoid every cliff. Review and Apply independently protect both the original and proposed ground during terrain edits. For an admitted physical object, query `world.surface` at a point on its world footprint to read its base height. Review validates the entire geometry. A point query alone cannot establish placement validity. See [construction and compatibility](integration.md).
+
 ## Portable format
 
 Terrain requires format 9 and `mappo.terrain/1` last in the ordered required domains. Keep other required domains. Removing the last band restores the format required by the remaining project. Older readers refuse format 9. Retain a flat export before testing. No pre-Schema 12 conversion is supported.
