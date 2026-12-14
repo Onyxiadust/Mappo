@@ -44,6 +44,40 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   const sample=()=>page.evaluate(()=>[50,30,18,0].map(x=>window.Mappo.world.surface({x,y:0}).heightMm));
   assert.deepEqual(await sample(),[0,25000,60000,40000]);
   const saved=await read();assert.equal(saved.formatVersion,9);assert.deepEqual(saved.requiredDomains,['mappo.terrain/1']);
+  // EL10: observe actual canvas calls on the trial page, then restore the
+  // drawing methods before the exchange and editing checks.
+  const frame=()=>nwCaptureCameraFrame(read,()=>get('map').boundingBox());
+  const beforeView=await frame();
+  await get('kind').selectOption('terrainBand');
+  await page.evaluate(()=>{
+   const proto=CanvasRenderingContext2D.prototype,{fillText,stroke}=proto;
+   const labels=[],outlines=[];
+   proto.fillText=function(text,...args){
+    if(/ m · [↑↓]/.test(text))labels.push(text);
+    return fillText.call(this,text,...args);
+   };
+   proto.stroke=function(...args){
+    if(this.getLineDash().join(',')==='4,4')outlines.push(this.strokeStyle);
+    return stroke.apply(this,args);
+   };
+   window.finishContours=()=>{Object.assign(proto,{fillText,stroke});delete window.finishContours;return {labels,outlines};};
+  });
+  await get('zoom-in').click();
+  const zoomed=await frame();assert(zoomed.camera.zoom>beforeView.camera.zoom);
+  const centre=nwFramePoint(zoomed,{x:0,y:0});
+  await page.mouse.move(centre.x,centre.y);await page.mouse.down({button:'middle'});
+  await page.mouse.move(centre.x+48,centre.y+32,{steps:5});await page.mouse.up({button:'middle'});
+  const panned=await frame();assert.notEqual(panned.camera.x,zoomed.camera.x);
+  await get('fit').click();
+  const fitted=await frame();assert.notDeepEqual(fitted.camera,panned.camera);
+  const {labels,outlines}=await page.evaluate(()=>window.finishContours());
+  for(const label of ['25 m · ↑25 m','60 m · ↑35 m','40 m · ↓20 m'])assert(labels.includes(label),JSON.stringify(labels));
+  for(const color of ['#fff3ce','#d8f1ee'])assert(outlines.includes(color),JSON.stringify(outlines));
+  const inner=nwFramePoint(fitted,{x:0,y:0});await page.mouse.click(inner.x,inner.y);
+  assert.equal(await get('entity').inputValue(),await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).bandId));
+  assert.deepEqual((await read()).project,saved.project);
+  await get('kind').selectOption('auto');
+  console.log('EL10 contours, terrain filter, pan, zoom, Fit and hit testing passed',engine);
   await open(saved);assert.deepEqual(await sample(),[0,25000,60000,40000]);assert.deepEqual(errors,[]);
   console.log('Royal Elevation trial passed',engine,'drawing, cancellation, nested levels, portable reopen');
   // Open the actual saved bytes in the other engine in this job, edit the
