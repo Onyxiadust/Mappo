@@ -181,9 +181,9 @@ export function rdPage(){
   }
   status.dataset.costs=JSON.stringify(message.costs);status.dataset.ms=message.ms;status.dataset.reviews=message.reviews;status.dataset.writes=message.commits;
   if(kind==='open'){
-   if(proof&&!rdEqual(proof,r.proof))throw Error('Checkpoint mismatch.');
+   if(proof&&!(checkpoint?rdRecovered:rdEqual)(proof,r.proof))throw Error('Checkpoint mismatch.');
    const first=!initial;
-   proof=initial?proof:r.proof;initial??=r.proof;
+   proof=r.proof;initial??=r.proof;
    base={plan:r.plan,document:{project:{world:{id:r.worldId,entities:r.entities}}}};
    buildings(first);rdForget();
    if(first)camera=nwFitCamera(base.plan.bounds,canvas.clientWidth,canvas.clientHeight);

@@ -62,6 +62,13 @@ function rdAssemble(base,delta){
  return next;
 }
 
+function rdRecovered(a,b){
+ // Storage counts object sharing, including links to evicted manifests.
+ // Exact accounting is checked independently in the restored host.
+ const logical=({history:{bytes,...history},...proof})=>({...proof,history});
+ return [a,b].every(p=>Number.isSafeInteger(p.history.bytes)&&p.history.bytes>=0&&p.history.bytes<=p.history.byteLimit)
+  &&rdEqual(logical(a),logical(b));
+}
 function rdAuthority(){
  const host=nwCreateEditorHost(),encoder=new TextEncoder();
  let offset=0,since=0,cursor=0,frames=[];
@@ -146,7 +153,7 @@ function rdAuthority(){
   offset=proof.revision-host.view().revision;
   require(Number.isSafeInteger(offset)&&offset>=0,'Invalid checkpoint revision');
   const current=proof.orderHash?{...last,revision:proof.revision}:await stamp();
-  require(rdEqual(current,proof),'Checkpoint history mismatch');
+  require(rdRecovered(current,proof),'Checkpoint history mismatch');
   return current;
  }
  async function restore(input){
@@ -155,7 +162,8 @@ function rdAuthority(){
   require(!d.requiredDomains?.length&&!d.palette&&!d.canvas&&!d.artwork&&!d.scatter&&!d.matching&&!opened.plan.images.length,
    'This pilot supports plain cities only. Use the standard editor for artwork and additional domains.');
   let proof=input.checkpoint?await rebuild(input.checkpoint,input.bytes):await stamp();
-  if(input.initial)require(rdEqual(proof,input.initial),'Initial checkpoint mismatch');
+  const same=input.checkpoint?rdRecovered:rdEqual;
+  if(input.initial)require(same(proof,input.initial),'Initial checkpoint mismatch');
   for(const event of input.events){
    const {command,proof:expected}=event;
    require(command.base===proof.revision,'Nonconsecutive recovery record');
@@ -163,8 +171,9 @@ function rdAuthority(){
    if(command.kind==='apply')apply(preview(command.q),command.ids);
    else if(command.kind==='undo'||command.kind==='redo')host[command.kind]();
    else throw Error('Unknown recovery record');
-   proof=await stamp(command.kind==='apply');record(command.kind,before,command.q,command.ids,proof);since++;require(rdEqual(proof,expected),'Recovery history or project mismatch');
+   proof=await stamp(command.kind==='apply');record(command.kind,before,command.q,command.ids,proof);since++;require(same(proof,expected),'Recovery history or project mismatch');
   }
+  if(input.checkpoint)host.rdAuditStorage();
   const {plan,document}=host.view();
   const entities=document.project.world.entities.filter(e=>e.kind==='road'||e.kind==='waterBody')
    .map(({id,kind,payload})=>({id,kind,payload:{startId:payload.startId,endId:payload.endId,waterKind:payload.waterKind}}));
@@ -252,6 +261,11 @@ export function rdAuthorityBuild(source){
  // relations by identity and avoid creating an unused second entity map.
  const expanded=script.replace(staging,direct+staging).replace(single,"context.endpoints.size===0&&context.intent.targetIds.every(id=>{m.spend();return context.entities.get(id)?.kind==='building';})");
  const patched=expanded.replace(hook,hook+`
+  rdAuditStorage(){
+   const entries=[...undoStack,...redoStack.slice().reverse()];
+   const actual=nwHistoryStorage(entries,nwCreateStructureMeter(),true).bytes;
+   if(actual!==compactHistoryBytes||actual>HISTORY_BYTES)throw Error('Restored history accounting mismatch');
+  },
   rdAdvanceAllocation(allocation){
    if(!accepted||pending||redoStack.length)throw Error('Invalid recovery state');
    const base=accepted.document,project=nwHostFreeze(retainAllocation(base.project,allocation,nwCreateStructureMeter()));
@@ -261,7 +275,7 @@ export function rdAuthorityBuild(source){
    accepted=Object.freeze({...accepted,document});
    resetIndex();jurisdiction=null;lastPreparationBase=null;preparationBudget=null;
   },`).replace(commit,commit.replace('return accepted;', 'rdAcceptedBytes.set(accepted.document.project,bytes);return accepted;'));
- const code=patched.replace(marker,()=>['const rdAcceptedBytes=new WeakMap();',rdEqual,rdDiff,rdExpand,rdChanges,rdAssemble,rdAuthority,page,
+ const code=patched.replace(marker,()=>['const rdAcceptedBytes=new WeakMap();',rdEqual,rdDiff,rdExpand,rdChanges,rdAssemble,rdRecovered,rdAuthority,page,
   'if(typeof document==="undefined")rdAuthority();else rdPage();'].join('\n'));
  return rdShell+'<script>'+code+'</script></body></html>';
 }

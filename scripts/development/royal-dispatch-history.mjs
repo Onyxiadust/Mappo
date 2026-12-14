@@ -80,6 +80,10 @@ try{
  };
  const count=big?67:130;
  let restores=0;
+ function compare(actual,reference){
+  assert(Number.isSafeInteger(actual.bytes)&&actual.bytes>0&&actual.bytes<=reference.byteLimit);
+  assert.deepEqual({...actual,bytes:reference.bytes},reference);
+ }
  for(let n=1;n<=count;n++){
   const kind=big?(n===1?'move':n%2?'redo':'undo'):
    n<=54?'move':n===55?'copy':n===56?'undo':n===57?'move':(n%2?'redo':'undo');
@@ -100,7 +104,7 @@ try{
    }else await act(kind);
    return {entries:+el('status').dataset.entries,history:JSON.parse(el('history').dataset.value),rev:el('revision').textContent};
   },payload);
-  assert.deepEqual(b.history,a);assert.equal(b.entries,n%64);assert(b.rev.startsWith('Revision '+(n+1)+' '));
+  if(n<=64||big)assert.deepEqual(b.history,a);else compare(b.history,a);assert.equal(b.entries,n%64);assert(b.rev.startsWith('Revision '+(n+1)+' '));
   if(!big&&n===54)assert.equal(a.undo,32);
   if(!big&&n===57)assert.equal(a.redo,0);
   log({phase:'command',n,kind,...b});
@@ -114,9 +118,21 @@ try{
    const start=performance.now();
    await pilot.evaluate(()=>act('recover'));
    const ms=performance.now()-start;
-   assert.deepEqual(await pilot.evaluate(()=>JSON.parse(el('history').dataset.value)),a);
+   const restored=await pilot.evaluate(()=>JSON.parse(el('history').dataset.value));
+   compare(restored,a);
+   if(big)assert.deepEqual(restored,a);
    assert.equal(await digest(),expected);
-   log({phase:'restored',n,ms,expected});restores++;
+   log({phase:'restored',n,ms,expected,restored,native:a});restores++;
+  }
+ }
+ if(!big){
+  for(const [kind,steps] of [['undo',31],['redo',32]]){
+   for(let i=0;i<steps;i++){
+    const a=await native.evaluate(k=>{el(k).click();return Mappo.edit.history();},kind);
+    const b=await pilot.evaluate(async k=>{await act(k);return JSON.parse(el('history').dataset.value);},kind);
+    compare(b,a);
+    log({phase:'traverse',kind,i,history:b,expected:await digest()});
+   }
   }
  }
  assert.deepEqual(errors,[]);
