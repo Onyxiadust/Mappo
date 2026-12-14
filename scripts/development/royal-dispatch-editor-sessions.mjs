@@ -6,10 +6,11 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdEditorBuild} from './royal-dispatch-editor.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),reuse=route.startsWith('reuse-'),profile=route.startsWith('profile-'),batch=route.startsWith('parallel-'),series=reuse||profile||batch||route.startsWith('series-'),out=reuse?'artifacts/rd15':profile?'artifacts/rd12':batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
+const env=process.env,[engine,route]=process.argv.slice(2),transfer=route.startsWith('transfer-'),reuse=transfer||route.startsWith('reuse-'),profile=route.startsWith('profile-'),batch=route.startsWith('parallel-'),series=reuse||profile||batch||route.startsWith('series-'),out=transfer?'artifacts/rd19':reuse?'artifacts/rd15':profile?'artifacts/rd12':batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const arm=route.replace(/^(editor|series|parallel|profile|reuse)-/,'');
-const trial=reuse&&/^(small|layout|pair)[0-3]$/.test(arm);
+const arm=route.replace(/^(editor|series|parallel|profile|reuse|transfer)-/,'');
+const trial=reuse&&/^(small|layout|pair|start|bytes|shape)[0-3]$/.test(arm);
+const version=transfer?(arm.startsWith('start')?'rd16':arm.startsWith('bytes')?'rd17':arm.startsWith('shape')?'rd18':'rd19'):null;
 const reuseMode=reuse?(arm.startsWith('small')?'rd13':arm.startsWith('layout')?'rd14':'rd15'):null;
 const verifyReuse=reuse&&arm==='audit';
 const isolated=['idle','delta','inspector','cache'].includes(arm)&&series;
@@ -24,9 +25,13 @@ mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const html=rdEditorBuild(source,false,variant,{reuse:reuseMode,verifyReuse,profile,audit,unavailable:arm==='unavailable'}),candidate=out+(reuse?'/'+(verifyReuse?'audit':'MappoStudio-'+reuseMode.toUpperCase())+'.html':profile?'/profile.html':batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
+const html=rdEditorBuild(source,false,variant,{transfer:version,reuse:reuseMode,verifyReuse,profile,audit,unavailable:arm==='unavailable'}),candidate=out+(reuse?'/'+(verifyReuse?'audit':'MappoStudio-'+(version??reuseMode).toUpperCase())+'.html':profile?'/profile.html':batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
 const prior=out+'/previous.html';
-if(profile||reuse){
+if(transfer){
+ const old=rdEditorBuild(source,false,'combined',{reuse:'rd15'});
+ assert.equal(hash(old),'a74ddc8c1bbe3913c6e35f9bfbf4ce3e555e100df0c88dcb8f0f63e9af05e25f');
+ writeFileSync(prior,old);
+}else if(profile||reuse){
  const old=rdEditorBuild(source);
  assert.equal(hash(old),'4cdb46f8f94fe4f4322c7e2ccf9ff2ec72c6ab1567615d086c849d2562aaad9c');
  writeFileSync(prior,old);
@@ -46,7 +51,7 @@ const city=waters2kInputs().document,buildings=city.project.world.entities.filte
 const target=buildings.at(-1),id=target.id,t=target.geometry.transform,dx=t.x>350?-200:200;
 const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
 let text=JSON.stringify(city);
-const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,reuseMode,verifyReuse,standard:hash(source),worker:hash(html),fixture:hash(text)};
+const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,reuseMode,transferVersion:version,verifyReuse,standard:hash(source),worker:hash(html),fixture:hash(text)};
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const errors=[];let count=0;
 async function open(build){
@@ -67,6 +72,7 @@ async function open(build){
    const begin=performance.now(),b=k.startsWith('rd-')?document.getElementById(k):el(k);
    if(!b||b.disabled)throw Error('Disabled '+k+' '+problem());
    b.click();if(k==='apply')b.click();
+   const synchronous=performance.now()-begin;
    if(worker){
     while(!['failed','ready','standard'].includes(info().dataset.phase)){
      if(performance.now()-begin>60000)throw Error('Timeout '+k+' '+problem());
@@ -78,7 +84,7 @@ async function open(build){
    const elapsed=performance.now()-begin;
    if(['preview','rotate','resize','retire','duplicate'].includes(k)&&el('apply').disabled)throw Error('No proposal '+k+' '+problem());
    const d=info()?.dataset;
-   return {elapsed,native:+d?.workerMs||0,fast:d?.fast,compact:d?.compact,
+   return {elapsed,synchronous,handoff:d?.handoff,native:+d?.workerMs||0,fast:d?.fast,compact:d?.compact,
     metrics:JSON.parse(d?.metrics??'null'),idle:JSON.parse(d?.idle??'null')};
   };
  },worker);
@@ -106,6 +112,7 @@ async function sample(build,round){
   const setup=w?await p.evaluate(()=>act('rd-switch')):null;
   if(batch&&['worker','packed'].includes(build))await p.evaluate(build=>document.getElementById('rd-parallel').value=build==='worker'?'parallel':'packed',build);
   const prepared=w?await p.evaluate(()=>JSON.parse(info().dataset.prepared)):null;
+  if(transfer&&build==='worker'&&['rd16','rd19'].includes(version))assert.equal(setup.handoff,'canonical');
   if(build==='warm')assert(prepared?.success);
   await p.evaluate(({mode,dx})=>{
    el('dx').value='0';el('dy').value='.25';el('unified').checked=mode!=='direct';
@@ -183,6 +190,8 @@ async function sample(build,round){
   if(reuse&&build==='worker'){
    const c=apply.metrics;
    if(verifyReuse)assert(c.probes,'Missing rejection probes');
+   if(transfer&&verifyReuse)assert(c.rangeProbes,'Missing comparison probes');
+   if(transfer&&['rd18','rd19'].includes(version))assert(c.projectionHits>0,'No imported geometry reused');
    if(reuseMode!=='rd14')assert(c.addressHits>0&&c.orderHits>0,'Missing address or writer reuse '+JSON.stringify(c));
    if(reuseMode!=='rd13')assert(c.recordHits>0&&c.arrayHits>0,'Missing frozen layout reuse '+JSON.stringify(c));
   }
@@ -229,6 +238,9 @@ async function sample(build,round){
   const back=await act('undo');const undo=await digest(p);
   if(['cache','sequence'].includes(arm)&&series)await trace('after-undo');
   const forward=await act('redo');assert.equal(await digest(p),project);
+  if(transfer&&build==='worker'&&['rd17','rd19'].includes(version)){
+   assert(back.metrics.wordRanges>apply.metrics.wordRanges&&forward.metrics.wordRanges>back.metrics.wordRanges,'No word comparison during replay');
+  }
   if(['cache','sequence'].includes(arm)&&series){
    await trace('after-redo');
    await p.evaluate(other=>{
@@ -266,12 +278,47 @@ async function sample(build,round){
    await p.evaluate(()=>{el('preview').click();if(el('apply').disabled)throw Error(problem());el('cancel').click();});
   }
   const witness={base,project,undo,history,inspector,effects,branch,states};
+  if(transfer&&verifyReuse){
+   const saved=await p.evaluate(()=>Mappo.world.exportArchive());
+   const reopened=await browser.newPage({offline:true});
+   try{
+    await reopened.goto(pathToFileURL(resolve(file)).href);
+    const check=await reopened.evaluate(text=>{
+     Mappo.world.importArchive({text,replace:true});
+     return JSON.parse(Mappo.world.exportArchive()).project;
+    },saved);
+    assert.equal(hash(check),project);
+   }finally{await reopened.close();}
+  }
   log({phase:'result',build,round,setup,prepared,first,repeat,apply,wheel,follow,back,forward,witness});count++;
   return witness;
  }finally{await p.close();}
 }
 try{
  log(meta);
+ if(transfer&&verifyReuse){
+  // Truncate a disposable copy of the initial packet. The original UI
+  // host must remain usable when worker admission rejects the input.
+  const page=await open('worker');
+  try{
+   const before=await digest(page);
+   await page.evaluate(()=>{
+    const send=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(msg,...more){
+     if(msg?.kind==='open'){
+      window.truncated=true;
+      msg={...msg,input:{...msg.input,bytes:msg.input.bytes.slice(0,32)}};
+     }
+     return send.call(this,msg,...more);
+    };
+    document.getElementById('rd-switch').click();
+   });
+   await page.waitForFunction(()=>window.truncated&&info().dataset.phase==='standard');
+   assert.equal(await digest(page),before);
+   assert.equal(await page.evaluate(()=>Mappo.edit.history().undo),0);
+   log({phase:'rejected-handoff',preserved:before});
+  }finally{await page.close();}
+ }
  if(mode==='copy'){
   const vacancy=buildings.find(e=>e.geometry.transform.x===t.x+dx&&e.geometry.transform.y===t.y);
   const p=await open('standard');
