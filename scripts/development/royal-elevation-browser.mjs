@@ -280,7 +280,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   const town=JSON.parse(await readFile('scripts/development/highcourt.json','utf8'));
   await open(town);await get('fit').click();
   const summit=await frame();
-  const start=nwFramePoint(summit,{x:-202,y:149}),end=nwFramePoint(summit,{x:205,y:-143});
+  const start=nwFramePoint(summit,{x:-202,y:149}),end=nwFramePoint(summit,{x:205,y:-160});
   const photo=await get('map').evaluate((c,{start,end})=>{
    const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
    const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
