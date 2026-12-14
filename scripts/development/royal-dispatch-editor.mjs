@@ -31,6 +31,13 @@ function mountDispatch(){
   clearReview();paint();phase('failed',message+' • Restore or return to standard');
  }
  function deny(){throw new NwDiagnosticError('UNSUPPORTED_CAPABILITY','Use standard for this tool',{},'editor');}
+ // Match the editor admission scope for each synchronous export. Keep a
+ // fresh meter and fresh grid even for handback from a failed worker.
+ function encodeConfirmed(document){
+  const m=nwCreateStructureMeter(),token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token);
+  try{return nwWithResearchRelationshipGrid(m,()=>nwEncodeNativeDocument(document,m));}
+  finally{scope.close();nwResetGeometryIndexContext(token);}
+ }
  const reader=Object.freeze({
   view:()=>view,history:()=>proof.history,factStats:()=>stats,
   eligibility:q=>nwCreateAuthority(view.document.project.world,nwCreateStructureMeter(2000000)).resolve(q),
@@ -40,7 +47,7 @@ function mountDispatch(){
   // Standard read-only exports and autosave use only the confirmed projection.
   save(workspace){
    if(original||failed)deny();
-   return nwEncodeNativeDocument({...view.document,savedAt:new Date().toISOString(),...(workspace?{workspace}:{})});
+   return encodeConfirmed({...view.document,savedAt:new Date().toISOString(),...(workspace?{workspace}:{})});
   },
   open:deny,generate:deny,applyMove:deny,undo:deny,redo:deny,authorityAudit:deny,administrativeImpact:deny,normalizeLawIntent:deny
  });
@@ -120,7 +127,7 @@ function mountDispatch(){
    try{start();}catch(e){fail(e.message);}
   }else{
    if((proof.history.undo||proof.history.redo)&&!win.confirm('Continue in standard mode with the last confirmed city? This clears Undo and Redo.'))return;
-   const next=nwCreateEditorHost(),result=next.open(nwEncodeNativeDocument(view.document));
+   const next=nwCreateEditorHost(),result=next.open(encodeConfirmed(view.document));
    stop();host=next;events=[];bytes=checkpoint=initial=view=proof=null;failed=false;
    finishAccepted(result,'open',()=>{clearReview();show(result,true);});
    phase('standard','Standard editor • worker off');
@@ -179,7 +186,8 @@ function mountDispatch(){
   else status('Use standard for this tool',true);
  },true);
  win.addEventListener('keydown',e=>{
-  if(host!==reader||e.target.matches?.('input,select,textarea,button')||e.key==='Tab')return;
+  if(host!==reader||e.key==='Tab')return;
+  if(e.target.matches?.('input,select,textarea')){e.stopImmediatePropagation();return;}
   const k=e.key.toLowerCase();
   e.stopImmediatePropagation();
   if(k==='escape')run('cancel');
