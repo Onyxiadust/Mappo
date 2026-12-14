@@ -1,5 +1,6 @@
 // RD-04E. Assemble a separate full-interface experiment from the pinned editor.
 // Never mount a second editor to repeat an accepted worker edit.
+import {rdPoolSource} from './royal-dispatch-pool.mjs';
 import assert from 'node:assert/strict';
 import {rdAuthorityBuild,rdRecovered,rdAssemble} from './royal-dispatch-authority.mjs';
 import {rdRoster,rdDocumentPatch,rdMergeRows,rdMergeDocument,rdStableOptions,rdFreezeProjection,rdInstallCache} from './royal-dispatch-incremental.mjs';
@@ -17,8 +18,10 @@ function mountDispatch(){
  const explain='Worker • plain buildings only • use the inspector and numeric controls';
  let worker,active,url,clock,session,generation=0,job=0,intent=0,proof,initial,bytes,checkpoint,events;
  let view,stats,ticket,original,failed=false,baseRevision=0;
+ const helpers=rdPanel(row,()=>view,()=>host===reader&&!active&&!failed&&!original);
  const write=new Set(['apply','undo','redo']);
  const phase=(name,message)=>{
+  helpers.visible(host===reader&&!original&&!failed);
   note.dataset.phase=name;note.textContent=message;toggle.textContent=host===reader?'Use standard':'Try worker';
   toggle.disabled=!!active;restart.hidden=host!==reader||!!original;restart.disabled=!!active;
  };
@@ -42,7 +45,7 @@ function mountDispatch(){
  }
  for(const type of ['wheel','pointerdown','keydown','input'])win.addEventListener(type,()=>{if(rdFlags.idle&&worker)arm();},true);
  function stop(){
-  disarm();
+  helpers.reset(true);disarm();
   clearTimeout(clock);active=null;worker?.terminate();worker=null;
   if(url)URL.revokeObjectURL(url);url=null;
  }
@@ -86,6 +89,7 @@ function mountDispatch(){
  function request(kind,input={},command=null){
   if(active||failed||!worker)throw Error('Worker busy or offline');
   disarm();
+  if(kind!=='save')helpers.reset();
   const tag={version:1,generation,session,job:++job,intent,revision:proof.revision};
   active={tag,kind,command,input};
   phase(kind,'Worker • '+kind+' in progress');
@@ -161,7 +165,7 @@ function mountDispatch(){
    clearReview();confirmView(r,kind,selection);status('Worker confirmed '+kind);
   }else if(kind==='save'){
    const a=doc.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
-   a.download='Mappo-RD04E.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
+   a.download='Mappo-RD08.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
    status('Saved confirmed city');
   }
   phase('ready',explain);arm();
@@ -228,7 +232,7 @@ function mountDispatch(){
  const supported=new Set([...Object.keys(operations),'apply','cancel','undo','redo','save']);
  const navigation=new Set(['fit','zoom-in','zoom-out','inspector-toggle','clear','tool-select','tool-move','tool-groups']);
  win.addEventListener('click',e=>{
-  if(host!==reader||e.target===toggle||e.target===restart)return;
+  if(host!==reader||helpers.panel.contains(e.target)||e.target===toggle||e.target===restart)return;
   const b=e.target.closest?.('button');
   if(!b)return;
   const k=b.id.slice(3);
@@ -248,9 +252,9 @@ function mountDispatch(){
    e.preventDefault();run(k==='s'?'save':k==='y'||e.shiftKey?'redo':'undo');
   }
  },true);
- win.addEventListener('input',()=>{if(host===reader&&(ticket||active?.kind==='review')){clearReview();paint();}},true);
+ win.addEventListener('input',e=>{if(helpers.panel.contains(e.target))return;if(host===reader&&(ticket||active?.kind==='review')){clearReview();paint();}},true);
  win.addEventListener('contextmenu',e=>{if(host===reader){e.preventDefault();e.stopImmediatePropagation();}},true);
- phase('standard','RD-04I • enable on a fresh plain city');
+ phase('standard','RD-08 • enable on a fresh plain city');
 }
 
 function replaceOne(s,before,after){
@@ -322,6 +326,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined'){
  html=replaceOne(html,hook,` let rdReader;
  {${rdEqual.toString()}
  ${rdRecovered.toString()}
+ ${rdPoolSource()}
  const rdFlags=${JSON.stringify(flags)};
  ${[rdMergeRows,rdMergeDocument,rdStableOptions,rdFreezeProjection,rdExpand,rdAssemble].map(fn=>fn.toString()).join('\n')}
  const rdWorkerCode=${JSON.stringify(worker).replaceAll('<','\\u003c')};

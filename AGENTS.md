@@ -1,3 +1,7 @@
+## Royal Dispatch — Batch I approved December 13, 2026 Pacific
+
+The owner approved [RD-05 through RD-08](docs/development/reports/royal-dispatch-08.md) for helper infrastructure and its benchmark checkpoint. Keep editor writes exclusive to the authority. Keep the experimental file separate and use GitHub Actions for all browser and benchmark work. Batch II, Grand, merge, default activation and release remain separate decisions.
+
 ## Royal Dispatch — RD-04F through RD-04I approved December 13, 2026 Pacific
 
 The owner approved [the four worker optimizations](docs/development/reports/royal-dispatch-04i.md) together. Compare individual changes and the combination on GitHub Actions. Retain the RD-04E opt-in and release boundaries.
