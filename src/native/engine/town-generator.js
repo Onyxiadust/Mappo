@@ -1,3 +1,5 @@
+import {nwDecodeAssetPackText} from './world-archive.js';
+import {nwEntranceFacePosition,nwGeometrySegmentsNear} from './world-geometry.js';
 import { NwDiagnosticError,nwRequireIndependentVerification } from './world-diagnostic.js';
 // NW-02 A: native seeded town generation. No Schema 11 model or adapter.
 // Entropy is supplied by a future trusted host; no accepted-world mutation.
@@ -261,6 +263,8 @@ function nwEmitTown(project,specs,links,allocationNamespace,meta,m){
    const {startKey,endKey,...rest}=payload;
    payload={startId:ids.get(startKey),endId:ids.get(endKey),...rest};
   }
+  if(payload.assetDefinitionId)payload={...payload,assetDefinitionId:ids.get(payload.assetDefinitionId)};
+  if(payload.imageResourceId)payload={...payload,imageResourceId:ids.get(payload.imageResourceId)};
   w.entities.push({id:ids.get(s.key),kind:s.kind,origin:'generated',geometry:s.geometry,payload});
  }
  for(const s of links){
@@ -541,13 +545,22 @@ function nwRouteTown(input,field,m){
   const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
-  const footprint=field.options.form?nwFitHouse(s,entry,normal,field.options.form,size,m):
-   {outer:nwGenRect(-width/2,0,width,depth),holes:[]};
-  add(building,'building',{kind:'localArea',polygons:[footprint],transform:{...entry,rotation}},
-   {functionalClass:'access-required',height:3+size('height',5),ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
+  const stamp=nwChooseHouseStamp(field.options.stamps,s,entry,normal,size,add,m);
+  const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,field.options.form,size,m):
+   {outer:nwGenRect(-width/2,0,width,depth),holes:[]}];
+  const ports=stamp?.payload.ports??[{key:'entry',point:nwGenXY(0,0),role:'entrance'}];
+  const payload={functionalClass:'access-required',height:stamp?.payload.height??3+size('height',5),ports};
+  if(stamp){
+   payload.assetDefinitionId=stamp.key;
+   if(stamp.imageKey){
+    payload.imageResourceId=stamp.payload.imageResourceId;
+    payload.imagePlacement=stamp.payload.imagePlacement;
+   }
+  }
+  add(building,'building',{kind:'localArea',polygons,transform:{...entry,rotation}},payload);
   add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
   for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,'settlement');
-  relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
+  relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:ports[0].key},providerPort:{...start},mode:'pedestrian'});
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
  }
  const result=nwEmitTown(project,specs,links,allocationNamespace,{version:NW_DIVERSITY_VERSION,seed,preset},m);
@@ -731,4 +744,113 @@ function nwFitHouse(s,entry,n,form,size,m){
   m.spend();if(a*p.x+b*p.y>limit)nwGenFail('building outside inset');
  }
  return polygon;
+}
+
+// Batch V · Stamp packs are validated as closed native resources before
+// planning. No source identity or source-world access relationship travels.
+export function nwGenerateStampedTown(input,settings,roads,lots,form,text,percent,m=nwCreateStructureMeter()){
+ if(!Number.isSafeInteger(percent)||percent<0||percent>100||Object.is(percent,-0))nwGenFail('stamp percentage');
+ if(form!=='mixed'&&!NW_HOUSE_FORMS.includes(form))nwGenFail('building form');
+ const pack=nwDecodeAssetPackText(text,m);
+ const stamps={percent,templates:[],images:new Map(),imageIds:new Map(),requested:0,placed:0,used:new Set()};
+ for(const r of pack.resources??[]){m.spend();stamps.images.set(r.key,r.imagery);}
+ for(const [i,row] of pack.definitions.entries()){
+  m.spend();
+  const template=nwHouseTemplate(row,i,m);
+  if(template)stamps.templates.push(template);
+ }
+ const options={...nwStreetOptions(roads),lots:nwParcelOptions(lots),form,stamps};
+ const result=nwPlanTownField(input,settings,m,options);
+ const {templates,requested,placed,used}=stamps;
+ result.settlement.stamps={percent,requested,placed,fallback:requested-placed,eligible:templates.length,
+  skipped:pack.definitions.length-templates.length,used:used.size};
+ return result;
+}
+
+function nwHouseTemplate(row,index,m){
+ // Rebase the template on its doorway and rotate its frontage onto +X.
+ // For decoration, try the longest supporting exterior wall first.
+ const port=row.ports?.[0],faces=[];
+ for(const {outer} of row.polygons)for(const [i,a] of outer.entries()){
+  m.spend();const b=outer[(i+1)%outer.length],dx=b.x-a.x,dy=b.y-a.y;
+  const door=port?.point??nwGenXY((a.x+b.x)/2,(a.y+b.y)/2);
+  const f=nwEntranceFacePosition(a,b,door,m);
+  if(!f||Math.min(f.along,f.len-f.along)<.6)continue;
+  faces.push({a,b,door,u:dx/f.len,v:dy/f.len,len:f.len});
+ }
+ faces.sort((a,b)=>{m.spend();return b.len-a.len;});
+ for(const {a,b,door,u,v} of faces){
+  const rotate=(x,y)=>nwGenXY(x*u+y*v||0,y*u-x*v||0);
+  const local=p=>rotate(p.x-door.x,p.y-door.y);
+  let safe=true;
+  const ring=points=>points.map(p=>{
+   m.spend();const q=local(p);
+   if(p===a||p===b)q.y=0;
+   if(q.y<0)safe=false;
+   return q;
+  });
+  const polygons=row.polygons.map(p=>({outer:ring(p.outer),holes:p.holes.map(ring)}));
+  if(!safe)continue;
+  // Keep the full one-metre entrance cap clear of every other wall.
+  for(const [i,p] of polygons.entries()){
+   for(const [j,r] of [p.outer,...p.holes].entries())for(const [k,c] of r.entries()){
+    m.spend();if(!j&&row.polygons[i].outer[k]===a)continue;
+    if(nwGeometrySegmentsNear(nwGenXY(0,0),nwGenXY(0,-1),c,r[(k+1)%r.length],.51,m))safe=false;
+   }
+  }
+  if(!safe)continue;
+  const ports=[{key:port?.key??'entry',point:nwGenXY(0,0),role:'entrance'}];
+  const {name,height,imageKey,imagePlacement:p}=row;
+  const payload={name,height,assetKind:'functional-building',ports};
+  if(p){
+   const x=rotate(p.ux,p.uy),y=rotate(p.vx,p.vy);
+   payload.imagePlacement={...p,...local(p),ux:x.x,uy:x.y,vx:y.x,vy:y.y};
+  }
+  return {key:'z:stamp:'+index,polygons,payload,imageKey};
+ }
+ return null;
+}
+
+function nwChooseHouseStamp(stamps,site,entry,n,size,add,m){
+ if(!stamps||size('stamp-share',100)>=stamps.percent)return null;
+ stamps.requested++;
+ const {templates,used}=stamps;
+ if(!templates.length)return null;
+ const first=size('stamp-choice',templates.length);
+ for(let i=0;i<templates.length;i++){
+  m.spend();const t=templates[(first+i)%templates.length];
+  const fits=t.polygons.every(p=>p.outer.every(v=>{
+   m.spend();
+   const x=entry.x+n.y*v.x+n.x*v.y,y=entry.y-n.x*v.x+n.y*v.y;
+   return site.ring.every((a,k)=>{
+    m.spend();const b=site.ring[(k+1)%site.ring.length],dx=b.x-a.x,dy=b.y-a.y;
+    return dx*(y-a.y)-dy*(x-a.x)>=.6*Math.sqrt(dx*dx+dy*dy);
+   });
+  }));
+  if(!fits)continue;
+  if(!used.has(t.key)){
+   used.add(t.key);
+   if(t.imageKey){
+    if(!stamps.imageIds.has(t.imageKey)){
+     const image=stamps.images.get(t.imageKey);
+     const key='z:image:'+used.size;
+     add(key,'imageResource',{kind:'resource'},{imagery:image});
+     stamps.imageIds.set(t.imageKey,key);
+    }
+    t.payload.imageResourceId=stamps.imageIds.get(t.imageKey);
+   }
+   add(t.key,'assetDefinition',{kind:'localArea',polygons:t.polygons,transform:{x:0,y:0,z:0,rotation:0}},t.payload);
+  }
+  stamps.placed++;
+  // Do not alias a mutable instance to its library definition or neighbours.
+  const ring=r=>r.map(v=>{m.spend();return {...v};});
+  const copy=ps=>ps.map(p=>({outer:ring(p.outer),holes:p.holes.map(ring)}));
+  const payload={...t.payload,ports:t.payload.ports.map(p=>({...p,point:{...p.point}}))};
+  if(t.imageKey){
+   const p=t.payload.imagePlacement;
+   payload.imagePlacement={...p,...(p.warp?{warp:{polygons:copy(p.warp.polygons)}}:{})};
+  }
+  return {...t,payload,polygons:copy(t.polygons)};
+ }
+ return null;
 }
