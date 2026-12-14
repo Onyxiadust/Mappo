@@ -11,10 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [1,2,3,4,5,6]
+        sample: [1,2,3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -25,6 +26,14 @@ jobs:
           ln -s native-browser-deps/node_modules scripts/development/node_modules
       - name: Install pinned browser revisions
         run: scripts/development/node_modules/.bin/playwright install --only-shell chromium firefox
+      - name: Record exact Playwright payload fingerprints
+        run: |
+          cd "$HOME/.cache/ms-playwright"
+          ls
+          for d in chromium_headless_shell-* firefox-* ffmpeg-*; do
+            find "$d" -type f ! -name DEPENDENCIES_VALIDATED ! -name INSTALLATION_COMPLETE -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+            find "$d" -type l -ls
+          done
       - name: Offline dual browser smoke
         run: |
           node scripts/development/native-playable.mjs
@@ -41,4 +50,15 @@ jobs:
               console.log(engine.name(),b.version());
             }finally{await b.close()}
           }
+          JS
+      - name: Check inventory and planning inputs
+        run: |
+          node scripts/development/velocity-catalog.mjs --check
+          node scripts/development/native-successor-inventory.mjs
+          node --input-type=module <<'JS'
+          import {inspectSuccessorInventory} from './scripts/development/native-successor-inventory.mjs';
+          import {deriveSuccessorPlan} from './scripts/development/native-successor-regression.mjs';
+          import weights from './scripts/development/native-node-weights-20261207.json' with {type:'json'};
+          const {GITHUB_SHA:source,GITHUB_RUN_ID:runId,GITHUB_RUN_ATTEMPT:attempt}=process.env;
+          console.log(deriveSuccessorPlan(inspectSuccessorInventory(),weights,{source,runId,attempt,tier:'scout'}).execution.shards);
           JS
