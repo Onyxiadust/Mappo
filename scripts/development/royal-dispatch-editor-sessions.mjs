@@ -175,9 +175,12 @@ async function sample(build,round){
   const apply=await act('apply');
   if(batch&&build==='worker'){
    const expected=arm==='unavailable'?'fallback':['copy','delete'].includes(mode)?'serial':'parallel';
-   for(const step of [first,apply])assert.equal(step.metrics.drawing,expected,JSON.stringify(step.metrics));
+   for(const step of [first,apply]){
+    assert.equal(step.metrics.drawing,expected,JSON.stringify(step.metrics));
+    if(expected!=='serial')assert.equal(step.metrics.packedRows,4608);
+   }
   }
-  if(build==='packed')for(const step of [first,apply])assert.equal(step.metrics.drawing,'packed');
+  if(build==='packed')for(const step of [first,apply])assert.equal(step.metrics.drawing,'packed',JSON.stringify(step.metrics));
   if(batch&&['serial','queued','running'].includes(build))assert.equal(first.metrics.drawing,'serial');
   if(batch&&arm==='audit'&&build==='worker'){
    await p.evaluate(async()=>{

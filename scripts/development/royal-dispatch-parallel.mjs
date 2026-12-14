@@ -38,7 +38,7 @@ function rdDrawingPool(){
  }
  return async function changes(base,plan,enabled,metrics){
   const serial=()=>rdChanges(base,plan);
-  metrics.drawing='serial';metrics.drawingMs=null;
+  metrics.drawing='serial';metrics.drawingMs=null;metrics.packedRows=0;metrics.holesFirst=0;
   if(!enabled){close();return serial();}
   const a=base.areas,b=plan.areas;
   // Only compare simple, ordered plans. Keep structural logic in rdChanges.
@@ -57,7 +57,13 @@ function rdDrawingPool(){
    data[at]=Number(keys!==other||left.kind!==right.kind||left.disconnected!==right.disconnected);
    for(let side=0;side<2;side++){
     const ps=(side?right:left).polygons,p=ps[0];
-    if(ps.length!==1||p.outer.length!==4||p.holes.length||Object.keys(p).join()!=='outer,holes')return serial();
+    if(ps.length!==1||p.outer.length!==4||p.holes.length)return serial();
+    // Archive admission sorts keys. Transformed polygons are built outer-first.
+    // A key-order change itself is observable to the original comparator.
+    const order=Object.keys(p).join();
+    if(order!=='outer,holes'&&order!=='holes,outer')return serial();
+    if(side===0&&order==='holes,outer')metrics.holesFirst++;
+    if(side===1&&order!==Object.keys(left.polygons[0]).join())data[at]=1;
     for(let j=0;j<4;j++){
      const point=p.outer[j],k=at+1+8*side+2*j,fields=Object.keys(point);
      if(fields.length!==2||fields[0]!=='x'||fields[1]!=='y')return serial();
@@ -65,6 +71,7 @@ function rdDrawingPool(){
     }
    }
   }
+  metrics.packedRows=a.length;
   clearTimeout(idle);
   let timer;
   try{
