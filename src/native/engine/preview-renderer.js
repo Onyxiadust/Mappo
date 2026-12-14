@@ -609,20 +609,27 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
      const a=lip[i-1],b=lip[i],x=b.x-a.x,y=b.y-a.y,w=Math.hypot(x,y);
      if(w<.1||Math.max(a.x,b.x)<-90||Math.max(a.y,b.y)<-90||Math.min(a.x,b.x)>width+90||Math.min(a.y,b.y)>height+90)continue;
      ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(y,x));ctx.transform(1,0,sign*fall.shear,sign,0,0);
-     const sheet=ctx.createLinearGradient(0,-2,0,drop);
-     sheet.addColorStop(0,'#287081');sheet.addColorStop(.08,'#f3fffb');
-     sheet.addColorStop(.26,'#9fdfdf');sheet.addColorStop(.76,'#398eb0');sheet.addColorStop(1,'#bcf4ed');
-     ctx.fillStyle=sheet;ctx.fillRect(-.3,-2,w+.6,drop+2);
-     if(terrainMode==='relief'){
-      const n=Math.min(72,Math.max(3,Math.ceil(w/3)));
+     // Glaze the existing river colour. Let the foot fade back into the
+     // channel and keep small-scale drops legible with tone alone.
+     const sheet=ctx.createLinearGradient(0,-1,0,drop*1.25);
+     sheet.addColorStop(0,'rgba(31,75,78,0)');
+     sheet.addColorStop(.1,'rgba(196,222,204,.46)');
+     sheet.addColorStop(.32,'rgba(55,116,120,.28)');
+     sheet.addColorStop(.66,'rgba(24,68,75,.44)');
+     sheet.addColorStop(.82,'rgba(178,209,191,.38)');
+     sheet.addColorStop(1,'rgba(178,209,191,0)');
+     ctx.fillStyle=sheet;ctx.fillRect(-.3,-1,w+.6,drop*1.25+1);
+     if(terrainMode==='relief'&&w>6){
+      const n=Math.min(24,Math.ceil(w/11));
       for(let j=0;j<n;j++){
-       const t=(j+.5)*w/n,f=((j*37+13)%61)/61;
-       ctx.strokeStyle=j%3?'rgba(240,255,250,.75)':'rgba(27,98,134,.5)';
-       ctx.lineWidth=.55+1.3*f;ctx.beginPath();ctx.moveTo(t,1);
-       ctx.lineTo(t+.65*(f-.5),drop*(.4+f*.6));ctx.stroke();
-       ctx.fillStyle=j%2?'#ecfff4':'#def9ffcc';ctx.beginPath();
-       ctx.arc(t,drop+2*Math.sin(j*2),1.4+2.3*f,0,2*Math.PI);ctx.fill();
-       ctx.fillStyle='#ffffff99';ctx.beginPath();ctx.arc(t,drop+5+4*f,.8,0,2*Math.PI);ctx.fill();
+       const f=((j*37+13)%61)/61,t=(j+.3+.4*f)*w/n;
+       ctx.strokeStyle='rgba(205,227,207,.22)';
+       ctx.lineWidth=.8+1.4*f;ctx.beginPath();ctx.moveTo(t,drop*.12);
+       ctx.lineTo(t,drop*(.48+f*.4));ctx.stroke();
+       // Short, broken ripples instead of individual foam particles.
+       const r=Math.min(4,w/n*.35),h=drop*(.96+.1*f);
+       ctx.strokeStyle='rgba(214,228,204,.44)';ctx.lineWidth=1;
+       ctx.beginPath();ctx.moveTo(t-r,h);ctx.quadraticCurveTo(t,h+1.6,t+r,h);ctx.stroke();
       }
      }
      ctx.restore();
