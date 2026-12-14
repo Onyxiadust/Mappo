@@ -90,15 +90,32 @@ async function sample(build,round,text,q,probe=false){
   }else await load(page,text);
   const base=await digest();
   if(probe){
-   try{await action('preview');}
-   catch(e){
-    assert.match(e.message,/work exhausted/);
+   // Handle the expected native refusal inside the browser. An uncaught
+   // rejection of an async Playwright evaluation is also a Firefox pageerror.
+   const result=await page.evaluate(async({q,worker})=>{
+    if(!worker){
+     try{Mappo.edit.preview(q);}
+     catch(e){return {reason:e.message};}
+    }else{
+     if(el('preview').disabled)throw Error('Unavailable rotation');
+     el('preview').click();
+     const s=el('status'),start=performance.now();
+     while(s.dataset.phase!=='ready'){
+      if(s.dataset.phase==='failed'||performance.now()-start>30000)throw Error(s.textContent);
+      await new Promise(requestAnimationFrame);
+     }
+     if(s.dataset.error==='true')return {reason:s.textContent};
+    }
+    return {ready:!el('apply').disabled};
+   },{q,worker});
+   if(result.reason){
+    assert.match(result.reason,/^Native world structure: work exhausted$/);
     assert(await page.evaluate(()=>el('apply').disabled));
     assert.equal(await digest(),base);
     log({phase:'refused',build,q,base,reason:'work exhausted'});
     return false;
    }
-   return true;
+   assert(result.ready);return true;
   }
   const review=await action('preview'),applied=await action('apply');
   if(build==='authority'){
