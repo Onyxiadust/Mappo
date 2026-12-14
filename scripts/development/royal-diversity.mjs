@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -21,6 +21,7 @@ export function verifyDiversitySeeds(){
  verifySettlementBounds();
  verifyRoadInputs();
  verifyLotInputs();
+ verifyHouseInputs();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -328,10 +329,70 @@ export function measureParcelTowns(){
  return {cases,homes,peak,many};
 }
 
+function verifyHouseInputs(){
+ const q=input('small',42,'city'),s={...settlementSettings,target:8};
+ const run=(form,m)=>nwGenerateArchitectTown(q,s,roadOptions,lotOptions,form,m);
+ for(const bad of [null,{},'unknown',''])assert.throws(()=>run(bad),/building form/);
+ const r=run('mixed');
+ inspect(r.project,s.target);
+ assert.throws(()=>run('mixed',nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+
+export function measureHouseTowns(){
+ let cases=0,homes=0,peak=0;
+ const counts={L:0,T:0,U:0,courtyard:0,irregular:0};
+ for(const pattern of NW_ROAD_PATTERNS)for(const form of ['mixed',...NW_HOUSE_FORMS]){
+  const target=form==='mixed'?72:pattern==='organic'?192:12;
+  const q=input('large',target===72?42:0xffffffff,'city');
+  const s={...settlementSettings,target,density:target===72?72:100,openPercent:target===72?18:40};
+  const o={...roadOptions,pattern};
+  const lots=target===72?lotOptions:target===192?{frontage:100,depth:100,variation:100}:{frontage:0,depth:0,variation:0};
+  const run=()=>nwGenerateArchitectTown(q,s,o,lots,form);
+  const {project,evidence}=run(),es=project.world.entities;
+  const old=nwGenerateParcelTown(q,s,o,lots);
+  // Preserve every address, entrance, pose, lot and connecting street.
+  const fixed=w=>w.entities.map(e=>e.kind==='building'?{...e,geometry:e.geometry.transform}:e);
+  assert.deepEqual(fixed(project.world),fixed(old.project.world));
+  assert.deepEqual(project.world.relations,old.project.world.relations);
+  const bytes=nwCanonicalWorldBytes(project);
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(run().project));
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(nwDecodeNativeDocument(diversityArchive(project)).document.project));
+  inspect(project,target);
+  assert.equal(evidence.requiredBindings,target);
+  const cells=es.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer);
+  const kinds=new Set();
+  for(const {geometry:g} of es.filter(e=>e.kind==='building')){
+   const {x,y,rotation:t}=g.transform,c=Math.cos(t),d=Math.sin(t);
+   const {outer:r,holes}=g.polygons[0];
+   assert.equal(r[0].y,0);assert.equal(r[1].y,0);
+   assert(r[0].x<0&&r[1].x>0&&r.slice(2).every(p=>p.y>0));
+   const kind=({4:'courtyard',6:'L',8:r.length===8&&r[2].y===r[3].y&&r[3].y<r[4].y?'T':'U',9:'irregular'})[r.length];
+   assert(kind);
+   assert.equal(holes.length,kind==='courtyard'?1:0);
+   if(kind==='courtyard'){
+    const h=holes[0];
+    assert.equal(h.length,4);
+    assert.equal(nwGeometryPointLocation({x:(h[0].x+h[2].x)/2,y:(h[0].y+h[2].y)/2},g.polygons,nwCreateStructureMeter()),'outside');
+   }
+   if(form!=='mixed')assert.equal(kind,form);
+   kinds.add(kind);counts[kind]++;
+   const corners=r.map(p=>({x:x+p.x*c-p.y*d,y:y+p.x*d+p.y*c}));
+   assert.equal(cells.filter(cell=>cell.every((a,i)=>{
+    const b=cell[(i+1)%cell.length],dx=b.x-a.x,dy=b.y-a.y;
+    return corners.every(p=>dx*(p.y-a.y)-dy*(p.x-a.x)>=.59*Math.hypot(dx,dy));
+   })).length,1);
+  }
+  if(form==='mixed')assert.equal(kinds.size,5);
+  cases++;homes+=target;peak=Math.max(peak,evidence.work.spent);
+ }
+ return {cases,homes,peak,counts};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
  console.log(measureSettlementPlans());
  console.log(measureRoadTowns());
  console.log(measureParcelTowns());
+ console.log(measureHouseTowns());
 }
