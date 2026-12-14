@@ -274,6 +274,9 @@ function nwEmitTown(project,specs,links,allocationNamespace,meta,m){
 // construction owns its draws. Addresses are chosen only after routing.
 export const NW_ROAD_PATTERNS=Object.freeze(['organic','grid','radial','concentric','branching','linear','hybrid']);
 export function nwGenerateRoadTown(input,settings,roads,m=nwCreateStructureMeter()){
+ return nwPlanTownField(input,settings,m,nwStreetOptions(roads));
+}
+function nwStreetOptions(roads){
  const keys=['pattern','loops','curvature'];
  if(!roads||Object.getPrototypeOf(roads)!==Object.prototype||Reflect.ownKeys(roads).length!==keys.length)nwGenFail('road settings');
  for(const key of keys){
@@ -282,7 +285,7 @@ export function nwGenerateRoadTown(input,settings,roads,m=nwCreateStructureMeter
  }
  const {pattern,loops,curvature}=roads;
  if(!NW_ROAD_PATTERNS.includes(pattern)||![loops,curvature].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100&&!Object.is(n,-0)))nwGenFail('road settings');
- return nwPlanTownField(input,settings,m,{pattern,loops,curvature});
+ return {pattern,loops,curvature};
 }
 
 function nwStreetNetwork(field,m){
@@ -441,7 +444,7 @@ function nwStreetSites(network,field,m){
    const key=nwGenKey(e.key,index,j,sign);
    const offset=(r,l=0)=>nwGenXY(snap(a.x+(d+l)*u-sign*r*v),snap(a.y+(d+l)*v+sign*r*u));
    const s={key,...offset(9),u,v,sign,e,station:snap(at+d),offset};
-   if(free(s,z))available.push(s);
+   if(free(s,z)){s.segment=z;available.push(s);}
   }
  }
  if(available.length<count)return null;
@@ -482,7 +485,7 @@ function nwStreetSites(network,field,m){
  for(const s of pool){m.spend();s.score=centers.includes(s)?1e12:dist(green,s);}
  const open=pool.slice().sort(order).slice(0,count-field.target);
  const excluded=new Set(open);
- return {centers,open,homes:pool.filter(s=>!excluded.has(s))};
+ return {segments,centers,open,homes:pool.filter(s=>!excluded.has(s))};
 }
 
 function nwRouteTown(input,field,m){
@@ -495,6 +498,7 @@ function nwRouteTown(input,field,m){
   sites=nwStreetSites(network,field,m);
   if(!sites)nwGenFail('insufficient safe frontage for this plan');
  }
+ if(field.options.lots)nwSurveySites(sites,field,m);
  const {homes,centers,open}=sites;
  const {seed,preset,worldNamespace,allocationNamespace,name}=input;
  const project=nwEmptyProject(worldNamespace,allocationNamespace,name),specs=[],links=[];
@@ -536,7 +540,7 @@ function nwRouteTown(input,field,m){
   const normal=nwStreetNormal(rotation);
   const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
-  add(parcel,'parcel',area(sign>0?ring:ring.reverse()),{role:'independent'});
+  add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
   add(building,'building',{kind:'localArea',polygons:[{outer:nwGenRect(-width/2,0,width,depth),holes:[]}],transform:{...entry,rotation}},
    {functionalClass:'access-required',height:3+size('height',5),ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
   add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
@@ -561,4 +565,91 @@ function nwStreetNormal(angle){
  }
  const [u,v]=[[cos,sin],[-sin,cos],[-cos,-sin],[sin,-cos]][(turns+4)%4];
  return {x:-v,y:u};
+}
+
+// Batch IV. Subdivide only after the street plan and addresses are fixed.
+// Settings are transient. The standard editor receives ordinary area rings.
+export function nwGenerateParcelTown(input,settings,roads,lots,m=nwCreateStructureMeter()){
+ const values={};
+ if(!lots||Object.getPrototypeOf(lots)!==Object.prototype||Reflect.ownKeys(lots).length!==3)nwGenFail('parcel settings');
+ for(const k of ['frontage','depth','variation']){
+  const d=Object.getOwnPropertyDescriptor(lots,k),v=d?.value;
+  if(!d?.enumerable||!Number.isSafeInteger(v)||v<0||v>100||Object.is(v,-0))nwGenFail('parcel settings');
+  values[k]=v;
+ }
+ return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:values});
+}
+
+function nwSurveySites(sites,field,m){
+ const {homes,open,segments}=sites,{seed,options:{lots}}=field;
+ const draw=(s,tag)=>{m.spend();return nwDiversityWord(seed,'parcels',s.key,tag)/0x100000000;};
+ const variation=lots.variation/100;
+ // A convex support cut never expands a lot. Work in world coordinates
+ // and snap only after the last cut, keeping a gap on each side.
+ function clip(s,u,v,b){
+  const ring=s.ring,next=[];
+  let a=ring.at(-1),x=a.x*u+a.y*v-b;
+  for(const p of ring){
+   m.spend();
+   const y=p.x*u+p.y*v-b;
+   if((x>0)!==(y>0)){
+    const t=x/(x-y);
+    next.push({x:a.x+(p.x-a.x)*t,y:a.y+(p.y-a.y)*t});
+   }
+   if(y<=0)next.push(p);
+   a=p;x=y;
+  }
+  s.ring=next;
+ }
+ for(const s of homes){
+  const {offset,sign}=s,front=s.e.width/2+.35;
+  const side=k=>5.65+lots.frontage*.062*(1-variation*.55*draw(s,k));
+  const back=k=>16.6+lots.depth*.032*(1-variation*.88*draw(s,k));
+  const l=side('left'),r=side('right'),a=back('rearLeft'),b=back('rearRight');
+  // Flare the back line at bends. Adjacent claims and other streets
+  // below take precedence over the requested dimensions.
+  const flare=k=>variation*(draw(s,k)*3-1.5);
+  s.ring=[offset(front,-l),offset(front,r),offset(b,Math.max(5.6,r+flare('r'))),offset(a,-Math.max(5.6,l+flare('l')))];
+  if(sign<0)s.ring.reverse();
+  for(const z of segments){
+   m.spend();if(z===s.segment)continue;
+   const t=Math.max(0,Math.min(z.len,(s.x-z.a.x)*z.u+(s.y-z.a.y)*z.v));
+   const x=z.a.x+t*z.u,y=z.a.y+t*z.v,dx=x-s.x,dy=y-s.y;
+   const d=Math.sqrt(dx*dx+dy*dy);
+   if(d>23)continue;
+   clip(s,dx/d,dy/d,(x*dx+y*dy)/d-z.e.width/2-.22);
+  }
+ }
+ // Each site passed the oriented 5.6 x 7.6 half-extent clearance
+ // test. Split on the widest separating axis of slightly smaller
+ // protected cores. A single cut serves both owners, including parks.
+ const support=(s,u,v)=>5.3*Math.abs(s.u*u+s.v*v)+7.35*Math.abs(s.u*v-s.v*u);
+ const all=[...homes,...open];
+ for(const [i,s] of homes.entries())for(let j=i+1;j<all.length;j++){
+  m.spend();const p=all[j],dx=p.x-s.x,dy=p.y-s.y;
+  if(dx*dx+dy*dy>36*36)continue;
+  let best=-Infinity,u,v,start;
+  for(const [x,y] of [[s.u,s.v],[-s.v,s.u],[p.u,p.v],[-p.v,p.u]]){
+   m.spend();
+   const delta=dx*x+dy*y,r=support(s,x,y),gap=Math.abs(delta)-r-support(p,x,y);
+   if(gap>best){
+    best=gap;u=delta<0?-x:x;v=delta<0?-y:y;start=s.x*u+s.y*v+r;
+   }
+  }
+  if(best<.39)nwGenFail('parcel clearance');
+  const b=start+best*(.5+.32*variation*(draw(s,'boundary:'+p.key)-.5));
+  clip(s,u,v,b-.08);
+  if(p.ring)clip(p,-u,-v,-b-.08);
+ }
+ const snap=n=>Math.round(n*1e6)/1e6||0;
+ for(const s of homes){
+  // Remove tiny cut remnants by a chord inside the convex cell.
+  const r=s.ring;
+  for(let i=0;i<r.length;){
+   m.spend();const p=r[i],q=r[(i+1)%r.length];
+   if((p.x-q.x)**2+(p.y-q.y)**2<.04**2){r.splice(i,1);i=0;}
+   else i++;
+  }
+  s.ring=r.map(p=>nwGenXY(snap(p.x),snap(p.y)));
+ }
 }
