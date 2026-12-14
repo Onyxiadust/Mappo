@@ -1,3 +1,7 @@
+## Royal Dispatch — RD-04C approved December 13, 2026 Pacific
+
+The owner approved [RD-04C](docs/development/reports/royal-dispatch-04c.md) for incremental display updates, Firefox performance and group building edits. Retain the RD-04 boundaries and GitHub Actions-only comparisons.
+
 ## Royal Dispatch — RD-04B approved December 13, 2026 Pacific
 
 The owner approved [RD-04B](docs/development/reports/royal-dispatch-04b.md). Optimize proof creation and drawing and test resize, copy and delete in the isolated worker. Retain the RD-04 boundaries.

@@ -26,9 +26,10 @@ export function rdBox(row,view){
 export function rdRegion(base,plan,delta,view,w,h){
  if(view.camera.zoom>.5||view.dpr!==1||view.mode!=='artistic'||!delta.changes.length)return null;
  let l=w,t=h,r=0,b=0;
- for(const {group,index,row} of delta.changes){
+ for(const {group,index,row,id} of delta.changes){
   if(group!=='areas'&&group!=='paths')return null;
-  for(const item of [base[group][index],row]){
+  const touched=delta.structural?[id===null?null:base[group][index],row].filter(Boolean):[base[group][index],row];
+  for(const item of touched){
    const box=rdBox(item,view);
    if(!box)return null;
    l=Math.min(l,box[0]);t=Math.min(t,box[1]);r=Math.max(r,box[2]);b=Math.max(b,box[3]);

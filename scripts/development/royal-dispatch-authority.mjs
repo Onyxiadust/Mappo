@@ -10,6 +10,58 @@ import {rdCombinedBuild} from './royal-dispatch-combined.mjs';
 import {rdEqual,rdDiff,rdExpand} from './royal-dispatch-display.mjs';
 import {rdPage,rdShell} from './royal-dispatch-page.mjs';
 
+// Only ordered insertions, removals and replacements are compact. Keep
+// original offsets for drawing bounds, and result offsets for assembly.
+function rdChanges(base,plan){
+ const groups=['areas','paths','roads','junctions'];
+ if(groups.every(g=>base[g].length===plan[g].length))return rdDiff(base,plan);
+ if(base.images.length||plan.images.length||!rdEqual(Object.keys(base),Object.keys(plan)))return null;
+ const changes=[];
+ for(const group of groups){
+  const a=base[group],b=plan[group];
+  if(group==='roads'||group==='junctions'){if(!rdEqual(a,b))return null;continue;}
+  const left=new Set(a.map(r=>r.id)),right=new Set(b.map(r=>r.id));
+  if(left.size!==a.length||right.size!==b.length)return null;
+  let i=0,j=0;
+  while(i<a.length||j<b.length){
+   const prior=a[i],row=b[j],offset={group,index:i,at:j};
+   if(prior&&row&&prior.id===row.id){
+    if(!rdEqual(prior,row))changes.push({...offset,id:prior.id,row});
+    i++;j++;
+   }else if(prior&&!right.has(prior.id)){
+    changes.push({...offset,id:prior.id,row:null});i++;
+   }else if(row&&!left.has(row.id)){
+    changes.push({...offset,id:null,row});j++;
+   }else return null;
+   if(changes.length>32)return null;
+  }
+ }
+ return {structural:true,bounds:plan.bounds,changes};
+}
+function rdAssemble(base,delta){
+ if(!delta.structural)return rdExpand(base,delta);
+ const next=rdExpand(base,{bounds:delta.bounds,changes:[]});
+ if(!Array.isArray(delta.changes)||!delta.changes.length||delta.changes.length>32||
+    delta.changes.some(x=>!['areas','paths'].includes(x.group)))throw Error('Bad structural change');
+ for(const group of ['areas','paths']){
+  const rows=base[group],out=[];let cursor=0;
+  for(const {group:key,index,at,id,row} of delta.changes){
+   // Each change belongs to one ordered list.
+   if(key!==group)continue;
+   if(!Number.isSafeInteger(index)||index<cursor||index>rows.length||
+      at!==out.length+index-cursor||id===null&&!row||id!==null&&(!rows[index]||rows[index].id!==id)||
+      row!==null&&(typeof row.id!=='string'||id!==null&&id!==row.id))throw Error('Stale structural change');
+   while(cursor<index)out.push(rows[cursor++]);
+   if(id!==null)cursor++;
+   if(row!==null)out.push(row);
+  }
+  while(cursor<rows.length)out.push(rows[cursor++]);
+  if(new Set(out.map(r=>r.id)).size!==out.length)throw Error('Duplicate drawing row');
+  next[group]=out;
+ }
+ return next;
+}
+
 function rdAuthority(){
  const host=nwCreateEditorHost(),encoder=new TextEncoder();
  let held=null,lastJob=0,session=null,generation=null,locked=false,reviews=0,commits=0;
@@ -31,14 +83,18 @@ function rdAuthority(){
   return {revision,hash,orderHash,history:host.history()};
  }
  function preview(q){
-  const {targetId,dx,dy,direct}=q;
+  const {targetId,targetIds,dx,dy,direct}=q;
+  const members=new Set(targetIds);
+  require(Array.isArray(targetIds)&&targetIds.length>0&&members.size===targetIds.length&&targetIds[0]===targetId,'Invalid targets');
+  const group=targetIds.length>1;
   require(typeof direct==='boolean'&&Number.isFinite(dx)&&Number.isFinite(dy)&&
-   host.view().document.project.world.entities.some(e=>e.kind==='building'&&e.id===targetId),'Invalid building move');
-  if(q.operation==='rotate')return host.previewRotation({operation:'rotate',targetIds:[targetId],angleDegrees:q.angle},false);
-  if(q.operation==='resize')return host.previewScale({operation:'scale',mode:'resize',targetIds:[targetId],factor:q.factor});
-  if(q.operation==='copy')return host.previewReplication({operation:'replicate',mode:'copy',targetIds:[targetId],dx,dy});
-  if(q.operation==='delete')return host.previewClearance({operation:'retire',targetId});
+   host.view().document.project.world.entities.filter(e=>e.kind==='building'&&members.has(e.id)).length===members.size,'Invalid building move');
+  if(q.operation==='rotate')return host.previewRotation({operation:'rotate',targetIds,angleDegrees:q.angle},false);
+  if(q.operation==='resize')return host.previewScale({operation:'scale',mode:group?'group':'resize',targetIds,factor:q.factor});
+  if(q.operation==='copy')return host.previewReplication({operation:'replicate',mode:'copy',targetIds,dx,dy});
+  if(q.operation==='delete')return host.previewClearance(group?{operation:'group-retire',targetIds}:{operation:'retire',targetId});
   require(q.operation==='move','Unknown operation');
+  if(group)return host.previewGroup({operation:'group-translate',targetIds,dx,dy},false,direct);
   const move={targetId,dx,dy};
   return direct?host.previewMove(move):host.previewCoordinated({...move,allowClearance:false,allowReconstruction:false});
  }
@@ -90,7 +146,7 @@ function rdAuthority(){
     const review=preview(input.q);reviews++;
     require(host.isReviewCurrent(review),'Missing proposal');
     costs.native=performance.now()-begin;
-    const delta=rdDiff(before.plan,review.plan);
+    const delta=rdChanges(before.plan,review.plan);
     costs.diff=performance.now()-begin-costs.native;
     held={review,base:before,token:tag.job,intent:tag.intent};
     send({token:tag.job,delta,plan:delta?null:review.plan,effects:review.effects,work:host.attemptWork().review.spent});
@@ -106,7 +162,7 @@ function rdAuthority(){
    const after=host.view();
    require(after.revision===before.revision+1,'Invalid revision');
    const finish=performance.now();costs.native=finish-begin;
-   const delta=rdDiff(before.plan,after.plan);
+   const delta=rdChanges(before.plan,after.plan);
    const hashed=performance.now();costs.diff=hashed-finish;
    const proof=await stamp();costs.proof=performance.now()-hashed;commits++;
    require(kind!=='apply'||proof.orderHash,'Missing Apply proof');
@@ -134,7 +190,7 @@ export function rdAuthorityBuild(source){
  const commit='undoStack=history;redoStack=[];revision++;accepted=staged;compactHistoryBytes=total;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return accepted;';
  assert.equal(script.split(commit).length,2);
  const patched=script.replace(commit,commit.replace('return accepted;', 'rdAcceptedBytes.set(accepted.document.project,bytes);return accepted;'));
- const code=patched.replace(marker,()=>['const rdAcceptedBytes=new WeakMap();',rdEqual,rdDiff,rdExpand,rdAuthority,page,
+ const code=patched.replace(marker,()=>['const rdAcceptedBytes=new WeakMap();',rdEqual,rdDiff,rdExpand,rdChanges,rdAssemble,rdAuthority,page,
   'if(typeof document==="undefined")rdAuthority();else rdPage();'].join('\n'));
  return rdShell+'<script>'+code+'</script></body></html>';
 }

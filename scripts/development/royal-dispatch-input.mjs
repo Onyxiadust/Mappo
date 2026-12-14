@@ -1,4 +1,4 @@
-// RD-04B. External driver on GitHub Actions only. Both test copies report
+// RD-04C. External driver on GitHub Actions only. Both test copies report
 // the camera actually presented. No probes enter the distributed HTML.
 import assert from 'node:assert/strict';
 import {writeFileSync,readFileSync,mkdirSync,appendFileSync} from 'node:fs';
@@ -12,7 +12,7 @@ const env=process.env,[engine,mode]=process.argv.slice(2);
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
 assert(['firefox','chromium'].includes(engine)&&/^(preview|apply)-(wheel|pan)$/.test(mode));
-const [op,input]=mode.split('-'),out='artifacts/rd04b';
+const [op,input]=mode.split('-'),out='artifacts/rd04c';
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const standard=readFileSync('artifacts/native-preview/mappo-new-world.html','utf8'),authority=rdAuthorityBuild(standard);

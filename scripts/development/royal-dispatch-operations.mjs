@@ -1,4 +1,4 @@
-// Additional single-building routes. Use the native editor as an independent
+// Single-building and batch routes. Use the native editor as an independent
 // oracle, including the allocation high-water marks retained by Undo.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,appendFileSync,readFileSync} from 'node:fs';
@@ -7,10 +7,11 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
-const env=process.env,[engine,mode]=process.argv.slice(2),out='artifacts/rd04b';
+const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04c';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-assert(['firefox','chromium'].includes(engine)&&['resize','copy','delete'].includes(mode));
+const batch=route.startsWith('batch-'),mode=route.replace(/^batch-/,'');
+assert(['firefox','chromium'].includes(engine)&&(batch?['move','rotate','resize','copy','delete']:['resize','copy','delete']).includes(mode));
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',standard=readFileSync(entry,'utf8');
@@ -21,9 +22,17 @@ const doc=waters2kInputs().document,buildings=doc.project.world.entities.filter(
 const target=buildings.at(-1),id=target.id,t=target.geometry.transform;
 const meta={engine,mode,version:browser.version(),source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,
  standard:hash(standard),authority:hash(html),fixture:hash(doc),id};
-log({phase:'meta',...meta});
 const faults=[],rows=[],reference=new Map();
-async function open(worker){
+const near=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
+const ids=batch?[id,near.id]:[id];
+const previous=out+'/previous.html';
+if(!batch){
+ const old=(await import('../../artifacts/rd04b-source/scripts/development/royal-dispatch-authority.mjs')).rdAuthorityBuild(standard);
+ meta.previous=hash(old);assert.equal(meta.previous,'456c55897bc59b0d66e34b3207cd5c4ff64c0ba263f2c2b6c46c1d5d49415de2');
+ writeFileSync(previous,old);
+}
+meta.mode=route;log({phase:'meta',...meta});
+async function open(worker,prior=false){
  const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true});
  page.on('pageerror',e=>faults.push(e.message));
  page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))faults.push(r.url().slice(0,80));});
@@ -33,13 +42,14 @@ async function open(worker){
   URL.createObjectURL=b=>{if(b.type==='application/json')window.saved=b;return create(b);};
   HTMLAnchorElement.prototype.click=function(){if(!this.download)throw Error('Unexpected link');};
  });
- await page.goto(pathToFileURL(resolve(worker?candidate:entry)).href);
+ await page.goto(pathToFileURL(resolve(prior?previous:worker?candidate:entry)).href);
  if(!worker)await page.waitForFunction(()=>el('status').textContent==='Native city generated');
  return page;
 }
 const load=(page,text)=>page.evaluate(text=>Mappo.world.importArchive({text,replace:true})&&true,text);
-async function sample(worker,round,text,q){
- const build=worker?'authority':'standard',page=await open(worker);
+async function sample(build,round,text,q){
+ const worker=build!=='standard',page=await open(worker,build==='previous');
+ log({phase:'start',build,round});
  const action=k=>page.evaluate(async({k,q,worker})=>{
   const begin=performance.now();
   if(k==='preview'&&!worker)Mappo.edit.preview(q);
@@ -56,7 +66,7 @@ async function sample(worker,round,text,q){
   const ms=performance.now()-begin;
   if(k==='preview'&&el('apply').disabled)throw Error(s.textContent);
   return {ms,effects:el('effects').textContent,history:worker?JSON.parse(el('history').dataset.value):Mappo.edit.history(),
-   count:el('entity').options.length,proof:worker?JSON.parse(s.dataset.costs):null};
+   compact:s.dataset.compact,reused:s.dataset.reused,count:el('entity').options.length,proof:worker?JSON.parse(s.dataset.costs):null};
  },{k,q,worker});
  const digest=async()=>{
   if(worker)await action('save');
@@ -67,17 +77,31 @@ async function sample(worker,round,text,q){
   if(worker){
    await page.setInputFiles('#nw-open',{name:'city.json',mimeType:'application/json',buffer:Buffer.from(text)});
    await page.waitForFunction(()=>['ready','failed'].includes(el('status').dataset.phase));
-   await page.evaluate(({mode,id,q})=>{
-    el('entity').value=id;el('entity').dispatchEvent(new Event('change'));
+   await page.evaluate(({mode,ids,q})=>{
+    const list=el('entity');list.value=ids[0];
+    if(ids.length>1)Array.from(list.options).find(o=>o.value===ids[1]).selected=true;
+    list.dispatchEvent(new Event('change'));
+    window.kept=Array.from(list.options).find(o=>!ids.includes(o.value));
     el('operation').value=mode;el('operation').dispatchEvent(new Event('input'));
     el('dx').value=String(q.dx??0);el('dy').value=String(q.dy??0);el('factor').value=String(q.factor??1);
-   },{mode,id,q});
+    if(q.angleDegrees)el('angle').value=String(q.angleDegrees);
+   },{mode,ids,q});
   }else await load(page,text);
   const base=await digest(),review=await action('preview'),applied=await action('apply');
+  if(build==='authority'){
+   const pixels=await page.evaluate(()=>{
+    const c=el('map'),ctx=c.getContext('2d'),read=()=>ctx.getImageData(0,0,c.width,c.height).data;
+    const before=read();window.dispatchEvent(new Event('resize'));const after=read();
+    return {kept:kept.isConnected,diff:before.findIndex((v,i)=>v!==after[i])};
+   });
+   assert.equal(pixels.diff,-1,'Committed drawing differs');
+   assert(pixels.kept,'Unchanged option replaced');
+   assert.equal(applied.compact,'true');
+  }
   assert.equal(applied.history.undo,1);
   const project=await digest();assert.notEqual(project,base);
   if(worker){
-   const n=review.count+(mode==='copy'?1:mode==='delete'?-1:0);
+   const n=review.count+(mode==='copy'?ids.length:mode==='delete'?-ids.length:0);
    assert.equal(applied.count,n);
    const restored=await action('recover');assert.deepEqual(restored.history,applied.history);assert.equal(await digest(),project);
   }
@@ -89,28 +113,52 @@ async function sample(worker,round,text,q){
   const witness={base,project,prior,effects:review.effects,history:applied.history,undo:undo.history,redo:redo.history};
   if(!reference.has(round))reference.set(round,witness);
   assert.deepEqual(witness,reference.get(round));
-  const row={phase:'operation',build,round,review:review.ms,apply:applied.ms,total:review.ms+applied.ms,costs:applied.proof,...witness};
+  if(batch&&worker&&round===0){
+   await action('undo');
+   await page.evaluate(ids=>{
+    const list=el('entity');
+    for(const o of list.options)o.selected=ids.includes(o.value);
+    list.dispatchEvent(new Event('change'));
+   },ids);
+   await action('preview');
+   await page.evaluate(id=>{el('entity').value=id;el('entity').dispatchEvent(new Event('change'));el('apply').click();},id);
+   await page.waitForFunction(()=>el('status').dataset.phase==='ready');
+   assert(await page.evaluate(()=>el('apply').disabled));assert.equal(await digest(),prior);
+   log({phase:'stale-group-blocked'});
+  }
+  const row={phase:'operation',build,compact:applied.compact,reused:applied.reused,round,review:review.ms,apply:applied.ms,total:review.ms+applied.ms,costs:applied.proof,...witness};
   log(row);rows.push(row);
  }finally{await page.close();}
 }
 try{
- let text=JSON.stringify(doc),q=mode==='resize'?{operation:'scale',mode:'resize',targetIds:[id],factor:.95}:{operation:'retire',targetId:id};
+ const retire=targets=>targets.length===1?{operation:'retire',targetId:targets[0]}:{operation:'group-retire',targetIds:targets};
+ let text=JSON.stringify(doc),q=retire(ids);
+ if(mode==='resize')q={operation:'scale',mode:batch?'group':'resize',targetIds:ids,factor:batch ? .99 : .95};
+ if(mode==='move')q={operation:'group-translate',targetIds:ids,dx:0,dy:.25};
+ if(mode==='rotate')q={operation:'rotate',targetIds:ids,angleDegrees:.25};
  if(mode==='copy'){
-  // Vacate an equivalent spot one tile away through a real native deletion.
-  const other=buildings.find(e=>e.geometry.transform.y===t.y&&Math.abs(e.geometry.transform.x-t.x)===200);
-  assert(other);
+  const dx=t.x>350?-200:200;
+  const vacancies=ids.map(key=>{
+   const a=buildings.find(e=>e.id===key).geometry.transform;
+   return buildings.find(e=>e.geometry.transform.y===a.y&&e.geometry.transform.x===a.x+dx).id;
+  });
   const prep=await open(false);await load(prep,text);
-  text=await prep.evaluate(targetId=>{
-   Mappo.edit.preview({operation:'retire',targetId});el('apply').click();
+  text=await prep.evaluate(request=>{
+   Mappo.edit.preview(request);el('apply').click();
    if(Mappo.edit.history().undo!==1)throw Error(el('status').textContent);
    return Mappo.world.exportArchive();
-  },other.id);
+  },retire(vacancies));
   await prep.close();
-  q={operation:'replicate',mode:'copy',targetIds:[id],dx:other.geometry.transform.x-t.x,dy:0};
+  q={operation:'replicate',mode:'copy',targetIds:ids,dx,dy:0};
  }
  log({phase:'request',q});
- for(let i=0;i<6;i++)for(const worker of (i%2?[true,false]:[false,true]))await sample(worker,i,text,q);
- assert.deepEqual(faults,[]);assert.equal(rows.length,12);
+ const builds=batch?['standard','authority']:['standard','previous','authority'];
+ for(let i=0;i<6;i++){
+  const order=builds.slice(i%builds.length).concat(builds.slice(0,i%builds.length));
+  if(!batch&&i>=3)order.reverse();
+  for(const build of order)await sample(build,i,text,q);
+ }
+ assert.deepEqual(faults,[]);assert.equal(rows.length,6*builds.length);
  writeFileSync(out+'/summary.json',JSON.stringify({...meta,q,count:rows.length}));
 }catch(e){log({phase:'failure',message:e.stack.slice(0,700),faults});throw e;}
 finally{await browser.close();}
