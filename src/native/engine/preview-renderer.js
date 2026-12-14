@@ -632,13 +632,29 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    return 'rgba('+(v<0?'39,32,30':'255,244,203')+','+Math.abs(v)*strength+')';
   }
   ctx.save();ctx.lineWidth=Math.max(.5,r.width*camera.zoom);ctx.lineCap='butt';
-  for(const {a,b,distance,length} of climb.frames){
-   const p=xy(a),q=xy(b),lo=distance/climb.length,hi=(distance+length)/climb.length;
+  // Reserve a short section on both sides of each corner. Paint that
+  // section once with a round join so translucent strokes never stack there.
+  ctx.lineJoin='round';
+  const frames=climb.frames;
+  let trim=0;
+  for(let i=0;i<frames.length;i++){
+   const {a,b,distance,length,angle}=frames[i],next=frames[i+1];
+   const radius=r.width/2;
+   const end=next?Math.min(length*.45,next.length*.45,radius*Math.abs(Math.tan((next.angle-angle)/2))):0;
+   const at=(from,to,t)=>xy({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});
+   const p=at(a,b,trim/length),q=at(b,a,end/length);
+   const lo=(distance+trim)/climb.length,hi=(distance+length-end)/climb.length;
    const light=ctx.createLinearGradient(p.x,p.y,q.x,q.y);
    light.addColorStop(0,tint(lo));
    for(const [t] of stops)if(t>lo&&t<hi)light.addColorStop((t-lo)/(hi-lo),tint(t));
    light.addColorStop(1,tint(hi));
    ctx.strokeStyle=light;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+   if(end>0){
+    const corner=xy(b),out=at(b,next.b,end/next.length);
+    ctx.strokeStyle=tint((distance+length)/climb.length);
+    ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(corner.x,corner.y);ctx.lineTo(out.x,out.y);ctx.stroke();
+   }
+   trim=end;
   }
   ctx.restore();
  }
