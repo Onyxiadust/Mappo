@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
 import {route,launch,fixture,build,source,lab,worker,act,state,rotate,footprint,errors} from './royal-dispatch-lab.mjs';
-const [,layout,mode,part]=route.match(/^screen-([cs])([a-z]+)([0-2]?)$/);
+const guard=route.startsWith('guard-');
+const [,layout,mode,part]=route.match(/^(?:screen|guard)-([cs])([a-z]+)([0-2]?)$/);
 const keys={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',copy:'duplicate',delete:'retire'};
 const input=!Object.hasOwn(keys,mode),primary=mode==='move';
 const f=fixture(layout,input?'move':mode);
 const variants={standard:source,rd23:build('rd23')};
+if(guard)variants.rd27=build('rd27');
 if(!input)variants.rd19=build('rd19');
 if(primary)variants.rd15=build('rd15');
-const {open,prepare,files,meta,log,finish}=lab('rd23',f,variants,input);
+const {open,prepare,files,meta,log,finish}=lab(guard?'rd27':'rd23',f,variants,input);
 if(!input)assert.equal(meta.digests.rd19,'4316c5f4b18c4a409940aed800aabd6177d10645431d64842ac98efc6fe71fdf');
 if(primary)assert.equal(meta.digests.rd15,'a74ddc8c1bbe3913c6e35f9bfbf4ce3e555e100df0c88dcb8f0f63e9af05e25f');
 const names=Object.keys(variants);if(!input)names.push('off');
@@ -75,7 +77,7 @@ async function interact(p,name){
    if(!s.trusted||escape)return;
    if(pan?pose.x!==s.base.x:pose.zoom!==s.base.zoom){s.final=pose;mark();}
   };
-  window.addEventListener(event,e=>{
+  const observe=e=>{
    if(!e.isTrusted||(pan&&e.buttons!==4)||(escape&&e.key!=='Escape'))return;
    s.trusted=Date.now();
    if(escape){
@@ -85,9 +87,13 @@ async function interact(p,name){
      s.dispatched=Date.now();el('dy').value='.5';el('preview').click();
      s.accepted=w?phase()==='review':!el('apply').disabled;
     };
-    queueMicrotask(()=>requestAnimationFrame(ready));
+    queueMicrotask(()=>{
+     if(w&&el('rd-info').textContent.startsWith('Preview canceled'))mark();
+     requestAnimationFrame(ready);
+    });
    }
-  },true);
+  };
+  if(escape)window.escapeProbe=observe;else window.addEventListener(event,observe,true);
   window.started();el(op).click();
   const check=()=>{
    if(w&&phase()==='failed')throw Error(problem());

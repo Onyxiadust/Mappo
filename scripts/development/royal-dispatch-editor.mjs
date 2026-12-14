@@ -1,3 +1,4 @@
+import {rdSafePage,rdSafeWorker} from './royal-dispatch-safety.mjs';
 import {rdTransferWorker,rdTransferPage} from './royal-dispatch-transfer.mjs';
 import {rdReuse} from './royal-dispatch-reuse.mjs';
 import {rdProfile} from './royal-dispatch-profile.mjs';
@@ -321,6 +322,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined',options={}
   };`);
  if(options.reuse)worker=rdReuse(worker,replaceOne,options.reuse,options.verifyReuse);
  if(options.transfer)worker=rdTransferWorker(worker,replaceOne,options.transfer,options.verifyReuse);
+ if(options.transfer==='rd27')worker=rdSafeWorker(worker,replaceOne);
  if(options.profile)worker=rdProfile(worker,replaceOne);
  // Only this separate artifact contains the switch. Keep the ordinary
  // application and its synchronous API available when the switch is off.
@@ -333,6 +335,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined',options={}
  const hook=' generate();starting=false;';
  let code=options.reuse?replaceOne(mountDispatch.toString(),'RD-11',options.reuse.toUpperCase().replace('RD','RD-')):mountDispatch.toString();
  if(options.transfer)code=rdTransferPage(code,replaceOne,options.transfer,options.verifyReuse);
+ if(options.transfer==='rd27')code=rdSafePage(code,replaceOne);
  html=replaceOne(html,hook,` let rdReader;
  {${rdEqual.toString()}
  ${rdRecovered.toString()}

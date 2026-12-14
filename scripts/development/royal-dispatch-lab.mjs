@@ -74,6 +74,8 @@ export function lab(version,f,variants,probe=false){
   if(extra)await p.addInitScript(extra);
   await p.addInitScript(w=>{
    window.el=k=>document.getElementById(k.startsWith('rd-')?k:'nw-'+k);
+   // Register ahead of the editor's exclusive keyboard handler.
+   window.addEventListener('keydown',e=>{if(e.key==='Escape')window.escapeProbe?.(e);},true);
    window.phase=()=>el('rd-info')?.dataset.phase;
    window.frames2=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
    window.problem=()=>[el('rd-info')?.textContent,el('status')?.textContent,el('diagnostic')?.textContent?.slice(0,220)].join(' / ');

@@ -99,7 +99,7 @@ function rdChallengeRanges(){
 
 export function rdTransferWorker(worker,one,version,audit){
  const ranges=version==='rd17'||version==='rd19';
- const projections=version==='rd18'||version==='rd19'||version==='rd23';
+ const projections=version==='rd18'||version==='rd19'||version==='rd23'||version==='rd27';
  const init="const rdMetrics={hits:0,misses:0,grid:'none'};";
  worker=one(worker,init,init+'Object.assign(rdMetrics,{wordRanges:0,projectionHits:0});');
  if(ranges){
@@ -127,7 +127,7 @@ export function rdTransferPage(code,one,version,audit){
  const label=version.toUpperCase();
  code=one(code,'RD-15',label.replace('RD','RD-'));
  code=one(code,'Mappo-RD11.mappo.json','Mappo-'+label+'.mappo.json');
- if(version==='rd16'||version==='rd19'||version==='rd23'){
+ if(version==='rd16'||version==='rd19'||version==='rd23'||version==='rd27'){
   code=one(code,'bytes=host.save();initial=',`bytes=rdHandoff(host,view,note,${!!audit});initial=`);
   return rdHandoff+'\n'+code;
  }
