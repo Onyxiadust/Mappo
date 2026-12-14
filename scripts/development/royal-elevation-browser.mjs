@@ -222,6 +222,15 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await get('replace-cancel').click();
   assert.deepEqual(await snap(),dirty);
   console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
+  await open(JSON.parse(await readFile('scripts/development/summit-basin.json','utf8')));
+  await get('fit').click();
+  const photo=await get('map').evaluate(c=>{
+   const copy=document.createElement('canvas');copy.width=960;copy.height=Math.round(c.height*960/c.width);
+   copy.getContext('2d').drawImage(c,0,0,copy.width,copy.height);
+   return copy.toDataURL('image/jpeg',.88).split(',')[1];
+  });
+  for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
+  assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){

@@ -397,14 +397,61 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
  }
  const terraces=plan.areas.filter(a=>a.kind==='terrainBand').sort((a,b)=>a.depth-b.depth||byId(a,b));
+ // The editable rim stays on its exact map coordinates. Project the face
+ // toward the lower surface, outside a rise and inside a cut.
+ const terraceLabels=[];
  for(const a of terraces){
-  if(offscreenArea(a))continue;
-  const down=a.riseMm<0,stroke=down?'#365e65':'#765237';
+  const outer=a.polygons[0].outer;
+  if(offscreen(outer,52/camera.zoom))continue;
+  const down=a.riseMm<0,stroke=down?'#365e65':'#765237',points=outer.map(xy);
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,winding=0;
+  for(const [i,p] of points.entries()){
+   const q=points[(i+1)%points.length];
+   left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);
+   winding+=p.x*q.y-p.y*q.x;
+  }
+  const metres=Math.abs(a.riseMm)/1000;
+  const drop=Math.min(34,Math.min(right-left,bottom-top)*.24,2+3*Math.sqrt(metres*camera.zoom));
+  const dx=.38*drop,dy=drop;
+  const high=Math.tanh(a.heightMm/70000);
+  const surface=ctx.createLinearGradient(left,top,right,bottom);
+  surface.addColorStop(0,down?'#b7d2bf':'hsl(43, 49%, '+(73+high*16)+'%)');
+  surface.addColorStop(1,down?'hsl(166, 19%, '+(49+high*14)+'%)':'hsl(36, 40%, '+(53+high*17)+'%)');
+  ctx.save();ctx.lineJoin='round';
+  ctx.beginPath();ring(outer);ctx.fillStyle=surface;ctx.fill();
   ctx.save();
-  area(a,down?'#b5cbc5':'hsl(39, 35%, '+Math.max(48,82-a.depth*3)+'%)',stroke);
-  ctx.lineWidth=4;ctx.strokeStyle=stroke;ctx.stroke();
+  if(!down)ctx.rect(-1,-1,width+2,height+2);
+  ctx.clip('evenodd');
+  // Soft contact shadow beneath the foot of the cliff.
+  ctx.save();ctx.translate(dx,dy);ctx.beginPath();ring(outer);
+  ctx.strokeStyle='rgba(37,28,24,.24)';ctx.lineWidth=drop*.42;
+  ctx.shadowColor='rgba(29,24,19,.6)';ctx.shadowBlur=drop*.44;
+  ctx.shadowOffsetX=dx*.28;ctx.shadowOffsetY=dy*.22;ctx.stroke();ctx.restore();
+  for(const [i,p] of points.entries()){
+   const q=points[(i+1)%points.length],vx=q.x-p.x,vy=q.y-p.y;
+   const side=Math.sign(winding)*(down?-1:1);
+   if(side*(vy*dx-vx*dy)<=0)continue;
+   const light=side*(vx-.68*vy)/Math.hypot(vx,vy);
+   const shade=(down?31:37)+light*11;
+   const color=t=>'hsl('+(down?'174, 18%, ':'26, 30%, ')+(shade+t)+'%)';
+   const face=ctx.createLinearGradient(0,top,0,bottom);
+   face.addColorStop(0,color(3));face.addColorStop(1,color(-4));
+   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+   ctx.lineTo(q.x+dx,q.y+dy);ctx.lineTo(p.x+dx,p.y+dy);ctx.closePath();
+   ctx.fillStyle=face;ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle=color(-5);ctx.stroke();
+   for(const t of [.18,.52,.87]){
+    ctx.beginPath();ctx.moveTo(p.x+dx*t,p.y+dy*t);ctx.lineTo(q.x+dx*t,q.y+dy*t);
+    ctx.lineWidth=t===.18?1.5:1;ctx.strokeStyle=t===.52?'rgba(26,17,14,.24)':'rgba(255,229,179,.27)';ctx.stroke();
+   }
+  }
+  ctx.restore();
+  ctx.beginPath();ring(outer);ctx.lineWidth=2.6;ctx.strokeStyle=stroke;ctx.stroke();
   ctx.lineWidth=1.5;ctx.strokeStyle=down?'#d8f1ee':'#fff3ce';ctx.setLineDash([4,4]);ctx.stroke();
-  const anchor=xy(a.polygons[0].outer[0]),label=(a.heightMm/1000)+' m · '+(down?'↓':'↑')+Math.abs(a.riseMm)/1000+' m';
+  ctx.restore();
+  terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
+ }
+ for(const {anchor,stroke,label} of terraceLabels){
+  ctx.save();
   ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';ctx.fillStyle=stroke;
   ctx.fillRect(anchor.x+3,anchor.y-20,ctx.measureText(label).width+12,19);
   ctx.fillStyle='#fff';ctx.fillText(label,anchor.x+9,anchor.y-10);ctx.restore();
