@@ -287,6 +287,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    polygons:[{outer:[{x:0,y:-30},{x:60,y:-30},{x:60,y:30},{x:0,y:30}],holes:[]}]});
   for(const x of [-30,30])await commit({operation:'junction-create',x,y:0});
   await get('terrain-toggle').click();await get('terrain-ramp').click();
+  assert(await get('undo').isDisabled());
+  await page.keyboard.press('Escape');
+  assert(await get('undo').isEnabled());
+  await get('terrain-ramp').click();
   const frame3=await frame();
   for(const [x,y] of [[-30,0],[-18,10],[30,0]]){
    const pos=nwFramePoint(frame3,{x,y});await page.mouse.click(pos.x,pos.y);
@@ -298,6 +302,17 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await page.evaluate(()=>Mappo.edit.undo());assert.equal((await read()).formatVersion,9);
   await page.evaluate(()=>Mappo.edit.redo());await open(linked);
   assert.deepEqual((await read()).project,linked.project);
+  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:4},fitOnLoad:false}}});
+  await commit({operation:'terrain-create',name:'Basin',parentId:null,deltaMm:-15000,
+   polygons:[{outer:[{x:0,y:-30},{x:60,y:-30},{x:60,y:30},{x:0,y:30}],holes:[]}]});
+  for(const x of [-20,20])await commit({operation:'junction-create',x,y:0});
+  await get('terrain-toggle').click();await get('terrain-route').selectOption('foot');await get('terrain-ramp').click();
+  const footFrame=await frame();
+  for(const x of [-20,20]){
+   const pos=nwFramePoint(footFrame,{x,y:0});await page.mouse.click(pos.x,pos.y);
+  }
+  assert.match(await get('terrain-review').textContent(),/Foot ramp.*-15 m.*37.5% grade/);
+  await get('apply').click();assert.equal((await read()).project.world.entities.find(e=>e.kind==='road').payload.class,'footRamp');
   console.log('Royal Ascension passed',engine,'occupied height, translation, drawn bent ramp, undo, redo and reopen');
   page.setDefaultTimeout(60000);
   await page.setViewportSize({width:1960,height:1240});
