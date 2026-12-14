@@ -61,8 +61,8 @@
     },
     {
       "name": "preview-renderer.js",
-      "sha256": "f7e33496738461d0a10e0e5fb3b665f3d1aa66ccea28683aad0cf10e4fd237f1",
-      "bytes": 53075
+      "sha256": "72f07d18ab60650b2c59f876dfcb45d797d07a78f967c563cc99a49edd3fc89e",
+      "bytes": 53287
     },
     {
       "name": "town-generator.js",
@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "84c3282bb35bc221e24ebc79e91954c8d3686e2be567c3383c8567ee6e0f5fd1",
-      "bytes": 72375
+      "sha256": "8940e4987f9f5dbff45791976a2169cc75d14ede93938868b8a55de97b5de5fe",
+      "bytes": 72575
     },
     {
       "name": "world-group-delta.js",

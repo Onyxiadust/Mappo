@@ -52,8 +52,8 @@ export function nwRenderPlan(project,m=nwCreateStructureMeter()){
   m.spend();if(body.waterKind!=='river')continue;
   const falls=[];
   for(const band of bands){
-   m.spend();const lip=nwRiverLip(body.polygons,band.polygons[0].outer,m);
-   if(lip)falls.push({bandId:band.id,lip,riseMm:band.riseMm,heightMm:band.heightMm});
+   m.spend();const crest=nwRiverLip(body.polygons,band.polygons[0].outer,m);
+   if(crest)falls.push({bandId:band.id,...crest,riseMm:band.riseMm,heightMm:band.heightMm});
   }
   if(falls.length)body.falls=falls.sort((a,b)=>b.heightMm-a.heightMm);
  }
@@ -519,6 +519,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height);
  const waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
+ // The receiving lake covers the squared-off end of a cascading channel.
+ if(waterBodies.some(a=>a.falls?.length))waterBodies.sort((a,b)=>Number(!!b.falls)-Number(!!a.falls));
  // Explicit Palette water materials/shorelines keep their existing complete compositor.
  const customWater=styles&&[...styles.city.keys(),...styles.regions.keys(),...[...styles.objects.values()].flatMap(map=>[...map.keys()])].some(slot=>slot.startsWith('water.'));
  // Only a Palette fill can read the pre-water snapshot. Procedural water
@@ -605,8 +607,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
     ctx.lineCap='round';
     for(let i=1;i<lip.length;i++){
      const a=lip[i-1],b=lip[i],x=b.x-a.x,y=b.y-a.y,w=Math.hypot(x,y);
-     if(w<.1||Math.max(a.x,b.x)<-48||Math.max(a.y,b.y)<-48||Math.min(a.x,b.x)>width+48||Math.min(a.y,b.y)>height+48)continue;
-     ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(y,x));ctx.scale(1,sign);
+     if(w<.1||Math.max(a.x,b.x)<-90||Math.max(a.y,b.y)<-90||Math.min(a.x,b.x)>width+90||Math.min(a.y,b.y)>height+90)continue;
+     ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(y,x));ctx.transform(1,0,sign*fall.shear,sign,0,0);
      const sheet=ctx.createLinearGradient(0,-2,0,drop);
      sheet.addColorStop(0,'#287081');sheet.addColorStop(.08,'#f3fffb');
      sheet.addColorStop(.26,'#9fdfdf');sheet.addColorStop(.76,'#398eb0');sheet.addColorStop(1,'#bcf4ed');

@@ -1191,7 +1191,9 @@ export function nwRiverLip(polygons,ring,m){
     const dx=b.x-a.x,dy=b.y-a.y,u=d.x-c.x,v=d.y-c.y;
     const t=((c.x-a.x)*v-(c.y-a.y)*u)/(dx*v-dy*u);
     if(!(t>0&&t<1))fail();
-    hits.push({i,t,p:{x:a.x+t*dx,y:a.y+t*dy}});
+    // Tangential travel per unit of downhill travel along this bank.
+    const shear=Math.max(-2,Math.min(2,(u*dx+v*dy)/(u*dy-v*dx)));
+    hits.push({i,t,shear,p:{x:a.x+t*dx,y:a.y+t*dy}});
    }
   }
  }
@@ -1202,7 +1204,7 @@ export function nwRiverLip(polygons,ring,m){
  const [start,end]=wet?hits.reverse():hits,lip=[start.p];
  for(let k=start.i+1;k<=end.i+(wet?ring.length:0);k++){m.spend();lip.push(ring[k%ring.length]);}
  lip.push(end.p);
- return lip;
+ return {lip,shear:start.i===end.i&&!wet?(start.shear+end.shear)/2:0};
 }
 function nwTerrainSupports(entities,relations,model,m){
  const bands=model.bands.map(e=>{
