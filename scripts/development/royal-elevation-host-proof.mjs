@@ -130,6 +130,46 @@ export async function verifyTerrainHost(){
    const x=bridge.geometry.intervals[0].toDistance-30;
    commit(terrain(x-0.2,2,1,2));
    reject(()=>h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
+   // Reverse placement: make a physical record first and try to raise
+   // ground through it. Then exercise both admission paths and Open on
+   // the same malformed document independently of the original preview.
+   const {nwCreateResearchLocalGeometry,nwCreateGeometryIndexContext}=await load('world-geometry.js');
+   function overlap(x,y,width,depth){
+    reject(()=>terrain(x,y,width,depth));
+    const before=h.view(),history=h.history(),base=before.document.project;
+    const local=nwCreateResearchLocalGeometry(base);
+    const doc=structuredClone(before.document),world=doc.project.world;
+    const ns=world.allocation.namespaces[0];
+    world.entities.push({id:'e:'+ns.namespace+':'+(++ns.highWater),origin:'authored',kind:'terrainBand',
+     geometry:{kind:'area',z:0,polygons:rectangle(x,y,width,depth)},payload:{name:'Conflict',parentId:null,deltaMm:1}});
+    const input=wrap(doc,nwCreateStructureMeter());
+    assert.equal(local.validate(doc.project),null);
+    for(const options of [{broadPhase:'scan'},{broadPhase:'adaptive',localBase:base,indexContext:nwCreateGeometryIndexContext()}]){
+     reject(()=>nwValidateGeometry(doc.project,nwCreateStructureMeter(),options));
+    }
+    reject(()=>h.open(new TextEncoder().encode(JSON.stringify(input))));
+    assert.equal(h.view(),before);assert.deepEqual(h.history(),history);
+    commit(terrain(-400,-400,20,20));
+    const valid=h.view().document.project;
+    assert.equal(nwCreateResearchLocalGeometry(valid).validate(valid),null);
+    const proof=nwValidateGeometry(valid,nwCreateStructureMeter(),{broadPhase:'adaptive',localBase:valid});
+    assert.equal(proof.locality,undefined);
+    h.undo();assert.deepEqual(h.view().document.project.world.entities,base.world.entities);
+    h.redo();assert.deepEqual(h.view().document.project,valid);
+   }
+   h.undo();
+   commit(h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
+   overlap(x-0.2,2,1,2);
+   for(const make of [
+    ()=>h.previewRoad(road),()=>h.previewLand(path),
+    ()=>h.previewRoad({operation:'junction-create',x:0,y:0}),
+    ()=>h.previewLand({operation:'create',minX:5,minY:5,maxX:25,maxY:25}),
+    ()=>h.previewLand({operation:'building-create',minX:5,minY:5,maxX:25,maxY:25,height:5}),
+    ()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Lake',polygons:rectangle(5,5,20,20)})
+   ]){
+    h.open(flat);commit(make());overlap(0,0,10,10);
+   }
+   console.log('EL07 reverse placement, full and scoped admission, atomic Open and replay passed for seven physical kinds');
   }
   // EL01: the same namespaces, seed and timestamp must yield identical
   // generation and archive bytes on both sides of the admission switch.

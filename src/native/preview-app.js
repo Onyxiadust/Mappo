@@ -1001,6 +1001,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function paintLandDraft(width,height){
   const d=landDraft;
+  // Long refusal details must leave the canvas centre available for
+  // continuing a terrain ring. Keep all diagnostics accessible by scrolling.
+  if(NW_TERRAIN_ADMISSION){
+   const strip=el('nw-review-strip'),drawing=d?.kind==='terrainBand';
+   strip.style.maxHeight=drawing?'40%':'';
+   strip.style.overflowY=drawing?'auto':'';
+  }
   el('nw-land-draw-start').disabled=!!d||!!review||!!gesture||!!roadDraft||!!insertionDraft||!!stampDraft;
   for(const id of ['nw-land-draw-hole','nw-land-draw-part','nw-land-draw-review','nw-land-draw-back'])el(id).disabled=!d||!!d.brush||!!gesture||!!d.shared||(d.append||d.river)&&['nw-land-draw-hole','nw-land-draw-part'].includes(id);
   paintDraftControls.hidden=!d?.groundPaint&&!d?.brush;
