@@ -1,5 +1,7 @@
 # Royal Elevation · RE-01B and RE-02 trial
 
+Historical trial at b14f644. Batch I-B supersedes the trial builder with a verifier of the actual standalone. See the [active guide](../../api/0.73.0/integration.md).
+
 14 December 2026 Pacific. Work is limited to Batch I. The standard distribution remains on 0.72.0 with terrain admission closed. Only the isolated proof builders enable the candidate. [Contract](../../api/0.73.0/reference.md) · [Handbook](../../api/0.73.0/integration.md) · [Constitution](../../plans/0.4x/royal-elevation.md)
 
 ## Source and reproducibility

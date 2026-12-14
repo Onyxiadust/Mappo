@@ -119,7 +119,7 @@ export async function runFastBrowser(plan){
   return;
  }
  const {chromium,firefox}=await import('playwright');
- const contract=JSON.parse(await readFile(new URL('../../docs/api/0.72.0/manifest.json',import.meta.url),'utf8'));
+ const contract=JSON.parse(await readFile(new URL('../../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
  const manifest=await verifyNativePreview(),results=[],representativeRotation=[],features=[];
  assert.equal(manifest.source,plan.source);
  for(const type of [chromium,firefox]){

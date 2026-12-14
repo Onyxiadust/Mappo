@@ -1,6 +1,6 @@
 # Operation Royal Elevation — The Kingdom Rises
 
-Owner ratified E01–E15 on 14 December 2026 Pacific and explicitly requested recording the decisions and preparing exact Batch I scope. This is not implementation approval. Entry [f73120ed](https://github.com/Onyxiadust/Mappo/commit/f73120ed3c5d3701c24cbf9c9a0287cc1d24debb) on draft [PR #165](https://github.com/Onyxiadust/Mappo/pull/165), app 0.4.0-dev, API 0.72.0, Schema 12, standard Royal F. Entry [Native Qualification](https://github.com/Onyxiadust/Mappo/actions/runs/49211092655) and [Security Sentinel](https://github.com/Onyxiadust/Mappo/actions/runs/49211092624) completed successfully. Dispatch archived; no hybrid or worker architecture. Use qualified standard RRF-07 as rollback. Retain prior evidence and all tests.
+Owner ratified E01–E15 on 14 December 2026 Pacific and explicitly requested recording the decisions and preparing exact Batch I scope. The entry below records the original baseline. The updated campaign records subsequent approvals. Entry [f73120ed](https://github.com/Onyxiadust/Mappo/commit/f73120ed3c5d3701c24cbf9c9a0287cc1d24debb) on draft [PR #165](https://github.com/Onyxiadust/Mappo/pull/165), app 0.4.0-dev, API 0.72.0, Schema 12, standard Royal F. Entry [Native Qualification](https://github.com/Onyxiadust/Mappo/actions/runs/49211092655) and [Security Sentinel](https://github.com/Onyxiadust/Mappo/actions/runs/49211092624) completed successfully. Dispatch archived; no hybrid or worker architecture. Use qualified standard RRF-07 as rollback. Retain prior evidence and all tests.
 
 ## Ratified constitution
 
@@ -29,12 +29,16 @@ E12 is approval of versioning discipline, not blanket approval of an exact wire 
 | Group | Operation | Exit |
 | --- | --- | --- |
 | I | RE-01 Foundation of Stone; RE-02 Royal Sculptor | Manual nested terrain, exact terrain semantics, persistence, history and basic top-down cliff/height rendering; empty affected physical ground only. |
-| II | RE-03 Kingdom Above; RE-04 Royal Ascension; RE-05 Law of Heights | Supported buildings, roads, parcels, paths, junctions, explicit ramps, occupied terrain reconciliation, independent support/access validation. |
-| III | RE-06 Royal Waterfalls; RE-07 Royal Landscape | Terrain/water/bridge contract and artistic Canvas 2D terrain rendering. |
-| IV | RE-08 Mountain Kingdom; RE-09 Highland Civilization | Seeded terrain and terrain-aware settlements, coordinated with Royal Settlements and Living Kingdom. |
-| V | RE-10 Grand Highland Trial | Exact integrated candidate, both browsers, representative 2K, owner QA; separate release authority. |
+| I-B | Royal Relief | Enable 0.73.0 in the standard build after [Batch I admission](https://github.com/Onyxiadust/Mappo/actions/runs/49377835579). Relief by default, Cartographic and Elevation as display-only choices. Retain the empty-ground guard. |
+| II | Kingdom Above | Build on flat terraces, including nested shelves and depressions. Check complete footprints and corridors, support, access, rendering and selection. Preserve replay and qualify a representative 2K city. |
+| III | Royal Ascension | Explicit ramps, transitions, slopes and reconciliation of occupied terrain changes with consent and access checks. |
+| IV | Royal Landscape | Waterfalls, elevated lakes, bridge support, environmental graphics and custom terrain artwork. |
+| V | Mountain Kingdom | Seeded landforms and terrain-aware settlement generation. |
+| VI | Grand Highland Trial | Integrated candidate, both browsers, representative 2K and owner QA. Separate release authority. |
 
-Royal Diversity precedes terrain-dependent generation; it is still separately authorized. Manual terrain foundation may proceed independently once Group I is approved; preserve version-1 generator and avoid duplicated generation work. The current authorized activity is preparation only.
+On 14 December 2026 the owner approved the revised sequence and the next batch, Royal Relief. Batch I-B retains the Batch I limits and record grammar. Test the actual standalone in both browsers and compare against an independently closed reader. Every mode must preserve world coordinates, queries, selection and history. Keep a pre-terrain backup because older editors reject format 9.
+
+Royal Diversity precedes terrain-dependent generation; it is still separately authorized. Manual terrain foundation may proceed independently once Group I is approved; preserve version-1 generator and avoid duplicated generation work. Generation remains outside the manual terrain batches.
 
 # Proposed exact Batch I scope (RE-01–02)
 
@@ -93,4 +97,4 @@ Preserve current entity 9,216, relation 10,240, coordinates +/-100 km, vertices 
 
 src/native/engine/world-structure.js, world-geometry.js, world-primitives.js, world-land.js, world-transaction-delta.js, world-authority.js, world-archive.js, preview-host.js; new world-terrain.js in maintained graph; src/native/public-api.js, version.js, preview-app.js, preview-tools.js, preview-vertices.js, preview-scene.js, preview-renderer.js; native-playable build graph/inventory, current-engine tests, archive/history/authority and mounted witnesses; docs/api and handbook. Preserve historical immutable engine graphs and manifests. Exact paths depend on bounded dependency census.
 
-**Approval requested:** RE-01 and RE-02 as written, including proposed terrain domain/format, mm semantics, initial depth, temporary empty-ground guard and exact tests. No code, runtime, build, API, format or workflow change by this documentation commit. Group II is separately authorized after Group I qualifies.
+**Original approval request (approved):** RE-01 and RE-02 as written, including proposed terrain domain/format, mm semantics, initial depth, temporary empty-ground guard and exact tests. No code, runtime, build, API, format or workflow change by this documentation commit. Group II is separately authorized after Group I qualifies.

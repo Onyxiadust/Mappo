@@ -1,6 +1,6 @@
-# MappoStudio API 0.73.0 · Royal Elevation trial
+# MappoStudio API 0.73.0 · Royal Elevation
 
-This gated contract extends [0.72.0](../0.72.0/reference.md) on Schema 12. The [complete manifest](manifest.json) includes inherited operations. The standard editor still reports 0.72.0.
+This contract extends [0.72.0](../0.72.0/reference.md) on Schema 12. The [complete manifest](manifest.json) includes inherited operations. The standard development editor reports 0.73.0.
 
 ## Terrain queries
 
@@ -26,3 +26,19 @@ Review the complete effect list, including descendants. Apply only after consent
 ## Portable format
 
 Terrain requires format 9 and `mappo.terrain/1` last in the ordered required domains. Keep other required domains. Removing the last band restores the format required by the remaining project. Older readers refuse format 9. Retain a flat export before testing. No pre-Schema 12 conversion is supported.
+
+## Public methods by namespace
+
+For the inherited parameter and result descriptions see the [base reference](../0.72.0/reference.md).
+
+### world
+
+`world.generate`, `world.reset`, `world.exportArchive`, `world.importArchive`, `world.getSnapshot`, `world.getVertexSnapshot`, `world.getEntities`, `world.getEntity`, `world.getLandCensus`, `world.getAuthorityAudit`, `world.getAdministrativeImpact`, `world.getAssetDefinitions`, `world.exportAssetPack`, `world.getPaletteContract`, `world.inspectStylePack`, `world.inspectPaletteState`, `world.resolvePaletteStyle`, `world.resolvePaletteJunction`, `world.getScatterContract`, `world.inspectScatter`, `world.getCanvasAppearanceContract`, `world.inspectCanvasAppearance`, `world.getArtworkCatalogueContract`, `world.inspectArtworkCatalogue`, `world.getArtworkMatchingContract`, `world.inspectArtworkMatching`, `world.explainArtworkMatch`, `world.getCanvasPresetUpdateContract`, `world.inspectCanvasPresetUpdate`, `world.getArtworkUpdateContract`, `world.inspectArtworkUpdate`, `world.getThemeContract`, `world.inspectTheme`, `world.getScatterPresetContract`, `world.inspectScatterPreset`, `world.getThemeUpdateContract`, `world.inspectThemeUpdate`, `world.surface`
+
+### edit
+
+`edit.vertexReference`, `edit.lastFault`, `edit.diagnosticJournal`, `edit.clearDiagnosticJournal`, `edit.preview`, `edit.apply`, `edit.cancel`, `edit.history`, `edit.lastAttempt`, `edit.undo`, `edit.redo`, `edit.connectivityPolicy`, `edit.previewLaw`, `edit.previewScatter`, `edit.previewScatterConversion`, `edit.previewCanvasAppearance`, `edit.previewArtworkCatalogue`, `edit.previewArtworkMatching`, `edit.previewCanvasPresetUpdate`, `edit.previewCanvasPresetTracking`, `edit.previewArtworkUpdate`, `edit.previewArtworkTracking`, `edit.previewThemeImport`, `edit.previewThemeUpdate`
+
+### events
+
+`events.on`

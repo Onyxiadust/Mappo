@@ -5,7 +5,7 @@ import {nwCreateStructureMeter} from './engine/world-structure.js';
 export function nwTerrainTranslation(targetId,dx,dy){
  return {operation:'terrain-transform',targetId,dx,dy,pivotX:0,pivotY:0,scaleX:1,scaleY:1,angleDegrees:0};
 }
-export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report}){
+export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report,repaint}){
  const el=id=>doc.getElementById(id);
  function make(tag,parent,text){
   const node=doc.createElement(tag);if(text)node.textContent=text;parent.append(node);return node;
@@ -24,6 +24,11 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   else node.value=value;
   return node;
  }
+ const display=field('display','Terrain view',[['relief','Relief'],['cartographic','Cartographic'],['elevation','Elevation']]);
+ const key=make('p',panel);
+ key.textContent='Absolute height · teal below 0 m · sand at 0 m · amber to rust above 0 m. Labels show height and rise.';
+ key.hidden=true;
+ display.onchange=()=>{key.hidden=display.value!=='elevation';repaint();};
  const name=field('name','New band name','Plateau 001'),parent=field('parent','Supporting surface',[]);
  name.maxLength=256;
  const mode=field('mode','Height entry',[['relative','Rise from parent'],['absolute','Absolute elevation']]);
@@ -92,7 +97,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  });
  button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),parentId:copyParent.value||null,dx:num(dx),dy:num(dy)}));
  button('retire','Review leaf deletion',()=>preview({operation:'terrain-retire',targetId:target()}));
- return {sync,create(polygons){
+ return {sync,display:()=>display.value,create(polygons){
   const parentId=parent.value||null;
   return {operation:'terrain-create',parentId,deltaMm:delta(parentId),name:name.value.trim(),polygons};
  }};

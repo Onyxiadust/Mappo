@@ -190,7 +190,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   }])));
  }
  const api=Object.freeze({
-  apiVersion:NW_TERRAIN_ADMISSION?'0.73.0':NW_PUBLIC_API_VERSION,
+  apiVersion:NW_PUBLIC_API_VERSION,
   schemaVersion:NW_SCHEMA_VERSION,
   diagnosticVersion:NW_DIAGNOSTIC_VERSION,
   diagnosticCodes:NW_DIAGNOSTIC_CODES,

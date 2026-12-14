@@ -3,7 +3,7 @@ import { NwDiagnosticError, nwGetDiagnostic, test, nwDc5Fixture, assert, nwCreat
 
 test('public world API provides detached deeply frozen data and explicit versions',()=>{
  const {host,api}=fixture(),p=api.world.getEntities('parcel')[0],snapshot=api.world.getSnapshot();
- assert.equal(api.apiVersion,'0.72.0');assert.equal(api.diagnosticVersion,1);assert(api.capabilities.includes('edit.structuredDiagnostics'));assert(Object.isFrozen(api.diagnosticCodes));assert(api.diagnosticCodes.includes('NO_VERIFIED_CANDIDATE'));assert.equal(api.schemaVersion,12);
+ assert.equal(api.apiVersion,'0.73.0');assert.equal(api.diagnosticVersion,1);assert(api.capabilities.includes('edit.structuredDiagnostics'));assert(Object.isFrozen(api.diagnosticCodes));assert(api.diagnosticCodes.includes('NO_VERIFIED_CANDIDATE'));assert.equal(api.schemaVersion,12);
  assert(Object.isFrozen(api)&&Object.isFrozen(api.world)&&Object.isFrozen(api.capabilities));
  assert.notEqual(snapshot.project,host.view().document.project);
  assert(Object.isFrozen(p.geometry.polygons[0].outer[0]));
@@ -698,13 +698,13 @@ test('Open Kingdom: workspace archive export validates camera without accepted-s
 });
 
 test('Royal Library: versioned manifest matches actual public namespace, capability and diagnostic vocabulary',()=>{
- const {api}=fixture();const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.72.0/manifest.json',import.meta.url),'utf8'));
+ const {api}=fixture();const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
  assert.equal(manifest.apiVersion,api.apiVersion);assert.equal(manifest.schemaVersion,api.schemaVersion);assert.equal(manifest.diagnosticVersion,api.diagnosticVersion);
  assert.deepEqual(manifest.capabilities,api.capabilities);assert.deepEqual(manifest.diagnostics.map(d=>d.code),api.diagnosticCodes);
  const names=Object.keys(api).filter(k=>['world','edit','events'].includes(k)).flatMap(k=>Object.keys(api[k]).map(n=>k+'.'+n)).sort();
  assert.deepEqual(Object.keys(manifest.methods).sort(),names);
  for(const operation of manifest.operations){assert.equal(operation.requestSchema.properties.operation.const,operation.operation);assert(operation.requestSchema.required.includes('operation'));}
- const reference=nwReadApiManifestFile(new URL('../docs/api/0.72.0/reference.md',import.meta.url),'utf8');for(const name of names)assert(reference.includes('`'+name+'`')||reference.includes(name));
+ const reference=nwReadApiManifestFile(new URL('../docs/api/0.73.0/reference.md',import.meta.url),'utf8');for(const name of names)assert(reference.includes('`'+name+'`')||reference.includes(name));
  const versionRoot=new URL('../docs/api/'+api.apiVersion+'/',import.meta.url);
  for(const name of ['manifest.json','reference.md','quickstart.md','integration.md'])assert.doesNotThrow(()=>nwReadApiManifestFile(new URL(name,versionRoot),'utf8'),'Complete API documentation requires '+name);
  for(const document of [new URL('../docs/api/README.md',import.meta.url),...['reference.md','quickstart.md','integration.md'].map(name=>new URL(name,versionRoot))]){
@@ -713,12 +713,20 @@ test('Royal Library: versioned manifest matches actual public namespace, capabil
 });
 
 test('Royal Handbook: every registered executable tutorial uses the real public API',async t=>{
- const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.72.0/manifest.json',import.meta.url),'utf8'));
- const guide=nwReadApiManifestFile(new URL('../docs/api/0.72.0/quickstart.md',import.meta.url),'utf8');
+ const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
+ const guide=nwReadApiManifestFile(new URL('../docs/api/0.73.0/quickstart.md',import.meta.url),'utf8');
  const blocks=[...guide.matchAll(/<!-- example:([a-z-]+) -->\n\x60\x60\x60js\n([\s\S]*?)\n\x60\x60\x60/g)];
  assert.deepEqual(blocks.map(b=>b[1]),manifest.examples.map(e=>e.id));
  for(const [,id,source] of blocks)await t.test(id,async()=>{
-  const {api}=fixture();let approvals=0,checks=0;
+  let {api}=fixture();let approvals=0,checks=0;
+  if(id==='terrain-terraces'){
+   const {nwEmptyProject}=await import('../src/native/engine/world-structure.js');
+   const {nwEncodeNativeDocument}=await import('../src/native/engine/world-archive.js');
+   const {nwCreateEditorHost:create}=await import('../src/native/engine/preview-host.js');
+   const h=create(),stamp='2026-12-14T00:00:00.000Z';
+   h.open(nwEncodeNativeDocument({format:'mappo-project',formatVersion:1,documentId:'d:'+'c'.repeat(32),appVersion:'0.4.0-dev',createdAt:stamp,savedAt:stamp,project:nwEmptyProject('a'.repeat(32),'b'.repeat(32),'Empty')}));
+   api=nwCreatePublicApi({view:h.view,requestReview:h.previewLand,isReviewCurrent:h.isReviewCurrent,requestApply:h.applyMove,requestCancel:h.cancelMove,getWork:h.attemptWork,getHistory:h.history}).api;
+  }
   // Repository-owned code only; no arbitrary user/mod execution in the application.
   const run=Function('"use strict"; return '+source)();
   const approve=review=>{assert(review.requiresConsent);assert(Object.isFrozen(review.effects));approvals++;return true;};
@@ -729,7 +737,7 @@ test('Royal Handbook: every registered executable tutorial uses the real public 
 });
 
 test('Royal Archives: all canonical edit variants match manifest and public admission',()=>{
- const {host}=fixture(),base=host.view();const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.72.0/manifest.json',import.meta.url),'utf8'));
+ const {host}=fixture(),base=host.view();const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
  let admitted=null;const sentinel=new NwDiagnosticError('CANDIDATE_UNAVAILABLE','Royal Library admission probe');
  const {api}=nwCreatePublicApi({view:()=>host.view(),requestReview:q=>{admitted=q;throw sentinel;},getWork:()=>host.attemptWork(),getHistory:()=>host.history()});
  const [p,p2]=api.world.getEntities('parcel'),b=api.world.getEntities('building')[0],road=api.world.getEntities('road')[0],path=api.world.getEntities('accessPath')[0],[j,j2]=api.world.getEntities('junction');
@@ -767,6 +775,11 @@ test('Royal Archives: all canonical edit variants match manifest and public admi
  for(const action of ['install','update'])requests.push({operation:'artwork-update-'+action,text:'{}',choices:[],cleanupResourceKeys:[],expectedRevision:base.revision});requests.push({operation:'artwork-update-untrack',expectedRevision:base.revision});
  requests.push({operation:'theme-import',text:'{}',selection:{libraries:[],city:[],appearance:[],artwork:[],matching:[]},expectedRevision:base.revision});
  requests.push({operation:'theme-update-bundle',text:'{}',selection:{materials:[],appearance:{mode:'skip',choices:[]},artwork:{mode:'skip',choices:[],cleanupResourceKeys:[]}},expectedRevision:base.revision});
+ const polygons=[{outer:[{x:1,y:1},{x:10,y:1},{x:10,y:10}],holes:[]}];
+ requests.push({operation:'terrain-create',parentId:null,name:'Shelf',deltaMm:5000,polygons},
+  {operation:'terrain-height',targetId:p.id,deltaMm:5000},{operation:'terrain-reshape',targetId:p.id,polygons},
+  {operation:'terrain-transform',targetId:p.id,pivotX:0,pivotY:0,scaleX:1,scaleY:1,angleDegrees:10,dx:1,dy:2},
+  {operation:'terrain-copy',targetId:p.id,parentId:null,dx:50,dy:50},{operation:'terrain-retire',targetId:p.id});
  const seen=new Set(),reference=api.edit.vertexReference();
  assert.equal(requests.length,manifest.operations.length);
  for(const request of requests){
@@ -785,7 +798,7 @@ test('Royal Archives: all canonical edit variants match manifest and public admi
 });
 
 test('Royal Archives: representative actual response shapes match the manifest',()=>{
- const {api}=fixture(),m=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.72.0/manifest.json',import.meta.url),'utf8'));
+ const {api}=fixture(),m=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
  const shape=(name,v)=>{const expected=m.responses[name];assert(v&&typeof v==='object',name);for(const field of Object.keys(expected.fields))assert(Object.hasOwn(v,field),name+'.'+field);for(const field of Object.keys(v))assert(Object.hasOwn(expected.fields,field)||Object.hasOwn(expected.optional||{},field),name+' undocumented '+field);};
  const before=api.world.getSnapshot(),p=api.world.getEntities('parcel')[0],v=api.world.getVertexSnapshot();shape('Snapshot',before);shape('Entity',p);shape('VertexSnapshot',v);shape('Reference',v.reference);shape('History',api.edit.history());shape('Journal',api.edit.diagnosticJournal());
  const q={operation:'translate',targetId:p.id,dx:1,dy:0};const canceled=api.edit.preview(q);shape('Review',canceled);for(const effect of canceled.effects)shape('Effect',effect);shape('CancelReceipt',api.edit.cancel(canceled.reviewId));

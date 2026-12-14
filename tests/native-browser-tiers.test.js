@@ -362,7 +362,7 @@ test('Swift Messenger scopes reviewed browser changes and preserves broad and co
  const workflow=read('.github/workflows/native-successor.yml');
  assert(workflow.includes('native-fast.mjs browser fast-route/native-fast-plan.json'));
  assert(!workflow.includes('run: node scripts/development/native-browser-scout.mjs'));
- assert(read('scripts/development/native-fast-browser.mjs').includes("new URL('../../docs/api/0.72.0/manifest.json',import.meta.url)"));
+ assert(read('scripts/development/native-fast-browser.mjs').includes("new URL('../../docs/api/0.73.0/manifest.json',import.meta.url)"));
  assert.equal(fastBrowserScope(['tests/one.test.js']),null);
 });
 

@@ -144,7 +144,7 @@ export function nwRoofPass(scene,view,appearance){
  draw.stats=stats;
  return draw;
 }
-export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false,keepRoofs=false}={}){
+export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false}={}){
  const {camera,width,height,mode}=view,physical=mode==='physical',plan=nwParcelPresentation(physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
  const decorate=!physical&&!overview;
@@ -163,7 +163,7 @@ export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,h
  const architecture=roofs&&view.architecture.roofDetail?nwRoofPass(scene,view,appearance):null;
  // Preserve the existing compositor and its exact pass order. An adapter,
  // rather than new physical geometry, owns artistic/inspection composition.
- nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,decorate&&view.groundDetail?ground:null,decorate&&view.waterDetail?water:null,architecture,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,decorate&&view.roadDetail?carrier:null,overview);
+ nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,decorate&&view.groundDetail?ground:null,decorate&&view.waterDetail?water:null,architecture,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,decorate&&view.roadDetail?carrier:null,overview,terrainMode);
  if(mode==='hybrid')nwCanvasPhysicalOutlines(ctx,nwParcelPresentation(scene.plan),camera,width,height,selected,hover,live);
  return architecture?.stats??null;
 }

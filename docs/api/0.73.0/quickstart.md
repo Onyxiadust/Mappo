@@ -2,7 +2,7 @@
 
 [Reference](reference.md) · [Manifest](manifest.json) · [Integration guide](integration.md)
 
-**Gated trial only.** Use the nested terraces example below with an empty fixture. Other examples replace the city.
+Use the nested terraces example below with an empty fixture. Other examples replace the city.
 
 ## Before you begin
 
@@ -350,12 +350,12 @@ Open Palette → Themes → Update tracked theme parts, choose an update-bundle1
 
 ## Nested terraces
 
-Run this example in a separate empty trial city. It stops if the city already contains objects or if you decline a review.
+Run this example in a separate empty city. It stops if the city already contains objects or if you decline a review.
 
 <!-- example:terrain-terraces -->
 ```js
 (async (api, approve, check) => {
-  check(api.apiVersion === '0.73.0' && api.capabilities.includes('world.surface'), 'Terrain trial required');
+  check(api.apiVersion === '0.73.0' && api.capabilities.includes('world.surface'), 'Terrain support required');
   check(api.world.getEntities().length === 0, 'Use an empty city');
   let parentId = null;
   for (const [name, r, deltaMm] of [['Mesa',36,25000],['Summit',24,35000],['Basin',12,-20000]]) {
@@ -367,5 +367,6 @@ Run this example in a separate empty trial city. It stops if the city already co
   }
   check(api.world.surface({x:0,y:0}).heightMm === 40000,'Expected 40 metres');
   check(api.world.surface({x:12,y:0}).kind === 'cliff','Expected a cliff');
+  return api.world.surface({x:0,y:0});
 })
 ```

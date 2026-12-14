@@ -19057,7 +19057,7 @@
       "title": "Create and inspect nested bands",
       "document": "quickstart.md",
       "marker": "example:terrain-terraces",
-      "execution": "Disposable empty city in the gated offline browser trial"
+      "execution": "Disposable empty city in the offline development editor"
     }
   ],
   "compatibility": {
@@ -19071,5 +19071,5 @@
     "themes": "theme1 stays unchanged; theme2 adds settings-only scatter-preset1 profiles with explicit Skip/Add empty and scoped prop bindings. Accepted ordinary scatter1 and all other city formats/envelopes1–8 unchanged; frozen09B3 opens applied cities and refuses theme2.",
     "scatterPresets": "Detached settings-only scatter-preset1,64KiB UTF8; explicit temporary mapping, fresh ordinary scatter1 drafts, no new saved root/envelope/theme1 section. Frozen09B2 opens applied cities and refuses preset files."
   },
-  "sourceNote": "Isolated Royal Elevation trial. Check capabilities before editing. Standard builds continue to use 0.72.0."
+  "sourceNote": "Royal Elevation is enabled in the development editor. Check capabilities before editing."
 }

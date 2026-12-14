@@ -1,8 +1,8 @@
-# API 0.67.0 — RCV-09C1
+# MappoStudio API history
 
-## 0.73.0 · Royal Elevation qualification trial
+## 0.73.0 · Royal Elevation
 
-The [trial API](0.73.0/reference.md) adds world.surface, the terrainBand entity kind, and six terrain operations through edit.preview. Format 9 requires mappo.terrain/1 and at least one band. Terrain-free projects keep their previous formats. This candidate is isolated from the standard 0.72.0 build.
+The [development API](0.73.0/reference.md) adds world.surface, the terrainBand entity kind, and six terrain operations through edit.preview. Format 9 requires mappo.terrain/1 and at least one band. Terrain-free projects keep their previous formats. Readers through 0.72.0 refuse terrain archives.
 
 ## 0.72.0 — RCV-09C3A tracked theme-part coordination
 

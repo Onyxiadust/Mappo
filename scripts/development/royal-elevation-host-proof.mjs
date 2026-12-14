@@ -1,29 +1,33 @@
 // Test-only copy of the maintained engine. No runtime opt-in or host override.
-import {enableTrial} from './royal-elevation-candidate.mjs';
+
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {nwDecodeNativeDocument as oldDecode,nwEncodeNativeDocument as oldEncode} from '../../src/native/engine/world-archive.js';
+
 
 export async function verifyTerrainHost(){
  const source=new URL('../../src/native/engine/',import.meta.url);
  const dir=await mkdtemp(join(tmpdir(),'mappo-terrain-'));
  try{
+  const closed=join(dir,'closed');await mkdir(closed);
   const inventory=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'));
   await writeFile(join(dir,'package.json'),'{"type":"module"}');
   for(const {name,sha256} of inventory.modules){
    assert.match(name,/^[a-z0-9-]+\.js$/);
    let body=await readFile(new URL(name,source),'utf8');
    assert.equal(createHash('sha256').update(body).digest('hex'),sha256);
-   if(name==='world-structure.js'){
-    assert.match(body,/export const NW_TERRAIN_ADMISSION=false;/);
-    body=enableTrial(body);
-   }
    await writeFile(join(dir,name),body);
+   if(name==='world-structure.js'){
+    assert.match(body,/export const NW_TERRAIN_ADMISSION=true;/);
+    body=body.replace('NW_TERRAIN_ADMISSION=true;', 'NW_TERRAIN_ADMISSION=false;');
+   }
+   await writeFile(join(closed,name),body);
   }
+  const previous=name=>import(pathToFileURL(join(closed,name)).href);
+  const {nwDecodeNativeDocument:oldDecode,nwEncodeNativeDocument:oldEncode}=await previous('world-archive.js');
   const load=name=>import(pathToFileURL(join(dir,name)).href);
   const {nwEmptyProject,nwCreateStructureMeter}=await load('world-structure.js');
   const {nwEncodeNativeDocument:encode,nwDecodeNativeDocument:decode,NW_ARCHIVE_LIMITS}=await load('world-archive.js');
@@ -191,7 +195,7 @@ export async function verifyTerrainHost(){
   }
   // EL01: the same namespaces, seed and timestamp must yield identical
   // generation and archive bytes on both sides of the admission switch.
-  const {nwCreateEditorHost:standardHost}=await import('../../src/native/engine/preview-host.js');
+  const {nwCreateEditorHost:standardHost}=await previous('preview-host.js');
   function generated(create){
    let n=0;
    const h=create({entropy:()=>String(++n).padStart(32,'0'),now:()=>d.savedAt});

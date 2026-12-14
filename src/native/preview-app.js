@@ -684,7 +684,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   // beneath translucent imported materials on the next repaint.
   ctx.lineJoin='miter';ctx.lineCap='butt';
   const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
-  const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,keepRoofs:detail===1,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
+  const roofStats=nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{overview,terrainMode:terrainPanel?.display(),keepRoofs:detail===1,selected:live?null:selectedIds,live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null});
   if(adaptive&&restoring)budget.rememberFull(performance.now()-started);
   else if(adaptive)budget.sample(performance.now()-started,!overview);
   const statsOutput=el('nw-render-stats');
@@ -2183,7 +2183,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   }catch(e){reportError(e);}
  }
  el('nw-land-preview').addEventListener('click',previewLand);
- if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
+ if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,repaint:paint,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
  const waterPanel=doc.createElement('details');waterPanel.id='nw-water-tools';
  const waterSummary=doc.createElement('summary');waterSummary.textContent='Royal Waters — draw and edit';waterPanel.append(waterSummary);
  const waterField=(id,title,tag='input')=>{const label=doc.createElement('label'),field=doc.createElement(tag);label.textContent=title;field.id=id;label.append(field);waterPanel.append(label);return field;};

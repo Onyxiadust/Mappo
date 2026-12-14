@@ -10,8 +10,8 @@ const NW_ORIGINS=['generated','authored','imported','duplicated','reconstructed'
 // Eligibility only: every effect still requires original authority and independent validation.
 export function nwIsProceduralOrigin(origin){return origin==='generated'||origin==='reconstructed';}
 const NW_ACTIONS=['rotate','translate','reshape','connect','detach','rebind','create','retire','reconstruct'];
-// Closed until the transaction, archive and recovery witnesses qualify.
-export const NW_TERRAIN_ADMISSION=false;
+// The compatibility witness compiles a separate, closed reader.
+export const NW_TERRAIN_ADMISSION=true;
 const NW_KINDS=[...(NW_TERRAIN_ADMISSION?['terrainBand']:[]),'settlement','region','junction','road','parcel','building','accessPath','waterBody','bridgeSpan','assetDefinition','imageResource'];
 function nwFail(message,code='INVALID_INPUT',evidence={}){throw new NwDiagnosticError(code,('Native world structure: '+message).slice(0,1000),evidence,'structure');}
 const NW_NATIVE_WORK_METERS=new WeakSet();
