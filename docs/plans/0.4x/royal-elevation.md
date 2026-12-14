@@ -114,3 +114,7 @@ src/native/engine/world-structure.js, world-geometry.js, world-primitives.js, wo
 Approved 14 December 2026. Under E12 the owner authorized format 10 and `mappo.ramps/1` only for cities with ramps, preserving formats 1–9 otherwise. Road classes `ramp` and `footRamp` reuse junctions and editable road bends. The initial design limits road grade to 25% and foot grade to 50% over plan length. Require one adjacent-level crossing per connection. See [API 0.74.0](../../api/0.74.0/reference.md).
 
 Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted. Water on terraces remains outside this batch.
+
+## Batch IV · Royal Landscape
+
+Approved 14 December 2026. Derive waterfall crests and drop heights from river banks and terrain. Use the existing water, bridge and ground artwork contracts. Keep separate bridge clearance, full corridor validation, permission checks, consent, undo and replay. No new stored field, domain or format. A previous build can refuse a newly admitted combination of water and terrain. [Editing guide](../../guides/native-editor.md#mountain-water-and-terrain-artwork). Generation remains Batch V.

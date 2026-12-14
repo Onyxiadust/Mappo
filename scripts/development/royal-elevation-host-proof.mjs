@@ -117,7 +117,7 @@ export async function verifyTerrainHost(){
   slot.write(bytes);slot.write(host.save());assert.equal(slot.inspect().valid,2);
   const restored=nwCreateEditorHost();restored.open(slot.read());assert.deepEqual(restored.view().document.project,decode(slot.read()).document.project);
   const fixed=restored.view();
-  for(const op of [()=>restored.previewLand({operation:'building-create',minX:30,minY:30,maxX:50,maxY:50,height:5}),()=>restored.previewLand({operation:'create',minX:30,minY:30,maxX:50,maxY:50}),()=>restored.previewRoad({operation:'junction-create',x:60,y:40}),()=>restored.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Wet',polygons:shape(40,40,4)})]){
+  for(const op of [()=>restored.previewLand({operation:'building-create',minX:30,minY:30,maxX:50,maxY:50,height:5}),()=>restored.previewLand({operation:'create',minX:30,minY:30,maxX:50,maxY:50}),()=>restored.previewRoad({operation:'junction-create',x:60,y:40}),()=>restored.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Wet',polygons:shape(33,33,4)})]){
    assert.throws(op,/cliff|unoccupied/);assert.equal(restored.view(),fixed);assert.equal(restored.history().undo,0);
   }
   const far=restored.previewLand({operation:'building-create',minX:300,minY:300,maxX:310,maxY:310,height:3});restored.applyMove(far,far.effects.map(e=>e.id));
@@ -146,7 +146,7 @@ export async function verifyTerrainHost(){
    assert.equal(built.world.entities.find(e=>e.id===hollow).payload.deltaMm,-12000);
    const reopened=nwCreateEditorHost();reopened.open(h.save());assert.deepEqual(reopened.view().document.project,built);
    reject(()=>h.previewLand({operation:'terrain-reshape',targetId:hollow,polygons:rectangle(-50,-50,120,120)}));
-   reject(()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Reservoir',polygons:rectangle(1,8,4,4)}));
+   reject(()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Reservoir',polygons:rectangle(-12,8,4,4)}));
    console.log('Kingdom Above functional frontage and depression passed');
    // The same road records feed picking and painting. Verify both material
    // families and the uphill overlay independently of canvas rasterization.
@@ -323,6 +323,65 @@ export async function verifyTerrainHost(){
     h.open(flat);commit(make());overlap(0,0,10,10);
    }
    console.log('EL07 reverse placement, full and scoped admission, atomic Open and replay passed for seven physical kinds');
+   h.open(flat);
+   const ledge=commit(terrain(0,0,160,120));
+   const water=(waterKind,polygons)=>({operation:'container-create',containerKind:'waterBody',waterKind,name:'Mountain water',polygons});
+   const wet=commit(h.previewLand(water('lake',rectangle(40,30,25,25))));
+   commit(h.previewLand({operation:'automatic-crossing',edit:{operation:'road-draw',nodes:[{x:12,y:40},{x:99,y:40}],width:3}}));
+   const mountain=h.view().document.project;
+   const deck=mountain.world.entities.find(e=>e.kind==='bridgeSpan');
+   assert(deck);
+   const carryLake={...shift,targetId:ledge};
+   for(const targetId of [wet,deck.id]){
+    const restricted=decode(h.save()).document;
+    restricted.project.world.policies.locks.push({targetId,aspect:'geometry'});
+    const guarded=nwCreateEditorHost();guarded.open(encode(restricted));
+    const fixed=guarded.view();
+    assert.throws(()=>guarded.previewLand(carryLake),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
+    assert.equal(guarded.view(),fixed);
+   }
+   for(const q of [carryLake,{operation:'terrain-height',targetId:ledge,deltaMm:30000}]){
+    const preview=h.previewLand(q);
+    for(const id of [wet,deck.id])assert(preview.effects.some(e=>e.id===id));
+    assert.throws(()=>h.applyMove(preview,[ledge]),/consent/i);
+    commit(h.previewLand(q));
+    const saved=h.save(),fresh=nwCreateEditorHost();fresh.open(saved);
+    assert.equal(fresh.view().document.formatVersion,9);
+    assert.deepEqual(fresh.view().document.project,h.view().document.project);
+    h.undo();assert.deepEqual(h.view().document.project,mountain);
+    h.redo();assert.deepEqual(h.view().document.project,fresh.view().document.project);h.undo();
+   }
+   reject(()=>h.previewLand(water('lake',rectangle(-5,65,15,15))));
+   assert.throws(()=>h.previewLand(water('ocean',rectangle(70,68,10,10))),/Oceans/);
+   reject(()=>h.previewLand(water('river',rectangle(-10,65,180,5))));
+   reject(()=>h.previewLand(water('river',rectangle(0,65,50,5))));
+   const upper=commit(h.previewLand({operation:'terrain-create',name:'Headwaters',parentId:ledge,deltaMm:20000,polygons:rectangle(50,65,90,45)}));
+   const stream=commit(h.previewLand({operation:'automatic-crossing',edit:water('river',rectangle(-20,75,100,10))}));
+   const drops=()=>h.view().plan.areas.find(a=>a.id===stream)?.falls?.map(f=>f.riseMm);
+   assert.deepEqual(drops(),[20000,10000]);
+   const stable=h.view();
+   assert.throws(()=>h.previewLand({...carryLake,targetId:upper}),/river crosses/);
+   assert.throws(()=>h.previewLand({operation:'terrain-height',targetId:upper,deltaMm:-3000}),/downhill/);
+   assert.equal(h.view(),stable);
+   const raised=h.previewLand({operation:'terrain-height',targetId:upper,deltaMm:23000});
+   assert(raised.effects.some(e=>e.id===stream));
+   commit(raised);assert.deepEqual(drops(),[23000,10000]);h.undo();
+   assert.deepEqual(drops(),[20000,10000]);
+   const reroute={operation:'automatic-crossing',edit:{operation:'container-reshape',targetId:stream,polygons:rectangle(63,76,40,8)}};
+   commit(h.previewLand(reroute));assert.equal(drops(),undefined);h.undo();assert.deepEqual(drops(),[20000,10000]);
+   const invalid=decode(h.save()).document;
+   invalid.project.world.entities.find(e=>e.id===stream).payload.waterKind='lake';
+   const currentView=h.view();
+   assert.throws(()=>h.open(new TextEncoder().encode(JSON.stringify(invalid))),/cliff/);
+   assert.equal(h.view(),currentView);
+   h.open(flat);
+   commit(h.previewLand({operation:'terrain-create',name:'Cut',parentId:null,deltaMm:-12000,polygons:rectangle(0,0,60,60)}));
+   const sink=commit(h.previewLand(water('river',rectangle(-20,20,50,10))));
+   const [drop]=h.view().plan.areas.find(e=>e.id===sink).falls;
+   assert.equal(drop.riseMm,-12000);assert.equal(drop.lip.length,2);
+   assert.deepEqual(drop.lip.map(p=>p.x),[0,0]);
+   console.log('Royal Landscape passed elevated bridge, lake, river cascade, consent, reroute and replay');
+
   }
   // EL01: the same namespaces, seed and timestamp must yield identical
   // generation and archive bytes on both sides of the admission switch.

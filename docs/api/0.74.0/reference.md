@@ -34,6 +34,10 @@ Check for `edit.ramps`. Pass `{operation:'terrain-ramp',startId,endId,mode:'road
 
 Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted.
 
+## Royal Landscape
+
+Use the existing `automatic-crossing` operation with a water container edit or a road or path draw. Lake polygons and bridge decks require a single supporting level. A river may cross a series of nested rims in one downhill direction. Each crossing requires two transverse bank intersections on a simple single-channel outline. The terrain and water domains retain their existing meanings. See [mountain water](integration.md#mountain-water-and-terrain-artwork) for compatibility and editing limits.
+
 ## Portable format
 
 Terrain alone requires format 9 with `mappo.terrain/1`. A ramp requires format 10 and adds `mappo.ramps/1` immediately after the terrain domain. Removing the final ramp restores format 9. Readers through 0.73.0 refuse format 10. Keep other required domains. Removing the last band restores the format required by the remaining project. Older readers refuse format 9. Retain a flat export before testing. No pre-Schema 12 conversion is supported.

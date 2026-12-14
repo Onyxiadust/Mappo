@@ -15,8 +15,12 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId){
  let cache=NW_WATER_CONTEXTS.get(ctx);if(!cache){cache={tiles:new Map(),edge:doc.createElement('canvas')};NW_WATER_CONTEXTS.set(ctx,cache);}
  const {camera,width,height}=view,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom}),seed=nwGroundSeed(worldId),origin=xy({x:0,y:0});
  function trace(target,rows){target.beginPath();for(const body of rows)for(const polygon of body.polygons)for(const ring of [polygon.outer,...polygon.holes]){const p=xy(ring[0]);target.moveTo(p.x,p.y);for(const v of ring.slice(1)){const q=xy(v);target.lineTo(q.x,q.y);}target.closePath();}}
- for(const kind of ['lake','river','ocean']){
-  const kindRows=bodies.filter(b=>(b.waterKind??'lake')===kind);if(!kindRows.length)continue;
+ // Draw only cascading channels beneath their source and receiving pools.
+ // Preserve ordinary water order, including unrelated flat rivers.
+ const cascades=bodies.some(b=>b.falls?.length);
+ for(const pass of cascades?['cascade','lake','river','ocean']:['lake','river','ocean']){
+  const kind=pass==='cascade'?'river':pass;
+  const kindRows=bodies.filter(b=>(b.waterKind??'lake')===kind&&(pass==='cascade')===!!b.falls?.length);if(!kindRows.length)continue;
  const groups=new Map();for(const body of kindRows){const options=view.waterOptions?.(kind,body.id)??{},k=JSON.stringify(options);if(!groups.has(k))groups.set(k,{rows:[],options});groups.get(k).rows.push(body);}
  for(const {rows,options} of groups.values()){
   const key=seed+':'+kind+':'+JSON.stringify(options);let entry=cache.tiles.get(key);

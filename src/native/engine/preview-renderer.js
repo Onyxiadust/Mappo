@@ -1,5 +1,5 @@
 import {nwPaletteLibraryRecipes,nwPaletteResource} from './world-palette.js';
-import {nwGeometryPointLocation} from './world-geometry.js';
+import {nwRiverLip,nwGeometryPointLocation} from './world-geometry.js';
 import {nwBridgeDecks} from './world-water.js';
 import {nwLedgerMeasure} from './world-ledger.js';
 // Native first mounted renderer. One read-only derived render view.
@@ -46,6 +46,16 @@ export function nwRenderPlan(project,m=nwCreateStructureMeter()){
   let run=0;
   for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i];run+=Math.hypot(b.x-a.x,b.y-a.y);}
   r.grade=Math.abs(r.riseMm)/(10*run);
+ }
+ const bands=areas.filter(a=>a.kind==='terrainBand');
+ if(bands.length)for(const body of areas){
+  m.spend();if(body.waterKind!=='river')continue;
+  const falls=[];
+  for(const band of bands){
+   m.spend();const crest=nwRiverLip(body.polygons,band.polygons[0].outer,m);
+   if(crest)falls.push({bandId:band.id,...crest,riseMm:band.riseMm,heightMm:band.heightMm});
+  }
+  if(falls.length)body.falls=falls.sort((a,b)=>b.heightMm-a.heightMm);
  }
  const bounds=Number.isFinite(minX)?{minX,minY,maxX,maxY}:{minX:-10,minY:-10,maxX:10,maxY:10};
  return {areas,roads,paths,junctions,bounds,images};
@@ -434,6 +444,20 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   surface.addColorStop(0,down?'#b7d2bf':'hsl(43, 49%, '+(73+high*16)+'%)');
   surface.addColorStop(1,down?'hsl(166, 19%, '+(49+high*14)+'%)':'hsl(36, 40%, '+(53+high*17)+'%)');
   ctx.beginPath();ring(outer);ctx.fillStyle=surface;ctx.fill();
+  // Existing world-anchored ground artwork follows terrace tops. Preserve
+  // the relief wash, and leave outlines and cliff faces unobscured.
+  if(groundStyles?.city.has('ground.fill')||groundStyles?.regions.has('ground.fill')){
+   const material=style=>nwPaintPaletteMaterial(ctx,style,worldOrigin,camera.zoom,fill=>{
+    ctx.globalAlpha*=.72;ctx.fillStyle=fill;ctx.fillRect(left,top,right-left,bottom-top);
+   });
+   ctx.save();ctx.clip();
+   material(groundStyles.city.get('ground.fill'));
+   for(const mask of groundStyles.regions.get('ground.fill')??[]){
+    const shape=regionShapes.get(mask.id);
+    if(shape&&!offscreenArea(shape.area))clipped(shape.area,()=>material(mask.style));
+   }
+   ctx.restore();ctx.beginPath();ring(outer);
+  }
   ctx.save();
   if(!down)ctx.rect(-1,-1,width+2,height+2);
   ctx.clip('evenodd');
@@ -495,6 +519,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height);
  const waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
+ // The receiving lake covers the squared-off end of a cascading channel.
+ if(waterBodies.some(a=>a.falls?.length))waterBodies.sort((a,b)=>Number(!!b.falls)-Number(!!a.falls));
  // Explicit Palette water materials/shorelines keep their existing complete compositor.
  const customWater=styles&&[...styles.city.keys(),...styles.regions.keys(),...[...styles.objects.values()].flatMap(map=>[...map.keys()])].some(slot=>slot.startsWith('water.'));
  // Only a Palette fill can read the pre-water snapshot. Procedural water
@@ -569,6 +595,41 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    if(!shape)continue;
    clipped(shape.area,()=>{excludeRegions(layers.slice(index+1));waterShore(body,mask.style);});
   }
+ }
+ // Keep the crest on the exact rim. Each sheet follows the downhill normal
+ // of its own rim segment, including the reversed normal of a depression.
+ for(const body of waterBodies)if(body.falls?.length){
+  clipped(body,()=>{
+   for(const fall of body.falls){
+    const lip=fall.lip.map(xy),sign=Math.sign(fall.riseMm);
+    const drop=terrainMode==='relief'?Math.min(34,2+3*Math.sqrt(Math.abs(fall.riseMm)*camera.zoom/1000)):4;
+    ctx.save();
+    ctx.lineCap='round';
+    for(let i=1;i<lip.length;i++){
+     const a=lip[i-1],b=lip[i],x=b.x-a.x,y=b.y-a.y,w=Math.hypot(x,y);
+     if(w<.1||Math.max(a.x,b.x)<-90||Math.max(a.y,b.y)<-90||Math.min(a.x,b.x)>width+90||Math.min(a.y,b.y)>height+90)continue;
+     ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(y,x));ctx.transform(1,0,sign*fall.shear,sign,0,0);
+     const sheet=ctx.createLinearGradient(0,-2,0,drop);
+     sheet.addColorStop(0,'#287081');sheet.addColorStop(.08,'#f3fffb');
+     sheet.addColorStop(.26,'#9fdfdf');sheet.addColorStop(.76,'#398eb0');sheet.addColorStop(1,'#bcf4ed');
+     ctx.fillStyle=sheet;ctx.fillRect(-.3,-2,w+.6,drop+2);
+     if(terrainMode==='relief'){
+      const n=Math.min(72,Math.max(3,Math.ceil(w/3)));
+      for(let j=0;j<n;j++){
+       const t=(j+.5)*w/n,f=((j*37+13)%61)/61;
+       ctx.strokeStyle=j%3?'rgba(240,255,250,.75)':'rgba(27,98,134,.5)';
+       ctx.lineWidth=.55+1.3*f;ctx.beginPath();ctx.moveTo(t,1);
+       ctx.lineTo(t+.65*(f-.5),drop*(.4+f*.6));ctx.stroke();
+       ctx.fillStyle=j%2?'#ecfff4':'#def9ffcc';ctx.beginPath();
+       ctx.arc(t,drop+2*Math.sin(j*2),1.4+2.3*f,0,2*Math.PI);ctx.fill();
+       ctx.fillStyle='#ffffff99';ctx.beginPath();ctx.arc(t,drop+5+4*f,.8,0,2*Math.PI);ctx.fill();
+      }
+     }
+     ctx.restore();
+    }
+    ctx.restore();
+   }
+  });
  }
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
  // Retaining masonry sits beneath the normal carrier, with open ends at

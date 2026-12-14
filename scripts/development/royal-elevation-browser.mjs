@@ -314,6 +314,36 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.match(await get('terrain-review').textContent(),/Foot ramp.*-15 m.*37.5% grade/);
   await get('apply').click();assert.equal((await read()).project.world.entities.find(e=>e.kind==='road').payload.class,'footRamp');
   console.log('Royal Ascension passed',engine,'occupied height, translation, drawn bent ramp, undo, redo and reopen');
+  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:2},fitOnLoad:false}}});
+  await commit({operation:'terrain-create',name:'Lake district',parentId:null,deltaMm:25000,
+   polygons:[{outer:[{x:-70,y:-30},{x:70,y:-30},{x:70,y:50},{x:-70,y:50}],holes:[]}]});
+  await get('terrain-toggle').click();
+  const drawWater=async(kind,coords)=>{
+   await get('terrain-'+kind).click();
+   for(const [x,y] of coords){
+    await get('map').scrollIntoViewIfNeeded();
+    const pos=await point(x,y);
+    assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.id,pos),'nw-map',JSON.stringify(pos));
+    await page.mouse.click(pos.x,pos.y);
+   }
+   await get('map').focus();await page.keyboard.press('e');
+   assert(await get('apply').isEnabled(),await get('status').textContent());
+   if(kind==='river')assert.match(await get('terrain-review').textContent(),/1 waterfall.*25 m/);
+   await page.keyboard.press('e');
+  };
+  await drawWater('lake',[[-50,0],[-22,0],[-22,26],[-50,26]]);
+  await drawWater('river',[[24,36],[24,-65]]);
+  await commit({operation:'automatic-crossing',edit:{operation:'road-draw',nodes:[{x:5,y:10},{x:51,y:10}],width:3}});
+  const district=await read();
+  assert.equal(district.formatVersion,9);
+  assert.equal(district.project.world.entities.filter(e=>e.kind==='waterBody').length,2);
+  assert.equal(district.project.world.entities.filter(e=>e.kind==='bridgeSpan').length,1);
+  await page.evaluate(()=>{Mappo.edit.undo();Mappo.edit.redo();});
+  assert.deepEqual((await read()).project,district.project);
+  await open(district);
+  for(const mode of ['elevation','cartographic','relief'])await display.selectOption(mode);
+  assert.deepEqual((await read()).project,district.project);
+  console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){

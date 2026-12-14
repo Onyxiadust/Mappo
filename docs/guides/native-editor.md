@@ -20,9 +20,9 @@ Keep a separate copy of an existing city before adding terrain. Terrain uses for
 1. Draw the terraces before placing structures. Leave room for roads and paths.
 2. Draw a road entirely on one level. Keep both shoulders and the ends clear of the cliff.
 3. Place a functional building near the road. Review the proposed base elevation, entrance and access path before applying. Select an object to see its supporting surface. Use the Terrain filter to select the ground underneath.
-4. To build on another level, start a separate road there. No ramps or cross-cliff routes are available yet.
+4. To build on another level, start a separate road there. Connect it to the first road with a ramp.
 
-A building cannot overhang a cliff. A parcel cannot enclose a different surface in its filled area. Water and bridge decks must stay off terrain. Use this build to reopen towns on terraces. Older Royal Relief builds reject occupied terrain.
+A building cannot overhang a cliff. A parcel cannot enclose a different surface in its filled area. Use this build to reopen towns on terraces. Older Royal Relief builds reject occupied terrain.
 
 ## Connect two levels
 
@@ -31,6 +31,17 @@ Place one junction on each side of a cliff. In **Terrain**, choose Road or Foot 
 Connect one parent and child at a time. A road needs at least four metres of horizontal route per metre of rise. A foot ramp needs two. To climb 20 m, draw at least 80 m of road or 40 m of foot route. Keep bends and landings clear of the rim and cross it exactly once. Use a level street for building access.
 
 Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted.
+
+## Mountain water and terrain artwork
+
+1. Draw the levels first. Choose **Terrain → Draw elevated lake** and trace a shoreline that stays on one surface. Use **E** to review and **E** again to apply. A basin below ground works too.
+2. Set the river width in **Royal Waters**. Choose **Terrain → Draw cascading river**. Click a route from the source across one or more nested cliffs. End below the last drop. Cross each rim once with both banks clear of corners. Review the number of waterfalls and their drops in metres. Redrawing a bank updates the falls.
+3. Draw a level road or path across the water to create a bridge. Keep the full deck and landings clear of the cliff. Use a separate ramp for a change in road elevation.
+4. In **Relief**, imported city and regional ground fills also cover terrace tops. They keep their world alignment and blend with the height shading. Use ground paint for details. Elevation and Cartographic keep their map colours.
+
+Height edits include affected waterways and decks. A translation carries water wholly on the moving terrain, including its nested shelves. If a river crosses the moving outer boundary, reroute it clear first. A river spanning cliffs needs a single channel without islands, with consecutive drops in one downhill direction. Oceans remain outside terrain.
+
+Keep an earlier backup for older builds. Water, bridge, terrain and ramp records retain their existing Schema 12 formats. Earlier readers can reject mountain waterways. Waterfalls are derived from the banks and height changes. They have no separate save record or fluid simulation.
 
 ## Export a map image (RCV-11)
 

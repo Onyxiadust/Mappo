@@ -22,9 +22,20 @@ Connect one parent and child at a time. A road needs at least four metres of hor
 
 Review a height change or a translation to move a band with its descendants, buildings, parcels, junctions, roads and access paths. Check every affected record before Apply. If one ramp endpoint moves, its bends and opposite endpoint stay fixed. The edit fails if the resulting climb or access is invalid. Occupied terrain cannot be rotated, resized, reshaped or deleted.
 
-A new band cannot enclose existing physical objects. Water and bridge decks remain outside terrain. Regions and settlements may overlap terrain.
+A new band cannot enclose existing physical objects. Regions and settlements may overlap terrain.
 
 Support is derived on validation. Geometry stays planar and there is no separate editable base height. Ramps require format 10. Terrain without ramps uses format 9. Earlier Royal Relief builds reject occupied terrain even though they can read empty bands. Keep separate backups.
+
+## Mountain water and terrain artwork
+
+1. Draw the levels first. Choose **Terrain → Draw elevated lake** and trace a shoreline that stays on one surface. Use **E** to review and **E** again to apply. A basin below ground works too.
+2. Set the river width in **Royal Waters**. Choose **Terrain → Draw cascading river**. Click a route from the source across one or more nested cliffs. End below the last drop. Cross each rim once with both banks clear of corners. Review the number of waterfalls and their drops in metres. Redrawing a bank updates the falls.
+3. Draw a level road or path across the water to create a bridge. Keep the full deck and landings clear of the cliff. Use a separate ramp for a change in road elevation.
+4. In **Relief**, imported city and regional ground fills also cover terrace tops. They keep their world alignment and blend with the height shading. Use ground paint for details. Elevation and Cartographic keep their map colours.
+
+Height edits include affected waterways and decks. A translation carries water wholly on the moving terrain, including its nested shelves. If a river crosses the moving outer boundary, reroute it clear first. A river spanning cliffs needs a single channel without islands, with consecutive drops in one downhill direction. Oceans remain outside terrain.
+
+Keep an earlier backup for older builds. Water, bridge, terrain and ramp records retain their existing Schema 12 formats. Earlier readers can reject mountain waterways. Waterfalls are derived from the banks and height changes. They have no separate save record or fluid simulation.
 
 A project that can open within the preparation allowance can still exceed the smaller Review allowance. Preserve the saved project on refusal. Recovery remains opt-in with a 1 MiB checkpoint limit.
 
