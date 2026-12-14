@@ -314,14 +314,18 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.match(await get('terrain-review').textContent(),/Foot ramp.*-15 m.*37.5% grade/);
   await get('apply').click();assert.equal((await read()).project.world.entities.find(e=>e.kind==='road').payload.class,'footRamp');
   console.log('Royal Ascension passed',engine,'occupied height, translation, drawn bent ramp, undo, redo and reopen');
-  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:4},fitOnLoad:false}}});
+  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:2},fitOnLoad:false}}});
   await commit({operation:'terrain-create',name:'Lake district',parentId:null,deltaMm:25000,
    polygons:[{outer:[{x:-70,y:-30},{x:70,y:-30},{x:70,y:50},{x:-70,y:50}],holes:[]}]});
   await get('terrain-toggle').click();
   const drawWater=async(kind,coords)=>{
    await get('terrain-'+kind).click();
-   const camera=await frame();
-   for(const [x,y] of coords){const pos=nwFramePoint(camera,{x,y});await page.mouse.click(pos.x,pos.y);}
+   for(const [x,y] of coords){
+    await get('map').scrollIntoViewIfNeeded();
+    const pos=await point(x,y);
+    assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.id,pos),'nw-map',JSON.stringify(pos));
+    await page.mouse.click(pos.x,pos.y);
+   }
    await get('map').focus();await page.keyboard.press('e');
    assert(await get('apply').isEnabled(),await get('status').textContent());
    if(kind==='river')assert.match(await get('terrain-review').textContent(),/1 waterfall.*25 m/);
@@ -358,6 +362,22 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.deepEqual((await read()).project,town.project);
   console.log('Highcourt verified',engine);
   if(engine==='chromium')for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
+  {
+   await open({...town,workspace:{schemaVersion:2,view:{camera:{x:87,y:-129,zoom:9},fitOnLoad:false}}});
+  const summit=await frame();
+  const start=nwFramePoint(summit,{x:27,y:-82}),end=nwFramePoint(summit,{x:147,y:-176});
+  const photo=await get('map').evaluate((c,{start,end})=>{
+   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
+   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
+   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
+   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
+   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
+   return copy.toDataURL('image/jpeg',.95).split(',')[1];
+  },{start,end});
+  assert.deepEqual((await read()).project,town.project);
+  console.log('Highcourt verified',engine);
+  if(engine==='chromium')for(const chunk of photo.match(/.{1,2800}/g))console.log('CLOSE_'+engine+' '+chunk);
+  }
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
