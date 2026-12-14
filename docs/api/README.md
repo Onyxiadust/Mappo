@@ -2,6 +2,8 @@
 
 Current development contract: **API 0.72.0**, native **Schema 12**, application **0.4.0-dev**. This is the versioned development documentation, not a public release or deployment.
 
+The [Royal Elevation trial](0.73.0/reference.md) has its own [manifest](0.73.0/manifest.json), [integration guide](0.73.0/integration.md) and [examples](0.73.0/quickstart.md). Check for the terrain capabilities before use.
+
 | Resource | Purpose |
 |---|---|
 | [Royal Reference](0.72.0/reference.md) | Current public methods, canonical edit request variants, capabilities and diagnostic codes. |

@@ -1,5 +1,9 @@
 # API 0.67.0 — RCV-09C1
 
+## 0.73.0 · Royal Elevation qualification trial
+
+The [trial API](0.73.0/reference.md) adds world.surface, the terrainBand entity kind, and six terrain operations through edit.preview. Format 9 requires mappo.terrain/1 and at least one band. Terrain-free projects keep their previous formats. This candidate is isolated from the standard 0.72.0 build.
+
 ## 0.72.0 — RCV-09C3A tracked theme-part coordination
 
 Adds world.getThemeUpdateContract(), world.inspectThemeUpdate({text}), edit.previewThemeUpdate({text,selection,expectedRevision}) and generic theme-update-bundle. Update-bundle1 wraps up to4 Palette1 files, canvas-preset2 and artwork-pack2; each starts Skip, uses explicit existing family targets and its unchanged conflict law. One atomic Apply/history event updates selected native sections and bases. No saved wrapper, first install/adoption, whole-theme ownership, matching/scatter updater, envelope or capacity change. Existing individual routes retain their limits; the coordinator limits material comparisons to256 rows/library. Complete versioned manifest/reference/quickstart/integration retained.

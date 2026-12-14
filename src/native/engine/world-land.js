@@ -623,7 +623,7 @@ const nwTerrainFields=Object.freeze({
  'terrain-height':['targetId','deltaMm'],
  'terrain-reshape':['targetId','polygons'],
  'terrain-transform':['targetId','pivotX','pivotY','dx','dy','angleDegrees','scaleX','scaleY'],
- 'terrain-copy':['targetId','dx','dy'],
+ 'terrain-copy':['targetId','parentId','dx','dy'],
  'terrain-retire':['targetId']
 });
 function nwTerrainOperation(q){
@@ -671,6 +671,10 @@ function nwTerrainScope(w,i,m){
  }
  const copy=i.operation==='terrain-copy',retire=i.operation==='terrain-retire';
  if((copy||retire)&&children.has(target.id))nwLandFail('only a leaf band can be copied or retired');
+ if(copy&&i.parentId!==null){
+  if(!byId.has(i.parentId)||i.parentId===target.id)nwLandFail('select a different supporting surface');
+  nwRequireAuthority(auth,{id:i.parentId,actor:'manual',action:'create'},{guard:true});
+ }
  if(retire)for(const rows of [w.policies.rules,w.policies.locks])for(const row of rows){
   m.spend();if(row.targetId===target.id)nwLandFail('resolve band policy before retirement','AUTHORITY_RESTRICTION');
  }
@@ -707,7 +711,7 @@ function nwTerrainChange(e,i,m){
  }
 }
 function nwTerrainAddition(i,target,id,m){
- if(i.operation==='terrain-copy')return {...nwTerrainMoved(target,i,m),origin:'duplicated',id};
+ if(i.operation==='terrain-copy')return {...nwTerrainMoved(target,i,m),payload:{...target.payload,parentId:i.parentId},origin:'duplicated',id};
  const {name,parentId,deltaMm}=i;
  return {id,kind:'terrainBand',origin:'authored',geometry:nwLandGeometry(i),payload:{name,parentId,deltaMm}};
 }

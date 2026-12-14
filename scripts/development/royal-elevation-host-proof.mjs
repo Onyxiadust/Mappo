@@ -67,15 +67,18 @@ export async function verifyTerrainHost(){
   host.undo();assert.equal(rows()[0].payload.deltaMm,25000);host.redo();assert.equal(rows()[0].payload.deltaMm,30000);
   const move={operation:'terrain-transform',targetId:id(1),pivotX:50,pivotY:50,dx:10,dy:10,angleDegrees:90,scaleX:2,scaleY:1};
   edit(move);host.undo();host.redo();
-  assert.throws(()=>edit({operation:'terrain-copy',targetId:id(1),dx:150,dy:0}),/leaf/);
+  assert.throws(()=>edit({operation:'terrain-copy',targetId:id(1),parentId:null,dx:150,dy:0}),/leaf/);
   assert.throws(()=>edit({operation:'terrain-retire',targetId:id(1)}),/leaf/);
   edit({operation:'terrain-retire',targetId:id(3)});host.undo();host.redo();
   const reopened=nwCreateEditorHost();reopened.open(host.save());assert.equal(reopened.view().document.project.world.entities.length,2);
   const second=rows()[1];
   const shape=(x,y,size)=>[{outer:[{x,y},{x:x+size,y},{x:x+size,y:y+size},{x,y:y+size}],holes:[]}];
   edit({operation:'terrain-reshape',targetId:second.id,polygons:shape(35,35,10)});
-  const copied=edit({operation:'terrain-copy',targetId:second.id,dx:25,dy:0});
+  const copied=edit({operation:'terrain-copy',targetId:second.id,parentId:id(1),dx:25,dy:0});
   assert.deepEqual(copied,[id(4)]);host.undo();host.redo();
+  const out=edit({operation:'terrain-copy',targetId:second.id,parentId:null,dx:300,dy:0});
+  assert.equal(rows().find(e=>e.id===out[0]).payload.parentId,null);
+  host.undo();
   const copyReview=host.previewLand({...height,deltaMm:40000});
   assert.throws(()=>host.applyMove({...copyReview},copyReview.effects.map(e=>e.id)),/stale/i);
   assert.throws(()=>host.applyMove(copyReview,copyReview.effects.map(e=>e.id)),/stale/i);
@@ -98,6 +101,50 @@ export async function verifyTerrainHost(){
   const current=restored.view(),bId=far.effects[0].id;
   assert.throws(()=>restored.previewMove({targetId:bId,dx:-250,dy:-250}),/unoccupied/);assert.equal(restored.view(),current);
   assert.throws(()=>restored.previewLand({operation:'terrain-create',name:'Under',parentId:null,deltaMm:-2500,polygons:shape(305,305,20)}),/unoccupied/);assert.equal(restored.view(),current);
+  // Exercise the prior envelopes through their original host operations.
+  const {rcv07Fixture}=await import('./royal-canvas-rcv07.mjs');
+  const {rcv08dFixture}=await import('./royal-canvas-rcv08d.mjs');
+  const {rcv09c1Preset}=await import('./royal-canvas-rcv09c1.mjs');
+  const {rcv09c2Pack}=await import('./royal-canvas-rcv09c2.mjs');
+  const {nwEmptyCanvas}=await load('world-canvas.js');
+  const {nwPresetUpdateRows}=await load('world-preset-updates.js');
+  const {nwArtworkUpdateRows}=await load('world-artwork-updates.js');
+  const vhost=nwCreateEditorHost({now:()=>d.savedAt});
+  const {base,state}=rcv07Fixture();
+  function roundtrip(version){
+   const original=vhost.save(),source=oldDecode(original).document;
+   assert.equal(source.formatVersion,version);assert.deepEqual(oldEncode(source),original);
+   const branch=nwCreateEditorHost({now:()=>d.savedAt});branch.open(original);
+   assert.deepEqual(branch.save(),original);
+   const r=branch.previewLand({operation:'terrain-create',name:'Remote',deltaMm:-500,parentId:null,polygons:shape(-5000,-5000,30)});
+   branch.applyMove(r,r.effects.map(e=>e.id));
+   const file=branch.save(),withTerrain=decode(file).document;
+   assert.equal(withTerrain.formatVersion,9);assert.deepEqual(withTerrain.requiredDomains,[...source.requiredDomains??[],'mappo.terrain/1']);
+   for(const k of ['palette','scatter','canvas','artwork','matching','presetUpdates','artworkUpdates'])assert.deepEqual(withTerrain[k],source[k]);
+   assert.throws(()=>oldDecode(file));
+   const open=nwCreateEditorHost({now:()=>d.savedAt});open.open(file);assert.deepEqual(open.save(),file);
+   const del=open.previewLand({operation:'terrain-retire',targetId:r.effects[0].id});
+   open.applyMove(del,del.effects.map(e=>e.id));
+   assert.equal(oldDecode(open.save()).document.formatVersion,version);
+  }
+  function visual(method,value,extra={}){
+   const r=vhost[method]({text:JSON.stringify(value),expectedRevision:vhost.view().revision,...extra});
+   vhost.applyMove(r,r.effects.map(e=>e.id));
+  }
+  vhost.open(flat);roundtrip(1);
+  vhost.open(oldEncode(base));roundtrip(2);
+  visual('previewScatter',state);roundtrip(3);
+  visual('previewCanvasAppearance',{...nwEmptyCanvas(),defaults:rcv09c1Preset().defaults});roundtrip(4);
+  const artworkBase=vhost.generate({preset:'small',seed:42,name:'Artwork'}).document;
+  const {artwork,matching}=rcv08dFixture(artworkBase);
+  visual('previewArtworkCatalogue',artwork);roundtrip(5);
+  visual('previewArtworkMatching',matching);roundtrip(6);
+  vhost.open(flat);
+  const preset=rcv09c1Preset(),pack=rcv09c2Pack();
+  const paths=nwPresetUpdateRows(vhost.view().document,preset,'install',nwCreateStructureMeter()).rows;
+  visual('previewCanvasPresetUpdate',preset,{action:'install',choices:paths.map(r=>({path:r.path,decision:r.defaultDecision}))});roundtrip(7);
+  const entries=nwArtworkUpdateRows(vhost.view().document,pack,'install',nwCreateStructureMeter()).rows;
+  visual('previewArtworkUpdate',pack,{action:'install',choices:entries.map(r=>({sourceEntryKey:r.sourceEntryKey,decision:r.defaultDecision})),cleanupResourceKeys:[]});roundtrip(8);
   // Archive parsing changes property order. Non-allocating edits must keep
   // the exact allocator even when a fresh reservation would reorder keys.
   const reloaded=nwCreateEditorHost();reloaded.open(bytes);
@@ -112,7 +159,7 @@ export async function verifyTerrainHost(){
   assert.throws(()=>denied.previewLand(height),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
   assert.equal(denied.view(),unchanged);
   const {nwValidateStructure}=await load('world-structure.js');
-  const {nwPrepareTerrainBands}=await load('world-geometry.js');
+  const {nwPrepareTerrainBands}=await load('world-terrain.js');
   function band(n,v=4){
    const x=n%128*5,y=Math.floor(n/128)*5,outer=Array.from({length:v},(_,i)=>({x:x+Math.cos(i*2*Math.PI/v),y:y+Math.sin(i*2*Math.PI/v)}));
    return {id:id(n),kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{name:'Band '+n,deltaMm:1,parentId:null}};

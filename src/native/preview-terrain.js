@@ -1,4 +1,4 @@
-import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-geometry.js';
+import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-terrain.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
@@ -29,12 +29,12 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  const mode=field('mode','Height entry',[['relative','Rise from parent'],['absolute','Absolute elevation']]);
  const height=field('height','Elevation (m)','25'),summary=make('p',panel),estimate=make('output',panel);
  height.inputMode='decimal';
- let base=null,selected=null,byId=new Map(),descendants=0;
+ let lastKey=null,base=null,selected=null,byId=new Map(),descendants=0;
  function fail(message){throw new NwDiagnosticError('INVALID_INPUT',message,{},'editor');}
- function absolute(id){
+ function absolute(id,m=nwCreateStructureMeter()){
   let total=0;
   for(let depth=0;id;depth++){
-   const row=byId.get(id);if(depth>=16||!row)fail('Choose a valid supporting surface');
+   m.spend();const row=byId.get(id);if(depth>=16||!row)fail('Choose a valid supporting surface');
    total+=row.payload.deltaMm;id=row.payload.parentId;
   }
   return total;
@@ -55,20 +55,22 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  }
  for(const control of [height,parent,mode])control.oninput=update;
  function sync(){
-  const next=view(),key=selection();if(next===base&&key===(selected?.id??null))return;
+  const next=view(),key=selection();if(next===base&&key===lastKey)return;lastKey=key;
   const m=nwCreateStructureMeter();
   if(next!==base){
    const old=parent.value;base=next;byId=new Map();parent.replaceChildren();make('option',parent,'Ground · 0 m').value='';
    for(const e of base?.document.project.world.entities??[]){m.spend();if(e.kind==='terrainBand')byId.set(e.id,e);}
-   for(const e of byId.values()){m.spend();make('option',parent,e.payload.name+' · '+absolute(e.id)/1000+' m · #'+e.id.split(':').at(-1)).value=e.id;}
+   for(const e of byId.values()){m.spend();make('option',parent,e.payload.name+' · '+absolute(e.id,m)/1000+' m · #'+e.id.split(':').at(-1)).value=e.id;}
    if(byId.has(old))parent.value=old;
+   copyParent.replaceChildren();
+   for(const option of parent.options){m.spend();copyParent.append(option.cloneNode(true));}
   }
-  selected=byId.get(key);descendants=0;
+  selected=byId.get(key);descendants=0;copyParent.value=selected?.payload.parentId??'';
   if(selected)for(const e of byId.values()){
    let id=e.payload.parentId;
    while(id){m.spend();if(id===key){descendants++;break;}id=byId.get(id).payload.parentId;}
   }
-  summary.textContent=selected?selected.payload.name+' · on '+(byId.get(selected.payload.parentId)?.payload.name??'ground')+' · '+selected.payload.deltaMm/1000+' m relative · '+absolute(key)/1000+' m absolute · '+descendants+' descendants':'Select a terrain band to edit it.';
+  summary.textContent=selected?selected.payload.name+' · on '+(byId.get(selected.payload.parentId)?.payload.name??'ground')+' · '+selected.payload.deltaMm/1000+' m relative · '+absolute(key,m)/1000+' m absolute · '+descendants+' descendants':'Select a terrain band to edit it.';
   update();
  }
  function button(id,title,run){
@@ -80,6 +82,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  button('support','Use selection as support',()=>{parent.value=target();update();});
  button('adjust','Review height change',()=>preview({operation:'terrain-height',targetId:target(),deltaMm:delta(selected.payload.parentId)}));
  button('vertices','Edit vertices',()=>{target();vertices();});
+ const copyParent=field('copy-support','Copy destination',[]);
  const dx=field('dx','Move east (m)','0'),dy=field('dy','Move north (m)','0'),angle=field('angle','Rotation (degrees)','0'),sx=field('sx','Width multiplier','1'),sy=field('sy','Height multiplier','1');
  function num(input){if(!input.value.trim()||!Number.isFinite(Number(input.value)))fail('Enter a finite number');return Number(input.value);}
  button('transform','Review move, rotation or resize',()=>{
@@ -87,7 +90,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   function center(k){const values=points.map(p=>p[k]);return (Math.min(...values)+Math.max(...values))/2;}
   preview({operation:'terrain-transform',targetId,pivotX:center('x'),pivotY:center('y'),dx:num(dx),dy:num(dy),angleDegrees:num(angle),scaleX:num(sx),scaleY:num(sy)});
  });
- button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),dx:num(dx),dy:num(dy)}));
+ button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),parentId:copyParent.value||null,dx:num(dx),dy:num(dy)}));
  button('retire','Review leaf deletion',()=>preview({operation:'terrain-retire',targetId:target()}));
  return {sync,create(polygons){
   const parentId=parent.value||null;

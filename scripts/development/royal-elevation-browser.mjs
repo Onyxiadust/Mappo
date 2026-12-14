@@ -74,6 +74,16 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await key('e');assert.equal((await page.evaluate(()=>window.Mappo.edit.lastAttempt())).success,true,await get('status').textContent());
   };
   const point=async(x,y)=>nwFramePoint(await nwCaptureCameraFrame(read,()=>get('map').boundingBox()),{x,y});
+  const manifest=JSON.parse(await readFile(new URL('../../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
+  const inventory=await page.evaluate(()=>({version:Mappo.apiVersion,capabilities:Mappo.capabilities,methods:['world','edit','events'].flatMap(k=>Object.keys(Mappo[k]).filter(m=>typeof Mappo[k][m]==='function').map(m=>k+'.'+m)).sort()}));
+  assert.equal(inventory.version,manifest.apiVersion);assert.deepEqual(inventory.capabilities,manifest.capabilities);
+  assert.deepEqual(inventory.methods,Object.keys(manifest.methods).sort());
+  const snap=()=>page.evaluate(()=>window.Mappo.world.getSnapshot());
+  const beforeDraw=await snap();
+  const origin=await point(0,0);await get('terrain-draw').click();await page.mouse.click(origin.x,origin.y);await key('Backspace');
+  await page.mouse.click(origin.x,origin.y);await key('e');
+  assert.equal(await get('apply').isEnabled(),false);assert.deepEqual(await snap(),beforeDraw);
+  await key('Escape');
   const pick=await point(0,0);await page.mouse.click(pick.x,pick.y);
   const leaf=await get('entity').inputValue();
   assert.equal(leaf,await page.evaluate(()=>window.Mappo.world.surface({x:0,y:0}).bandId));

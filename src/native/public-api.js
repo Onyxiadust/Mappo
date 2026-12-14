@@ -36,7 +36,7 @@ import {NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {nwLandCensus} from './world-geometry.js';
 import {NW_PUBLIC_API_VERSION,NW_SCHEMA_VERSION} from './version.js';
 import {nwIsBridgeIntent,nwNormalizeBridgeIntent} from './world-water.js';
-import {nwPrepareTerrainBands} from './engine/world-geometry.js';
+import {nwPrepareTerrainBands} from './engine/world-terrain.js';
 const NW_PUBLIC_KINDS=Object.freeze([...(NW_TERRAIN_ADMISSION?['terrainBand']:[]),'settlement','region','junction','road','parcel','building','accessPath','waterBody','bridgeSpan','assetDefinition','imageResource']);
 function nwPublicFreeze(value){
  if(value&&typeof value==='object'){for(const v of Object.values(value))nwPublicFreeze(v);Object.freeze(value);}
@@ -351,5 +351,5 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    }
   })
  });
- return Object.freeze({api,publish,reportFault,recordObservation,reviewIdFor(expected){return expected&&active?.review===expected&&active.base===view()&&isReviewCurrent(expected)?active.reviewId:null;},bugReport(archive){const v=current();return journal.report({apiVersion:NW_PUBLIC_API_VERSION,revision:v.revision,session:v.session,archive});}});
+ return Object.freeze({api,publish,reportFault,recordObservation,reviewIdFor(expected){return expected&&active?.review===expected&&active.base===view()&&isReviewCurrent(expected)?active.reviewId:null;},bugReport(archive){const v=current();return journal.report({apiVersion:api.apiVersion,revision:v.revision,session:v.session,archive});}});
 }
