@@ -706,11 +706,12 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   if(guidesVisible())
    nwDrawAreaHandles(ctx,visibleAreaHandles(view,width,height,live||vertexLive),!!review||!!gesture?.edit||!!gesture?.vertex,workbench.handleMode());
   if(surveyMode==='off'&&vertexMode()==='off'&&!gesture&&frontageGuide&&(!review||review.intent.operation==='frontage'))nwDrawFrontageGuide(ctx,frontageGuide,review?.intent.operation==='frontage'||el('nw-frontage-pick').checked?selectedFrontageEdge():null,camera,width,height,el('nw-frontage-pick').checked);
+  terrainPanel?.overlay(ctx,p=>nwWorldToScreen(p,camera,width,height));
   vertexControls();const appearanceAcknowledged=appearanceEditor?.reviewAcknowledged(review)??true;el('nw-apply').disabled=!review||!!gesture||!appearanceAcknowledged;collection?.sync();imagery?.sync();
   const weldButton=el('nw-junction-weld');weldButton.disabled=!!review||!!gesture||!selectedId||!view.plan.junctions.some(j=>j.id===selectedId);
   weldButton.textContent=weldPick?'Cancel weld':'Weld to junction';weldButton.setAttribute('aria-pressed',String(!!weldPick));
   el('nw-weld-hint').textContent=weldPick?'Source junction '+weldPick.sourceId.split(':').at(-1)+' · choose a distinct destination on map · Esc cancels':review?.intent.operation==='junction-weld'?'Review weld · E applies · Esc cancels':'';
-  const busy=!!review||!!gesture||(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),groupChosen=!!el('nw-saved-groups').value;
+  const busy=!!review||!!gesture||terrainPanel?.drawing()||(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),groupChosen=!!el('nw-saved-groups').value;
   el('nw-next-disconnected').disabled=busy||vertexMode()!=='off'||!disconnectedIds.length;
   for(const button of el('nw-details').querySelectorAll('[data-nw-access-service]'))button.disabled=busy;
   el('nw-group-save').disabled=busy||!selectedIds.length;el('nw-group-recall').disabled=busy||vertexMode()!=='off'||!groupChosen;el('nw-group-delete').disabled=busy||!groupChosen;el('nw-select-related').disabled=busy||vertexMode()!=='off'||!selectedIds.length;el('nw-focus-selection').disabled=!!gesture||!selectedIds.length;
@@ -1378,7 +1379,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  for(const type of ['input','change','pointerdown','keydown'])doc.addEventListener(type,invalidate,true);
  // API clients must respect the same unfinished terrain drawing as the UI.
  function requireSettledTerrainDraft(){
-  if(landDraft?.kind==='terrainBand')throw new NwDiagnosticError('INVALID_INPUT','Finish or cancel the terrain drawing first',{},'editor');
+  if(terrainPanel?.drawing()||landDraft?.kind==='terrainBand')throw new NwDiagnosticError('INVALID_INPUT','Finish or cancel the terrain drawing first',{},'editor');
  }
  function requestPublicOpen(bytes){
   requireSettledTerrainDraft();
@@ -1421,6 +1422,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   e.preventDefault();canvas.focus({preventScroll:true});
   if(clearHover())paint();
   const start=local(e),{width,height}=dimensions();
+  if(terrainPanel?.drawing()&&e.button===0){terrainPanel.click(nwScreenToWorld(start,camera,width,height),10/camera.zoom);return;}
   if(stampDraft){if(e.button===0){gesture={id:e.pointerId,start,base:host.view(),stampDraw:true,moved:false};canvas.setPointerCapture(e.pointerId);}return;}
   if(insertionDraft&&e.button===0){gesture={id:e.pointerId,start,base:host.view(),camera:{...camera},insertDraw:true,rectangleAnchor:e.shiftKey?insertionPoint(start):null,moved:false};canvas.setPointerCapture(e.pointerId);return;}
   if(landDraft?.brush){
@@ -1595,7 +1597,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   else {camera=nwPanCamera(gesture.camera,dx,dy);mapFrames.queue(true);return;}
   queuePaint();
  }
- canvas.addEventListener('pointermove',e=>{if(gesture)sampleGesture(e);else if(stampDraft){stampDraft.point=insertionPoint(local(e));queuePaint();}else if(insertionDraft){insertionDraft.point=insertionPoint(local(e));queuePaint();}else if(landDraft){try{landDraft.hover=landDraft.brush?{point:brushPoint(e)}:landDrawPoint(local(e));}catch{landDraft.hover=null;}queuePaint();}else if(roadDraft){try{roadDraft.hover=roadDrawPoint(local(e));}catch{roadDraft.hover=null;}queuePaint();}else if(surveyMode==='off')queueHover(local(e));});
+ canvas.addEventListener('pointermove',e=>{if(gesture)sampleGesture(e);else if(terrainPanel?.drawing()){terrainPanel.move(insertionPoint(local(e)));queuePaint();}else if(stampDraft){stampDraft.point=insertionPoint(local(e));queuePaint();}else if(insertionDraft){insertionDraft.point=insertionPoint(local(e));queuePaint();}else if(landDraft){try{landDraft.hover=landDraft.brush?{point:brushPoint(e)}:landDrawPoint(local(e));}catch{landDraft.hover=null;}queuePaint();}else if(roadDraft){try{roadDraft.hover=roadDrawPoint(local(e));}catch{roadDraft.hover=null;}queuePaint();}else if(surveyMode==='off')queueHover(local(e));});
  canvas.addEventListener('pointerleave',()=>{if(!gesture&&landDraft?.brush){landDraft.hover=null;paint();}else if(!gesture&&clearHover())paint();});
  canvas.addEventListener('pointerup',e=>{
   if(!gesture||gesture.id!==e.pointerId)return;
@@ -1879,7 +1881,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-clear').addEventListener('click',()=>editorCommands.run('clear'));
  for(const id of ['nw-live-snap','nw-grid-step','nw-drag-axis','nw-geometry-snap','nw-snap-radius','nw-snap-pixel-cap'])el(id).addEventListener('change',()=>cancelGesture());
  function requestPublicReview(request){
-  if(NW_TERRAIN_ADMISSION&&!completingTerrain&&(landDraft?.kind==='terrainBand'||request.operation?.startsWith('terrain-')&&(landDraft||roadDraft||stampDraft||insertionDraft)))
+  if(NW_TERRAIN_ADMISSION&&!completingTerrain&&(terrainPanel?.drawing()||landDraft?.kind==='terrainBand'||request.operation?.startsWith('terrain-')&&(landDraft||roadDraft||stampDraft||insertionDraft)))
    throw new NwDiagnosticError('INVALID_INPUT','Finish or cancel the current drawing first',{},'editor');
   replacement.supersede();
   scatterEditor?.beforeReview();themeEditor?.beforeReview();artworkImporter?.beforeReview();artworkPacks?.beforeReview();presetEditor?.beforeReview();presetUpdatesEditor?.beforeReview();artworkUpdatesEditor?.beforeReview();
@@ -2183,7 +2185,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   }catch(e){reportError(e);}
  }
  el('nw-land-preview').addEventListener('click',previewLand);
- if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,repaint:paint,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
+ if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,ready:()=>!review&&!gesture&&!landDraft&&!roadDraft&&!insertionDraft&&!stampDraft&&!weldPick&&!bridgePick&&!imagery?.drawing&&!collection?.placing,repaint:paint,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
  const waterPanel=doc.createElement('details');waterPanel.id='nw-water-tools';
  const waterSummary=doc.createElement('summary');waterSummary.textContent='Royal Waters — draw and edit';waterPanel.append(waterSummary);
  const waterField=(id,title,tag='input')=>{const label=doc.createElement('label'),field=doc.createElement(tag);label.textContent=title;field.id=id;label.append(field);waterPanel.append(label);return field;};
@@ -2469,6 +2471,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-undo').addEventListener('click',()=>replayFromUI('undo'));
  el('nw-redo').addEventListener('click',()=>replayFromUI('redo'));
  win.addEventListener('keydown',e=>{
+  if(terrainPanel?.drawing()&&!editable(e.target)){
+   e.preventDefault();if(e.key==='Escape')terrainPanel.cancel();else if(e.key==='Backspace')terrainPanel.back();return;
+  }
   if(prompt.open||pngDialog.open)return;
   if(el('nw-api-playground')?.open||paletteDesk?.open||groundPaint?.open||styleExchange?.open||scatterEditor?.open||appearanceEditor?.open||artworkEditor?.open||matchingEditor?.open||artworkImporter?.open||artworkPacks?.open||presetEditor?.open||presetUpdatesEditor?.open||artworkUpdatesEditor?.open||themeEditor?.open)return;
   if(!el('nw-context-menu').hidden){if(e.key==='Escape'){e.preventDefault();adminCloseMenu();canvas.focus({preventScroll:true});}return;}

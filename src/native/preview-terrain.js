@@ -1,12 +1,12 @@
 import {nwGeometryPointLocation} from './world-geometry.js';
 import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-terrain.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
-import {nwCreateStructureMeter} from './engine/world-structure.js';
+import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
 
 export function nwTerrainTranslation(targetId,dx,dy){
  return {operation:'terrain-transform',targetId,dx,dy,pivotX:0,pivotY:0,scaleX:1,scaleY:1,angleDegrees:0};
 }
-export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report,repaint}){
+export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report,repaint,ready}){
  const el=id=>doc.getElementById(id);
  function make(tag,parent,text){
   const node=doc.createElement(tag);if(text)node.textContent=text;parent.append(node);return node;
@@ -73,7 +73,9 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   const match=row=>{m.spend();return row.id===id;};
   const area=plan.areas.find(match);
   if(area&&!supported.includes(area.kind))return '';
-  const point=area?.polygons[0].outer[0]??plan.roads.find(match)?.points[0]??plan.junctions.find(match)?.position??plan.paths.find(match)?.points[0];
+  const ramp=plan.roads.find(match);
+  if(ramp?.incline)return (ramp.incline==='footRamp'?'Foot ramp':'Road ramp')+' · '+(ramp.riseMm>0?'+':'')+ramp.riseMm/1000+' m · '+ramp.grade.toFixed(1)+'% grade';
+  const point=area?.polygons[0].outer[0]??ramp?.points[0]??plan.junctions.find(match)?.position??plan.paths.find(match)?.points[0];
   if(!point)return '';
   let support=null;
   for(const row of plan.areas){
@@ -100,6 +102,8 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   }
   const effect=review?.effects?.find(e=>e.action!=='retire'&&supported.includes(e.kind));
   show(pendingBase,'Proposed '+effect?.kind+' base',describeBase(review?.plan,effect?.id,m));
+  if(effect&&['terrain-height','terrain-transform'].includes(review?.intent.operation))
+   show(pendingBase,'Moving with terrain',review.effects.filter(e=>supported.includes(e.kind)).length+' affected records');
   if(!changed)return;
   show(selectedBase,'Base',describeBase(next?.plan,key,m));
   selected=byId.get(key);descendants=0;copyParent.value=selected?.payload.parentId??'';
@@ -129,7 +133,60 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  });
  button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),parentId:copyParent.value||null,dx:num(dx),dy:num(dy)}));
  button('retire','Review leaf deletion',()=>preview({operation:'terrain-retire',targetId:target()}));
- return {sync,display:()=>display.value,create(polygons){
+ make('h4',panel,'Climb between levels');
+ make('p',panel,'Choose existing junctions on adjacent levels. Click between them to add bends. Edit a finished climb with Road interior points.');
+ const route=field('route','Route',[['road','Road · 25% maximum'],['foot','Foot · 50% maximum']]);
+ const span=field('width','Width (m)','3'),hint=make('p',panel);
+ let draft=null,cursor=null;
+ function refresh(){
+  hint.textContent=!draft?'':draft.start?'Click a bend or the destination junction · '+draft.interior.length+' bends · Esc cancels':'Click the starting junction · Esc cancels';
+  repaint();
+ }
+ function cancel(){draft=null;cursor=null;refresh();}
+ function back(){if(!draft)return;if(!draft.interior.length)draft.start=null;else draft.interior.pop();refresh();}
+ button('ramp','Draw ramp',()=>{
+  if(!ready()||!view()||draft)fail('Finish the current edit first');
+  if(num(span)<=0)fail('Enter a positive route width');
+  draft={start:null,interior:[]};refresh();
+ });
+ button('back','Undo bend',back);
+ button('cancel','Cancel ramp',cancel);
+ function click(p,tolerance){
+  try{
+   let node=null;
+   for(const j of view().plan.junctions){
+    const d=Math.hypot(j.position.x-p.x,j.position.y-p.y);
+    if(d<=tolerance){node=j;tolerance=d;}
+   }
+   if(!draft.start){
+    if(!node)fail('Start on an existing junction');
+    draft.start=node;
+   }else if(!node){
+    if(draft.interior.length>=NW_LIMITS.path-2)fail('Route point limit reached');
+    draft.interior.push({x:p.x,y:p.y});
+   }else{
+    const request={operation:'terrain-ramp',startId:draft.start.id,endId:node.id,width:num(span),mode:route.value,interior:draft.interior};
+    const prior=draft;draft=null;
+    try{preview(request);}catch(error){draft=prior;throw error;}
+    cursor=null;
+   }
+   refresh();
+  }catch(error){report(error);}
+ }
+ function overlay(ctx,xy){
+  if(!draft)return;
+  ctx.save();ctx.lineWidth=2;ctx.strokeStyle='#074340';ctx.fillStyle='#fff0ad';
+  for(const j of view().plan.junctions){
+   const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,5,0,2*Math.PI);ctx.fill();ctx.stroke();
+  }
+  if(draft.start){
+   const a=xy(draft.start.position);ctx.beginPath();ctx.moveTo(a.x,a.y);
+   for(const v of draft.interior){const b=xy(v);ctx.lineTo(b.x,b.y);}
+   ctx.stroke();if(cursor){const b=xy(cursor);ctx.setLineDash([5,4]);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  }
+  ctx.restore();
+ }
+ return {sync,click,overlay,drawing:()=>!!draft,move:p=>{cursor=p;},back,cancel,display:()=>display.value,create(polygons){
   const parentId=parent.value||null;
   return {operation:'terrain-create',parentId,deltaMm:delta(parentId),name:name.value.trim(),polygons};
  }};

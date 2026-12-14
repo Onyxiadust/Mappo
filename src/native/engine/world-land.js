@@ -1,4 +1,4 @@
-import {nwRequireEmptyTerrainEdit} from './world-geometry.js';
+import {nwRequireEmptyTerrainEdit,nwGeometryPointLocation,nwGeometryWorldPolygons} from './world-geometry.js';
 import {NW_TERRAIN_ADMISSION} from './world-structure.js';
 import {nwDecodeAssetPackText,NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {nwIsBridgeIntent,nwNormalizeBridgeIntent,nwReserveBridge,nwBuildBridge,nwVerifyBridgeDelta,nwCompleteRetiredWater} from './world-water.js';
@@ -620,6 +620,7 @@ function nwImagePlacementIntent(q){
 
 // Terrain uses the ordinary land reservation, consent and reconstruction path.
 const nwTerrainFields=Object.freeze({
+ 'terrain-ramp':['startId','endId','mode','width','interior'],
  'terrain-create':['name','parentId','deltaMm','polygons'],
  'terrain-height':['targetId','deltaMm'],
  'terrain-reshape':['targetId','polygons'],
@@ -633,10 +634,14 @@ function nwTerrainOperation(q){
 function nwTerrainRequest(q,m){
  const keys=['operation',...nwTerrainFields[q.operation]],values=nwLandFields(q,keys),i={};
  keys.forEach((k,index)=>{m.spend();i[k]=values[index];});
- for(const k of ['targetId','parentId'])if(Object.hasOwn(i,k)&&!(k==='parentId'&&i[k]===null)&&
+ for(const k of ['targetId','parentId','startId','endId'])if(Object.hasOwn(i,k)&&!(k==='parentId'&&i[k]===null)&&
   (typeof i[k]!=='string'||i[k].length>51||!/^e:[a-f0-9]{32}:[1-9][0-9]{0,15}$/.test(i[k])))nwLandFail('invalid band ID');
  if(Object.hasOwn(i,'name')&&(typeof i.name!=='string'||!i.name.trim()||i.name.length>256))nwLandFail('invalid band name');
  if(Object.hasOwn(i,'deltaMm')&&(!Number.isSafeInteger(i.deltaMm)||!i.deltaMm||Math.abs(i.deltaMm)>100000000))nwLandFail('invalid terrain rise');
+ if(i.operation==='terrain-ramp'){
+  if(i.startId===i.endId||!['road','foot'].includes(i.mode)||!Number.isFinite(i.width)||i.width<.01||i.width>NW_LIMITS.coordinate)nwLandFail('invalid ramp endpoints, mode or width');
+  i.interior=nwLandArray(i.interior,0,NW_LIMITS.path-2,v=>{m.spend();const [x,y]=nwLandFields(v,['x','y']);return Object.freeze({x:nwLandNumber(x),y:nwLandNumber(y),z:0});});
+ }
  if(Object.hasOwn(i,'polygons')){
   i.polygons=nwLandArray(i.polygons,1,1,p=>{
    const [outer,holes]=nwLandFields(p,['outer','holes']);
@@ -651,13 +656,69 @@ function nwTerrainRequest(q,m){
 }
 function nwTerrainReservation(base,i,m){
  const a=base.world.allocation;
- return nwPlanAddresses(a,a.namespaces[0].namespace,['terrain-create','terrain-copy'].includes(i.operation)?['terrain']:[],m);
+ return nwPlanAddresses(a,a.namespaces[0].namespace,['terrain-create','terrain-copy','terrain-ramp'].includes(i.operation)?['terrain']:[],m);
 }
 function nwTerrainEqual(a,b,m){
  if(a===b)return true;
  const x=JSON.stringify(a),y=JSON.stringify(b);m.spend(1+Math.ceil((x.length+y.length)/32));return x===y;
 }
+// Membership is derived only from the accepted world. Full geometry has
+// already proved that every non-ramp footprint sits on one level.
+function nwTerrainOccupants(w,target,i,auth,m){
+ const carried=new Map();
+ if(i.operation!=='terrain-height'&&i.operation!=='terrain-transform')return carried;
+ const translating=i.operation==='terrain-transform';
+ const inside=p=>nwGeometryPointLocation(p,target.geometry.polygons,m)==='inside';
+ for(const e of w.entities){
+  m.spend();
+  if(e.kind==='junction'&&inside(e.geometry.position))carried.set(e.id,'whole');
+ }
+ for(const e of w.entities){
+  m.spend();
+  if(e.kind==='building'||e.kind==='parcel'){
+   if(inside(nwGeometryWorldPolygons(e,m)[0].outer[0]))carried.set(e.id,'whole');
+  }else if(e.kind==='accessPath'){
+   if(inside(e.geometry.points[0]))carried.set(e.id,'whole');
+  }else if(e.kind==='road'){
+   const start=carried.has(e.payload.startId),end=carried.has(e.payload.endId);
+   if(start||end)carried.set(e.id,start&&end?'whole':'terminal');
+  }
+ }
+ if(carried.size&&translating&&(i.angleDegrees||i.scaleX!==1||i.scaleY!==1))
+  nwLandFail('occupied terrain supports translation only. Use Move or change the height','UNSUPPORTED_CAPABILITY');
+ for(const [id,part] of carried){
+  m.spend();
+  const action=translating&&part==='whole'?'translate':'reshape';
+  nwRequireAuthority(auth,{id,actor:'manual',action},{guard:true});
+ }
+ return carried;
+}
+function nwTerrainPassenger(e,i,part,m){
+ if(i.operation==='terrain-height'||part==='terminal')return e;
+ const move=p=>{m.spend();return {...p,x:nwLandNumber(p.x+i.dx),y:nwLandNumber(p.y+i.dy)};};
+ const g=e.geometry;
+ switch(g.kind){
+  case 'point':return {...e,geometry:{...g,position:move(g.position)}};
+  case 'path':return {...e,geometry:{...g,interior:g.interior.map(move)}};
+  case 'freePath':return {...e,geometry:{...g,points:g.points.map(move)}};
+  case 'localArea':return {...e,geometry:{...g,transform:move(g.transform)}};
+  case 'area':return {...e,geometry:{...g,polygons:g.polygons.map(p=>({outer:p.outer.map(move),holes:p.holes.map(r=>r.map(move))}))}};
+  default:nwLandFail('unsupported terrain occupant');
+ }
+}
+function nwTerrainPassengerEffect(e,i,part){
+ const action=i.operation==='terrain-transform'&&part==='whole'?'translate':'reshape';
+ return {id:e.id,kind:e.kind,action,actor:'manual'};
+}
 function nwTerrainScope(w,i,m){
+ if(i.operation==='terrain-ramp'){
+  const auth=nwCreateAuthority(w,m);
+  for(const id of [i.startId,i.endId]){
+   if(!w.entities.some(e=>{m.spend();return e.id===id&&e.kind==='junction';}))nwLandFail('select existing junctions');
+   nwRequireAuthority(auth,{id,actor:'manual',action:'connect'},{guard:true});
+  }
+  return {ids:new Set()};
+ }
  const byId=new Map(),children=new Map();
  for(const e of w.entities){
   m.spend();if(e.kind!=='terrainBand')continue;byId.set(e.id,e);
@@ -690,7 +751,7 @@ function nwTerrainScope(w,i,m){
   for(const action of actions)nwRequireAuthority(auth,{id,actor:'manual',action},{guard:true});
   if(i.operation==='terrain-height'||i.operation==='terrain-transform')for(const child of children.get(id)??[]){m.spend();ids.add(child);}
  }
- return {target,ids};
+ return {target,ids,carried:nwTerrainOccupants(w,target,i,auth,m)};
 }
 function nwTerrainMoved(e,i,m){
  const {pivotX=0,pivotY=0,angleDegrees=0,scaleX=1,scaleY=1,dx,dy}=i;
@@ -712,41 +773,58 @@ function nwTerrainChange(e,i,m){
  }
 }
 function nwTerrainAddition(i,target,id,m){
+ if(i.operation==='terrain-ramp'){
+  const {startId,endId,width,interior}=i;
+  return {id,kind:'road',origin:'authored',geometry:{kind:'path',interior},payload:{startId,endId,width,class:i.mode==='foot'?'footRamp':'ramp',rights:'public'}};
+ }
  if(i.operation==='terrain-copy')return {...nwTerrainMoved(target,i,m),payload:{...target.payload,parentId:i.parentId},origin:'duplicated',id};
  const {name,parentId,deltaMm}=i;
  return {id,kind:'terrainBand',origin:'authored',geometry:nwLandGeometry(i),payload:{name,parentId,deltaMm}};
 }
-function nwTerrainEffect(id,action){return {id,kind:'terrainBand',action,actor:'manual'};}
-function nwTerrainEditGuard(a,b,ids,id,m){
- if(!id)nwRequireEmptyTerrainEdit(a,ids,m);
- nwRequireEmptyTerrainEdit(b,id?new Set([id]):ids,m);
+function nwTerrainEffect(id,action,i){return {id,kind:i?.operation==='terrain-ramp'?'road':'terrainBand',action,actor:'manual'};}
+function nwTerrainEditGuard(a,b,ids,id,m,carried,i){
+ if(i.operation==='terrain-ramp')return;
+ if(!id)nwRequireEmptyTerrainEdit(a,ids,m,carried);
+ nwRequireEmptyTerrainEdit(b,id?new Set([id]):ids,m,carried);
 }
 function nwTerrainProposal(base,i,res,m){
- const w=base.world,{target,ids}=nwTerrainScope(w,i,m),entities=[],effects=[],id=nwLandId(res,'terrain');
+ const w=base.world,{target,ids,carried}=nwTerrainScope(w,i,m),entities=[],effects=[],id=nwLandId(res,'terrain');
  for(const e of w.entities){
-  m.spend();if(id||!ids.has(e.id)){entities.push(e);continue;}
+  m.spend();
+  const part=carried?.get(e.id);
+  if(part){
+   entities.push(nwTerrainPassenger(e,i,part,m));effects.push(nwTerrainPassengerEffect(e,i,part));continue;
+  }
+  if(id||!ids.has(e.id)){entities.push(e);continue;}
   const next=nwTerrainChange(e,i,m);
   if(e===target&&nwTerrainEqual(e,next,m))nwLandFail('no terrain change');
   if(next)entities.push(next);
   effects.push(nwTerrainEffect(e.id,next?'reshape':'retire'));
  }
- if(id){entities.push(nwTerrainAddition(i,target,id,m));effects.push(nwTerrainEffect(id,'create'));}
+ if(id){entities.push(nwTerrainAddition(i,target,id,m));effects.push(nwTerrainEffect(id,'create',i));}
  effects.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
  const project={...base,world:{...w,entities,allocation:id?res.allocation:w.allocation}};
  const evidence=nwValidateRelationships(project,m);
- nwTerrainEditGuard(w,project.world,ids,id,m);
+ nwTerrainEditGuard(w,project.world,ids,id,m,carried,i);
  return {project,intent:i,effects,evidence};
 }
 function nwTerrainVerify(before,after,i,res,reported,m){
  const fail=()=>nwLandFail('terrain delta mismatch','INTERNAL_VERIFICATION_DEFECT');
  const a=before.world,b=after.world,plan=nwTerrainReservation(before,i,m);
  if(!nwTerrainEqual(plan,res,m)||(plan.addresses.length?!nwTerrainEqual(b.allocation,plan.allocation,m):b.allocation!==a.allocation))fail();
- const {target,ids}=nwTerrainScope(a,i,m),id=nwLandId(plan,'terrain');
+ const {target,ids,carried}=nwTerrainScope(a,i,m),id=nwLandId(plan,'terrain');
  if(before.schemaVersion!==after.schemaVersion||a.id!==b.id||a.name!==b.name||a.units!==b.units||a.coordinateSystem!==b.coordinateSystem||
     a.relations!==b.relations||a.policies!==b.policies)fail();
  let cursor=0;const effects=[];
  for(const prior of a.entities){
   m.spend();
+  const part=carried?.get(prior.id);
+  if(part){
+   const next=nwTerrainPassenger(prior,i,part,m),actual=b.entities[cursor++];
+   if(!actual||next.id!==actual.id||next.origin!==actual.origin||next.kind!==actual.kind||next.payload!==actual.payload||
+      !nwTerrainEqual(next.geometry,actual.geometry,m)||Object.keys(next).length!==Object.keys(actual).length)fail();
+   effects.push(nwTerrainPassengerEffect(prior,i,part));continue;
+  }
   if(id||!ids.has(prior.id)){if(b.entities[cursor++]!==prior)fail();continue;}
   const expected=nwTerrainChange(prior,i,m);
   if(prior===target&&nwTerrainEqual(prior,expected,m))fail();
@@ -755,10 +833,10 @@ function nwTerrainVerify(before,after,i,res,reported,m){
  }
  if(id){
   if(!nwTerrainEqual(nwTerrainAddition(i,target,id,m),b.entities[cursor++],m))fail();
-  effects.push(nwTerrainEffect(id,'create'));
+  effects.push(nwTerrainEffect(id,'create',i));
  }
  effects.sort((x,y)=>{m.spend();return x.id<y.id?-1:x.id>y.id?1:0;});
  if(cursor!==b.entities.length||!nwTerrainEqual(effects,reported,m))fail();
  nwValidateRelationships(after,m);
- nwTerrainEditGuard(a,b,ids,id,m);return effects;
+ nwTerrainEditGuard(a,b,ids,id,m,carried,i);return effects;
 }

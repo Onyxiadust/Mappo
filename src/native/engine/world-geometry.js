@@ -644,12 +644,12 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   previous=NW_GEO_INDEX_CONTEXTS.get(indexContext);NW_GEO_INDEX_CONTEXTS.set(indexContext,null);
  }
  const counts=pairTelemetry?{roadRoad:0,buildingBuilding:0,roadBuilding:0,roadRoadNarrow:0,buildingBuildingNarrow:0,roadBuildingNarrow:0}:null;
- const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false;
+ const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false,inclinePresent=false;
  const boundary=localBase?nwGeoLocalBoundary(localBase,project,m):null;
  if(boundary)return nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext);
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);}
  for(const e of entities.values()){
-  m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;
+  m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;if(e.kind==='road'&&e.payload.class!=='ordinary')inclinePresent=true;
   try{
   if(g.kind==='area'){nwGeoCheckCached(g.polygons,m);if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
   else if(g.kind==='localArea'){
@@ -703,6 +703,7 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   try{nwValidateWaterPhysical(project,m,token);}
   finally{nwWaterGeometryScopes.delete(token);}
  }
+ if(inclinePresent&&!terrainPresent)nwGeoFail('Ramps require terrain');
  if(terrainPresent){
   const rows=[];
   for(const e of entities.values()){m.spend();if(e.kind==='terrainBand')rows.push(e);}
@@ -1061,7 +1062,7 @@ export function nwBridgeJunctionFollowers(world,moved,selected,m=nwCreateStructu
 // RE-01B. Independent check of the complete candidate after structure, shape
 // and water validation. No dependence on edit direction, selection or caches
 // supplied by the caller. Used for proposed changes to the terrain itself.
-export function nwCheckTerrainOccupancy(entities,m){
+export function nwCheckTerrainOccupancy(entities,m,carried=null){
  const bands=[];
  for(const e of entities.values()){
   m.spend();
@@ -1085,6 +1086,7 @@ export function nwCheckTerrainOccupancy(entities,m){
  }
  for(const e of entities.values()){
   m.spend();
+  if(carried?.has(e.id))continue;
   switch(e.kind){
    case 'settlement':case 'region':case 'assetDefinition':case 'imageResource':case 'terrainBand':break;
    case 'junction':{
@@ -1135,6 +1137,42 @@ function nwTerrainLineInside(points,radius,band,m,conflict){
  }
  return nwGeoInRing(points[0],ring,m)==='inside';
 }
+// An incline is one continuous grade between two level junctions.
+// Require exactly one transverse crossing of their common rim. The rest
+// of the corridor, including each landing, must clear every other edge.
+function nwValidateIncline(e,entities,model,bands,m){
+ const points=nwRoadCentreline(e,entities),radius=e.payload.width/2;
+ const fail=reason=>nwGeoFail('Ramp: '+reason,'GEOMETRIC_CONFLICT',{affectedRecordIds:[e.id,e.payload.startId,e.payload.endId]});
+ const at=p=>model.surface({x:p.x,y:p.y},m);
+ const a=at(points[0]),b=at(points.at(-1));
+ if(a.kind!=='surface'||b.kind!=='surface'||a.bandId===b.bandId)fail('choose junctions on two adjacent levels');
+ const child=[a,b].find(s=>s.bandId&&entities.get(s.bandId).payload.parentId===(s===a?b:a).bandId);
+ if(!child)fail('connect only one step at a time');
+ let length=0,crossings=0;
+ for(let i=1;i<points.length;i++){
+  m.spend();const p=points[i-1],q=points[i],box=nwGeoBox([p,q],m);
+  length+=nwRoadSegmentLength(p,q);
+  for(const band of bands){
+   m.spend();if(!nwGeoBoxesMeet(box,band.box,radius))continue;
+   const ring=band.ring;
+   for(let j=0;j<ring.length;j++){
+    m.spend();const c=ring[j],d=ring[(j+1)%ring.length];
+    if(!nwGeoBoxesMeet(box,nwGeoBox([c,d],m),radius))continue;
+    if(band.id===child.bandId&&nwGeoSegment(p,q,c,d,m)==='cross'){
+     crossings++;
+     if(nwGeoPointNearSegment(p,c,d,radius,m)||nwGeoPointNearSegment(q,c,d,radius,m))fail('move the landing or bend clear of the rim');
+    }else if(nwGeoSegmentsNear(p,q,c,d,radius,m))fail('keep the full width clear of other cliffs and corners');
+   }
+  }
+  for(let k=1;k<i-1;k++){
+   m.spend();
+   if(nwGeoSegmentsNear(p,q,points[k-1],points[k],2*radius,m))fail('separate switchback legs by more than the ramp width');
+  }
+ }
+ if(crossings!==1)fail('cross one cliff exactly once, away from its corners');
+ const rise=Math.abs(b.heightMm-a.heightMm)/1000,limit=e.payload.class==='footRamp'?.5:.25;
+ if(rise>length*limit)fail('grade '+(100*rise/length).toFixed(1)+'% exceeds '+limit*100+'%. Use at least '+(rise/limit).toFixed(3)+' m of run');
+}
 function nwTerrainSupports(entities,relations,model,m){
  const bands=model.bands.map(e=>{
   m.spend();
@@ -1181,9 +1219,14 @@ function nwTerrainSupports(entities,relations,model,m){
     const polygons=nwGeometryWorldPolygons(e,m);
     check(e,nwGeoPolyBox(polygons,m),0,(band,fail)=>nwTerrainAreaInside(polygons,band,m,fail));break;
    }
-   case 'road':line(e,nwRoadCentreline(e,entities),e.payload.width);break;
+   case 'road':
+    if(e.payload.class==='ordinary')line(e,nwRoadCentreline(e,entities),e.payload.width);
+    else{nwValidateIncline(e,entities,model,bands,m);supports.set(e.id,e.id);}
+    break;
    case 'accessPath':line(e,e.geometry.points,e.payload.width);break;
-   case 'bridgeSpan':for(const deck of nwBridgeDecks(e,entities,m)){m.spend();line(e,deck.points,deck.width);}break;
+   case 'bridgeSpan':
+    for(const span of e.geometry.intervals){m.spend();const carrier=entities.get(span.carrierId);if(carrier?.kind==='road'&&carrier.payload.class!=='ordinary')nwGeoFail('A ramp cannot carry a bridge');}
+    for(const deck of nwBridgeDecks(e,entities,m)){m.spend();line(e,deck.points,deck.width);}break;
    default:nwGeoFail('unclassified terrain support','UNSUPPORTED_CAPABILITY');
   }
  }
@@ -1197,11 +1240,11 @@ function nwTerrainSupports(entities,relations,model,m){
 
 // Only terrain editing retains the old exclusion. Check both the original
 // and proposed extents so no edit can silently lift or drop an occupant.
-export function nwRequireEmptyTerrainEdit(world,ids,m){
+export function nwRequireEmptyTerrainEdit(world,ids,m,carried=null){
  const entities=new Map();
  for(const e of world.entities){
   m.spend();
   if(e.kind!=='terrainBand'||ids.has(e.id))entities.set(e.id,e);
  }
- nwCheckTerrainOccupancy(entities,m);
+ nwCheckTerrainOccupancy(entities,m,carried);
 }

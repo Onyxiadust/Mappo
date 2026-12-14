@@ -30,8 +30,22 @@ export function nwRenderPlan(project,m=nwCreateStructureMeter()){
   else{
    const points=g.kind==='path'?nwRoadCentreline(e,entities):g.points;
    for(const p of points){const r=e.payload.width/2;add({x:p.x-r,y:p.y-r});add({x:p.x+r,y:p.y+r});}
-   (e.kind==='road'?roads:paths).push({id:e.id,points,width:e.payload.width});
+   (e.kind==='road'?roads:paths).push({id:e.id,points,width:e.payload.width,...(['ramp','footRamp'].includes(e.payload.class)?{incline:e.payload.class}:{})});
   }
+ }
+ function elevation(point){
+  let level=0,height=0;
+  for(const a of areas){
+   m.spend();
+   if(a.depth>level&&nwGeometryPointLocation(point,a.polygons,m)==='inside'){level=a.depth;height=a.heightMm;}
+  }
+  return height;
+ }
+ for(const r of roads)if(r.incline){
+  r.riseMm=elevation(r.points.at(-1))-elevation(r.points[0]);
+  let run=0;
+  for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i];run+=Math.hypot(b.x-a.x,b.y-a.y);}
+  r.grade=Math.abs(r.riseMm)/(10*run);
  }
  const bounds=Number.isFinite(minX)?{minX,minY,maxX,maxY}:{minX:-10,minY:-10,maxX:10,maxY:10};
  return {areas,roads,paths,junctions,bounds,images};
@@ -558,6 +572,27 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
  for(const r of roads)paletteLine(r,'road.surface','#f8f4e9');
+ for(const r of roads)if(r.incline){
+  const foot=r.incline==='footRamp',points=r.riseMm<0?r.points.slice().reverse():r.points;
+  ctx.save();ctx.strokeStyle=foot?'#10665b':'#8d421b';ctx.lineWidth=Math.max(3,r.width*camera.zoom*.8);
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  const start=xy(points[0]);ctx.moveTo(start.x,start.y);
+  for(const p of points.slice(1)){const b=xy(p);ctx.lineTo(b.x,b.y);}
+  ctx.stroke();ctx.strokeStyle=foot?'#a4ffe2':'#ffeb9a';ctx.lineWidth=1.6;
+  for(let i=1;i<points.length;i++){
+   const a=xy(points[i-1]),b=xy(points[i]),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d<8)continue;
+   const n=Math.min(64,Math.ceil(d/30)),u=dx/d,v=dy/d;
+   ctx.beginPath();
+   for(let j=0;j<n;j++){
+    const x=a.x+dx*(j+.5)/n,y=a.y+dy*(j+.5)/n;
+    ctx.moveTo(x-2*u-2*v,y-2*v+2*u);ctx.lineTo(x+2*u,y+2*v);ctx.lineTo(x-2*u+2*v,y-2*v-2*u);
+   }
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
+
  for(const r of plan.paths)if(r.kind!=='bridgeSpan')paletteLine(r,'path.surface','#a89a80');
  const bridgeStations=new Map();
  for(const deck of plan.paths)if(deck.kind==='bridgeSpan'){

@@ -164,7 +164,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await key('e');assert.equal((await page.evaluate(()=>window.Mappo.edit.lastAttempt())).success,true,await get('status').textContent());
   };
   const point=async(x,y)=>nwFramePoint(await nwCaptureCameraFrame(read,()=>get('map').boundingBox()),{x,y});
-  const manifest=JSON.parse(await readFile(new URL('../../docs/api/0.73.0/manifest.json',import.meta.url),'utf8'));
+  const manifest=JSON.parse(await readFile(new URL('../../docs/api/0.74.0/manifest.json',import.meta.url),'utf8'));
   const inventory=await page.evaluate(()=>({version:Mappo.apiVersion,capabilities:Mappo.capabilities,methods:['world','edit','events'].flatMap(k=>Object.keys(Mappo[k]).filter(m=>typeof Mappo[k][m]==='function').map(m=>k+'.'+m)).sort()}));
   assert.equal(inventory.version,manifest.apiVersion);assert.deepEqual(inventory.capabilities,manifest.capabilities);
   assert.deepEqual(inventory.methods,Object.keys(manifest.methods).sort());
@@ -253,7 +253,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    const {edit,world}=Mappo,result=[];
    for(const q of [{operation:'building-create',minX:10,minY:-2,maxX:14,maxY:2,height:4},
     {operation:'road-draw',nodes:[{x:11,y:-6},{x:11,y:6}],width:2},
-    {operation:'terrain-height',targetId:world.surface({x:0,y:0}).bandId,deltaMm:-10000}]){
+    {operation:'terrain-retire',targetId:world.surface({x:0,y:0}).bandId}]){
     const before=JSON.stringify([edit.history(),world.getSnapshot()]);
     try{edit.preview(q);}catch(e){result.push(e.diagnostic?.code);}
     if(before!==JSON.stringify([edit.history(),world.getSnapshot()]))throw Error('Rejected placement changed town');
@@ -275,6 +275,30 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await page.mouse.click((await point(30,0)).x,pos.y);
   }
   console.log('Kingdom Above passed',engine,'nested building, road, junctions, parcel, path, refusal, review, pick and replay');
+  const topId=await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).bandId);
+  const lifted=await commit({operation:'terrain-height',targetId:topId,deltaMm:-10000});
+  assert(lifted.some(e=>e.id===houseId));
+  assert.equal(await page.evaluate(()=>Mappo.world.surface({x:0,y:0}).heightMm),50000);
+  await commit({operation:'terrain-transform',targetId:topId,dx:2,dy:0,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1});
+  await page.evaluate(()=>{Mappo.edit.undo();Mappo.edit.undo();});
+  assert.deepEqual((await read()).project,built.project);
+  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:4},fitOnLoad:false}}});
+  await commit({operation:'terrain-create',name:'Terrace',parentId:null,deltaMm:10000,
+   polygons:[{outer:[{x:0,y:-30},{x:60,y:-30},{x:60,y:30},{x:0,y:30}],holes:[]}]});
+  for(const x of [-30,30])await commit({operation:'junction-create',x,y:0});
+  await get('terrain-toggle').click();await get('terrain-ramp').click();
+  const frame3=await frame();
+  for(const [x,y] of [[-30,0],[-18,10],[30,0]]){
+   const pos=nwFramePoint(frame3,{x,y});await page.mouse.click(pos.x,pos.y);
+  }
+  assert.match(await get('terrain-review').textContent(),/Road ramp.*10 m.*% grade/);
+  await get('apply').click();
+  const linked=await read();assert.equal(linked.formatVersion,10);
+  assert.deepEqual(linked.requiredDomains,['mappo.terrain/1','mappo.ramps/1']);
+  await page.evaluate(()=>Mappo.edit.undo());assert.equal((await read()).formatVersion,9);
+  await page.evaluate(()=>Mappo.edit.redo());await open(linked);
+  assert.deepEqual((await read()).project,linked.project);
+  console.log('Royal Ascension passed',engine,'occupied height, translation, drawn bent ramp, undo, redo and reopen');
   page.setDefaultTimeout(60000);
   await page.setViewportSize({width:1960,height:1240});
   const town=JSON.parse(await readFile('scripts/development/highcourt.json','utf8'));
