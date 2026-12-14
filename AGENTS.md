@@ -1,3 +1,7 @@
+## Royal Elevation — Batch I approved December 14, 2026 Pacific
+
+Owner approved RE-01–02 as written in the [charter](docs/plans/0.4x/royal-elevation.md), including EL01–EL12, proposed terrain contract and interim empty-ground restrictions. [RE-01A checkpoint](docs/development/reports/royal-elevation-re01a.md) is detached and not an activation or completion claim. Continue only within Batch I, preserve existing tests and limits, no terrain activation until full admission/occupancy/history/format proofs, no Grand, merge or release.
+
 ## Royal Elevation — E01–E15 ratified December 14, 2026 Pacific
 
 Owner approved every constitutional decision and requested exact Batch I scope only. [Royal Elevation charter and RE-01–02 proposal](docs/plans/0.4x/royal-elevation.md) records decisions and a proposed bounded terrain/persistence/occupancy contract. No runtime implementation approval yet; separate Batch I approval required. Retain standard F, no hybrid/worker, all tests and limits, no schema-11 migration, no Grand, merge, release or deployment.

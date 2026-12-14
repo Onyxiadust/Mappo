@@ -744,7 +744,10 @@
         "CW-1 acute or short junction approaches require witnessed separation before the next vertex",
         "CW-1 rejects recontact, unrelated touch, crossing, overlap and physical near misses inside corridor",
         "CW-1 consumes the caller treasury deterministically and never mutates records",
-        "junction-local dead-end cap requires actual incidence, straight geometry and open rays"
+        "junction-local dead-end cap requires actual incidence, straight geometry and open rays",
+        "elevation detached signed millimetres and nested cliff queries",
+        "elevation detached strict hierarchy and invalid topology",
+        "elevation detached surface oracle on integer rectangular terraces"
       ],
       "deferred": [
         "Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law"

@@ -210,3 +210,41 @@ test('junction-local dead-end cap requires actual incidence, straight geometry a
 test('Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law',async()=>{
  const {inactiveFRuntime}=await import('../scripts/development/native-inactive-f.mjs'),{measureCoronationLayout}=await import('../scripts/development/royal-coronation.mjs'),r=await measureCoronationLayout('compact',{runtime:inactiveFRuntime});assert.equal(r.status,'passed');assert.equal(r.rows.length,6);for(const x of r.rows){assert.equal(x.status,'passed',x.id);assert.equal(x.independent.status,'passed');assert.equal(x.work.review.limit,2000000);assert.equal(x.work.apply.limit,4000000);for(const k of ['undoWork','redoWork']){assert(x[k].success);assert.equal(x[k].limit,4000000);}}console.log('NATIVE_F_LAYOUT '+JSON.stringify(r));
 });
+
+import {nwPrepareTerrainBands,nwTerrainMetres,nwTerrainRelativeMm} from '../scripts/development/royal-elevation-model.mjs';
+const ep=(x,y)=>({x,y});
+const er=(x,y,w,h)=>[ep(x,y),ep(x+w,y),ep(x+w,y+h),ep(x,y+h)];
+const eid=n=>'e:0123456789abcdef0123456789abcdef:'+n;
+const eb=(n,outer,deltaMm,parentId=null)=>({id:eid(n),kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{name:'Band '+n,parentId,deltaMm}});
+const eqSurface=(model,x,y,bandId,heightMm)=>assert.deepEqual(model.surface(ep(x,y)),{kind:'surface',bandId,heightMm});
+test('elevation detached signed millimetres and nested cliff queries',()=>{
+ const rows=[eb(1,er(0,0,100,100),25000),eb(2,er(20,20,60,60),35000,eid(1)),eb(3,er(40,40,20,20),-20000,eid(2)),eb(4,er(150,0,20,20),-10000),eb(5,er(155,5,10,10),10000,eid(4))];
+ const before=structuredClone(rows),model=nwPrepareTerrainBands(rows);assert.deepEqual(rows,before);
+ eqSurface(model,-1,0,null,0);eqSurface(model,10,10,eid(1),25000);eqSurface(model,30,30,eid(2),60000);eqSurface(model,50,50,eid(3),40000);eqSurface(model,151,1,eid(4),-10000);eqSurface(model,160,10,eid(5),0);
+ assert.deepEqual(model.surface(ep(20,30)),{kind:'cliff',bandId:eid(2),parentId:eid(1),parentHeightMm:25000,bandHeightMm:60000});
+ assert.equal(nwTerrainRelativeMm(60000,25000),35000);assert.equal(nwTerrainMetres('-0.001'),-1);assert.equal(nwTerrainMetres('100000.000'),100000000);
+ for(const text of ['0.0001','NaN','Infinity','1e3','100000.001','-100000.001',' 1',''])assert.throws(()=>nwTerrainMetres(text));
+ assert.throws(()=>nwTerrainRelativeMm(100000000,-100000000));
+ // The query view owns immutable copies and is invariant to roster order.
+ rows[0].payload.deltaMm=1;eqSurface(model,10,10,eid(1),25000);
+ const restored=nwPrepareTerrainBands(JSON.parse(JSON.stringify(model.bands)).reverse());assert.deepEqual(restored.bands,model.bands);eqSurface(restored,50,50,eid(3),40000);
+});
+test('elevation detached strict hierarchy and invalid topology',()=>{
+ const root=eb(1,er(0,0,100,100),1000),child=eb(2,er(20,20,20,20),1000,eid(1));
+ const concave=eb(1,[ep(0,0),ep(100,0),ep(100,100),ep(60,100),ep(60,30),ep(40,30),ep(40,100),ep(0,100)],1000);
+ const invalid=[[root,eb(2,er(10,10,10,10),1)],[root,eb(2,er(90,90,20,20),1)],[root,eb(2,er(100,20,20,20),1)],[root,eb(2,er(0,0,100,100),1,eid(1))],[root,eb(2,er(0,10,10,10),1,eid(1))],[root,child,eb(3,er(25,25,5,5),1,eid(1))],[concave,eb(2,er(20,40,60,10),1,eid(1))],[eb(1,er(0,0,10,10),1,eid(1))],[eb(1,er(0,0,100,100),1,eid(2)),child],[child],[root,root],[eb(1,er(0,0,10,10),0)],[eb(1,er(0,0,10,10),1.5)],[eb(1,er(0,0,10,10),Infinity)],[eb(1,er(0,0,10,10),100000001)],[eb(1,er(0,0,10,10).reverse(),1)],[eb(1,[ep(0,0),ep(10,10),ep(0,10),ep(10,0)],1)],[eb(1,er(0,0,100,100),100000000),eb(2,er(10,10,10,10),1,eid(1))]];
+ for(const rows of invalid)assert.throws(()=>nwPrepareTerrainBands(rows),undefined,JSON.stringify(rows));
+ const depth=Array.from({length:17},(_,i)=>eb(i+1,er(i,i,100-i*2,100-i*2),1,i?eid(i):null));
+ eqSurface(nwPrepareTerrainBands(depth.slice(0,16)),50,50,eid(16),16);assert.throws(()=>nwPrepareTerrainBands(depth),/nesting depth/);
+ const malformed=structuredClone(root);Object.defineProperty(malformed.payload,'deltaMm',{get(){throw Error('getter executed');},enumerable:true});assert.throws(()=>nwPrepareTerrainBands([malformed]),/record field/);
+ assert.throws(()=>nwPrepareTerrainBands([root],nwCreateStructureMeter(10)),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');
+});
+test('elevation detached surface oracle on integer rectangular terraces',()=>{
+ const rects=[{n:1,x:0,y:0,w:30,h:30,parent:null,delta:1000,abs:1000},{n:2,x:5,y:5,w:20,h:20,parent:1,delta:2000,abs:3000},{n:3,x:10,y:10,w:10,h:10,parent:2,delta:-4000,abs:-1000},{n:4,x:40,y:0,w:10,h:10,parent:null,delta:-500,abs:-500}];
+ const model=nwPrepareTerrainBands(rects.map(r=>eb(r.n,er(r.x,r.y,r.w,r.h),r.delta,r.parent===null?null:eid(r.parent))).reverse());
+ let count=0;for(let x=-1;x<=51;x++)for(let y=-1;y<=31;y++){
+  const hits=rects.filter(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h),edge=hits.find(r=>x===r.x||x===r.x+r.w||y===r.y||y===r.y+r.h);
+  if(edge)assert.deepEqual(model.surface(ep(x,y)),{kind:'cliff',bandId:eid(edge.n),parentId:edge.parent===null?null:eid(edge.parent),parentHeightMm:edge.parent===null?0:rects.find(r=>r.n===edge.parent).abs,bandHeightMm:edge.abs});
+  else{const r=hits.at(-1);eqSurface(model,x,y,r?eid(r.n):null,r?.abs??0);}count++;
+ }assert.equal(count,1749);
+});
