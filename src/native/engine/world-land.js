@@ -1,3 +1,4 @@
+import {NW_TERRAIN_ADMISSION} from './world-structure.js';
 import {nwDecodeAssetPackText,NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {nwIsBridgeIntent,nwNormalizeBridgeIntent,nwReserveBridge,nwBuildBridge,nwVerifyBridgeDelta,nwCompleteRetiredWater} from './world-water.js';
 import { NwDiagnosticError,nwIsEngineRefusal } from './world-diagnostic.js';
@@ -306,6 +307,7 @@ function nwLandPairVerify(before,after,i,res,reported,m){
  if(!i.policyLineage)nwValidateRelationships(after,m);return effects;
 }
 export function nwNormalizeLandIntent(q,m=nwCreateStructureMeter()){
+ if(nwTerrainOperation(q))return nwTerrainRequest(q,m);
  if(nwIsAssetIntent(q))return nwAssetIntent(q);
  if(nwIsBridgeIntent(q))return nwNormalizeBridgeIntent(q,m);
  if(q&&Object.hasOwn(q,'policyLineage')){
@@ -328,6 +330,7 @@ export function nwNormalizeLandIntent(q,m=nwCreateStructureMeter()){
 }
 // Reservation is computed only by the trusted host against its exact base.
 export function nwReserveLand(base,intent,m){
+ if(nwTerrainOperation(intent))return nwTerrainReservation(base,intent,m);
  if(nwIsAssetIntent(intent))return nwAssetReserve(base,intent,m);
  if(nwIsBridgeIntent(intent))return nwReserveBridge(base,intent,m);
  if(NW_LAND_PAIR_OPERATIONS.includes(intent.operation))return nwLandPairReserve(base,intent,m);
@@ -481,6 +484,7 @@ function nwPolicyLineage(base,i,res,m){
  return {policies:{...w.policies,rules},transfers};
 }
 export function nwBuildLand(base,i,res,m=nwCreateStructureMeter()){
+ if(nwTerrainOperation(i))return nwTerrainProposal(base,i,res,m);
  if(nwIsAssetIntent(i))return nwAssetBuild(base,i,res,m);
  if(nwIsBridgeIntent(i))return nwBuildBridge(base,i,res,m);
  const result=nwBuildLandCore(base,i,res,m);if(!i.policyLineage)return result;
@@ -489,6 +493,7 @@ export function nwBuildLand(base,i,res,m=nwCreateStructureMeter()){
  nwValidateRelationships(project,m);return {...result,project,policyTransfers:lineage.transfers};
 }
 export function nwVerifyLandDelta(before,after,i,res,reported,m=nwCreateStructureMeter()){
+ if(nwTerrainOperation(i))return nwTerrainVerify(before,after,i,res,reported,m);
  if(nwIsAssetIntent(i))return nwAssetVerify(before,after,i,res,reported,m);
  if(nwIsBridgeIntent(i))return nwVerifyBridgeDelta(before,after,i,res,reported,m);
  if(!i.policyLineage)return nwVerifyLandDeltaCore(before,after,i,res,reported,m);
@@ -610,4 +615,138 @@ function nwAssetImportBuild(base,i,res,m,validate){
 
 function nwImagePlacementIntent(q){
  const keys=['x','y','ux','uy','vx','vy','opacity','clip'],values=nwLandFields(q,keys),copy=Object.fromEntries(keys.map((k,i)=>[k,values[i]]));nwValidateImagePlacement(copy);return Object.freeze(copy);
+}
+
+// Terrain uses the ordinary land reservation, consent and reconstruction path.
+const nwTerrainFields=Object.freeze({
+ 'terrain-create':['name','parentId','deltaMm','polygons'],
+ 'terrain-height':['targetId','deltaMm'],
+ 'terrain-reshape':['targetId','polygons'],
+ 'terrain-transform':['targetId','pivotX','pivotY','dx','dy','angleDegrees','scaleX','scaleY'],
+ 'terrain-copy':['targetId','dx','dy'],
+ 'terrain-retire':['targetId']
+});
+function nwTerrainOperation(q){
+ return NW_TERRAIN_ADMISSION&&q&&typeof q.operation==='string'&&Object.hasOwn(nwTerrainFields,q.operation);
+}
+function nwTerrainRequest(q,m){
+ const keys=['operation',...nwTerrainFields[q.operation]],values=nwLandFields(q,keys),i={};
+ keys.forEach((k,index)=>{m.spend();i[k]=values[index];});
+ for(const k of ['targetId','parentId'])if(Object.hasOwn(i,k)&&!(k==='parentId'&&i[k]===null)&&
+  (typeof i[k]!=='string'||i[k].length>51||!/^e:[a-f0-9]{32}:[1-9][0-9]{0,15}$/.test(i[k])))nwLandFail('invalid band ID');
+ if(Object.hasOwn(i,'name')&&(typeof i.name!=='string'||!i.name.trim()||i.name.length>256))nwLandFail('invalid band name');
+ if(Object.hasOwn(i,'deltaMm')&&(!Number.isSafeInteger(i.deltaMm)||!i.deltaMm||Math.abs(i.deltaMm)>100000000))nwLandFail('invalid terrain rise');
+ if(Object.hasOwn(i,'polygons')){
+  i.polygons=nwLandArray(i.polygons,1,1,p=>{
+   const [outer,holes]=nwLandFields(p,['outer','holes']);
+   const points=nwLandArray(outer,3,NW_LIMITS.vertices,v=>{m.spend();const [x,y]=nwLandFields(v,['x','y']);return Object.freeze({x:nwLandNumber(x),y:nwLandNumber(y)});});
+   return Object.freeze({outer:points,holes:nwLandArray(holes,0,0,()=>{})});
+  });
+ }
+ for(const k of ['dx','dy','pivotX','pivotY','angleDegrees','scaleX','scaleY'])if(Object.hasOwn(i,k)){
+  i[k]=nwLandNumber(i[k]);if(k.startsWith('scale')&&i[k]<=0)nwLandFail('positive scale required');
+ }
+ return Object.freeze(i);
+}
+function nwTerrainReservation(base,i,m){
+ const a=base.world.allocation;
+ return nwPlanAddresses(a,a.namespaces[0].namespace,['terrain-create','terrain-copy'].includes(i.operation)?['terrain']:[],m);
+}
+function nwTerrainEqual(a,b,m){
+ if(a===b)return true;
+ const x=JSON.stringify(a),y=JSON.stringify(b);m.spend(1+Math.ceil((x.length+y.length)/32));return x===y;
+}
+function nwTerrainScope(w,i,m){
+ const byId=new Map(),children=new Map();
+ for(const e of w.entities){
+  m.spend();if(e.kind!=='terrainBand')continue;byId.set(e.id,e);
+  const parent=e.payload.parentId;if(!children.has(parent))children.set(parent,[]);children.get(parent).push(e.id);
+ }
+ const create=i.operation==='terrain-create',target=byId.get(i.targetId);
+ if(create?i.parentId!==null&&!byId.has(i.parentId):!target)nwLandFail('select a supporting surface or existing band');
+ const ids=new Set(),auth=nwCreateAuthority(w,m);
+ if(create){
+  if(i.parentId!==null)nwRequireAuthority(auth,{id:i.parentId,actor:'manual',action:'create'},{guard:true});
+  return {target,ids};
+ }
+ const copy=i.operation==='terrain-copy',retire=i.operation==='terrain-retire';
+ if((copy||retire)&&children.has(target.id))nwLandFail('only a leaf band can be copied or retired');
+ if(retire)for(const rows of [w.policies.rules,w.policies.locks])for(const row of rows){
+  m.spend();if(row.targetId===target.id)nwLandFail('resolve band policy before retirement','AUTHORITY_RESTRICTION');
+ }
+ ids.add(target.id);
+ for(const id of ids){
+  m.spend();
+  const actions=copy?['create']:retire?['retire']:['reshape'];
+  if(i.operation==='terrain-transform'){
+   if(i.angleDegrees)actions.push('rotate');
+   if(i.dx||i.dy)actions.push('translate');
+  }
+  for(const action of actions)nwRequireAuthority(auth,{id,actor:'manual',action},{guard:true});
+  if(i.operation==='terrain-height'||i.operation==='terrain-transform')for(const child of children.get(id)??[]){m.spend();ids.add(child);}
+ }
+ return {target,ids};
+}
+function nwTerrainMoved(e,i,m){
+ const {pivotX=0,pivotY=0,angleDegrees=0,scaleX=1,scaleY=1,dx,dy}=i;
+ const angle=(angleDegrees%360)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const outer=e.geometry.polygons[0].outer.map(p=>{
+  m.spend();if(!angle&&scaleX===1&&scaleY===1)return {x:nwLandNumber(p.x+dx),y:nwLandNumber(p.y+dy)};
+  const x=(p.x-pivotX)*scaleX,y=(p.y-pivotY)*scaleY;
+  return {x:nwLandNumber(pivotX+c*x-s*y+dx),y:nwLandNumber(pivotY+s*x+c*y+dy)};
+ });
+ return {...e,geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]}};
+}
+function nwTerrainChange(e,i,m){
+ switch(i.operation){
+  case 'terrain-retire':return null;
+  case 'terrain-reshape':return {...e,geometry:nwLandGeometry(i)};
+  case 'terrain-transform':return nwTerrainMoved(e,i,m);
+  case 'terrain-height':return i.targetId===e.id?{...e,payload:{...e.payload,deltaMm:i.deltaMm}}:e;
+  default:nwLandFail('unknown terrain change');
+ }
+}
+function nwTerrainAddition(i,target,id,m){
+ if(i.operation==='terrain-copy')return {...nwTerrainMoved(target,i,m),origin:'duplicated',id};
+ const {name,parentId,deltaMm}=i;
+ return {id,kind:'terrainBand',origin:'authored',geometry:nwLandGeometry(i),payload:{name,parentId,deltaMm}};
+}
+function nwTerrainEffect(id,action){return {id,kind:'terrainBand',action,actor:'manual'};}
+function nwTerrainProposal(base,i,res,m){
+ const w=base.world,{target,ids}=nwTerrainScope(w,i,m),entities=[],effects=[],id=nwLandId(res,'terrain');
+ for(const e of w.entities){
+  m.spend();if(id||!ids.has(e.id)){entities.push(e);continue;}
+  const next=nwTerrainChange(e,i,m);
+  if(e===target&&nwTerrainEqual(e,next,m))nwLandFail('no terrain change');
+  if(next)entities.push(next);
+  effects.push(nwTerrainEffect(e.id,next?'reshape':'retire'));
+ }
+ if(id){entities.push(nwTerrainAddition(i,target,id,m));effects.push(nwTerrainEffect(id,'create'));}
+ effects.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
+ const project={...base,world:{...w,entities,allocation:id?res.allocation:w.allocation}};
+ return {project,intent:i,effects,evidence:nwValidateRelationships(project,m)};
+}
+function nwTerrainVerify(before,after,i,res,reported,m){
+ const fail=()=>nwLandFail('terrain delta mismatch','INTERNAL_VERIFICATION_DEFECT');
+ const a=before.world,b=after.world,plan=nwTerrainReservation(before,i,m);
+ if(!nwTerrainEqual(plan,res,m)||!nwTerrainEqual(b.allocation,plan.allocation,m))fail();
+ const {target,ids}=nwTerrainScope(a,i,m),id=nwLandId(plan,'terrain');
+ if(before.schemaVersion!==after.schemaVersion||a.id!==b.id||a.name!==b.name||a.units!==b.units||a.coordinateSystem!==b.coordinateSystem||
+    a.relations!==b.relations||a.policies!==b.policies)fail();
+ let cursor=0;const effects=[];
+ for(const prior of a.entities){
+  m.spend();
+  if(id||!ids.has(prior.id)){if(b.entities[cursor++]!==prior)fail();continue;}
+  const expected=nwTerrainChange(prior,i,m);
+  if(prior===target&&nwTerrainEqual(prior,expected,m))fail();
+  if(expected&&!nwTerrainEqual(expected,b.entities[cursor++],m))fail();
+  effects.push(nwTerrainEffect(prior.id,expected?'reshape':'retire'));
+ }
+ if(id){
+  if(!nwTerrainEqual(nwTerrainAddition(i,target,id,m),b.entities[cursor++],m))fail();
+  effects.push(nwTerrainEffect(id,'create'));
+ }
+ effects.sort((x,y)=>{m.spend();return x.id<y.id?-1:x.id>y.id?1:0;});
+ if(cursor!==b.entities.length||!nwTerrainEqual(effects,reported,m))fail();
+ nwValidateRelationships(after,m);return effects;
 }

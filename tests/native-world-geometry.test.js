@@ -218,7 +218,9 @@ const er=(x,y,w,h)=>[ep(x,y),ep(x+w,y),ep(x+w,y+h),ep(x,y+h)];
 const eid=n=>'e:0123456789abcdef0123456789abcdef:'+n;
 const eb=(n,outer,deltaMm,parentId=null)=>({id:eid(n),kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{name:'Band '+n,parentId,deltaMm}});
 const eqSurface=(model,x,y,bandId,heightMm)=>assert.deepEqual(model.surface(ep(x,y)),{kind:'surface',bandId,heightMm});
-test('elevation detached signed millimetres and nested cliff queries',()=>{
+test('elevation detached signed millimetres and nested cliff queries',async()=>{
+ const {verifyTerrainHost}=await import('../scripts/development/royal-elevation-host-proof.mjs');
+ await verifyTerrainHost();
  const rows=[eb(1,er(0,0,100,100),25000),eb(2,er(20,20,60,60),35000,eid(1)),eb(3,er(40,40,20,20),-20000,eid(2)),eb(4,er(150,0,20,20),-10000),eb(5,er(155,5,10,10),10000,eid(4))];
  const before=structuredClone(rows),model=nwPrepareTerrainBands(rows);assert.deepEqual(rows,before);
  eqSurface(model,-1,0,null,0);eqSurface(model,10,10,eid(1),25000);eqSurface(model,30,30,eid(2),60000);eqSurface(model,50,50,eid(3),40000);eqSurface(model,151,1,eid(4),-10000);eqSurface(model,160,10,eid(5),0);

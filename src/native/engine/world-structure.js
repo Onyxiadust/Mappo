@@ -10,7 +10,9 @@ const NW_ORIGINS=['generated','authored','imported','duplicated','reconstructed'
 // Eligibility only: every effect still requires original authority and independent validation.
 export function nwIsProceduralOrigin(origin){return origin==='generated'||origin==='reconstructed';}
 const NW_ACTIONS=['rotate','translate','reshape','connect','detach','rebind','create','retire','reconstruct'];
-const NW_KINDS=['settlement','region','junction','road','parcel','building','accessPath','waterBody','bridgeSpan','assetDefinition','imageResource'];
+// Closed until the transaction, archive and recovery witnesses qualify.
+export const NW_TERRAIN_ADMISSION=false;
+const NW_KINDS=[...(NW_TERRAIN_ADMISSION?['terrainBand']:[]),'settlement','region','junction','road','parcel','building','accessPath','waterBody','bridgeSpan','assetDefinition','imageResource'];
 function nwFail(message,code='INVALID_INPUT',evidence={}){throw new NwDiagnosticError(code,('Native world structure: '+message).slice(0,1000),evidence,'structure');}
 const NW_NATIVE_WORK_METERS=new WeakSet();
 // Research proof scopes may authenticate a native root meter without
@@ -131,7 +133,7 @@ function nwPolygons(ps,m){
 }
 function nwOwnedOriginalGeometry(g,kind,m){
  if(kind==='imageResource'){nwRecord(g,['kind'],'image resource geometry',m);nwChoice(g.kind,['resource'],'resource geometry kind');}
- else if(['settlement','region','parcel','waterBody'].includes(kind)){
+ else if(['settlement','region','parcel','waterBody','terrainBand'].includes(kind)){
   nwRecord(g,['kind','z','polygons'],'area',m);nwChoice(g.kind,['area'],'area kind');
   nwNumber(g.z,0,0,'area z');nwPolygons(g.polygons,m);
  }else if(kind==='bridgeSpan'){
@@ -158,6 +160,12 @@ function nwPortKey(k){if(typeof k!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(k))n
 function nwOwnedOriginalPayload(p,kind,allocation,m){
  if(kind==='imageResource'){nwRecord(p,['imagery'],'image resource payload',m);nwValidateImagery(p.imagery,m);}
  else if(kind==='assetDefinition'){const functional=Object.getOwnPropertyDescriptor(p,'assetKind')?.value==='functional-building';nwRecord(p,['name','assetKind','height',...(functional?['ports']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'asset definition payload',m);nwText(p.name,256,'asset name');nwChoice(p.assetKind,['decorative-building','functional-building'],'asset kind');nwPositive(p.height,NW_LIMITS.coordinate,'asset height');if(Object.hasOwn(p,'imageResourceId'))nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagePlacement'))nwValidateImagePlacement(p.imagePlacement,m);if(Object.hasOwn(p,'imageResourceId')!==Object.hasOwn(p,'imagePlacement'))nwFail('illustrated stamp requires both image resource and alignment');if(functional){nwOwnedOriginalPayload({functionalClass:'access-required',height:p.height,ports:p.ports},'building',allocation,m);if(p.ports.length!==1)nwFail('functional stamps require one entrance');}}
+ else if(kind==='terrainBand'){
+  nwRecord(p,['name','parentId','deltaMm'],'terrain payload',m);
+  nwText(p.name,256,'terrain name');
+  if(p.parentId!==null)nwAddressIn(p.parentId,allocation);
+  if(!Number.isSafeInteger(p.deltaMm)||!p.deltaMm||Math.abs(p.deltaMm)>NW_LIMITS.coordinate*1000)nwFail('invalid terrain rise');
+ }
  else if(kind==='waterBody'){nwRecord(p,['waterKind','name'],'water payload',m);nwChoice(p.waterKind,['river','lake','ocean'],'water kind');nwText(p.name,256,'water name');}
  else if(kind==='bridgeSpan'){nwRecord(p,['name','deckWidth',...(Object.hasOwn(p,'appearance')?['appearance']:[])],'bridge payload',m);if(Object.hasOwn(p,'appearance'))nwChoice(p.appearance,['wood','stone','iron'],'bridge appearance');nwText(p.name,256,'bridge name');nwPositive(p.deckWidth,NW_LIMITS.coordinate,'deck width');}
  else if(kind==='settlement'||kind==='junction')nwRecord(p,[],'empty payload',m);
@@ -247,6 +255,7 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
   nwRelation(r,allocation,m);
   if(ids.has(r.id))nwFail('duplicate address');ids.set(r.id,'relation');
   if(!entities.has(r.sourceId)||!entities.has(r.targetId))nwFail('dangling relation');
+  if(entities.get(r.sourceId).kind==='terrainBand'||entities.get(r.targetId).kind==='terrainBand')nwFail('terrain cannot carry spatial relationships');
   if(['assetDefinition','imageResource'].includes(entities.get(r.sourceId).kind)||['assetDefinition','imageResource'].includes(entities.get(r.targetId).kind))nwFail('non-spatial definitions cannot carry spatial relationships');
  }
  for(const e of entities.values()){
@@ -261,6 +270,11 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
    let frontagePoint=null;if(e.payload.assetFrontage){m.spend();const f=e.payload.assetFrontage,ring=d.geometry.polygons[f.polygonIndex]?.outer,a=ring?.[f.edgeIndex],b=ring?.[(f.edgeIndex+1)%ring.length];if(!functional||!a||!b)nwFail('missing functional asset frontage wall');frontagePoint={x:(((a.x*scale)+(b.x*scale))/2)||0,y:(((a.y*scale)+(b.y*scale))/2)||0};}
    const expectedPorts=functional?d.payload.ports:[];if(e.payload.ports.length!==expectedPorts.length)matches=false;else for(let k=0;k<expectedPorts.length;k++){m.spend();const actual=e.payload.ports[k],template=expectedPorts[k];if(actual.key!==template.key||actual.role!==template.role||actual.point.x!==(frontagePoint?.x??((template.point.x*scale)||0))||actual.point.y!==(frontagePoint?.y??((template.point.y*scale)||0)))matches=false;}
    if(!matches||e.payload.height!==d.payload.height||e.payload.functionalClass!==(functional?'access-required':'decorative'))nwFail('attached stamp shape is immutable; detach before customization','UNSUPPORTED_CAPABILITY',{affectedRecordIds:[e.id,d.id]});
+  }
+  if(e.kind==='terrainBand'){
+   const {parentId}=e.payload;
+   if(parentId!==null&&(parentId===e.id||entities.get(parentId)?.kind!=='terrainBand'))nwFail('invalid terrain parent');
+   if(e.geometry.polygons.length!==1||e.geometry.polygons[0].holes.length)nwFail('terrain requires one simple ring');
   }
   if(e.kind==='road'&&(entities.get(e.payload.startId)?.kind!=='junction'||entities.get(e.payload.endId)?.kind!=='junction'))nwFail('road endpoint kind or missing');
  }
