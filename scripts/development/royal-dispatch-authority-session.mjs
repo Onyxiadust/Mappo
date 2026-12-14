@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export async function runAuthority({browser,round,candidate,city,reference,mode,hash,frames,sequence,ids,log,rows,compareMeter,faults}){
- const build='authority',page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1,offline:true});
+export async function runAuthority({browser,round,build="authority",candidate,city,reference,mode,hash,frames,sequence,ids,log,rows,compareMeter,faults}){
+ const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1,offline:true});
  page.on('pageerror',e=>faults.push(e.message));
  page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))faults.push(r.url().slice(0,80));});
  await page.addInitScript(()=>{
@@ -79,17 +79,27 @@ export async function runAuthority({browser,round,candidate,city,reference,mode,
    assert(decision.cleared&&!decision.effects&&decision.data.error==='false',decision.status);
    assert.equal(+decision.data.generation,1);assert.equal(+decision.data.reviews,i+1);
    assert.equal(+decision.data.writes,undo);assert.equal(decision.history.undo,undo);
+   let pixels=null;
+   if(commit){
+    pixels=await page.evaluate(()=>{
+     const c=el('map'),ctx=c.getContext('2d'),read=()=>ctx.getImageData(0,0,c.width,c.height).data;
+     const a=read();window.dispatchEvent(new Event('resize'));const b=read();
+     let diff=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]||a[i+3]!==b[i+3])diff++;
+     return diff;
+    });
+    assert.equal(pixels,0,'Pixels differ on '+build+' step '+i);
+   }
    const archive=await save(),project=hash(archive.project),pose=archive.workspace.view.camera;
    if(camera==='pan')assert.notDeepEqual(pose,rows.at(-1).pose);
    if(camera.startsWith('zoom'))assert.notEqual(pose.zoom,rows.at(-1).pose.zoom);
    const spent=+review.data.spent;
-   compareMeter('authority-review-'+i,spent);
+   compareMeter(build+'-review-'+i,spent);
    const witness={effects:review.effects,project,history:decision.history};
    if(!commit)witness.spent=spent;
    assert.deepEqual(witness,reference.get(i));
    if(commit)states.push(project);
    const row={...id,...witness,pose,spent,selection:selected-start,review:review.ms,decision:decision.ms,visible,ready:visible,
-    resync:0,reviewCosts:JSON.parse(review.data.costs),decisionCosts:JSON.parse(decision.data.costs),
+    resync:0,pixels,reused:commit&&decision.data.reused==='true',reviewCosts:JSON.parse(review.data.costs),decisionCosts:JSON.parse(decision.data.costs),
     reviewDraw:+review.data.draw,decisionDraw:+decision.data.draw,workerMs:+decision.data.ms,compact:commit&&decision.data.compact==='true'};
    rows.push(row);log({phase:'measured',...row});
   }
@@ -107,7 +117,7 @@ export async function runAuthority({browser,round,candidate,city,reference,mode,
    await page.evaluate(b=>{window.killAt=b;el('undo').click();},boundary);
    await page.waitForFunction(()=>el('status').dataset.phase==='failed');
    assert(await page.evaluate(()=>el('apply').disabled&&el('undo').disabled&&el('redo').disabled));
-   await action('recover');await check(n);log({phase:'recovered',boundary,n,round});
+   await action('recover');await check(n);log({phase:'recovered',build,boundary,n,round});
   }
   await action('redo');await check(6);await action('undo');await check(5);await action('redo');await check(6);
   const copy=await save();
@@ -125,7 +135,7 @@ export async function runAuthority({browser,round,candidate,city,reference,mode,
   await action('recover');assert.equal(hash((await save()).project),witness.project);
   await action('undo');assert.equal(hash((await save()).project),states[0]);
   await action('redo');assert.equal(hash((await save()).project),witness.project);
-  log({phase:'rotation',round,...witness});
+  log({phase:'rotation',build,round,...witness});
   log({phase:'verified',build,round,undoRedo:true,reopened:true,stale:true,consent:true,states});
  }catch(e){
   log({phase:'failure',build,round,message:e.stack.slice(0,800),faults,ui:await page.evaluate(()=>el('status').textContent).catch(()=>null)});

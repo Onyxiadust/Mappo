@@ -22,18 +22,20 @@ footer{padding:12px 16px;background:white;font-size:14px}
 #nw-status[data-error=true]{color:#a2341d}#nw-status{margin-right:auto}
 .open input{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse;height:auto}article{height:60dvh}aside{overflow:visible}}
-</style></head><body><header><strong>MappoStudio</strong><span>RD-04A · Worker session</span>
+</style></head><body><header><strong>MappoStudio</strong><span>RD-04B · Worker session</span>
 <label class="open">Open city<input type="file" id="nw-open" accept=".json"></label>
 <button id="nw-save">Save copy</button><button id="nw-undo">Undo</button><button id="nw-redo">Redo</button></header>
 <main><aside><h1>Edit a building</h1><p>Open a plain Schema 12 city. Choose a building on the map or from the list.</p>
 <label>Building<select id="nw-entity"></select></label>
-<label>Operation<select id="nw-operation"><option value="move">Move</option><option value="rotate">Rotate</option></select></label>
+<label>Operation<select id="nw-operation"><option value="move">Move</option><option value="rotate">Rotate</option><option value="resize">Resize</option><option value="copy">Copy</option><option value="delete">Delete</option></select></label>
+<div id="nw-sizing" hidden><label>Size multiplier<input id="nw-factor" type="number" step="any" min="0" value="0.95"></label></div>
+<p id="nw-delete-note" hidden>Check all affected records before applying deletion.</p>
 <div id="nw-rotation" hidden><label>Angle in degrees<input id="nw-angle" type="number" step="any" min="-360" max="360" value="5"></label></div>
 <div id="nw-movement"><section><label>East (m)<input id="nw-dx" type="number" step="any" value="0"></label><label>North (m)<input id="nw-dy" type="number" step="any" value="0.25"></label></section>
-<label><input id="nw-unified" type="checkbox" checked> Coordinated move</label></div>
+<label id="nw-coordination"><input id="nw-unified" type="checkbox" checked> Coordinated move</label></div>
 <section><button id="nw-preview">Review</button><button id="nw-apply" class="primary">Apply</button><button id="nw-cancel">Cancel</button></section>
 <div id="nw-effects"></div><hr><p>Drag to pan. Scroll to zoom. Use Focus to inspect the selected building.</p>
-<p>Experimental session for moves and rotations. Save a copy before closing. Opening a file starts a new history. Each session allows 64 confirmed edits, undos or redos. Artwork and other tools remain in the standard editor.</p>
+<p>Experimental session for individual buildings. Save a copy before closing. Opening a file starts a new history. Each session allows 64 confirmed edits, undos or redos. Artwork and other tools remain in the standard editor.</p>
 <button id="nw-recover">Restore worker</button><p id="nw-history"></p></aside>
 <article><nav><button id="nw-fit">Fit city</button><button id="nw-focus-selection">Focus</button>
 <button id="nw-zoom-out" aria-label="Zoom out">−</button><button id="nw-zoom-in" aria-label="Zoom in">+</button><span id="nw-zoom"></span></nav>
@@ -54,9 +56,11 @@ export function rdPage(){
  function buttons(){
   const free=phase==='ready',history=proof?.history;
   get('open').disabled=!['empty','ready','failed'].includes(phase);
-  for(const k of ['dx','dy','unified','entity','operation','angle'])get(k).disabled=!free;
-  const rotation=get('operation').value==='rotate';
-  get('movement').hidden=rotation;get('rotation').hidden=!rotation;
+  for(const k of ['dx','dy','unified','entity','operation','angle','factor'])get(k).disabled=!free;
+  const op=get('operation').value;
+  get('movement').hidden=op!=='move'&&op!=='copy';get('rotation').hidden=op!=='rotate';
+  get('sizing').hidden=op!=='resize';get('coordination').hidden=op!=='move';
+  get('delete-note').hidden=op!=='delete';
   get('preview').disabled=!free||!selected;
   get('apply').disabled=!free||!ticket;
   get('cancel').disabled=!(free&&ticket||phase==='review');
@@ -69,7 +73,7 @@ export function rdPage(){
   get('effects').textContent=ticket?ticket.effects.map(e=>(e.actor?e.actor+' ':'')+e.action+' '+e.kind+' '+e.id).join('\n'):'';
  }
  const dims=()=>({width:canvas.clientWidth,height:canvas.clientHeight});
- let drawn=null,settle=null;
+ let drawn=null,settle=null,painted=null;
  // Keep input coordinates on the fixed viewport. Only its child bitmap moves.
  function motion(){
   if(!drawn)return paint();
@@ -79,7 +83,7 @@ export function rdPage(){
   clearTimeout(settle);settle=setTimeout(paint,120);
  }
  function paint(){
-  clearTimeout(settle);canvas.style.transform='';drawn=null;
+  clearTimeout(settle);canvas.style.transform='';drawn=painted=null;
   if(!base||!camera)return;
   const {width,height}=dims();if(!width||!height)return;
   const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(8388608/(width*height)));
@@ -90,6 +94,7 @@ export function rdPage(){
   const scene=presentation.scene({plan:rdResult?.plan??base.plan,project,entities:project.world.entities,
    revision:proof.revision,worldId:project.world.id,draft:!!rdResult});
   rdDraw(ctx,nwComposePresentation(scene,{camera,width,height,dpr}),{selected:selected?[selected]:[],overview:false,keepRoofs:false});
+  painted={plan:scene.plan,selected,camera,width,height,dpr};
   drawn=camera;get('zoom').textContent=camera.zoom.toFixed(2)+' px/m';
  }
  function discard(){ticket=null;rdResult=null;rdDelta=null;}
@@ -126,7 +131,15 @@ export function rdPage(){
   if(!plan||!Array.isArray(plan.areas))throw Error('Missing drawing plan.');
   return plan;
  }
+ function buildings(){
+  const list=get('entity'),items=document.createDocumentFragment();
+  for(const a of base.plan.areas)if(a.kind==='building')items.append(new Option('Building '+a.id.split(':').at(-1),a.id));
+  list.replaceChildren(items);if(selected)list.value=selected;
+  if(!list.value&&list.length)list.selectedIndex=0;
+  selected=list.value;
+ }
  function receive(message){
+  let reuse=false;
   if(!active||!rdEqual(active.tag,message.tag)||message.kind!==active.kind)return;
   const {kind,command,input,tag}=active,{result:r}=message;
   clearTimeout(alarm);active=null;
@@ -141,10 +154,7 @@ export function rdPage(){
    const first=!initial;
    proof=initial?proof:r.proof;initial??=r.proof;
    base={plan:r.plan,document:{project:{world:{id:r.worldId,entities:r.entities}}}};
-   const list=get('entity');list.replaceChildren();
-   for(const a of base.plan.areas)if(a.kind==='building')list.add(new Option('Building '+a.id.split(':').at(-1),a.id));
-   if(!first&&selected)list.value=selected;
-   selected=list.value;rdForget();
+   buildings();rdForget();
    if(first)camera=nwFitCamera(base.plan.bounds,canvas.clientWidth,canvas.clientHeight);
    backup=null;text(first?'Worker ready.':'Confirmed revision and history restored.');
   }else if(kind==='review'){
@@ -154,23 +164,36 @@ export function rdPage(){
    status.dataset.spent=r.work;text('Worker Review ready · Check the effects before Apply.');
   }else if(kind==='save'){
    const a=document.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
-   a.href=link;a.download='Mappo-RD04A-r'+proof.revision+'.mappo.json';a.click();
+   a.href=link;a.download='Mappo-RD04B-r'+proof.revision+'.mappo.json';a.click();
    setTimeout(()=>URL.revokeObjectURL(link),1000);dirty=false;text('Saved revision '+proof.revision+'.');
   }else if(kind==='cancel'){discard();text('Edit canceled.');}
   else{
    if(!command||r.proof.revision!==proof.revision+1||!r.proof.hash||!r.proof.history)throw Error('Revision mismatch.');
    const plan=planFrom(r);
+   // A compact diff has a unique expansion against the same accepted base.
+   // Keep the presented pixels only when both diffs and all camera inputs match.
+   const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(8388608/(canvas.clientWidth*canvas.clientHeight)));
+   reuse=kind==='apply'&&!!r.delta&&rdEqual(r.delta,rdDelta)&&!!rdResult&&painted?.plan===rdResult.plan&&
+    painted.camera===camera&&painted.selected===selected&&!gesture&&!canvas.style.transform&&
+    painted.width===canvas.clientWidth&&painted.height===canvas.clientHeight&&painted.dpr===dpr;
    // Publication is the one synchronous acceptance of a matched reply.
    // Unanswered writes never enter the replay log.
    events.push({id:tag.job,command,proof:r.proof});
    proof=r.proof;base={...base,plan};dirty=true;discard();rdForget();
+   if(!r.delta)buildings();
+   status.dataset.reused=String(reuse);
    status.dataset.compact=String(!!r.delta);text('Confirmed '+kind+' · revision '+proof.revision);
   }
-  phase='ready';const start=performance.now();buttons();paint();status.dataset.draw=performance.now()-start;
+  phase='ready';const start=performance.now();buttons();if(!reuse)paint();status.dataset.draw=performance.now()-start;
  }
  function move(){
   const dx=get('dx').valueAsNumber,dy=get('dy').valueAsNumber;
-  if(get('operation').value==='rotate')return {operation:'rotate',angle:get('angle').valueAsNumber,targetId:selected,dx:0,dy:0,direct:false};
+  const operation=get('operation').value;
+  const single={operation,targetId:selected,dx:0,dy:0,direct:false};
+  if(operation==='delete')return single;
+  if(operation==='resize')return {...single,factor:get('factor').valueAsNumber};
+  if(operation==='copy')return {...single,dx,dy};
+  if(operation==='rotate')return {operation:'rotate',angle:get('angle').valueAsNumber,targetId:selected,dx:0,dy:0,direct:false};
   return {operation:'move',targetId:selected,dx,dy,direct:!get('unified').checked};
  }
  function write(kind){
@@ -211,7 +234,7 @@ export function rdPage(){
   if(ticket){intent++;discard();request('cancel');}
   buttons();paint();
  }
- for(const k of ['dx','dy','unified','angle','operation'])get(k).oninput=invalidate;
+ for(const k of ['dx','dy','unified','angle','operation','factor'])get(k).oninput=invalidate;
  get('entity').onchange=e=>{selected=e.target.value;invalidate();};
  const navigate=(factor,p={x:canvas.clientWidth/2,y:canvas.clientHeight/2})=>{
   if(!camera)return;camera=nwZoomCamera(camera,factor,p,canvas.clientWidth,canvas.clientHeight);motion();

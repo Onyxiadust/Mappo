@@ -18,7 +18,7 @@ assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
 const [engine,mode]=process.argv.slice(2);
 assert(['firefox','chromium'].includes(engine)&&['direct','edit'].includes(mode));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
-const out=authority?'artifacts/rd04a':'artifacts/rd03d';
+const out=authority?'artifacts/rd04b':'artifacts/rd03d';
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',pilot=out+'/MappoStudio-RD03D.html';
@@ -40,8 +40,13 @@ const sequence=[
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
  engine,mode,version:browser.version(),standard:rdBaseline,pilot:hash(html),fixture:hash(doc),ids};
-const candidate=out+'/MappoStudio-RD04A.html',city=out+'/Mappo-RD04A-City.mappo.json';
+const candidate=out+'/MappoStudio-RD04B.html',city=out+'/Mappo-RD04B-City.mappo.json';
+const previous=out+'/MappoStudio-RD04A.html';
 if(authority){
+ const baseline=(await import('../../artifacts/rd04a-source/scripts/development/royal-dispatch-authority.mjs')).rdAuthorityBuild(source);
+ meta.previous=hash(baseline);
+ assert.equal(meta.previous,'17aa1f5b9ca875c04ce18108cccdf99427d50b5d7e849c8f506104eef9a80fff');
+ writeFileSync(previous,baseline);
  const generated=rdAuthorityBuild(source);
  meta.authority=hash(generated);
  writeFileSync(candidate,generated);writeFileSync(city,JSON.stringify(doc));
@@ -209,9 +214,11 @@ async function run(worker,round){
  }finally{await page.close();}
 }
 try{
- for(const [round,order] of [[0,[false,'authority',true]],[1,[true,'authority',false]]])for(const worker of order){
-  if(worker!=='authority')await run(worker,round);
-  else if(authority)await runAuthority({browser,round,candidate,city,reference,mode,hash,frames,sequence,ids,log,rows,compareMeter,faults});
+ for(const [round,order] of (authority?[[0,[false,true,'authority']],[1,['authority',true,false]]]:[[0,[false,true]],[1,[true,false]]]))for(const worker of order){
+  if(!authority){if(worker!=='authority')await run(worker,round);continue;}
+  if(!worker)await run(false,round);
+  else await runAuthority({browser,round,build:worker===true?'previous':'authority',candidate:worker===true?previous:candidate,
+   city,reference,mode,hash,frames,sequence,ids,log,rows,compareMeter,faults});
  }
  assert.deepEqual(faults,[]);assert.equal(rows.length,authority?84:56);
  const summary={...meta,count:rows.length,timings:{}};
@@ -224,5 +231,5 @@ try{
  }
  writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2));
  console.log(JSON.stringify(summary));
- appendFileSync(env.GITHUB_STEP_SUMMARY,'### '+(authority?'RD-04A ':'RD-03D ')+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
+ appendFileSync(env.GITHUB_STEP_SUMMARY,'### '+(authority?'RD-04B ':'RD-03D ')+engine+' '+mode+' (median ms)\n\n|Path|n|Selection + camera|Review|Decision|Visible total|Ready total|\n|---|---:|---:|---:|---:|---:|---:|\n'+Object.entries(summary.timings).map(([key,s])=>'|'+[key,s.n,s.selection,s.review,s.decision,s.visible,s.ready].join('|')+'|').join('\n')+'\n');
 }finally{await browser.close();}

@@ -1,3 +1,7 @@
+## Royal Dispatch — RD-04B approved December 13, 2026 Pacific
+
+The owner approved [RD-04B](docs/development/reports/royal-dispatch-04b.md). Optimize proof creation and drawing and test resize, copy and delete in the isolated worker. Retain the RD-04 boundaries.
+
 ## Royal Dispatch — ongoing worker pilot December 13, 2026 Pacific
 
 Continue the isolated worker per owner direction. [RD-04A](docs/development/reports/royal-dispatch-04a.md) measures input and publication costs and extends the pilot to building rotation. Retain the RD-04 boundaries.

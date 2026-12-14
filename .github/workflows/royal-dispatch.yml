@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [firefox, chromium]
-        mode: ${{ fromJSON(contains(github.event.head_commit.message, 'RD-04A') && '["edit","direct","preview-wheel","preview-pan","apply-wheel","apply-pan"]' || '["edit","direct"]') }}
+        mode: ${{ fromJSON(contains(github.event.head_commit.message, 'RD-04B') && '["edit","direct","preview-wheel","preview-pan","apply-wheel","apply-pan","resize","copy","delete"]' || '["edit","direct"]') }}
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
       options: --ipc=host
@@ -64,12 +64,18 @@ jobs:
         run: |
           case "$MODE" in
             preview-*|apply-*) node scripts/development/royal-dispatch-input.mjs "$ENGINE" "$MODE" ;;
-            *) node scripts/development/royal-dispatch-session.mjs "$ENGINE" "$MODE" "$PHASE" ;;
+            resize|copy|delete) node scripts/development/royal-dispatch-operations.mjs "$ENGINE" "$MODE" ;;
+            *)
+              if test "$PHASE" = authority; then
+                mkdir -p artifacts/rd04a-source
+                git -c safe.directory="$GITHUB_WORKSPACE" archive bb559a7005f50748eab2f10b41cdd1764167b3b5 'scripts/development/royal-dispatch*.mjs' | tar -x -C artifacts/rd04a-source
+              fi
+              node scripts/development/royal-dispatch-session.mjs "$ENGINE" "$MODE" "$PHASE" ;;
           esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04a' || 'rd03d' }}-${{ matrix.engine }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04a' || 'rd03d' }}/
+          name: ${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04b' || 'rd03d' }}-${{ matrix.engine }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/${{ contains(github.event.head_commit.message, 'RD-04') && 'rd04b' || 'rd03d' }}/
           if-no-files-found: error
           retention-days: 14
