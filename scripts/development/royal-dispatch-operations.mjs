@@ -5,7 +5,8 @@ import {mkdirSync,writeFileSync,appendFileSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {waters2kInputs} from './royal-waters-2k-browser.mjs';
+import {buildUnitedCityDocument} from './royal-connected-fixture.mjs';
+import {waters2kCanonicalProject,waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
 const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04c';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
@@ -24,7 +25,7 @@ const meta={engine,mode,version:browser.version(),source:env.GITHUB_SHA,run:env.
  standard:hash(standard),authority:hash(html),fixture:hash(doc),id};
 const faults=[],rows=[],reference=new Map();
 const near=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
-const ids=batch?[id,near.id]:[id];
+let ids=batch?[id,near.id]:[id];
 const previous=out+'/previous.html';
 if(!batch){
  const old=(await import('../../artifacts/rd04b-source/scripts/development/royal-dispatch-authority.mjs')).rdAuthorityBuild(standard);
@@ -47,7 +48,7 @@ async function open(worker,prior=false){
  return page;
 }
 const load=(page,text)=>page.evaluate(text=>Mappo.world.importArchive({text,replace:true})&&true,text);
-async function sample(build,round,text,q){
+async function sample(build,round,text,q,probe=false){
  const worker=build!=='standard',page=await open(worker,build==='previous');
  log({phase:'start',build,round});
  const action=k=>page.evaluate(async({k,q,worker})=>{
@@ -87,7 +88,19 @@ async function sample(build,round,text,q){
     if(q.angleDegrees)el('angle').value=String(q.angleDegrees);
    },{mode,ids,q});
   }else await load(page,text);
-  const base=await digest(),review=await action('preview'),applied=await action('apply');
+  const base=await digest();
+  if(probe){
+   try{await action('preview');}
+   catch(e){
+    assert.match(e.message,/work exhausted/);
+    assert(await page.evaluate(()=>el('apply').disabled));
+    assert.equal(await digest(),base);
+    log({phase:'refused',build,q,base,reason:'work exhausted'});
+    return false;
+   }
+   return true;
+  }
+  const review=await action('preview'),applied=await action('apply');
   if(build==='authority'){
    const pixels=await page.evaluate(()=>{
     const c=el('map'),ctx=c.getContext('2d'),read=()=>ctx.getImageData(0,0,c.width,c.height).data;
@@ -121,7 +134,7 @@ async function sample(build,round,text,q){
     list.dispatchEvent(new Event('change'));
    },ids);
    await action('preview');
-   await page.evaluate(id=>{el('entity').value=id;el('entity').dispatchEvent(new Event('change'));el('apply').click();},id);
+   await page.evaluate(id=>{el('entity').value=id;el('entity').dispatchEvent(new Event('change'));el('apply').click();},ids[0]);
    await page.waitForFunction(()=>el('status').dataset.phase==='ready');
    assert(await page.evaluate(()=>el('apply').disabled));assert.equal(await digest(),prior);
    log({phase:'stale-group-blocked'});
@@ -135,13 +148,39 @@ try{
  let text=JSON.stringify(doc),q=retire(ids);
  if(mode==='resize')q={operation:'scale',mode:batch?'group':'resize',targetIds:ids,factor:batch ? .99 : .95};
  if(mode==='move')q={operation:'group-translate',targetIds:ids,dx:0,dy:.25};
- if(mode==='rotate')q={operation:'rotate',targetIds:ids,angleDegrees:.25};
+ if(mode==='rotate'){
+  q={operation:'rotate',targetIds:ids,angleDegrees:.25};
+  const paired=async()=>{
+   const ok=await sample('standard',-1,text,q,true);
+   assert.equal(await sample('authority',-1,text,q,true),ok);
+   return ok;
+  };
+  // Report the original long-span Review refusal in both builds. Also
+  // check a pair across the same street before trying a smaller city.
+  assert.equal(await paired(),false);
+  ids=[id,buildings.at(-3).id];q.targetIds=ids;
+  meta.rotationBuildings=2048;
+  if(!await paired()){
+   const smaller=buildUnitedCityDocument(128,{columns:4}).document;
+   smaller.project=waters2kCanonicalProject(smaller.project);
+   const list=smaller.project.world.entities.filter(e=>e.kind==='building');
+   const a=list.at(-1),at=a.geometry.transform;
+   const other=list.filter(e=>e.id!==a.id).sort((l,r)=>{
+    const dist=e=>Math.hypot(e.geometry.transform.x-at.x,e.geometry.transform.y-at.y);
+    return dist(l)-dist(r);
+   })[0];
+   ids=[a.id,other.id];q.targetIds=ids;
+   text=JSON.stringify(smaller);meta.rotationBuildings=list.length;meta.rotationFixture=hash(text);
+   writeFileSync(out+'/rotation.json',text);
+  }
+ }
  if(mode==='copy'){
-  const dx=t.x>350?-200:200;
+  const dx=batch?-400:t.x>350?-200:200;
   const vacancies=ids.map(key=>{
    const a=buildings.find(e=>e.id===key).geometry.transform;
    return buildings.find(e=>e.geometry.transform.y===a.y&&e.geometry.transform.x===a.x+dx).id;
   });
+  assert.equal(new Set([...ids,...vacancies]).size,ids.length*2,'Source and vacancy overlap');
   const prep=await open(false);await load(prep,text);
   text=await prep.evaluate(request=>{
    Mappo.edit.preview(request);el('apply').click();
