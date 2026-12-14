@@ -106,7 +106,7 @@ export function derivePushRoute({source,before,runId,attempt,message,paths,range
   if(p.startsWith('docs/')||/^(?:README|CHANGELOG|LICENSE)(?:\.[^/]*)?$/.test(p))continue;
   if(p.startsWith('tests/')){if(!byFile.has(p))return complete('changed test outside reviewed fast catalog: '+p);selected.add(p);continue;}
   if(/^src\/native\/[a-z0-9-]+\.js$/.test(p)){
-   if(p.includes('/preview-')&&!catalog.uiModules?.includes(p))return complete('unclassified UI module: '+p);
+   if(p.includes('/preview-')&&p!=='src/native/preview-terrain.js'&&!catalog.uiModules?.includes(p))return complete('unclassified UI module: '+p);
    const relevant=suites.filter(s=>s.dependencies.has(p));if(p.includes('/preview-'))for(const s of suites.filter(s=>/^tests\/native-(?:preview|editor|workbench)/.test(s.file)))selected.add(s.file);
    if(!relevant.length&&!p.includes('/preview-'))return complete('runtime dependency without fast coverage: '+p);for(const s of relevant)selected.add(s.file);runtime.push(p);continue;
   }

@@ -128,7 +128,8 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert(!existsSync(new URL('../.github/workflows/native-fast.yml',import.meta.url)));
  assert.equal(full.split('native-fast.mjs plan ').length,2);
  assert.equal([...full.matchAll(/node-version: '22\.23\.5'/g)].length,8);
- assert.equal([...full.matchAll(/^\s*image:/gm)].length,2);
+ assert.doesNotMatch(full,/^\s*(?:image|container):|HOME: \/root/m);
+ assert.equal(full.split('bash scripts/development/native-browser-install.sh').length,3);
  const jobs={};
  const parts=full.split('\njobs:\n')[1].split(/^  ([a-z-]+):\n/gm);
  for(let i=1;i<parts.length;i+=2)jobs[parts[i]]=parts[i+1];
@@ -144,9 +145,14 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert(jobs['browser-later'].includes('max-parallel: 40'));
  assert(jobs['browser-later'].includes('needs.plan.outputs.later_matrix'));
  assert(jobs['browser-later'].includes('steps: *browser_steps'));
- assert(jobs['browser-later'].includes('container: *browser_container'));
+ for(const job of [jobs.browser,jobs['fast-browser']]){
+  const install=job.indexOf('bash scripts/development/native-browser-install.sh');
+  assert(install>job.indexOf('npm ci --prefix')&&job.indexOf('npm ci --prefix')>=0);
+  assert(install<job.indexOf('MAPPO_PREVIEW_MODE: scout'));
+ }
  assert(jobs['browser'].includes('steps: &browser_steps'));
- assert(jobs['browser'].includes('container: &browser_container'));
+ assert(jobs.plan.includes('node --import ./scripts/development/native-current-tests.mjs'));
+ assert.equal(jobs.plan.split("import {nwCreatePublicApi} from './src/native/public-api.js'").length,3);
  assert(jobs['fast-browser'].includes("needs.plan.outputs.fast_browser == 'true'"));
  assert(jobs['fast-complete'].includes('needs: [plan, fast-node, fast-browser]'));
  assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
@@ -342,6 +348,12 @@ test('Swift Messenger scopes reviewed browser changes and preserves broad and co
   assert.deepEqual(route([...paths,extra]).browserScope,{mode:'scout',profiles:[]});
  }
  assert.equal(route(['docs/note.md']).browserScope,null);
+ const terrain=route([ui('terrain')]);
+ assert.equal(terrain.mode,'fast');
+ assert.equal(terrain.qualification,false);
+ assert.deepEqual(terrain.browserScope,{mode:'focused',profiles:['water']});
+ assert.equal(route([ui('terrain'),'src/native/engine/world-terrain.js']).mode,'complete');
+ assert.equal(route([ui('terrain')],'[native-batch]').mode,'complete');
  assert.equal(route([ui('unknown')]).mode,'complete');
  assert.equal(route([...paths,'src/native/engine/preview-host.js']).mode,'complete');
  assert.equal(route([...paths,'.github/workflows/native-fast.yml']).mode,'complete');
