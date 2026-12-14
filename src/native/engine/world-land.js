@@ -1,3 +1,4 @@
+import {nwRequireEmptyTerrainEdit} from './world-geometry.js';
 import {NW_TERRAIN_ADMISSION} from './world-structure.js';
 import {nwDecodeAssetPackText,NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {nwIsBridgeIntent,nwNormalizeBridgeIntent,nwReserveBridge,nwBuildBridge,nwVerifyBridgeDelta,nwCompleteRetiredWater} from './world-water.js';
@@ -716,6 +717,10 @@ function nwTerrainAddition(i,target,id,m){
  return {id,kind:'terrainBand',origin:'authored',geometry:nwLandGeometry(i),payload:{name,parentId,deltaMm}};
 }
 function nwTerrainEffect(id,action){return {id,kind:'terrainBand',action,actor:'manual'};}
+function nwTerrainEditGuard(a,b,ids,id,m){
+ if(!id)nwRequireEmptyTerrainEdit(a,ids,m);
+ nwRequireEmptyTerrainEdit(b,id?new Set([id]):ids,m);
+}
 function nwTerrainProposal(base,i,res,m){
  const w=base.world,{target,ids}=nwTerrainScope(w,i,m),entities=[],effects=[],id=nwLandId(res,'terrain');
  for(const e of w.entities){
@@ -728,7 +733,9 @@ function nwTerrainProposal(base,i,res,m){
  if(id){entities.push(nwTerrainAddition(i,target,id,m));effects.push(nwTerrainEffect(id,'create'));}
  effects.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
  const project={...base,world:{...w,entities,allocation:id?res.allocation:w.allocation}};
- return {project,intent:i,effects,evidence:nwValidateRelationships(project,m)};
+ const evidence=nwValidateRelationships(project,m);
+ nwTerrainEditGuard(w,project.world,ids,id,m);
+ return {project,intent:i,effects,evidence};
 }
 function nwTerrainVerify(before,after,i,res,reported,m){
  const fail=()=>nwLandFail('terrain delta mismatch','INTERNAL_VERIFICATION_DEFECT');
@@ -752,5 +759,6 @@ function nwTerrainVerify(before,after,i,res,reported,m){
  }
  effects.sort((x,y)=>{m.spend();return x.id<y.id?-1:x.id>y.id?1:0;});
  if(cursor!==b.entities.length||!nwTerrainEqual(effects,reported,m))fail();
- nwValidateRelationships(after,m);return effects;
+ nwValidateRelationships(after,m);
+ nwTerrainEditGuard(a,b,ids,id,m);return effects;
 }

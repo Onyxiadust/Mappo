@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "addd8088cc5c228bcda30ae9c93f786e9eb4f83c0672f7ad3d40971a371c543f",
-      "bytes": 63294
+      "sha256": "a7188babe6cd961794ac66491762ea19557492dfe5a2b0829ea065093315785a",
+      "bytes": 67610
     },
     {
       "name": "world-group-delta.js",
@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "278e1fb5681118262a74198b824d9bb3e8b0b2607755a9ea70b799590d847efc",
-      "bytes": 74515
+      "sha256": "da087bd6bfa4f4149a8cb58c73339e8e6de8d4d38d02934a93cb3365a736bd72",
+      "bytes": 74820
     },
     {
       "name": "world-ledger.js",

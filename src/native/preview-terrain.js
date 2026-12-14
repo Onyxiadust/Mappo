@@ -1,3 +1,4 @@
+import {nwGeometryPointLocation} from './world-geometry.js';
 import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-terrain.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
@@ -12,7 +13,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  }
  const panel=make('details',doc.querySelector('aside'));panel.id='nw-terrain-tools';
  make('summary',panel,'Terrain · Royal Sculptor');
- make('p',panel,'Draw on empty ground or entirely inside a band. Negative rises make depressions. E reviews, E applies. Backspace removes a point. Esc cancels.');
+ make('p',panel,'Build on a single level, clear of cliff edges. Draw new bands on unoccupied surfaces. Negative rises make depressions. E reviews, E applies. Backspace removes a point. Esc cancels.');
  const toggle=make('button',doc.querySelector('header'),'Terrain');toggle.type='button';toggle.id='nw-terrain-toggle';
  toggle.onclick=()=>{
   if(el('nw-inspector-toggle').getAttribute('aria-expanded')!=='true')el('nw-inspector-toggle').click();
@@ -59,8 +60,35 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   catch(error){estimate.textContent=error.message;}
  }
  for(const control of [height,parent,mode])control.oninput=update;
- function sync(){
-  const next=view(),key=selection();if(next===base&&key===lastKey)return;lastKey=key;
+ // These points are witnesses from already validated plans. The engine checks
+ // the full polygons and corridors before any preview reaches this panel.
+ const selectedBase=make('div',el('nw-selected-kind').parentElement);
+ selectedBase.id='nw-terrain-base';
+ const pendingBase=make('div',el('nw-review-strip'));
+ pendingBase.id='nw-terrain-review';el('nw-preview-label').after(pendingBase);
+ let lastReview=null;
+ const supported=['building','parcel','road','junction','accessPath'];
+ function describeBase(plan,id,m){
+  if(!id||!plan||!byId.size)return '';
+  const match=row=>{m.spend();return row.id===id;};
+  const area=plan.areas.find(match);
+  if(area&&!supported.includes(area.kind))return '';
+  const point=area?.polygons[0].outer[0]??plan.roads.find(match)?.points[0]??plan.junctions.find(match)?.position??plan.paths.find(match)?.points[0];
+  if(!point)return '';
+  let support=null;
+  for(const row of plan.areas){
+   m.spend();
+   if(row.kind==='terrainBand'&&row.depth>(support?.depth??0)&&nwGeometryPointLocation(point,row.polygons,m)==='inside')support=row;
+  }
+  return (support?byId.get(support.id).payload.name:'Ground')+' · '+(support?.heightMm??0)/1000+' m';
+ }
+ function show(node,title,text){
+  node.hidden=!text;node.textContent=text?title+' · '+text:'';
+  node.style.fontSize='12px';node.style.overflowWrap='anywhere';
+ }
+ function sync(review){
+  const next=view(),key=selection();if(next===base&&key===lastKey&&lastReview===review)return;
+  const changed=next!==base||key!==lastKey;lastKey=key;lastReview=review;
   const m=nwCreateStructureMeter();
   if(next!==base){
    const old=parent.value;base=next;byId=new Map();parent.replaceChildren();make('option',parent,'Ground · 0 m').value='';
@@ -70,6 +98,10 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
    copyParent.replaceChildren();
    for(const option of parent.options){m.spend();copyParent.append(option.cloneNode(true));}
   }
+  const effect=review?.effects?.find(e=>e.action!=='retire'&&supported.includes(e.kind));
+  show(pendingBase,'Proposed '+effect?.kind+' base',describeBase(review?.plan,effect?.id,m));
+  if(!changed)return;
+  show(selectedBase,'Base',describeBase(next?.plan,key,m));
   selected=byId.get(key);descendants=0;copyParent.value=selected?.payload.parentId??'';
   if(selected)for(const e of byId.values()){
    let id=e.payload.parentId;

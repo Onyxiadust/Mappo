@@ -706,8 +706,7 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  if(terrainPresent){
   const rows=[];
   for(const e of entities.values()){m.spend();if(e.kind==='terrainBand')rows.push(e);}
-  nwPrepareTerrainBands(rows,m);
-  nwCheckTerrainOccupancy(entities,m);
+  nwTerrainSupports(entities,project.world.relations,nwPrepareTerrainBands(rows,m),m);
  }
  if(indexContext!==null)NW_GEO_INDEX_CONTEXTS.set(indexContext,{roads:ri,buildings:bi});
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:roads.length,buildings:buildings.length,work:m.snapshot(),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:rState.mode,buildings:bState.mode})}:{})});
@@ -1061,7 +1060,7 @@ export function nwBridgeJunctionFollowers(world,moved,selected,m=nwCreateStructu
 
 // RE-01B. Independent check of the complete candidate after structure, shape
 // and water validation. No dependence on edit direction, selection or caches
-// supplied by the caller. Terrain admission remains closed during qualification.
+// supplied by the caller. Used for proposed changes to the terrain itself.
 export function nwCheckTerrainOccupancy(entities,m){
  const bands=[];
  for(const e of entities.values()){
@@ -1106,4 +1105,103 @@ export function nwCheckTerrainOccupancy(entities,m){
    default:nwGeoFail('unclassified terrain occupancy','UNSUPPORTED_CAPABILITY');
   }
  }
+}
+
+// A validated band has one simple exterior. Disjoint boundaries plus
+// containment classify the entire filled footprint, including its holes.
+// A point alone cannot rule out a cliff enclosed by a large footprint.
+function nwTerrainAreaInside(polygons,band,m,conflict){
+ const ring=band.ring;
+ let inside;
+ for(const polygon of polygons){
+  m.spend();
+  for(const edge of nwGeoRings(polygon))if(nwGeoRingsMeet(edge,ring,m))conflict();
+  if(nwGeoInPolygon(ring[0],polygon,m)!=='outside')conflict();
+  const here=nwGeoInRing(polygon.outer[0],ring,m)==='inside';
+  if(inside!==undefined&&inside!==here)conflict();
+  inside=here;
+ }
+ return inside;
+}
+function nwTerrainLineInside(points,radius,band,m,conflict){
+ const ring=band.ring;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],box=nwGeoBox([a,b],m);
+  for(let j=0;j<ring.length;j++){
+   m.spend();
+   const c=ring[j],d=ring[(j+1)%ring.length];
+   if(nwGeoBoxesMeet(box,nwGeoBox([c,d],m),radius)&&nwGeoSegmentsNear(a,b,c,d,radius,m))conflict();
+  }
+ }
+ return nwGeoInRing(points[0],ring,m)==='inside';
+}
+function nwTerrainSupports(entities,relations,model,m){
+ const bands=model.bands.map(e=>{
+  m.spend();
+  const ring=e.geometry.polygons[0].outer,box=nwGeoBox(ring,m);
+  // Only four validated axis-aligned edges can certify a rectangular interior.
+  const rect=ring.length===4&&ring.every((p,i)=>{m.spend();const q=ring[(i+1)%4];return p.x===q.x||p.y===q.y;});
+  let depth=1,parent=e.payload.parentId;
+  while(parent!==null){m.spend();parent=entities.get(parent).payload.parentId;depth++;}
+  return {id:e.id,ring,box,rect,depth};
+ });
+ const supports=new Map();
+ function check(e,box,radius,probe){
+  let deepest=null;
+  for(const band of bands){
+   m.spend();
+   const b=band.box;
+   if(!nwGeoBoxesMeet(box,b,radius))continue;
+   function conflict(){nwGeoFail(e.kind+' touches or crosses a cliff. Keep the entire footprint on one surface.','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});}
+   const pad=radius+1e-8;
+   const within=band.rect&&box.minX>b.minX+pad&&box.minY>b.minY+pad&&box.maxX<b.maxX-pad&&box.maxY<b.maxY-pad;
+   if(!within&&!probe(band,conflict))continue;
+   if(e.kind==='waterBody'||e.kind==='bridgeSpan')nwGeoFail('water and bridges require unoccupied ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
+   if(!deepest||band.depth>deepest.depth)deepest=band;
+  }
+  supports.set(e.id,deepest?.id??null);
+ }
+ function line(e,points,width){
+  const r=width/2;
+  check(e,nwGeoBox(points,m),r,(band,fail)=>nwTerrainLineInside(points,r,band,m,fail));
+ }
+ for(const e of entities.values()){
+  m.spend();
+  switch(e.kind){
+   case 'settlement':case 'region':case 'assetDefinition':case 'imageResource':case 'terrainBand':break;
+   case 'junction':{
+    const point=e.geometry.position;
+    check(e,nwGeoBox([point],m),0,(band,fail)=>{
+     const where=nwGeoInRing(point,band.ring,m);
+     if(where==='boundary')fail();
+     return where==='inside';
+    });break;
+   }
+   case 'building':case 'parcel':case 'waterBody':{
+    const polygons=nwGeometryWorldPolygons(e,m);
+    check(e,nwGeoPolyBox(polygons,m),0,(band,fail)=>nwTerrainAreaInside(polygons,band,m,fail));break;
+   }
+   case 'road':line(e,nwRoadCentreline(e,entities),e.payload.width);break;
+   case 'accessPath':line(e,e.geometry.points,e.payload.width);break;
+   case 'bridgeSpan':for(const deck of nwBridgeDecks(e,entities,m)){m.spend();line(e,deck.points,deck.width);}break;
+   default:nwGeoFail('unclassified terrain support','UNSUPPORTED_CAPABILITY');
+  }
+ }
+ // Identity matters even when two disjoint terraces have the same height.
+ for(const r of relations){
+  m.spend();
+  if((r.kind==='access-binding'||r.kind==='connection')&&supports.get(r.sourceId)!==supports.get(r.targetId))
+   nwGeoFail('access endpoints require the same supporting surface','GEOMETRIC_CONFLICT',{affectedRecordIds:[r.sourceId,r.targetId]});
+ }
+}
+
+// Only terrain editing retains the old exclusion. Check both the original
+// and proposed extents so no edit can silently lift or drop an occupant.
+export function nwRequireEmptyTerrainEdit(world,ids,m){
+ const entities=new Map();
+ for(const e of world.entities){
+  m.spend();
+  if(e.kind!=='terrainBand'||ids.has(e.id))entities.set(e.id,e);
+ }
+ nwCheckTerrainOccupancy(entities,m);
 }

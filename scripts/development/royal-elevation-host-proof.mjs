@@ -53,8 +53,8 @@ export async function verifyTerrainHost(){
   }
   entities.push({id:id(4),kind:'junction',origin:'authored',geometry:{kind:'point',position:{x:80,y:80,z:0}},payload:{}});
   project.world.allocation.namespaces[0].highWater=4;
-  assert.throws(()=>nwValidateGeometry(project),/unoccupied/);assert.throws(()=>encode(doc),/unoccupied/);
-  assert.throws(()=>decode(new TextEncoder().encode(JSON.stringify(doc))),/unoccupied/);
+  assert.throws(()=>nwValidateGeometry(project),/cliff|unoccupied/);assert.throws(()=>encode(doc),/cliff|unoccupied/);
+  assert.throws(()=>decode(new TextEncoder().encode(JSON.stringify(doc))),/cliff|unoccupied/);
   entities[3].geometry.position.x=110;encode(doc);
   entities.splice(0,3);assert.throws(()=>encode(doc));const back=wrap(doc,nwCreateStructureMeter());assert.equal(back.formatVersion,1);assert.deepEqual(encode(back),oldEncode(back));
   const host=nwCreateEditorHost();host.open(flat);
@@ -117,13 +117,13 @@ export async function verifyTerrainHost(){
   slot.write(bytes);slot.write(host.save());assert.equal(slot.inspect().valid,2);
   const restored=nwCreateEditorHost();restored.open(slot.read());assert.deepEqual(restored.view().document.project,decode(slot.read()).document.project);
   const fixed=restored.view();
-  for(const op of [()=>restored.previewLand({operation:'building-create',minX:30,minY:30,maxX:50,maxY:50,height:5}),()=>restored.previewLand({operation:'create',minX:30,minY:30,maxX:50,maxY:50}),()=>restored.previewRoad({operation:'junction-create',x:60,y:60}),()=>restored.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Wet',polygons:shape(40,40,4)})]){
-   assert.throws(op,/unoccupied/);assert.equal(restored.view(),fixed);assert.equal(restored.history().undo,0);
+  for(const op of [()=>restored.previewLand({operation:'building-create',minX:30,minY:30,maxX:50,maxY:50,height:5}),()=>restored.previewLand({operation:'create',minX:30,minY:30,maxX:50,maxY:50}),()=>restored.previewRoad({operation:'junction-create',x:60,y:40}),()=>restored.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Wet',polygons:shape(40,40,4)})]){
+   assert.throws(op,/cliff|unoccupied/);assert.equal(restored.view(),fixed);assert.equal(restored.history().undo,0);
   }
   const far=restored.previewLand({operation:'building-create',minX:300,minY:300,maxX:310,maxY:310,height:3});restored.applyMove(far,far.effects.map(e=>e.id));
   const current=restored.view(),bId=far.effects[0].id;
-  assert.throws(()=>restored.previewMove({targetId:bId,dx:-250,dy:-250}),/unoccupied/);assert.equal(restored.view(),current);
-  assert.throws(()=>restored.previewLand({operation:'terrain-create',name:'Under',parentId:null,deltaMm:-2500,polygons:shape(305,305,20)}),/unoccupied/);assert.equal(restored.view(),current);
+  assert.throws(()=>restored.previewMove({targetId:bId,dx:-245,dy:-265}),/cliff|unoccupied/);assert.equal(restored.view(),current);
+  assert.throws(()=>restored.previewLand({operation:'terrain-create',name:'Under',parentId:null,deltaMm:-2500,polygons:shape(305,305,20)}),/cliff|unoccupied/);assert.equal(restored.view(),current);
   // Real physical commands in the opposite direction, including a deck
   // wider than its carrier. The protected city must survive every refusal.
   {
@@ -131,7 +131,7 @@ export async function verifyTerrainHost(){
    function commit(r){h.applyMove(r,r.effects.map(e=>e.id));return r.effects[0].id}
    function reject(run){
     const v=h.view(),hist=h.history();
-    assert.throws(run,e=>e.diagnostic?.code==='GEOMETRIC_CONFLICT'&&e.message.includes('unoccupied'));
+    assert.throws(run,e=>e.diagnostic?.code==='GEOMETRIC_CONFLICT'&&/cliff|unoccupied/.test(e.message));
     assert.equal(h.view(),v);assert.deepEqual(h.history(),hist);
    }
    const rectangle=(x,y,w,h)=>[{outer:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],holes:[]}];
@@ -142,8 +142,19 @@ export async function verifyTerrainHost(){
    const path={operation:'automatic-crossing',edit:{operation:'path-create',points:road.nodes,width:4}};
    reject(()=>h.previewLand(path));
    const building=commit(h.previewLand({operation:'building-create',minX:100,minY:100,maxX:110,maxY:110,height:3}));
-   reject(()=>h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:-95,dy:-95}));
-   reject(()=>h.previewMove({targetId:building,dx:-95,dy:-95}));
+   reject(()=>h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:-100,dy:-95}));
+   reject(()=>h.previewMove({targetId:building,dx:-100,dy:-95}));
+   const onShelf=commit(h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:-95,dy:-95}));
+   const accepted=h.view().document.project;
+   h.undo();h.redo();assert.deepEqual(h.view().document.project,accepted);
+   const shelfId=accepted.world.entities.find(e=>e.kind==='terrainBand').id;
+   reject(()=>h.previewLand({operation:'terrain-height',targetId:shelfId,deltaMm:20000}));
+   reject(()=>h.previewLand({operation:'terrain-retire',targetId:shelfId}));
+   reject(()=>h.previewLand({operation:'terrain-transform',targetId:shelfId,dx:50,dy:0,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1}));
+   reject(()=>h.previewLand({operation:'terrain-create',parentId:shelfId,deltaMm:2000,name:'Below',polygons:rectangle(2,2,16,16)}));
+   commit(h.previewMove({targetId:onShelf,dx:1,dy:1}));
+   h.undo();h.undo();
+   commit(h.previewMove({targetId:building,dx:-95,dy:-95}));h.undo();
    commit(h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:50,dy:50}));
    h.open(flat);
    commit(h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Lake',polygons:rectangle(-5,-5,10,10)}));
@@ -348,8 +359,23 @@ export async function verifyTerrainHost(){
   large.applyMove(ahead,ahead.effects.map(e=>e.id));
   const work=large.attemptWork();assert(work.review.spent<=2000000&&work.apply.spent<=4000000);
   const snapshot=large.save();large.undo();large.redo();assert.deepEqual(large.save(),snapshot);
-  const fresh=nwCreateEditorHost();fresh.open(snapshot);
+  const fresh=nwCreateEditorHost({now:()=>city.document.savedAt});fresh.open(snapshot);
   assert.equal(fresh.view().document.project.world.entities.length,city.counts.entities+1);
   console.log('Royal Elevation 2K fixture',JSON.stringify({counts:city.counts,review:work.review.spent,apply:work.apply.spent,bytes:snapshot.length,history:large.history().bytes}));
+  // Kingdom Above: occupied city on one supporting shelf, no terrain mutation.
+  const shelf=structuredClone(city.document),world=shelf.project.world,alloc=world.allocation.namespaces[0];
+  const summitId='e:'+alloc.namespace+':'+(++alloc.highWater);
+  world.entities.push({id:summitId,kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:shape(-500,-500,4200)},payload:{name:'Highlands',deltaMm:80000,parentId:null}});
+  const elevated=wrap(shelf,nwCreateStructureMeter()),town=nwCreateEditorHost({now:()=>shelf.savedAt});
+  town.open(Buffer.from(JSON.stringify(elevated)));
+  assert.equal(town.view().document.project.world.entities.filter(e=>e.kind==='building').length,2048);
+  const construction=town.previewLand({operation:'building-create',minX:-200,minY:-200,maxX:-190,maxY:-190,height:8});
+  town.applyMove(construction,construction.effects.map(e=>e.id));
+  const cost=town.attemptWork(),summitSave=town.save();
+  assert(cost.review.spent<=2000000&&cost.apply.spent<=4000000);
+  const digest=b=>createHash('sha256').update(b).digest('hex');
+  town.undo();town.redo();assert.equal(digest(town.save()),digest(summitSave));
+  fresh.open(summitSave);assert.equal(digest(fresh.save()),digest(summitSave));
+  console.log('Kingdom Above occupied 2K',JSON.stringify({review:cost.review.spent,apply:cost.apply.spent,bytes:summitSave.length,history:town.history().bytes}));
  }finally{await rm(dir,{recursive:true,force:true});}
 }
