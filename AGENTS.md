@@ -1,3 +1,7 @@
+## Royal Dispatch — RD-04D approved December 13, 2026 Pacific
+
+The owner approved [RD-04D](docs/development/reports/royal-dispatch-04d.md) for group work, rotation budgets and rolling recovery. Keep the pilot isolated. Run browser sessions only on GitHub Actions. Retain the RD-04 boundaries.
+
 ## Royal Dispatch — RD-04C approved December 13, 2026 Pacific
 
 The owner approved [RD-04C](docs/development/reports/royal-dispatch-04c.md) for incremental display updates, Firefox performance and group building edits. Retain the RD-04 boundaries and GitHub Actions-only comparisons.

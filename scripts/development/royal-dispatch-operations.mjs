@@ -8,10 +8,10 @@ import {resolve} from 'node:path';
 import {buildUnitedCityDocument} from './royal-connected-fixture.mjs';
 import {waters2kCanonicalProject,waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04c';
+const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04d';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const batch=route.startsWith('batch-'),mode=route.replace(/^batch-/,'');
+const large=route.startsWith('rotate-'),batch=large||route.startsWith('batch-'),mode=large?'rotate':route.replace(/^batch-/,'');
 assert(['firefox','chromium'].includes(engine)&&(batch?['move','rotate','resize','copy','delete']:['resize','copy','delete']).includes(mode));
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
@@ -27,9 +27,9 @@ const faults=[],rows=[],reference=new Map();
 const near=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
 let ids=batch?[id,near.id]:[id];
 const previous=out+'/previous.html';
-if(!batch){
- const old=(await import('../../artifacts/rd04b-source/scripts/development/royal-dispatch-authority.mjs')).rdAuthorityBuild(standard);
- meta.previous=hash(old);assert.equal(meta.previous,'456c55897bc59b0d66e34b3207cd5c4ff64c0ba263f2c2b6c46c1d5d49415de2');
+{
+ const old=(await import('../../artifacts/rd04c-source/scripts/development/royal-dispatch-authority.mjs')).rdAuthorityBuild(standard);
+ meta.previous=hash(old);assert.equal(meta.previous,'b4783f6dfd0a519c08bfa09af6d434538f826936f97b81f191abda9d7d966079');
  writeFileSync(previous,old);
 }
 meta.mode=route;log({phase:'meta',...meta});
@@ -67,7 +67,7 @@ async function sample(build,round,text,q,probe=false){
   const ms=performance.now()-begin;
   if(k==='preview'&&el('apply').disabled)throw Error(s.textContent);
   return {ms,effects:el('effects').textContent,history:worker?JSON.parse(el('history').dataset.value):Mappo.edit.history(),
-   compact:s.dataset.compact,reused:s.dataset.reused,count:el('entity').options.length,proof:worker?JSON.parse(s.dataset.costs):null};
+   work:+s.dataset.spent,compact:s.dataset.compact,reused:s.dataset.reused,count:el('entity').options.length,proof:worker?JSON.parse(s.dataset.costs):null};
  },{k,q,worker});
  const digest=async()=>{
   if(worker)await action('save');
@@ -140,10 +140,23 @@ async function sample(build,round,text,q,probe=false){
   if(worker)assert.equal(undo.count,review.count);
   const redo=await action('redo');assert.equal(await digest(),project);
   if(worker)assert.equal(redo.count,applied.count);
+  if(large){
+   const archive=JSON.parse(await page.evaluate(async()=>saved.text()));
+   const control=await open(false);
+   try{
+    await load(control,JSON.stringify(archive));
+    assert.equal(hash(await control.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project)),project);
+    const after=archive.project.world.entities;
+    for(const key of ids){
+     const a=buildings.find(e=>e.id===key).geometry.transform,b=after.find(e=>e.id===key).geometry.transform;
+     assert(Math.abs(Math.sin(b.rotation-a.rotation)-Math.sin(q.angleDegrees*Math.PI/180))<1e-8);
+    }
+   }finally{await control.close();}
+  }
   const witness={base,project,prior,effects:review.effects,history:applied.history,undo:undo.history,redo:redo.history};
   if(!reference.has(round))reference.set(round,witness);
   assert.deepEqual(witness,reference.get(round));
-  if(batch&&worker&&round===0){
+  if(batch&&build==='authority'&&round===0){
    await action('undo');
    await page.evaluate(ids=>{
     const list=el('entity');
@@ -156,7 +169,7 @@ async function sample(build,round,text,q,probe=false){
    assert(await page.evaluate(()=>el('apply').disabled));assert.equal(await digest(),prior);
    log({phase:'stale-group-blocked'});
   }
-  const row={phase:'operation',build,compact:applied.compact,reused:applied.reused,round,review:review.ms,apply:applied.ms,total:review.ms+applied.ms,costs:applied.proof,...witness};
+  const row={phase:'operation',build,work:review.work,compact:applied.compact,reused:applied.reused,round,review:review.ms,apply:applied.ms,total:review.ms+applied.ms,costs:applied.proof,...witness};
   log(row);rows.push(row);
  }finally{await page.close();}
 }
@@ -167,17 +180,11 @@ try{
  if(mode==='move')q={operation:'group-translate',targetIds:ids,dx:0,dy:.25};
  if(mode==='rotate'){
   q={operation:'rotate',targetIds:ids,angleDegrees:.25};
-  const paired=async()=>{
-   const ok=await sample('standard',-1,text,q,true);
-   assert.equal(await sample('authority',-1,text,q,true),ok);
-   return ok;
-  };
-  // Report the original long-span Review refusal in both builds. Also
-  // check a pair across the same street before trying a smaller city.
-  assert.equal(await paired(),false);
-  ids=[id,buildings.at(-3).id];q.targetIds=ids;
-  meta.rotationBuildings=2048;
-  if(!await paired()){
+  if(large){
+   if(route==='rotate-near')ids=[id,buildings.at(-3).id];
+   q.targetIds=ids;meta.rotationBuildings=2048;
+   for(const build of ['standard','previous'])assert.equal(await sample(build,-1,text,q,true),false);
+  }else{
    const smaller=buildUnitedCityDocument(128,{columns:4}).document;
    smaller.project=waters2kCanonicalProject(smaller.project);
    const list=smaller.project.world.entities.filter(e=>e.kind==='building');
@@ -208,10 +215,10 @@ try{
   q={operation:'replicate',mode:'copy',targetIds:ids,dx,dy:0};
  }
  log({phase:'request',q});
- const builds=batch?['standard','authority']:['standard','previous','authority'];
+ const builds=large?['authority']:['standard','previous','authority'];
  for(let i=0;i<6;i++){
   const order=builds.slice(i%builds.length).concat(builds.slice(0,i%builds.length));
-  if(!batch&&i>=3)order.reverse();
+  if(i>=3)order.reverse();
   for(const build of order)await sample(build,i,text,q);
  }
  assert.deepEqual(faults,[]);assert.equal(rows.length,6*builds.length);

@@ -22,7 +22,7 @@ footer{padding:12px 16px;background:white;font-size:14px}
 #nw-status[data-error=true]{color:#a2341d}#nw-status{margin-right:auto}
 .open input{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse;height:auto}article{height:60dvh}aside{overflow:visible}}
-</style></head><body><header><strong>MappoStudio</strong><span>RD-04C · Worker session</span>
+</style></head><body><header><strong>MappoStudio</strong><span>RD-04D · Worker session</span>
 <label class="open">Open city<input type="file" id="nw-open" accept=".json"></label>
 <button id="nw-save">Save copy</button><button id="nw-undo">Undo</button><button id="nw-redo">Redo</button></header>
 <main><aside><h1>Edit buildings</h1><p>Open a plain Schema 12 city. Shift-click buildings on the map to toggle a group. Use Ctrl or Command in the list. Each group shares one Review and one Undo.</p>
@@ -35,7 +35,7 @@ footer{padding:12px 16px;background:white;font-size:14px}
 <label id="nw-coordination"><input id="nw-unified" type="checkbox" checked> Coordinated move</label></div>
 <section><button id="nw-preview">Review</button><button id="nw-apply" class="primary">Apply</button><button id="nw-cancel">Cancel</button></section>
 <div id="nw-effects"></div><hr><p>Drag to pan. Scroll to zoom. Use Focus to inspect the selected building.</p>
-<p>Experimental session for buildings. Save a copy before closing. Opening a file starts a new history. Each session allows 64 confirmed edits, undos or redos. Artwork and other tools remain in the standard editor.</p>
+<p>Experimental session for buildings. Save a copy before closing. Opening a file starts a new history. Recovery checkpoints roll over automatically. History stays in this tab. Artwork and other tools remain in the standard editor.</p>
 <button id="nw-recover">Restore worker</button><p id="nw-history"></p></aside>
 <article><nav><button id="nw-fit">Fit city</button><button id="nw-focus-selection">Focus</button>
 <button id="nw-zoom-out" aria-label="Zoom out">−</button><button id="nw-zoom-in" aria-label="Zoom in">+</button><span id="nw-zoom"></span></nav>
@@ -51,7 +51,7 @@ export function rdPage(){
  /*RD_DRAW*/
  const session=crypto.randomUUID(),status=get('status');
  let worker=null,generation=0,job=0,intent=0,active=null,alarm=null,url=null;
- let backup=null,bytes=null,initial=null,proof=null,events=[],ticket=null,phase='empty',dirty=false;
+ let checkpoint=null,backup=null,bytes=null,initial=null,proof=null,events=[],ticket=null,phase='empty',dirty=false;
  const text=(s,error=false)=>{status.textContent=s;status.dataset.error=String(error);};
  function buttons(){
   const free=phase==='ready',history=proof?.history;
@@ -68,7 +68,7 @@ export function rdPage(){
   for(const k of ['undo','redo'])get(k).disabled=!free||!history?.[k]||!!ticket;
   get('save').disabled=!free;get('recover').disabled=!bytes||!['ready','failed'].includes(phase);
   status.dataset.phase=phase;status.dataset.generation=generation;status.dataset.entries=events.length;
-  get('revision').textContent=proof?'Revision '+proof.revision+' · '+events.length+'/64':'';
+  get('revision').textContent=proof?'Revision '+proof.revision +' · '+events.length+' since checkpoint':'';
   get('history').textContent=history?'Undo '+history.undo+' · Redo '+history.redo:'';
   get('history').dataset.value=JSON.stringify(history??null);
   get('effects').textContent=ticket?ticket.effects.map(e=>(e.actor?e.actor+' ':'')+e.action+' '+e.kind+' '+e.id).join('\n'):'';
@@ -104,7 +104,7 @@ export function rdPage(){
   clearTimeout(alarm);worker?.terminate();worker=null;active=null;discard();
   if(url)URL.revokeObjectURL(url);url=null;
   if(backup){
-   ({bytes,initial,proof,base,camera,selected,selection,events,dirty}=backup);backup=null;
+   ({checkpoint,bytes,initial,proof,base,camera,selected,selection,events,dirty}=backup);backup=null;
    message+=' Previous session retained.';
   }
   phase='failed';buttons();paint();text(message+' Restore the worker to the last confirmed revision.',true);
@@ -125,7 +125,7 @@ export function rdPage(){
    w.onerror=w.onmessageerror=()=>{if(w===worker)fail('Worker unavailable.');};
    w.onmessage=e=>{if(w===worker)try{receive(e.data);}catch(error){fail(error.message);}};
    text(initial?'Restoring confirmed history…':'Opening city…');
-   request('open',{bytes,events,initial});
+   request('open',{bytes,events,initial,checkpoint});
   }catch(e){fail(e.message);}
  }
  function planFrom(result){
@@ -195,7 +195,7 @@ export function rdPage(){
    status.dataset.spent=r.work;text('Worker Review ready · Check the effects before Apply.');
   }else if(kind==='save'){
    const a=document.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
-   a.href=link;a.download='Mappo-RD04C-r'+proof.revision+'.mappo.json';a.click();
+   a.href=link;a.download='Mappo-RD04D-r'+proof.revision+'.mappo.json';a.click();
    setTimeout(()=>URL.revokeObjectURL(link),1000);dirty=false;text('Saved revision '+proof.revision+'.');
   }else if(kind==='cancel'){discard();text('Edit canceled.');}
   else{
@@ -209,7 +209,11 @@ export function rdPage(){
     painted.width===canvas.clientWidth&&painted.height===canvas.clientHeight&&painted.dpr===dpr;
    // Publication is the one synchronous acceptance of a matched reply.
    // Unanswered writes never enter the replay log.
-   events.push({id:tag.job,command,proof:r.proof});
+   if(r.roll){
+    const {anchor,state,seal}=r.roll;
+    if(!(anchor instanceof Uint8Array)||!seal||!rdEqual(state.proof,r.proof))throw Error('Invalid checkpoint');
+    bytes=anchor;checkpoint={state,seal};initial=r.proof;events=[];
+   }else events.push({id:tag.job,command,proof:r.proof});
    proof=r.proof;base={...base,plan};dirty=true;discard();rdForget();
    updateBuildings(r.delta);
    status.dataset.reused=String(reuse);
@@ -229,7 +233,6 @@ export function rdPage(){
  }
  function write(kind){
   if(phase!=='ready'||active)return;
-  if(events.length>=64){text('Recovery log full. Save a copy and open it in a new session.',true);return;}
   if(kind==='apply'){
    if(!ticket)return;
    if(!rdEqual(ticket.q,move())){discard();request('cancel');return;}
@@ -245,8 +248,8 @@ export function rdPage(){
   gesture=null;phase='reading';buttons();
   try{
    const next=await file.arrayBuffer();
-   if(initial)backup={bytes,initial,proof,base,camera,selected,selection,events,dirty};
-   bytes=next;selection=[];initial=proof=base=camera=selected=null;events=[];dirty=false;discard();rdForget();
+   if(initial)backup={checkpoint,bytes,initial,proof,base,camera,selected,selection,events,dirty};
+   checkpoint=null;bytes=next;selection=[];initial=proof=base=camera=selected=null;events=[];dirty=false;discard();rdForget();
    ctx.clearRect(0,0,canvas.width,canvas.height);restart();
   }catch(e){fail(e.message);}
  };
