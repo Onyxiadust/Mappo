@@ -1,3 +1,7 @@
+## Royal Diversity — Batch V stamp integration approved December 14, 2026 Pacific
+
+The owner gave the green light to finish [The Royal Architects](docs/plans/0.4x/royal-diversity.md) with user stamps. Preserve functional entrances, use existing native pack and project formats, and keep Classic and the public API unchanged. Batch VI and later await approval.
+
 ## Royal Diversity — Batch V footprint work approved December 14, 2026 Pacific
 
 The owner authorized starting [The Royal Architects](docs/plans/0.4x/royal-diversity.md) with L, T, U, courtyard and irregular homes fitted to surveyed properties. Keep existing entrances and street access. This increment covers generated footprints only. Keep stamp integration separate, preserve Classic and existing saves, and leave later batches for separate approval.

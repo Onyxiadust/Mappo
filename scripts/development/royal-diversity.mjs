@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwGenerateStampedTown,nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
-import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
+import {nwExportAssetPack,nwDecodeAssetPackText,nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const generators=[nwGenerateTown,nwGenerateDiverseTown];
@@ -13,7 +13,11 @@ const input=(preset,seed,mode)=>({preset,seed,mode,name:'Baseline',
  worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
 const time='2026-12-14T00:00:00.000Z';
 export function diversityArchive(project){
- return nwEncodeNativeDocument({format:'mappo-project',formatVersion:1,appVersion:'0.4.0-dev',
+ const es=project.world.entities,domains=[];
+ if(es.some(e=>e.kind==='assetDefinition'))domains.push('mappo.assets/1','mappo.functional-assets/1');
+ if(es.some(e=>e.kind==='imageResource'))domains.push('mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1');
+ if(es.some(e=>e.payload.imagePlacement?.warp))domains.push('mappo.image-warp/1');
+ return nwEncodeNativeDocument({format:'mappo-project',formatVersion:domains.length?2:1,...(domains.length?{requiredDomains:domains}:{}),appVersion:'0.4.0-dev',
   documentId:'d:dc69ebaccc0048059efb4e7c669d554a',createdAt:time,savedAt:time,project});
 }
 
@@ -22,6 +26,7 @@ export function verifyDiversitySeeds(){
  verifyRoadInputs();
  verifyLotInputs();
  verifyHouseInputs();
+ verifyStampInputs();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -388,6 +393,94 @@ export function measureHouseTowns(){
  return {cases,homes,peak,counts};
 }
 
+function sampleStamps(painted=false){
+ const shape=(key,ring,ports)=>({key,name:key,assetKind:ports?'functional-building':'decorative-building',
+  ...(ports?{ports}:{}),height:5,polygons:[{outer:ring.map(([x,y])=>({x,y})),holes:[]}]});
+ const definitions=[shape('north',[[0,0],[7,0],[7,6],[0,6]],[{key:'gate',point:{x:3,y:6},role:'entrance'}]),
+  shape('mill',[[0,0],[8,0],[8,3],[6,3],[6,6],[2,6],[2,3],[0,3]])];
+ const requiredDomains=['mappo.assets/1','mappo.functional-assets/1'];
+ const pack={format:'mappo-asset-pack',formatVersion:painted?2:1,requiredDomains,definitions};
+ if(painted){
+  requiredDomains.push('mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1');
+  pack.resources=[{key:'roof',imagery:{format:'rgba8',width:1,height:1,rgba:['/wAA/w==']}}];
+  for(const d of definitions){
+   d.imageKey='roof';d.imagePlacement={x:3,y:3,ux:7,uy:0,vx:0,vy:6,clip:true,opacity:1};
+  }
+ }
+ return pack;
+}
+function verifyStampInputs(){
+ const q=input('small',42,'city'),s={...settlementSettings,target:6};
+ const run=(text,p,m)=>nwGenerateStampedTown(q,s,roadOptions,lotOptions,'mixed',text,p,m);
+ const text=JSON.stringify(sampleStamps());
+ for(const p of [101,-1,1.5,NaN])assert.throws(()=>run(text,p),/stamp percentage/);
+ assert.throws(()=>run('{}',50),/archive/i);
+ const r=run(text,100);
+ assert.equal(r.settlement.stamps.placed,s.target);
+ inspect(r.project,s.target);
+ assert.throws(()=>run(text,100,nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+export function measureStampTowns(){
+ const q=input('large',42,'city'),s={...settlementSettings,target:72,density:72,openPercent:18};
+ let homes=0,placed=0,peak=0;
+ for(const pattern of NW_ROAD_PATTERNS){
+  const roads={...roadOptions,pattern},bytes=JSON.stringify(sampleStamps(pattern==='grid'));
+  const run=(text,p)=>nwGenerateStampedTown(q,s,roads,lotOptions,'mixed',text,p);
+  const base=nwGenerateArchitectTown(q,s,roads,lotOptions,'mixed').project;
+  const fixed=w=>w.entities.filter(e=>!['building','assetDefinition','imageResource'].includes(e.kind));
+  const shapes=w=>w.entities.filter(e=>e.kind==='building').map(e=>[e.id,e.geometry.transform]);
+  for(const p of [65,100]){
+   const {project,settlement:{stamps},evidence}=run(bytes,p);
+   const w=project.world,es=w.entities;
+   assert.deepEqual(fixed(w),fixed(base.world));
+   assert.deepEqual(shapes(w),shapes(base.world));
+   assert.deepEqual(w.relations.filter(r=>r.kind!=='access-binding'),base.world.relations.filter(r=>r.kind!=='access-binding'));
+   inspect(project,s.target);assert.equal(evidence.requiredBindings,s.target);
+   const count=es.filter(e=>e.payload.assetDefinitionId).length;
+   assert.equal(count,stamps.placed);assert.equal(stamps.fallback,0);
+   assert(p===100?count===s.target:count>0&&count<s.target);
+   const ids=es.filter(e=>e.kind==='assetDefinition').map(e=>e.id);
+   assert.equal(ids.length,2);
+   const cells=es.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer);
+   for(const e of es.filter(e=>e.payload.assetDefinitionId)){
+    const def=es.find(t=>t.id===e.payload.assetDefinitionId);
+    assert.notEqual(e.geometry.polygons,def.geometry.polygons);
+    assert.deepEqual(e.geometry.polygons,def.geometry.polygons);
+    const {x,y,rotation:t}=e.geometry.transform,c=Math.cos(t),d=Math.sin(t);
+    const pts=e.geometry.polygons.flatMap(poly=>poly.outer.map(v=>({x:x+c*v.x-d*v.y,y:y+d*v.x+c*v.y})));
+    assert.equal(cells.filter(r=>r.every((a,i)=>{
+     const b=r[(i+1)%r.length],dx=b.x-a.x,dy=b.y-a.y;
+     return pts.every(p=>dx*(p.y-a.y)-dy*(p.x-a.x)>=.59*Math.hypot(dx,dy));
+    })).length,1);
+   }
+   const pack=nwDecodeAssetPackText(nwExportAssetPack(project,ids));
+   assert.equal(pack.definitions.length,2);
+   assert(pack.definitions.every(d=>d.assetKind==='functional-building'));
+   if(pattern==='grid'){
+    assert.equal(pack.resources.length,1);
+    const north=pack.definitions.find(d=>d.name==='north');
+    assert.equal(north.imagePlacement.ux,-7);assert.equal(north.imagePlacement.y,3);
+    assert.equal(north.ports[0].key,'gate');
+   }
+   assert.deepEqual(nwCanonicalWorldBytes(project),nwCanonicalWorldBytes(run(bytes,p).project));
+   const d=nwDecodeNativeDocument(diversityArchive(project)).document;
+   assert.equal(d.formatVersion,2);assert.deepEqual(nwCanonicalWorldBytes(d.project),nwCanonicalWorldBytes(project));
+   homes+=s.target;placed+=count;peak=Math.max(peak,evidence.work.spent);
+  }
+  if(pattern==='organic'){
+   assert.deepEqual(run(bytes,0).project,base);
+   const big=sampleStamps();
+   big.definitions.length=1;
+   for(const v of big.definitions[0].polygons[0].outer)v.x*=20;
+   const miss=run(JSON.stringify(big),100);
+   assert.equal(miss.settlement.stamps.fallback,s.target);
+   assert.deepEqual(miss.project,base);
+   assert.equal(nwDecodeNativeDocument(diversityArchive(miss.project)).document.formatVersion,1);
+  }
+ }
+ return {homes,placed,peak};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
@@ -395,4 +488,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(measureRoadTowns());
  console.log(measureParcelTowns());
  console.log(measureHouseTowns());
+ console.log(measureStampTowns());
 }
