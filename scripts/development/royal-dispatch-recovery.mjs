@@ -1,9 +1,11 @@
 // Batch VI. Faults are supplied by the test browser, never by the artifact.
 import assert from 'node:assert/strict';
 import {route,launch,fixture,build,source,lab,act,state,hash,errors} from './royal-dispatch-lab.mjs';
-const [,layout,test]=route.match(/^guard-([cst])([a-z]+)$/);
-const f=fixture(layout==='t'?'32':layout,'move');
-const {log,open,prepare,finish,files}=lab('rd27',f,{standard:source,rd23:build('rd23'),rd27:build('rd27')});
+const frozen=route.startsWith('rank-');
+const [,layout,test]=route.match(/^(?:guard-|rank-g)([cstq])([a-z]+)$/);
+const f=fixture(layout==='t'?'32':layout==='q'?'2304':layout,layout==='t'?'copy':'move');
+const {log,open,prepare,finish,files,meta}=lab(frozen?'rd31':'rd27',f,{standard:source,rd23:build('rd23'),rd27:build('rd27')});
+if(frozen)assert.equal(meta.digests.rd27,'0512ee923c347e8cfc90c99ac0442cf488f972b61a850c6506b2e1bb70a9aed8');
 const browser=await launch();
 function inject(){
  window.records=[];window.damage='';
@@ -126,8 +128,12 @@ try{
   await p.evaluate(()=>{window.confirm=()=>true;el('rd-switch').click();});
   await waitPhase(p,'standard');const back=await state(p);
   assert.equal(back.project,confirmed.project);assert.equal(back.history.undo,0);
-  await p.evaluate(id=>{select(id);fields('move',0);},f.second);await act(p,'preview');
-  await act(p,'cancel');log({phase:'explicit-return',confirmed,back});
+  await p.evaluate(async id=>{
+   select(id);fields('move',0);el('preview').click();await frames2();
+   if(el('apply').disabled||!el('effects').textContent.includes(id))throw Error(problem());
+   el('cancel').click();await frames2();
+  },f.second);
+  assert.deepEqual(await state(p),back);log({phase:'explicit-return',confirmed,back});
  }else{
   await act(p,'preview');
   await p.evaluate(()=>{window.damage='consent';el('apply').click();});
@@ -152,7 +158,7 @@ try{
    assert.equal(hash(JSON.parse(data).project),last.project);
    const n=await browser.newPage({offline:true});
    await n.goto(files.standard);await n.evaluate(text=>Mappo.world.importArchive({text,replace:true})&&true,data);
-   assert.equal((await state(n)).project,last.project);await n.close();
+   assert.equal(hash(await n.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project)),last.project);await n.close();
    await act(p,'rd-restart');assert.deepEqual(await state(p),last);
    const receipt=await p.evaluate(()=>({...el('rd-info').dataset}));
    if(test!=='after')assert(receipt.discarded);

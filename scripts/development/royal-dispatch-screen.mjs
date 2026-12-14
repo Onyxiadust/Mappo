@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
 import {route,launch,fixture,build,source,lab,worker,act,state,rotate,footprint,errors} from './royal-dispatch-lab.mjs';
-const guard=route.startsWith('guard-');
-const [,layout,mode,part]=route.match(/^(?:screen|guard)-([cs])([a-z]+)([0-2]?)$/);
+const guard=route.startsWith('guard-'),finalist=route.startsWith('rank-');
+const [,layout,mode,part]=route.match(/^(?:screen|guard|rank)-([cs]|8|128|512|1024|2304)([a-z]+)([0-2]?)$/);
 const keys={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',copy:'duplicate',delete:'retire'};
 const input=!Object.hasOwn(keys,mode),primary=mode==='move';
 const f=fixture(layout,input?'move':mode);
-const variants={standard:source,rd23:build('rd23')};
+const variants=finalist?{standard:source,rd27:build('rd27')}:{standard:source,rd23:build('rd23')};
 if(guard)variants.rd27=build('rd27');
-if(!input)variants.rd19=build('rd19');
-if(primary)variants.rd15=build('rd15');
-const {open,prepare,files,meta,log,finish}=lab(guard?'rd27':'rd23',f,variants,input);
-if(!input)assert.equal(meta.digests.rd19,'4316c5f4b18c4a409940aed800aabd6177d10645431d64842ac98efc6fe71fdf');
-if(primary)assert.equal(meta.digests.rd15,'a74ddc8c1bbe3913c6e35f9bfbf4ce3e555e100df0c88dcb8f0f63e9af05e25f');
-const names=Object.keys(variants);if(!input)names.push('off');
-const rounds=primary?8:10;
+if(!input&&!finalist)variants.rd19=build('rd19');
+if(primary&&!finalist)variants.rd15=build('rd15');
+const {open,prepare,files,meta,log,finish}=lab(finalist?'rd31':guard?'rd27':'rd23',f,variants,input);
+if(!input&&!finalist)assert.equal(meta.digests.rd19,'4316c5f4b18c4a409940aed800aabd6177d10645431d64842ac98efc6fe71fdf');
+if(primary&&!finalist)assert.equal(meta.digests.rd15,'a74ddc8c1bbe3913c6e35f9bfbf4ce3e555e100df0c88dcb8f0f63e9af05e25f');
+const names=Object.keys(variants);if(!input&&!finalist)names.push('off');
+if(finalist)assert.equal(meta.digests.rd27,'0512ee923c347e8cfc90c99ac0442cf488f972b61a850c6506b2e1bb70a9aed8');
+const rounds=finalist?(Number(layout)?10:25):primary?8:10;
 let browser;
 async function quiet(p,name,audit){
  const preview=await act(p,keys[mode]);
@@ -26,7 +27,7 @@ async function quiet(p,name,audit){
  const apply=await act(p,'apply');
  const inspector=await p.evaluate(()=>['selected-kind','selected-id','selection-count','counts'].map(k=>el(k).textContent));
  const after=await state(p);assert.equal(after.history.undo,1);
- if(name==='rd23')await p.evaluate(()=>{
+ if(name==='rd23'||name==='rd27')await p.evaluate(()=>{
   const m=JSON.parse(el('rd-info').dataset.metrics);
   if(!m.projectionHits||m.wordRanges!==0||el('rd-info').dataset.handoff!=='canonical')throw Error('Wrong candidate');
  });
@@ -66,7 +67,13 @@ async function interact(p,name){
  await p.exposeFunction('started',()=>signal());
  const job=p.evaluate(({op,pan,escape,w})=>{
   if(!window.pose||el(op).disabled)throw Error(problem());
-  const s=window.trial={base:window.pose,start:Date.now()};
+  const s=window.trial={base:window.pose,start:Date.now(),gap:0};
+  let last=s.start;
+  function frame(){
+   const now=Date.now();s.gap=Math.max(s.gap,now-last);last=now;
+   if(!s.first||!s.completed)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
   const event=escape?'keydown':pan?'pointermove':'wheel';
   const mark=()=>{
    if(s.marked)return;
@@ -81,6 +88,14 @@ async function interact(p,name){
    if(!e.isTrusted||(pan&&e.buttons!==4)||(escape&&e.key!=='Escape'))return;
    s.trusted=Date.now();
    if(escape){
+    // Chromium can run a microtask between capture listeners. Observe
+    // the actual status mutation even when it occurs after that checkpoint.
+    if(w){
+     const observer=new MutationObserver(()=>{
+      if(el('rd-info').textContent.startsWith('Preview canceled')){mark();observer.disconnect();}
+     });
+     observer.observe(el('rd-info'),{childList:true,subtree:true,characterData:true});
+    }
     const ready=async()=>{
      if(!el('apply').disabled||el('effects').textContent||w&&phase()!=='ready')return requestAnimationFrame(ready);
      s.free=Date.now();mark();await frames2();
@@ -116,7 +131,7 @@ async function interact(p,name){
  const final=await state(p);
  assert.equal(final.history.undo,+(op==='apply'));
  if(op==='preview')assert(s.effects.includes(f.id));
- return {input:{...s,sent,delay:s.first-sent,offset:sent-s.start,during:sent<s.completed,release:escape?s.free-sent:null},witness:{final,effects:s.effects}};
+ return {input:{...s,sent,delay:s.first-sent,completion:s.completed-s.start,offset:sent-s.start,during:sent<s.completed,release:escape?s.free-sent:null},witness:{final,effects:s.effects}};
 }
 let count=0;
 try{

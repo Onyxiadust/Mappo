@@ -1,4 +1,5 @@
 // Shared, offline, CI-only browser instrumentation. No probes in the downloads.
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,appendFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -43,7 +44,7 @@ export function fixture(layout,mode){
    work=h.attemptWork().apply.spent;assert(work>0&&work<=3000000);
   }
  }
- return {text:JSON.stringify(city),id,second:other.id,dx,mode,work};
+ return {text:JSON.stringify(city),id,second:(other??buildings.find(e=>e.id!==id)).id,dx,mode,work};
 }
 export function lab(version,f,variants,probe=false){
  const out='artifacts/'+version;mkdirSync(out,{recursive:true});
@@ -61,9 +62,9 @@ export function lab(version,f,variants,probe=false){
   }
   files[name]=pathToFileURL(resolve(path+(probe?'.probe.html':''))).href;
  }
- files.off=files[version];
+ files.off=files[version]??files.rd27;
  writeFileSync(out+'/city.json',f.text);
- const meta={engine,route,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,source:env.GITHUB_SHA,digests,fixture:hash(f.text),work:f.work};
+ const meta={engine,route,cpu:os.cpus()[0]?.model,logical:os.cpus().length,load:os.loadavg(),quota:read('/sys/fs/cgroup/cpu.max'),run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,source:env.GITHUB_SHA,digests,fixture:hash(f.text),work:f.work};
  log(meta);
  const finish=extra=>{assert.deepEqual(errors,[]);writeFileSync(out+'/summary.json',JSON.stringify({...meta,...extra}));};
  async function open(browser,name,extra=null){
@@ -98,7 +99,8 @@ export function lab(version,f,variants,probe=false){
     }
     await frames2();
     if(required&&['preview','rotate','resize','retire','duplicate'].includes(k)&&el('apply').disabled)throw Error('No review '+k+' '+problem());
-    return {ms:performance.now()-start,sync};
+    return {ms:performance.now()-start,sync,start:performance.timeOrigin+start,
+     native:w?+el('rd-info').dataset.workerMs:null};
    };
    window.state=async()=>{
     const raw=Mappo.world.exportArchive(),d=JSON.parse(raw);
