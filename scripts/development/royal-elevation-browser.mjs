@@ -275,6 +275,44 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await page.mouse.click((await point(30,0)).x,pos.y);
   }
   console.log('Kingdom Above passed',engine,'nested building, road, junctions, parcel, path, refusal, review, pick and replay');
+  page.setDefaultTimeout(60000);
+  await page.setViewportSize({width:1960,height:1240});
+  const town=JSON.parse(await readFile('scripts/development/highcourt.json','utf8'));
+  await open(town);await get('fit').click();
+  const summit=await frame();
+  const start=nwFramePoint(summit,{x:-202,y:149}),end=nwFramePoint(summit,{x:205,y:-143});
+  const photo=await get('map').evaluate((c,{start,end})=>{
+   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
+   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
+   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
+   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
+   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
+   return copy.toDataURL('image/jpeg',.89).split(',')[1];
+  },{start,end});
+  assert.deepEqual((await read()).project,town.project);
+  console.log('Highcourt verified',engine);
+  if(engine==='chromium')for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
+  const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs');
+  const city=buildUnitedCityDocument(256,{columns:16,capacityAudit:true}).document,w=city.project.world,ns=w.allocation.namespaces[0];
+  const id='e:'+ns.namespace+':'+(++ns.highWater);
+  w.entities.push({id,kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer:[[-500,-500],[3700,-500],[3700,3700],[-500,3700]].map(([x,y])=>({x,y})),holes:[]}]},payload:{name:'Highlands',deltaMm:80000,parentId:null}});
+  city.formatVersion=9;city.requiredDomains=['mappo.terrain/1'];
+  await open(city);
+  const stats=await page.evaluate(()=>{
+   const {edit,world}=Mappo;
+   const before=world.getEntities('building').length;
+   const r=edit.preview({operation:'building-create',minX:-200,minY:-200,maxX:-190,maxY:-190,height:8});
+   edit.apply(r.reviewId,r.effects.map(e=>e.id));
+   const after=world.getEntities('building').length;
+   edit.undo();const undone=world.getEntities('building').length;
+   edit.redo();const redone=world.getEntities('building').length;
+   return [before,after,undone,redone,world.surface({x:-195,y:-195}).heightMm];
+  });
+  assert.deepEqual(stats,[2048,2049,2048,2049,80000]);
+  const archive=await read();await open(archive);
+  assert.equal(await page.evaluate(()=>Mappo.world.getEntities('building').length),2049);
+  assert.deepEqual(errors,[]);
+  console.log('Occupied 2K browser passed',engine,stats);
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
