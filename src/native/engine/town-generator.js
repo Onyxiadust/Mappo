@@ -541,7 +541,9 @@ function nwRouteTown(input,field,m){
   const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
-  add(building,'building',{kind:'localArea',polygons:[{outer:nwGenRect(-width/2,0,width,depth),holes:[]}],transform:{...entry,rotation}},
+  const footprint=field.options.form?nwFitHouse(s,entry,normal,field.options.form,size,m):
+   {outer:nwGenRect(-width/2,0,width,depth),holes:[]};
+  add(building,'building',{kind:'localArea',polygons:[footprint],transform:{...entry,rotation}},
    {functionalClass:'access-required',height:3+size('height',5),ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
   add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
   for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,'settlement');
@@ -570,6 +572,9 @@ function nwStreetNormal(angle){
 // Batch IV. Subdivide only after the street plan and addresses are fixed.
 // Settings are transient. The standard editor receives ordinary area rings.
 export function nwGenerateParcelTown(input,settings,roads,lots,m=nwCreateStructureMeter()){
+ return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots)});
+}
+function nwParcelOptions(lots){
  const values={};
  if(!lots||Object.getPrototypeOf(lots)!==Object.prototype||Reflect.ownKeys(lots).length!==3)nwGenFail('parcel settings');
  for(const k of ['frontage','depth','variation']){
@@ -577,7 +582,7 @@ export function nwGenerateParcelTown(input,settings,roads,lots,m=nwCreateStructu
   if(!d?.enumerable||!Number.isSafeInteger(v)||v<0||v>100||Object.is(v,-0))nwGenFail('parcel settings');
   values[k]=v;
  }
- return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:values});
+ return values;
 }
 
 function nwSurveySites(sites,field,m){
@@ -652,4 +657,78 @@ function nwSurveySites(sites,field,m){
   }
   s.ring=r.map(p=>nwGenXY(snap(p.x),snap(p.y)));
  }
+}
+
+// Batch V. A family is a generation preference, never a saved constraint.
+export const NW_HOUSE_FORMS=Object.freeze(['L','T','U','courtyard','irregular']);
+export function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStructureMeter()){
+ if(form!=='mixed'&&!NW_HOUSE_FORMS.includes(form))nwGenFail('building form');
+ return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots),form});
+}
+
+function nwFitHouse(s,entry,n,form,size,m){
+ // Express each inward-offset boundary in entrance coordinates. The
+ // surveyed core contains the door and the first 6.5 m of both wings.
+ // A ray from the door must stop at the first supporting line it meets.
+ const planes=s.ring.map((p,i)=>{
+  m.spend();
+  const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
+  const limit=dy*(p.x-entry.x)-dx*(p.y-entry.y)-.6*Math.sqrt(dx*dx+dy*dy);
+  if(!(limit>0))nwGenFail('entrance clearance');
+  return {a:dy*n.y+dx*n.x,b:dy*n.x-dx*n.y,limit};
+ });
+ function reach(axis,at,sign=1){
+  let distance=24;
+  for(const {a,b,limit} of planes){
+   m.spend();
+   const k=sign*(axis==='x'?a:b);
+   if(k>0)distance=Math.min(distance,(limit-at*(axis==='x'?b:a))/k);
+  }
+  return distance;
+ }
+ const fraction=tag=>.79+size(tag,19)/100;
+ const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',6.5,sign));
+ const l=-side(-1),r=side(1),w=r-l;
+ const rear=(a,b)=>Math.min(reach('y',a),reach('y',b));
+ const d=rear(l,r)*fraction('extent'),bar=d*(.36+size('crossbar',15)/100);
+ const left=l+w*(.26+size('west',9)/100),right=r-w*(.26+size('east',9)/100);
+ const wing=(a,b)=>Math.max(d,rear(a,b)*fraction('wing:'+ (a===l?'left':'right')));
+ const west=wing(l,left),east=wing(right,r);
+ const kind=form==='mixed'?NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)]:form;
+ const ring=points=>points.map(([x,y])=>nwGenXY(Math.round(x*1e5)/1e5||0,Math.round(y*1e5)/1e5||0));
+ const outer=[[l,0],[r,0]],holes=[];
+ switch(kind){
+  case 'L':
+   if(east>west||(east===west&&size('mirror',2)))outer.push([r,east],[right,east],[right,bar],[l,bar]);
+   else outer.push([r,bar],[left,bar],[left,west],[l,west]);
+   break;
+  case 'T':{
+   const end=wing(left,right);
+   outer.push([r,bar],[right,bar],[right,end],[left,end],[left,bar],[l,bar]);
+   break;
+  }
+  case 'U':
+   outer.push([r,east],[right,east],[right,bar],[left,bar],[left,west],[l,west]);
+   break;
+  case 'courtyard':
+   outer.push([r,d],[l,d]);
+   holes.push(ring([[left,d*.29],[left,d*.72],[right,d*.72],[right,d*.29]]));
+   break;
+  case 'irregular':{
+   // A stepped side wing and a sloping rear wall follow the available
+   // depth at separate stations across the property.
+   const x=r-w*.13,y=l+w*.12;
+   outer.push([r,bar],[x,bar],[x,reach('y',x)*.78],
+    [right,reach('y',right)*.96],[left,reach('y',left)*.88],
+    [y,d*.64],[l,d*.64]);
+   break;
+  }
+ }
+ // The lot is convex. Testing every rounded corner proves containment
+ // of its edges and interior too, including the non-convex forms.
+ const polygon={outer:ring(outer),holes};
+ for(const p of polygon.outer)for(const {a,b,limit} of planes){
+  m.spend();if(a*p.x+b*p.y>limit)nwGenFail('building outside inset');
+ }
+ return polygon;
 }

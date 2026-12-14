@@ -1,3 +1,7 @@
+## Royal Diversity — Batch V footprint work approved December 14, 2026 Pacific
+
+The owner authorized starting [The Royal Architects](docs/plans/0.4x/royal-diversity.md) with L, T, U, courtyard and irregular homes fitted to surveyed properties. Keep existing entrances and street access. This increment covers generated footprints only. Keep stamp integration separate, preserve Classic and existing saves, and leave later batches for separate approval.
+
 ## Royal Diversity — Batch IV approved December 14, 2026 Pacific
 
 The owner approved [The Royal Surveyors](docs/plans/0.4x/royal-diversity.md) for irregular parcels, frontage and subdivision. Keep generation internal, preserve roads and functional access, and defer complex buildings to Batch V. Classic, saves and the public API stay unchanged. Further batches require separate approval.
