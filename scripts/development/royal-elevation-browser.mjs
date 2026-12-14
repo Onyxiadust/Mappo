@@ -344,38 +344,49 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   for(const mode of ['elevation','cartographic','relief'])await display.selectOption(mode);
   assert.deepEqual((await read()).project,district.project);
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
-  const {diversityArchive,measureDiversity}=await import('./royal-diversity.mjs');
-  const {nwGenerateTown,nwGenerateDiverseTown}=await import('../../src/native/engine/town-generator.js');
-  const {nwCanonicalWorldBytes}=await import('../../src/native/engine/world-archive.js');
-  if(engine==='chromium')console.log('RDV_MATRIX',JSON.stringify(measureDiversity()));
-  await page.setViewportSize({width:1750,height:1020});
-  page.setDefaultTimeout(60000);
-  if(engine==='chromium'){
-   const times=[[],[]];
-   for(let i=-3;i<32;i++)for(const v of (i%2?[1,0]:[0,1])){
-    const run=v?nwGenerateDiverseTown:nwGenerateTown;
-    const spec={seed:Math.abs(i),preset:'large',name:'Baseline',worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'};
-    const start=performance.now();run(spec);const ms=performance.now()-start;
-    if(i>=0)times[v].push(ms);
+  const {writeFile}=await import('node:fs/promises');
+  const {createHash}=await import('node:crypto');
+  const base=(await readFile(path,'utf8')).split('<script>').at(-1).split('</script>')[0];
+  const lab="function birthLab(){\n const $=id=>document.getElementById(id),canvas=$('map'),form=$('settings');\n let city,url;\n const uid=()=>crypto.randomUUID().replaceAll('-','');\n function paint(){\n  if(!city)return;\n  const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2;\n  const {plan,settlement:s}=city,c=nwFitCamera(plan.bounds,w,h),g=canvas.getContext('2d');\n  nwDrawNative(g,plan,c,w,h);\n  if(!$('guide').checked)return;\n  const xy=p=>nwWorldToScreen(p,c,w,h);\n  g.beginPath();\n  for(const p of s.outer){const v=xy(p);g.lineTo(v.x,v.y);}\n  g.closePath();g.strokeStyle='#315845';g.lineWidth=2;g.stroke();\n  for(const p of s.open){\n   const {x,y}=xy(p),a=c.zoom*7;\n   g.fillStyle='#54896699';g.fillRect(x-a,y-a,2*a,2*a);\n   g.strokeStyle='#356249';g.lineWidth=1;g.strokeRect(x-a,y-a,2*a,2*a);\n   g.beginPath();g.moveTo(x-a,y+a);g.lineTo(x+a,y-a);g.stroke();\n  }\n  for(const p of s.centers){\n   const {x,y}=xy(p);\n   g.fillStyle='#9a4a21';g.strokeStyle='#fff9e3';g.lineWidth=3;g.beginPath();g.arc(x,y,17,0,2*Math.PI);g.fill();g.stroke();\n   g.font='bold 20px system-ui';g.textAlign='center';g.fillStyle='#fff';g.fillText(String(p.center+1),x,y+7);\n  }\n }\n function dirty(){\n  $('d').textContent=$('density').value+'%';$('o').textContent=$('openPercent').value+'%';\n  $('save').removeAttribute('href');$('save').setAttribute('aria-disabled','true');\n  $('msg').textContent='Settings changed. Generate to update the map.';\n }\n function generate(){\n  dirty();\n  if(!form.reportValidity())return;\n  try{\n   const seed=Number($('seed').value),opts={direction:$('direction').value};\n   for(const k of ['target','density','openPercent','centers'])opts[k]=Number($(k).value);\n   if(opts.centers>opts.target)throw Error('Choose at least one building per center.');\n   const name='Hearthvale '+seed,spec={seed,preset:'large',name,worldNamespace:uid(),allocationNamespace:uid()};\n   const {project,settlement}=nwGenerateSettlement(spec,opts);\n   const time=new Date().toISOString();\n   const bytes=nwEncodeNativeDocument({format:'mappo-project',formatVersion:1,documentId:'d:'+uid(),appVersion:'0.4.0-dev',createdAt:time,savedAt:time,project});\n   const host=nwCreateEditorHost();host.open(bytes);\n   city={plan:host.view().plan,settlement};paint();\n   if(url)URL.revokeObjectURL(url);\n   url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));\n   $('save').href=url;$('save').download='Hearthvale-'+seed+'.mappo.json';$('save').removeAttribute('aria-disabled');\n   $('stats').textContent='Seed '+seed+'  \u00b7  '+opts.target+' buildings  \u00b7  '+settlement.open.length+' open sites';\n   const b=city.plan.bounds;\n   $('scale').textContent=Math.round(b.maxX-b.minX)+' \u00d7 '+Math.round(b.maxY-b.minY)+' m';\n   $('msg').textContent='';\n  }catch(e){$('msg').textContent=e.message}\n }\n for(const [id,centers,density,direction,openPercent] of [['market',1,96,'balanced',4],['twins',2,72,'balanced',18],['north',2,46,'north',35],['reach',3,65,'east',12]]){\n  $(id).onclick=()=>{for(const [k,v] of Object.entries({centers,density,direction,openPercent}))$(k).value=v;generate()};\n }\n $('roll').onclick=()=>{$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0];generate()};\n form.oninput=dirty;form.onsubmit=e=>{e.preventDefault();generate()};\n $('guide').onchange=paint;new ResizeObserver(paint).observe(canvas);generate();\n}\nbirthLab();\n";
+  const html="<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>MappoStudio \u2022 The Birth of Settlements</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f6f4eb;color:#203e36;font:15px/1.45 system-ui}header,footer,.line,nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header{background:#193e35;color:#f6f2e2;padding:14px 3vw}header strong{font:24px Georgia}small,header span{font-size:12px;letter-spacing:.12em;text-transform:uppercase}\nmain{display:grid;grid-template-columns:290px 1fr;gap:26px;padding:22px 3vw;max-width:1900px;margin:auto}form{padding:18px;background:white;border:1px solid #d4d6c9;border-radius:12px;align-self:start}h1{font:36px Georgia;margin:0 0 8px}p{margin:7px 0 14px;color:#4c6056}\nbutton,input,select,a{font:inherit;color:inherit}input[type=number],select{padding:7px;width:100%;background:#fafaf6;border:1px solid #abb7aa;border-radius:6px}input[type=range]{width:100%}input{accent-color:#246457}label{display:block;margin:11px 0 5px;font-weight:550}output{float:right;color:#25765e}button,a{background:white;border:1px solid #b2bbae;padding:8px 12px;border-radius:7px;text-decoration:none;cursor:pointer}button:hover{background:#ecefe6}a,#go{background:#1a5646;color:white;border-color:#164639}a[aria-disabled=true]{opacity:.4;pointer-events:none}#go{width:100%;margin-top:16px}#roll{padding:7px 10px}#seed{min-width:0;flex:1}section{min-width:0}canvas{display:block;width:100%;height:clamp(350px,58vh,850px);margin:13px 0;border:1px solid #cecbbc;border-radius:10px;background:#e6e5d8}nav{justify-content:flex-start;margin:14px 0}footer{font-size:14px}footer label{margin:0}#msg{min-height:22px;color:#884525}#stats{font-variant-numeric:tabular-nums}hr{border:none;border-top:1px solid #ddd;margin:15px 0}.key{color:#995111}.green{color:#126445}aside{color:#526559;font-size:13px;margin-top:14px}\n@media(max-width:800px){main{grid-template-columns:1fr;gap:14px}form{display:grid;grid-template-columns:1fr 1fr;gap:10px}form>small,form>aside{grid-column:1/-1}h1{font-size:29px}}\n</style>\n<header><strong>MappoStudio</strong><span>Royal Diversity &nbsp; / &nbsp; II &nbsp; \u2022 &nbsp; Preview</span></header>\n<main><form id=\"settings\">\n<small>Settlement settings</small>\n<div><label for=\"seed\">Seed</label><div class=\"line\"><input type=\"number\" id=\"seed\" min=\"0\" max=\"4294967295\" value=\"42\" required><button id=\"roll\" type=\"button\">Reroll</button></div></div>\n<div><label for=\"target\">Buildings</label><input type=\"number\" id=\"target\" min=\"1\" max=\"192\" value=\"72\" required></div>\n<div><label for=\"centers\">Centers</label><select id=\"centers\"><option value=\"1\">One</option><option value=\"2\" selected>Two</option><option value=\"3\">Three</option></select></div>\n<div><label for=\"direction\">Favor</label><select id=\"direction\"><option value=\"balanced\">All directions</option><option value=\"north\">North</option><option value=\"east\">East</option><option value=\"south\">South</option><option value=\"west\">West</option></select></div>\n<div><label for=\"density\">Density <output id=\"d\"></output></label><input type=\"range\" id=\"density\" value=\"72\" min=\"0\" max=\"100\"></div>\n<div><label for=\"openPercent\">Open sites <output id=\"o\"></output></label><input type=\"range\" id=\"openPercent\" value=\"18\" min=\"0\" max=\"40\"></div>\n<button id=\"go\">Generate settlement</button>\n<aside>Open sites are potential home sites left vacant. The percentage is rounded up by site count. These spaces remain editable.</aside>\n</form>\n<section><h1>The Birth of Settlements</h1>\n<p>Pick a starting layout or adjust the settings. Each example keeps your seed.</p>\n<nav><button id=\"market\">Market town</button><button id=\"twins\">Twin villages</button><button id=\"north\">Northern commons</button><button id=\"reach\">Three centers</button></nav>\n<div class=\"line\"><strong id=\"stats\"></strong><span id=\"scale\"></span></div>\n<canvas id=\"map\" aria-label=\"Settlement plan with functional buildings, streets and vacant land\"></canvas>\n<footer><label><input id=\"guide\" type=\"checkbox\" checked> Guides &nbsp; <span class=\"key\">\u25cf Centers</span> &nbsp; <span class=\"green\">\u25a7 Open sites</span></label><a id=\"save\">Download editable map \u2193</a></footer>\n<div id=\"msg\" role=\"status\"></div>\n<aside>Open the downloaded JSON in MappoStudio. Guides only appear here. This prototype uses straight service streets for access. Custom street patterns come in Batch III.</aside>\n</section></main>\n<script>/*BUILD*/</script></html>\n".replace('/*BUILD*/',()=>base.replace('nwMountPreview();',()=>lab));
+  const out=resolve(directory,'birth-'+engine+'.html');
+  console.log('BIRTH_HASH',createHash('sha256').update(html).digest('hex'));
+  await writeFile(out,html);
+  const studio=await browser.newPage({viewport:{width:1540,height:1100},offline:true});
+  studio.on('pageerror',e=>errors.push(String(e)));
+  const ctrl=id=>studio.locator('#'+id);
+  try{
+   await studio.goto(pathToFileURL(out).href);
+   studio.setDefaultTimeout(20000);page.setDefaultTimeout(60000);
+   const check=async()=>{
+    assert.deepEqual(errors,[]);
+    assert.equal(await ctrl('msg').textContent(),'');
+    const [dl]=await Promise.all([studio.waitForEvent('download'),ctrl('save').click()]);
+    const json=JSON.parse(await readFile(await dl.path(),'utf8'));
+    await open(json);
+    assert.deepEqual((await read()).project,json.project);
+    assert.equal(json.project.world.entities.filter(e=>e.kind==='building').length,Number(await ctrl('target').inputValue()));
+   };
+   for(const name of ['twins','market','north','reach']){
+    await ctrl(name).click();await check();
+    if(engine==='chromium'){
+     const photo=await ctrl('map').evaluate(c=>{
+      const copy=document.createElement('canvas');copy.width=1120;copy.height=Math.round(c.height*1120/c.width);
+      copy.getContext('2d').drawImage(c,0,0,copy.width,copy.height);
+      return copy.toDataURL('image/jpeg',.93).split(',')[1];
+     });
+     for(const chunk of photo.match(/.{1,2800}/g))console.log('BIRTH_'+name+' '+chunk);
+    }
    }
-   console.log('RDV_TIME',JSON.stringify(times));
-  }
-  for(const [version,run] of [nwGenerateTown,nwGenerateDiverseTown].entries())for(const seed of [0,1,4]){
-   const {project}=run({seed,preset:'large',name:'Baseline',worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
-   const doc=JSON.parse(Buffer.from(diversityArchive(project)));
-   await open({...doc,workspace:{schemaVersion:2,view:{camera:{x:96,y:44,zoom:4},fitOnLoad:false}}});
-   assert.deepEqual(nwCanonicalWorldBytes((await read()).project),nwCanonicalWorldBytes(project));
-   assert.equal((await frame()).camera.zoom,4);
-   if(engine==='chromium'){
-    const photo=await get('map').evaluate(c=>{
-     const copy=document.createElement('canvas');copy.width=880;copy.height=544;
-     copy.getContext('2d').drawImage(c,c.width/2-440,c.height/2-272,880,544,0,0,880,544);
-     return copy.toDataURL('image/jpeg',.92).split(',')[1];
-    });
-    for(const chunk of photo.match(/.{1,2800}/g))console.log('VIEW_'+version+'_'+seed+' '+chunk);
-   }
-  }
-  console.log('RDV_VIEW',engine,'verified');
+   await ctrl('target').fill('1');await ctrl('go').click();
+   assert.match(await ctrl('msg').textContent(),/one building/);
+   assert.equal(await ctrl('save').getAttribute('href'),null);
+   await ctrl('target').fill('192');await ctrl('seed').fill('4294967295');
+   await ctrl('direction').selectOption('south');await ctrl('guide').uncheck();
+   await ctrl('go').click();await check();
+   await ctrl('target').fill('24');await ctrl('roll').click();await check();
+   console.log('BIRTH_PASS',engine);
+  }finally{await studio.close();}
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){

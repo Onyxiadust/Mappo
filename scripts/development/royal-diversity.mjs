@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
+import {nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -17,6 +18,7 @@ export function diversityArchive(project){
 }
 
 export function verifyDiversitySeeds(){
+ verifySettlementBounds();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -117,7 +119,80 @@ export function measureDiversity(){
  }
  return result;
 }
+const settlementSettings={target:24,centers:2,density:65,direction:'balanced',openPercent:20};
+function verifySettlementBounds(){
+ const q=input('small',0xffffffff,'city'),s=settlementSettings;
+ for(const change of [{target:0},{target:193},{target:1},{target:1.5},{density:-1},{direction:'up'},{centers:4},{openPercent:41},{unrecognized:1}]){
+  assert.throws(()=>nwGenerateSettlement(q,{...s,...change}),/settlement/);
+ }
+ assert.throws(()=>nwGenerateSettlement({...q,mode:'roads-only'},s),/city mode/);
+ const trap={...s,get target(){throw Error('read user getter');}};
+ assert.throws(()=>nwGenerateSettlement(q,trap),/settlement field/);
+ const r=nwGenerateSettlement(q,s);
+ assert.equal(r.evidence.requiredBindings,s.target);
+ assert.equal(r.settlement.open.length,6);
+ assert.throws(()=>nwGenerateSettlement(q,s,nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+
+export function measureSettlementPlans(){
+ let homes=0,open=0,peak=0,cases=0;
+ const silhouettes=new Set();
+ function verify(seed,s){
+  const q=input('large',seed,'city');
+  const r=nwGenerateSettlement(q,s),plan=r.settlement;
+  const {project}=r;
+  assert.deepEqual(r,nwGenerateSettlement(q,s));
+  assert.equal(r.evidence.requiredBindings,s.target);
+  inspect(project,s.target);
+  const restored=nwDecodeNativeDocument(diversityArchive(project)).document;
+  assert.deepEqual(nwCanonicalWorldBytes(project),nwCanonicalWorldBytes(restored.project));
+  const parcels=project.world.entities.filter(e=>e.kind==='parcel');
+  const points=new Set(parcels.map(e=>{
+   const [a,,b]=e.geometry.polygons[0].outer;
+   return [(a.x+b.x)/2,(a.y+b.y)/2].join(',');
+  }));
+  assert.equal(points.size,s.target);
+  assert.equal(plan.centers.length,s.centers);
+  assert.equal(plan.sites.length,s.target);
+  assert.equal(plan.open.length,Math.ceil(s.target*s.openPercent/(100-s.openPercent)));
+  const boundary=project.world.entities.find(e=>e.kind==='settlement').geometry.polygons;
+  const meter=nwCreateStructureMeter();
+  for(const site of [...plan.sites,...plan.open]){
+   const {x,y}=site;
+   assert.equal(nwGeometryPointLocation({x,y},boundary,meter),'inside');
+   assert.equal(points.has([x,y].join(',')),!plan.open.includes(site));
+  }
+  for(const [i,c] of plan.centers.entries()){
+   assert.equal(c.center,i);
+   assert(points.has([c.x,c.y].join(',')));
+  }
+  assert.equal(new Set([...plan.open,...plan.sites].map(p=>p.key)).size,s.target+plan.open.length);
+  peak=Math.max(peak,r.evidence.work.spent);homes+=s.target;open+=plan.open.length;cases++;
+  return plan;
+ }
+ for(let seed=0;seed<32;seed++){
+  const plan=verify(seed,{...settlementSettings,target:48});
+  silhouettes.add(hash(JSON.stringify(plan.outer)));
+ }
+ assert.equal(silhouettes.size,32);
+ for(const seed of [0,1,42,0xffffffff]){
+  for(const target of [1,3,8,96,192]){
+   verify(seed,{target,centers:Math.min(3,target),density:seed%2?100:0,direction:seed%2?'north':'west',openPercent:seed%2?40:0});
+  }
+ }
+ const plans=['east','west','north','south'].map(direction=>verify(42,{...settlementSettings,direction}));
+ const sum=(plan,k)=>plan.sites.reduce((v,p)=>v+p[k],0);
+ assert(sum(plans[0],'x')>sum(plans[1],'x'));
+ assert(sum(plans[2],'y')>sum(plans[3],'y'));
+ const areas=[0,100].map(density=>{
+  const {outer}=verify(42,{...settlementSettings,density});
+  return Math.abs(outer.reduce((v,p,i)=>{const q=outer[(i+1)%outer.length];return v+p.x*q.y-q.x*p.y;},0));
+ });
+ assert(areas[0]>areas[1]);
+ return {cases,homes,open,peak,distinct:silhouettes.size};
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
+ console.log(measureSettlementPlans());
 }
