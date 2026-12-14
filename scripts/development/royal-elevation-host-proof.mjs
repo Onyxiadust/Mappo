@@ -1,32 +1,36 @@
 // Test-only copy of the maintained engine. No runtime opt-in or host override.
-import {enableTrial} from './royal-elevation-candidate.mjs';
+
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {nwDecodeNativeDocument as oldDecode,nwEncodeNativeDocument as oldEncode} from '../../src/native/engine/world-archive.js';
+
 
 export async function verifyTerrainHost(){
  const source=new URL('../../src/native/engine/',import.meta.url);
  const dir=await mkdtemp(join(tmpdir(),'mappo-terrain-'));
  try{
+  const closed=join(dir,'closed');await mkdir(closed);
   const inventory=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'));
   await writeFile(join(dir,'package.json'),'{"type":"module"}');
   for(const {name,sha256} of inventory.modules){
    assert.match(name,/^[a-z0-9-]+\.js$/);
    let body=await readFile(new URL(name,source),'utf8');
    assert.equal(createHash('sha256').update(body).digest('hex'),sha256);
-   if(name==='world-structure.js'){
-    assert.match(body,/export const NW_TERRAIN_ADMISSION=false;/);
-    body=enableTrial(body);
-   }
    await writeFile(join(dir,name),body);
+   if(name==='world-structure.js'){
+    assert.match(body,/export const NW_TERRAIN_ADMISSION=true;/);
+    body=body.replace('NW_TERRAIN_ADMISSION=true;', 'NW_TERRAIN_ADMISSION=false;');
+   }
+   await writeFile(join(closed,name),body);
   }
+  const previous=name=>import(pathToFileURL(join(closed,name)).href);
+  const {nwDecodeNativeDocument:oldDecode,nwEncodeNativeDocument:oldEncode}=await previous('world-archive.js');
   const load=name=>import(pathToFileURL(join(dir,name)).href);
   const {nwEmptyProject,nwCreateStructureMeter}=await load('world-structure.js');
-  const {nwEncodeNativeDocument:encode,nwDecodeNativeDocument:decode}=await load('world-archive.js');
+  const {nwEncodeNativeDocument:encode,nwDecodeNativeDocument:decode,NW_ARCHIVE_LIMITS}=await load('world-archive.js');
   const {nwAppearanceDocumentCapabilities:wrap,nwCreateEditorHost}=await load('preview-host.js');
   const {nwValidateGeometry}=await load('world-geometry.js');
   const w='a'.repeat(32),ns='b'.repeat(32),id=n=>'e:'+ns+':'+n;
@@ -59,6 +63,12 @@ export async function verifyTerrainHost(){
    const effects=review.effects.map(e=>e.id);
    host.applyMove(review,effects);return effects;
   }
+  const beforeOversize=host.view(),historyBeforeOversize=host.history();
+  assert.equal(NW_ARCHIVE_LIMITS.bytes,20*1024*1024);
+  const oversized=new Uint8Array(NW_ARCHIVE_LIMITS.bytes+1);
+  oversized.fill(32);oversized.set(bytes);
+  assert.throws(()=>host.open(oversized),e=>e.diagnostic?.code==='INVALID_INPUT'&&e.message.includes('file byte limit'));
+  assert.equal(host.view(),beforeOversize);assert.deepEqual(host.history(),historyBeforeOversize);
   const bands=decode(bytes).document.project.world.entities;
   for(const b of bands)edit({operation:'terrain-create',...b.payload,polygons:b.geometry.polygons});
   const rows=()=>host.view().document.project.world.entities;
@@ -67,7 +77,19 @@ export async function verifyTerrainHost(){
   assert.deepEqual(edit(height),[id(1),id(2),id(3)]);
   host.undo();assert.equal(rows()[0].payload.deltaMm,25000);host.redo();assert.equal(rows()[0].payload.deltaMm,30000);
   const move={operation:'terrain-transform',targetId:id(1),pivotX:50,pivotY:50,dx:10,dy:10,angleDegrees:90,scaleX:2,scaleY:1};
-  edit(move);host.undo();host.redo();
+  const originalTree=rows();
+  assert.deepEqual(edit(move),[id(1),id(2),id(3)]);
+  const moved=rows();
+  for(const [index,entity] of moved.entries()){
+   const prior=originalTree[index];
+   assert.deepEqual(entity.payload,prior.payload);
+   for(const [k,{x,y}] of prior.geometry.polygons[0].outer.entries()){
+    const point=entity.geometry.polygons[0].outer[k];
+    assert(Math.abs(point.x-(110-y))<1e-10&&Math.abs(point.y-(2*x-40))<1e-10);
+   }
+  }
+  host.undo();assert.deepEqual(rows(),originalTree);
+  host.redo();assert.deepEqual(rows(),moved);
   assert.throws(()=>edit({operation:'terrain-copy',targetId:id(1),parentId:null,dx:150,dy:0}),/leaf/);
   assert.throws(()=>edit({operation:'terrain-retire',targetId:id(1)}),/leaf/);
   edit({operation:'terrain-retire',targetId:id(3)});host.undo();host.redo();
@@ -173,7 +195,7 @@ export async function verifyTerrainHost(){
   }
   // EL01: the same namespaces, seed and timestamp must yield identical
   // generation and archive bytes on both sides of the admission switch.
-  const {nwCreateEditorHost:standardHost}=await import('../../src/native/engine/preview-host.js');
+  const {nwCreateEditorHost:standardHost}=await previous('preview-host.js');
   function generated(create){
    let n=0;
    const h=create({entropy:()=>String(++n).padStart(32,'0'),now:()=>d.savedAt});

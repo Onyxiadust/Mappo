@@ -61,8 +61,8 @@
     },
     {
       "name": "preview-renderer.js",
-      "sha256": "f1a475b941358990dfcb9f30b35057f7f062fd75f0ce30fd9bf137a7eefafa32",
-      "bytes": 43999
+      "sha256": "e295b1f42c102d46857a2e7ac3bea6ab68324cc0842aed468f32e0c2bc1f698f",
+      "bytes": 44470
     },
     {
       "name": "town-generator.js",
@@ -291,8 +291,8 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "f646b09c86d23dac7919816ee9e81e3d1da6dac1ae73a4527219af7117c2b6f2",
-      "bytes": 40048
+      "sha256": "8138470dcba7509e9e23de2a60c86a8753bf84bcb16aa6117b394b32bccf0a22",
+      "bytes": 40039
     },
     {
       "name": "world-theme-updates.js",

@@ -281,7 +281,7 @@ function nwWaterGroundBuffer(ctx){
  return canvas;
 }
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief'){
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -413,11 +413,12 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   const metres=Math.abs(a.riseMm)/1000;
   const drop=Math.min(34,Math.min(right-left,bottom-top)*.24,2+3*Math.sqrt(metres*camera.zoom));
   const dx=.38*drop,dy=drop;
+  ctx.save();ctx.lineJoin='round';
+  if(terrainMode==='relief'){
   const high=Math.tanh(a.heightMm/70000);
   const surface=ctx.createLinearGradient(left,top,right,bottom);
   surface.addColorStop(0,down?'#b7d2bf':'hsl(43, 49%, '+(73+high*16)+'%)');
   surface.addColorStop(1,down?'hsl(166, 19%, '+(49+high*14)+'%)':'hsl(36, 40%, '+(53+high*17)+'%)');
-  ctx.save();ctx.lineJoin='round';
   ctx.beginPath();ring(outer);ctx.fillStyle=surface;ctx.fill();
   ctx.save();
   if(!down)ctx.rect(-1,-1,width+2,height+2);
@@ -445,7 +446,14 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    }
   }
   ctx.restore();
-  ctx.beginPath();ring(outer);ctx.lineWidth=2.6;ctx.strokeStyle=stroke;ctx.stroke();
+  }else{
+   // Colours encode absolute height, including positive steps below datum.
+   const level=Math.min(1,Math.log1p(Math.abs(a.heightMm)/10000)/Math.log(51));
+   ctx.fillStyle=terrainMode==='cartographic'?'#f5f0dd':!a.heightMm?'#e7d9ae':
+    a.heightMm<0?'hsl(183, 48%, '+(81-56*level)+'%)':'hsl('+(46-36*level)+', 72%, '+(81-49*level)+'%)';
+   ctx.beginPath();ring(outer);ctx.fill();
+  }
+  ctx.beginPath();ring(outer);ctx.lineWidth=terrainMode==='relief'?2.6:2;ctx.strokeStyle=stroke;ctx.stroke();
   ctx.lineWidth=1.5;ctx.strokeStyle=down?'#d8f1ee':'#fff3ce';ctx.setLineDash([4,4]);ctx.stroke();
   ctx.restore();
   terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});

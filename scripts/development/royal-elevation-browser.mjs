@@ -1,23 +1,17 @@
-// Separate offline trial page. Only the compile-time switch differs from
-// the maintained graph. This is never published as the playable artifact.
-import {terrainCandidate} from './royal-elevation-candidate.mjs';
+// Exercise the ordinary standalone file in each offline browser.
+import {verifyTerrainBuild} from './royal-elevation-candidate.mjs';
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {nwReadMountedArchive,nwCaptureCameraFrame,nwFramePoint} from './native-browser-helpers.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 export async function proveTerrainGestures(browser,engine,directory,empty){
- const html=await readFile(resolve(directory,'mappo-new-world.html'),'utf8');
- const {candidate}=await terrainCandidate(html);
- const tmp=await mkdtemp(resolve(tmpdir(),'mappo-elevation-'));
+ const path=resolve(directory,'mappo-new-world.html');
+ await verifyTerrainBuild(path);
  const page=await browser.newPage({viewport:{width:1600,height:900},offline:true});
  const get=id=>page.locator('#nw-'+id),errors=[];
  page.on('pageerror',err=>errors.push(String(err)));page.setDefaultTimeout(12000);
  try{
-  const path=resolve(tmp,'trial.html');
-  await writeFile(path,candidate);
   await page.goto(pathToFileURL(path).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const open=async doc=>{
@@ -47,6 +41,21 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   // EL10: observe actual canvas calls on the trial page, then restore the
   // drawing methods before the exchange and editing checks.
   const frame=()=>nwCaptureCameraFrame(read,()=>get('map').boundingBox());
+  const display=get('terrain-display');
+  assert.equal(await display.inputValue(),'relief');
+  const capture=()=>get('map').evaluate(c=>c.toDataURL());
+  const historyBefore=await page.evaluate(()=>Mappo.edit.history());
+  const maps=new Set();
+  for(const mode of ['cartographic','elevation','relief']){
+   await display.selectOption(mode);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   maps.add(await capture());
+   assert.deepEqual(await sample(),[0,25000,60000,40000]);
+   assert.deepEqual((await read()).project,saved.project);
+   assert.deepEqual(await page.evaluate(()=>Mappo.edit.history()),historyBefore);
+  }
+  assert.equal(maps.size,3,'Each terrain view must paint a distinct map');
+  console.log('Terrain views passed',engine);
   const beforeView=await frame();
   if(!await get('kind').isVisible())await get('selection-picker').locator('summary').click();
   await get('kind').selectOption('terrainBand');
@@ -222,23 +231,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await get('replace-cancel').click();
   assert.deepEqual(await snap(),dirty);
   console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
-  await open(JSON.parse(await readFile('scripts/development/summit-basin.json','utf8')));
-  await get('fit').click();
-  const summitFrame=await frame();
-  const start=nwFramePoint(summitFrame,{x:-267,y:158}),end=nwFramePoint(summitFrame,{x:254,y:-159});
-  const photo=await get('map').evaluate((c,{start,end})=>{
-   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
-   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
-   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
-   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
-   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
-   return copy.toDataURL('image/jpeg',.88).split(',')[1];
-  },{start,end});
-  for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
-  assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
   console.error('Royal Elevation trial',engine,errors,await get('status').textContent().catch(()=>null));throw error;
- }finally{await page.close();await rm(tmp,{force:true,recursive:true});}
+ }finally{await page.close();}
 }
