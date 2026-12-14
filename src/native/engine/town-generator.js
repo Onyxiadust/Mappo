@@ -36,14 +36,45 @@ function nwGenRect(x,y,w,h){return [nwGenXY(x,y),nwGenXY(x+w,y),nwGenXY(x+w,y+h)
 function nwGenArea(x,y,w,h){return {kind:'area',z:0,polygons:[{outer:nwGenRect(x,y,w,h),holes:[]}]};}
 function nwGenKey(...parts){return parts.join(':');}
 
+// RDV-02. Version 2 is an internal candidate. The host still calls Classic.
+// Draw by logical address, never array index, assigned ID or mutable cursor.
+// Delimiters are excluded from each field so keys cannot alias across layers.
+export const NW_DIVERSITY_VERSION=2;
+export function nwDiversityWord(seed,layer,key,attribute){
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||Object.is(seed,-0))nwGenFail('seed must be uint32');
+ if(!['roads','parcels','buildings','districts'].includes(layer))nwGenFail('unknown seed layer');
+ for(const part of [key,attribute]){
+  if(typeof part!=='string'||part.length>128||!/^[A-Za-z0-9:._/-]+$/.test(part))nwGenFail('invalid draw key');
+ }
+ // FNV-1a over bounded ASCII with a final avalanche (MurmurHash3 fmix32).
+ let h=(seed^0x811c9dc5)>>>0;
+ const address='v2|'+layer+'|'+key+'|'+attribute;
+ for(let i=0;i<address.length;i++)h=Math.imul(h^address.charCodeAt(i),0x01000193);
+ h=Math.imul(h^(h>>>16),0x85ebca6b);
+ h=Math.imul(h^(h>>>13),0xc2b2ae35);
+ return (h^(h>>>16))>>>0;
+}
+export function nwGenerateDiverseTown(input,m=nwCreateStructureMeter()){
+ return nwGenerateGrid(input,m,NW_DIVERSITY_VERSION);
+}
+
 // Bounded topology: parallel 48m street segments, connected by one spine.
 // Every address allocated from stable logical role keys in one detached plan.
 // Every occupied building has an independent land parcel and real access path.
 // A generated result is checked by the independent native validation entry
 // point before it is returned; it is not a host adoption receipt.
 export function nwGenerateTown(input,m=nwCreateStructureMeter()){
+ return nwGenerateGrid(input,m,NW_GENERATOR_VERSION);
+}
+function nwGenerateGrid(input,m,version){
  const {seed,preset,name,worldNamespace,allocationNamespace,mode='city'}=nwGenInputs(input),roadsOnly=mode==='roads-only';
  const {rows,columns}=NW_TOWN_PRESETS[preset],random=nwGenRandom(seed);
+ const classic=version===NW_GENERATOR_VERSION;
+ function draw(layer,key,attribute,lo,hi){
+  if(classic)return random(lo,hi);
+  m.spend();
+  return lo+Math.floor(nwDiversityWord(seed,layer,key,attribute)*(hi-lo+1)/0x100000000);
+ }
  const project=nwEmptyProject(worldNamespace,allocationNamespace,name),w=project.world;
  const specs=[],links=[];
  function entity(key,kind,geometry,payload){
@@ -70,7 +101,7 @@ export function nwGenerateTown(input,m=nwCreateStructureMeter()){
    // straight and bent segments, with seeded bounded interior offsets.
    // Use upper bits for the five offset choices: the LCG multiplier is
    // divisible by five, so a low-bit modulo draw can alias nearby seeds.
-   const interior=roadsOnly&&(row+col)%2===0?[nwGenXYZ(x+streetStep/2,y+(5+((random(0,0xffffffff)>>>16)%5))*(row%2===0?1:-1))]:[];
+   const interior=roadsOnly&&(row+col)%2===0?[nwGenXYZ(x+streetStep/2,y+(classic?5+((random(0,0xffffffff)>>>16)%5):draw('roads',road,'bend',5,9))*(row%2===0?1:-1))]:[];
    entity(road,'road',{kind:'path',interior},{
     startKey:nwGenKey('junction',row,col),endKey:nwGenKey('junction',row,col+1),width:roadWidth,class:'ordinary',rights:'public'
    });
@@ -79,8 +110,10 @@ export function nwGenerateTown(input,m=nwCreateStructureMeter()){
     m.spend();
     const tag=nwGenKey(row,col,side,lot),parcel='parcel:'+tag,building='building:'+tag,path='access:'+tag;
     const north=side==='north',sign=north?1:-1;
-    const station=12+lot*24+random(-2,2),center=x+station;
-    const width=random(3,4)*2,depth=random(6,8),setback=random(8,10),height=random(3,6);
+    const station=12+lot*24+draw('parcels',parcel,'frontage',-2,2),center=x+station;
+    const house=(attribute,lo,hi)=>draw('buildings',building,attribute,lo,hi);
+    const width=house('width',3,4)*2,depth=house('depth',6,8);
+    const setback=house('setback',8,10),height=house('height',3,6);
     const entranceY=y+sign*setback,buildingY=north?entranceY:entranceY-depth;
     // Land extends across the road edge by one metre on purpose. It is not
     // cut from road faces and is not the source of building identity.
@@ -117,5 +150,5 @@ export function nwGenerateTown(input,m=nwCreateStructureMeter()){
   m.spend();w.relations.push({id:ids.get(s.key),kind:s.kind,sourceId:ids.get(s.source),targetId:ids.get(s.target),payload:s.payload});
  }
  const evidence=nwRequireIndependentVerification(()=>nwValidateRelationships(project,m));
- return {project,evidence,generator:Object.freeze({version:NW_GENERATOR_VERSION,seed,preset,...(roadsOnly?{mode}: {})})};
+ return {project,evidence,generator:Object.freeze({version,seed,preset,...(roadsOnly?{mode}: {})})};
 }

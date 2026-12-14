@@ -344,31 +344,38 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   for(const mode of ['elevation','cartographic','relief'])await display.selectOption(mode);
   assert.deepEqual((await read()).project,district.project);
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
+  const {diversityArchive,measureDiversity}=await import('./royal-diversity.mjs');
+  const {nwGenerateTown,nwGenerateDiverseTown}=await import('../../src/native/engine/town-generator.js');
+  const {nwCanonicalWorldBytes}=await import('../../src/native/engine/world-archive.js');
+  if(engine==='chromium')console.log('RDV_MATRIX',JSON.stringify(measureDiversity()));
   await page.setViewportSize({width:1750,height:1020});
-  const rows=[];
-  for(const mode of ['city','roads-only'])for(const seed of [42,0,1,4,8,12,16,20,24,28,31]){
-   const ms=await page.evaluate(({mode,seed})=>{
-    const start=performance.now();
-    Mappo.world.generate({mode,seed,preset:'large',name:'Baseline',replace:true});
-    return performance.now()-start;
-   },{mode,seed});
-   if(seed===42)continue;
-   rows.push({mode,seed,ms});
-   if(![0,1,4].includes(seed))continue;
-   const doc=await read();
+  page.setDefaultTimeout(60000);
+  if(engine==='chromium'){
+   const times=[[],[]];
+   for(let i=-3;i<32;i++)for(const v of (i%2?[1,0]:[0,1])){
+    const run=v?nwGenerateDiverseTown:nwGenerateTown;
+    const spec={seed:Math.abs(i),preset:'large',name:'Baseline',worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'};
+    const start=performance.now();run(spec);const ms=performance.now()-start;
+    if(i>=0)times[v].push(ms);
+   }
+   console.log('RDV_TIME',JSON.stringify(times));
+  }
+  for(const [version,run] of [nwGenerateTown,nwGenerateDiverseTown].entries())for(const seed of [0,1,4]){
+   const {project}=run({seed,preset:'large',name:'Baseline',worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
+   const doc=JSON.parse(Buffer.from(diversityArchive(project)));
    await open({...doc,workspace:{schemaVersion:2,view:{camera:{x:96,y:44,zoom:4},fitOnLoad:false}}});
-   const f=await frame();
-   assert.equal(f.camera.zoom,4);
+   assert.deepEqual(nwCanonicalWorldBytes((await read()).project),nwCanonicalWorldBytes(project));
+   assert.equal((await frame()).camera.zoom,4);
    if(engine==='chromium'){
     const photo=await get('map').evaluate(c=>{
      const copy=document.createElement('canvas');copy.width=880;copy.height=544;
      copy.getContext('2d').drawImage(c,c.width/2-440,c.height/2-272,880,544,0,0,880,544);
-     return copy.toDataURL('image/jpeg',.90).split(',')[1];
+     return copy.toDataURL('image/jpeg',.92).split(',')[1];
     });
-    for(const chunk of photo.match(/.{1,2800}/g))console.log('VIEW_'+mode+'_'+seed+' '+chunk);
+    for(const chunk of photo.match(/.{1,2800}/g))console.log('VIEW_'+version+'_'+seed+' '+chunk);
    }
   }
-  console.log('BASE_TIMES',engine,JSON.stringify(rows));
+  console.log('RDV_VIEW',engine,'verified');
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
