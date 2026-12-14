@@ -1,0 +1,123 @@
+// RDV-03/04. Test the maintained engine explicitly under either Node loader.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
+import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
+
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const generators=[nwGenerateTown,nwGenerateDiverseTown];
+const input=(preset,seed,mode)=>({preset,seed,mode,name:'Baseline',
+ worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
+const time='2026-12-14T00:00:00.000Z';
+export function diversityArchive(project){
+ return nwEncodeNativeDocument({format:'mappo-project',formatVersion:1,appVersion:'0.4.0-dev',
+  documentId:'d:dc69ebaccc0048059efb4e7c669d554a',createdAt:time,savedAt:time,project});
+}
+
+export function verifyDiversitySeeds(){
+ const layers=['roads','parcels','buildings','districts'];
+ const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
+  [42,[3912869312,88630470,1459300866,3446707525]],
+  [0xffffffff,[573062761,574739985,159177512,4015009544]]];
+ for(const [seed,expected] of vectors){
+  const draw=layer=>nwDiversityWord(seed,layer,'lot:7','width');
+  assert.deepEqual(layers.map(draw),expected);
+  for(let j=0;j<48;j++)nwDiversityWord(seed,'buildings','extra:'+j,'height');
+  assert.deepEqual([...layers].reverse().map(draw).reverse(),expected);
+ }
+ for(const args of [[-0,'roads','a','b'],[1,'unknown','a','b'],[0,'roads','a|b','c'],[1,'buildings','',1]]){
+  assert.throws(()=>nwDiversityWord(...args));
+ }
+ const q=Object.freeze(input('small',0xffffffff,'city')),r=nwGenerateDiverseTown(q);
+ assert.equal(r.generator.version,2);
+ assert.equal(nwGenerateTown(q).generator.version,1);
+ for(const gen of generators)assert.throws(()=>gen({...q,version:2}),/input keys/);
+ const limit=r.evidence.work.spent;
+ assert.deepEqual(nwGenerateDiverseTown(q,nwCreateStructureMeter(limit)).project,r.project);
+ assert.throws(()=>nwGenerateDiverseTown(q,nwCreateStructureMeter(limit-1)),/work exhausted/);
+ assert.equal(nwGenerateDiverseTown({...q,mode:'roads-only'}).evidence.requiredBindings,0);
+}
+
+// SHA-256 of concatenated ordered canonical project digests. Classic values
+// captured on 5002695 before the shared assembler was extracted.
+const controls=[
+ [
+  '86a5a88ad433f0642cfb6396f0ae83aedbbef95557039aa29528a57c0c12cc05',
+  'c58ec7acf97c1b3f874cee2324eb752fec1857440346c957502b039c2039ee65',
+  '83caec2d16a5f28f789930890c1849a5123abe07b7ade244ee6ffdd090fd3d46',
+  'e459741d8cccf82f274057b3d9f128610b9374edc7881753bc535b836b49d88f',
+  'd65ee6a6676d4dfa92dcd5743697d2a39aa27272b1b6c047dc1f42393ac06fef',
+  'eecc0c997766525360a0be72593d08db4c0be57c9863f00cd9c5459cb2757ba9',
+ ],
+ [
+  '459328dbc7a881fddf9325e3e205a1202c977edb300006c90aa3fe0bdcc68244',
+  '06d2e85be14192e4e517a0e513f1edea82fbc715fb61966e72737eb51ac4c807',
+  '198e8cee2d30f5c096a26b8d056b74d0b1c029ca904b7c2e77f4eb3107944ed5',
+  'ce6e09e3c8ecc4d10dc9e1697c4727eec3103d5607114c30862bf48541b29773',
+  '4d9b3394c925853951bafeeefe715a0d191269cb7c9ce01691e831840206cf78',
+  'e587910c6356132a99d0911b449def6dd1605ab1bde3b49fccbc951d4137bb97',
+ ],
+];
+function inspect(project,expected){
+ const {entities,relations}=project.world;
+ const of=kind=>entities.filter(e=>e.kind===kind);
+ const roads=of('road'),junctions=of('junction'),houses=of('building');
+ const neighbors=new Map(junctions.map(e=>[e.id,[]]));
+ for(const {payload:{startId:a,endId:b}} of roads){
+  neighbors.get(a).push(b);neighbors.get(b).push(a);
+ }
+ const seen=new Set([junctions[0].id]);
+ for(const id of seen)for(const next of neighbors.get(id))seen.add(next);
+ assert.equal(seen.size,junctions.length);
+ assert.equal(houses.length,expected);
+ const targets=kind=>new Map(relations.filter(r=>r.kind===kind).map(r=>[r.sourceId,r.targetId]));
+ const paths=targets('access-binding'),streets=targets('connection');
+ const pairs=houses.map(h=>{
+  const road=roads.find(e=>e.id===streets.get(paths.get(h.id)));
+  assert(road&&seen.has(road.payload.startId));
+  const xs=h.geometry.polygons[0].outer.map(p=>p.x);
+  return (Math.max(...xs)-Math.min(...xs))+'x'+h.payload.height;
+ });
+ const signature=records=>hash(JSON.stringify(records));
+ return {layout:signature([...junctions,...roads,...of('parcel')]),
+  connections:signature(roads.map(e=>[e.payload.startId,e.payload.endId])),
+  sequence:pairs.join(' '),matches:pairs.slice(4).filter((p,i)=>p===pairs[i]).length};
+}
+
+export function measureDiversity(){
+ const result=[];
+ for(const [index,generate] of generators.entries()){
+  let group=0;
+  for(const mode of ['city','roads-only'])for(const [preset,count] of Object.entries({small:8,medium:24,large:48})){
+   const rows=[],homes=mode==='city'?count:0;
+   for(let seed=0;seed<32;seed++){
+    const q=input(preset,seed,mode),{project,evidence,generator}=generate(q);
+    assert.equal(generator.version,index+1);
+    assert.equal(evidence.requiredBindings,homes);
+    const bytes=nwCanonicalWorldBytes(project);
+    assert.deepEqual(nwCanonicalWorldBytes(generate(q).project),bytes);
+    const reopened=nwDecodeNativeDocument(diversityArchive(project)).document;
+    assert.deepEqual(nwCanonicalWorldBytes(reopened.project),bytes);
+    rows.push({seed,digest:hash(bytes),work:evidence.work.spent,...inspect(project,homes)});
+   }
+   const unique=field=>new Set(rows.map(r=>r[field])).size;
+   const matches=rows.reduce((s,r)=>s+r.matches,0),comparisons=32*Math.max(0,homes-4);
+   assert.equal(hash(rows.map(r=>r.digest).join('')),controls[index][group++]);
+   if(homes){
+    assert.equal(unique('sequence'),index?32:4);
+    if(index)assert(matches<comparisons/4);
+    else assert.equal(matches,comparisons);
+   }
+   result.push({version:index+1,mode,preset,projects:unique('digest'),layouts:unique('layout'),
+    connections:unique('connections'),sequences:homes?unique('sequence'):null,matches,comparisons,
+    homes:32*homes,peakWork:Math.max(...rows.map(r=>r.work))});
+  }
+ }
+ return result;
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ verifyDiversitySeeds();
+ console.table(measureDiversity());
+}

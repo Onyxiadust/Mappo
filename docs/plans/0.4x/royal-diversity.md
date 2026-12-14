@@ -1,0 +1,64 @@
+# Royal Diversity · A new generation of towns
+
+Owner ratified the revised constitution and authorized Batch I on December 14, 2026. Baseline [5002695](https://github.com/Onyxiadust/Mappo/commit/5002695435dd27d6698fd3c93a8bd6bead3f38b0) on draft PR #165. This is the separate Royal Diversity decision following the [F02 review](royal-stewardship/F02-generation-variety.md). Royal Elevation V and VI are parked until after Diversity. Royal Expansion is shelved, including growth brushes, settlement merging, exclusion zones for expansion, historical development and automated redevelopment.
+
+## Approved decisions
+
+| ID | Scope |
+| --- | --- |
+| D01 | Preserve the existing generator as Classic. |
+| D02 | Version the new generator separately. |
+| D03 | Guarantee reproducibility for fixed seeds and settings in a version. |
+| D04 | Support multiple road strategies. |
+| D05 | Generate irregular polygonal parcels. |
+| D06 | Generate complex polygonal buildings. |
+| D07 | Allow multiple settlement centers. |
+| D08 | Let districts influence generation. |
+| D09 | Deferred with Royal Expansion. No historical growth simulation. |
+| D10 | Generate landmarks and public spaces. |
+| D11 | Integrate user building stamps. |
+| D12 | Allow generation layers to be locked independently. |
+| D13 | Allow user-defined generation presets. |
+| D14 | Preserve Schema 12 and existing saves. |
+| D15 | Obtain explicit owner approval before persistence changes. |
+| D16 | Require access to every designated functional building. |
+| D17 | Keep cul-de-sacs legal. |
+| D18 | Permit disconnected settlements only by explicit choice. |
+| D19 | Prepare for terrain and water constraints. |
+| D20 | Keep generated geometry manually editable. |
+| D21 | Preserve single-file HTML distribution. |
+| D22 | Keep existing validation and engine authority. |
+| D23 | Keep generation independent of continuous simulation. |
+| D24 | Require both visual and numerical qualification. |
+| D25 | Seek separate approval for each implementation batch. |
+
+## Revised sequence
+
+| Batch | Operation | Deliverable |
+| --- | --- | --- |
+| I | The Royal Constitution | Classic references, candidate seed system, measurement and budgets |
+| II | The Birth of Settlements | Centers, shapes, directional development and density |
+| III | The Great Road Revolution | Road strategies and connectivity |
+| IV | The Royal Surveyors | Irregular lots, frontage and subdivision |
+| V | The Royal Architects | Complex footprints, entrances and stamps |
+| VI | The Living Districts | Neighborhood identity |
+| VII | The Crown Jewels | Landmarks and public spaces |
+| VIII | The King's Cartographer | Controls, locks and presets |
+| IX | The Great Census | Integrated qualification, performance and visual review |
+
+## Batch I · RDV-01 through RDV-04
+
+1. **Protect Classic.** Keep the host, public generation and reset on version 1. Reference digests cover the exact canonical project, including geometry, addresses and relationships, for each mode and size over seeds 0–31. Hold name and both namespaces constant. Preserve the order of the five Classic draws per building and the existing Playground bend calculation.
+2. **Isolate choices.** Version 2 is an internal candidate. Use unsigned 32-bit seeds and a deterministic word per layer, stable logical key and attribute. A new draw cannot advance another choice. Roads, parcels, buildings and districts have separate key spaces. District generation itself is later work. Fixed input identity and settings reproduce geometry regardless of unrelated draw order. Downstream constraints still apply. The candidate shares the grid, allocator and independent relationship validation with Classic. No editor switch or new version field in an archive. Open reads stored geometry.
+3. **Measure variety.** Track distinct projects, street and parcel layouts, ordered endpoint pairs, building width and height sequences, and four-place repeats. Ordered endpoints are a baseline check only. Before road strategy acceptance, compare connectivity independent of numbering and orientation. Require all network nodes reachable and every home bound to a connected street. Inspect matched views at equal zoom. Changing home dimensions cannot satisfy road diversity.
+4. **Bound work.** Retain the 6,000,000-unit engine ceiling and meter each additional bounded draw. Refuse exhausted work. No retry loops. Treat proposed generation times as engineering targets pending representative qualification. Aim below 100, 250, 5000 ms at 25, 100 and 2048 buildings respectively, below 1 s at 500 and 2 s at 1000. Measure end-to-end generation separately from Node generation, browser rendering and archive opening. The largest current grid contains 48 homes. No claim about larger towns yet.
+
+Run the focused matrix with `node scripts/development/royal-diversity.mjs` and repeat with `node --import ./scripts/development/native-current-tests.mjs scripts/development/royal-diversity.mjs`. The matrix imports the maintained engine explicitly. Run `node --test tests/native-town-generator.test.js` under both loaders to check the historical and current controls. The existing seed regression also checks layer vectors, extra draws, boundary seeds, version isolation and work exhaustion. Use the full matrix separately when changing generation. Keep it off the ordinary push path.
+
+## Initial evidence
+
+For each version, 192 cases cover two modes, three sizes and 32 seeds. Each project is regenerated and reopened. All 192 Classic digests match the pre-change baseline. Every city size has four width and height sequences in Classic and 32 for the candidate. Across 2,560 homes per version, four-place matches drop from 2,176/2,176 to 285/2,176. Both still have one street layout per city size. Playground has 5, 27 and 32 distinct road shapes in Classic and 5, 29 and 32 for the candidate. Both have one ordered connectivity pattern per size. Maximum observed large city work is 120,275 units in Classic and 120,455 for the candidate.
+
+Release goals remain 32 distinct street layouts and at least 24 connectivity patterns across 32 seeds, 32 building sequences, at least 30 footprint families and variations, full access, reproducibility and compatibility, and a representative 2,048-building trial. Each later batch needs approval. Roll back this batch by restoring the prior generator, inventory and build reference together. No migration, new public API, release, merge or Grand run.
+
+[Focused trial](https://github.com/Onyxiadust/Mappo/actions/runs/49411713583) verified the same 2,289,856-byte standalone in Chromium and Firefox. Both browsers opened large seeds 0, 1 and 4 for both versions at four pixels per metre and reproduced each canonical project. After three warmups per version on one standard GitHub runner, interleaved Node generation with validation across seeds 0–31 took 17.38 ms median for Classic and 17.50 ms for the candidate. These measurements exclude screen rendering. Run-to-run variation can exceed that difference.

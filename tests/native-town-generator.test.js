@@ -67,7 +67,9 @@ test('native generation refuses unknown input, unsafe seed and budget exhaustion
  assert.throws(()=>nwGenerateTown(q,nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
  assert.deepEqual(q,before);
 });
-test('seed extremes and several deterministic variations remain independently valid',()=>{
+test('seed extremes and several deterministic variations remain independently valid',async()=>{
+ const {verifyDiversitySeeds}=await import('../scripts/development/royal-diversity.mjs');
+ verifyDiversitySeeds();
  for(const seed of [0,1,7,123456789,0xffffffff]){
   const r=nwGenerateTown(input('small',seed));
   assert.equal(r.evidence.requiredBindings,8);

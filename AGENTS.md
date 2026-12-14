@@ -1,3 +1,7 @@
+## Royal Diversity — revised constitution and Batch I approved December 14, 2026 Pacific
+
+Owner ratified [Royal Diversity](docs/plans/0.4x/royal-diversity.md) with D09 deferred. Batch I covers RDV-01–04 only. Preserve Classic, keep candidate generation internal and run focused seed and archive checks before qualification. Later batches and persistence changes need separate owner approval. Royal Expansion is shelved and Mountain Kingdom is on hold.
+
 ## Qualification scheduling — December 14, 2026 Pacific
 
 Run focused incremental checks before full qualification. For new qualification work, prefer new standard GitHub Actions shards when measured startup, queue and test times predict a shorter end-to-end run. The owner confirms capacity above 100 concurrent jobs. Keep coverage, deadlines and evidence requirements intact. No paid larger runners.
