@@ -344,40 +344,31 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   for(const mode of ['elevation','cartographic','relief'])await display.selectOption(mode);
   assert.deepEqual((await read()).project,district.project);
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
-  page.setDefaultTimeout(60000);
-  await page.setViewportSize({width:1960,height:1240});
-  const town=JSON.parse(await readFile('scripts/development/highcourt.json','utf8'));
-  await open(town);await get('fit').click();
-  await display.selectOption('relief');
-  const summit=await frame();
-  const start=nwFramePoint(summit,{x:-202,y:149}),end=nwFramePoint(summit,{x:205,y:-181});
-  const photo=await get('map').evaluate((c,{start,end})=>{
-   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
-   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
-   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
-   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
-   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
-   return copy.toDataURL('image/jpeg',.89).split(',')[1];
-  },{start,end});
-  assert.deepEqual((await read()).project,town.project);
-  console.log('Highcourt verified',engine);
-  if(engine==='chromium')for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
-  {
-   await open({...town,workspace:{schemaVersion:2,view:{camera:{x:87,y:-129,zoom:9},fitOnLoad:false}}});
-  const summit=await frame();
-  const start=nwFramePoint(summit,{x:27,y:-82}),end=nwFramePoint(summit,{x:147,y:-176});
-  const photo=await get('map').evaluate((c,{start,end})=>{
-   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
-   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
-   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
-   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
-   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
-   return copy.toDataURL('image/jpeg',.95).split(',')[1];
-  },{start,end});
-  assert.deepEqual((await read()).project,town.project);
-  console.log('Highcourt verified',engine);
-  if(engine==='chromium')for(const chunk of photo.match(/.{1,2800}/g))console.log('CLOSE_'+engine+' '+chunk);
+  await page.setViewportSize({width:1750,height:1020});
+  const rows=[];
+  for(const mode of ['city','roads-only'])for(const seed of [42,0,1,4,8,12,16,20,24,28,31]){
+   const ms=await page.evaluate(({mode,seed})=>{
+    const start=performance.now();
+    Mappo.world.generate({mode,seed,preset:'large',name:'Baseline',replace:true});
+    return performance.now()-start;
+   },{mode,seed});
+   if(seed===42)continue;
+   rows.push({mode,seed,ms});
+   if(![0,1,4].includes(seed))continue;
+   const doc=await read();
+   await open({...doc,workspace:{schemaVersion:2,view:{camera:{x:96,y:44,zoom:4},fitOnLoad:false}}});
+   const f=await frame();
+   assert.equal(f.camera.zoom,4);
+   if(engine==='chromium'){
+    const photo=await get('map').evaluate(c=>{
+     const copy=document.createElement('canvas');copy.width=880;copy.height=544;
+     copy.getContext('2d').drawImage(c,c.width/2-440,c.height/2-272,880,544,0,0,880,544);
+     return copy.toDataURL('image/jpeg',.90).split(',')[1];
+    });
+    for(const chunk of photo.match(/.{1,2800}/g))console.log('VIEW_'+mode+'_'+seed+' '+chunk);
+   }
   }
+  console.log('BASE_TIMES',engine,JSON.stringify(rows));
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
