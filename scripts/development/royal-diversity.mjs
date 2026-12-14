@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -19,6 +19,7 @@ export function diversityArchive(project){
 
 export function verifyDiversitySeeds(){
  verifySettlementBounds();
+ verifyRoadInputs();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -191,8 +192,83 @@ export function measureSettlementPlans(){
  assert(areas[0]>areas[1]);
  return {cases,homes,open,peak,distinct:silhouettes.size};
 }
+// RDV-09–14. A different sorted distance/degree profile proves that two
+// graphs cannot be isomorphic. Equal profiles may undercount variety.
+function roadProfile(world){
+ const graph=new Map(world.entities.filter(e=>e.kind==='junction').map(e=>[e.id,[]]));
+ for(const e of world.entities)if(e.kind==='road'){
+  const {startId:a,endId:b}=e.payload;
+  graph.get(a).push(b);graph.get(b).push(a);
+ }
+ return JSON.stringify([...graph.keys()].map(start=>{
+  const distance=new Map([[start,0]]);
+  for(const [v,d] of distance)for(const w of graph.get(v))if(!distance.has(w))distance.set(w,d+1);
+  assert.equal(distance.size,graph.size);
+  return [...distance].map(([id,d])=>d+'/'+graph.get(id).length).sort().join(',');
+ }).sort());
+}
+const roadOptions={pattern:'organic',loops:55,curvature:85};
+function verifyRoadInputs(){
+ const q=input('small',42,'city'),s={...settlementSettings,target:8};
+ for(const change of [{pattern:'unknown'},{loops:101},{curvature:NaN},{other:true}]){
+  assert.throws(()=>nwGenerateRoadTown(q,s,{...roadOptions,...change}),/road settings/);
+ }
+ const r=nwGenerateRoadTown(q,s,roadOptions);
+ inspect(r.project,s.target);
+ assert.throws(()=>nwGenerateRoadTown(q,s,roadOptions,nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+
+export function measureRoadTowns(){
+ const profiles=new Set(),shapes=new Set();
+ let cases=0,homes=0,peak=0;
+ function check(seed,s,o){
+  const q=input('large',seed,'city');
+  const {project,settlement:p,evidence}=nwGenerateRoadTown(q,s,o);
+  const bytes=nwCanonicalWorldBytes(project);
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(nwGenerateRoadTown(q,s,o).project));
+  const reopened=nwDecodeNativeDocument(diversityArchive(project)).document;
+  assert.deepEqual(bytes,nwCanonicalWorldBytes(reopened.project));
+  inspect(project,s.target);
+  const es=project.world.entities,roads=es.filter(e=>e.kind==='road');
+  assert.equal(p.centers.length,s.centers);
+  assert.equal(p.sites.length,s.target);
+  assert.equal(evidence.requiredBindings,s.target);
+  assert.equal(p.open.length,Math.ceil(s.target*s.openPercent/(100-s.openPercent)));
+  const parcels=es.filter(e=>e.kind==='parcel');
+  assert.equal(parcels.length,s.target);
+  const meter=nwCreateStructureMeter();
+  for(const site of [...p.open,...p.sites]){
+   const point={x:site.x,y:site.y};
+   assert.equal(nwGeometryPointLocation(point,es[0].geometry.polygons,meter),'inside');
+   assert.equal(parcels.some(e=>nwGeometryPointLocation(point,e.geometry.polygons,meter)==='inside'),!p.open.includes(site));
+  }
+  for(const c of p.centers)assert(p.sites.some(h=>h.key===c.key));
+  assert.equal(p.cycles,roads.length-es.filter(e=>e.kind==='junction').length+1);
+  if(o.pattern==='branching')assert.equal(p.cycles,0);
+  if(o.pattern==='concentric')assert(p.cycles>0);
+  if(o.pattern==='grid')assert(roads.every(e=>!e.geometry.interior.length));
+  peak=Math.max(peak,evidence.work.spent);cases++;homes+=s.target;
+  return project.world;
+ }
+ const town={...settlementSettings,target:72,density:72,openPercent:18};
+ for(let seed=0;seed<32;seed++){
+  const w=check(seed,town,roadOptions);
+  profiles.add(roadProfile(w));
+  shapes.add(hash(JSON.stringify(w.entities.filter(e=>e.kind==='road'||e.kind==='junction').map(e=>e.geometry))));
+ }
+ assert.equal(shapes.size,32);assert(profiles.size>=24);
+ for(const pattern of NW_ROAD_PATTERNS){
+  check(42,town,{...roadOptions,pattern});
+  check(0xffffffff,{...town,target:192,centers:3,density:100,direction:'south',openPercent:40},{pattern,loops:0,curvature:100});
+ }
+ for(const [pattern,seed,target,openPercent,direction] of [
+  ['organic',5,72,40,'north'],['branching',2710938419,192,40,'north'],['branching',3724842645,48,40,'west']
+ ])check(seed,{...town,centers:3,target,openPercent,density:100,direction},{pattern,loops:pattern==='organic'?10:0,curvature:100});
+ return {cases,homes,peak,shapes:shapes.size,profiles:profiles.size};
+}
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
  console.log(measureSettlementPlans());
+ console.log(measureRoadTowns());
 }

@@ -77,3 +77,13 @@ To reproduce the extended study run the Batch I matrix commands above. The focus
 The four preview examples hold building count and seed constant. In the separate preview, download a map and open it in the normal editor to edit. No new persisted generator settings, changes to the public API, workflow changes or activation of later batches. Road strategy work requires Batch III approval.
 
 [Focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49414215021) exercised four presets at seed 42, invalid center count, a 192-home export at seed 4294967295 and a reroll in both Chromium and Firefox. Each downloaded map reopened in the standard editor with identical project data.
+
+## Batch III · The Great Road Revolution · approved December 14, 2026 Pacific
+
+The internal road planner builds a connected network first. Grid closes adjacent blocks. Organic warps the lattice and bends streets. Hybrid combines straight and winding sections. Branching keeps a tree. Linear follows a spine with spurs. Radial and Concentric use spokes with partial or complete belts. Road widths vary by role, including narrow alleys on ordinary roads. Loop and curvature preferences apply where the strategy permits. No new road classes.
+
+The planner assigns the Batch II centers to available frontage and rotates each lot and home to face its street. It checks clearances and can stretch the same network once by 50% if too few sites fit. Keep the requested building count or refuse generation. The outer settlement envelope is convex and lots are still rectangular. Classic, standard Generate, public API and save formats stay unchanged. Use the separate Road Studio preview to export ordinary editable maps. No terrain generation or historical expansion.
+
+Run the existing extended study commands above in both environments. The additional 49 cases cover 4,464 homes with a peak charge of 2,221,313 units. At fixed settings, 32 Organic seeds gave 32 distinct coordinate-independent graph signatures using junction degrees and distances. Equal signatures alone cannot prove identical networks. A separate 308-map sweep across all seven strategies passed after the frontage retry was added. These samples do not cover every seed.
+
+The [browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49416566618) checked every layout at seed 42 in Firefox and Chromium, with matching project hashes after namespace normalization. Each download reopened unchanged in the editor. The trial also exercised invalid input, the maximum seed with 192 homes and rerolling. Batch IV awaits owner approval.

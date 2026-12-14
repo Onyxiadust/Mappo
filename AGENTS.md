@@ -1,3 +1,7 @@
+## Royal Diversity — Batch III approved December 14, 2026 Pacific
+
+The owner approved [The Great Road Revolution](docs/plans/0.4x/royal-diversity.md) for connected road strategies and functional frontage. Keep the road generator internal, preserve Classic and existing saves, and leave expansion and mountain generation paused. Batch IV and later require separate approval.
+
 ## Royal Diversity — Batch II approved December 14, 2026 Pacific
 
 The owner approved [The Birth of Settlements](docs/plans/0.4x/royal-diversity.md) including seeded centers, silhouettes, building count, density, direction and open sites. Keep Classic as the standard generator and the new planner internal. No settlement expansion, historical growth, terrain generation or new persistence. Batch III and later work require separate approval.
