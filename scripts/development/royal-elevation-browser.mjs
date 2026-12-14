@@ -48,6 +48,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   // drawing methods before the exchange and editing checks.
   const frame=()=>nwCaptureCameraFrame(read,()=>get('map').boundingBox());
   const beforeView=await frame();
+  if(!await get('kind').isVisible())await get('selection-picker').locator('summary').click();
   await get('kind').selectOption('terrainBand');
   await page.evaluate(()=>{
    const proto=CanvasRenderingContext2D.prototype,{fillText,stroke}=proto;
