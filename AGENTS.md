@@ -1,3 +1,7 @@
+## Royal Elevation — E01–E15 ratified December 14, 2026 Pacific
+
+Owner approved every constitutional decision and requested exact Batch I scope only. [Royal Elevation charter and RE-01–02 proposal](docs/plans/0.4x/royal-elevation.md) records decisions and a proposed bounded terrain/persistence/occupancy contract. No runtime implementation approval yet; separate Batch I approval required. Retain standard F, no hybrid/worker, all tests and limits, no schema-11 migration, no Grand, merge, release or deployment.
+
 ## Royal Ascendancy — Batch I approved December 13, 2026 Pacific
 
 Owner authorized operations 01–03. [Batch I evidence and census](docs/development/reports/royal-ascendancy-batch-i.md) records Royal Dispatch retirement to archive/royal-dispatch-rd31, the existing bounded Royal Stewardship acceptance, and all 118 historical charter rows with remaining evidence work. This supersedes earlier Dispatch continuation directions: standard RRF-07 engine remains sole production authority, no hybrid routing, no worker activation or further Dispatch push markers. Retain all prior tests and research files; no speculative optimization. Batch II generator work, new formats, Grand, merge, release and deployment require separate authorization.
