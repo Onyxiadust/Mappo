@@ -62,7 +62,7 @@ function rdAssemble(base,delta){
  return next;
 }
 
-function rdRecovered(a,b){
+export function rdRecovered(a,b){
  // Storage counts object sharing, including links to evicted manifests.
  // Exact accounting is checked independently in the restored host.
  const logical=({history:{bytes,...history},...proof})=>({...proof,history});

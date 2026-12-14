@@ -1,3 +1,7 @@
+## Royal Dispatch — RD-04E approved December 13, 2026 Pacific
+
+[RD-04E](docs/development/reports/royal-dispatch-04e.md) authorizes the authoritative worker in a separate experimental build of the complete editor. Keep ordinary standalone, public API and limits unchanged. Use GitHub Actions for all browser and timing work. No default activation, Grand, merge or release.
+
 ## Royal Dispatch — RD-04D approved December 13, 2026 Pacific
 
 The owner approved [RD-04D](docs/development/reports/royal-dispatch-04d.md) for group work, rotation budgets and rolling recovery. Keep the pilot isolated. Run browser sessions only on GitHub Actions. Retain the RD-04 boundaries.

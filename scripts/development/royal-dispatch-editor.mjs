@@ -1,0 +1,244 @@
+// RD-04E. Assemble a separate full-interface experiment from the pinned editor.
+// Never mount a second editor to repeat an accepted worker edit.
+import assert from 'node:assert/strict';
+import {rdAuthorityBuild,rdRecovered} from './royal-dispatch-authority.mjs';
+import {rdEqual} from './royal-dispatch-display.mjs';
+
+function mountDispatch(){
+ const row=doc.querySelector('.nw-document');
+ const make=(id,label)=>{
+  const button=doc.createElement('button');
+  button.id='rd-'+id;button.type='button';button.textContent=label;row.append(button);return button;
+ };
+ const toggle=make('switch','Try worker'),restart=make('restart','Restore worker');
+ const note=doc.createElement('span');note.id='rd-info';note.setAttribute('role','status');row.append(note);
+ note.style.cssText='font-size:12px;color:#15554a;font-weight:600';
+ const explain='Worker • plain buildings only • use the inspector and numeric controls';
+ let worker,active,url,clock,session,generation=0,job=0,intent=0,proof,initial,bytes,checkpoint,events;
+ let view,stats,ticket,original,failed=false,baseRevision=0;
+ const write=new Set(['apply','undo','redo']);
+ const phase=(name,message)=>{
+  note.dataset.phase=name;note.textContent=message;toggle.textContent=host===reader?'Use standard':'Try worker';
+  toggle.disabled=!!active;restart.hidden=host!==reader||!!original;restart.disabled=!!active;
+ };
+ function stop(){
+  clearTimeout(clock);active=null;worker?.terminate();worker=null;
+  if(url)URL.revokeObjectURL(url);url=null;
+ }
+ function fail(message){
+  stop();failed=true;
+  if(original){host=original;original=null;phase('standard','Standard editor • '+message);return;}
+  clearReview();paint();phase('failed',message+' • Restore or return to standard');
+ }
+ function deny(){throw new NwDiagnosticError('UNSUPPORTED_CAPABILITY','Use standard for this tool',{},'editor');}
+ const reader=Object.freeze({
+  view:()=>view,history:()=>proof.history,factStats:()=>stats,
+  eligibility:q=>nwCreateAuthority(view.document.project.world,nwCreateStructureMeter(2000000)).resolve(q),
+  attemptWork:()=>({review:null,apply:null}),
+  isReviewCurrent:r=>!!ticket&&ticket.review===r&&!active&&!failed,
+  cancelMove(){intent++;ticket=null;},
+  // Standard read-only exports and autosave use only the confirmed projection.
+  save(workspace){
+   if(original||failed)deny();
+   return nwEncodeNativeDocument({...view.document,savedAt:new Date().toISOString(),...(workspace?{workspace}:{})});
+  },
+  open:deny,generate:deny,applyMove:deny,undo:deny,redo:deny,authorityAudit:deny,administrativeImpact:deny,normalizeLawIntent:deny
+ });
+ function start(){
+  stop();failed=false;generation++;
+  url=URL.createObjectURL(new Blob([rdWorkerCode],{type:'text/javascript'}));
+  const current=worker=new Worker(url);
+  current.onmessage=e=>{
+   if(worker!==current)return;
+   try{receive(e.data);}catch(error){fail(error.message);}
+  };
+  current.onerror=current.onmessageerror=()=>{if(worker===current)fail('Worker unavailable');};
+  request('open',{bytes,initial,checkpoint,events});
+ }
+ function request(kind,input={},command=null){
+  if(active||failed||!worker)throw Error('Worker busy or offline');
+  const tag={version:1,generation,session,job:++job,intent,revision:proof.revision};
+  active={tag,kind,command,input};
+  phase(kind,'Worker • '+kind+' in progress');
+  clock=setTimeout(()=>fail('Worker timeout'),kind==='open'?180000:45000);
+  try{worker.postMessage({tag,kind,input});}catch(e){fail(e.message);}
+ }
+ const confirmView=(r,keep)=>{
+  if(!r.document||!r.fullPlan||r.document.project.world.id!==view.document.project.world.id)throw Error('Unexpected city');
+  const next=nwHostFreeze({document:r.document,plan:r.fullPlan,session:view.session,revision:baseRevision+r.proof.revision-1});
+  stats=r.stats;proof=r.proof;view=next;
+  if(keep)finishAccepted(next,keep,()=>show(next,true));
+  else{clearReview();show(next,true);}
+ };
+ function receive(m){
+  if(!active||m.kind!==active.kind||!rdEqual(m.tag,active.tag))return;
+  const {kind,tag,input,command}=active,r=m.result;
+  active=null;clearTimeout(clock);
+  if(url)URL.revokeObjectURL(url);url=null;
+  if(m.error){
+   if(m.uncertain||kind==='open')return fail(m.error);
+   clearReview();paint();phase('ready',m.error);return;
+  }
+  note.dataset.prepared=JSON.stringify(m.costs.prepared??null);note.dataset.workerMs=String(m.ms);note.dataset.commits=String(m.commits);
+  if(kind==='open'){
+   if(original){
+    if(!rdEqual(JSON.parse(archiveText(bytes)).project,r.document.project))throw Error('City changed during transfer');
+    initial=r.proof;original=null;
+   }else if(!(checkpoint?rdRecovered:rdEqual)(proof,r.proof))throw Error('Recovery revision mismatch');
+   confirmView(r,false);
+  }else if(kind==='review'){
+   if(tag.intent!==intent||!rdEqual(selectedIds,input.q.targetIds))return phase('ready','Changed selection or input • preview again');
+   if(r.token!==tag.job||!r.effects.length||!r.preview.plan)throw Error('Invalid proposal');
+   review=nwHostFreeze({...r.preview,effects:r.effects});
+   ticket={token:r.token,q:input.q,key:input.key,review};
+   el('nw-effects').textContent=review.effects.map(e=>(e.actor?e.actor+' ':'')+e.action+' '+e.kind+' '+e.id).join('\n');
+   el('nw-preview-label').textContent='REVIEW — '+input.q.operation+' · '+r.work+' work';
+   syncHistory();paint();status('Review exact affected records');
+  }else if(write.has(kind)){
+   if(!command||r.proof.revision!==proof.revision+1||!r.proof.hash||!r.proof.history)throw Error('Unexpected revision');
+   if(r.roll){
+    const {anchor,state,seal}=r.roll;
+    if(!(anchor instanceof Uint8Array)||!seal||!rdEqual(state.proof,r.proof))throw Error('Bad checkpoint');
+    bytes=anchor;initial=r.proof;checkpoint={state,seal};events=[];
+   }else events.push({command,proof:r.proof});
+   clearReview();confirmView(r,kind);status('Worker confirmed '+kind);
+  }else if(kind==='save'){
+   const a=doc.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
+   a.download='Mappo-RD04E.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
+   status('Saved confirmed city');
+  }
+  phase('ready',explain);
+ }
+ function change(){
+  if(active||pendingWork()||prompt.open||doc.querySelector('dialog[open]'))return status('Finish the current action first',true);
+  if(host!==reader){
+   const h=host.history();
+   if(h.undo||h.redo)return phase('standard','Save and reopen before enabling the worker to preserve this history');
+   view=host.view();stats=host.factStats();baseRevision=view.revision;
+   bytes=host.save();initial=checkpoint=null;events=[];proof={revision:0,history:h};
+   session=nwSecureNamespace();original=host;host=reader;
+   try{start();}catch(e){fail(e.message);}
+  }else{
+   if((proof.history.undo||proof.history.redo)&&!win.confirm('Continue in standard mode with the last confirmed city? This clears Undo and Redo.'))return;
+   const next=nwCreateEditorHost(),result=next.open(nwEncodeNativeDocument(view.document));
+   stop();host=next;events=[];bytes=checkpoint=initial=view=proof=null;failed=false;
+   finishAccepted(result,'open',()=>{clearReview();show(result,true);});
+   phase('standard','Standard editor • worker off');
+  }
+ }
+ function value(id){
+  const s=el('nw-'+id).value;if(!s.trim()||!Number.isFinite(+s))throw Error('Enter a number for '+id);
+  return +s;
+ }
+ const operations={preview:'move',rotate:'rotate',resize:'resize','group-scale':'resize',duplicate:'copy',retire:'delete'};
+ function query(k){
+  const operation=operations[k],targetIds=[...selectedIds],targetId=targetIds[0];
+  if(!targetId||targetIds.length>32)throw Error('Select 1 to 32 buildings');
+  if(['rotate','resize'].includes(operation)&&el('nw-pivot-mode').value!=='center')throw Error('Use center pivot in worker mode');
+  if(operation==='copy'&&el('nw-copy-mode').value!=='copy')throw Error('Choose Copy mode');
+  if(operation==='move'&&['adaptive','reconstruct','access-repair'].some(x=>el('nw-'+x).checked)||
+     operation==='rotate'&&el('nw-rotation-clearance').checked||el('nw-allow-access-loss').checked)throw Error('Use standard for recovery options');
+  const axis=a=>operation==='copy'?value('copy-'+a):operation==='move'?value(a):0;
+  return {operation,targetIds,targetId,dx:axis('dx'),dy:axis('dy'),direct:!el('nw-unified').checked,
+   angle:operation==='rotate'?value('angle'):0,factor:operation==='resize'?value('scale-factor'):1};
+ }
+ function action(k){
+  if(active){
+   if(k==='cancel'&&active.kind==='review'){clearReview();paint();}
+   return;
+  }
+  if(k==='restart'){clearReview();start();return;}
+  if(failed||gesture)return;
+  if(k==='cancel'){clearReview();syncHistory();paint();phase('ready',explain);return;}
+  if(k==='save'){request(k,{camera});return;}
+  if(Object.hasOwn(operations,k)){
+   clearReview();paint();request('review',{q:query(k),key:k});return;
+  }
+  if(k==='apply'){
+   if(!ticket||ticket.review!==review||!rdEqual(query(ticket.key),ticket.q)){clearReview();paint();throw Error('Preview again before applying');}
+   const ids=review.effects.map(e=>e.id);
+   request(k,{token:ticket.token,ids},{kind:k,base:proof.revision,q:ticket.q,ids});return;
+  }
+  if(!review&&proof.history[k])request(k,{},{kind:k,base:proof.revision});
+ }
+ function run(k){
+  try{action(k);}catch(e){phase(failed?'failed':'ready',e.message);status(e.message,true);}
+ }
+ toggle.addEventListener('click',()=>{try{change();}catch(e){status(e.message,true);}});
+ restart.addEventListener('click',()=>run('restart'));
+ const supported=new Set([...Object.keys(operations),'apply','cancel','undo','redo','save']);
+ const navigation=new Set(['fit','zoom-in','zoom-out','inspector-toggle','clear','tool-select','tool-move','tool-groups']);
+ win.addEventListener('click',e=>{
+  if(host!==reader||e.target===toggle||e.target===restart)return;
+  const b=e.target.closest?.('button');
+  if(!b)return;
+  const k=b.id.slice(3);
+  if(navigation.has(k)&&(!active||k.startsWith('zoom')||k==='fit'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(supported.has(k))run(k);
+  else status('Use standard for this tool',true);
+ },true);
+ win.addEventListener('keydown',e=>{
+  if(host!==reader||e.target.matches?.('input,select,textarea,button')||e.key==='Tab')return;
+  const k=e.key.toLowerCase();
+  e.stopImmediatePropagation();
+  if(k==='escape')run('cancel');
+  else if(k==='e'&&review)run('apply');
+  else if((e.ctrlKey||e.metaKey)&&['z','y','s'].includes(k)){
+   e.preventDefault();run(k==='s'?'save':k==='y'||e.shiftKey?'redo':'undo');
+  }
+ },true);
+ win.addEventListener('input',()=>{if(host===reader&&(ticket||active?.kind==='review')){clearReview();paint();}},true);
+ win.addEventListener('contextmenu',e=>{if(host===reader){e.preventDefault();e.stopImmediatePropagation();}},true);
+ phase('standard','RD-04E • enable on a fresh plain city');
+}
+
+function replaceOne(s,before,after){
+ assert.equal(s.split(before).length,2,before);
+ return s.replace(before,()=>after);
+}
+export function rdEditorBuild(source,prewarm=false){
+ const pilot=rdAuthorityBuild(source);
+ let worker=pilot.slice(pilot.indexOf('<script>')+8,pilot.lastIndexOf('</script>'));
+ // A test-only arm moves the existing per-revision preparation to open.
+ // The native meter and invalidation paths stay intact.
+ if(prewarm){
+  worker=replaceOne(worker,'  rdAuditStorage(){','  rdPrepare:prepareJurisdiction,\n  rdAuditStorage(){');
+  worker=replaceOne(worker,'send(await restore(input));return;',`const restored=await restore(input);
+    if(!input.initial){host.rdPrepare();costs.prepared=host.preparationWork();}
+    send(restored);return;`);
+ }
+ // Send a read-only display snapshot. No receipts or native history cross.
+ const send='const send=(result,transfer=[])=>postMessage({tag,kind,result,costs,ms:performance.now()-begin,reviews,commits},transfer);';
+ worker=replaceOne(worker,send,`const send=(result,transfer=[])=>{
+   if(kind==='review'){
+    const {intent,plan,strategy,connectivity,groupReassignments,work}=held.review;
+    result.preview={intent,plan,strategy,connectivity,groupReassignments,work};
+    delete result.plan;delete result.delta;
+   }else if(result.proof){
+    const {document,plan}=host.view();
+    delete result.plan;delete result.delta;delete result.entities;
+    Object.assign(result,{document,fullPlan:plan,stats:host.factStats()});
+   }
+   postMessage({tag,kind,result,costs,ms:performance.now()-begin,reviews,commits},transfer);
+  };`);
+ // Only this separate artifact contains the switch. Keep the ordinary
+ // application and its synchronous API available when the switch is off.
+ let html=replaceOne(source,'const host=nwCreateEditorHost(),presentation=nwCreatePresentation();',
+  'let host=nwCreateEditorHost();const presentation=nwCreatePresentation();');
+ for(const method of ['requestPublicReview(request)','requestPublicApply(expected,approvedIds)','requestPublicHistory(direction)','requestPublicOpen(bytes)','requestPublicGenerate(spec)']){
+  const start='function '+method+'{';
+  html=replaceOne(html,start,start+'if(host===rdReader)throw new NwDiagnosticError("UNSUPPORTED_CAPABILITY","Switch to standard for synchronous edits",{},"editor");');
+ }
+ const hook=' generate();starting=false;';
+ const body=mountDispatch.toString();
+ const code=body.slice(body.indexOf('{')+1,-1).replace(' const reader=',' const reader=rdReader=');
+ html=replaceOne(html,hook,` let rdReader;
+ {${rdEqual.toString()}
+ ${rdRecovered.toString()}
+ const rdWorkerCode=${JSON.stringify(worker).replaceAll('<','\\u003c')};
+ ${code}
+ }
+${hook}`);
+ return html;
+}
