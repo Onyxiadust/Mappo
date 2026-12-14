@@ -201,3 +201,10 @@ export function buildRoyalStewardship12Baseline(){return buildFrozenBaseline('8e
 export function buildRoyalStewardship12ReferenceBaseline(){return buildFrozenBaseline('8ef9356eb04e1d2589d6c561c4815d018ada2329','67398804afde732746e4dc5065efcd706f8cc6d4feeb513c42698b34b96aabb9',{source:'2493d16126f29530fa44fead640d2d33c9b80fc4',sha256:'8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b'});}
 export function buildRoyalStewardship13Baseline(){return buildFrozenBaseline('77e20f224aa1f50049a5afa0e1dbaee5771fe480','f86a397242fa917f888c78b8b0f11968b9578a2a01150434e263da5a681cc401');}
 export function buildRoyalStewardship13ReferenceBaseline(){return buildFrozenBaseline('77e20f224aa1f50049a5afa0e1dbaee5771fe480','8294ac27ef23043f24b5486ac2707111c3829ab44d459de02c5017726e141891',{source:'2493d16126f29530fa44fead640d2d33c9b80fc4',sha256:'8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b'});}
+
+// Preserve both pre-elevation witnesses separately from the moving UI.
+export function buildPreElevationBaseline(reference=false){
+ return buildFrozenBaseline('d7339ef24295a35e169112d2f637b358f5f38539',
+  reference?'0eda087150a037c08d2054b8332d43649b287be9ad4ee9b81f7def1518153eba':'b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756',
+  reference?{source:'2493d16126f29530fa44fead640d2d33c9b80fc4',sha256:'8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b'}:null);
+}

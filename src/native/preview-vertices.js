@@ -4,7 +4,7 @@ import {nwImageFramePoint,nwProjectImageWarpMesh} from './engine/world-structure
 import { nwWorldToScreen } from './preview-renderer.js';
 export function nwVertexGuide(plan,id){
  if(!id)return null;
- const area=plan.areas.find(a=>a.id===id&&['parcel','building','region','settlement','waterBody'].includes(a.kind));
+ const area=plan.areas.find(a=>a.id===id&&['parcel','building','region','settlement','waterBody','terrainBand'].includes(a.kind));
  const path=plan.roads.find(a=>a.id===id)||plan.paths.find(a=>a.id===id);
  if(!area&&!path)return null;
  const points=[],edges=[];

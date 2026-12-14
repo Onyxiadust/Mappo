@@ -18,7 +18,13 @@ export function nwRenderPlan(project,m=nwCreateStructureMeter()){
    const polygons=nwGeometryWorldPolygons(e,m);
    for(const p of polygons){for(const v of p.outer)add(v);for(const h of p.holes)for(const v of h)add(v);}
    const image=nwResolveImagery(e,entities,m);
-   areas.push({id:e.id,kind:e.kind,polygons,...(e.kind==='waterBody'?{waterKind:e.payload.waterKind}:{}),...(image?{imagery:image,imageAngle:e.geometry.transform.rotation,imagePose:e.geometry.transform,imagePlacement:nwImagePlacement(e,m,image),imageWarpMesh:e.payload.imagePlacement?.warp?nwBuildImageWarpMesh(e.payload.imagePlacement,e.geometry.polygons,m):null}:{}),...(e.kind==='building'&&e.payload.functionalClass==='access-required'&&!bound.has(e.id)?{disconnected:true}:{})});
+   let terrace=null;
+   if(e.kind==='terrainBand'){
+    let cursor=e,heightMm=0,depth=0;
+    while(cursor){m.spend();heightMm+=cursor.payload.deltaMm;depth++;cursor=entities.get(cursor.payload.parentId);}
+    terrace={heightMm,depth,riseMm:e.payload.deltaMm};
+   }
+   areas.push({id:e.id,kind:e.kind,polygons,...terrace,...(e.kind==='waterBody'?{waterKind:e.payload.waterKind}:{}),...(image?{imagery:image,imageAngle:e.geometry.transform.rotation,imagePose:e.geometry.transform,imagePlacement:nwImagePlacement(e,m,image),imageWarpMesh:e.payload.imagePlacement?.warp?nwBuildImageWarpMesh(e.payload.imagePlacement,e.geometry.polygons,m):null}:{}),...(e.kind==='building'&&e.payload.functionalClass==='access-required'&&!bound.has(e.id)?{disconnected:true}:{})});
   }else if(g.kind==='point'){add(g.position);junctions.push({id:e.id,position:g.position});}
   else if(e.kind==='bridgeSpan'){for(const deck of nwBridgeDecks(e,entities,m)){for(const p of deck.points){const r=deck.width/2;add({x:p.x-r,y:p.y-r});add({x:p.x+r,y:p.y+r});}paths.push({...deck,kind:'bridgeSpan'});}}
   else{
@@ -389,6 +395,19 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   if(offscreenArea(shape.area))continue;
   area(shape.area,'#c4ccb2','#a2ad92');
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
+ }
+ const terraces=plan.areas.filter(a=>a.kind==='terrainBand').sort((a,b)=>a.depth-b.depth||byId(a,b));
+ for(const a of terraces){
+  if(offscreenArea(a))continue;
+  const down=a.riseMm<0,stroke=down?'#365e65':'#765237';
+  ctx.save();
+  area(a,down?'#b5cbc5':'hsl(39, 35%, '+Math.max(48,82-a.depth*3)+'%)',stroke);
+  ctx.lineWidth=4;ctx.strokeStyle=stroke;ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle=down?'#d8f1ee':'#fff3ce';ctx.setLineDash([4,4]);ctx.stroke();
+  const anchor=xy(a.polygons[0].outer[0]),label=(a.heightMm/1000)+' m · '+(down?'↓':'↑')+Math.abs(a.riseMm)/1000+' m';
+  ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';ctx.fillStyle=stroke;
+  ctx.fillRect(anchor.x+3,anchor.y-20,ctx.measureText(label).width+12,19);
+  ctx.fillStyle='#fff';ctx.fillText(label,anchor.x+9,anchor.y-10);ctx.restore();
  }
  for(const a of plan.areas)if(a.kind==='parcel'){
   const tile=ground?.parcelFill?.(ctx,a);

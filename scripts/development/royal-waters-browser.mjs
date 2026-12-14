@@ -1,3 +1,4 @@
+import {proveTerrainGestures} from './royal-elevation-browser.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {createHash} from 'node:crypto';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
@@ -17,6 +18,7 @@ export function verifyWatersReceipt(r,m){
  assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
 export async function qualifyWatersBrowser(browser,engine,directory='artifacts/native-preview'){
+ await proveTerrainGestures(browser,engine,directory,watersBrowserInputs().empty);
  const manifest=await verifyNativePreview(directory),inputs=watersBrowserInputs(),page=await browser.newPage({viewport:{width:1600,height:900},offline:true}),start=performance.now(),r={version:1,kind:'royal-waters-rw02',source:manifest.source,sha256:manifest.sha256,engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,offline:true,inputSha256:inputs.inputSha256,errors:[],network:[],proofs:[],applies:0};page.setDefaultTimeout(15000);page.on('pageerror',e=>r.errors.push(e.message));page.on('request',q=>{if(/^https?:/.test(q.url()))r.network.push(q.url());});
  const get=id=>page.locator('#'+id),snapshot=()=>page.evaluate(()=>window.Mappo.world.getSnapshot()),frame=()=>nwCaptureCameraFrame(()=>page.evaluate(nwReadMountedArchive,{cameraOnly:true}),()=>get('nw-map').boundingBox());
  const importFile=async document=>{await openReplacingCity(get('nw-open'),{name:'water-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(document))});await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');};

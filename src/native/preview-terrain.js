@@ -1,0 +1,96 @@
+import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-geometry.js';
+import {NwDiagnosticError} from './world-diagnostic.js';
+import {nwCreateStructureMeter} from './engine/world-structure.js';
+
+export function nwTerrainTranslation(targetId,dx,dy){
+ return {operation:'terrain-transform',targetId,dx,dy,pivotX:0,pivotY:0,scaleX:1,scaleY:1,angleDegrees:0};
+}
+export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report}){
+ const el=id=>doc.getElementById(id);
+ function make(tag,parent,text){
+  const node=doc.createElement(tag);if(text)node.textContent=text;parent.append(node);return node;
+ }
+ const panel=make('details',doc.querySelector('aside'));panel.id='nw-terrain-tools';
+ make('summary',panel,'Terrain · Royal Sculptor');
+ make('p',panel,'Draw on empty ground or entirely inside a band. Negative rises make depressions. E reviews, E applies. Backspace removes a point. Esc cancels.');
+ const toggle=make('button',doc.querySelector('header'),'Terrain');toggle.type='button';toggle.id='nw-terrain-toggle';
+ toggle.onclick=()=>{
+  if(el('nw-inspector-toggle').getAttribute('aria-expanded')!=='true')el('nw-inspector-toggle').click();
+  panel.open=true;sync();panel.scrollIntoView({block:'nearest'});
+ };
+ function field(id,title,value){
+  const node=make(Array.isArray(value)?'select':'input',make('label',panel,title));node.id='nw-terrain-'+id;
+  if(Array.isArray(value)){for(const [key,label] of value)make('option',node,label).value=key;}
+  else node.value=value;
+  return node;
+ }
+ const name=field('name','New band name','Plateau 001'),parent=field('parent','Supporting surface',[]);
+ name.maxLength=256;
+ const mode=field('mode','Height entry',[['relative','Rise from parent'],['absolute','Absolute elevation']]);
+ const height=field('height','Elevation (m)','25'),summary=make('p',panel),estimate=make('output',panel);
+ height.inputMode='decimal';
+ let base=null,selected=null,byId=new Map(),descendants=0;
+ function fail(message){throw new NwDiagnosticError('INVALID_INPUT',message,{},'editor');}
+ function absolute(id){
+  let total=0;
+  for(let depth=0;id;depth++){
+   const row=byId.get(id);if(depth>=16||!row)fail('Choose a valid supporting surface');
+   total+=row.payload.deltaMm;id=row.payload.parentId;
+  }
+  return total;
+ }
+ function delta(parentId){
+  const h=nwTerrainMetres(height.value.trim()),support=absolute(parentId);
+  const rise=mode.value==='absolute'?nwTerrainRelativeMm(h,support):h;
+  if(!rise||Math.abs(support+rise)>100000000)fail('Enter a nonzero rise within the elevation limits');
+  return rise;
+ }
+ function describe(id){
+  const rise=delta(id);
+  return (absolute(id)+rise)/1000+' m absolute · '+Math.abs(rise)/1000+' m cliff '+(rise<0?'down':'up');
+ }
+ function update(){
+  try{estimate.textContent='New band · '+describe(parent.value)+(selected?' | Height edit · '+describe(selected.payload.parentId):'');}
+  catch(error){estimate.textContent=error.message;}
+ }
+ for(const control of [height,parent,mode])control.oninput=update;
+ function sync(){
+  const next=view(),key=selection();if(next===base&&key===(selected?.id??null))return;
+  const m=nwCreateStructureMeter();
+  if(next!==base){
+   const old=parent.value;base=next;byId=new Map();parent.replaceChildren();make('option',parent,'Ground · 0 m').value='';
+   for(const e of base?.document.project.world.entities??[]){m.spend();if(e.kind==='terrainBand')byId.set(e.id,e);}
+   for(const e of byId.values()){m.spend();make('option',parent,e.payload.name+' · '+absolute(e.id)/1000+' m · #'+e.id.split(':').at(-1)).value=e.id;}
+   if(byId.has(old))parent.value=old;
+  }
+  selected=byId.get(key);descendants=0;
+  if(selected)for(const e of byId.values()){
+   let id=e.payload.parentId;
+   while(id){m.spend();if(id===key){descendants++;break;}id=byId.get(id).payload.parentId;}
+  }
+  summary.textContent=selected?selected.payload.name+' · on '+(byId.get(selected.payload.parentId)?.payload.name??'ground')+' · '+selected.payload.deltaMm/1000+' m relative · '+absolute(key)/1000+' m absolute · '+descendants+' descendants':'Select a terrain band to edit it.';
+  update();
+ }
+ function button(id,title,run){
+  const node=make('button',panel,title);node.id='nw-terrain-'+id;node.type='button';
+  node.onclick=()=>{try{sync();run();}catch(error){report(error);}};
+ }
+ function target(){if(!selected)fail('Select one terrain band');return selected.id;}
+ button('draw','Draw elevation band',()=>{delta(parent.value);draw('terrainBand');});
+ button('support','Use selection as support',()=>{parent.value=target();update();});
+ button('adjust','Review height change',()=>preview({operation:'terrain-height',targetId:target(),deltaMm:delta(selected.payload.parentId)}));
+ button('vertices','Edit vertices',()=>{target();vertices();});
+ const dx=field('dx','Move east (m)','0'),dy=field('dy','Move north (m)','0'),angle=field('angle','Rotation (degrees)','0'),sx=field('sx','Width multiplier','1'),sy=field('sy','Height multiplier','1');
+ function num(input){if(!input.value.trim()||!Number.isFinite(Number(input.value)))fail('Enter a finite number');return Number(input.value);}
+ button('transform','Review move, rotation or resize',()=>{
+  const targetId=target(),points=selected.geometry.polygons[0].outer;
+  function center(k){const values=points.map(p=>p[k]);return (Math.min(...values)+Math.max(...values))/2;}
+  preview({operation:'terrain-transform',targetId,pivotX:center('x'),pivotY:center('y'),dx:num(dx),dy:num(dy),angleDegrees:num(angle),scaleX:num(sx),scaleY:num(sy)});
+ });
+ button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),dx:num(dx),dy:num(dy)}));
+ button('retire','Review leaf deletion',()=>preview({operation:'terrain-retire',targetId:target()}));
+ return {sync,create(polygons){
+  const parentId=parent.value||null;
+  return {operation:'terrain-create',parentId,deltaMm:delta(parentId),name:name.value.trim(),polygons};
+ }};
+}

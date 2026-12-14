@@ -1,3 +1,4 @@
+import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import { NwDiagnosticError } from './world-diagnostic.js';
 // Read-only native inspection and camera operations. Screen hit tolerance is
 // presentation only: it never participates in geometry or edit validation.
@@ -5,7 +6,7 @@ import { NW_LIMITS,nwCreateStructureMeter } from './world-structure.js';
 import { NW_ARCHIVE_LIMITS } from './world-archive.js';
 import { nwGeometryPointLocation } from './world-geometry.js';
 import { nwScreenToWorld } from './preview-renderer.js';
-export const NW_INSPECT_KINDS=Object.freeze(['auto','junction','building','bridgeSpan','accessPath','road','parcel','region','settlement','waterBody']);
+export const NW_INSPECT_KINDS=Object.freeze(['auto','junction','building','bridgeSpan','accessPath','road','parcel',...(NW_TERRAIN_ADMISSION?['terrainBand']:[]),'region','settlement','waterBody']);
 const nwInspectClamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 function nwInspectCamera(c){
  return {x:nwInspectClamp(c.x,-NW_LIMITS.coordinate,NW_LIMITS.coordinate),y:nwInspectClamp(c.y,-NW_LIMITS.coordinate,NW_LIMITS.coordinate),zoom:nwInspectClamp(c.zoom,NW_ARCHIVE_LIMITS.zoomMin,NW_ARCHIVE_LIMITS.zoomMax)};
@@ -33,7 +34,7 @@ function nwInspectHits(plan,p,camera,kind,m,firstOnly){
    m.spend();if((l.kind==='bridgeSpan')!==(k==='bridgeSpan'))continue;let d=Infinity;for(let i=0;i<l.points.length-1;i++){m.spend();d=Math.min(d,nwInspectDistance(p,l.points[i],l.points[i+1]));}
    if(d<=Math.max(l.width/2,tolerance))candidates.push({id:l.id,d});
   }else if(Math.abs(p.x)<=NW_LIMITS.coordinate&&Math.abs(p.y)<=NW_LIMITS.coordinate){
-   for(const a of plan.areas){m.spend();if(a.kind===k&&nwGeometryPointLocation(p,a.polygons,m)!=='outside')candidates.push({id:a.id,d:0});}
+   for(const a of plan.areas){m.spend();if(a.kind===k&&nwGeometryPointLocation(p,a.polygons,m)!=='outside')candidates.push({id:a.id,d:-(a.depth??0)});}
   }
   if(candidates.length){
    candidates.sort((a,b)=>{m.spend();return a.d-b.d||(a.id<b.id?-1:a.id>b.id?1:0);});

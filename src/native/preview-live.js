@@ -7,11 +7,17 @@ import {nwPoseBasis} from './world-pose.js';
 // All coordinates use native world units. Build topology inventory once per gesture.
 export function nwLiveTranslation(plan,project,targetId,followStubs=true){
  const target=project.world.entities.find(e=>e.id===targetId);
- if(!target||!['building','parcel','road','junction','region','settlement','waterBody'].includes(target.kind))return null;
+ if(!target||!['building','parcel','road','junction','region','settlement','waterBody','terrainBand'].includes(target.kind))return null;
  const moved=new Set(target.kind==='junction'?[targetId]:target.kind==='road'?[target.payload.startId,target.payload.endId]:[]);
  const entities=new Map(project.world.entities.map(e=>[e.id,e]));
  const stubFollowers=followStubs?nwBridgeJunctionFollowers(project.world,moved,new Set([targetId]),nwCreateStructureMeter(),entities):[],followers=new Set(stubFollowers.map(f=>f.roadId));for(const f of stubFollowers)moved.add(f.junctionId);
- const areas=plan.areas.filter(a=>a.id===targetId);
+ const subtree=new Set([targetId]);
+ if(target.kind==='terrainBand'){
+  const m=nwCreateStructureMeter(),children=new Map();
+  for(const e of entities.values()){m.spend();if(e.kind!=='terrainBand')continue;const parent=e.payload.parentId;if(!children.has(parent))children.set(parent,[]);children.get(parent).push(e.id);}
+  for(const id of subtree)for(const child of children.get(id)??[]){m.spend();subtree.add(child);}
+ }
+ const areas=plan.areas.filter(a=>subtree.has(a.id));
  const roads=plan.roads.filter(r=>{const e=entities.get(r.id);return moved.has(e.payload.startId)||moved.has(e.payload.endId);}).map(r=>{
   const e=entities.get(r.id);
   return {record:r,first:moved.has(e.payload.startId),last:moved.has(e.payload.endId),all:r.id===targetId||followers.has(r.id),follower:followers.has(r.id)};

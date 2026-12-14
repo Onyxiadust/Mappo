@@ -1,3 +1,4 @@
+import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import {nwMountPngExport} from './preview-export.js';
 import {nwMountThemeEditor} from './preview-theme-editor.js';
 import {nwMountArtworkUpdatesEditor} from './preview-artwork-updates-editor.js';
@@ -163,6 +164,7 @@ export function nwLandRingAddition(polygons,points,ring,polygonIndex=polygons.le
  if(ring==='outer')result.push({outer:r,holes:[]});else result[polygonIndex].holes.push(r);
  return result;
 }
+import {nwMountTerrainPanel,nwTerrainTranslation} from './preview-terrain.js';
 export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  const el=id=>doc.getElementById(id),canvas=el('nw-map'),ctx=canvas.getContext('2d');
  // Keep the frozen standalone template unchanged. Mount the readable
@@ -173,7 +175,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  diagnosticPanel.prepend(diagnosticHeadline,diagnosticIssues);diagnosticPanel.append(diagnosticTechnical);diagnosticPanel.setAttribute('aria-live','polite');
  let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,selectedId=null,gesture=null,review=null,nudge=null;
  let bridgeWidgetCache=null;let diagnosticError=null,diagnosticCache=null,replicationClipboard=null,clipboardCache=null,weldPick=null,bridgePick=null,roadDraft=null,roadContextPoint=null,roadSplitContext=null,insertContextPoint=null,vertexContextPoint=null,ringContextPoint=null;
- let landDraft=null,insertionDraft=null,stampDraft=null,vertexReturnTool='select',waterControlTarget=null;
+ let terrainPanel=null,landDraft=null,insertionDraft=null,stampDraft=null,vertexReturnTool='select',waterControlTarget=null;
  let surveyPoints=[],surveyDone=false,surveyHit=null,surveyMode='off',surveyView=null;
  const hiddenLayers=new Set(),savedGroups=nwCreateSavedGroups();let layerCache=null,filterCache=null;
  let inspectorInfo=null,inspectorRoots=[],disconnectedIds=[],presentedConnectivity=null;
@@ -181,6 +183,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  let themeEditor=null,scatterEditor=null,appearanceEditor=null,artworkEditor=null,matchingEditor=null,artworkImporter=null,artworkPacks=null,presetEditor=null,presetUpdatesEditor=null,artworkUpdatesEditor=null;
  const integration=nwCreatePublicApi({requestAuthorityAudit:host.authorityAudit?(id=>host.authorityAudit(id)):null,requestAdministrativeImpact:host.administrativeImpact?(q=>host.administrativeImpact(q)):null,normalizeLawIntent:host.normalizeLawIntent?(q=>host.normalizeLawIntent(q)):null,view:()=>host.view(),requestReview:requestPublicReview,isReviewCurrent:r=>host.isReviewCurrent(r),requestApply:requestPublicApply,requestCancel:requestPublicCancel,requestHistory:requestPublicHistory,getHistory:()=>host.history(),getWork:()=>nwEditorHostWork(host),requestGenerate:requestPublicGenerate,requestOpen:requestPublicOpen,requestSave:workspace=>host.save(workspace),onError:reportError,onFault:showRuntimeFault});
  function previewEditorRequest(request,reference){
+  if(inspectorInfo?.kind==='terrainBand'&&request.targetId===selectedId&&['translate','translate-direct','translate-access','translate-adaptive'].includes(request.operation))request=nwTerrainTranslation(selectedId,request.dx,request.dy);
   if(request.preserveAuthority===true||request.policyLineage==='preserve'||request.kind==='recovery-preset')return integration.api.edit.previewLaw(request);
   const view=host.view(),op=request.operation,waterTarget=request.targetId&&view?.document.project.world.entities.some(e=>e.id===request.targetId&&e.kind==='waterBody');
   if(request.operation==='road-retire'&&view?.document.project.world.entities.some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals.some(a=>a.carrierId===request.targetId)))request={operation:'bridge-carrier-retire',targetId:request.targetId};
@@ -459,7 +462,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function vertexIntent(op,dx=0,dy=0){
   if(vertexBase!==host.view()||!vertexGuide||!vertexKeys.length)throw new NwDiagnosticError('STALE_REVIEW','Select current control points first',{},'editor');
   const guide=vertexGuide,keys=new Set(vertexKeys),points=guide.points.filter(p=>keys.has(p.key)&&p.editable),edges=guide.edges.filter(e=>keys.has(e.key)),edge=edges[0],movingPoints=op==='move'&&vertexMode()==='edges'?nwVertexMovementPoints(guide,vertexKeys):points;let q;
-  if(['region','settlement','waterBody'].includes(guide.kind)){
+  if(['region','settlement','waterBody','terrainBand'].includes(guide.kind)){
    const original=vertexBase.document.project.world.entities.find(e=>e.id===guide.id),polygons=original.geometry.polygons;
    const moved=new Set(movingPoints.map(p=>p.key));
    if(op==='move'&&vertexMode()==='edges'&&!edges.length)throw new NwDiagnosticError('INVALID_INPUT','Choose boundary edges',{},'editor');
@@ -475,7 +478,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
     if(op==='move'&&moved.has(key))return [{x:v.x+dx||0,y:v.y+dy||0}];
     return [v];
    });
-   return {operation:'container-reshape-polygon',targetId:guide.id,polygons:polygons.map((p,i)=>({outer:ring(p.outer,i,0),holes:p.holes.map((h,j)=>ring(h,i,j+1))}))};
+   return {operation:guide.kind==='terrainBand'?'terrain-reshape':'container-reshape-polygon',targetId:guide.id,polygons:polygons.map((p,i)=>({outer:ring(p.outer,i,0),holes:p.holes.map((h,j)=>ring(h,i,j+1))}))};
   }
   if(op==='insert'){
    const raw=el('nw-vertex-fraction').value;if(!edge||!raw.trim())throw new NwDiagnosticError('INVALID_INPUT','Choose an edge and interior split fraction',{},'editor');
@@ -542,7 +545,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  }
  function paint(){mapFrames.cancel();renderMap(false);}
  function renderMap(navigating,queued=false,restoring=false){
-  syncWaterControls();
+  syncWaterControls();terrainPanel?.sync();
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;
@@ -949,7 +952,8 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
     return;
    }
    let q;
-   if(d.kind==='building'){
+   if(d.kind==='terrainBand')q=terrainPanel.create(polygons);
+   else if(d.kind==='building'){
     const ring=d.ring==='hole'?polygons[d.holePolygonIndex].holes.at(-1):polygons.at(-1).outer,{cos,sin}=nwPoseBasis(d.pose.rotation);
     const points=ring.map(p=>{const x=p.x-d.pose.x,y=p.y-d.pose.y;return {x:cos*x+sin*y||0,y:-sin*x+cos*y||0};});
     q={operation:'building-ring-add',targetId:d.targetId,polygonIndex:d.ring==='hole'?d.holePolygonIndex:null,points};
@@ -1241,7 +1245,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   el('nw-selected-kind').textContent=group?'Multiple selection':info?info.kind:'No selection';
   el('nw-selected-id').textContent=info?.id||'';
   showDetails(info);syncCompactBridge(info);if(group)el('nw-details').textContent='Multiple selection · select one object to inspect its individual properties.';
-  el('nw-preview').disabled=group?!groupMovable:!info||!['parcel','building','road','junction','region','settlement','waterBody'].includes(info.kind);
+  el('nw-preview').disabled=group?!groupMovable:!info||!['parcel','building','road','junction','region','settlement','waterBody','terrainBand'].includes(info.kind);
   el('nw-rotate').disabled=!roots.length||roots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan'].includes(e.kind))||roots.length===1&&roots[0].kind==='junction';
   el('nw-rotation-clearance').checked=false;
    const areaOnly=roots.length>0&&roots.every(e=>['parcel','building'].includes(e.kind)),scalable=roots.length>0&&roots.every(e=>['parcel','building','region','settlement'].includes(e.kind));
@@ -1390,7 +1394,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function reviewedTranslation(){
   const i=review?.intent;
   const sameGroup=i?.operation==='group-translate'&&groupMovable&&i.targetIds.length===selectedIds.length&&i.targetIds.every(id=>selectedIds.includes(id));
-  const sameSingle=!!selectedId&&i?.targetId===selectedId&&(!i.operation||['coordinated-move','adaptive-move','access-move','water-translate'].includes(i.operation));
+  const sameSingle=!!selectedId&&i?.targetId===selectedId&&(!i.operation||['coordinated-move','adaptive-move','access-move','water-translate','terrain-transform'].includes(i.operation));
   return i&&(sameGroup||sameSingle)&&Number.isFinite(i.dx)&&Number.isFinite(i.dy)?{dx:i.dx,dy:i.dy}:null;
  }
  function local(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
@@ -1742,6 +1746,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-kind').addEventListener('change',()=>{filterCache=null;cancelGesture();if(clearHover())paint();});
  el('nw-origin-filter').addEventListener('change',()=>{filterCache=null;cancelGesture();if(clearHover())paint();});
  const bridgeOption=doc.createElement('option');bridgeOption.value='bridgeSpan';bridgeOption.textContent='Bridge';el('nw-kind').append(bridgeOption);const bridgeLayerLabel=doc.createElement('label'),bridgeLayer=doc.createElement('input');bridgeLayer.type='checkbox';bridgeLayer.id='nw-layer-bridgeSpan';bridgeLayer.checked=true;bridgeLayerLabel.append(bridgeLayer,doc.createTextNode('Bridges'));el('nw-layers-all').before(bridgeLayerLabel);
+ if(NW_TERRAIN_ADMISSION){
+  const option=doc.createElement('option');option.value='terrainBand';option.textContent='Terrain';el('nw-kind').append(option);
+  const label=doc.createElement('label'),layer=doc.createElement('input');layer.type='checkbox';layer.id='nw-layer-terrainBand';layer.checked=true;label.append(layer,doc.createTextNode('Terrain'));el('nw-layers-all').before(label);
+ }
  const waterOption=doc.createElement('option');waterOption.value='waterBody';waterOption.textContent='Water';el('nw-kind').append(waterOption);const waterLayerLabel=doc.createElement('label'),waterLayer=doc.createElement('input');waterLayer.type='checkbox';waterLayer.id='nw-layer-waterBody';waterLayer.checked=true;waterLayerLabel.append(waterLayer,doc.createTextNode('Water'));el('nw-layers-all').before(waterLayerLabel);
  el('nw-adaptive-navigation').addEventListener('change',()=>{budget.reset();paint();});
  for(const id of ['nw-render-quality','nw-render-diagnostics'])el(id).addEventListener('change',()=>paint());
@@ -1880,6 +1888,10 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    if(request.operation==='group-retire'){
     if(request.targetIds.length!==selectedIds.length||!request.targetIds.every(id=>selectedIds.includes(id)))inspectSelection(request.targetIds);
     review=host.previewClearance(request);displayRoadReview(true);el('nw-preview-label').textContent='REVIEW — group deletion';return review;
+   }
+   if(NW_TERRAIN_ADMISSION&&request.operation?.startsWith('terrain-')){
+    review=host.previewLand(request);displayRoadReview(true);
+    el('nw-preview-label').textContent='REVIEW — terrain · '+review.effects.length+' affected · E applies';return review;
    }
    if(['asset-import','asset-capture','asset-functionalize','asset-instantiate','asset-detach','asset-retire-definition','asset-remove-preserve','asset-rename','building-height','building-image-attach','building-image-remove','building-image-create','building-image-align','image-resource-retire'].includes(request.operation)||nwIsBridgeIntent(request)||['create','reshape','split','building-create','land-merge','land-shared-edge','container-create','container-reshape','container-retire','admin-attach','admin-detach','admin-reassign','retire','policy'].includes(request.operation)){
     if(request.operation.startsWith('admin-')){const source=request.sourceId||host.view().document.project.world.relations.find(r=>r.id===request.relationId)?.sourceId;if(source&&selectedId!==source)inspect(source);}
@@ -2153,6 +2165,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   }catch(e){reportError(e);}
  }
  el('nw-land-preview').addEventListener('click',previewLand);
+ if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
  const waterPanel=doc.createElement('details');waterPanel.id='nw-water-tools';
  const waterSummary=doc.createElement('summary');waterSummary.textContent='Royal Waters — draw and edit';waterPanel.append(waterSummary);
  const waterField=(id,title,tag='input')=>{const label=doc.createElement('label'),field=doc.createElement(tag);label.textContent=title;field.id=id;label.append(field);waterPanel.append(label);return field;};
@@ -2387,6 +2400,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    else if(coordinated){show(result,true);status('Native coordinated move applied');}
    else if(group){show(result,true);status('Native group move applied');}
    else if(road){show(result,true);if(weldedTarget||roadCreated)inspect(weldedTarget||roadCreated);status(weldedTarget?'Junction weld applied':'Native road edit applied');}
+   else if(reviewIntentOperation?.startsWith('terrain-')){
+    show(result,true);inspect(applied.effects.find(e=>e.action==='create')?.id??(reviewIntentOperation==='terrain-retire'?null:applied.intent.targetId));status('Terrain applied');
+   }
    else if(land){show(result,true);inspect(automaticCreated|| (created&&(['asset-instantiate','building-create','building-image-create','create','container-create'].includes(reviewIntentOperation)||!id||!result.document.project.world.entities.some(e=>e.id===id))?created:id));status(reviewIntentOperation==='water-translate'?'Water moved':automaticCreated?'Edit and required crossings applied':'Native land edit applied');}
    else{el('nw-revision').textContent=String(result.revision);inspect(id);status('Native move applied');}
    });
@@ -2715,7 +2731,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    {id:'related',label:'Select related',visible:selected,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':structural('nw-select-related','No related selection available'),run:()=>{if(selectionUnlocked()&&adminIdle())inspectSelection(nwAdminRelated(host.view().document.project,selectedIds));}},
    {id:'clear',label:'Clear selection',visible:selected,reviewSafe:true,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':'',run:()=>{if(selectionUnlocked())inspect(null)}},
    {id:'retire',label:'Review deletion',visible:selected,reason:()=>imagery?.drawing||collection?.placing?'Finish or cancel drawing first':!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{
-    const kind=el('nw-selected-kind').textContent,territory=['region','settlement','waterBody'].includes(kind),request=selectedIds.length>1?{operation:'group-retire',targetIds:[...selectedIds]}:{operation:kind==='accessPath'?'bridge-carrier-retire':kind==='bridgeSpan'?'bridge-retire':territory?'container-retire':kind==='road'?'road-retire':kind==='junction'?'junction-retire':'retire',targetId:selectedId};
+    const kind=el('nw-selected-kind').textContent,territory=['region','settlement','waterBody'].includes(kind),request=selectedIds.length>1?{operation:'group-retire',targetIds:[...selectedIds]}:{operation:kind==='terrainBand'?'terrain-retire':kind==='accessPath'?'bridge-carrier-retire':kind==='bridgeSpan'?'bridge-retire':territory?'container-retire':kind==='road'?'road-retire':kind==='junction'?'junction-retire':'retire',targetId:selectedId};
     previewEditorRequest(request);
     if(territory&&kind!=='waterBody'&&review){el('nw-preview-label').textContent='REVIEW — delete territory · preserve members';status('Review territory and administrative links to remove; member objects remain');}
    }catch(error){reportError(error);}}},
