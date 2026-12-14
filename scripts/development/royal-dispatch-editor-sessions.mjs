@@ -86,6 +86,9 @@ async function sample(build,round){
    el('copy-dx').value=String(dx);el('copy-dy').value='0';
   },{mode,dx});
   const act=k=>p.evaluate(k=>act(k),k);
+  // Selecting the pair above prepared standard's first group review.
+  // The fresh worker has no such state. Give it the same preview/cancel.
+  if(mode==='group'&&w){await act('preview');await act('cancel');}
   const base=await digest(p);
   if(mode==='recover'&&w){
    await p.evaluate(async id=>{
@@ -129,20 +132,36 @@ async function sample(build,round){
   const apply=await act('apply');
   const history=await p.evaluate(()=>Mappo.edit.history());assert.equal(history.undo,1,await p.evaluate(()=>problem()));
   const project=await digest(p);assert.notEqual(project,base);
-  const inspector=await p.evaluate(()=>[el('selected-kind').textContent,el('selection-count').textContent,el('counts').textContent]);
+  const inspector=await p.evaluate(()=>[el('selected-kind').textContent,el('selected-id').textContent,el('selection-count').textContent,el('counts').textContent]);
   if(mode==='recover'&&w){
    await act('rd-restart');assert.equal(await digest(p),project);
    await act('save');assert.equal(hash(await p.evaluate(async()=>JSON.parse(await saved.text()).project)),project);
   }
   await act('undo');const undo=await digest(p);
   await act('redo');assert.equal(await digest(p),project);
+  let branch=null;
+  if(mode==='recover'){
+   // Another building, same city. Restore a nonempty redo branch before
+   // handing control back. All exports come from the normal public reader.
+   await p.evaluate(second=>{
+    el('entity').value=second;el('entity').dispatchEvent(new Event('change',{bubbles:true}));
+    el('dx').value='0';el('dy').value='.25';el('unified').checked=true;
+   },other.id);
+   await act('preview');await act('apply');
+   const second=await digest(p);assert.notEqual(second,project);
+   await act('undo');assert.equal(await digest(p),project);
+   if(w)await act('rd-restart');
+   const pending=await p.evaluate(()=>Mappo.edit.history());assert.equal(pending.redo,1);
+   await act('redo');assert.equal(await digest(p),second);
+   branch={second,pending};
+  }
   if(mode==='recover'&&w){
    await p.evaluate(()=>document.getElementById('rd-switch').click());
-   assert.equal(await p.evaluate(()=>info().dataset.phase),'standard');assert.equal(await digest(p),project);
+   assert.equal(await p.evaluate(()=>info().dataset.phase),'standard');assert.equal(await digest(p),branch.second);
    assert.equal(await p.evaluate(()=>Mappo.edit.history().undo),0);
    await p.evaluate(()=>{el('preview').click();if(el('apply').disabled)throw Error(problem());el('cancel').click();});
   }
-  const witness={base,project,undo,history,inspector,effects};
+  const witness={base,project,undo,history,inspector,effects,branch};
   log({phase:'result',build,round,setup,prepared,first,repeat,apply,wheel,witness});count++;
   return witness;
  }finally{await p.close();}

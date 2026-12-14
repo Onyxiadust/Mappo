@@ -38,7 +38,7 @@ function mountDispatch(){
   try{return nwWithResearchRelationshipGrid(m,()=>nwEncodeNativeDocument(document,m));}
   finally{scope.close();nwResetGeometryIndexContext(token);}
  }
- const reader=Object.freeze({
+ const reader=rdReader=Object.freeze({
   view:()=>view,history:()=>proof.history,factStats:()=>stats,
   eligibility:q=>nwCreateAuthority(view.document.project.world,nwCreateStructureMeter(2000000)).resolve(q),
   attemptWork:()=>({review:null,apply:null}),
@@ -70,11 +70,11 @@ function mountDispatch(){
   clock=setTimeout(()=>fail('Worker timeout'),kind==='open'?180000:45000);
   try{worker.postMessage({tag,kind,input});}catch(e){fail(e.message);}
  }
- const confirmView=(r,keep)=>{
+ const confirmView=(r,keep,selection=null)=>{
   if(!r.document||!r.fullPlan||r.document.project.world.id!==view.document.project.world.id)throw Error('Unexpected city');
   const next=nwHostFreeze({document:r.document,plan:r.fullPlan,session:view.session,revision:baseRevision+r.proof.revision-1});
   stats=r.stats;proof=r.proof;view=next;
-  if(keep)finishAccepted(next,keep,()=>show(next,true));
+  if(keep)finishAccepted(next,keep,()=>show(next,true,selection));
   else{clearReview();show(next,true);}
  };
  function receive(m){
@@ -108,7 +108,9 @@ function mountDispatch(){
     if(!(anchor instanceof Uint8Array)||!seal||!rdEqual(state.proof,r.proof))throw Error('Bad checkpoint');
     bytes=anchor;initial=r.proof;checkpoint={state,seal};events=[];
    }else events.push({command,proof:r.proof});
-   clearReview();confirmView(r,kind);status('Worker confirmed '+kind);
+   // Match the standard inspector after Duplicate, including group copies.
+   const selection=input.selection??null;
+   clearReview();confirmView(r,kind,selection);status('Worker confirmed '+kind);
   }else if(kind==='save'){
    const a=doc.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
    a.download='Mappo-RD04E.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
@@ -120,7 +122,7 @@ function mountDispatch(){
   if(active||pendingWork()||prompt.open||doc.querySelector('dialog[open]'))return status('Finish the current action first',true);
   if(host!==reader){
    const h=host.history();
-   if(h.undo||h.redo)return phase('standard','Save and reopen before enabling the worker to preserve this history');
+   if(h.undo||h.redo)return phase('standard','Worker requires a fresh city • reopening a save clears history');
    view=host.view();stats=host.factStats();baseRevision=view.revision;
    bytes=host.save();initial=checkpoint=null;events=[];proof={revision:0,history:h};
    session=nwSecureNamespace();original=host;host=reader;
@@ -140,7 +142,7 @@ function mountDispatch(){
  const operations={preview:'move',rotate:'rotate',resize:'resize','group-scale':'resize',duplicate:'copy',retire:'delete'};
  function query(k){
   const operation=operations[k],targetIds=[...selectedIds],targetId=targetIds[0];
-  if(!targetId||targetIds.length>32)throw Error('Select 1 to 32 buildings');
+  if(!targetId)throw Error('Select one or more buildings');
   if(['rotate','resize'].includes(operation)&&el('nw-pivot-mode').value!=='center')throw Error('Use center pivot in worker mode');
   if(operation==='copy'&&el('nw-copy-mode').value!=='copy')throw Error('Choose Copy mode');
   if(operation==='move'&&['adaptive','reconstruct','access-repair'].some(x=>el('nw-'+x).checked)||
@@ -154,7 +156,7 @@ function mountDispatch(){
    if(k==='cancel'&&active.kind==='review'){clearReview();paint();}
    return;
   }
-  if(k==='restart'){clearReview();start();return;}
+  if(k==='restart'){clearReview();try{start();}catch(error){fail(error.message);}return;}
   if(failed||gesture)return;
   if(k==='cancel'){clearReview();syncHistory();paint();phase('ready',explain);return;}
   if(k==='save'){request(k,{camera});return;}
@@ -164,7 +166,9 @@ function mountDispatch(){
   if(k==='apply'){
    if(!ticket||ticket.review!==review||!rdEqual(query(ticket.key),ticket.q)){clearReview();paint();throw Error('Preview again before applying');}
    const ids=review.effects.map(e=>e.id);
-   request(k,{token:ticket.token,ids},{kind:k,base:proof.revision,q:ticket.q,ids});return;
+   const selection=ticket.q.operation==='copy'?review.effects
+    .filter(e=>e.action==='create'&&e.kind==='building').map(e=>e.id):null;
+   request(k,{token:ticket.token,ids,selection},{kind:k,base:proof.revision,q:ticket.q,ids});return;
   }
   if(!review&&proof.history[k])request(k,{},{kind:k,base:proof.revision});
  }
@@ -239,13 +243,13 @@ export function rdEditorBuild(source,prewarm=false){
   html=replaceOne(html,start,start+'if(host===rdReader)throw new NwDiagnosticError("UNSUPPORTED_CAPABILITY","Switch to standard for synchronous edits",{},"editor");');
  }
  const hook=' generate();starting=false;';
- const body=mountDispatch.toString();
- const code=body.slice(body.indexOf('{')+1,-1).replace(' const reader=',' const reader=rdReader=');
+ const code=mountDispatch.toString();
  html=replaceOne(html,hook,` let rdReader;
  {${rdEqual.toString()}
  ${rdRecovered.toString()}
  const rdWorkerCode=${JSON.stringify(worker).replaceAll('<','\\u003c')};
  ${code}
+ mountDispatch();
  }
 ${hook}`);
  return html;
