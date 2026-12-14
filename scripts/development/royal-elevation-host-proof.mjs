@@ -152,22 +152,41 @@ export async function verifyTerrainHost(){
    // families and the uphill overlay independently of canvas rasterization.
    const {nwDrawNative}=await load('preview-renderer.js');
    function drawRamp(mode,selection=null,hover=null){
-    const surfaces=[],arrows=[],offsets=[];
+    const surfaces=[],arrows=[],walls=[],lights=[];
     const ctx=new Proxy({
-     translate(x,y){offsets.push([x,y]);},
+     createLinearGradient(x,y,endX,endY){
+      const stops=[];lights.push({x,endX,stops});
+      return {addColorStop(t,color){stops.push([t,color]);}};
+     },
      beginPath(){this.vertices=[];},
      moveTo(x,y){this.vertices.push([x,y]);},
      lineTo(x,y){this.vertices.push([x,y]);},
-     stroke(){if(this.vertices.length>=3&&arrows.at(-1)!==this.vertices)arrows.push(this.vertices);}
+     stroke(){
+      if(this.lineCap==='butt'&&this.vertices.length>2)walls.push(this.vertices);
+      if(this.lineCap==='round'&&this.vertices.length>=3&&arrows.at(-1)!==this.vertices)arrows.push(this.vertices);
+     }
     },{get:(o,key)=>o[key]??(()=>{})});
     const road={id:'ascent',width:3,points:[{x:-20,y:0},{x:20,y:0}],incline:'ramp',riseMm:5000,grade:12.5};
     const foot={...road,id:'descent',incline:'footRamp',riseMm:-5000};
-    const plan={roads:[road,foot],paths:[],areas:[],junctions:[],images:[]};
+    const bend={...road,id:'switchback',points:[{x:-20,y:0},{x:10,y:0},{x:10,y:10},{x:-20,y:10}]};
+    const plan={roads:mode==='relief'?[road,foot,bend]:[road,foot],paths:[],areas:[],junctions:[],images:[]};
     const carrier=(_ctx,row,kind)=>{surfaces.push([row.id,kind]);return true;};
     nwDrawNative(ctx,plan,{x:0,y:0,zoom:3},200,120,selection,null,hover,null,null,[],null,null,null,null,carrier,false,mode);
-    assert(offsets.some(([x,y])=>x>0&&y>0));
+    assert(walls.length>0);
+    if(mode==='relief'){
+     assert(walls[0][3][1]>walls[0][1][1]);
+     assert.equal(walls[0][0][1],walls[0].at(-1)[1]);
+     assert.deepEqual(lights.slice(0,2).map(l=>Math.sign(l.endX-l.x)),[1,-1]);
+     assert.deepEqual(lights[0].stops,lights[1].stops);
+     assert(lights[0].stops.length>2);
+     // Both turns leave room for a single shaded corner and the return
+     // segment continues uphill even as its screen direction reverses.
+     const [lower,turn,upper]=lights.slice(2);
+     assert(lower.endX<turn.x&&upper.x<turn.x&&upper.endX<upper.x);
+     assert.notEqual(lower.stops[1][1],upper.stops[1][1]);
+    }else assert.equal(lights.length,0);
     assert(surfaces.length>=2);
-    for(const [id,kind] of surfaces)assert.equal(kind,id==='ascent'?'road':'path');
+    for(const [id,kind] of surfaces)assert.equal(kind,id==='descent'?'path':'road');
     return arrows.map(points=>Math.sign(points[1][0]-points[0][0]));
    }
    assert.deepEqual(drawRamp('relief'),[]);

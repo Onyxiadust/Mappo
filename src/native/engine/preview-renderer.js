@@ -573,29 +573,88 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
  // Retaining masonry sits beneath the normal carrier, with open ends at
  // the landings. Keep its visual footprint independent of hit testing.
+ // Measure from the low landing along the polyline. A switchback can double
+ // back almost to its origin, so screen position is a poor height proxy.
+ const climbs=new Map();
  function rampWalls(r){
   const z=camera.zoom,w=r.width*z;
   const cap=Math.min(9,Math.max(.65,Math.min(.48,r.width*.18)*z));
   const depth=cap*(.8+Math.min(1.8,r.grade/15));
-  if(offscreen(r.points,r.width/2+(cap+depth*2+2)/z))return;
-  ctx.save();
-  ctx.lineJoin='round';ctx.lineCap='butt';
-  const start=xy(r.points[0]);
-  // Offset the cast shadow and the exposed face towards the light's far side.
-  function layer(offset,pad,color){
-   ctx.save();ctx.translate(offset*.48,offset);
-   ctx.beginPath();ctx.moveTo(start.x,start.y);
-   for(let i=1;i<r.points.length;i++){const p=xy(r.points[i]);ctx.lineTo(p.x,p.y);}
-   ctx.lineWidth=w+2*pad;ctx.strokeStyle=color;ctx.stroke();ctx.restore();
+  const relief=terrainMode==='relief';
+  const lift=relief?Math.min(depth*2.2,w*.86,22):depth;
+  if(offscreen(r.points,r.width/2+(cap*1.2+lift*2+2)/z))return;
+  const points=r.riseMm<0?r.points.slice().reverse():r.points;
+  const frames=nwRoadTextureFrames(points),last=frames.at(-1);
+  if(!last)return;
+  const length=last.distance+last.length;
+  const profile=[{...xy(points[0]),t:0}];
+  for(const {a,b,distance,length:run} of frames){
+   // Include both transitions even on a perfectly straight incline.
+   for(const t of [.12,.46,.82,.94]){
+    const d=t*length-distance;
+    if(d>0&&d<run)profile.push({...xy({x:a.x+(b.x-a.x)*d/run,y:a.y+(b.y-a.y)*d/run}),t});
+   }
+   profile.push({...xy(b),t:(distance+run)/length});
   }
-  layer(depth*1.35,cap*1.2,'rgba(49,32,21,.24)');
-  layer(depth,cap,'#534134');
-  layer(depth*.52,cap,'#897058');
+  if(relief)climbs.set(r.id,{frames,length});
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='butt';
+  function layer(offset,pad,color){
+   ctx.beginPath();
+   for(const p of profile){
+    // Grow the visible wall up the climb, then bed it into the top landing.
+    const d=offset*(relief ? .14+.86*Math.min(p.t/.82,(1-p.t)/.18):1);
+    const x=p.x+d*.38,y=p.y+d;
+    if(p.t===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.lineWidth=w+2*pad;ctx.strokeStyle=color;ctx.stroke();
+  }
+  layer(lift*1.35,cap*1.2,'rgba(49,32,21,.24)');
+  layer(lift,cap,'#534134');
+  if(relief)layer(lift*.78,cap,'#735943');
+  layer(lift*.52,cap,'#897058');
+  if(relief)layer(lift*.26,cap,'#ae9270');
   layer(0,cap,'#675642');
   layer(0,cap*.76,'#dfc8a1');
   if(cap>1.2){
    ctx.setLineDash([Math.max(.65,cap*.16),Math.max(3,z*1.1)]);
    layer(0,cap*.76,'#92795c');
+  }
+  ctx.restore();
+ }
+ function rampLight(r,climb){
+  // Fade back to the connecting street at either landing. Cumulative
+  // distance keeps the tint continuous when the route changes direction.
+  const strength=Math.min(1,r.grade/16);
+  const stops=[[0,0],[.12,-.29],[.46,-.04],[.82,.32],[.94,.19],[1,0]];
+  function tint(t){
+   let i=1;while(i<stops.length-1&&t>stops[i][0])i++;
+   const [a,x]=stops[i-1],[b,y]=stops[i],v=x+(y-x)*(t-a)/(b-a);
+   return 'rgba('+(v<0?'39,32,30':'255,244,203')+','+Math.abs(v)*strength+')';
+  }
+  ctx.save();ctx.lineWidth=Math.max(.5,r.width*camera.zoom);ctx.lineCap='butt';
+  // Reserve a short section on both sides of each corner. Paint that
+  // section once with a round join so translucent strokes never stack there.
+  ctx.lineJoin='round';
+  const frames=climb.frames;
+  let trim=0;
+  for(let i=0;i<frames.length;i++){
+   const {a,b,distance,length,angle}=frames[i],next=frames[i+1];
+   const radius=r.width/2;
+   const end=next?Math.min(length*.45,next.length*.45,radius*Math.abs(Math.tan((next.angle-angle)/2))):0;
+   const at=(from,to,t)=>xy({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});
+   const p=at(a,b,trim/length),q=at(b,a,end/length);
+   const lo=(distance+trim)/climb.length,hi=(distance+length-end)/climb.length;
+   const light=ctx.createLinearGradient(p.x,p.y,q.x,q.y);
+   light.addColorStop(0,tint(lo));
+   for(const [t] of stops)if(t>lo&&t<hi)light.addColorStop((t-lo)/(hi-lo),tint(t));
+   light.addColorStop(1,tint(hi));
+   ctx.strokeStyle=light;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+   if(end>0){
+    const corner=xy(b),out=at(b,next.b,end/next.length);
+    ctx.strokeStyle=tint((distance+length)/climb.length);
+    ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(corner.x,corner.y);ctx.lineTo(out.x,out.y);ctx.stroke();
+   }
+   trim=end;
   }
   ctx.restore();
  }
@@ -618,6 +677,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  function roadSurface(r){
   if(r.incline==='footRamp')paletteLine(r,'path.surface','#a89a80');
   else paletteLine(r,'road.surface','#f8f4e9');
+  if(r.incline&&climbs.has(r.id))rampLight(r,climbs.get(r.id));
  }
  for(const r of roads)if(r.incline)rampWalls(r);
  for(const r of roads)roadSurface(r);
