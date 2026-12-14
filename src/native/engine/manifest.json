@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "950bb8d99a20a23371e05b941761b04795ba7646a62824d408eb3be85c00cbb2",
-      "bytes": 74179
+      "sha256": "f535a337608286c489310ace886dfc8c6dde430645c50055122e10970069e76b",
+      "bytes": 74231
     },
     {
       "name": "world-ledger.js",
@@ -291,8 +291,8 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "46e326ff1bf4bee38161729fcc645b37780d02df8be72b2dab7e4615c32bd4b7",
-      "bytes": 39970
+      "sha256": "f646b09c86d23dac7919816ee9e81e3d1da6dac1ae73a4527219af7117c2b6f2",
+      "bytes": 40048
     },
     {
       "name": "world-theme-updates.js",

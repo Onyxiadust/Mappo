@@ -349,7 +349,7 @@ function nwGeometry(g,kind,m){
 }
 function nwPayload(p,kind,allocation,m){
  const s=nwOwnedScope(m);if(!s?.infrastructure)return nwOwnedOriginalPayload(p,kind,allocation,m);
- m.spend();if(s.payloadShapes.get(p)===kind){if(kind==='road'){nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);}
+ m.spend();if(s.payloadShapes.get(p)===kind){if(kind==='terrainBand'&&p.parentId!==null)nwAddressIn(p.parentId,allocation);if(kind==='road'){nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);}
   if((kind==='building'||kind==='assetDefinition')&&Object.hasOwn(p,'imageResourceId'))nwAddressIn(p.imageResourceId,allocation);
   if(kind==='building'&&Object.hasOwn(p,'assetDefinitionId'))nwAddressIn(p.assetDefinitionId,allocation);
   return;}

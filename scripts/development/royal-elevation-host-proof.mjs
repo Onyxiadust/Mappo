@@ -85,5 +85,67 @@ export async function verifyTerrainHost(){
   const before=guard.view();
   assert.throws(()=>guard.previewLand({...height,deltaMm:10}),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
   assert.equal(guard.view(),before);
+  await writeFile(join(dir,'preview-intelligence.js'),await readFile(new URL('../preview-intelligence.js',source)));
+  const {nwCreateRecoverySlot}=await load('preview-intelligence.js');
+  const store=new Map(),slot=nwCreateRecoverySlot(()=>({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}));
+  slot.write(bytes);slot.write(host.save());assert.equal(slot.inspect().valid,2);
+  const restored=nwCreateEditorHost();restored.open(slot.read());assert.deepEqual(restored.view().document.project,decode(slot.read()).document.project);
+  const fixed=restored.view();
+  for(const op of [()=>restored.previewLand({operation:'building-create',minX:30,minY:30,maxX:50,maxY:50,height:5}),()=>restored.previewLand({operation:'create',minX:30,minY:30,maxX:50,maxY:50}),()=>restored.previewRoad({operation:'junction-create',x:60,y:60}),()=>restored.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Wet',polygons:shape(40,40,4)})]){
+   assert.throws(op,/unoccupied/);assert.equal(restored.view(),fixed);assert.equal(restored.history().undo,0);
+  }
+  const far=restored.previewLand({operation:'building-create',minX:300,minY:300,maxX:310,maxY:310,height:3});restored.applyMove(far,far.effects.map(e=>e.id));
+  const current=restored.view(),bId=far.effects[0].id;
+  assert.throws(()=>restored.previewMove({targetId:bId,dx:-250,dy:-250}),/unoccupied/);assert.equal(restored.view(),current);
+  assert.throws(()=>restored.previewLand({operation:'terrain-create',name:'Under',parentId:null,deltaMm:-2500,polygons:shape(305,305,20)}),/unoccupied/);assert.equal(restored.view(),current);
+  // Archive parsing changes property order. Non-allocating edits must keep
+  // the exact allocator even when a fresh reservation would reorder keys.
+  const reloaded=nwCreateEditorHost();reloaded.open(bytes);
+  const change=reloaded.previewLand(height);
+  reloaded.applyMove(change,change.effects.map(e=>e.id));
+  assert.equal(reloaded.view().document.project.world.entities[0].payload.deltaMm,30000);
+  reloaded.undo();reloaded.redo();
+  const blocked=decode(bytes).document;
+  blocked.project.world.policies.rules.push({targetId:id(2),actor:'manual',action:'reshape',decision:'deny'});
+  const denied=nwCreateEditorHost();denied.open(encode(blocked));
+  const unchanged=denied.view();
+  assert.throws(()=>denied.previewLand(height),e=>e.diagnostic.code==='AUTHORITY_RESTRICTION');
+  assert.equal(denied.view(),unchanged);
+  const {nwValidateStructure}=await load('world-structure.js');
+  const {nwPrepareTerrainBands}=await load('world-geometry.js');
+  function band(n,v=4){
+   const x=n%128*5,y=Math.floor(n/128)*5,outer=Array.from({length:v},(_,i)=>({x:x+Math.cos(i*2*Math.PI/v),y:y+Math.sin(i*2*Math.PI/v)}));
+   return {id:id(n),kind:'terrainBand',origin:'authored',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{name:'Band '+n,deltaMm:1,parentId:null}};
+  }
+  const stress=nwEmptyProject(w,ns,'Stress'),many=stress.world.entities;
+  for(let i=1;i<=9216;i++)many.push(band(i));stress.world.allocation.namespaces[0].highWater=9217;
+  assert.equal(nwValidateStructure(stress).entityCount,9216);
+  many.push(band(9217));assert.throws(()=>nwValidateStructure(stress));many.pop();
+  assert.equal(nwPrepareTerrainBands([band(1,128)]).bands.length,1);
+  assert.throws(()=>nwPrepareTerrainBands([band(1,129)]));
+  for(const limit of [2000000,4000000,6000000]){
+   const meter=nwCreateStructureMeter(limit);
+   assert.throws(()=>nwPrepareTerrainBands(many,meter),e=>e.diagnostic.code==='RESOURCE_EXHAUSTED');
+   assert(meter.snapshot().spent<=limit);
+  }
+  many.length=700;
+  const crowded=nwCreateEditorHost();crowded.open(encode({...doc,project:stress}));
+  const same=crowded.view();
+  assert.throws(()=>crowded.previewLand(height),e=>e.diagnostic.code==='RESOURCE_EXHAUSTED');
+  assert.equal(crowded.view(),same);assert.equal(crowded.history().undo,0);
+  // Use a real connected 2K world. Keep the new root clear of every
+  // footprint and verify the post-replay document in a fresh host.
+  const {buildUnitedCityDocument}=await import('./royal-connected-fixture.mjs');
+  const city=buildUnitedCityDocument(256,{columns:16,capacityAudit:true});
+  assert.equal(city.counts.buildings,2048);
+  const large=nwCreateEditorHost({now:()=>city.document.savedAt});
+  large.open(Buffer.from(JSON.stringify(city.document)));
+  const ahead=large.previewLand({operation:'terrain-create',name:'Distant',parentId:null,deltaMm:25000,polygons:shape(-900,-900,100)});
+  large.applyMove(ahead,ahead.effects.map(e=>e.id));
+  const work=large.attemptWork();assert(work.review.spent<=2000000&&work.apply.spent<=4000000);
+  const snapshot=large.save();large.undo();large.redo();assert.deepEqual(large.save(),snapshot);
+  const fresh=nwCreateEditorHost();fresh.open(snapshot);
+  assert.equal(fresh.view().document.project.world.entities.length,city.counts.entities+1);
+  console.log('Royal Elevation 2K fixture',JSON.stringify({counts:city.counts,review:work.review.spent,apply:work.apply.spent,bytes:snapshot.length,history:large.history().bytes}));
  }finally{await rm(dir,{recursive:true,force:true});}
 }

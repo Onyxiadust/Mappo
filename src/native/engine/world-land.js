@@ -729,7 +729,7 @@ function nwTerrainProposal(base,i,res,m){
 function nwTerrainVerify(before,after,i,res,reported,m){
  const fail=()=>nwLandFail('terrain delta mismatch','INTERNAL_VERIFICATION_DEFECT');
  const a=before.world,b=after.world,plan=nwTerrainReservation(before,i,m);
- if(!nwTerrainEqual(plan,res,m)||!nwTerrainEqual(b.allocation,plan.allocation,m))fail();
+ if(!nwTerrainEqual(plan,res,m)||(plan.addresses.length?!nwTerrainEqual(b.allocation,plan.allocation,m):b.allocation!==a.allocation))fail();
  const {target,ids}=nwTerrainScope(a,i,m),id=nwLandId(plan,'terrain');
  if(before.schemaVersion!==after.schemaVersion||a.id!==b.id||a.name!==b.name||a.units!==b.units||a.coordinateSystem!==b.coordinateSystem||
     a.relations!==b.relations||a.policies!==b.policies)fail();
