@@ -1,5 +1,6 @@
 // Separate offline trial page. Only the compile-time switch differs from
 // the maintained graph. This is never published as the playable artifact.
+import {terrainCandidate} from './royal-elevation-candidate.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -9,15 +10,14 @@ import {nwReadMountedArchive,nwCaptureCameraFrame,nwFramePoint} from './native-b
 import {openReplacingCity} from './native-replacement-actions.mjs';
 export async function proveTerrainGestures(browser,engine,directory,empty){
  const html=await readFile(resolve(directory,'mappo-new-world.html'),'utf8');
- const gate='const NW_TERRAIN_ADMISSION=false;';
- assert.equal(html.split(gate).length,2);
+ const {candidate}=await terrainCandidate(html);
  const tmp=await mkdtemp(resolve(tmpdir(),'mappo-elevation-'));
  const page=await browser.newPage({viewport:{width:1600,height:900},offline:true});
  const get=id=>page.locator('#nw-'+id),errors=[];
  page.on('pageerror',err=>errors.push(String(err)));page.setDefaultTimeout(12000);
  try{
   const path=resolve(tmp,'trial.html');
-  await writeFile(path,html.replace(gate,'const NW_TERRAIN_ADMISSION=true;'));
+  await writeFile(path,candidate);
   await page.goto(pathToFileURL(path).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const open=async doc=>{
@@ -81,6 +81,48 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   console.log('EL10 contours, terrain filter, pan, zoom, Fit and hit testing passed',engine);
   await open(saved);assert.deepEqual(await sample(),[0,25000,60000,40000]);assert.deepEqual(errors,[]);
   console.log('Royal Elevation trial passed',engine,'drawing, cancellation, nested levels, portable reopen');
+  // EL06–09. Use only the mounted public API and verify the accepted revision
+  // and history after each refused attempt, including a successful follow-up.
+  const rejected=await page.evaluate(doc=>{
+   const {world,edit}=window.Mappo;
+   const state=()=>JSON.stringify([world.getSnapshot(),edit.history()]);
+   const initial=state(),codes=[];
+   function reject(name,call){
+    let code;
+    try{call();}catch(err){code=err.diagnostic?.code;}
+    if(!code||state()!==initial)throw Error(name+' succeeded, lost diagnostics or mutated state');
+    codes.push([name,code]);
+   }
+   const root=world.getEntities('terrainBand').find(b=>b.payload.parentId===null);
+   reject('occupied footprint',()=>edit.preview({operation:'building-create',minX:-4,minY:-4,maxX:4,maxY:4,height:3}));
+   for(const requiredDomains of [[],['mappo.terrain/2'],['mappo.terrain/1','mappo.terrain/1']]){
+    reject('domain',()=>world.importArchive({text:JSON.stringify({...doc,requiredDomains}),replace:true}));
+   }
+   const invalid=structuredClone(doc),w=invalid.project.world,ns=w.allocation.namespaces[0];
+   w.entities.push({id:'e:'+ns.namespace+':'+(++ns.highWater),kind:'junction',origin:'authored',geometry:{kind:'point',position:{x:0,y:0,z:0}},payload:{}});
+   reject('occupied archive',()=>world.importArchive({text:JSON.stringify(invalid),replace:true}));
+   const height={operation:'terrain-height',targetId:root.id,deltaMm:26000};
+   reject('extra property',()=>edit.preview({...height,extra:true}));
+   const review=edit.preview(height),ids=review.effects.map(e=>e.id);
+   if(ids.length!==3||new Set(ids).size!==3)throw Error('incomplete subtree consent');
+   reject('partial',()=>edit.apply(review.reviewId,ids.slice(1)));
+   reject('duplicate',()=>edit.apply(review.reviewId,[ids[0],ids[0],ids[2]]));
+   reject('reordered',()=>edit.apply(review.reviewId,ids.slice().reverse()));
+   edit.cancel(review.reviewId);
+   reject('stale',()=>edit.apply(review.reviewId,ids));
+   const next=edit.preview(height);
+   edit.apply(next.reviewId,next.effects.map(e=>e.id));
+   if(world.surface({x:0,y:0}).heightMm!==41000)throw Error('fresh edit after refusal failed');
+   edit.undo();
+   return codes;
+  },saved);
+  for(const [name,code] of rejected){
+   if(name.startsWith('occupied'))assert.equal(code,'GEOMETRIC_CONFLICT',name);
+   if(['partial','duplicate','reordered'].includes(name))assert.equal(code,'CONSENT_REQUIRED',name);
+   if(name==='stale')assert.equal(code,'STALE_REVIEW');
+  }
+  assert.deepEqual((await read()).project,saved.project);
+  console.log('EL06–09 mounted refusals',engine,JSON.stringify(rejected));
   // Open the actual saved bytes in the other engine in this job, edit the
   // reopened parent and return its saved document to the first browser.
   const peerName=engine==='chromium'?'firefox':'chromium';
@@ -91,6 +133,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await other.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
    await openReplacingCity(other.locator('#nw-open'),{name:'exchange.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
    await other.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');
+   const imported=await other.evaluate(nwReadMountedArchive);
+   assert.deepEqual(imported.project,saved.project);
+   assert.deepEqual(imported.requiredDomains,saved.requiredDomains);
    const returned=await other.evaluate(()=>{
     const {world,edit}=window.Mappo;
     const parent=world.getEntities('terrainBand').find(e=>e.payload.parentId===null);
@@ -118,6 +163,17 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   const origin=await point(0,0);await get('terrain-draw').click();await page.mouse.click(origin.x,origin.y);await key('Backspace');
   await page.mouse.click(origin.x,origin.y);await key('e');
   assert.equal(await get('apply').isEnabled(),false);assert.deepEqual(await snap(),beforeDraw);
+  // An invalid ring must stay editable even if another API client attempts
+  // to replace the world or replay history while the user is drawing.
+  for(const name of ['open','generate','undo','redo'])assert(await get(name).isDisabled(),name);
+  const blocked=await page.evaluate(text=>{
+   const {world,edit}=window.Mappo;
+   return [()=>edit.undo(),()=>world.importArchive({text,replace:true}),()=>world.generate({preset:'small',seed:42,name:'New',replace:true})].map(fn=>{
+    try{fn();return 'accepted';}catch(err){return err.diagnostic?.code;}
+   });
+  },JSON.stringify(saved));
+  assert.deepEqual(blocked,['INVALID_INPUT','INVALID_INPUT','INVALID_INPUT']);
+  assert.deepEqual(await snap(),beforeDraw);
   await key('Escape');
   const pick=await point(0,0);await page.mouse.click(pick.x,pick.y);
   const leaf=await get('entity').inputValue();

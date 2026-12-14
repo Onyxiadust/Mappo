@@ -1,4 +1,5 @@
 // Test-only copy of the maintained engine. No runtime opt-in or host override.
+import {enableTrial} from './royal-elevation-candidate.mjs';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -19,7 +20,7 @@ export async function verifyTerrainHost(){
    assert.equal(createHash('sha256').update(body).digest('hex'),sha256);
    if(name==='world-structure.js'){
     assert.match(body,/export const NW_TERRAIN_ADMISSION=false;/);
-    body=body.replace('NW_TERRAIN_ADMISSION=false','NW_TERRAIN_ADMISSION=true');
+    body=enableTrial(body);
    }
    await writeFile(join(dir,name),body);
   }

@@ -1,0 +1,42 @@
+name: Elevation admission checks
+on:
+  push:
+    branches: ['ci/elevation-admission-09ebcb2']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Install locked package
+        run: |
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+      - name: Install and verify pinned browser revisions
+        run: bash scripts/development/native-browser-install.sh
+      - name: Exercise terrain UI routing in Chromium and Firefox
+        env:
+          MAPPO_PREVIEW_MODE: scout
+          MAPPO_INACTIVE_TWO_K_OFFLOAD: '1'
+        run: |
+          node scripts/development/native-standalone.mjs
+          node --input-type=module <<'JS'
+          import {derivePushRoute} from './scripts/development/native-push-routing.mjs';
+          import {runFastBrowser} from './scripts/development/native-fast-browser.mjs';
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const {GITHUB_SHA:source,GITHUB_RUN_ID:runId,GITHUB_RUN_ATTEMPT:attempt}=process.env;
+          const read=p=>readFileSync(p,'utf8');
+          const route=derivePushRoute({source,runId,attempt,before:'09ebcb2d234ac6fa5968d3f081a5063a7c197fef',read,catalog:JSON.parse(read('scripts/development/native-fast-catalog.json')),message:'Check UI scope',paths:['src/native/preview-terrain.js']});
+          assert.equal(route.mode,'fast');
+          assert.deepEqual(route.browserScope.profiles,['water']);
+          await runFastBrowser(route);
+          JS
