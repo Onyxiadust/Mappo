@@ -28,7 +28,7 @@ export function fixture(layout,mode){
  const copy=mode==='copy'&&sparse?buildUnitedCityDocument(256,{columns:16,capacityAudit:true}).requests.copy:null;
  const target=copy?buildings.find(e=>e.id===copy.targetIds[0]):buildings.at(-1),id=target.id,t=target.geometry.transform;
  const dx=copy?copy.dx:t.x>350?-200:200;
- const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
+ const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y&&!(mode==='copy'&&!sparse&&e.geometry.transform.x===t.x+dx)).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
  let work=null;
  if(mode==='copy'){
   const h=nwCreateEditorHost({now:()=>city.savedAt});
@@ -54,7 +54,7 @@ export function lab(version,f,variants,probe=false){
   const path=out+'/MappoStudio-'+name.toUpperCase()+'.html';
   writeFileSync(path,html);
   if(probe){
-   const a="el('nw-zoom').textContent=camera.zoom.toFixed(2)+' px/m';";
+   const a="\n  el('nw-zoom').textContent=camera.zoom.toFixed(2)+' px/m';";
    assert.equal(html.split(a).length,2);
    const code=html.replace(a,a+'window.pose={...camera};window.present?.();');
    writeFileSync(path+'.probe.html',code);digests[name+'Probe']=hash(code);

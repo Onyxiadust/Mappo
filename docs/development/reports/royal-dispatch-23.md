@@ -8,3 +8,7 @@ Compare the worker with the ordinary offline editor on draft PR #165. The owner 
 - RD-23 runs trusted camera input during coordinated Preview and Apply. A camera hook in separate measurement copies records the second frame after drawing the changed pose. Escape during Preview measures confirmed cancellation and readiness to accept another Preview. RD-23 has no earlier visible cancellation acknowledgement. Keep late injections separate. Sample proportional set size of browser descendants every 100 ms in cold sessions only. First map includes navigation, generation, import and two frames. Add worker switch separately to judge edit readiness.
 
 Report medians, nearest-rank p95, maxima and paired wins. Retain failures. Carry forward only exact routes with a practical benefit. Keep unsupported sessions on standard. See the [original thresholds](../../plans/0.4x/royal-dispatch.md).
+
+### Measurement correction RD-23B
+
+The [initial run](https://github.com/Onyxiadust/Mappo/actions/runs/49202182670) caught two invalid test assumptions. The page and embedded worker contain the same zoom assignment, so scope the hook to a real page line. The nearest connected building was retired when preparing the copy fixture, so select the next surviving neighbor. Repeat every affected input and connected copy route. Compare fingerprints before joining evidence from the two runs.
