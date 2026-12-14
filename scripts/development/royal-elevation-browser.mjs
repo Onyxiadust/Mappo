@@ -224,11 +224,16 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
   await open(JSON.parse(await readFile('scripts/development/summit-basin.json','utf8')));
   await get('fit').click();
-  const photo=await get('map').evaluate(c=>{
-   const copy=document.createElement('canvas');copy.width=960;copy.height=Math.round(c.height*960/c.width);
-   copy.getContext('2d').drawImage(c,0,0,copy.width,copy.height);
+  const summitFrame=await frame();
+  const start=nwFramePoint(summitFrame,{x:-267,y:158}),end=nwFramePoint(summitFrame,{x:254,y:-159});
+  const photo=await get('map').evaluate((c,{start,end})=>{
+   const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
+   const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
+   const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
+   const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
+   copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
    return copy.toDataURL('image/jpeg',.88).split(',')[1];
-  });
+  },{start,end});
   for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
   assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);

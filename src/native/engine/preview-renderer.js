@@ -450,11 +450,22 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   ctx.restore();
   terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
  }
+ const occupiedLabels=new Set();
  for(const {anchor,stroke,label} of terraceLabels){
-  ctx.save();
-  ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';ctx.fillStyle=stroke;
-  ctx.fillRect(anchor.x+3,anchor.y-20,ctx.measureText(label).width+12,19);
-  ctx.fillStyle='#fff';ctx.fillText(label,anchor.x+9,anchor.y-10);ctx.restore();
+  ctx.save();ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';
+  const w=ctx.measureText(label).width+12;
+  let x=anchor.x+3,y=anchor.y-20;
+  // Try the other corners before stacking labels. Fixed cells bound work per label.
+  for(const [u,v] of [[x,y],[x,y+24],[x-w-6,y],[x-w-6,y+24],[x,y-24],[x,y+48]]){
+   if(u<0||u+w>width||v<0||v+19>height)continue;
+   const cells=[];
+   for(let i=Math.floor(u/8);i<=Math.floor((u+w+2)/8);i++)
+    for(let j=Math.floor(v/4);j<=Math.floor((v+20)/4);j++)cells.push(i+','+j);
+   if(cells.some(key=>occupiedLabels.has(key)))continue;
+   x=u;y=v;for(const key of cells)occupiedLabels.add(key);break;
+  }
+  ctx.fillStyle=stroke;ctx.fillRect(x,y,w,19);
+  ctx.fillStyle='#fff';ctx.fillText(label,x+6,y+10);ctx.restore();
  }
  for(const a of plan.areas)if(a.kind==='parcel'){
   const tile=ground?.parcelFill?.(ctx,a);
