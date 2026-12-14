@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {credentialKinds,workflowFindings,auditCounts} from '../scripts/development/native-security-sentinel.mjs';
 import {plan,assignment,seedFor} from '../scripts/development/royal-inquisition-plan.mjs';
 import {mutants} from '../scripts/development/royal-inquisition-mutants.mjs';
-test('Royal Guard active draft workflow external actions and browser containers are immutable',()=>{
+test('Royal Guard active draft workflow external actions and browser containers are immutable',async()=>{
  const refs={"checkout":"11d5960a326750d5838078e36cf38b85af677262","setup-node":"49933ea5288caeca8642d1e84afbd3f7d6820020","upload-artifact":"ea165f8d65b6e75b540449e92b4886f43607fa02","download-artifact":"d3f86a106a0bac45b974a628896c90dbdf5c8093"};
  for(const name of ['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml']){
   const workflow=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
@@ -14,8 +14,15 @@ test('Royal Guard active draft workflow external actions and browser containers 
    const m=/^actions\/([^@]+)@([0-9a-f]{40})$/.exec(action);
    assert(m&&refs[m[1]]===m[2],name+': unreviewed action '+action);
   }
+  if(name==='native-successor.yml'){
+   const {createHash}=await import('node:crypto');
+   const installer=readFileSync(new URL('../scripts/development/native-browser-install.sh',import.meta.url));
+   assert.equal(createHash('sha256').update(installer).digest('hex'),'f59f8eed00a1ef7871a2d3aecf45f8b709b15356e35f4740f6a790fe378809b3');
+   assert.equal(workflow.split('run: bash scripts/development/native-browser-install.sh').length,3);
+   assert.doesNotMatch(workflow,/^\s*container:/m);
+  }
   const images=[...workflow.matchAll(/^\s*image:\s*(\S+)/gm)].map(m=>m[1]);
-  assert.deepEqual(images,Array(['ci.yml','native-security-sentinel.yml'].includes(name)?0:['native-successor.yml','royal-inquisition.yml'].includes(name)?2:1).fill('mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'));
+  assert.deepEqual(images,Array(['ci.yml','native-security-sentinel.yml','native-successor.yml'].includes(name)?0:name==='royal-inquisition.yml'?2:1).fill('mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'));
  }
 });
 

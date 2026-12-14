@@ -44,6 +44,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           gh api repos/Onyxiadust/Mappo/pulls/165 --jq '[.state,.draft,.head.ref,.head.sha] | @tsv' > candidate.tsv
           test "$(cat candidate.tsv)" = "$(printf 'open\ttrue\tfeature/new-world-native-foundation\t%s' "$GITHUB_SHA")"
+      - name: Check public API imports under both Node loaders before dispatch
+        run: |
+          node --input-type=module -e "import {nwCreatePublicApi} from './src/native/public-api.js'"
+          node --import ./scripts/development/native-current-tests.mjs --input-type=module -e "import {nwCreatePublicApi} from './src/native/public-api.js'"
       - name: Verify generated inventory against reviewed policy and push parent
         run: node scripts/development/velocity-catalog.mjs --check
       - name: Route exact push scope
@@ -128,9 +132,6 @@ jobs:
       matrix:
         lane: ${{ fromJSON(needs.plan.outputs.browser_matrix) }}
     runs-on: ubuntu-24.04
-    container: &browser_container
-      image: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
-      options: --ipc=host
     timeout-minutes: 30
     steps: &browser_steps
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (reviewed immutable commit)
@@ -158,10 +159,11 @@ jobs:
           ln -s native-browser-deps/node_modules scripts/development/node_modules
           test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
           git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- scripts/development/native-browser-deps/package.json scripts/development/native-browser-deps/package-lock.json
+      - name: Install and verify pinned browser revisions
+        run: bash scripts/development/native-browser-install.sh
       - name: Execute bounded same-run browser Scout
         if: needs.plan.outputs.tier == 'scout'
         env:
-          HOME: /root
           MAPPO_PREVIEW_MODE: scout
         run: |
           case "$MAPPO_BROWSER_LANE" in
@@ -174,8 +176,6 @@ jobs:
           esac
       - name: Execute full same-run native browser harness
         if: needs.plan.outputs.tier == 'grand'
-        env:
-          HOME: /root
         run: node scripts/development/native-successor-regression.mjs full-browser
       - name: Reverify exact browser artifact
         run: |
@@ -201,7 +201,6 @@ jobs:
       matrix:
         lane: ${{ fromJSON(needs.plan.outputs.later_matrix) }}
     runs-on: ubuntu-24.04
-    container: *browser_container
     timeout-minutes: 30
     steps: *browser_steps
   references:
@@ -344,9 +343,6 @@ jobs:
     if: needs.plan.outputs.qualification == 'fast' && needs.plan.outputs.fast_browser == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
-      options: --ipc=host
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -371,13 +367,14 @@ jobs:
           npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
           ln -s native-browser-deps/node_modules scripts/development/node_modules
           git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- scripts/development/native-browser-deps/package.json scripts/development/native-browser-deps/package-lock.json
+      - name: Install and verify pinned browser revisions
+        run: bash scripts/development/native-browser-install.sh
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: fast-route-${{ github.run_id }}-${{ github.run_attempt }}
           path: fast-route
       - name: Check the reconstructed runtime scope in both offline browsers
         env:
-          HOME: /root
           MAPPO_PREVIEW_MODE: scout
           MAPPO_INACTIVE_TWO_K_OFFLOAD: '1'
         run: node scripts/development/native-fast.mjs browser fast-route/native-fast-plan.json
