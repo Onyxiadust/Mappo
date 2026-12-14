@@ -6,24 +6,27 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdEditorBuild} from './royal-dispatch-editor.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),profile=route.startsWith('profile-'),batch=route.startsWith('parallel-'),series=profile||batch||route.startsWith('series-'),out=profile?'artifacts/rd12':batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
+const env=process.env,[engine,route]=process.argv.slice(2),reuse=route.startsWith('reuse-'),profile=route.startsWith('profile-'),batch=route.startsWith('parallel-'),series=reuse||profile||batch||route.startsWith('series-'),out=reuse?'artifacts/rd15':profile?'artifacts/rd12':batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const arm=route.replace(/^(editor|series|parallel|profile)-/,'');
+const arm=route.replace(/^(editor|series|parallel|profile|reuse)-/,'');
+const trial=reuse&&/^(small|layout|pair)[0-3]$/.test(arm);
+const reuseMode=reuse?(arm.startsWith('small')?'rd13':arm.startsWith('layout')?'rd14':'rd15'):null;
+const verifyReuse=reuse&&arm==='audit';
 const isolated=['idle','delta','inspector','cache'].includes(arm)&&series;
 const variant=isolated?arm:series?'combined':'legacy';
 const contention=batch&&/^interrupt[0-3]$/.test(arm);
 const compare=batch&&/^compare[0-3]$/.test(arm);
 const audit=batch&&['audit','unavailable','sequence','recover','group','copy','delete','rotate','resize','direct'].includes(arm);
-const mode=contention||compare||['audit','unavailable'].includes(arm)||isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
+const mode=trial||contention||compare||['audit','unavailable'].includes(arm)||isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
 const actions={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',delete:'retire',copy:'duplicate',cache:'preview',recover:'preview',wheel:'preview'};
 assert(['firefox','chromium'].includes(engine)&&Object.hasOwn(actions,mode));
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const html=rdEditorBuild(source,false,variant,{profile,audit,unavailable:arm==='unavailable'}),candidate=out+(profile?'/profile.html':batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
+const html=rdEditorBuild(source,false,variant,{reuse:reuseMode,verifyReuse,profile,audit,unavailable:arm==='unavailable'}),candidate=out+(reuse?'/'+(verifyReuse?'audit':'MappoStudio-'+reuseMode.toUpperCase())+'.html':profile?'/profile.html':batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
 const prior=out+'/previous.html';
-if(profile){
+if(profile||reuse){
  const old=rdEditorBuild(source);
  assert.equal(hash(old),'4cdb46f8f94fe4f4322c7e2ccf9ff2ec72c6ab1567615d086c849d2562aaad9c');
  writeFileSync(prior,old);
@@ -43,7 +46,7 @@ const city=waters2kInputs().document,buildings=city.project.world.entities.filte
 const target=buildings.at(-1),id=target.id,t=target.geometry.transform,dx=t.x>350?-200:200;
 const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
 let text=JSON.stringify(city);
-const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,standard:hash(source),worker:hash(html),fixture:hash(text)};
+const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,reuseMode,verifyReuse,standard:hash(source),worker:hash(html),fixture:hash(text)};
 const browser=await (await import('playwright'))[engine].launch({headless:true});
 const errors=[];let count=0;
 async function open(build){
@@ -177,6 +180,12 @@ async function sample(build,round){
   const effects=await p.evaluate(()=>el('effects').textContent.trim().split('\n').map(x=>x.split(' ').at(-1)));
   assert(effects.length&&effects.every(Boolean));
   const apply=await act('apply');
+  if(reuse&&build==='worker'){
+   const c=apply.metrics;
+   if(verifyReuse)assert(c.probes,'Missing rejection probes');
+   if(reuseMode!=='rd14')assert(c.addressHits>0&&c.orderHits>0,'Missing address or writer reuse '+JSON.stringify(c));
+   if(reuseMode!=='rd13')assert(c.recordHits>0&&c.arrayHits>0,'Missing frozen layout reuse '+JSON.stringify(c));
+  }
   if(profile&&build==='worker')for(const step of [first,apply])assert(step.metrics.spans.nwHostFreeze&&step.metrics.costs.native>0);
   if(batch&&build==='worker'){
    const expected=arm==='unavailable'?'fallback':['copy','delete'].includes(mode)?'serial':'parallel';
@@ -270,10 +279,10 @@ try{
   await p.close();
  }
  writeFileSync(out+'/city.json',text);
- const builds=profile?['previous','worker']:contention?['serial','queued','running','previous']:compare?['serial','packed','worker']:batch?['standard','previous','worker']:series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
- const rounds=profile?3:batch?(contention?4:compare?6:2):mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
+ const builds=reuse?(verifyReuse||mode==='recover'?['standard','previous','worker']:['previous','worker']):profile?['previous','worker']:contention?['serial','queued','running','previous']:compare?['serial','packed','worker']:batch?['standard','previous','worker']:series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
+ const rounds=reuse?(trial?6:verifyReuse||mode==='recover'?2:4):profile?3:batch?(contention?4:compare?6:2):mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
  for(let i=0;i<rounds;i++){
-  const offset=(i+((compare||contention)?Number(arm.at(-1)):0))%builds.length;
+  const offset=(i+((trial||compare||contention)?Number(arm.at(-1)):0))%builds.length;
   const order=builds.slice(offset).concat(builds.slice(0,offset));
   if(builds.length===3&&i>=3)order.reverse();
   const reference=await sample(order[0],i);

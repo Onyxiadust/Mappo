@@ -1,3 +1,4 @@
+import {rdReuse} from './royal-dispatch-reuse.mjs';
 import {rdProfile} from './royal-dispatch-profile.mjs';
 // RD-04E. Assemble a separate full-interface experiment from the pinned editor.
 // Never mount a second editor to repeat an accepted worker edit.
@@ -317,6 +318,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined',options={}
    delete result.plan;
    postMessage({tag,kind,result,costs,metrics:rdMetrics,ms:performance.now()-begin,reviews,commits},transfer);
   };`);
+ if(options.reuse)worker=rdReuse(worker,replaceOne,options.reuse,options.verifyReuse);
  if(options.profile)worker=rdProfile(worker,replaceOne);
  // Only this separate artifact contains the switch. Keep the ordinary
  // application and its synchronous API available when the switch is off.
@@ -327,7 +329,7 @@ export function rdEditorBuild(source,prewarm=false,variant='combined',options={}
   html=replaceOne(html,start,start+'if(host===rdReader)throw new NwDiagnosticError("UNSUPPORTED_CAPABILITY","Switch to standard for synchronous edits",{},"editor");');
  }
  const hook=' generate();starting=false;';
- const code=mountDispatch.toString();
+ const code=options.reuse?replaceOne(mountDispatch.toString(),'RD-11',options.reuse.toUpperCase().replace('RD','RD-')):mountDispatch.toString();
  html=replaceOne(html,hook,` let rdReader;
  {${rdEqual.toString()}
  ${rdRecovered.toString()}
