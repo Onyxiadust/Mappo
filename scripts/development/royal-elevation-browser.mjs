@@ -1,4 +1,5 @@
 // Exercise the ordinary standalone file in each offline browser.
+import {readFile} from 'node:fs/promises';
 import {verifyTerrainBuild} from './royal-elevation-candidate.mjs';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
