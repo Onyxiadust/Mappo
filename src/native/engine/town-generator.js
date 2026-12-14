@@ -69,6 +69,9 @@ export function nwGenerateTown(input,m=nwCreateStructureMeter()){
 // RDV-05–08. Allocate potential addresses before drawing the service grid.
 // No settlement plan or draw state enters the archive.
 export function nwGenerateSettlement(input,settings,m=nwCreateStructureMeter()){
+ return nwPlanTownField(input,settings,m,null);
+}
+function nwPlanTownField(input,settings,m,options){
  const {seed,preset,mode='city'}=nwGenInputs(input);
  if(mode!=='city')nwGenFail('settlement planning requires city mode');
  const keys=['target','centers','density','direction','openPercent'];
@@ -121,6 +124,7 @@ export function nwGenerateSettlement(input,settings,m=nwCreateStructureMeter()){
   }
   anchors.push(best);
  }
+ if(options)return nwRouteTown(input,{seed,options,origins:anchors,dx,dy,density,target,count:target+Math.ceil(target*openPercent/(100-openPercent))},m);
  // Rank the catchment of each center, then interleave. Reserve a cluster
  // from the potential development area, protecting every origin.
  const groups=anchors.map(()=>[]);
@@ -242,6 +246,10 @@ function nwGenerateGrid(input,m,version,grid=null){
    }
   }
  }
+ return nwEmitTown(project,specs,links,allocationNamespace,{version,seed,preset,...(roadsOnly?{mode}: {})},m);
+}
+function nwEmitTown(project,specs,links,allocationNamespace,meta,m){
+ const w=project.world;
  const plan=nwPlanAddresses(w.allocation,allocationNamespace,[...specs.map(s=>s.key),...links.map(s=>s.key)],m);
  const ids=new Map();
  for(const a of plan.addresses){m.spend();ids.set(a.key,a.id);}
@@ -259,5 +267,298 @@ function nwGenerateGrid(input,m,version,grid=null){
   m.spend();w.relations.push({id:ids.get(s.key),kind:s.kind,sourceId:ids.get(s.source),targetId:ids.get(s.target),payload:s.payload});
  }
  const evidence=nwRequireIndependentVerification(()=>nwValidateRelationships(project,m));
- return {project,evidence,generator:Object.freeze({version,seed,preset,...(roadsOnly?{mode}: {})})};
+ return {project,evidence,generator:Object.freeze(meta)};
+}
+
+// RDV-09–14. The settlement field supplies origins and direction. Street
+// construction owns its draws. Addresses are chosen only after routing.
+export const NW_ROAD_PATTERNS=Object.freeze(['organic','grid','radial','concentric','branching','linear','hybrid']);
+export function nwGenerateRoadTown(input,settings,roads,m=nwCreateStructureMeter()){
+ const keys=['pattern','loops','curvature'];
+ if(!roads||Object.getPrototypeOf(roads)!==Object.prototype||Reflect.ownKeys(roads).length!==keys.length)nwGenFail('road settings');
+ for(const key of keys){
+  const d=Object.getOwnPropertyDescriptor(roads,key);
+  if(!d?.enumerable||!Object.hasOwn(d,'value'))nwGenFail('road field '+key);
+ }
+ const {pattern,loops,curvature}=roads;
+ if(!NW_ROAD_PATTERNS.includes(pattern)||![loops,curvature].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100&&!Object.is(n,-0)))nwGenFail('road settings');
+ return nwPlanTownField(input,settings,m,{pattern,loops,curvature});
+}
+
+function nwStreetNetwork(field,m){
+ const {seed,origins,dx,dy,density,count,options:{pattern,loops,curvature}}=field;
+ const nodes=[],edges=[];
+ const draw=(k,tag,n)=>{
+  m.spend();return Math.floor(nwDiversityWord(seed,'roads',k,tag)*n/0x100000000);
+ };
+ const step=72+Math.round((100-density)*.22);
+ const point=(x,y)=>nwGenXYZ(Math.round(x)||0,Math.round(y)||0);
+ function node(key,x,y){
+  m.spend();const p={key:'j:'+key,...point(x,y)};nodes.push(p);return p;
+ }
+ function link(a,b,width,interior=[]){
+  m.spend();edges.push({key:'r:'+a.key+':'+b.key,a,b,width,interior});
+ }
+ const budget=3+Math.ceil(count/5)+draw('plan','extra',3);
+ if(pattern==='radial'||pattern==='concentric'){
+  // Ribs are continuous from the hub. Tangential streets close every
+  // belt in concentric mode. Radial mode leaves most sectors open.
+  const rings=pattern==='concentric',n=6+draw('hub','spokes',3);
+  const tiers=Math.max(1,Math.ceil((Math.sqrt(1+8*budget/n)-1)/2));
+  const phase=draw('hub','phase',360)*Math.PI/180;
+  const hub=node('hub',0,0);
+  const reach=(i,t)=>{
+   const angle=phase+2*Math.PI*i/n;
+   const r=step*t*(1+.12*(Math.cos(angle)*dx+Math.sin(angle)*dy));
+   return point(r*Math.cos(angle),r*Math.sin(angle));
+  };
+  let previous=Array(n).fill(hub);
+  for(let t=1;t<=tiers;t++){
+   const row=[];
+   for(let i=0;i<n;i++){
+    const key='ray:'+t+':'+i,p=reach(i,t);
+    const end=node(key,p.x,p.y);row.push(end);
+    if(!rings||i%3===0||draw(key,'gate',100)<loops*.65)link(previous[i],end,i%3===0?8:5);
+   }
+   for(let i=0;i<n;i++){
+    const k='arc:'+t+':'+i;
+    if(!rings&&i!==t%n&&draw(k,'close',100)>=loops*.7)continue;
+    const bends=[];
+    const pieces=rings?Math.max(2,t+1):t;
+    for(let j=1;j<pieces;j++)bends.push(reach(i+j/pieces,t));
+    link(row[i],row[(i+1)%n],rings&&t===1?7:draw(k,'alley',4)?4:2.5,bends);
+   }
+   previous=row;
+  }
+ }else if(pattern==='linear'){
+  // A meandering through road with alternating short side streets.
+  const length=Math.max(3,Math.ceil(budget*.72)),side=dy!==0;
+  const place=(k,x,y)=>side?node(k,y,x):node(k,x,y);
+  let last,branch;
+  for(let i=0;i<=length;i++){
+   const k='mile:'+i,x=(i-Math.floor(length/2))*step;
+   const y=Math.round((draw(k,'offset',29)-14)*curvature/100);
+   const p=place(k,x,y);
+   if(last)link(last,p,8);
+   if(i>0&&i<length&&(i%2||draw(k,'turn',100)<50)){
+    const sign=draw(k,'bank',2)?1:-1;
+    const q=place('spur:'+i,x,sign*step);
+    link(p,q,4);
+    if(branch&&branch.i===i-1&&branch.sign===sign&&draw(k,'link',100)<loops)link(branch.q,q,2.5);
+    branch={i,sign,q};
+   }
+   last=p;
+  }
+ }else{
+  // A connected subset of a plane lattice. Every new vertex has a
+  // parent. Extra edges can only occupy unused adjacent lattice sides.
+  const grid=pattern==='grid',tree=pattern==='branching',mixed=pattern==='hybrid';
+  const chosen=new Map(),front=new Map(),used=new Set();
+  const key=(x,y)=>'cell:'+x+':'+y;
+  const pair=(a,b)=>a<b?a+'/'+b:b+'/'+a;
+  const reach=Math.sqrt(budget)/4;
+  const foci=origins.map(a=>({x:a.u*reach/5,y:a.v*reach/5}));
+  const offer=(x,y,parent)=>{
+   m.spend();const k=key(x,y);
+   if(chosen.has(k))return;
+   const d=Math.min(...foci.map(f=>(x-f.x)**2+(y-f.y)**2));
+   const score=Math.round(128*d)-55*(x*dx+y*dy)+draw(k,'shape',tree?860:370);
+   const cost=draw(k,'via:'+parent,1000);
+   if(!front.has(k)||cost<front.get(k).cost)front.set(k,{k,x,y,parent,score,cost});
+  };
+  const connect=(a,b,width)=>{
+   const k=pair(a.key,b.key);used.add(k);
+   const bend=grid||mixed&&a.x<=0&&b.x<=0?0:curvature*(draw(k,'curve',19)-9)/100;
+   const mid=point((a.x+b.x)/2-bend*(b.y-a.y)/step,(a.y+b.y)/2+bend*(b.x-a.x)/step);
+   link(a,b,width,Math.abs(bend)>=1?[mid]:[]);
+  };
+  offer(0,0,'start');
+  for(let i=0;i<budget;i++){
+   let best;
+   for(const p of front.values()){m.spend();if(!best||p.score<best.score)best=p;}
+   const {k,x,y,parent}=best;front.delete(k);
+   const irregular=grid||mixed&&x<=0?0:curvature/100;
+   const p=node(k,x*step+irregular*(draw(k,'x',23)-11),y*step+irregular*(draw(k,'y',23)-11));
+   if(i)connect(chosen.get(parent),p,i<=Math.ceil(budget/4)?8:draw(k,'width',3)+4);
+   chosen.set(k,p);
+   offer(x+1,y,k);offer(x-1,y,k);offer(x,y+1,k);offer(x,y-1,k);
+  }
+  for(const [k,a] of chosen){
+   const [,x,y]=k.split(':').map(Number);
+   for(const neighbor of [key(x+1,y),key(x,y+1)]){
+    const b=chosen.get(neighbor);
+    if(!b||used.has(pair(a.key,b.key)))continue;
+    const chance=grid||mixed&&x<0?100:tree?0:loops;
+    if(draw(k,'link:'+neighbor,100)<chance)connect(a,b,draw(k,'lane:'+neighbor,3)?4:2.5);
+   }
+  }
+ }
+ return {nodes,edges,draw};
+}
+
+// Reserve a frontage rectangle around the entire approach and house.
+// The construction filter is conservative. Independent engine validation
+// is still mandatory after IDs, poses and exact station bindings exist.
+function nwStreetSites(network,field,m){
+ const {edges,draw}=network,segments=[],available=[],bins=new Map();
+ const {density,origins,count,dx,dy}=field;
+ for(const e of edges){
+  let a=e.a,at=0;
+  for(const b of [...e.interior,e.b]){
+   m.spend();const len=Math.hypot(b.x-a.x,b.y-a.y);
+   segments.push({a,b,at,len,e,u:(b.x-a.x)/len,v:(b.y-a.y)/len});
+   at+=len;a=b;
+  }
+ }
+ const dot=(x,y,u,v)=>x*u+y*v;
+ function free(s,seg){
+  for(const z of segments){
+   m.spend();if(z===seg)continue;
+   const t=Math.max(0,Math.min(z.len,dot(s.x-z.a.x,s.y-z.a.y,z.u,z.v)));
+   if((s.x-z.a.x-t*z.u)**2+(s.y-z.a.y-t*z.v)**2<(10+z.e.width/2)**2)return false;
+  }
+  const bx=Math.floor(s.x/22),by=Math.floor(s.y/22);
+  for(let x=bx-1;x<=bx+1;x++)for(let y=by-1;y<=by+1;y++){
+   m.spend();
+   for(const p of bins.get(x+':'+y)??[]){
+    const a=s.x-p.x,b=s.y-p.y;
+    if(a*a+b*b>400)continue;
+    const separate=(r,t)=>Math.abs(dot(a,b,r.u,r.v))>5.6+5.6*Math.abs(dot(r.u,r.v,t.u,t.v))+7.6*Math.abs(dot(r.u,r.v,-t.v,t.u))||
+     Math.abs(dot(a,b,-r.v,r.u))>7.6+7.6*Math.abs(dot(r.u,r.v,t.u,t.v))+5.6*Math.abs(dot(r.u,r.v,-t.v,t.u));
+    if(!separate(p,s)&&!separate(s,p))return false;
+   }
+  }
+  const k=bx+':'+by;
+  if(!bins.has(k))bins.set(k,[]);
+  bins.get(k).push(s);return true;
+ }
+ const snap=n=>Math.round(n*1e8)/1e8||0;
+ for(const [index,z] of segments.entries()){
+  const {a,u,v,len,e,at}=z;
+  const n=Math.max(1,1+Math.floor((len-24)/13));
+  for(let j=0;j<n;j++)for(const sign of [-1,1]){
+   m.spend();const d=n===1?len/2:12+j*(len-24)/(n-1);
+   const key=nwGenKey(e.key,index,j,sign);
+   const offset=(r,l=0)=>nwGenXY(snap(a.x+(d+l)*u-sign*r*v),snap(a.y+(d+l)*v+sign*r*u));
+   const s={key,...offset(9),u,v,sign,e,station:snap(at+d),offset};
+   if(free(s,z))available.push(s);
+  }
+ }
+ if(available.length<count)return null;
+ // Project the settlement origins onto the available frontage. Protect
+ // those sites even when reserving the largest allowed common.
+ const extent=k=>Math.max(...available.map(s=>s[k]))-Math.min(...available.map(s=>s[k]));
+ const scale=Math.max(1,Math.min(extent('x'),extent('y'))/28);
+ const dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+ const order=(a,b)=>{m.spend();return a.score-b.score||a.index-b.index;};
+ const centers=[];
+ for(const origin of origins){
+  const focus={x:origin.u*scale,y:origin.v*scale};
+  let best;
+  for(const [index,s] of available.entries()){
+   m.spend();s.index=index;
+   if(centers.includes(s))continue;
+   s.score=dist(focus,s);
+   if(!best||order(s,best)<0)best=s;
+  }
+  centers.push(best);
+ }
+ const groups=centers.map(()=>[]);
+ for(const s of available){
+  m.spend();let nearest=Infinity;
+  for(const [i,c] of centers.entries()){
+   const d=dist(c,s);
+   if(d<nearest){s.center=i;nearest=d;}
+  }
+  s.score=nearest===0?-1e9:Math.round(nearest)-Math.round((dx*s.x+dy*s.y)*45)+draw(s.key,'scatter',3000+80*(100-density));
+  groups[s.center].push(s);
+ }
+ for(const g of groups)g.sort(order);
+ const pool=[];
+ for(let i=0;pool.length<count&&i<available.length;i++)for(const g of groups){
+  m.spend();if(g[i]&&pool.length<count)pool.push(g[i]);
+ }
+ const green=pool[draw('green','focus',count)];
+ for(const s of pool){m.spend();s.score=centers.includes(s)?1e12:dist(green,s);}
+ const open=pool.slice().sort(order).slice(0,count-field.target);
+ const excluded=new Set(open);
+ return {centers,open,homes:pool.filter(s=>!excluded.has(s))};
+}
+
+function nwRouteTown(input,field,m){
+ const network=nwStreetNetwork(field,m),{nodes,edges}=network;
+ let sites=nwStreetSites(network,field,m);
+ // One bounded second spacing pass. Preserve the chosen graph and all
+ // junction angles. Never lower the target or occupy reserved land.
+ if(!sites){
+  for(const p of [...nodes,...edges.flatMap(e=>e.interior)]){m.spend();p.x*=1.5;p.y*=1.5;}
+  sites=nwStreetSites(network,field,m);
+  if(!sites)nwGenFail('insufficient safe frontage for this plan');
+ }
+ const {homes,centers,open}=sites;
+ const {seed,preset,worldNamespace,allocationNamespace,name}=input;
+ const project=nwEmptyProject(worldNamespace,allocationNamespace,name),specs=[],links=[];
+ function add(key,kind,geometry,payload={}){m.spend();specs.push({key,kind,geometry,payload});}
+ function relate(key,kind,source,target,payload={}){m.spend();links.push({key,kind,source,target,payload});}
+ const area=outer=>({kind:'area',z:0,polygons:[{outer,holes:[]}]});
+ // Convex envelope of the network with space for frontage on both sides.
+ const cloud=[];
+ for(const p of [...nodes,...edges.flatMap(e=>e.interior)])for(const x of [-20,20])for(const y of [-20,20]){
+  m.spend();cloud.push(nwGenXY(p.x+x||0,p.y+y||0));
+ }
+ cloud.sort((a,b)=>{m.spend();return a.x-b.x||a.y-b.y;});
+ function half(points){
+  const h=[];
+  for(const p of points){
+   m.spend();
+   while(h.length>1){
+    const a=h.at(-2),b=h.at(-1);
+    if((b.x-a.x)*(p.y-a.y)>(b.y-a.y)*(p.x-a.x))break;
+    h.pop();
+   }
+   h.push(p);
+  }
+  h.pop();return h;
+ }
+ const outer=[...half(cloud),...half(cloud.reverse())];
+ add('settlement','settlement',area(outer));
+ for(const p of nodes)add(p.key,'junction',{kind:'point',position:nwGenXYZ(p.x,p.y)});
+ for(const e of edges)add(e.key,'road',{kind:'path',interior:e.interior},{
+  class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
+ const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
+ for(const s of homes){
+  const {key,sign,u,v,e,offset}=s,building='b:'+key,parcel='p:'+key,path='a:'+key;
+  const size=(k,n)=>{m.spend();return nwDiversityWord(seed,'buildings',key,k)%n;};
+  const width=6+size('width',3),depth=6+size('depth',3);
+  const angle=Math.atan2(sign*v,sign*u);
+  const rotation=Math.abs(angle)===Math.PI?Math.PI:Math.round(angle*1e10)/1e10||0;
+  const foot=offset(e.width/2),distance=7+size('setback',2)-e.width/2;
+  const normal=nwStreetNormal(rotation);
+  const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
+  const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
+  add(parcel,'parcel',area(sign>0?ring:ring.reverse()),{role:'independent'});
+  add(building,'building',{kind:'localArea',polygons:[{outer:nwGenRect(-width/2,0,width,depth),holes:[]}],transform:{...entry,rotation}},
+   {functionalClass:'access-required',height:3+size('height',5),ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
+  add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
+  for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,'settlement');
+  relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
+  relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
+ }
+ const result=nwEmitTown(project,specs,links,allocationNamespace,{version:NW_DIVERSITY_VERSION,seed,preset},m);
+ const location=({key,x,y,center})=>({key,x,y,center});
+ return {...result,settlement:{target:field.target,outer,centers:centers.map(location),sites:homes.map(location),open:open.map(location),
+  roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...field.options}};
+}
+
+// Compute the entrance normal from a quantized heading using fixed
+// arithmetic so browser math-library rounding does not enter saved points.
+// Range reduction keeps the Taylor argument within pi/4.
+function nwStreetNormal(angle){
+ const turns=Math.round(angle/(Math.PI/2)),x=angle-turns*(Math.PI/2);
+ let sin=x,cos=1,a=x,b=1;
+ for(let k=2;k<=18;k+=2){
+  a*=-x*x/(k*(k+1));b*=-x*x/((k-1)*k);sin+=a;cos+=b;
+ }
+ const [u,v]=[[cos,sin],[-sin,cos],[-cos,-sin],[sin,-cos]][(turns+4)%4];
+ return {x:-v,y:u};
 }
