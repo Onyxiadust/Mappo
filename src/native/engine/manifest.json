@@ -61,8 +61,8 @@
     },
     {
       "name": "preview-renderer.js",
-      "sha256": "02a3ba2926f4e3742d94120701aae151f2a85222bbd15f44fa36a7023ed7d5f9",
-      "bytes": 45961
+      "sha256": "8866f37c307b870444a793f9aa39bb18ed7f83817ece14ae63c51e7366928e14",
+      "bytes": 47284
     },
     {
       "name": "town-generator.js",

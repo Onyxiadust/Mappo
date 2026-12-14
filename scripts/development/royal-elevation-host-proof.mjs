@@ -148,6 +148,33 @@ export async function verifyTerrainHost(){
    reject(()=>h.previewLand({operation:'terrain-reshape',targetId:hollow,polygons:rectangle(-50,-50,120,120)}));
    reject(()=>h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Reservoir',polygons:rectangle(1,8,4,4)}));
    console.log('Kingdom Above functional frontage and depression passed');
+   // The same road records feed picking and painting. Verify both material
+   // families and the uphill overlay independently of canvas rasterization.
+   const {nwDrawNative}=await load('preview-renderer.js');
+   function drawRamp(mode,selection=null,hover=null){
+    const surfaces=[],arrows=[],offsets=[];
+    const ctx=new Proxy({
+     translate(x,y){offsets.push([x,y]);},
+     beginPath(){this.vertices=[];},
+     moveTo(x,y){this.vertices.push([x,y]);},
+     lineTo(x,y){this.vertices.push([x,y]);},
+     stroke(){if(this.vertices.length>=3&&arrows.at(-1)!==this.vertices)arrows.push(this.vertices);}
+    },{get:(o,key)=>o[key]??(()=>{})});
+    const road={id:'ascent',width:3,points:[{x:-20,y:0},{x:20,y:0}],incline:'ramp',riseMm:5000,grade:12.5};
+    const foot={...road,id:'descent',incline:'footRamp',riseMm:-5000};
+    const plan={roads:[road,foot],paths:[],areas:[],junctions:[],images:[]};
+    const carrier=(_ctx,row,kind)=>{surfaces.push([row.id,kind]);return true;};
+    nwDrawNative(ctx,plan,{x:0,y:0,zoom:3},200,120,selection,null,hover,null,null,[],null,null,null,null,carrier,false,mode);
+    assert(offsets.some(([x,y])=>x>0&&y>0));
+    assert(surfaces.length>=2);
+    for(const [id,kind] of surfaces)assert.equal(kind,id==='ascent'?'road':'path');
+    return arrows.map(points=>Math.sign(points[1][0]-points[0][0]));
+   }
+   assert.deepEqual(drawRamp('relief'),[]);
+   assert.deepEqual(drawRamp('cartographic',null,'descent'),[]);
+   assert.deepEqual(drawRamp('relief','descent'),[-1]);
+   assert.deepEqual(drawRamp('cartographic','ascent'),[1]);
+   assert.deepEqual(drawRamp('elevation','ascent'),[1,-1]);
    const shift={operation:'terrain-transform',targetId:hollow,dx:10,dy:-5,pivotX:0,pivotY:0,angleDegrees:0,scaleX:1,scaleY:1};
    const protectedTown=decode(h.save()).document;
    protectedTown.project.world.policies.locks.push({targetId:built.world.entities.find(e=>e.kind==='building').id,aspect:'geometry'});

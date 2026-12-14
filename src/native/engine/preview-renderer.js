@@ -571,28 +571,56 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
  }
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
- for(const r of roads)paletteLine(r,'road.surface','#f8f4e9');
- for(const r of roads)if(r.incline){
-  const foot=r.incline==='footRamp',points=r.riseMm<0?r.points.slice().reverse():r.points;
-  ctx.save();ctx.strokeStyle=foot?'#10665b':'#8d421b';ctx.lineWidth=Math.max(3,r.width*camera.zoom*.8);
-  ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
-  const start=xy(points[0]);ctx.moveTo(start.x,start.y);
-  for(const p of points.slice(1)){const b=xy(p);ctx.lineTo(b.x,b.y);}
-  ctx.stroke();ctx.strokeStyle=foot?'#a4ffe2':'#ffeb9a';ctx.lineWidth=1.6;
-  for(let i=1;i<points.length;i++){
-   const a=xy(points[i-1]),b=xy(points[i]),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-   if(d<8)continue;
-   const n=Math.min(64,Math.ceil(d/30)),u=dx/d,v=dy/d;
-   ctx.beginPath();
-   for(let j=0;j<n;j++){
-    const x=a.x+dx*(j+.5)/n,y=a.y+dy*(j+.5)/n;
-    ctx.moveTo(x-2*u-2*v,y-2*v+2*u);ctx.lineTo(x+2*u,y+2*v);ctx.lineTo(x-2*u+2*v,y-2*v-2*u);
-   }
-   ctx.stroke();
+ // Retaining masonry sits beneath the normal carrier, with open ends at
+ // the landings. Keep its visual footprint independent of hit testing.
+ function rampWalls(r){
+  const z=camera.zoom,w=r.width*z;
+  const cap=Math.min(9,Math.max(.65,Math.min(.48,r.width*.18)*z));
+  const depth=cap*(.8+Math.min(1.8,r.grade/15));
+  if(offscreen(r.points,r.width/2+(cap+depth*2+2)/z))return;
+  ctx.save();
+  ctx.lineJoin='round';ctx.lineCap='butt';
+  const start=xy(r.points[0]);
+  // Offset the cast shadow and the exposed face towards the light's far side.
+  function layer(offset,pad,color){
+   ctx.save();ctx.translate(offset*.48,offset);
+   ctx.beginPath();ctx.moveTo(start.x,start.y);
+   for(let i=1;i<r.points.length;i++){const p=xy(r.points[i]);ctx.lineTo(p.x,p.y);}
+   ctx.lineWidth=w+2*pad;ctx.strokeStyle=color;ctx.stroke();ctx.restore();
+  }
+  layer(depth*1.35,cap*1.2,'rgba(49,32,21,.24)');
+  layer(depth,cap,'#534134');
+  layer(depth*.52,cap,'#897058');
+  layer(0,cap,'#675642');
+  layer(0,cap*.76,'#dfc8a1');
+  if(cap>1.2){
+   ctx.setLineDash([Math.max(.65,cap*.16),Math.max(3,z*1.1)]);
+   layer(0,cap*.76,'#92795c');
   }
   ctx.restore();
  }
-
+ function rampArrows(r){
+  const points=r.riseMm<0?r.points.slice().reverse():r.points;
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  const size=Math.max(2,Math.min(5,r.width*camera.zoom*.24));
+  for(let i=1;i<points.length;i++){
+   const a=xy(points[i-1]),b=xy(points[i]),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d<2*size+4)continue;
+   const n=Math.min(64,Math.ceil(d/36)),u=dx/d*size,v=dy/d*size;
+   for(let j=0;j<n;j++){
+    const x=a.x+dx*(j+.5)/n,y=a.y+dy*(j+.5)/n;
+    ctx.moveTo(x-u-v,y-v+u);ctx.lineTo(x+u,y+v);ctx.lineTo(x-u+v,y-v-u);
+   }
+  }
+  ctx.strokeStyle='#45382b';ctx.lineWidth=3.3;ctx.stroke();
+  ctx.strokeStyle='#fff6d4';ctx.lineWidth=1.55;ctx.stroke();ctx.restore();
+ }
+ function roadSurface(r){
+  if(r.incline==='footRamp')paletteLine(r,'path.surface','#a89a80');
+  else paletteLine(r,'road.surface','#f8f4e9');
+ }
+ for(const r of roads)if(r.incline)rampWalls(r);
+ for(const r of roads)roadSurface(r);
  for(const r of plan.paths)if(r.kind!=='bridgeSpan')paletteLine(r,'path.surface','#a89a80');
  const bridgeStations=new Map();
  for(const deck of plan.paths)if(deck.kind==='bridgeSpan'){
@@ -620,13 +648,13 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   const p=xy(j.position);
   const radius=styles||carriers?Math.max(4.5,...(incident.get(j.id)??[]).map(road=>road.width*camera.zoom/2)):Math.max(4.5,Math.min(6,camera.zoom*.4));
   if(offscreen([j.position],(radius+2)/camera.zoom)){ctx.beginPath();ctx.fillStyle='#818e79';ctx.strokeStyle='#46574a';ctx.lineWidth=1;continue;}
-  if(carriers&&!pointStyle('junction.surface',j.id,j.position)&&!(incident.get(j.id)??[]).some(r=>carrierStyled(r,'road'))&&carriers(ctx,j,'junction',incident.get(j.id)??[])===true)continue;
+  if(carriers&&!pointStyle('junction.surface',j.id,j.position)&&!(incident.get(j.id)??[]).some(r=>carrierStyled(r,r.incline==='footRamp'?'path':'road'))&&carriers(ctx,j,'junction',incident.get(j.id)??[])===true)continue;
   const circle=()=>{ctx.beginPath();ctx.arc(p.x,p.y,radius,0,2*Math.PI);};
   const fill=color=>{circle();ctx.fillStyle=color;ctx.fill();};
   fill('#818e79');
   let style=pointStyle('junction.surface',j.id,j.position),carrier=null;
   if(!style)for(const road of incident.get(j.id)??[]){
-   const candidate=pointStyle('road.surface',road.id,j.position);
+   const candidate=pointStyle(road.incline==='footRamp'?'path.surface':'road.surface',road.id,j.position);
    if(candidate){style=candidate;carrier=road;break;}
   }
   if(style){
@@ -648,13 +676,14 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  cullOrdinary=false;
  function outline(ids,color,inner,weight){
   for(const a of plan.areas)if(ids.has(a.id)){ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
-  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
+  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
   for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
  }
  const selected=new Set(Array.isArray(selectedId)?selectedId:selectedId?[selectedId]:[]);
  // One scan for the entire group; no per-selection full-scene search.
  if(!live&&hoverId&&!selected.has(hoverId))outline(new Set([hoverId]),'#c46b10','#f6e1af',2);
  if(selected.size)outline(selected,'#087b83','#cce9df',3);
+ for(const r of roads)if(r.incline&&(terrainMode==='elevation'||selected.has(r.id)))rampArrows(r);
  // Use a screen-space warning glyph as well as color; never infer loss
  // from unvalidated live geometry. The renderer's plan carries the facts.
  for(const a of buildings)if(a.disconnected){
