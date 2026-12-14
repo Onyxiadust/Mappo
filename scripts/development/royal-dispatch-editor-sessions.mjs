@@ -6,21 +6,28 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 import {rdEditorBuild} from './royal-dispatch-editor.mjs';
-const env=process.env,[engine,route]=process.argv.slice(2),series=route.startsWith('series-'),out=series?'artifacts/rd04i':'artifacts/rd04e';
+const env=process.env,[engine,route]=process.argv.slice(2),batch=route.startsWith('parallel-'),series=batch||route.startsWith('series-'),out=batch?'artifacts/rd11':series?'artifacts/rd04i':'artifacts/rd04e';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-const arm=route.replace(/^(editor|series)-/,'');
+const arm=route.replace(/^(editor|series|parallel)-/,'');
 const isolated=['idle','delta','inspector','cache'].includes(arm)&&series;
 const variant=isolated?arm:series?'combined':'legacy';
-const mode=isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
+const contention=batch&&/^interrupt[0-3]$/.test(arm);
+const compare=batch&&/^compare[0-3]$/.test(arm);
+const audit=batch&&['audit','unavailable','sequence','recover','group','copy','delete','rotate','resize','direct'].includes(arm);
+const mode=contention||compare||['audit','unavailable'].includes(arm)||isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
 const actions={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',delete:'retire',copy:'duplicate',cache:'preview',recover:'preview',wheel:'preview'};
 assert(['firefox','chromium'].includes(engine)&&Object.hasOwn(actions,mode));
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const html=rdEditorBuild(source,false,variant),candidate=out+(series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
+const html=rdEditorBuild(source,false,variant,{audit,unavailable:arm==='unavailable'}),candidate=out+(batch?'/MappoStudio-RD11.html':series?'/MappoStudio-RD04I.html':'/MappoStudio-RD04E.html');
 const prior=out+'/previous.html';
-if(series){
+if(batch){
+ const old=(await import('../../artifacts/rd08-source/scripts/development/royal-dispatch-editor.mjs')).rdEditorBuild(source);
+ assert.equal(hash(old),'943437568372987f338e78e8032abd361565a337662bfe8cbab056c3e49bc7c5');
+ writeFileSync(prior,old);
+}else if(series){
  const old=(await import('../../artifacts/rd04e-source/scripts/development/royal-dispatch-editor.mjs')).rdEditorBuild(source);
  assert.equal(hash(old),'d891314b84e9b633073cca987b4cb79b833b7e85693da48c819396ce137278a8');
  writeFileSync(prior,old);
@@ -90,6 +97,7 @@ async function sample(build,round){
   },{id,second:other.id,mode,dx});
   const original=series?await digest(p):null;
   const setup=w?await p.evaluate(()=>act('rd-switch')):null;
+  if(batch&&['worker','packed'].includes(build))await p.evaluate(build=>document.getElementById('rd-parallel').value=build==='worker'?'parallel':'packed',build);
   const prepared=w?await p.evaluate(()=>JSON.parse(info().dataset.prepared)):null;
   if(build==='warm')assert(prepared?.success);
   await p.evaluate(({mode,dx})=>{
@@ -137,7 +145,27 @@ async function sample(build,round){
    wheel=await p.evaluate(sent=>({first:feedback-sent,offset:sent-started}),sent);
    assert(wheel.offset>=0&&wheel.first>=0);
   }
-  const first=mode==='wheel'?await p.evaluate(()=>window.pending):await act(actions[mode]);
+  const interrupt=contention&&['queued','running','previous'].includes(build);
+  const first=interrupt?await p.evaluate(async build=>{
+   const summary=document.getElementById('rd-summary');
+   const begin=performance.now();
+   document.getElementById('rd-detail').value='1024';
+   document.getElementById('rd-report').click();
+   if(build==='running'){
+    await new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>reject(Error('No dispatch '+summary.textContent)),4000);
+     const observer=new MutationObserver(()=>{
+      if(summary.dataset.phase==='running'){observer.disconnect();clearTimeout(timer);resolve();}
+     });
+     observer.observe(summary,{attributes:true});
+    });
+   }
+   const phase=summary.dataset.phase;
+   if(phase!==(build==='previous'?'busy':build))throw Error('Unexpected interruption '+phase);
+   const wait=performance.now()-begin,result=await act('preview');
+   if(summary.dataset.phase!=='idle')throw Error('Late report');
+   return {...result,phase,wait};
+  },build):mode==='wheel'?await p.evaluate(()=>window.pending):await act(actions[mode]);
   let repeat=null;
   if(mode==='cache'){
    await act('cancel');repeat=await act('preview');
@@ -145,6 +173,23 @@ async function sample(build,round){
   const effects=await p.evaluate(()=>el('effects').textContent.trim().split('\n').map(x=>x.split(' ').at(-1)));
   assert(effects.length&&effects.every(Boolean));
   const apply=await act('apply');
+  if(batch&&build==='worker'){
+   const expected=arm==='unavailable'?'fallback':['copy','delete'].includes(mode)?'serial':'parallel';
+   for(const step of [first,apply])assert.equal(step.metrics.drawing,expected,JSON.stringify(step.metrics));
+  }
+  if(build==='packed')for(const step of [first,apply])assert.equal(step.metrics.drawing,'packed');
+  if(batch&&['serial','queued','running'].includes(build))assert.equal(first.metrics.drawing,'serial');
+  if(batch&&arm==='audit'&&build==='worker'){
+   await p.evaluate(async()=>{
+    const s=document.getElementById('rd-summary'),start=performance.now();
+    document.getElementById('rd-report').click();
+    while(s.dataset.phase!=='ready'){
+     if(performance.now()-start>5000)throw Error(s.textContent);
+     await new Promise(requestAnimationFrame);
+    }
+    if(!s.textContent.startsWith('2048 buildings'))throw Error(s.textContent);
+   });
+  }
   if(series&&build==='worker'){
    if(['idle','pause'].includes(arm))assert(first.idle?.success,'No successful preparation during idle window');
    if(['delta','combined'].includes(variant))assert(first.compact==='true'&&apply.compact==='true','Missing compact edit');
@@ -217,10 +262,11 @@ try{
   await p.close();
  }
  writeFileSync(out+'/city.json',text);
- const builds=series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
- const rounds=mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
+ const builds=contention?['serial','queued','running','previous']:compare?['serial','packed','worker']:batch?['standard','previous','worker']:series?(isolated?['previous','worker']:['standard','previous','worker']):mode==='cache'?['worker','warm']:['standard','worker'];
+ const rounds=batch?(contention?4:compare?6:2):mode==='recover'?2:series?(['cache','sequence'].includes(arm)?4:6):mode==='wheel'?10:6;
  for(let i=0;i<rounds;i++){
-  const order=builds.slice(i%builds.length).concat(builds.slice(0,i%builds.length));
+  const offset=(i+((compare||contention)?Number(arm.at(-1)):0))%builds.length;
+  const order=builds.slice(offset).concat(builds.slice(0,offset));
   if(builds.length===3&&i>=3)order.reverse();
   const reference=await sample(order[0],i);
   for(const name of order.slice(1))assert.deepEqual(await sample(name,i),reference);

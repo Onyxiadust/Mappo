@@ -1,5 +1,6 @@
 // RD-04E. Assemble a separate full-interface experiment from the pinned editor.
 // Never mount a second editor to repeat an accepted worker edit.
+import {rdParallelSource} from './royal-dispatch-parallel.mjs';
 import {rdPoolSource} from './royal-dispatch-pool.mjs';
 import assert from 'node:assert/strict';
 import {rdAuthorityBuild,rdRecovered,rdAssemble} from './royal-dispatch-authority.mjs';
@@ -89,7 +90,8 @@ function mountDispatch(){
  function request(kind,input={},command=null){
   if(active||failed||!worker)throw Error('Worker busy or offline');
   disarm();
-  if(kind!=='save')helpers.reset();
+  if(kind!=='save')helpers.reset(true);
+  input.parallel=helpers.parallel.value==='parallel'?true:helpers.parallel.value==='packed'?'packed':false;
   const tag={version:1,generation,session,job:++job,intent,revision:proof.revision};
   active={tag,kind,command,input};
   phase(kind,'Worker • '+kind+' in progress');
@@ -165,7 +167,7 @@ function mountDispatch(){
    clearReview();confirmView(r,kind,selection);status('Worker confirmed '+kind);
   }else if(kind==='save'){
    const a=doc.createElement('a'),link=URL.createObjectURL(new Blob([r.bytes],{type:'application/json'}));
-   a.download='Mappo-RD08.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
+   a.download='Mappo-RD11.mappo.json';a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
    status('Saved confirmed city');
   }
   phase('ready',explain);arm();
@@ -254,18 +256,19 @@ function mountDispatch(){
  },true);
  win.addEventListener('input',e=>{if(helpers.panel.contains(e.target))return;if(host===reader&&(ticket||active?.kind==='review')){clearReview();paint();}},true);
  win.addEventListener('contextmenu',e=>{if(host===reader){e.preventDefault();e.stopImmediatePropagation();}},true);
- phase('standard','RD-08 • enable on a fresh plain city');
+ phase('standard','RD-11 • enable on a fresh plain city');
 }
 
 function replaceOne(s,before,after){
  assert.equal(s.split(before).length,2,before);
  return s.replace(before,()=>after);
 }
-export function rdEditorBuild(source,prewarm=false,variant='combined'){
+export function rdEditorBuild(source,prewarm=false,variant='combined',options={}){
  const flags={idle:['combined','idle'].includes(variant),delta:['combined','delta'].includes(variant),
   inspector:['combined','inspector'].includes(variant),cache:['combined','cache'].includes(variant)};
  const pilot=rdAuthorityBuild(source);
  let worker=pilot.slice(pilot.indexOf('<script>')+8,pilot.lastIndexOf('</script>'));
+ if(flags.delta)worker=rdParallelSource(worker,replaceOne,options.audit,options.unavailable);
  if(flags.cache)worker=rdInstallCache(worker,replaceOne);
  if(flags.idle){
   worker=replaceOne(worker,'  rdAuditStorage(){',`  rdIdle(){

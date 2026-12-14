@@ -199,7 +199,7 @@ async function editor(){
    if(current){
     await p.evaluate(()=>{
      el('rd-detail').value='1024';el('rd-report').click();
-     if(el('rd-summary').dataset.phase!=='busy')throw Error('Report did not start');
+     if(el('rd-summary').dataset.phase!=='queued')throw Error('Report did not start');
     });
    }
    const first=await p.evaluate(()=>act('nw-preview'));
@@ -214,7 +214,7 @@ async function editor(){
       el('rd-width').value=n;el('rd-width').dispatchEvent(new Event('change'));
       el('rd-detail').value=n==='0'?'0':'128';
       const begin=performance.now();el('rd-report').click();
-      while(el('rd-summary').dataset.phase==='busy'){
+      while(['queued','busy','running'].includes(el('rd-summary').dataset.phase)){
        if(performance.now()-begin>30000)throw Error('Report timeout');
        await new Promise(requestAnimationFrame);
       }

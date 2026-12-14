@@ -86,7 +86,7 @@ export function rdHelper(){
  };
  self.postMessage({ready:true});
 }
-export function rdPool(governor,{transfer=true,create=url=>new Worker(url),timeout=12000}={}){
+export function rdPool(governor,{onDispatch=null,transfer=true,create=url=>new Worker(url),timeout=12000}={}){
  const slots=[],jobs=new Map(),events={dispatched:0,detached:0,failures:0,peak:0,canceled:0};
  let next=0,turn=0,reserved=0,url,closed=false,release;
  function retire(s){
@@ -160,7 +160,7 @@ export function rdPool(governor,{transfer=true,create=url=>new Worker(url),timeo
    s.busy={job,index};s.timer=setTimeout(()=>degrade(s),timeout);
    try{
     s.worker.postMessage({id:job.id,index,revision:job.revision,part,angles:job.angles},transfer?[part.buffer]:[]);
-    events.dispatched++;if(!part.byteLength)events.detached++;
+    events.dispatched++;onDispatch?.();if(!part.byteLength)events.detached++;
    }catch{degrade(s);}
   }
   // Only an unavailable pool uses cooperative, one-block-at-a-time fallback.
@@ -207,17 +207,29 @@ function rdPanel(row,getView,allowed){
  const button=document.createElement('button'),out=document.createElement('span');
  button.id='rd-report';button.textContent='Building report';button.type='button';
  out.setAttribute('role','status');out.id='rd-summary';
- panel.append(select,detail,button,out);row.append(panel);
- let pool,current,lastWidth;
+ const label=document.createElement('label'),parallel=document.createElement('select');
+ parallel.id='rd-parallel';
+ for(const [value,name] of [['serial','Original'],['packed','Packed'],['parallel','Two helpers']])parallel.add(new Option(name,value));
+ label.append('Drawing checks ',parallel);
+ panel.append(label,select,detail,button,out);row.append(panel);
+ let pool,current,lastWidth,queued;
  function reset(close=false){
+  clearTimeout(queued);queued=null;
   current?.cancel();current=null;
   if(close){pool?.close();pool=null;}
   button.textContent='Building report';out.textContent='';out.dataset.phase='idle';
  }
  select.onchange=detail.onchange=()=>reset(true);
- button.onclick=async()=>{
-  if(current)return reset();
+ button.onclick=()=>{
+  if(current||queued!=null)return reset();
   if(!allowed()){out.textContent='Wait for the current action';return;}
+  // Let immediate edits win before packing the map or booting workers.
+  out.dataset.phase='queued';out.textContent='Report queued…';button.textContent='Cancel report';
+  queued=setTimeout(runReport,80);
+ };
+ async function runReport(){
+  queued=null;
+  if(!allowed())return reset();
   const view=getView(),revision=view.revision;
   const config=rdGovernor(+select.value,navigator.hardwareConcurrency,navigator.deviceMemory);
   const angles=+detail.value;
@@ -229,7 +241,7 @@ function rdPanel(row,getView,allowed){
     config.width=Math.min(config.width,units<1000000?1:units<10000000?2:4);
    }
    if(lastWidth!==config.width){pool?.close();pool=null;}
-   lastWidth=config.width;pool??=rdPool(config);
+   lastWidth=config.width;pool??=rdPool(config,{onDispatch:()=>{if(out.dataset.phase==='busy')out.dataset.phase='running';}});
    job=current=pool.submit(data,revision,angles,2);button.textContent='Cancel report';
    out.dataset.phase='busy';out.textContent='Measuring footprints…';
    const result=await job.promise;
@@ -244,7 +256,7 @@ function rdPanel(row,getView,allowed){
   }finally{if(current===job){current=null;button.textContent='Building report';}}
  };
  window.addEventListener('pagehide',()=>reset(true));
- return {reset,panel,visible(value){if(!value)reset(true);panel.style.display=value?'flex':'none';}};
+ return {reset,panel,parallel,visible(value){if(!value)reset(true);panel.style.display=value?'flex':'none';}};
 }
 export function rdPoolSource(){
  return [rdGovernor,rdPack,rdMeasure,rdHelper,rdPool,rdPanel].map(fn=>fn.toString()).join('\n');
