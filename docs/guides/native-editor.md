@@ -1,9 +1,19 @@
 # Royal Handbook — MappoStudio native editor
 
-Development build 0.4.0-dev · Schema 12 · API 0.72.0.
+Development build 0.4.0-dev · Schema 12 · API 0.73.0.
 Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d00b0a6b1cb8c3ad, Native Qualification [47423014261](https://github.com/xbwtyz/Mappo/actions/runs/47423014261). Not a release or deployment.
 
-[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.72.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
+[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.73.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
+
+## Draw a plateau or basin
+
+Open **Terrain** and choose a supporting surface. For a first plateau, use Ground and enter a rise of 25 metres. Choose **Draw elevation band**, then click at least three points on unoccupied ground. Press **E** to review and **E** again to apply. Backspace removes a point and Escape cancels the drawing.
+
+Select the plateau, click **Use selection as support** and draw a smaller outline entirely inside it. A rise of 35 metres puts the new surface at 60 metres. A negative rise cuts into its support. Absolute elevation lets you enter the final height directly. Keep boundaries separate and clear of buildings, parcels, roads, paths, junctions, water and bridges.
+
+**Terrain view** switches between Relief for shaded cliff faces, Cartographic for precise outlines and Elevation for absolute height colours. Labels show the final height followed by the change from the supporting surface. The editor starts in Relief each time you open it. The views share the same coordinates and history.
+
+Keep a separate copy of an existing city before adding terrain. Terrain uses format 9, which older versions cannot open. See [terrain editing and compatibility](../api/0.73.0/integration.md).
 
 ## Export a map image (RCV-11)
 
