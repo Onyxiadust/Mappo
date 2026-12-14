@@ -22,6 +22,9 @@ export async function runAuthority({browser,round,build="authority",candidate,ci
     });
    }
    postMessage(m,...args){
+    if(window.corrupt&&m.kind==='open'){
+     m=structuredClone(m);m.input.events[0].proof[window.corrupt]='invalid';window.corrupt=null;
+    }
     if(window.deny&&m.kind==='apply'){m=structuredClone(m);m.input.ids=['unapproved'];window.deny=false;}
     super.postMessage(m,...args);
    }
@@ -132,6 +135,13 @@ export async function runAuthority({browser,round,build="authority",candidate,ci
   const rotation=await action('preview'),rotated=await action('apply');
   const witness={effects:rotation.effects,history:rotated.history,project:hash((await save()).project)};
   assert.deepEqual(witness,reference.get('rotation'));assert.notEqual(witness.project,states[0]);
+  if(build==='authority'){
+   await page.evaluate(key=>{window.corrupt=key;el('recover').click();},round?'orderHash':'hash');
+   await page.waitForFunction(()=>el('status').dataset.phase==='failed');
+   assert(await page.evaluate(()=>el('status').textContent.includes('Recovery history or project mismatch')&&
+    el('undo').disabled&&el('apply').disabled&&el('save').disabled));
+   log({phase:'mismatch-blocked',round});
+  }
   await action('recover');assert.equal(hash((await save()).project),witness.project);
   await action('undo');assert.equal(hash((await save()).project),states[0]);
   await action('redo');assert.equal(hash((await save()).project),witness.project);

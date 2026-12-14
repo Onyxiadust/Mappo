@@ -17,8 +17,8 @@ function rdAuthority(){
  async function stamp(replayApply=false){
   const {document,revision}=host.view();
   const project=document.project,w=project.world;
-  // Consume the native checked bytes exactly once. During recovery, encode
-  // the restored project independently, without the original scribe cache.
+  // Consume the native checked bytes exactly once. On recovery the fresh host
+  // repeats Review and independently checked Apply before this comparison.
   const bytes=rdAcceptedBytes.get(project);rdAcceptedBytes.delete(project);
   const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
    v=>v.toString(16).padStart(2,'0')).join('');
@@ -26,7 +26,7 @@ function rdAuthority(){
   require(bytes instanceof Uint8Array,'Missing checked archive bytes');
   const order=[w.allocation.namespaces.map(n=>n.namespace),w.entities.map(e=>e.id),w.relations.map(e=>e.id),
    w.policies.rules.map(r=>[r.targetId,r.actor,r.action]),w.policies.locks.map(l=>[l.targetId,l.aspect])];
-  const [hash,orderHash]=await Promise.all([digest(replayApply?nwCanonicalWorldBytes(project):bytes),
+  const [hash,orderHash]=await Promise.all([digest(bytes),
    digest(encoder.encode(JSON.stringify(order)))]);
   return {revision,hash,orderHash,history:host.history()};
  }
