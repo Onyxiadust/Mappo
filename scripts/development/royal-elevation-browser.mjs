@@ -232,6 +232,37 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   await get('replace-cancel').click();
   assert.deepEqual(await snap(),dirty);
   console.log('EL09 protected draft resumed and dirty replacement cancelled',engine);
+  await open(JSON.parse(await readFile('scripts/development/summit-basin.json','utf8')));
+  await get('fit').click();
+  const summitFrame=await frame();
+  const start=nwFramePoint(summitFrame,{x:-267,y:158}),end=nwFramePoint(summitFrame,{x:254,y:-159});
+  const shots=[];
+  for(const mode of ['relief','cartographic','elevation']){
+   await display.selectOption(mode);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   shots.push(await get('map').evaluate((c,{start,end})=>{
+    const rect=c.getBoundingClientRect(),ratio=c.width/rect.width;
+    const x=Math.max(0,(start.x-rect.x)*ratio),y=Math.max(0,(start.y-rect.y)*ratio);
+    const w=Math.min(c.width-x,(end.x-start.x)*ratio),h=Math.min(c.height-y,(end.y-start.y)*ratio);
+    const copy=document.createElement('canvas');copy.width=Math.round(w);copy.height=Math.round(h);
+    copy.getContext('2d').drawImage(c,x,y,w,h,0,0,copy.width,copy.height);
+    return copy.toDataURL('image/png');
+   },{start,end}));
+  }
+  assert.equal(new Set(shots).size,3);
+  const photo=await page.evaluate(async shots=>{
+   const out=document.createElement('canvas');out.width=1500;out.height=367;
+   const ctx=out.getContext('2d');ctx.fillStyle='#f5f3ea';ctx.fillRect(0,0,out.width,out.height);
+   for(const [i,src] of shots.entries()){
+    const image=new Image();image.src=src;await image.decode();
+    ctx.fillStyle='#243a32';ctx.font='bold 22px sans-serif';
+    ctx.fillText(['Relief','Cartographic','Elevation'][i],i*500+17,35);
+    ctx.drawImage(image,i*500+10,54,480,480*image.height/image.width);
+   }
+   return out.toDataURL('image/jpeg',.91).split(',')[1];
+  },shots);
+  for(const chunk of photo.match(/.{1,2800}/g))console.log('PHOTO_'+engine+' '+chunk);
+  assert.deepEqual(errors,[]);
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){
