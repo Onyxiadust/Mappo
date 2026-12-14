@@ -101,6 +101,35 @@ export async function verifyTerrainHost(){
   const current=restored.view(),bId=far.effects[0].id;
   assert.throws(()=>restored.previewMove({targetId:bId,dx:-250,dy:-250}),/unoccupied/);assert.equal(restored.view(),current);
   assert.throws(()=>restored.previewLand({operation:'terrain-create',name:'Under',parentId:null,deltaMm:-2500,polygons:shape(305,305,20)}),/unoccupied/);assert.equal(restored.view(),current);
+  // Real physical commands in the opposite direction, including a deck
+  // wider than its carrier. The protected city must survive every refusal.
+  {
+   const h=nwCreateEditorHost();h.open(flat);
+   function commit(r){h.applyMove(r,r.effects.map(e=>e.id));return r.effects[0].id}
+   function reject(run){
+    const v=h.view(),hist=h.history();
+    assert.throws(run,e=>e.diagnostic?.code==='GEOMETRIC_CONFLICT'&&e.message.includes('unoccupied'));
+    assert.equal(h.view(),v);assert.deepEqual(h.history(),hist);
+   }
+   const rectangle=(x,y,w,h)=>[{outer:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],holes:[]}];
+   const terrain=(x,y,w,t)=>h.previewLand({operation:'terrain-create',name:'Plateau',parentId:null,deltaMm:10000,polygons:rectangle(x,y,w,t)});
+   commit(terrain(0,0,20,20));
+   const road={operation:'road-draw',nodes:[{x:-30,y:-2},{x:30,y:-2}],width:4};
+   reject(()=>h.previewRoad(road));
+   const path={operation:'automatic-crossing',edit:{operation:'path-create',points:road.nodes,width:4}};
+   reject(()=>h.previewLand(path));
+   const building=commit(h.previewLand({operation:'building-create',minX:100,minY:100,maxX:110,maxY:110,height:3}));
+   reject(()=>h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:-95,dy:-95}));
+   reject(()=>h.previewMove({targetId:building,dx:-95,dy:-95}));
+   commit(h.previewReplication({operation:'replicate',mode:'copy',targetIds:[building],dx:50,dy:50}));
+   h.open(flat);
+   commit(h.previewLand({operation:'container-create',containerKind:'waterBody',waterKind:'lake',name:'Lake',polygons:rectangle(-5,-5,10,10)}));
+   commit(h.previewLand({operation:'automatic-crossing',edit:{operation:'road-draw',nodes:[{x:-30,y:0},{x:30,y:0}],width:2}}));
+   const bridge=h.view().document.project.world.entities.find(e=>e.kind==='bridgeSpan');
+   const x=bridge.geometry.intervals[0].toDistance-30;
+   commit(terrain(x-0.2,2,1,2));
+   reject(()=>h.previewLand({operation:'bridge-customize',targetId:bridge.id,deckWidth:4}));
+  }
   // Exercise the prior envelopes through their original host operations.
   const {rcv07Fixture}=await import('./royal-canvas-rcv07.mjs');
   const {rcv08dFixture}=await import('./royal-canvas-rcv08d.mjs');

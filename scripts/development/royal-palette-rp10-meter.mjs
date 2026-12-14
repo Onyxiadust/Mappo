@@ -20,7 +20,8 @@ async function prepare(){
   }
   await writeFile(join(dir,row.name),text);
  }
- assert.equal(inventory.length,56);
+ assert.equal(inventory.length,57);
+ assert.equal(inventory.filter(r=>r.name!=='world-terrain.js').length,56);
  const module=await import(pathToFileURL(join(dir,'preview-host.js')).href);
  return {module,inventorySha256:sha(JSON.stringify(inventory)),observer:'one private editMeter return-site observation; no changed work implementation, allowance or engine behavior'};
 }
