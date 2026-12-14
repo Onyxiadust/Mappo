@@ -61,8 +61,8 @@
     },
     {
       "name": "preview-renderer.js",
-      "sha256": "d0c5985c5dbe5f8227375c01f82d79d69c6ad12d3fe8a3b4555d88ce86a08da9",
-      "bytes": 50135
+      "sha256": "f7e33496738461d0a10e0e5fb3b665f3d1aa66ccea28683aad0cf10e4fd237f1",
+      "bytes": 53075
     },
     {
       "name": "town-generator.js",
@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "9363b6977ac61406d2012736650925f6ff96c6419dbb2a125c1453f565242511",
-      "bytes": 70256
+      "sha256": "84c3282bb35bc221e24ebc79e91954c8d3686e2be567c3383c8567ee6e0f5fd1",
+      "bytes": 72375
     },
     {
       "name": "world-group-delta.js",
@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "154b645fd0549297e18f0ec767d02a007cf8fcaf57488c96c3166e9cf4666269",
-      "bytes": 79060
+      "sha256": "c924b8c566ed0381a445c12271f7435697e9dca63e2ab8594805939a6df370f2",
+      "bytes": 79723
     },
     {
       "name": "world-ledger.js",

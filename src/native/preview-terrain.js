@@ -67,12 +67,16 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  const pendingBase=make('div',el('nw-review-strip'));
  pendingBase.id='nw-terrain-review';el('nw-preview-label').after(pendingBase);
  let lastReview=null;
- const supported=['building','parcel','road','junction','accessPath'];
+ const supported=['building','parcel','road','junction','accessPath','waterBody','bridgeSpan'];
  function describeBase(plan,id,m){
   if(!id||!plan||!byId.size)return '';
   const match=row=>{m.spend();return row.id===id;};
   const area=plan.areas.find(match);
   if(area&&!supported.includes(area.kind))return '';
+  if(area?.falls?.length){
+   const drops=area.falls.map(f=>Math.abs(f.riseMm)/1000);
+   return drops.length+(drops.length===1?' waterfall':' waterfalls')+' · '+drops.join(' + ')+' m downhill';
+  }
   const ramp=plan.roads.find(match);
   if(ramp?.incline)return (ramp.incline==='footRamp'?'Foot ramp':'Road ramp')+' · '+(ramp.riseMm>0?'+':'')+ramp.riseMm/1000+' m · '+ramp.grade.toFixed(1)+'% grade';
   const point=area?.polygons[0].outer[0]??ramp?.points[0]??plan.junctions.find(match)?.position??plan.paths.find(match)?.points[0];
@@ -100,7 +104,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
    copyParent.replaceChildren();
    for(const option of parent.options){m.spend();copyParent.append(option.cloneNode(true));}
   }
-  const effect=review?.effects?.find(e=>e.action!=='retire'&&supported.includes(e.kind));
+  const effect=review?.effects?.find(e=>e.action!=='retire'&&e.kind==='waterBody')??review?.effects?.find(e=>e.action!=='retire'&&supported.includes(e.kind));
   show(pendingBase,'Proposed '+effect?.kind+' base',describeBase(review?.plan,effect?.id,m));
   if(effect&&['terrain-height','terrain-transform'].includes(review?.intent.operation))
    show(pendingBase,'Moving with terrain',review.effects.filter(e=>supported.includes(e.kind)).length+' affected records');
@@ -133,6 +137,17 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  });
  button('copy','Copy leaf at offset',()=>preview({operation:'terrain-copy',targetId:target(),parentId:copyParent.value||null,dx:num(dx),dy:num(dy)}));
  button('retire','Review leaf deletion',()=>preview({operation:'terrain-retire',targetId:target()}));
+ make('h4',panel,'Mountain water');
+ make('p',panel,'Draw a lake on one level. Cross a cliff once with both river banks to create a waterfall. Keep bridge decks clear of the rim. Use Royal Waters to set width and edit banks.');
+ button('lake','Draw elevated lake',()=>{
+  if(!ready())fail('Finish the current edit first');
+  el('nw-water-kind').value='lake';draw('waterBody');
+ });
+ button('river','Draw cascading river',()=>{
+  if(!ready())fail('Finish the current edit first');
+  el('nw-water-kind').value='river';draw('river-route');
+ });
+ make('p',panel,'Relief uses city and regional ground artwork on terrace tops. Use ground paint for local details.');
  make('h4',panel,'Climb between levels');
  make('p',panel,'Choose existing junctions on adjacent levels. Click between them to add bends. Edit a finished climb with Road interior points.');
  const route=field('route','Route',[['road','Road · 25% maximum'],['foot','Foot · 50% maximum']]);

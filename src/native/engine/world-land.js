@@ -1,4 +1,4 @@
-import {nwRequireEmptyTerrainEdit,nwGeometryPointLocation,nwGeometryWorldPolygons} from './world-geometry.js';
+import {nwRiverLip,nwRequireEmptyTerrainEdit,nwGeometryPointLocation,nwGeometryWorldPolygons} from './world-geometry.js';
 import {NW_TERRAIN_ADMISSION} from './world-structure.js';
 import {nwDecodeAssetPackText,NW_ARCHIVE_LIMITS} from './world-archive.js';
 import {nwIsBridgeIntent,nwNormalizeBridgeIntent,nwReserveBridge,nwBuildBridge,nwVerifyBridgeDelta,nwCompleteRetiredWater} from './world-water.js';
@@ -677,12 +677,23 @@ function nwTerrainOccupants(w,target,i,auth,m){
   m.spend();
   if(e.kind==='building'||e.kind==='parcel'){
    if(inside(nwGeometryWorldPolygons(e,m)[0].outer[0]))carried.set(e.id,'whole');
+  }else if(e.kind==='waterBody'){
+   const ps=e.geometry.polygons;
+   if(e.payload.waterKind==='river'&&nwRiverLip(ps,target.geometry.polygons[0].outer,m)){
+    if(translating)nwLandFail('A river crosses this cliff. Move the river clear before translating the terrace.','GEOMETRIC_CONFLICT');
+    carried.set(e.id,'terminal');
+   }else if(inside(ps[0].outer[0]))carried.set(e.id,'whole');
   }else if(e.kind==='accessPath'){
    if(inside(e.geometry.points[0]))carried.set(e.id,'whole');
   }else if(e.kind==='road'){
    const start=carried.has(e.payload.startId),end=carried.has(e.payload.endId);
    if(start||end)carried.set(e.id,start&&end?'whole':'terminal');
   }
+ }
+ // Deck geometry is station based. Its carrier provides the translation.
+ for(const e of w.entities){
+  m.spend();if(e.kind!=='bridgeSpan')continue;
+  if(e.geometry.intervals.some(a=>{m.spend();return carried.has(a.carrierId);}))carried.set(e.id,'terminal');
  }
  if(carried.size&&translating&&(i.angleDegrees||i.scaleX!==1||i.scaleY!==1))
   nwLandFail('occupied terrain supports translation only. Use Move or change the height','UNSUPPORTED_CAPABILITY');

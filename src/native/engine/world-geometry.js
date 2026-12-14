@@ -1173,6 +1173,37 @@ function nwValidateIncline(e,entities,model,bands,m){
  const rise=Math.abs(b.heightMm-a.heightMm)/1000,limit=e.payload.class==='footRamp'?.5:.25;
  if(rise>length*limit)fail('grade '+(100*rise/length).toFixed(1)+'% exceeds '+limit*100+'%. Use at least '+(rise/limit).toFixed(3)+' m of run');
 }
+// A drop is derived from the wet portion of a rim. Exact segment relations
+// decide admission. Interpolated points are only used for presentation.
+export function nwRiverLip(polygons,ring,m){
+ const fail=()=>nwGeoFail('River must cross each cliff once with both banks clear of vertices. Use a single channel without holes.');
+ const hits=[];
+ if(!nwGeoBoxesMeet(nwGeoPolyBox(polygons,m),nwGeoBox(ring,m)))return null;
+ for(const polygon of polygons)for(const bank of nwGeoRings(polygon)){
+  const bankBox=nwGeoBox(bank,m);
+  for(let i=0;i<ring.length;i++){
+   const a=ring[i],b=ring[(i+1)%ring.length],box=nwGeoBox([a,b],m);
+   if(!nwGeoBoxesMeet(box,bankBox))continue;
+   for(let j=0;j<bank.length;j++){
+    m.spend();const c=bank[j],d=bank[(j+1)%bank.length],kind=nwGeoSegment(a,b,c,d,m);
+    if(kind==='disjoint')continue;
+    if(kind!=='cross'||hits.length===2||polygons.length!==1||polygon.holes.length)fail();
+    const dx=b.x-a.x,dy=b.y-a.y,u=d.x-c.x,v=d.y-c.y;
+    const t=((c.x-a.x)*v-(c.y-a.y)*u)/(dx*v-dy*u);
+    if(!(t>0&&t<1))fail();
+    hits.push({i,t,p:{x:a.x+t*dx,y:a.y+t*dy}});
+   }
+  }
+ }
+ if(!hits.length)return null;
+ if(hits.length!==2)fail();
+ hits.sort((a,b)=>a.i-b.i||a.t-b.t);
+ const wet=nwGeoInRing(ring[0],polygons[0].outer,m)==='inside';
+ const [start,end]=wet?hits.reverse():hits,lip=[start.p];
+ for(let k=start.i+1;k<=end.i+(wet?ring.length:0);k++){m.spend();lip.push(ring[k%ring.length]);}
+ lip.push(end.p);
+ return lip;
+}
 function nwTerrainSupports(entities,relations,model,m){
  const bands=model.bands.map(e=>{
   m.spend();
@@ -1194,7 +1225,7 @@ function nwTerrainSupports(entities,relations,model,m){
    const pad=radius+1e-8;
    const within=band.rect&&box.minX>b.minX+pad&&box.minY>b.minY+pad&&box.maxX<b.maxX-pad&&box.maxY<b.maxY-pad;
    if(!within&&!probe(band,conflict))continue;
-   if(e.kind==='waterBody'||e.kind==='bridgeSpan')nwGeoFail('water and bridges require unoccupied ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
+   if(e.kind==='waterBody'&&e.payload.waterKind==='ocean')nwGeoFail('Oceans require ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
    if(!deepest||band.depth>deepest.depth)deepest=band;
   }
   supports.set(e.id,deepest?.id??null);
@@ -1216,8 +1247,22 @@ function nwTerrainSupports(entities,relations,model,m){
     });break;
    }
    case 'building':case 'parcel':case 'waterBody':{
-    const polygons=nwGeometryWorldPolygons(e,m);
-    check(e,nwGeoPolyBox(polygons,m),0,(band,fail)=>nwTerrainAreaInside(polygons,band,m,fail));break;
+    const polygons=nwGeometryWorldPolygons(e,m),drops=[];
+    check(e,nwGeoPolyBox(polygons,m),0,(band,fail)=>{
+     if(e.kind==='waterBody'&&e.payload.waterKind==='river'&&nwRiverLip(polygons,band.ring,m)){
+      drops.push(band);return false;
+     }
+     return nwTerrainAreaInside(polygons,band,m,fail);
+    });
+    // A continuous descent may cross successive rims in a single valley
+    // or range. Refuse an ambiguous climb back over a ridge.
+    drops.sort((a,b)=>a.depth-b.depth);
+    for(let i=1;i<drops.length;i++){
+     m.spend();const child=entities.get(drops[i].id).payload,parent=entities.get(drops[i-1].id);
+     if(child.parentId!==parent.id||Math.sign(child.deltaMm)!==Math.sign(parent.payload.deltaMm))
+      nwGeoFail('River drops must follow consecutive cliffs in one downhill direction');
+    }
+    break;
    }
    case 'road':
     if(e.payload.class==='ordinary')line(e,nwRoadCentreline(e,entities),e.payload.width);
