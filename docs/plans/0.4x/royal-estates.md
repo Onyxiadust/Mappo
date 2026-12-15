@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-F
+## Proposed sequence after IX-G
 
-IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -65,3 +65,9 @@ Approved December 15, 2026 Pacific. Draw the residence back along its original s
 Reserve capacity for the complete group before changing the principal. Fall back to IX-E pairs or a single if the lot or capacity is insufficient. Reuse the existing road terminal. Auxiliary buildings have no ports or paths unless requested. Connected wings face the central space and their branches overlap the approach to the street. Every path remains independently bound. No new map schema, economic role, navigation simulation or API method.
 
 Verify all layouts with and without paths, parcel ownership, actual world geometry, free space, capacity, save and reset, survey membership, Studio layout navigation and preset restoration. Recheck earlier Household versions.
+
+## IX-G · The Guilds
+
+Approved December 15, 2026 Pacific. A seeded district mix or an explicit trade chooses a principal, working wing and companion. Each trade has its own dimensions, clearances, layout preferences and automatic masonry choices. Retain a fixed masonry preference. Fit a court when requested, then a pair, otherwise keep the original home. Only successful estates receive labels and a preview record. Preserve the existing capacity, street access, ownership, pitched roof and survey rules.
+
+Verify the six types, automatic mix, pairs, optional paths and labels, v15 validation, preview, apply, reset, preset import and navigation. These are editable architectural uses without economic simulation or new map records.

@@ -638,6 +638,27 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(courtTrial.archive).project));
    console.log('INNER_COURT_PASS',engine,courtRows.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('estate-guilds').check();await ready();
+   await a('estate-trade').selectOption('smithy');await ready();
+   const [estateFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const estateText=await readFile(await estateFile.path(),'utf8'),estateRecipe=JSON.parse(wideCourt);
+   estateRecipe.formatVersion=15;estateRecipe.household.guild='smithy';
+   assert.deepEqual(JSON.parse(estateText),estateRecipe);
+   await a('estate-guilds').uncheck();await ready();
+   assert.equal(await a('household-kind').inputValue(),'shed');
+   await a('preset').setInputFiles({name:'guild.json',mimeType:'application/json',buffer:Buffer.from(estateText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('estate-guilds').checked);
+   await ready();await a('jump').selectOption('buildings');
+   assert.equal(await a('estate-trade').inputValue(),'smithy');
+   await a('visit-estate-smithy').click();
+   const estateTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),estateText);
+   assert(estateTrial.summary.household.guilds.length>0);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(estateTrial.archive).project));
+   console.log('ESTATE_GUILDS_PASS',engine,estateTrial.summary.household.guilds.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

@@ -321,3 +321,18 @@ Go to **Generation Studio → Buildings → The Household** and enable **The Inn
 Select a layout in the results to visit each court. The green overlay shows space between buildings, including the pedestrian route. Switch off **Highlight open court space** to hide it. Increase lot frontage and depth or try a smaller outbuilding if few compounds fit. Narrow sites can keep a single building or a pair.
 
 Only the main house needs an entrance. Use **Add entrances and driveways to outbuildings** for inward-facing doors with connecting footpaths. A court is a group of separately editable buildings on one parcel. Use **Survey property** to select the group. Save the recipe as preset v14 to reproduce the layout. Turning off The Inner Court returns to v12 with paths or v13 without them.
+
+### The Guilds
+
+In **Generation Studio → Buildings → The Household**, enable **The Guilds**. Choose automatic district mix or a single property type. Click a result repeatedly to tour matching properties. Use wide, deep parcels and turn on **The Inner Court** to fit a second wing.
+
+| Main building | Detached building | Extra court building |
+| --- | --- | --- |
+| Smith’s house | Smithy | Charcoal store |
+| Merchant house | Warehouse | Counting room |
+| Inn | Stable | Carriage shed |
+| Farmhouse | Barn | Granary |
+| Manor house | Servants’ quarters | Coach house |
+| Chapel | Meeting hall | Vestry |
+
+A lot too small for a pair keeps its original house. Only the main building needs an entrance. Names are optional map labels. These combinations describe architecture and do not simulate trade. Save a generation preset to replay the trade settings. Guilds uses preset v15 and existing map saves stay compatible.

@@ -1570,3 +1570,54 @@ test('Inner Court v14 verifies open space, rotations, access, parcel membership 
   w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
  }
 });
+
+test('Guilds v15 match estates to trades, fit auxiliaries and replay pairs and courts',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {nwEstateIndex}=await import('../src/native/property-survey.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:15,generator:3,seed:77,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:null,strength:100}],places:[],household:{guild:'auto',kind:'auto',share:100,labels:true,driveway:false,layout:'auto'},
+  quarters:{identity:100,transition:100,lanes:true},landholders:{street:75,contrast:75,division:70,corners:true},masons:{family:'auto',complexity:80,variety:90},builders:{setback:0,alignment:90,variety:75,fill:100}};
+ Object.assign(p.settings,{pattern:'hybrid',target:48,centers:1,mode:'outskirts',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'NS');
+ for(const change of [q=>q.formatVersion=14,q=>delete q.household.guild,q=>q.household.guild='constructor',
+  q=>q.household.guild=['farm'],q=>q.household.layout=null,q=>delete q.household.driveway]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const [guild,wing,store,main] of [
+  ['smithy','forge','coal','Smith’s house'],['merchant','warehouse','office','Merchant house'],
+  ['inn','stable','carriage','Inn'],['farm','barn','granary','Farmhouse'],
+  ['manor','quarters','coach','Manor house'],['temple','meeting','vestry','Chapel'],['auto']]){
+  const q=structuredClone(p);
+  Object.assign(q.household,{guild,driveway:guild==='inn',labels:guild!=='auto'});
+  if(guild==='auto')delete q.household.layout;
+  const trial=preview(q),{guilds,properties,courts}=trial.summary.household;
+  const {project}=JSON.parse(trial.archive),idx=nwEstateIndex(project);
+  const entities=new Map(project.world.entities.map(e=>[e.id,e]));
+  assert(guilds.length>0);
+  if(wing)assert(courts.length>0,guild);
+  else assert(new Set(guilds.map(g=>g.trade)).size>1);
+  assert.deepEqual(guilds.flatMap(g=>g.memberIds),properties.map(b=>b.id));
+  for(const g of guilds){
+   const members=properties.filter(b=>b.principalId===g.principalId);
+   assert.equal(entities.get(g.principalId).payload.label,main);
+   if(wing){
+    assert.equal(g.trade,guild);
+    assert(members.some(b=>b.kind===wing));
+    if(members.length>1)assert(members.some(b=>b.kind===store));
+   }else assert.equal(members.length,1);
+   for(const b of members){
+    assert.deepEqual(idx.locate(idx.houses.find(h=>h.id===b.id)),[g.parcelId]);
+    assert.equal(!!b.pathId,q.household.driveway);
+    assert.equal(!!entities.get(b.id).payload.label,q.household.labels);
+   }
+  }
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
+ }
+});

@@ -213,6 +213,33 @@ const nwMasonPlans={
  pavilion:['1'],
  splayed:['1']
 };
+// Wing dimensions are frontage, depth and height in metres. A detached
+// pair turns the long side along the parcel, retaining the same programme.
+export const NW_ESTATE_GUILDS=nwTownFreeze({
+ smithy:{title:'Blacksmith',main:'Smith’s house',wing:'forge',store:'coal',plans:['ell','annex'],layouts:['ell','yard'],gap:2},
+ merchant:{title:'Merchant',main:'Merchant house',wing:'warehouse',store:'office',plans:['corner','paired'],layouts:['yard','enclosed'],gap:1.55},
+ inn:{title:'Inn',main:'Inn',wing:'stable',store:'carriage',plans:['tee','porch'],layouts:['yard','yard','enclosed'],gap:1.85},
+ farm:{title:'Farmstead',main:'Farmhouse',wing:'barn',store:'granary',plans:['rectangle','ell'],layouts:['ell','yard'],gap:2},
+ manor:{title:'Noble estate',main:'Manor house',wing:'quarters',store:'coach',plans:['hall','yard'],layouts:['enclosed','yard'],gap:2},
+ temple:{title:'Religious house',main:'Chapel',wing:'meeting',store:'vestry',plans:['cross','porch'],layouts:['enclosed','ell'],gap:1.65}
+});
+export const NW_ESTATE_WINGS=nwTownFreeze({
+ forge:['Smithy',4.4,3.9,4.2],coal:['Charcoal store',2.4,2.9,2.6],
+ warehouse:['Warehouse',5.6,4.1,5.5],office:['Counting room',3.2,3,3.6],
+ stable:['Stable',5.3,3.45,4],carriage:['Carriage shed',3.6,4,3.4],
+ barn:['Barn',6,4.2,5.8],granary:['Granary',3,3.2,4.6],
+ quarters:['Servants’ quarters',5.1,4.2,5],coach:['Coach house',4.2,3.8,4],
+ meeting:['Meeting hall',4.8,3.8,4.6],vestry:['Vestry',2.6,3,3.3]
+});
+function nwEstateTrade({s,size}){
+ const districts={artisan:['smithy','smithy','merchant','inn'],merchant:['merchant','merchant','inn','smithy'],
+  noble:['manor','manor','manor','merchant'],outskirts:['farm','farm','farm','inn'],
+  residential:['inn','merchant','smithy','inn']};
+ if(s.district!=='outskirts'&&size('guild-chapel',24)===0)return 'temple';
+ const pool=Object.hasOwn(districts,s.district)?districts[s.district]:['smithy','inn','merchant','farm','manor'];
+ return pool[size('guild-trade',pool.length)];
+}
+
 export const NW_MASON_NAMES=Object.freeze({
  rectangle:'Simple hall',ell:'L · side wing',tee:'T · rear wing',yard:'U · open court',
  hall:'H · linked halls',offset:'Z · offset wings',comb:'E · three wings',cross:'Cruciform',
@@ -1621,15 +1648,27 @@ function nwRouteTown(input,field,m){
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
  }
  // Append only after the original town has reserved all of its records.
- const routed=household?.driveway!==false,courts=[];
+ const routed=household?.driveway!==false,courts=[],guilds=[];
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
   const room=count=>specs.length+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)<=NW_LIMITS.relations;
   if(!room(1)){capacityLimited=true;break;}
+  if(household.guild){
+   row.trade=household.guild==='auto'?nwEstateTrade(row):household.guild;
+   row.guild=NW_ESTATE_GUILDS[row.trade];
+   const {plans}=row.guild;
+   if(row.masons?.family==='auto'&&row.masons.complexity>row.size('guild-design',100))
+    row.masons={...row.masons,family:plans[row.size('guild-plan',plans.length)]};
+  }
   let court=household.layout?nwInnerCourt(row,household,m):null;
   if(court&&!room(court.extras.length)){capacityLimited=true;court=null;}
   const fit=court??nwHouseholdFit(row,household,m);
   if(!fit)continue;
+  if(row.guild){
+   const {x,y}=court?.center??fit.anchor;
+   guilds.push({trade:row.trade,district:row.s.district??null,x,y,main:row.index,parcel:row.parcelIndex,
+    members:(court?.extras??[fit]).map((_,i)=>specs.length+i*(routed?2:1))});
+  }
   row.polygons[0]=fit.main;
   if(court){
    const {door,center,width,depth,layout}=court;
@@ -1678,6 +1717,8 @@ function nwRouteTown(input,field,m){
    const id=i=>project.world.entities[i].id;
    settlement.household={attempted:candidates.length,capacityLimited,properties:households.map(({index,main,parcel,...p})=>
     ({...p,id:id(index),principalId:id(main),parcelId:id(parcel),pathId:routed?id(index+1):null}))};
+   if(household.guild)settlement.household.guilds=guilds.map(({main,parcel,members,...p})=>
+    ({...p,principalId:id(main),parcelId:id(parcel),memberIds:members.map(id)}));
    if(household.layout)settlement.household.courts=courts.map(({main,parcel,members,...p})=>
     ({...p,principalId:id(main),parcelId:id(parcel),memberIds:members.map(id)}));
   }
@@ -1947,11 +1988,14 @@ function nwInnerCourt(row,options,m){
  const sign=size('court-hand',2)?1:-1;
  const pool={noble:['stable','cottage','workshop'],merchant:['workshop','shed'],artisan:['workshop','workshop','shed'],
   outskirts:['stable','shed','cottage'],residential:['shed','workshop','cottage']}[s.district]??['shed','workshop'];
- const chosen=options.kind==='auto'?pool[size('court-use',pool.length)]:options.kind;
+ const {guild}=row;
+ const chosen=guild?.wing??(options.kind==='auto'?pool[size('court-use',pool.length)]:options.kind);
  const forms={lodge:[3.5,2.25,3.2],shed:[2.35,3,2.6],workshop:[3.7,4.2,3.5],stable:[5.3,3.45,4],cottage:[4.8,4.2,4.5]};
- const gap=chosen==='cottage'?2:1.55;
+ if(guild)for(const key of [guild.wing,guild.store])forms[key]=NW_ESTATE_WINGS[key].slice(1);
+ const gap=guild?.gap??(chosen==='cottage'?2:1.55);
  const half=2+size('court-width',7)*.16;
- const preferred=['enclosed','ell','yard','yard'][size('court-layout',4)];
+ const styles=guild?.layouts??['enclosed','ell','yard','yard'];
+ const preferred=styles[size('court-layout',styles.length)];
  const layouts=options.layout==='auto'?[...new Set([preferred,'yard','ell'])]:[options.layout];
  // Fit the gate and the rear house together, allowing for street setback.
  for(const layout of layouts)for(const shift of (layout==='enclosed'?[0,-1,-2,1,2]:[0]))for(const hand of [sign,-sign]){
@@ -1995,7 +2039,7 @@ function nwInnerCourt(row,options,m){
   const forward=ell&&chosen!=='shed'&&fits(Math.min(0,hand*(half+forms[chosen][1]+.45)),Math.max(0,hand*(half+forms[chosen][1]+.45)),-1.55,0);
   const start=gate?shift+gap-.5:forward?-1.55:ell?-.45:.15;
   if(!wing(hand,start,chosen,0))continue;
-  const companion=ell||chosen!=='shed'?'shed':'workshop';
+  const companion=guild?.store??(ell||chosen!=='shed'?'shed':'workshop');
   if(!wing(ell?hand:-hand,ell?back+gap:start+size('court-offset',5)*.25,companion,1))continue;
   const rear=Math.max(shift+5,back+gap);
   if(!fits(-half,half,shift,rear))continue;
@@ -2038,10 +2082,11 @@ function nwHouseholdFit(row,options,m){
  const choices={merchant:['workshop','shed'],artisan:['workshop','workshop','shed'],
   noble:['stable','cottage','workshop'],outskirts:['stable','shed','cottage'],residential:['shed','cottage','workshop']};
  const kinds=choices[s.district]??choices.residential;
- const kind=options.kind==='auto'?kinds[size('household-kind',kinds.length)]:options.kind;
- const [width,depth,height]=({shed:[2.2,3,2.6],workshop:[3.4,5,3.5],stable:[3.6,6.2,4],cottage:[4.2,5.6,4.5]})[kind];
+ const kind=row.guild?.wing??(options.kind==='auto'?kinds[size('household-kind',kinds.length)]:options.kind);
+ const wing=NW_ESTATE_WINGS[kind];
+ const [width,depth,height]=row.guild?[wing[2],wing[1],wing[3]]:({shed:[2.2,3,2.6],workshop:[3.4,5,3.5],stable:[3.6,6.2,4],cottage:[4.2,5.6,4.5]})[kind];
  const w=width+size('household-width',4)*.15,d=depth+size('household-depth',5)*.25;
- const gap=kind==='cottage'?2:1.5;
+ const gap=row.guild?.gap??(kind==='cottage'?2:1.5);
  const local=(x,y)=>nwGenXYZ(entry.x+x*n.y+y*n.x||0,entry.y-x*n.x+y*n.y||0);
  const join=options.driveway===false?null:bend??nwGenXYZ((entry.x+foot.x)/2||0,(entry.y+foot.y)/2||0);
  if(join&&Math.hypot(join.x-foot.x,join.y-foot.y)<.72)return;

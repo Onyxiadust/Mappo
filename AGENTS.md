@@ -1,3 +1,7 @@
+## Royal Estates IX-G · approved December 15, 2026 Pacific
+
+The owner approved The Guilds. Use generation preset v15 only for specialized properties under standing RR23 authorization. Keep auxiliary access optional and off by default. IX-H, merge and release remain separate decisions.
+
 ## Royal Estates IX-F · approved December 15, 2026 Pacific
 
 The owner approved The Inner Court. Keep auxiliary access optional and off by default. Use generation preset v14 for courts under standing RR23 authorization. Keep earlier recipes and native map formats intact. IX-G, merge and release are separate decisions.
