@@ -69,11 +69,13 @@ export function nwSegmentRelation(a,b,c,d,m=nwCreateStructureMeter()){
  if(nwGeoSame(a,b)||nwGeoSame(c,d))nwGeoFail('degenerate segment');
  return nwGeoSegment(a,b,c,d,m);
 }
-function nwGeoLengthFloor(a,b,m){
+function nwGeoLengthFloor(a,b,m,filtered=true){
  // Correct rounding is monotone. A component strictly above the
  // represented floor proves the vector length clears it.
- m.spend();
- if(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))>NW_GEOMETRY_LIMITS.edge)return;
+ if(filtered){
+  m.spend();
+  if(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))>NW_GEOMETRY_LIMITS.edge)return;
+ }
  m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
  const v=nwGeoVec(a,b),floor=nwGeoDyadic(NW_GEOMETRY_LIMITS.edge);
  if(nwGeoDot(v,v)<floor*floor)nwGeoFail('edge below numerical floor');
@@ -109,16 +111,16 @@ function nwGeoCheckRing(r,sign,m){
  if(!seen){seen=new Set();nwReflexRings.set(token,seen);}
  if(seen.size<256){m.spend();seen.add(key);}
 }
-function nwGeoCheckRingExact(r,sign,m){
+function nwGeoCheckRingExact(r,sign,m,filtered=true){
  for(let i=0;i<r.length;i++){
-  nwGeoPoint(r[i]);nwGeoLengthFloor(r[i],r[(i+1)%r.length],m);
+  nwGeoPoint(r[i]);nwGeoLengthFloor(r[i],r[(i+1)%r.length],m,filtered);
  }
  // A triangle fan has two products of differences per triangle.
  // Bound all differences, products and accumulation errors by a
  // conservative multiple of the unsigned sum (at most 128 vertices).
  // The absolute margin covers underflow. Uncertain cases stay exact.
  let twice=0,magnitude=0;
- for(let i=1;i<r.length-1;i++){
+ if(filtered)for(let i=1;i<r.length-1;i++){
   m.spend();
   const a=r[i],b=r[i+1],o=r[0];
   const l=(a.x-o.x)*(b.y-o.y),v=(a.y-o.y)*(b.x-o.x);
@@ -169,11 +171,13 @@ function nwAccelerationOriginalnwGeoPolygonsMeet(a,b,m){
  for(const r of nwGeoRings(a))for(const s of nwGeoRings(b))if(nwGeoRingsMeet(r,s,m))return true;
  return nwGeoInPolygon(a.outer[0],b,m)!=='outside'||nwGeoInPolygon(b.outer[0],a,m)!=='outside';
 }
-function nwAccelerationOriginalnwGeoCheckPolygons(ps,m){
+function nwAccelerationOriginalnwGeoCheckPolygons(ps,m,detached=false){
+ // Detached area inputs include scatter masks with fixed work accounting.
+ const check=detached?(r,sign,m)=>nwGeoCheckRingExact(r,sign,m,false):nwGeoCheckRing;
  for(const p of ps){
-  nwGeoCheckRing(p.outer,1,m);
+  check(p.outer,1,m);
   for(const h of p.holes){
-   nwGeoCheckRing(h,-1,m);
+   check(h,-1,m);
    if(nwGeoInRing(h[0],p.outer,m)!=='inside'||nwGeoRingsMeet(h,p.outer,m))nwGeoFail('hole outside or touching outer ring');
   }
   for(let i=0;i<p.holes.length;i++)for(let j=i+1;j<p.holes.length;j++){
@@ -899,7 +903,7 @@ export function nwGeometryPolygonsContact(a,b,m){
 // Reuse the exact ring checks and projection used by full geometry validation.
 export function nwValidateAreaShape(entity,m){
  if(!['area','localArea'].includes(entity.geometry.kind))nwGeoFail('area shape required');
- if(entity.geometry.kind==='localArea')nwTwoKPreparedShape(entity.geometry,m);else nwGeoCheckCached(entity.geometry.polygons,m);
+ if(entity.geometry.kind==='localArea')nwTwoKPreparedShape(entity.geometry,m);else{m.spend();nwGeoCheckPolygons(entity.geometry.polygons,m,true);}
 }
 
 
