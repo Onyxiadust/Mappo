@@ -1,3 +1,7 @@
+## Royal Estates IX-A · GitHub qualification restored December 15, 2026 Pacific
+
+The owner approved The Royal Surveyors and then requested a return to GitHub. Resume the development branch workflow and hosted qualification for approved batches. Keep later batch, merge and release decisions separate. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).
+
 ## Royal Realism · Batch VIII approved December 15, 2026 Pacific
 
 The owner approved [The Living Quarters](docs/plans/0.4x/royal-realism.md). Standing RR23 authorization covers generation preset v10 only when Living Quarters is active. Preserve v1–v9, Classic, Schema 12 and current budgets. Batch IX, merge and release each await separate approval.

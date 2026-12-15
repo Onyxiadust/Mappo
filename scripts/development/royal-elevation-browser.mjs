@@ -543,6 +543,16 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(quarterTrial.archive).project));
    console.log('QUARTERS_PASS',engine,quarterTrial.summary.quarters.lanes.length);
+   const propertyRoot=await page.evaluate(()=>Mappo.world.getEntities('building')[0].id);
+   await get('entity').selectOption(propertyRoot,{force:true});
+   await get('tool-select').click();
+   if(!await get('more-commands').evaluate(el=>el.open))await get('more-commands').locator('summary').click();
+   await get('inspector-property').click();
+   assert.match(await get('property-survey').innerText(),/principal/);
+   await get('property-select').click();
+   assert.equal(await get('selection-count').textContent(),'2 selected');
+   assert.equal(norm((await read()).project),norm(JSON.parse(quarterTrial.archive).project));
+   console.log('PROPERTY_SURVEY_PASS',engine);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

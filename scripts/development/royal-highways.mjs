@@ -1,4 +1,5 @@
 // Royal Realism III. Exercise the actual archived road graph independently of the overlay.
+import {nwEstateIndex,nwPropertySurvey} from '../../src/native/property-survey.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -91,6 +92,20 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  }
  const {bytes,settlement:t,lots}=nwStudioTown(p),plan=t.highways;
  const doc=JSON.parse(new TextDecoder().decode(bytes)),{entities,relations}=doc.project.world;
+ if(living){
+  const index=nwEstateIndex(doc.project),used=new Set();
+  assert.equal(index.houses.length,target);
+  for(const h of index.houses){
+   const owners=index.locate(h);
+   assert.equal(owners.length,1);
+   assert(!used.has(owners[0]));
+   used.add(owners[0]);
+  }
+  const report=nwPropertySurvey(doc.project,index.houses.at(-1).id,0);
+  assert.equal(report.buildings.length,1);
+  assert(report.front&&report.buildings[0].roadId);
+  assert(report.open<=report.area);
+ }
  const of=kind=>entities.filter(e=>e.kind===kind);
  const graph=new Map(of('junction').map(j=>[j.id,[]]));
  const pos=new Map(of('junction').map(j=>[j.id,j.geometry.position]));

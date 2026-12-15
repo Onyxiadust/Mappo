@@ -44,10 +44,11 @@ Ratified December 14, 2026 Pacific. The owner approved RR01–RR25 and Batch I o
 | VI · The Landholders | RR-28–34 | Frontage, subdivision and property relationships |
 | VII · The Master Builders | RR-35–41 | Placement, setbacks and architectural variation |
 | VIII · The Living Quarters | RR-42–47 | Physical district identity and transitions |
-| IX · The Common Lands | RR-48–53 | Public space and landscape |
-| X · The Weight of Ages | RR-54–59 | Static development layers |
-| XI · The Royal Cartographer | RR-60–66 | Controls, presets, API and documentation |
-| XII · The Second Great Census | RR-67–75 | Integrated performance, visual and numerical comparisons |
+| IX · [The Royal Estates](royal-estates.md) | IX-A–K | Property composition and architecture |
+| X · The Common Lands | RR-48–53 | Public space and landscape |
+| XI · The Weight of Ages | RR-54–59 | Static development layers |
+| XII · The Royal Cartographer | RR-60–66 | Controls, presets, API and documentation |
+| XIII · The Second Great Census | RR-67–75 | Integrated performance, visual and numerical comparisons |
 
 The proposed styles, improvement percentages, future recipe format and future generator activation are still open. The survey does not grant approval for them.
 

@@ -1240,3 +1240,95 @@ test('Living Quarters v10 changes district character while preserving quotas and
   w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('Property survey resolves Classic lots from either endpoint without changing the world',()=>{
+ const {api}=fixture(),w=api.world;
+ w.generate({name:'Survey',preset:'small',seed:42,replace:true});
+ const before=w.getSnapshot(),houses=w.getEntities('building');
+ assert(houses.length);
+ for(const h of houses){
+  const q=w.getPropertySurvey(h.id);
+  assert.equal(q.status,'surveyed');
+  assert.deepEqual(q.selection,[q.parcelId,h.id]);
+  assert.deepEqual(q,w.getPropertySurvey(q.parcelId));
+  assert(Object.isFrozen(q.selection));
+  assert(q.front&&q.buildings[0].roadId);
+  assert(q.open<=q.area&&q.clearSpan*q.clearSpan<=q.open);
+ }
+ assert.throws(()=>w.getPropertySurvey(w.getEntities('road')[0].id));
+ assert.deepEqual(w.getSnapshot(),before);
+});
+
+test('Property survey handles multiple structures, holes, ambiguous lots, water, access and reassessment',async()=>{
+ const {nwPropertySurvey}=await import('../src/native/property-survey.js');
+ const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+ const area=(kind,id,...args)=>({kind,id,geometry:{kind:'area',polygons:[{outer:rect(...args),holes:[]}]}});
+ const land=area('parcel','lot',0,0,30,30);
+ land.geometry.polygons[0].holes.push(rect(22,22,3,3).reverse());
+ const main=area('building','home',10,7,8,10),barn=area('building','barn',1,17,8,12);
+ const shed=area('building','shed',21,7,3,3);
+ const entities=[land,main,barn,shed,area('building','cross',28,8,4,4),area('building','wet',22.5,22.5,1,1),
+  area('waterBody','pond',20,12,6,5),{kind:'accessPath',id:'path',payload:{width:2},geometry:{points:[{x:14,y:7},{x:14,y:0}]}}];
+ const project={world:{entities,relations:[{kind:'access-binding',sourceId:'home',targetId:'path'}]}};
+ const survey=id=>nwPropertySurvey(project,id,1);
+ const q=survey('lot');
+ assert.deepEqual(q.selection,['lot','home','barn','shed']);
+ assert.deepEqual(q.buildings.map(b=>b.role),['principal','secondary','auxiliary']);
+ assert.deepEqual(q.excluded,[{id:'cross',reason:'crosses boundary'}]);
+ assert.equal(survey('wet').status,'unassigned');
+ assert.deepEqual(q.front,{x:0,y:-1});
+ assert(q.zones.front&&q.zones.side&&q.zones.rear);
+ for(const {x,y} of q.cells){
+  assert(!(x>=20&&x<=26&&y>=12&&y<=17));
+  assert(!(x>=13&&x<=15&&y<=7));
+  assert(!(x>=22&&x<=25&&y>=22&&y<=25));
+ }
+ entities.reverse();
+ assert.deepEqual(survey('home').selection,q.selection);
+ entities.push(area('parcel','overlap',20,6,6,6));
+ assert.equal(survey('shed').status,'ambiguous');
+ assert(!survey('lot').selection.includes('shed'));
+ entities.pop();shed.geometry.polygons[0].outer=rect(31,1,2,2);
+ assert.equal(survey('shed').status,'unassigned');
+ assert.deepEqual(survey('lot').selection,['lot','home','barn']);
+});
+
+test('Property survey selection supports approved group movement, undo and redo',()=>{
+ const {api}=fixture(),w=api.world;
+ w.generate({name:'Survey',preset:'small',seed:42,replace:true});
+ const id=w.getEntities('building')[0].id;
+ const before=w.getSnapshot(),q=w.getPropertySurvey(id);
+ const review=api.edit.preview({operation:'group-translate',targetIds:q.selection,dx:1,dy:0,allowClearance:true});
+ assert.deepEqual(before,w.getSnapshot());
+ api.edit.apply(review.reviewId,apiApprove(review));
+ const after=w.getSnapshot();
+ assert.deepEqual(w.getPropertySurvey(id).selection,q.selection);
+ assert.equal(after.project.world.entities.find(e=>e.id===id).geometry.transform.x,
+  before.project.world.entities.find(e=>e.id===id).geometry.transform.x+1);
+ api.edit.undo();assert.deepEqual(w.getSnapshot().project,before.project);
+ api.edit.redo();assert.deepEqual(w.getSnapshot().project,after.project);
+});
+
+test('Property survey restores membership from archives and dispatches individual and collective selections',async()=>{
+ const {nwShowPropertySurvey}=await import('../src/native/preview-property.js');
+ const {api}=fixture(),w=api.world;
+ w.generate({name:'Household',preset:'small',seed:42,replace:true});
+ const id=w.getEntities('building')[0].id,q=w.getPropertySurvey(id);
+ const text=w.exportArchive();
+ w.importArchive({text,replace:true});
+ assert.deepEqual(w.getPropertySurvey(id).selection,q.selection);
+ const project=w.getSnapshot().project;
+ const nodes=[],selected=[];
+ const ctx=new Proxy({},{get:()=>()=>{}});
+ const doc={body:{append(){}},createElement(tag){
+  const el={tag,style:{},append(){},setAttribute(){},getContext:()=>ctx,showModal(){this.open=true;},close(){this.onclose();},remove(){this.open=false;}};
+  nodes.push(el);return el;
+ }};
+ for(const label of ['principal','Parcel','Select property']){
+  nodes.length=0;nwShowPropertySurvey(doc,project,id,0,ids=>selected.push(ids));
+  assert(nodes[0].open);
+  nodes.find(e=>e.tag==='button'&&e.textContent.startsWith(label)).onclick();
+  assert(!nodes[0].open);
+ }
+ assert.deepEqual(selected,[[id],[q.parcelId],q.selection]);
+});

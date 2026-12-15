@@ -1,3 +1,4 @@
+import {nwShowPropertySurvey} from './preview-property.js';
 import {nwMountGenerationStudio} from './preview-generation.js';
 import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import {nwMountPngExport} from './preview-export.js';
@@ -2820,6 +2821,18 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    {id:'stamp',label:'Paste on map',visible:()=>!!replicationClipboard,reason:()=>weldPick||surveyMode!=='off'||vertexMode()!=='off'||el('nw-frontage-pick').checked?'Finish current targeting first':structural('nw-paste-map','Copied source changed or missing; copy again'),run:()=>startStamp()},
    {id:'paste',label:'Preview numeric paste',visible:()=>!!replicationClipboard,reason:()=>structural('nw-paste','Copied source changed or missing; copy again'),run:pasteSelection},
    {id:'duplicate',label:'Preview duplicate',visible:area,reason:()=>structural('nw-duplicate','Select eligible area objects'),run:()=>previewReplication(el('nw-copy-mode').value,selectedIds)},
+   {id:'property',label:'Survey property',visible:()=>inspectorRoots.length===1&&['building','parcel'].includes(inspectorRoots[0].kind),
+    reason:()=>vertexMode()!=='off'?'Exit vertex mode first':'',
+    run:()=>{
+     const view=host.view();
+     try{
+      nwShowPropertySurvey(doc,view.document.project,selectedId,view.revision,ids=>{
+       const next=host.view();
+       if(next?.session!==view.session||next?.revision!==view.revision)return status('The map changed. Survey the property again.',true);
+       if(adminIdle()&&selectionUnlocked())inspectSelection(ids);
+      });
+     }catch(error){reportError(error);}
+    }},
    {id:'related',label:'Select related',visible:selected,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':structural('nw-select-related','No related selection available'),run:()=>{if(selectionUnlocked()&&adminIdle())inspectSelection(nwAdminRelated(host.view().document.project,selectedIds));}},
    {id:'clear',label:'Clear selection',visible:selected,reviewSafe:true,reason:()=>vertexMode()!=='off'?'Exit vertex mode first':'',run:()=>{if(selectionUnlocked())inspect(null)}},
    {id:'retire',label:'Review deletion',visible:selected,reason:()=>imagery?.drawing||collection?.placing?'Finish or cancel drawing first':!selectedIds.length?'Select objects':selectedIds.length>1&&inspectorRoots.some(e=>['region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'Delete territories, water, bridges and pedestrian paths individually; dependencies are checked':inspectorRoots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan','accessPath'].includes(e.kind))?'No supported deletion operation':permissionReason('retire'),run:()=>{try{

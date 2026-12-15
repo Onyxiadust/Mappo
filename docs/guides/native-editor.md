@@ -275,3 +275,11 @@ Set **Neighbor influence** to zero for sharp boundaries. Increase it to blend pr
 **Narrow eligible workshop streets** marks artisan-majority local streets in orange and limits their width to the alley setting (2.5 m by default). These remain editable roads. Turning it off keeps any alleys from other generation settings. The checkbox works independently of character. To compare with the original geometry, turn it off and set character to zero.
 
 Save the recipe as a v10 preset while this feature is active. Disable it to save using the earlier version required by the remaining controls. Applied towns use the existing map format.
+
+### Survey a property
+
+Right-click one building or parcel and choose **Survey property**. The same action is under **More commands** in the selection inspector. The plan shows the main building in dark green, its access route in orange and estimated free space in blue (front), gold (side) and green (rear). The approach from the road determines orientation. Lots without a bound path show one undivided estimate.
+
+Select a building by role or choose **Parcel** to edit just the land. **Select property** groups the parcel and its uniquely contained buildings. Use the normal movement preview and review any access repairs before applying. Roads and paths stay out of the group selection. A building crossing a boundary or contained by multiple parcels is excluded. Survey again after editing to see its current association.
+
+The survey uses the current geometry. Moving a building out of its lot changes membership. Roles are estimates and a clear patch still requires normal placement checks. The survey makes no changes to your save.
