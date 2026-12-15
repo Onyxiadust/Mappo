@@ -64,7 +64,7 @@ export function nwMountTerrainPanel({doc,viewport,view,selection,draw,preview,ve
   survey=s;findings.hidden=false;hide.hidden=false;
   findings.textContent=[
    'Center grid '+cols+' × '+rows+' at '+size+' m. Green '+clear+' clear ('+s.clearArea+' m²), rust '+rim+' cliff, blue '+water+' water, gray '+occupied+' occupied.',
-   clear?s.patches.length+' patches from '+Math.min(...levels)+' to '+Math.max(...levels)+' m. Largest '+largest+' sites. '+s.served+' with a clear approach to road cells.':'No whole sites fit. Try smaller squares or another area.',
+   clear?s.patches.length+' patches · elevation '+Math.min(...levels)+' to '+Math.max(...levels)+' m. Largest '+largest+' sites. '+s.served+' with a clear approach to road cells.':'No whole sites fit. Try smaller squares or another area.',
    target?(s.shortfall?'Short by '+s.shortfall+' sites within this grid.':target+' sites fit by area alone.'):'',
    clear?count('commercial')+' near roads, '+count('defensive')+' high edges, '+count('constrained')+' constrained, '+s.passes+' possible passes.':'',
    'Ramp estimates by grade only · '+road+' road, '+(s.ramps.length-road)+' foot only. No access or placement guarantee.'
