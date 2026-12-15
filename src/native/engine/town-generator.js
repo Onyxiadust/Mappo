@@ -1242,6 +1242,67 @@ function nwForgottenStreets(field,{nodes,edges},{homes,centers,open,segments},m)
  field.localPlan=stats;
 }
 
+// RR-35–40. Solve a street face in station order. Keep the selected
+// road station fixed and aim the entrance normal into the usable lot.
+function nwMasterBuilders(homes,field,m){
+ const {setback,alignment,variety,fill}=field.options.advanced.builders;
+ const seed=field.options.seeds?.buildings??field.seed;
+ const draw=(s,key,n)=>{m.spend();return nwDiversityWord(seed,'buildings',s.key,key)%n;};
+ const blocks=new Map(),blend=alignment/100;
+ for(const s of homes){
+  m.spend();
+  if(s.crown)continue;
+  const source=field.options.districts?.get(s.district)??field.options.stamps;
+  if(source&&draw(s,'stamp-share',100)<source.percent)continue;
+  const key=s.e.key+':'+s.sign;
+  if(!blocks.has(key))blocks.set(key,[]);
+  blocks.get(key).push(s);
+  const profile=NW_QUARTERS[s.district];
+  const base=(profile?.setback??7)-7;
+  const jitter=(draw(s,'recess',201)-100)/100;
+  s.line=6+setback*.024+base*.46-(s.e.width-5)*.13+jitter*.72;
+  // Find the middle of the rear cross-section. Use side intersections
+  // instead of a vertex average, which would bias clipped corners.
+  const basePoint=s.offset(0);
+  let left=Infinity,right=-Infinity,area=0;
+  const along=p=>(p.x-basePoint.x)*s.u+(p.y-basePoint.y)*s.v;
+  const depth=p=>((p.y-basePoint.y)*s.u-(p.x-basePoint.x)*s.v)*s.sign;
+  for(const [i,p] of s.ring.entries()){
+   m.spend();const q=s.ring[(i+1)%s.ring.length];
+   area+=(p.x-basePoint.x)*(q.y-basePoint.y)-(p.y-basePoint.y)*(q.x-basePoint.x);
+   const a=depth(p)-14,b=depth(q)-14;
+   if((a>0)===(b>0))continue;
+   const t=along(p)+(along(q)-along(p))*a/(a-b);
+   left=Math.min(left,t);right=Math.max(right,t);
+  }
+  s.turn=left<right?-s.sign*Math.max(-.105,Math.min(.105,(left+right)/24))*(1-blend):0;
+  if(Math.abs(s.turn)<.004)s.turn=0;
+  const room=Math.max(-1,Math.min(1,(area/2-235)/155));
+  s.mass=.64+.4*fill/100-.105*room+(draw(s,'volume',201)-100)*variety/100000;
+  s.rearWidth=right-left;
+ }
+ for(const row of blocks.values()){
+  row.sort((a,b)=>{m.spend();return a.station-b.station;});
+  for(const [i,s] of row.entries()){
+   const prev=row[i-1],next=row[i+1];
+   const near=[prev,next].filter(p=>p&&Math.abs(p.station-s.station)<=32);
+   const mean=near.reduce((v,p)=>v+p.line,s.line)/(1+near.length);
+   s.recess=Math.round(Math.max(5.85,Math.min(8.65,s.line+(mean-s.line)*blend))*100)/100;
+   const choices=NW_QUARTERS[s.district]?.forms??NW_HOUSE_FORMS;
+   const fixed=s.form??field.options.form;
+   if(fixed!=='mixed')continue;
+   let form=choices[nwDiversityWord(seed,'districts',s.key,'form')%choices.length];
+   if(draw(s,'adapt',100)<variety){
+    const candidates=choices.filter(k=>!near.includes(prev)||k!==prev.form);
+    const preferred=candidates.filter(k=>s.rearWidth>=15?['courtyard','U','T'].includes(k):['irregular','L','T'].includes(k));
+    const pool=preferred.length?preferred:candidates;
+    if(pool.length)form=pool[draw(s,'neighbor',pool.length)];
+   }
+   s.form=form;
+  }
+ }
+}
+
 function nwRouteTown(input,field,m){
  if(field.options.crown&&field.options.crown.buildings.length>field.target)nwGenFail('more landmarks than buildings');
  const network=nwStreetNetwork(field,m),{nodes,edges}=network;
@@ -1296,19 +1357,25 @@ function nwRouteTown(input,field,m){
  for(const p of nodes)add(p.key,'junction',{kind:'point',position:nwGenXYZ(p.x,p.y)});
  for(const e of edges)add(e.key,'road',{kind:'path',interior:e.interior},{
   class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
- const civic=[];
+ const civic=[],placements=[];
+ if(field.options.advanced?.builders)nwMasterBuilders(homes,field,m);
  const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
  for(const s of homes){
   const {key,sign,u,v,e,offset}=s,building='b:'+key,parcel='p:'+key,path='a:'+key;
   const size=(k,n)=>{m.spend();return nwDiversityWord(field.options.seeds?.buildings??seed,'buildings',key,k)%n;};
   const width=6+size('width',3),depth=6+size('depth',3);
-  const angle=Math.atan2(sign*v,sign*u);
+  let angle=Math.atan2(sign*v,sign*u)+(s.turn??0);
+  if(angle>Math.PI)angle-=2*Math.PI;
+  if(angle< -Math.PI)angle+=2*Math.PI;
   const rotation=Math.abs(angle)===Math.PI?Math.PI:Math.round(angle*1e10)/1e10||0;
   const profile=NW_QUARTERS[s.district];
-  const setback=profile?.setback??7+size('setback',2);
+  const setback=s.recess??profile?.setback??7+size('setback',2);
   const foot=offset(e.width/2),distance=setback-e.width/2;
   const normal=nwStreetNormal(rotation);
-  const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
+  // Both ends of the path must be perpendicular to their own face.
+  const bend=s.turn?offset(e.width/2+distance/2):null;
+  const pivot=bend??foot,run=bend?distance/2:distance;
+  const entry=nwGenXYZ(pivot.x+run*normal.x||0,pivot.y+run*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
   const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(field.options.seeds?.buildings??seed,'districts',key,'form')%profile.forms.length]:field.options.form;
@@ -1336,11 +1403,17 @@ function nwRouteTown(input,field,m){
    }
   }
   add(building,'building',{kind:'localArea',polygons,transform:{...entry,rotation}},payload);
+  if(field.options.advanced?.builders){
+   const gap=(entry.y-foot.y)*sign*u-(entry.x-foot.x)*sign*v;
+   placements.push({index:specs.length-1,kind:s.crown??(stamp?'stamp':s.form??form),
+    setback:Math.round(gap*100)/100,angle:Math.round((s.turn??0)*18000/Math.PI)/100||0,
+    door:{x:entry.x,y:entry.y},street:foot,...(bend?{bend}:{})});
+  }
   if(s.crown){
    if(!stamp)payload.height=NW_CROWN_STYLE[s.crown].height;
    civic.push({s,index:specs.length-1,space:false,custom:!!stamp});
   }
-  add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
+  add(path,'accessPath',{kind:'freePath',points:[entry,...(bend?[nwGenXYZ(bend.x,bend.y)]:[]),nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
   for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,s.district?'district:'+s.district:'settlement');
   relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:ports[0].key},providerPort:{...start},mode:'pedestrian'});
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
@@ -1357,6 +1430,7 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(field.options.advanced?.builders)settlement.builders=placements.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.landPlan){
    const lots=project.world.entities.filter(e=>e.kind==='parcel');
    for(const [i,parcel] of field.landPlan.parcels.entries()){m.spend();parcel.id=lots[i].id;}
@@ -1619,7 +1693,7 @@ function nwFitHouse(s,entry,n,form,size,m){
   }
   return distance;
  }
- const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
+ const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(s.mass??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
  const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',6.5,sign));
  const l=-side(-1),r=side(1),w=r-l;
  const rear=(a,b)=>Math.min(reach('y',a),reach('y',b));
@@ -1654,8 +1728,9 @@ function nwFitHouse(s,entry,n,form,size,m){
    // A stepped side wing and a sloping rear wall follow the available
    // depth at separate stations across the property.
    const x=r-w*.13,y=l+w*.12;
-   outer.push([r,bar],[x,bar],[x,reach('y',x)*.78],
-    [right,reach('y',right)*.96],[left,reach('y',left)*.88],
+   const wingScale=s.mass===undefined?1:Math.min(1,Math.max(.6,s.mass));
+   outer.push([r,bar],[x,bar],[x,reach('y',x)*.78*wingScale],
+    [right,reach('y',right)*.96*wingScale],[left,reach('y',left)*.88*wingScale],
     [y,d*.64],[l,d*.64]);
    break;
   }

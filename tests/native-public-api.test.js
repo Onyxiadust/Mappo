@@ -1099,3 +1099,54 @@ test('Landholders v8 surveys parcels without moving roads, supports all realism 
   w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('Master Builders v9 controls preserve streets, parcels, explicit forms and replay',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:9,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  builders:{setback:50,alignment:0,variety:100,fill:75},places:[]};
+ Object.assign(p.settings,{pattern:'organic',target:72,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ for(const change of [q=>q.formatVersion=4,q=>delete q.builders,q=>delete q.hearts,q=>q.builders.setback=101,
+  q=>q.builders.alignment=-1,q=>q.builders.variety=1.5,q=>q.builders.fill=true,q=>q.landholders=null,
+  q=>q.builders.extra=true,q=>q.advanced.builders=q.builders]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+ const geometry=(trial,kinds)=>norm(JSON.parse(trial.archive).project.world.entities.filter(e=>kinds.includes(e.kind)));
+ const initial=preview(p),fixed=['road','junction','parcel'];
+ assert(initial.summary.builders.some(b=>b.angle));
+ for(const [key,value] of Object.entries({setback:0,alignment:100,variety:0,fill:0})){
+  const trial=preview({...p,builders:{...p.builders,[key]:value}});
+  assert.equal(geometry(initial,fixed),geometry(trial,fixed));
+  assert.notEqual(geometry(initial,['building']),geometry(trial,['building']));
+  if(key==='alignment')assert(trial.summary.builders.every(b=>!b.angle&&!b.bend));
+ }
+ const specified=preview({...p,settings:{...p.settings,form:'U'}});
+ assert(specified.summary.builders.every(b=>b.kind==='U'));
+ for(let flags=0;flags<16;flags++){
+  const q=structuredClone(p);
+  if(flags&1)q.highways={exits:['east','west'],alignment:80};
+  if(flags&2)q.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  if(flags&4)q.frontier={taper:80,gaps:100,clusters:2};
+  if(flags&8)q.landholders={street:80,contrast:90,division:75,corners:true};
+  const text=JSON.stringify(q);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,q);
+  const trial=preview(q);
+  assert(!trial.archive.includes('"builders":'));
+  assert.equal(trial.summary.builders.length,q.settings.target);
+  if(flags!==15)continue;
+  for(const action of ['reroll','shuffle']){
+   const varied=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(varied.formatVersion,9);assert.deepEqual(varied.builders,p.builders);
+  }
+  const ready=preview(q);
+  w.applyGeneration({previewId:ready.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
+ }
+});

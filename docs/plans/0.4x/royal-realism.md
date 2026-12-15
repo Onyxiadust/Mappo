@@ -120,3 +120,17 @@ Approved December 14, 2026 Pacific. Standing RR23 authorization covers v8 only f
 - RR-34 checks archive IDs, area, frontage, building containment, parcel separation, boundary containment and road access. Compare all eight combinations of prior optional layers in the API tests. The browser scenario verifies measurements, controls, v8 download, downgrade to v7, reload and application.
 
 Run `node scripts/development/royal-highways.mjs "" lots` for anchor-only streets and `node scripts/development/royal-highways.mjs "" holdings` with the Frontier and highways. Replace the empty argument with `large` to include 2,048-building plans. Both modes include community pack coverage in their ordinary run.
+
+## Batch VII · The Master Builders
+
+Approved December 15, 2026 Pacific. Under the standing RR23 authorization, preset v9 is used only for active Master Builders. All prior versions remain available. No schema or map format changes.
+
+- RR-35 plans after subdivision and retains each lot, street station and side. Reserve landmark and stamp-request sites for the existing fitters.
+- RR-36 combines district preference, final road width and seeded variation with front setback. Keep the centerline target between 5.85 and 8.65 m.
+- RR-37 favors footprint families fitting the rear cross-section in mixed mode. Preserve explicit forms, allocation quotas and community choices.
+- RR-38 aims toward the middle of the lot at 14 m from the road centerline. Limit turns to 0.105 radians and ignore deviations below 0.004 radians. A bent path leaves the entrance and meets the street perpendicularly.
+- RR-39 groups sites by road and side in station order. Blend recesses within 32 m and avoid repeating the preceding mixed footprint where alternatives exist.
+- RR-40 adjusts fitted dimensions for area, size and coverage preference. Fit inside the existing inset. Wide lots can retain more yard.
+- RR-41 checks archived footprints, door and path geometry, road connections, deterministic reset, prior versions and all 16 combinations of earlier optional features. The mounted browser test exercises the overlay, v9 download, v8 restoration, reload and application.
+
+Run `node scripts/development/royal-highways.mjs "" builders` for Landholders, Frontier and highways, and repeat with `houses` for anchors alone. Replace the empty argument with `large` for seven 2,048-building cases. Compare `holdings` and `lots` with the v8 controls.

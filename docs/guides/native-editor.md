@@ -253,3 +253,15 @@ Open **Generation Studio → Parcels → The Landholders · Realism**. This enab
 - **Set back intersection corners** reserves space along the corner facing the side street. Gold highlights eligible lots. A vacant site at the junction can prevent the next property from qualifying.
 
 Hover over a lot for street frontage, maximum depth and area. The panel reports the number of parcels, including public spaces, and their average area. Above 500 buildings, choose **Refresh preview** after changes. Houses fit their revised lots, so building footprints can change. Roads, addresses and entrance locations stay fixed for the same underlying plan. Save a v8 preset to reproduce the settings. All parcels remain independently editable.
+
+### The Master Builders
+
+Open **Generation Studio → Buildings → The Master Builders · Realism**. It enables settlement anchors and works with or without The Landholders. For a direct comparison, keep the same seed and change one control at a time.
+
+- **Front setback** moves entrances farther back at higher values. Street width and district preferences affect the final distance.
+- **Street alignment** at 100% keeps fronts parallel to their street segment and blends the setback with nearby homes on that side. At 0%, a front may turn about six degrees toward the usable rear of its lot.
+- **Architectural variety** gives mixed designs more chances to use a different footprint from the previous neighbor. Explicit shape and form mix choices keep priority. Variety also affects size.
+- **Lot coverage preference** adjusts how much of the usable space a building occupies. The resulting area depends on parcel shape, size settings and required clearances.
+- **Show entrances and paths** marks doors with light dots. Teal paths connect aligned fronts. Rust paths include a bend for angled fronts.
+
+Civic landmarks and properties selected for stamps keep the original fitting rules. Above 500 buildings choose **Refresh preview**. Save a v9 recipe to reproduce the settings. Disabling the feature keeps the other Realism options. Older builds may reject v9.

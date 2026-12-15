@@ -500,6 +500,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(landTrial.archive).project));
    console.log('LANDHOLDERS_PASS',engine,landTrial.summary.landholders.parcels.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('builders').check();await ready();
+   await a('builder-alignment').focus();await page.keyboard.press('End');await ready();
+   await a('builder-doors').uncheck();await a('builder-doors').check();
+   assert.match(await a('builder-results').textContent(),/0 angled fronts/);
+   const [masterFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const masterText=await readFile(await masterFile.path(),'utf8'),v9=JSON.parse(masterText);
+   assert.equal(v9.formatVersion,9);assert.equal(v9.builders.alignment,100);
+   assert.deepEqual(v9.landholders,v8.landholders);
+   await a('builders').uncheck();await ready();
+   const [v8File]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await v8File.path(),'utf8')),v8);
+   await a('preset').setInputFiles({name:'homes.json',mimeType:'application/json',buffer:Buffer.from(masterText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('builders').checked);
+   await ready();assert.equal(await a('builder-alignment').inputValue(),'100');
+   const masterTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),masterText);
+   assert.equal(masterTrial.summary.builders.length,v9.settings.target);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(masterTrial.archive).project));
+   console.log('BUILDERS_PASS',engine,masterTrial.summary.builders.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

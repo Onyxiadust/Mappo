@@ -1,3 +1,7 @@
+## Royal Realism · Batch VII approved December 15, 2026 Pacific
+
+The owner approved [The Master Builders](docs/plans/0.4x/royal-realism.md). Standing RR23 authorization covers generation preset v9 when Master Builders is active. Keep v1–v8 reproducible, preserve map formats, budgets and Classic, and leave Batch VIII, merge and release for separate decisions.
+
 ## Royal Realism · Batch VI approved December 14, 2026 Pacific
 
 The owner approved [The Landholders](docs/plans/0.4x/royal-realism.md). Under the standing RR23 authorization, use generation preset v8 only with Landholders enabled. Preserve v1–v7, current limits, Classic and Schema 12. Batch VII, merge and release remain separate decisions.
