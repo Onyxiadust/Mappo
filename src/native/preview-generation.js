@@ -714,7 +714,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   const missed=rows.filter(b=>!b.styled).length;
   charterCount.textContent=rows.length+' properties · '+rows.reduce((n,b)=>n+b.memberIds.length,0)+' outbuildings. '+
    (missed?missed+' properties use default roofs at map capacity.':'Select a district to visit its properties.');
-  if(p.expansion&&rows.length>1536)charterCount.textContent+=' Large towns may exceed edit limits. Try fewer main buildings if you plan to move buildings.'
+  if(p.expansion&&rows.length>1536)charterCount.textContent+=' For large towns, move one building at a time. Complex edits may reach work limits.'
   for(const key of NW_DISTRICTS){
    const sites=rows.filter(b=>b.district===key);
    if(!sites.length)continue;

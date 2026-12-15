@@ -13,6 +13,19 @@ function nwHistoryBytesEqualRange(a,b,start,end,m){if(a.length!==end-start)retur
 // Content-defined boundaries survive insertions; hash collisions always receive
 // exact byte comparison. There is no global strong pool or cross-world cache.
 export function nwPackHistoryBytes(before,after,retained,m,fluent=false){
+ return nwPackSnapshots(before,after,retained,m,fluent,null);
+}
+// The private manifest owns all bytes. Never retain the caller's buffer.
+// Split work between revision preparation and Review without carrying
+// geometry facts or approvals across meters.
+export function nwPreparePackedBase(bytes,retained,m){
+ return nwPackSnapshots(bytes,bytes,retained,m,true,null);
+}
+export function nwPackPreparedMove(base,after,m){
+ const manifest=nwHistoryBytesData(base).manifests[0];
+ return nwPackSnapshots(manifest,after,[base],m,true,manifest);
+}
+function nwPackSnapshots(before,after,retained,m,fluent,prepared){
  nwHistoryBytesCheck(m);const pool=new Map(),seen=new Set(),seenManifests=new Set();
  // A bounded newest-pair dictionary avoids rescanning the whole Undo stack.
  // Older sharing is preserved transitively;cache misses store owned bytes.
@@ -61,14 +74,14 @@ export function nwPackHistoryBytes(before,after,retained,m,fluent=false){
   return manifest;
  }
  const previous=retained.length?nwHistoryBytesData(retained.at(-1)).manifests[1]:null;
- const beforeManifest=pack(before,previous),anchors=new Map();
+ const beforeManifest=prepared??pack(before,previous),anchors=new Map();
  if(!(after instanceof Uint8Array)||after.byteLength>NW_HISTORY_BYTE_MAX)nwHistoryBytesFail();
  let offset=0;
- for(let i=0;i<beforeManifest.chunks.length;i++){m.spend();const chunk=beforeManifest.chunks[i];
+ for(let i=0;before!==after&&i<beforeManifest.chunks.length;i++){m.spend();const chunk=beforeManifest.chunks[i];
   // A last short chunk is a document tail,not necessarily a reset boundary.
   if(i<beforeManifest.chunks.length-1||chunk.bytes.length===2048||before.length===after.length)anchors.set(offset,chunk);offset+=chunk.bytes.length;
  }
- const manifests=Object.freeze([beforeManifest,pack(after,null,anchors)]),pair=Object.freeze({version:1,beforeLength:before.length,afterLength:after.length});NW_HISTORY_BYTE_PAIRS.set(pair,{manifests});return pair;
+ const manifests=Object.freeze([beforeManifest,before===after?beforeManifest:pack(after,null,anchors)]),pair=Object.freeze({version:1,beforeLength:before.length,afterLength:after.length});NW_HISTORY_BYTE_PAIRS.set(pair,{manifests});return pair;
 }
 export function nwPackFluentHistoryBytes(before,after,retained,m){return nwPackHistoryBytes(before,after,retained,m,true);}
 // Skip assembling a second contiguous copy. Every chunk is checked in order.
@@ -98,7 +111,7 @@ export function nwUnpackHistoryBytes(pair,side,m){
 // tables and pair headers. It is not a JS-heap measurement. Count only actual
 // shared private chunk objects,never hashes or merely equal unshared buffers.
 export function nwHistoryStorage(entries,m,exhaustive=false){
- nwHistoryBytesCheck(m);const chunks=new Set(),buffers=new Set(),scribes=new Set(),manifests=new Set(),storageKeys=new Set();let total=0,manifestBytes=0,chunkBytes=0,rawBytes=0,scribeBytes=0;
+ nwHistoryBytesCheck(m);const sharedCanvases=new Set(),chunks=new Set(),buffers=new Set(),scribes=new Set(),manifests=new Set(),storageKeys=new Set();let total=0,manifestBytes=0,chunkBytes=0,rawBytes=0,scribeBytes=0;
  for(const entry of entries){
   m.spend();
   if(entry.themeEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
@@ -108,6 +121,12 @@ export function nwHistoryStorage(entries,m,exhaustive=false){
   if(entry.matchingEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
   if(entry.artworkBytes){m.spend();if(!Number.isSafeInteger(entry.artworkBytes)||entry.artworkBytes<0)nwHistoryBytesFail();rawBytes+=entry.artworkBytes;total+=entry.artworkBytes;}
   if(entry.artworkEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
+  if(entry.sharedCanvasBytes){
+   m.spend();
+   const value=entry.beforeCanvas,n=entry.sharedCanvasBytes;
+   if(!value||value!==entry.afterCanvas||!Object.isFrozen(value)||!Number.isSafeInteger(n)||n<=0)nwHistoryBytesFail();
+   if(!sharedCanvases.has(value)){sharedCanvases.add(value);rawBytes+=n;total+=n;}
+  }
   if(entry.canvasBytes){m.spend();if(!Number.isSafeInteger(entry.canvasBytes)||entry.canvasBytes<0)nwHistoryBytesFail();rawBytes+=entry.canvasBytes;total+=entry.canvasBytes;}
   if(entry.canvasEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
   if(entry.scatterEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}

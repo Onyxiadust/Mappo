@@ -1,3 +1,7 @@
+## Royal Estates IX-K · approved December 15, 2026 Pacific
+
+The owner approved The Royal Engineers for metropolitan editing and performance. Preserve the work and history limits. Royal Topography, the remaining estate batches, merge and release await separate approval.
+
 ## Royal Estates IX-J · approved December 15, 2026 Pacific
 
 The owner approved The Great Expansion. Use generation preset v18 only for expanded charters. Preserve older recipes and native map formats. IX-K, merge and release remain separate decisions.

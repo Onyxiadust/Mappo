@@ -1735,30 +1735,7 @@ test('The Great Expansion covers every metropolitan roof and preserves a moved o
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
  const {nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
- const preset={
-  format:"mappo-generation-preset",
-  formatVersion:18,
-  generator:3,
-  name:"Crownreach",
-  seed:77,
-  settings:{"target":1536,"centers":3,"density":72,"openPercent":18,"direction":"balanced","pattern":"hybrid","loops":55,"curvature":80,"frontage":100,"depth":100,"variation":75,"form":"mixed","mode":"mixed"},
-  places:[],
-  labels:false,
-  locks:{},
-  stamps:{},
-  advanced:{"shape":"natural","outline":[],"compactness":50,"scale":120,"districts":{},"forms":{},"streets":null},
-  hearts:[{"kind":"market","position":[25,25],"strength":100},{"kind":"temple","position":[60,55],"strength":100},{"kind":"castle","position":[76,77],"strength":100}],
-  frontier:{"taper":85,"clusters":3,"gaps":100},
-  forgotten:{"circulation":50,"footpaths":true,"trim":true,"alleys":true},
-  highways:{"alignment":75,"exits":["east","west"]},
-  landholders:{"street":75,"contrast":75,"division":70,"corners":true},
-  quarters:{"identity":100,"transition":100,"lanes":true},
-  builders:{"setback":0,"alignment":90,"variety":75,"fill":100},
-  masons:{"family":"auto","complexity":100,"variety":100},
-  charter:{"merchant":{"family":"corner","weight":60,"complexity":65,"wealth":70,"share":65,"material":"tile","profile":"gabled","trade":"inherit"},"outskirts":{"family":"rectangle","weight":60,"complexity":25,"wealth":20,"share":70,"material":"thatch","profile":"gabled","trade":"inherit"},"noble":{"family":"hall","weight":60,"complexity":90,"wealth":95,"share":90,"material":"slate","profile":"hipped","trade":"inherit"},"artisan":{"family":"annex","weight":60,"complexity":55,"wealth":45,"share":80,"material":"stone","profile":"gabled","trade":"inherit"},"residential":{"family":"ell","weight":60,"complexity":45,"wealth":50,"share":45,"material":"tile","profile":"hipped","trade":"inherit"}},
-  household:{"growth":3,"guild":"auto","kind":"auto","share":100,"labels":true,"driveway":false,"layout":"auto"},
-  expansion:true
- };
+ const preset=JSON.parse(await readFile(new URL('./fixtures/crownreach-max.generation.json',import.meta.url),'utf8'));
  for(const q of [{...preset,expansion:false},{...preset,formatVersion:17},{...preset,charter:null}])assert.throws(()=>nwCheckStudioPreset(q));
  for(const target of [2048,1536]){
   const {bytes,settlement}=nwStudioTown({...preset,settings:{...preset.settings,target}});
@@ -1773,14 +1750,19 @@ test('The Great Expansion covers every metropolitan roof and preserves a moved o
   assert.equal(nwValidateCanvas(canvas,project).summary.attachedRoofs,buildings.length);
   assert.deepEqual(new Set(canvas.objects.map(o=>o.targetId)),new Set(buildings.map(e=>e.id)));
   assert.throws(()=>nwValidateCanvas({...canvas,objects:[...canvas.objects,canvas.objects[0]]},project));
-  if(target===1536){
-   const b=buildings.find(e=>!e.payload.ports.length),x=b.geometry.transform.x;
-   const pos=()=>h.view().document.project.world.entities.find(e=>e.id===b.id).geometry.transform.x;
+  const houses=buildings.filter(e=>e.payload.ports.length),extras=buildings.filter(e=>!e.payload.ports.length);
+  const moves=target===1536?[extras[0]]:[extras[0],houses[0],extras.at(-1),houses.at(-1)];
+  const pos=b=>h.view().document.project.world.entities.find(e=>e.id===b.id).geometry.transform.x;
+  for(const b of moves){
    const r=h.previewCoordinated({allowClearance:false,allowReconstruction:false,targetId:b.id,dx:.1,dy:0});
-   h.applyMove(r,r.effects.map(e=>e.id));assert.equal(pos(),x+.1);
-   h.undo();assert.equal(pos(),x);
-   h.redo();assert.equal(pos(),x+.1);
+   h.applyMove(r,r.effects.map(e=>e.id));assert.equal(pos(b),b.geometry.transform.x+.1);
+   assert(h.attemptWork().apply.spent<=4000000&&h.attemptWork().review.spent<=2000000);
   }
+  assert.equal(h.history().undo,moves.length);
+  assert(h.history().bytes<=16*1024*1024);
+  for(const b of [...moves].reverse()){h.undo();assert.equal(pos(b),b.geometry.transform.x);}
+  for(const b of moves){h.redo();assert.equal(pos(b),b.geometry.transform.x+.1);}
   h.open(h.save());assert.deepEqual(h.view().document.canvas,canvas);
+  for(const b of moves)assert.equal(pos(b),b.geometry.transform.x+.1);
  }
 });

@@ -363,4 +363,4 @@ With **The Household** enabled, the district percentage replaces the global shar
 
 New charters enable **The Great Expansion** by default. Leave it checked for district roofs on every eligible building. Enable **The Household** and choose enclosed courts on wide, deep lots to see up to seven buildings on one plot. Driveways remain optional. Turn expansion off for v17 presets.
 
-Choose a smaller target if you plan to edit heavily. At 2,048 main buildings a fully styled map can save and open yet exceed the editor's work limit during a move. Earlier builds may reject maps that exceed their appearance allowance.
+For a large settlement, use the standard coordinated move with clearance and reconstruction off. Crownreach Max supports moving individual buildings with Undo and Redo. Complex operations can still exceed work limits. Earlier builds may reject maps that exceed their appearance allowance.

@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-J
+## Proposed sequence after IX-K
 
-IX-K The Royal Exhibition awaits approval.
+Royal Topography RT-01 through RT-09 precedes IX-L The Master Roofers. The Royal Exhibition moves to IX-T. These are proposals.
 
 ## IX-B · The Master Masons
 
@@ -89,3 +89,11 @@ Assign Canvas roof settings to whole properties according to district ownership.
 Generation preset v18 opts into a roof and binding per building, paid from its unique building slot. All other appearance costs and the existing archive, entity, relationship, work and history limits still apply. New charter recipes opt in by default. Version 17 retains its allocation order. On wide enclosed lots, each front wing can split into a small store and a lodge or shed with a gap between. Narrower plots retain the smaller plans. Auxiliary access remains optional.
 
 On the seed 77 Crownreach recipe at 2,048 main buildings, v17 produced 597 outbuildings and 695 styled roofs. Version 18 produced 1,923 outbuildings and 3,971 styled roofs. Of 615 courts, 118 held six or seven buildings. This is a generation and archive test. Apply exceeded the work limit in the largest city. The editing witness uses 1,536 main buildings plus 1,308 outbuildings and exercises a move, Apply, Undo, Redo, save and reopen.
+
+## IX-K · The Royal Engineers
+
+Crownreach Max reproduces the IX-J failure with 3,971 buildings, 9,151 entities and 10,120 relationships. Use the standard coordinated move with clearance and reconstruction off. A 0.1 m eastward move of an outbuilding previously exhausted Apply. Check the same move on both principal buildings and outbuildings near both ends of the roster.
+
+On large roofed maps the revision preparation builds a private history base. Review computes the changed chunks. Apply independently rebuilds the edit, checks both complete canonical byte streams against the private manifests, admits the combined archive and publishes history atomically. Identical frozen roof state counts once while retained. Full replay checks remain in force. Limits remain 6 million units for preparation, 2 million for Review, 4 million for Apply or replay, 32 history entries and 16 MiB of encoded history.
+
+The repeat trial moved six distinct buildings on seed 77, undid all six changes, redid all six and saved and reopened the result. The history occupied 13,194,401 encoded bytes in that trial. This is a specific workload. Clearance, reconstruction, group edits and other city layouts can still reach their limits.

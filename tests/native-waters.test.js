@@ -721,3 +721,24 @@ test('RS-14C retires only a newly dry deck sharing a road with a separate wet cr
   assert.equal(es.filter(e=>e.kind==='bridgeSpan').length,mode==='overlap'?2:1);
  }
 });
+
+test('Royal Engineers retain private bytes and charge shared frozen roof state once',async()=>{
+ const {nwPreparePackedBase,nwPackPreparedMove,nwHistoryMatchesBytes,nwHistoryStorage}=await import('../src/native/engine/world-history-bytes.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const m=nwCreateStructureMeter(),before=Uint8Array.from({length:25000},(_,i)=>i%251);
+ const after=new Uint8Array([...before.subarray(0,333),5,...before.subarray(334,6000),...before.subarray(6010)]);
+ const base=nwPreparePackedBase(before,[],m);
+ const old=before.slice(),next=after.slice();
+ before.fill(0);
+ const pair=nwPackPreparedMove(base,after,m);
+ after.fill(0);
+ assert(nwHistoryMatchesBytes(pair,0,old,m)&&nwHistoryMatchesBytes(pair,1,next,m));
+ old[7]^=1;next[next.length-1]^=1;
+ assert(!nwHistoryMatchesBytes(pair,0,old,m)&&!nwHistoryMatchesBytes(pair,1,next,m));
+ const canvas=Object.freeze({}),entry=value=>({packed:pair,beforeCanvas:value,afterCanvas:value,sharedCanvasBytes:500});
+ const entries=[entry(canvas),entry(canvas),entry(Object.freeze({}))];
+ const usage=nwHistoryStorage(entries,m);
+ assert.equal(usage.rawBytes,1000);
+ assert.deepEqual(usage,nwHistoryStorage(entries,m,true));
+ assert.throws(()=>nwHistoryStorage([entry({})],m));
+});

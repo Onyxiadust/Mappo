@@ -336,7 +336,8 @@ export function nwCheckCombinedPaletteArchive(document,physicalBytes,m){
  if(document.palette)nwValidateCityPalette(document.palette,document.project,m);
  const scatter=!!document.scatter;if(scatter!==(document.requiredDomains?.includes(NW_SCATTER_DOMAIN)===true)||(document.formatVersion===3&&!scatter)||(scatter&&![3,4,5,6,7,8,9,10,11].includes(document.formatVersion)))nwArchiveFail('scatter envelope/domain mismatch','UNSUPPORTED_CAPABILITY');if(scatter){if(!document.scatter.sources?.length)nwArchiveFail('empty scatter envelope');nwEvaluateScatter(document.scatter,document.project,m,document.palette??null);}
  if(!!document.canvas!==(document.requiredDomains?.includes(NW_CANVAS_DOMAIN)===true)||(document.formatVersion===4&&!document.canvas||document.canvas&&![4,5,6,7,8,9,10,11].includes(document.formatVersion)))nwArchiveFail('appearance envelope/domain mismatch','UNSUPPORTED_CAPABILITY');
- if(document.canvas&&nwValidateCanvas(document.canvas,document.project,m,document.palette??null,document.scatter??null).summary.empty)nwArchiveFail('empty appearance envelope');
+ const canvasSummary=document.canvas?nwValidateCanvas(document.canvas,document.project,m,document.palette??null,document.scatter??null).summary:null;
+ if(canvasSummary?.empty)nwArchiveFail('empty appearance envelope');
  if(!!document.artwork!==(document.requiredDomains?.includes(NW_ARTWORK_DOMAIN)===true)||([5,6].includes(document.formatVersion)&&!document.artwork)||(document.artwork&&![5,6,7,8,9,10,11].includes(document.formatVersion)))nwArchiveFail('catalogue envelope/domain mismatch','UNSUPPORTED_CAPABILITY');if(document.artwork&&!document.matching&&nwValidateArtwork(document.artwork,document.project,m,document.palette??null,document.scatter??null,document.canvas??null).summary.empty)nwArchiveFail('empty catalogue envelope');
  if(!!document.matching!==(document.requiredDomains?.includes(NW_MATCHING_DOMAIN)===true)||(document.formatVersion===6&&!document.matching)||(document.matching&&![6,7,8,9,10,11].includes(document.formatVersion)))nwArchiveFail('matching envelope/domain mismatch','UNSUPPORTED_CAPABILITY');if(document.matching&&nwValidateMatching(document.matching,document.project,m,document.artwork??null,document.palette??null,document.scatter??null,document.canvas??null).summary.empty)nwArchiveFail('empty matching envelope');
  const tracked=!!document.presetUpdates;if(tracked!==(document.requiredDomains?.includes(NW_PRESET_UPDATES_DOMAIN)===true)||(document.formatVersion===7&&!tracked)||(tracked&&![7,8,9,10,11].includes(document.formatVersion)))nwArchiveFail('tracked preset envelope/domain mismatch','UNSUPPORTED_CAPABILITY');const artworkTracked=!!document.artworkUpdates;if(artworkTracked!==(document.requiredDomains?.includes(NW_ARTWORK_UPDATES_DOMAIN)===true)||(document.formatVersion<9&&artworkTracked!==(document.formatVersion===8)))nwArchiveFail('artwork tracking envelope/domain mismatch','UNSUPPORTED_CAPABILITY');if(tracked||artworkTracked)nwPresetCombinedSummary(document,m);
@@ -361,6 +362,9 @@ export function nwCheckCombinedPaletteArchive(document,physicalBytes,m){
  if(byteLength>NW_ARCHIVE_LIMITS.bytes||nodes>NW_ARCHIVE_LIMITS.values||depth>NW_ARCHIVE_LIMITS.depth){
   nwArchiveFail('combined palette and city archive exceeds output limits','RESOURCE_EXHAUSTED');
  }
+ // Reordering fields in a validated Canvas value preserves its encoded
+ // byte length. Report the fresh measurement only after combined admission.
+ return canvasSummary?.canonicalBytes??0;
 }
 export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter()){
  document=nwArchiveEnvelope(document,m).document;

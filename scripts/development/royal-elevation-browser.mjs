@@ -711,6 +711,20 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(charterTrial.archive).project));
    console.log('ARCHITECTURAL_CHARTER_PASS',engine,charterTrial.summary.charter.length);
+   const maxPreset=await readFile(new URL('../../tests/fixtures/crownreach-max.generation.json',import.meta.url),'utf8');
+   const metro=await page.evaluate(text=>{
+    const {world,edit}=Mappo;
+    const trial=world.previewGeneration({text});
+    world.applyGeneration({previewId:trial.previewId,replace:true});
+    const buildings=world.getEntities('building'),b=buildings.find(e=>!e.payload.ports.length);
+    const x=()=>world.getEntities('building').find(e=>e.id===b.id).geometry.transform.x;
+    const before=x(),move=edit.preview({operation:'translate',targetId:b.id,dx:.1,dy:0});
+    edit.apply(move.reviewId,move.effects.map(e=>e.id));
+    const applied=x();edit.undo();const undone=x();edit.redo();
+    return {count:buildings.length,applied:applied===before+.1,undone:undone===before,redone:x()===applied};
+   },maxPreset);
+   assert.deepEqual(metro,{count:3971,applied:true,undone:true,redone:true});
+   console.log('ROYAL_ENGINEERS_PASS',engine,metro.count);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

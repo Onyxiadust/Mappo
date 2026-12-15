@@ -8,7 +8,7 @@ import { nwPosePoint,nwPoseBasis } from './world-pose.js';
 import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-diagnostic.js';
 // NW-01c C: native relation and initial authority semantics, read-only.
 // Not an Apply gate: trusted session, deltas and lifecycle remain NW-04/07.
-import { nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter } from './world-structure.js';
+import { NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter } from './world-structure.js';
 import { nwValidateGeometryForReview,nwReviewObstructionMode,nwRecordReviewObstructions,nwBeginReviewObstructions,nwOrientation,nwSegmentRelation,nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometrySegmentsNear,nwEntranceFacePosition,nwRoadCentreline,nwRoadSegmentLength,nwRoadSegmentMetrics,nwRoadLocateStation,nwBuildObstructionGrid,nwQueryObstructionGrid,nwCreateResearchLocalGeometry,nwCreateGeometryIndexContext,nwOpenGeometryReview,nwResetGeometryIndexContext } from './world-geometry.js';
 
 const NW_ACCESS_TOL=0.001;
@@ -73,22 +73,46 @@ function nwLawStrip(a,b,r){
 // No exemption for the rest of the route or unrelated buildings.
 function nwLawEntranceClear(points,r,polygons,m){
  const a=points[0],b=points[1],strip=nwLawStrip(a,b,r);
+ // Any edge completely outside this box misses all four sides and
+ // cannot start inside the strip. Touching edges retain the exact test.
+ const xs=strip.map(p=>p.x),ys=strip.map(p=>p.y);
+ const left=Math.min(...xs),right=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys);
  let face=null;
  for(const polygon of polygons)for(const ring of [polygon.outer,...polygon.holes])for(let i=0;i<ring.length;i++){
   m.spend();const c=ring[i],d=ring[(i+1)%ring.length];
   if(nwLawOn(c,d,strip[0],m)&&nwLawOn(c,d,strip[1],m)){if(face)nwLawFail('ambiguous entrance face');face=[c,d];}
  }
  if(!face)nwLawFail('entrance corridor must meet a straight face at full width');
- for(const p of [strip[2],strip[3],b])if(nwGeometryPointLocation(p,polygons,m)!=='outside')nwLawFail('entrance corridor inside building');
- for(const polygon of polygons)for(const ring of [polygon.outer,...polygon.holes])for(let i=0;i<ring.length;i++){
-  m.spend();const c=ring[i],d=ring[(i+1)%ring.length];
-  const permitted=c===face[0]&&d===face[1];
-  for(let j=0;j<4;j++){
-   m.spend();const rel=nwSegmentRelation(strip[j],strip[(j+1)%4],c,d,m);
-   if(rel!=='disjoint'&&!(permitted&&(j===0?rel==='overlap':(j===1||j===3)&&rel==='touch')))nwLawFail('entrance corridor obstruction');
+ // For a cap along an outermost axis edge the entire open strip is
+ // outside if every other vertex is strictly behind the face. Other
+ // edges then meet the face only at its endpoints, outside the cap.
+ // Recessed entrances, collinear wings and oblique strips use full law.
+ const vertical=a.x===b.x,axis=vertical?'y':'x',along=vertical?'x':'y';
+ const axisAligned=vertical||a.y===b.y;
+ const lo=Math.min(face[0][along],face[1][along]),hi=Math.max(face[0][along],face[1][along]);
+ let exterior=axisAligned&&Math.abs(b[axis])<=NW_LIMITS.coordinate&&b[axis]!==a[axis]&&face.every(p=>p[axis]===a[axis])&&
+  strip.slice(0,2).every(p=>p[along]>lo&&p[along]<hi)&&strip[0][along]!==strip[1][along];
+ if(exterior){
+  outer:for(const poly of polygons)for(const ring of [poly.outer,...poly.holes])for(const point of ring){
+   m.spend();
+   if(point!==face[0]&&point!==face[1]&&(b[axis]>a[axis]?point[axis]>=a[axis]:point[axis]<=a[axis])){
+    exterior=false;break outer;
+   }
   }
-  // Detect a boundary component wholly inside the strip.
-  if(nwGeometryPointLocation(c,[{outer:strip,holes:[]}],m)==='inside')nwLawFail('entrance corridor obstruction');
+ }
+ if(!exterior){
+  for(const p of [strip[2],strip[3],b])if(nwGeometryPointLocation(p,polygons,m)!=='outside')nwLawFail('entrance corridor inside building');
+  for(const polygon of polygons)for(const ring of [polygon.outer,...polygon.holes])for(let i=0;i<ring.length;i++){
+   m.spend();const c=ring[i],d=ring[(i+1)%ring.length];
+   if(Math.max(c.x,d.x)<left||Math.min(c.x,d.x)>right||Math.max(c.y,d.y)<bottom||Math.min(c.y,d.y)>top)continue;
+   const permitted=c===face[0]&&d===face[1];
+   for(let j=0;j<4;j++){
+    m.spend();const rel=nwSegmentRelation(strip[j],strip[(j+1)%4],c,d,m);
+    if(rel!=='disjoint'&&!(permitted&&(j===0?rel==='overlap':(j===1||j===3)&&rel==='touch')))nwLawFail('entrance corridor obstruction');
+   }
+   // Detect a boundary component wholly inside the strip.
+   if(nwGeometryPointLocation(c,[{outer:strip,holes:[]}],m)==='inside')nwLawFail('entrance corridor obstruction');
+  }
  }
  // End cap at b and all later swept segments must be clear of this building.
  if(points.length>2&&nwGeometryPathHitsPolygons(points.slice(1),r,polygons,m))nwLawFail('route returns into consumer building');

@@ -35,6 +35,10 @@ function nwGeoSign(n){return n>0?1:n<0?-1:0;}
 function nwGeoSame(a,b){return a.x===b.x&&a.y===b.y;}
 function nwGeoOrient(a,b,c,m){
  m.spend();
+ // Equal binary64 coordinates make one product exactly zero. Compare
+ // signs directly, including zero-length edges and subnormal differences.
+ if(a.x===b.x)return -Math.sign(b.y-a.y)*Math.sign(c.x-a.x)||0;
+ if(a.y===b.y)return Math.sign(b.x-a.x)*Math.sign(c.y-a.y)||0;
  const x=b.x-a.x,y=b.y-a.y,u=c.x-a.x,v=c.y-a.y;
  const l=x*v,r=y*u,det=l-r,sum=Math.abs(l)+Math.abs(r);
  // Conservative roundoff filter. Tiny/uncertain determinants use exact
@@ -96,6 +100,20 @@ function nwGeoArea2(r,m){
 const nwReflexRings=new WeakMap();
 function nwGeoCheckRing(r,sign,m){
  const token=nwReflexRingScope(m);
+ if(token&&r.length===4){
+  // Four alternating axis edges with both spans strictly above the
+  // length floor imply simplicity and area above the current floor.
+  m.spend(4);
+  const [a,b,c,d]=r;
+  const horizontal=a.y===b.y&&b.x===c.x&&c.y===d.y&&d.x===a.x;
+  const vertical=a.x===b.x&&b.y===c.y&&c.x===d.x&&d.y===a.y;
+  const x=c.x-a.x,y=c.y-a.y;
+  if((horizontal||vertical)&&Math.abs(x)>NW_GEOMETRY_LIMITS.edge&&Math.abs(y)>NW_GEOMETRY_LIMITS.edge&&
+     (horizontal?1:-1)*sign*x*y>NW_GEOMETRY_LIMITS.area+1e-12){
+   for(const point of r)nwGeoPoint(point);
+   return;
+  }
+ }
  if(!token||r.length<3||r.length>16)return nwGeoCheckRingExact(r,sign,m);
  let key=String(sign);
  for(const p of r){
