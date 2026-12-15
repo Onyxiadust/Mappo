@@ -1732,6 +1732,7 @@ test('Architectural Charter v17 assigns district designs, roofs and households a
 });
 
 test('The Great Expansion covers every metropolitan roof and preserves a moved outbuilding through history',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
  const {nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
  const preset={
