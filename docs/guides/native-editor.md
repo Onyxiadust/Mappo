@@ -221,3 +221,14 @@ See the [inspection checklist](native-inspection.md) for manual verification. Au
 Open **Style Packs → The Creator’s Handbook** for offline authoring instructions, clean surface/edge PNG templates, a labeled guide and starter recipes for all sixteen supported surfaces. Selected export name and authorship lets you set metadata and create a new pack family. See the [public Creator’s Handbook](../reference/palette/1/creator/README.md) for the complete no-code authoring/export/import path, independent examples and AI handoff.
 
 After installing a style pack, select it in **Style Packs → Apply pack to city defaults** to review all surface assignments together. Surfaces with multiple recipes require a choice. Missing surfaces, regional/object overrides and existing ground paint retain their settings. Apply is one Undo/Redo action.
+
+### The Forgotten Streets
+
+Open **Generation Studio → Roads → Forgotten Streets · Realism**. This enables settlement anchors. King’s Highways is optional.
+
+- **Keep extra local links** controls the percentage of eligible spare links to keep after connecting occupied streets. Zero still permits loops formed by required frontages. Even 100% lets empty branches disappear. A branching plan can have no spare links.
+- **Narrow quiet streets into alleys** applies the alley width to local streets with at most two frontage sites. Center, landmark and highway roads are protected. Turning this off retains any narrow roads from the original layout.
+- **Use 1.5 m walking shortcuts** narrows extra links. They remain editable public roads, with no pedestrian-only restriction.
+- **Shorten unused street ends** cuts excess length past the last site where space allows. A street serving a single building can remain a dead end.
+
+Teal shows alleys and violet shows extra links. The count below the controls reports the changes. Use **Refresh preview** for towns above 500 buildings. Disabling Forgotten Streets keeps anchors and any highways. Save a v6 preset to reproduce these choices. Older builds may reject it.

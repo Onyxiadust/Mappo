@@ -970,3 +970,41 @@ test('King’s Highways keeps the route plan in v5 and applies the exact editabl
  delete p.highways;p.formatVersion=4;
  assert(!Object.hasOwn(w.previewGeneration({text:JSON.stringify(p)}).summary,'highways'));
 });
+
+test('Forgotten Streets v6 preserves frontage, optional highways and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:6,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  forgotten:{circulation:100,alleys:true,footpaths:true,trim:true}};
+ Object.assign(p.settings,{pattern:'grid',target:112});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ for(const change of [q=>q.formatVersion=4,q=>delete q.forgotten,q=>delete q.hearts,q=>q.forgotten.circulation=101,
+  q=>q.forgotten.circulation=0.1,q=>q.forgotten.trim=1,q=>delete q.forgotten.alleys,q=>q.highways=null,
+  q=>q.forgotten.extra=true,q=>q.advanced.forgotten=q.forgotten]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const highways of [null,{exits:['east','west'],alignment:80}]){
+  if(highways)p.highways=highways;
+  const text=JSON.stringify(p);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,p);
+  for(const action of ['reroll','shuffle']){
+   const q=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(q.formatVersion,6);assert.deepEqual(q.forgotten,p.forgotten);
+  }
+  const lean=preview({...p,forgotten:{circulation:0,alleys:false,footpaths:false,trim:false}});
+  assert.equal(lean.summary.forgotten.meters,0);assert.equal(lean.summary.forgotten.lines.length,0);
+  const trial=preview(p),f=trial.summary.forgotten;
+  assert.equal(trial.summary.streets-lean.summary.streets,f.shortcuts);
+  assert(f.removed>0&&f.alleys>0&&f.shortcuts>0&&f.meters>0);
+  assert.deepEqual(trial.summary.highways,lean.summary.highways);
+  assert(!trial.archive.includes('"forgotten":'));
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+  const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+  w.reset({replace:true});assert.equal(norm(JSON.parse(trial.archive).project),norm(w.getSnapshot().project));
+ }
+});

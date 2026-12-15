@@ -674,7 +674,7 @@ function nwTownHighways(field,network,{centers,homes},m){
    continue;
   }
   e.width=civic.has(e)?Math.max(e.width,main):main;
-  ids.set(e,lines.length);
+  e.primary=true;ids.set(e,lines.length);
   const points=[e.a,...e.interior,e.b].map(p=>({x:p.x,y:p.y}));
   lines.push({points,width:e.width,...(e.approach?{exit:e.approach}:{})});
  }
@@ -952,7 +952,9 @@ function nwStreetSites(network,field,m){
  }
  const snap=n=>Math.round(n*1e8)/1e8||0;
  for(const [index,z] of segments.entries()){
-  const {a,u,v,len,e,at}=z;
+  const {u,v,len,e,at}=z;
+  // Site offsets stay in world space when trimming the start junction.
+  const a=field.options.advanced?.forgotten?{...z.a}:z.a;
   if(e.approach)continue;
   const n=Math.max(1,1+Math.floor((len-24)/13));
   for(let j=0;j<n;j++)for(const sign of [-1,1]){
@@ -1027,6 +1029,106 @@ function nwStreetSites(network,field,m){
  return {segments,centers,open,homes:field.options.districts?nwPlanDistricts(available,homes,open,centers,field,m):homes};
 }
 
+// Keep occupied frontage and primary routes as a connected backbone.
+// Only unused links that close a cycle can compete for extra circulation.
+function nwForgottenStreets(field,{nodes,edges},{homes,centers,open,segments},m){
+ const {forgotten,streets}=field.options.advanced;
+ const data=new Map(edges.map(e=>[e,{length:0,sites:[],priority:0}]));
+ for(const z of segments){
+  m.spend();const d=data.get(z.e);
+  d.length+=z.len;d.first??=z;d.last=z;
+ }
+ const demand=new Map(nodes.map(p=>[p,0])),fixed=new Set(centers.map(s=>s.e));
+ for(const s of [...homes,...open]){
+  m.spend();data.get(s.e).sites.push(s);
+  if(s.crown)fixed.add(s.e);
+  for(const p of [s.e.a,s.e.b])demand.set(p,demand.get(p)+(s.crown?6:1));
+ }
+ const parent=new Map(),adj=new Map(nodes.map(p=>[p,new Set()]));
+ function root(p){
+  while(parent.has(p)){m.spend();p=parent.get(p);}
+  return p;
+ }
+ function keep(e){
+  const a=root(e.a),b=root(e.b);
+  if(a!==b)parent.set(a,b);
+  adj.get(e.a).add(e);adj.get(e.b).add(e);
+  return a!==b;
+ }
+ const spare=[],cycles=[],removed=new Set();
+ for(const e of edges){
+  m.spend();const d=data.get(e);
+  if(e.primary||fixed.has(e)||d.sites.length)keep(e);
+  else{
+   d.priority=Math.round((1+demand.get(e.a)+demand.get(e.b))*10000/d.length);
+   spare.push(e);
+  }
+ }
+ spare.sort((a,b)=>{m.spend();return data.get(b).priority-data.get(a).priority;});
+ for(const e of spare){
+  m.spend();
+  if(!keep(e)){
+   adj.get(e.a).delete(e);adj.get(e.b).delete(e);cycles.push(e);
+  }
+ }
+ // Peel empty branches inward. A single occupied cul-de-sac stops the peel.
+ const queue=nodes.slice();
+ for(const p of queue){
+  m.spend();const incident=adj.get(p);
+  if(incident.size!==1)continue;
+  const [e]=incident;
+  if(e.primary||fixed.has(e)||data.get(e).sites.length)continue;
+  const other=e.a===p?e.b:e.a;
+  incident.delete(e);adj.get(other).delete(e);removed.add(e);queue.push(other);
+ }
+ const choices=cycles.filter(e=>adj.get(e.a).size&&adj.get(e.b).size);
+ const quota=Math.round(choices.length*forgotten.circulation/100);
+ const paths=new Set(choices.slice(0,quota));
+ for(const e of cycles){
+  m.spend();
+  if(paths.has(e))keep(e);else removed.add(e);
+ }
+ const stats={removed:removed.size,shortened:0,meters:0,alleys:0,shortcuts:paths.size,lines:[]};
+ const retain=(list,test)=>{
+  let n=0;
+  for(const item of list){m.spend();if(test(item))list[n++]=item;}
+  list.length=n;
+ };
+ retain(segments,z=>!removed.has(z.e));
+ retain(edges,e=>!removed.has(e));retain(nodes,p=>adj.get(p).size);
+ for(const e of edges){
+  m.spend();if(e.primary||fixed.has(e))continue;
+  const d=data.get(e),shortcut=paths.has(e);
+  const alley=forgotten.alleys&&!shortcut&&d.sites.length<=2;
+  if(shortcut&&forgotten.footpaths)e.width=1.5;
+  else if(alley)e.width=Math.min(e.width,streets?.alley??2.5);
+  else e.width=Math.min(e.width,streets?.local??5);
+  if(alley)stats.alleys++;
+  // Cut only the outer straight segment. Preserve the last frontage plus
+  // 14 m, and keep a full segment near a bend or the opposite junction.
+  if(forgotten.trim&&d.sites.length){
+   let lo=d.length,hi=0;
+   for(const s of d.sites){m.spend();lo=Math.min(lo,s.station);hi=Math.max(hi,s.station);}
+   let cut=0;
+   for(const start of [true,false]){
+    const p=start?e.a:e.b,z=start?d.first:d.last;
+    if(adj.get(p).size!==1)continue;
+    const n=Math.floor(Math.min((start?lo:d.length-hi)-14,z.len-20));
+    if(n<2)continue;
+    const shift=start?n:-n;
+    z.len-=n;
+    p.x=p.x+shift*z.u||0;p.y=p.y+shift*z.v||0;
+    if(start)for(const s of d.sites){m.spend();s.station-=n;}
+    cut+=n;
+   }
+   if(cut){stats.shortened++;stats.meters+=cut;}
+  }
+  if(shortcut||alley)stats.lines.push({kind:shortcut?(forgotten.footpaths?'footpath':'loop'):'alley',
+   width:e.width,points:[e.a,...e.interior,e.b].map(({x,y})=>({x,y}))});
+ }
+ field.localPlan=stats;
+}
+
 function nwRouteTown(input,field,m){
  if(field.options.crown&&field.options.crown.buildings.length>field.target)nwGenFail('more landmarks than buildings');
  const network=nwStreetNetwork(field,m),{nodes,edges}=network;
@@ -1040,6 +1142,7 @@ function nwRouteTown(input,field,m){
  }
  if(field.options.advanced?.highways)nwTownHighways(field,network,sites,m);
  nwTownMix(sites.homes,field,m);
+ if(field.options.advanced?.forgotten)nwForgottenStreets(field,network,sites,m);
  if(field.options.lots)nwSurveySites(sites,field,m);
  const {homes,centers,open}=sites;
  const {seed,preset,worldNamespace,allocationNamespace,name}=input;
@@ -1140,6 +1243,7 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(field.localPlan)settlement.forgotten=field.localPlan;
   if(field.highwayPlan)settlement.highways=field.highwayPlan;
   for(const [i,c] of settlement.centers.entries()){
    c.kind=options.hearts[i].kind;

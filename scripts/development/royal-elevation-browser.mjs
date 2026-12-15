@@ -426,6 +426,26 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await page.evaluate(()=>Mappo.world.reset({replace:true}));
    assert.equal(norm((await read()).project),norm(JSON.parse(primary.archive).project));
    console.log('HIGHWAYS_PASS',engine,primary.summary.highways.lines.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('roads');
+   await a('forgotten').check();await ready();
+   await a('circulation').focus();await page.keyboard.press('Home');await ready();
+   await a('local-trim').uncheck();await ready();
+   await a('local-view').uncheck();await a('local-view').check();
+   assert.match(await a('local-results').textContent(),/0 extra links/);
+   const [streetsFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const streetText=await readFile(await streetsFile.path(),'utf8'),v6=JSON.parse(streetText);
+   assert.equal(v6.formatVersion,6);assert.equal(v6.forgotten.trim,false);
+   assert.deepEqual(v6.highways,roads.highways);
+   await a('forgotten').uncheck();await ready();
+   await a('preset').setInputFiles({name:'streets.json',mimeType:'application/json',buffer:Buffer.from(streetText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('forgotten').checked);
+   await ready();assert(!await a('local-trim').isChecked());
+   const localTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),streetText);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(localTrial.archive).project));
+   console.log('STREETS_PASS',engine,localTrial.summary.forgotten.removed);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

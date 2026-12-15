@@ -81,3 +81,16 @@ Approved December 14, 2026 Pacific. RR23 authorizes [generator 3 preset v5](../.
 - RR-16 compares each displayed road against archived geometry, checks continuity and center frontage, verifies exit bearing, terminal degree, boundary placement, width and building access. The mounted browser journey checks controls, preview visibility, v5 download, downgrade to v4, reload, application and reset.
 
 Run `node scripts/development/royal-highways.mjs` and repeat with the `large` argument for 2,048 buildings. Run both again with `--import ./scripts/development/native-current-tests.mjs` before the script name. Compare the resulting JSON lines. Use `royal-hearts.mjs` with its default, large and legacy modes for v4 and Royal Survey controls. No schema or map archive changes.
+
+## Batch IV · The Forgotten Streets
+
+Approved December 14, 2026 Pacific, including RR23 preset v6 only with Forgotten Streets enabled. The independent highway option remains available.
+
+- RR-17 uses frontage demand from homes, open sites and civic spaces. Preserve centers and primary routes.
+- RR-18 joins components using spare streets ranked by adjacent demand per meter, with stable source order for ties.
+- RR-19 narrows lightly served streets to alleys and offers 1.5 m public walking links on optional cycles. These are ordinary editable roads.
+- RR-20 peels vacant terminal branches. For occupied local ends, keep 14 m past the last site and 20 m on the outer segment when trimming. Rebase start-side access stations while preserving world-space frontage.
+- RR-21 retains a selectable share of remaining redundant links between surviving nodes. Required streets may themselves form loops. No cul-de-sac ban.
+- RR-22 validates the archived graph, access chains, unchanged primary geometry and frontage, and connectivity with all optional links excluded. The original structure meter and native admission still apply.
+
+Run `node scripts/development/royal-highways.mjs "" streets` and `node scripts/development/royal-highways.mjs "" local`. Replace the empty argument with `large` for the 2,048-building cases. Omit the variant for the v5 control. The public API regression covers validation, both presets with and without highways, off switches, application and reset. The browser journey exercises highlights, controls and saved recipe reload.

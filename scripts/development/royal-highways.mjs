@@ -7,6 +7,9 @@ import {NW_ROAD_PATTERNS} from '../../src/native/engine/town-generator.js';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 
+// Optional fourth batch modes reuse the same independent archive checks.
+const variant=process.argv[3];
+assert([undefined,'streets','local'].includes(variant));
 const sides=['north','east','south','west'];
 const hearts=[['market',[16,25]],['temple',[70,72]],['castle',[90,15]]].map(([kind,position])=>({kind,position,strength:100}));
 function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDefaults()){
@@ -18,6 +21,13 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  Object.assign(p,{formatVersion:5,generator:3,seed,hearts:hearts.slice(0,centers),
   advanced:{shape,outline,compactness:50,scale:100,districts:{},forms:{},streets},
   highways:{alignment,exits}});
+ let reference;
+ if(variant){
+  if(variant==='local'){delete p.highways;p.formatVersion=4;}
+  reference=nwStudioTown(p).settlement;
+  p.formatVersion=6;
+  p.forgotten={circulation:alignment,trim:true,alleys:true,footpaths:seed%2===0};
+ }
  const {bytes,settlement:t}=nwStudioTown(p),plan=t.highways;
  const doc=JSON.parse(new TextDecoder().decode(bytes)),{entities,relations}=doc.project.world;
  const of=kind=>entities.filter(e=>e.kind===kind);
@@ -37,6 +47,32 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  const access=links('access-binding'),joins=links('connection');
  assert.equal(of('building').length,target);
  for(const b of of('building'))assert(roads.has(joins.get(access.get(b.id))));
+ if(variant){
+  const f=t.forgotten;
+  assert.equal(t.roads+f.removed,reference.roads);
+  assert.deepEqual(t.highways,reference.highways);
+  assert.deepEqual(t.sites,reference.sites);
+  assert.equal(f.lines.length,f.alleys+f.shortcuts);
+  if(!alignment)assert.equal(f.shortcuts,0);
+  const optional=new Set();
+  for(const line of f.lines){
+   const r=byPath.get(key(line.points));assert(r);
+   assert.equal(r.payload.width,line.width);
+   if(line.kind==='alley'){assert(line.width<=3);continue;}
+   assert.equal(line.kind,p.forgotten.footpaths?'footpath':'loop');
+   if(p.forgotten.footpaths)assert.equal(line.width,1.5);
+   optional.add(r.id);
+  }
+  const core=new Map([...graph.keys()].map(id=>[id,[]]));
+  for(const r of of('road'))if(!optional.has(r.id)){
+   const {startId:a,endId:b}=r.payload;
+   core.get(a).push(b);core.get(b).push(a);
+  }
+  const connected=new Set([core.keys().next().value]);
+  for(const v of connected)for(const next of core.get(v))connected.add(next);
+  assert.equal(connected.size,core.size);
+ }
+ if(plan){
  const lines=plan.lines.map(line=>{
   const road=byPath.get(key(line.points));
   assert(road);assert.equal(road.payload.width,line.width);assert(line.width>=(streets?.main??8));
@@ -76,8 +112,9 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   if(shape!=='natural')for(const pt of line.points)assert.equal(nwGeometryPointLocation(pt,land,nwCreateStructureMeter()),'inside');
   else assert.equal(nwGeometryPointLocation(end,land,nwCreateStructureMeter()),'outside');
  }
+ }
  const digest=createHash('sha256').update(JSON.stringify(doc.project).replace(/[a-f0-9]{32}/g,'ID')).digest('hex');
- console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:lines.length,digest}));
+ console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
 }
 const mode=process.argv[2];
 if(mode==='large'){

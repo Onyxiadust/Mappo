@@ -1,3 +1,7 @@
+## Royal Realism · Batch IV approved December 14, 2026 Pacific
+
+The owner approved [The Forgotten Streets](docs/plans/0.4x/royal-realism.md) and RR23 generation preset v6 only when Forgotten Streets is active, with or without highways. Preserve earlier presets, map formats and limits. Batch V, merge and release remain separate decisions.
+
 ## Royal Realism · Batch III approved December 14, 2026 Pacific
 
 The owner approved [The King's Highways](docs/plans/0.4x/royal-realism.md) and RR23 preset v5 exclusively with highways active. Preserve v4 anchors, earlier recipes, Classic and map formats. Batch IV, merge and release are separate decisions.

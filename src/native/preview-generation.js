@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||(p?.formatVersion===3||p?.formatVersion===4||p?.formatVersion===5)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||(p?.formatVersion===3||p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,8 +189,9 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const realism=p?.formatVersion===4||p?.formatVersion===5;
- if(p?.formatVersion===5)base.highways=null;
+ const realism=p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6;
+ if(p?.formatVersion===6)base.forgotten=null;
+ if(p?.formatVersion===5||p?.formatVersion===6&&Object.hasOwn(p,'highways'))base.highways=null;
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
  record(p,Object.keys(base));
@@ -201,7 +202,13 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(p.formatVersion===5){
+ if(p.formatVersion===6){
+  record(p.forgotten,['circulation','alleys','footpaths','trim']);
+  const f=p.forgotten;
+  if(!uint(f.circulation)||f.circulation>100||[f.alleys,f.footpaths,f.trim].some(b=>typeof b!=='boolean'))
+   fail('Check local circulation and street options.');
+ }
+ if(Object.hasOwn(p,'highways')){
   record(p.highways,['exits','alignment']);
   const {exits,alignment}=p.highways;
   if(!Array.isArray(exits)||exits.length>4||new Set(exits).size!==exits.length||
@@ -256,7 +263,7 @@ function nwStudioTown(p){
   if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
- const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,p.highways?{...p.advanced,highways:p.highways}:p.advanced,p.hearts);
+ const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,p.forgotten?{...p.advanced,forgotten:p.forgotten,...(p.highways?{highways:p.highways}:{})}:p.highways?{...p.advanced,highways:p.highways}:p.advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
  if(p.labels){
@@ -441,13 +448,18 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  realism.onchange=()=>{
   if(realism.checked){p.hearts=[];$('guide').checked=true;}
-  else{delete p.hearts;delete p.highways;}
+  else{delete p.hearts;delete p.highways;delete p.forgotten;}
   schedule();
  };
  function syncHearts(){
   const active=!!p.hearts;
   edition.textContent=active?'ROYAL REALISM   /   GENERATOR 3':'ROYAL DIVERSITY   /   GENERATOR 2';
   realism.checked=active;heartPanel.hidden=!active;
+  local.checked=!!p.forgotten;localPanel.hidden=!p.forgotten;
+  if(p.forgotten){
+   circulation.value=p.forgotten.circulation;percent.textContent=circulation.value+'%';
+   for(const [id,box] of localChecks)box.checked=p.forgotten[id];
+  }
   highway.checked=!!p.highways;roadPanel.hidden=!p.highways;
   if(p.highways){
    alignment.value=p.highways.alignment;level.textContent=alignment.value+'%';
@@ -539,6 +551,28 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    p.hearts??=[];p.highways={exits:['east','west'],alignment:60};
    $('guide').checked=true;route.value='all';
   }else delete p.highways;
+  schedule();
+ };
+ const local=check(groups.roads,'forgotten','Forgotten Streets · Realism');
+ const localPanel=make(groups.roads,'div','local-settings');
+ localPanel.style.cssText=roadPanel.style.cssText;
+ const loopsLabel=make(localPanel,'label',null,'Keep extra local links'),percent=make(loopsLabel,'output');
+ const circulation=make(loopsLabel,'input','circulation');
+ circulation.type='range';circulation.min=0;circulation.max=100;
+ circulation.oninput=()=>{p.forgotten.circulation=circulation.valueAsNumber;schedule();};
+ const localChecks=[['alleys','Narrow quiet streets into alleys'],['footpaths','Use 1.5 m walking shortcuts for extra links'],['trim','Shorten unused street ends']].map(([id,title])=>{
+  const box=check(localPanel,'local-'+id,title);
+  box.onchange=()=>{p.forgotten[id]=box.checked;schedule();};
+  return [id,box];
+ });
+ const trace=check(localPanel,'local-view','Highlight alleys and extra links',true);
+ trace.onchange=()=>paint();
+ make(localPanel,'p',null,'Teal marks alleys. Violet marks extra links between connected streets. Walking shortcuts remain public roads. With no spare loops, the slider has no effect.','hint');
+ const tally=make(localPanel,'p','local-results',null,'hint');
+ local.onchange=()=>{
+  if(local.checked){
+   p.hearts??=[];p.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  }else delete p.forgotten;
   schedule();
  };
  const hierarchy=check(groups.roads,'hierarchy','Customize road hierarchy');
@@ -696,7 +730,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   clearTimeout(timer);ready=false;use.disabled=save.disabled=true;
  }
  function schedule(delay=240){
-  ++token;reading=false;invalidate();
+  ++token;reading=false;invalidate();tally.textContent='';
   if(delay)recipes.value='custom';
   placing=-1;syncHearts();
   nwSetStudioVersion(p,advanced);syncAdvanced();
@@ -724,6 +758,10 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     city=next;camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
     stats.textContent=s.target+' buildings  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
+    if(t.forgotten){
+     const f=t.forgotten;
+     tally.textContent=f.removed+' roads removed · '+f.shortened+' shortened ('+f.meters+' m) · '+f.alleys+' alleys · '+f.shortcuts+' extra links';
+    }
     if(t.highways)stats.textContent+='  ·  '+t.highways.lines.length+' primary  ·  '+t.highways.exits.length+' exits';
     const misses=city.points.filter(x=>x.requested&&!x.custom).map(x=>nwStudioTitles[x.kind]);
     const placed=t.districts.reduce((n,d)=>n+d.placed,0);
@@ -771,6 +809,17 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    const tone=NW_TOWN_REGISTRY.districts[city.locations[i].district].tone;
    g.fillStyle=tone+'63';if($('tints').checked)g.fill();
    g.strokeStyle=$('tints').checked?tone:'#674d31';g.lineWidth=Math.min(3,c.zoom*.55);if($('lots').checked)g.stroke();
+  }
+  if(s.forgotten&&trace.checked){
+   g.save();g.lineJoin='round';g.lineCap='round';g.lineWidth=4;
+   for(const line of s.forgotten.lines){
+    g.beginPath();g.strokeStyle=line.kind==='alley'?'#006f70dc':'#773baced';
+    for(const [i,p] of line.points.entries()){
+     const v=xy(p);if(i)g.lineTo(v.x,v.y);else g.moveTo(v.x,v.y);
+    }
+    g.stroke();
+   }
+   g.restore();
   }
   if(s.highways&&route.value!=='none'){
    const plan=s.highways,key=route.value;
