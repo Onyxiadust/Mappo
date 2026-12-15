@@ -1,3 +1,7 @@
+## Royal Estates IX-B · approved December 15, 2026 Pacific
+
+The owner approved The Master Masons with the restored GitHub workflow. Under the standing RR23 authorization, use generation preset v11 only for active Master Masons. Preserve presets v1–v10, current budgets, Classic, stamped artwork and map formats. Keep roof construction, later batches, merge and release separate. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).
+
 ## Royal Estates IX-A · GitHub qualification restored December 15, 2026 Pacific
 
 The owner approved The Royal Surveyors and then requested a return to GitHub. Resume the development branch workflow and hosted qualification for approved batches. Keep later batch, merge and release decisions separate. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).

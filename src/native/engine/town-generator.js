@@ -191,6 +191,123 @@ export function nwGuildEngine(pack){
  return nwCreateTownEngine(registry);
 }
 
+// IX-B. Each row is a band of adjoining bays, starting at the street.
+// Shared nodes let wings meet exactly. A blank enclosed bay is a real hole.
+const nwMasonPlans={
+ rectangle:['1'],
+ ell:['11','10'],
+ tee:['111','010'],
+ yard:['111','101'],
+ hall:['111','010','111'],
+ offset:['110','010','011'],
+ comb:['11111','10101'],
+ cross:['010','111','010'],
+ court:['111','101','111'],
+ twin:['111','101','111','101','111'],
+ stair:['111','110','100'],
+ annex:['110','111'],
+ gallery:['111','100','111'],
+ porch:['010','111','111'],
+ paired:['111','101','100'],
+ corner:['111','011','010'],
+ pavilion:['1'],
+ splayed:['1']
+};
+export const NW_MASON_NAMES=Object.freeze({
+ rectangle:'Simple hall',ell:'L · side wing',tee:'T · rear wing',yard:'U · open court',
+ hall:'H · linked halls',offset:'Z · offset wings',comb:'E · three wings',cross:'Cruciform',
+ court:'Enclosed courtyard',twin:'Double courtyard',stair:'Stepped house',annex:'Side annex',
+ gallery:'Gallery court',porch:'Projecting entrance',paired:'Unequal wings',corner:'Corner return',
+ pavilion:'Octagonal pavilion',splayed:'Angled rear bays'
+});
+
+function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
+ const width=r-l,area=width*d,{complexity,variety,family}=options;
+ const theme={L:'ell',T:'tee',U:'yard',courtyard:'court',irregular:'stair'}[kind]??'rectangle';
+ const usable=name=>{
+  m.spend();
+  if(name==='rectangle')return true;
+  const plan=nwMasonPlans[name],cols=plan[0].length,rows=plan.length;
+  const minimum=name==='twin'?125:name==='court'||name==='comb'?80:
+   name==='pavilion'||name==='cross'?65:rows>=3?52:30;
+  return area>=minimum&&width>=Math.max(4.5,cols*2.35)&&d>=Math.max(4.5,rows*2.35);
+ };
+ let name=family;
+ if(name==='auto'){
+  const candidates=Object.keys(nwMasonPlans).filter(k=>{
+   if(k==='rectangle')return true;
+   const rows=nwMasonPlans[k],cost=k==='twin'?90:k==='comb'?75:k==='court'||k==='pavilion'?60:
+    rows.length>=3?45:rows[0].length>=3?25:10;
+   return cost<=complexity&&usable(k);
+  });
+  // A district preference remains part of a varied neighborhood.
+  if(candidates.includes(theme))candidates.push(theme);
+  // Favor ordinary street forms over exceptional complexes in automatic mode.
+  for(const k of ['rectangle','ell','tee','yard','annex'])if(candidates.includes(k))candidates.push(k);
+  name=size('mason-diversity',100)<variety?candidates[size('mason-family',candidates.length)]:
+   candidates.includes(theme)?theme:'rectangle';
+ }
+ const simplified=!usable(name);
+ if(simplified)name=usable('ell')?'ell':'rectangle';
+ const mirror=size('mason-side',2);
+ const rows=nwMasonPlans[name].map(row=>mirror?[...row].reverse().join(''):row);
+ const cols=rows[0].length;
+ // Reserve a meaningful width for every wing and every open bay.
+ function spans(n,start,span,key){
+  const weights=Array.from({length:n},(_,i)=>100+(size(key+i,101)-50)*variety/100);
+  const sum=weights.reduce((a,b)=>a+b,0),out=[start];
+  for(let i=0;i<n-1;i++)out.push(out[i]+2.15+(span-2.15*n)*weights[i]/sum);
+  out.push(start+span);return out;
+ }
+ const xs=spans(cols,l,width,'mason-span'),ys=spans(rows.length,0,d,'mason-depth');
+ // Keep at least 80 cm of uninterrupted wall either side of the port.
+ // Align the center bay on asymmetric lots, or simplify when this fails.
+ if(rows[0].includes('0')){
+  const first=rows[0].indexOf('1'),last=rows[0].lastIndexOf('1')+1;
+  xs[first]=Math.min(xs[first],-.8);xs[last]=Math.max(xs[last],.8);
+  if(xs[0]<l||xs.at(-1)>r||xs.some((x,i)=>i&&x-xs[i-1]<2)){
+   s.mason={family:'rectangle',simplified:true};
+   return {outer:ring([[l,0],[r,0],[r,d],[l,d]]),holes:[]};
+  }
+ }
+ s.mason={family:name,simplified};
+ if(name==='pavilion'||name==='splayed'){
+  const cut=Math.min(width,d)*(.17+size('mason-bevel',8)/100);
+  const front=name==='pavilion'?[[l+cut,0],[r-cut,0],[r,cut]]:[[l,0],[r,0]];
+  if(name==='pavilion'&&(l+cut>-.8||r-cut<.8)){
+   s.mason={family:'rectangle',simplified:true};
+   return {outer:ring([[l,0],[r,0],[r,d],[l,d]]),holes:[]};
+  }
+  return {outer:ring([...front,[r,d-cut],[r-cut,d],[l+cut,d],[l,d-cut],...(name==='pavilion'?[[l,cut]]:[])]),holes:[]};
+ }
+ // Cancel opposing edges. Walk the exposed seams once, dropping collinear
+ // nodes. These connected plans have one outer boundary and up to two courts.
+ const edges=new Map(),stride=cols+1;
+ function join(a,b){
+  m.spend();
+  const reverse=b*64+a;
+  if(!edges.delete(reverse))edges.set(a*64+b,[a,b]);
+ }
+ for(const [j,row] of rows.entries())for(let i=0;i<cols;i++)if(row[i]==='1'){
+  const a=j*stride+i,b=a+1,c=b+stride,z=a+stride;
+  join(a,b);join(b,c);join(c,z);join(z,a);
+ }
+ const next=new Map(edges.values()),loops=[];
+ while(next.size){
+  const start=next.keys().next().value,nodes=[];
+  let a=start;
+  do{
+   m.spend();nodes.push(a);
+   const b=next.get(a);
+   if(b===undefined)nwGenFail('broken architectural seam');
+   next.delete(a);a=b;
+  }while(a!==start);
+  loops.push(ring(nodes.filter((v,i)=>v-nodes[(i+nodes.length-1)%nodes.length]!==nodes[(i+1)%nodes.length]-v)
+   .map(v=>[xs[v%stride],ys[Math.floor(v/stride)]])));
+ }
+ return {outer:loops[0],holes:loops.slice(1)};
+}
+
 function nwCreateTownEngine(NW_TOWN_REGISTRY){
 function nwGenerateDiverseTown(input,m=nwCreateStructureMeter()){
  return nwGenerateGrid(input,m,NW_DIVERSITY_VERSION);
@@ -1427,7 +1544,9 @@ function nwRouteTown(input,field,m){
  for(const p of nodes)add(p.key,'junction',{kind:'point',position:nwGenXYZ(p.x,p.y)});
  for(const e of edges)add(e.key,'road',{kind:'path',interior:e.interior},{
   class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
- const civic=[],placements=[];
+ const civic=[],placements=[],masonry=[];
+ const masons=field.options.advanced?.masons;
+ const compose=masons&&field.options.form==='mixed'&&!Object.keys(field.options.advanced.forms).length;
  if(field.options.advanced?.builders)nwMasterBuilders(homes,field,m);
  const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
  for(const s of homes){
@@ -1466,7 +1585,7 @@ function nwRouteTown(input,field,m){
   }
   const source=s.crown?field.options.crown.stamps.get(s.crown):field.options.districts?.get(s.district)??field.options.stamps;
   const stamp=nwChooseHouseStamp(source,s,entry,normal,size,add,m);
-  const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,s.form??form,size,m):
+  const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,s.form??form,size,m,compose?masons:null):
    {outer:nwGenRect(-width/2,0,width,depth),holes:[]}];
   const ports=stamp?.payload.ports??[{key:'entry',point:nwGenXY(0,0),role:'entrance'}];
   const payload={functionalClass:'access-required',height:stamp?.payload.height??(s.quarter?Math.round(s.quarter.height):profile?.height??3)+size('height',profile?3:5),ports};
@@ -1478,9 +1597,10 @@ function nwRouteTown(input,field,m){
    }
   }
   add(building,'building',{kind:'localArea',polygons,transform:{...entry,rotation}},payload);
+  if(s.mason)masonry.push({index:specs.length-1,x:entry.x,y:entry.y,...s.mason});
   if(field.options.advanced?.builders){
    const gap=(entry.y-foot.y)*sign*u-(entry.x-foot.x)*sign*v;
-   placements.push({index:specs.length-1,kind:s.crown??(stamp?'stamp':s.form??form),
+   placements.push({index:specs.length-1,kind:s.crown??(stamp?'stamp':s.mason?.family??s.form??form),
     setback:Math.round(gap*100)/100,angle:Math.round((s.turn??0)*18000/Math.PI)/100||0,
     door:{x:entry.x,y:entry.y},street:foot,...(bend?{bend}:{})});
   }
@@ -1505,6 +1625,7 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(masons)settlement.masons=masonry.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.quarterPlan)settlement.quarters=field.quarterPlan;
   if(field.options.advanced?.builders)settlement.builders=placements.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.landPlan){
@@ -1749,7 +1870,7 @@ function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStruct
  return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots),form});
 }
 
-function nwFitHouse(s,entry,n,form,size,m){
+function nwFitHouse(s,entry,n,form,size,m,masons){
  // Express each inward-offset boundary in entrance coordinates. The
  // surveyed core contains the door and the first 6.5 m of both wings.
  // A ray from the door must stop at the first supporting line it meets.
@@ -1782,6 +1903,13 @@ function nwFitHouse(s,entry,n,form,size,m){
  if(s.crown)return nwTownOutline(NW_CROWN_STYLE[s.crown],l,r,d,ring);
  const design=NW_TOWN_REGISTRY.forms[kind];
  if(design.fit==='outline')return nwTownOutline(design,l,r,d,ring);
+ if(masons){
+  const shape=nwMasonShape(s,masons,l,r,d,kind,size,ring,m);
+  for(const p of shape.outer)for(const {a,b,limit} of planes){
+   m.spend();if(a*p.x+b*p.y>limit)nwGenFail('architectural inset');
+  }
+  return shape;
+ }
  const outer=[[l,0],[r,0]],holes=[];
  switch(design.fit){
   case 'L':

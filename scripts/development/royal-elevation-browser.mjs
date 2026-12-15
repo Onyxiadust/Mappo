@@ -553,6 +553,27 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    assert.equal(await get('selection-count').textContent(),'2 selected');
    assert.equal(norm((await read()).project),norm(JSON.parse(quarterTrial.archive).project));
    console.log('PROPERTY_SURVEY_PASS',engine);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('masons').check();await ready();
+   await a('mason-family').selectOption('ell');await ready();
+   assert.match(await a('mason-results').textContent(),/buildings ·/);
+   await a('visit-mason-ell').click();
+   const [masonFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const masonText=await readFile(await masonFile.path(),'utf8'),masonRecipe=JSON.parse(masonText);
+   assert.deepEqual(masonRecipe,{...v10,formatVersion:11,masons:{family:'ell',complexity:70,variety:75}});
+   await a('masons').uncheck();await ready();
+   const [priorTown]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await priorTown.path(),'utf8')),v10);
+   await a('preset').setInputFiles({name:'masons.json',mimeType:'application/json',buffer:Buffer.from(masonText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('masons').checked);
+   await ready();assert.equal(await a('mason-family').inputValue(),'ell');
+   const masonryTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),masonText);
+   assert(masonryTrial.summary.masons.some(b=>b.family==='ell'));
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(masonryTrial.archive).project));
+   console.log('MASTER_MASONS_PASS',engine,masonryTrial.summary.masons.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

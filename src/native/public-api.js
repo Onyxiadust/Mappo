@@ -144,7 +144,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   const previewId=nwSecureNamespace();
   const result=nwPublicCopy({previewId,baseRevision:base.revision,requiresConsent:true,
    text:JSON.stringify(p),archive:new TextDecoder('utf-8',{fatal:true}).decode(bytes),
-   summary:{buildings:p.settings.target,streets:s.roads,openSites:s.open.length,centers:s.centers,districts:s.districts,landmarks:points,...(s.quarters?{quarters:s.quarters}:{}),...(s.builders?{builders:s.builders}:{}),...(s.landholders?{landholders:s.landholders}:{}),...(s.frontier?{frontier:s.frontier}:{}),...(s.forgotten?{forgotten:s.forgotten}:{}),...(s.highways?{highways:s.highways}:{})}});
+   summary:{buildings:p.settings.target,streets:s.roads,openSites:s.open.length,centers:s.centers,districts:s.districts,landmarks:points,...(s.masons?{masons:s.masons}:{}),...(s.quarters?{quarters:s.quarters}:{}),...(s.builders?{builders:s.builders}:{}),...(s.landholders?{landholders:s.landholders}:{}),...(s.frontier?{frontier:s.frontier}:{}),...(s.forgotten?{forgotten:s.forgotten}:{}),...(s.highways?{highways:s.highways}:{})}});
   stagedTown={previewId,base,bytes,text:result.text};
   return result;
  }

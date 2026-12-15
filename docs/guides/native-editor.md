@@ -283,3 +283,11 @@ Right-click one building or parcel and choose **Survey property**. The same acti
 Select a building by role or choose **Parcel** to edit just the land. **Select property** groups the parcel and its uniquely contained buildings. Use the normal movement preview and review any access repairs before applying. Roads and paths stay out of the group selection. A building crossing a boundary or contained by multiple parcels is excluded. Survey again after editing to see its current association.
 
 The survey uses the current geometry. Moving a building out of its lot changes membership. Roles are estimates and a clear patch still requires normal placement checks. The survey makes no changes to your save.
+
+### The Master Masons
+
+Open **Generation Studio → Buildings**. Choose **Mixed** for Footprint, clear any custom footprint weights, then enable **The Master Masons**. Existing fixed shapes, weights, civic designs, custom outlines and placed stamps take priority.
+
+Use **Automatic** for a neighborhood mix. **Architectural complexity** unlocks more elaborate families where they fit. At zero, automatic designs are simple halls. **Footprint variety** controls the spread of proportions and how often the generator explores other families. Pick a specific design to request it everywhere it fits. A small property can receive a simpler design to preserve the entrance or keep wings usable.
+
+Click a family name in the results to zoom to an example. Click again to visit the next one. Applied buildings remain editable with the normal vertex tools. Courts are openings through the footprint. The recipe uses generation preset v11 while enabled. Map formats and roof rendering are unchanged.

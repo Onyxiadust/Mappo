@@ -17,3 +17,11 @@ New actions include Survey property, individual member selection and whole prope
 ## Proposed sequence after IX-A
 
 IX-B The Master Masons, IX-C The Royal Rooftops, IX-D The Royal Roofers, IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+
+## IX-B · The Master Masons
+
+Approved December 15, 2026 Pacific. Preset v11 under RR23 stores the opt-in preference, complexity and variety. Reuse the existing inset and the actual door frame after lot fitting and alignment. Keep matching community outlines, civic sites, fixed forms, allocation weights and installed stamps.
+
+Compose contiguous street-to-rear bands of bays. Vary each bay using the building seed, reserve a minimum span, mirror the composition and align the front wall around the entrance. Cancel shared edges and trace the exposed walls. Remove straight intermediate nodes. Enclosed courts become oppositely wound holes. Chamfered pavilions and angled rear walls use clipped corners. Final rounded vertices must clear the parcel inset. Small envelopes fall back to an L or a simple hall. Preview metadata gives the actual family and door for navigation. Roof geometry is deferred to IX-C.
+
+Run the Royal Realism matrix with `masons` and `bays`, including the large cases. Compare `quarters` and `wards` with RR08. Check every family and all 64 option sets in the public API suite. Exercise preview navigation, download, v10 restoration, reload and application in both browser engines.

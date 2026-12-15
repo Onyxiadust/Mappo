@@ -1336,3 +1336,79 @@ test('Property survey restores membership from archives and dispatches individua
  }
  assert.deepEqual(selected,[[id],[q.parcelId],q.selection]);
 });
+
+test('Master Masons v11 fits all families, honors fixed footprints and replays 64 option sets',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:11,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  builders:{setback:0,alignment:0,variety:100,fill:100},places:[]};
+ Object.assign(p.settings,{pattern:'organic',target:72,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
+ p.masons={complexity:100,variety:100,family:'auto'};
+ const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+ for(const change of [q=>q.formatVersion=10,q=>delete q.masons,q=>delete q.hearts,q=>q.masons.complexity=101,
+  q=>q.masons.variety=-1,q=>q.masons.extra=true,q=>q.masons.family='constructor',q=>q.masons.complexity=1.5]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ Object.assign(p.settings,{mode:'noble',frontage:100,depth:100});
+ p.advanced.scale=120;
+ const base=preview(p),legacy=preview((({masons,...rest})=>({...rest,formatVersion:9}))(p));
+ assert.equal(base.summary.masons.length,p.settings.target);
+ const fixed=t=>norm(JSON.parse(t.archive).project.world.entities.filter(e=>e.kind!=='building'));
+ assert.equal(fixed(base),fixed(legacy));
+ const families=Object.keys(NW_MASON_NAMES);
+ assert(families.length>=16);
+ for(const family of families){
+  const t=preview({...p,masons:{...p.masons,family}});
+  const rows=t.summary.masons,world=JSON.parse(t.archive).project.world;
+  assert(rows.some(b=>b.family===family),family);
+  const ids=new Map(world.entities.map(e=>[e.id,e]));
+  for(const b of rows){
+   assert.equal(b.simplified,b.family!==family);
+   const poly=ids.get(b.id).geometry.polygons[0];
+   assert.equal(poly.holes.length,b.family==='court'?1:b.family==='twin'?2:0);
+   for(const ring of [poly.outer,...poly.holes])for(const [i,a] of ring.entries()){
+    const c=ring[(i+1)%ring.length];
+    assert(Math.hypot(c.x-a.x,c.y-a.y)>1.25);
+   }
+  }
+ }
+ const simple=preview({...p,masons:{...p.masons,complexity:0}});
+ assert(simple.summary.masons.every(b=>b.family==='rectangle'));
+ assert.notEqual(norm(JSON.parse(simple.archive).project),norm(JSON.parse(base.archive).project));
+ const small=preview({...p,advanced:{...p.advanced,scale:60},masons:{...p.masons,family:'twin'}});
+ assert(small.summary.masons.some(b=>b.simplified));
+ const custom=preview({...p,advanced:{...p.advanced,forms:{T:50,U:50}}});
+ assert.equal(custom.summary.masons.length,0);
+ assert.equal(custom.summary.builders.filter(b=>b.kind==='U').length,36);
+ assert.equal(preview({...p,settings:{...p.settings,form:'L'}}).summary.masons.length,0);
+ p.settings.target=18;p.settings.mode='mixed';p.advanced.scale=100;
+ for(let flags=0;flags<64;flags++){
+  const q=structuredClone(p);
+  if(flags&32)q.quarters={identity:80,transition:50,lanes:true};
+  if(!(flags&16))delete q.builders;
+  if(flags&1)q.highways={exits:['east','west'],alignment:80};
+  if(flags&2)q.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  if(flags&4)q.frontier={taper:80,gaps:100,clusters:2};
+  if(flags&8)q.landholders={street:80,contrast:90,division:75,corners:true};
+  const text=JSON.stringify(q);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,q);
+  const trial=preview(q);
+  assert(!trial.archive.includes('"masons":'));
+  assert(trial.summary.masons.length===q.settings.target);
+  if(flags!==63)continue;
+  for(const action of ['reroll','shuffle']){
+   const varied=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(varied.formatVersion,11);assert.deepEqual(varied.masons,p.masons);
+  }
+  const ready=preview(q);
+  w.applyGeneration({previewId:ready.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
+ }
+});
