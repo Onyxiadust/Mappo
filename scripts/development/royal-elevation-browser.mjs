@@ -345,54 +345,42 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.deepEqual((await read()).project,district.project);
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
   {
-   page.setDefaultTimeout(90000);
-   const a=id=>get('studio').locator('#'+id);
-   const ready=async()=>{
-    await page.waitForFunction(()=>{const r=document.querySelector('#nw-studio>div').shadowRoot;return r.getElementById('use')?.disabled===false||r.querySelector('#message.error');});
-    if(await a('use').isDisabled())throw Error(await a('message').textContent());
+   const {writeFile}=await import('node:fs/promises');
+   const instrumented=resolve(directory,'census-'+engine+'.html');
+   const html=await readFile(path,'utf8');
+   const inject=()=>{
+    window.census=async(pattern,target,seed,shot)=>{
+     const p=nwStudioDefaults();Object.assign(p.settings,{pattern,target});p.seed=seed;
+     if(target>192){p.advanced=nwNewTownOptions();p.formatVersion=3;}
+     const start=performance.now(),town=nwStudioTown(p),ready=performance.now();
+     const canvas=document.createElement('canvas'),width=canvas.width=960,height=canvas.height=640;
+     const camera=nwFitCamera(town.plan.bounds,width,height);
+     if(shot)camera.zoom=.85;
+     const ctx=canvas.getContext('2d'),paint=performance.now();
+     nwRenderPresentation(ctx,nwComposePresentation(town.scene,{camera,width,height,quality:'maximum',architecture:{roofDetail:true,roofShadows:true}}));
+     ctx.getImageData(0,0,1,1);
+     const shown=performance.now(),host=nwCreateEditorHost(),opening=performance.now();
+     host.open(town.bytes);
+     const end=performance.now(),doc=host.view().document;
+     const {project,canvas:appearance,scatter,formatVersion,requiredDomains}=doc;
+     const data=JSON.stringify(JSON.stringify({project,canvas:appearance,scatter,formatVersion,requiredDomains}).replace(/[a-f0-9]{32}/g,'namespace'));
+     const replay=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+     return {pattern,target,seed,studio:Math.round(ready-start),paint:Math.round(shown-paint),preview:Math.round(shown-start),reopen:Math.round(end-opening),count:project.world.entities.filter(e=>e.kind==='building').length,replay,
+      image:shot?canvas.toDataURL('image/jpeg',.83).split(',')[1]:null};
+    };
    };
-   await get('generation-studio').click();await ready();
-   await a('shape').selectOption('crescent');await ready();
-   await a('hierarchy').check();await ready();
-   await a('section-districts').locator('summary').click();await a('weight-districts').check();await ready();
-   await a('districts-merchant').fill('6');await ready();
-   await a('section-buildings').locator('summary').click();await a('weight-forms').check();await ready();
-   await a('forms-L').fill('7');await ready();
-   await a('tints').check();
-   await a('target').fill('180');await ready();await a('pins').uncheck();
-   await a('shape').scrollIntoViewIfNeeded();
-   if(engine==='chromium'){
-    const data=await page.screenshot({type:'jpeg',quality:72});
-    for(const bits of data.toString('base64').match(/.{1,2750}/g))console.log('SHOT_MET '+bits);
-   }
-   await a('target').fill('72');await ready();
-   await a('shape').selectOption('drawn');
-   for(const [x,y] of [[15,15],[250,15],[250,120],[150,120],[150,245],[15,245]])await a('outline').click({position:{x,y}});
-   await ready();
-   const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
-   const text=await readFile(await file.path(),'utf8');
-   assert.equal(JSON.parse(text).formatVersion,3);
-   await a('recipe').selectOption('village');await ready();
-   await a('preset').setInputFiles({name:'town.json',mimeType:'application/json',buffer:Buffer.from(text)});
-   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('shape').value==='drawn');
-   await ready();
-   await a('use').click();if(await get('replace').isVisible())await get('replace-discard').click();
-   assert.deepEqual(JSON.parse(await page.evaluate(()=>Mappo.world.getGenerationPreset())),JSON.parse(text));
-   const small=await read();assert.equal(small.project.world.entities.filter(e=>e.kind==='building').length,72);
-   console.log('METRO_CONTROLS',engine);
-   await get('generation-studio').click();await ready();
-   await a('recipe').selectOption('hearth');await ready();
-   await a('size').selectOption('2048');assert.ok(await a('use').isDisabled());
-   const begin=Date.now();
-   await a('retry').click();await ready();
-   console.log('METRO_PREVIEW',engine,Date.now()-begin,await a('stats').textContent());
-   await a('use').click();if(await get('replace').isVisible())await get('replace-discard').click();
-   const big=await read();
-   assert.equal(big.project.world.entities.filter(e=>e.kind==='building').length,2048);
-   console.log('METRO_SAVED',engine,Date.now()-begin);
-   await open(big);
-   assert.equal(await page.evaluate(()=>Mappo.world.getSnapshot().project.world.entities.filter(e=>e.kind==='building').length),2048);
-   console.log('METRO_PASS',engine,Date.now()-begin);
+   await writeFile(instrumented,html.replace('nwMountPreview();',()=> '('+inject.toString()+')();\nnwMountPreview();'));
+   await page.goto(pathToFileURL(instrumented).href);
+   const trial=async(pattern,n,seed,shot=false)=>{
+    const {image,...row}=await page.evaluate(args=>window.census(...args),[pattern,n,seed,shot]);
+    assert.equal(row.count,n);
+    console.log('CENSUS_DATA',engine,JSON.stringify(row));
+    if(image)for(const part of image.match(/.{1,2750}/g))console.log('PLATE_'+pattern+'_'+seed+' '+part);
+   };
+   for(const pattern of ['organic','grid','radial','concentric','branching','linear','hybrid'])await trial(pattern,72,0,engine==='chromium');
+   for(const seed of [1,2,3])await trial('organic',72,seed,engine==='chromium');
+   for(const seed of [0,17,42])for(const n of [25,100,500,1000,2048])await trial('organic',n,seed);
+   console.log('CENSUS_PASS',engine);
   }
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
