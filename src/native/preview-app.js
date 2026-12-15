@@ -2632,6 +2632,11 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  if(NW_TERRAIN_ADMISSION)nwMountGenerationStudio(doc,{
   classic:el('nw-generate'),view:()=>host.view(),busy:()=>pendingWork()||terrainPanel?.drawing(),blocked,
   install(bytes,text){
+   if(text===null){
+    const archive=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    replacement.begin().offer('Use generated terrain',()=>integration.api.world.importArchive({text:archive,replace:true}),bytes);
+    return;
+   }
    replacement.begin().offer('Use generated town',()=>integration.acceptTown(bytes,text),bytes);
   }
  });

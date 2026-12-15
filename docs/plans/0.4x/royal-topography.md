@@ -23,4 +23,10 @@ Four-way adjacency on the same support defines patches. Distance to rim and wate
 
 Requested sites divided by clear squares estimates development pressure. This is a one-site-per-square scenario. Population depends on future housing assumptions. The survey never assigns residents or validates a development plan. It changes no generation recipe, archive, history or API version.
 
-RT-02 The Mountain Makers is next for separate approval. Procedural terrain, routing and settlement changes remain future work.
+## RT-02 · The Mountain Makers
+
+Approved December 15, 2026. The terrain-only branch of Generation Studio builds a new world before settlement planning. A seeded spine and asymmetric flanks form the base. Each child contracts within its parent, retaining interior contour knots. A range splits the second shelf into disjoint summit branches. A ridge keeps one long crest. A plateau preserves a broad top.
+
+The native archive writer and an isolated editor validate the preview. RT-01 surveys a 20 × 20 window scaled to the formation. Only the exact accepted bytes pass through normal map replacement. There is no automatic overlay on an existing city. Generated terrain remains ordinary editable format 9 terrain. A separate mountain preset v1 reproduces geometry across fresh map IDs. Existing town recipes, API contracts and generation remain unchanged.
+
+RT-03 The Shattered Earth covers valleys, basins, canyons and further landforms after separate approval.

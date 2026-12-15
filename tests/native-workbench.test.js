@@ -623,3 +623,44 @@ test('RT-01 corridor width, physical occupancy and road isolation',()=>{
  assert.equal(s.counts.occupied,3);assert.equal(s.served,1);assert.equal(s.cells[1].commercial,true);
  assert.equal(s.cells[3].roadSteps,null);assert.equal(s.patches.length,2);
 });
+
+import {nwMountainBands,nwMountainRecipe,nwMountainWorld,NW_MOUNTAIN_DEFAULTS} from '../src/native/mountains.js';
+import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
+
+test('RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles',()=>{
+ for(const [i,form] of ['range','plateau','ridge'].entries()){
+  for(const seed of [0,42,4294967295]){
+   const p={...NW_MOUNTAIN_DEFAULTS,form,seed,roughness:seed?100:0,span:seed?240:2400,
+    levels:seed?6:3,rise:seed?100:1,peaks:4-i,bearing:seed?359:90};
+   const {plan,bands,survey,bytes}=nwMountainWorld(p);
+   assert.deepEqual(nwMountainBands(nwMountainRecipe(JSON.parse(JSON.stringify(p)))),bands);
+   assert.notDeepEqual(nwMountainBands({...p,seed:7})[0].outer,bands[0].outer);
+   const tops=plan.areas.filter(a=>a.depth===p.levels);
+   assert.equal(tops.length,form==='range'?p.peaks:1);
+   assert(tops.every(a=>a.heightMm===p.levels*p.rise*1000));
+   assert(survey.counts.rim>0&&survey.counts.clear>0);
+   const doc=JSON.parse(new TextDecoder().decode(bytes));
+   assert.equal(doc.formatVersion,9);assert.deepEqual(doc.requiredDomains,['mappo.terrain/1']);
+   assert(doc.project.world.entities.every(e=>e.kind==='terrainBand'&&e.origin==='generated'));
+  }
+ }
+});
+
+test('RT-02 staged terrain does not touch accepted map and native height edits survive history and reopen',()=>{
+ const host=nwMountainHost(),a=nwMountainWorld(NW_MOUNTAIN_DEFAULTS);
+ host.open(a.bytes);const initial=host.view(),history=host.history();
+ const b=nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'ridge'});
+ assert.notDeepEqual(a.bytes,b.bytes);assert.equal(host.view(),initial);assert.deepEqual(host.history(),history);
+ const leaf=initial.plan.areas.find(e=>e.depth===5);
+ const edit=host.previewLand({operation:'terrain-height',targetId:leaf.id,deltaMm:27000});
+ host.applyMove(edit,edit.effects.map(e=>e.id));
+ const height=h=>h.view().plan.areas.find(e=>e.id===leaf.id).heightMm;
+ assert.equal(height(host),107000);host.undo();assert.equal(height(host),100000);host.redo();
+ const fresh=nwMountainHost();fresh.open(host.save());assert.equal(height(fresh),107000);
+});
+
+test('RT-02 rejects unknown recipes and unsafe or fractional controls',()=>{
+ for(const invalid of [null,{},...Object.entries({formatVersion:2,seed:-1,name:' ',span:0,bearing:360,
+  levels:7,roughness:101,rise:1.5,peaks:5,form:'basin',other:1}).map(([k,v])=>({...NW_MOUNTAIN_DEFAULTS,[k]:v}))])
+  assert.throws(()=>nwMountainWorld(invalid),/recipe/);
+});

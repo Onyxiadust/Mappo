@@ -513,7 +513,10 @@
         "RT-01 flat grid, work ceiling, window bounds and pressure",
         "RT-01 resolves nested and enclosed rims, equal-height supports and closed edges",
         "RT-01 grades candidate runs and distinguishes a restricted pass",
-        "RT-01 corridor width, physical occupancy and road isolation"
+        "RT-01 corridor width, physical occupancy and road isolation",
+        "RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles",
+        "RT-02 staged terrain does not touch accepted map and native height edits survive history and reopen",
+        "RT-02 rejects unknown recipes and unsafe or fractional controls"
       ],
       "deferred": []
     },

@@ -358,6 +358,33 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    const a=id=>get('studio').locator('#'+id);
    const ready=async()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('use')?.disabled===false);
    const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
+   {
+    const existing=await read();
+    await get('generation-studio').click();await ready();
+    await a('mountains').click();
+    await a('mountain-form').selectOption('plateau');
+    await a('mountain-levels').fill('4');
+    await a('mountain-view').selectOption('elevation');
+    const [download]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const recipe=await readFile(await download.path(),'utf8');
+    assert.equal(JSON.parse(recipe).levels,4);
+    await a('mountain-cancel').click();
+    assert.deepEqual((await read()).project,existing.project);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-reset').click();
+    await a('mountain-file').setInputFiles({name:'test.mountain.json',mimeType:'application/json',buffer:Buffer.from(recipe)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('4 bands'));
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    const landscape=await read();
+    assert.equal(landscape.formatVersion,9);
+    assert.equal(landscape.project.world.entities.length,4);
+    assert(landscape.project.world.entities.every(e=>e.kind==='terrainBand'&&e.origin==='generated'));
+    await open(landscape);
+    assert.deepEqual((await read()).project,landscape.project);
+    await open(existing);
+    console.log('MOUNTAIN_MAKERS_PASS',engine);
+   }
    const before=await read();
    await get('open-api-playground').click();
    await get('api-example').selectOption('studio');await get('api-run').click();

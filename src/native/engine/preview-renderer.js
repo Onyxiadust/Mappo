@@ -22,7 +22,7 @@ export function nwRenderPlan(project,m=nwCreateStructureMeter()){
    if(e.kind==='terrainBand'){
     let cursor=e,heightMm=0,depth=0;
     while(cursor){m.spend();heightMm+=cursor.payload.deltaMm;depth++;cursor=entities.get(cursor.payload.parentId);}
-    terrace={heightMm,depth,riseMm:e.payload.deltaMm};
+    terrace={heightMm,depth,riseMm:e.payload.deltaMm,...(e.origin==='generated'?{generatedTerrain:true}:{})};
    }
    areas.push({id:e.id,kind:e.kind,polygons,...terrace,...(e.kind==='waterBody'?{waterKind:e.payload.waterKind}:{}),...(image?{imagery:image,imageAngle:e.geometry.transform.rotation,imagePose:e.geometry.transform,imagePlacement:nwImagePlacement(e,m,image),imageWarpMesh:e.payload.imagePlacement?.warp?nwBuildImageWarpMesh(e.payload.imagePlacement,e.geometry.polygons,m):null}:{}),...(e.kind==='building'&&e.payload.functionalClass==='access-required'&&!bound.has(e.id)?{disconnected:true}:{})});
   }else if(g.kind==='point'){add(g.position);junctions.push({id:e.id,position:g.position});}
@@ -423,6 +423,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  const terraces=plan.areas.filter(a=>a.kind==='terrainBand').sort((a,b)=>a.depth-b.depth||byId(a,b));
  // The editable rim stays on its exact map coordinates. Project the face
  // toward the lower surface, outside a rise and inside a cut.
+ const selected=new Set(Array.isArray(selectedId)?selectedId:selectedId?[selectedId]:[]);
  const terraceLabels=[];
  for(const a of terraces){
   const outer=a.polygons[0].outer;
@@ -494,7 +495,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   ctx.beginPath();ring(outer);ctx.lineWidth=terrainMode==='relief'?2.6:2;ctx.strokeStyle=stroke;ctx.stroke();
   ctx.lineWidth=1.5;ctx.strokeStyle=down?'#d8f1ee':'#fff3ce';ctx.setLineDash([4,4]);ctx.stroke();
   ctx.restore();
-  terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
+  if(!a.generatedTerrain||terrainMode==='elevation'||selected.has(a.id))terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
  }
  const occupiedLabels=new Set();
  for(const {anchor,stroke,label} of terraceLabels){
@@ -807,7 +808,6 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
   for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
  }
- const selected=new Set(Array.isArray(selectedId)?selectedId:selectedId?[selectedId]:[]);
  // One scan for the entire group; no per-selection full-scene search.
  if(!live&&hoverId&&!selected.has(hoverId))outline(new Set([hoverId]),'#c46b10','#f6e1af',2);
  if(selected.size)outline(selected,'#087b83','#cce9df',3);

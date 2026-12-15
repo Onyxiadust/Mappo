@@ -370,3 +370,11 @@ For a large settlement, use the standard coordinated move with clearance and rec
 Open **Terrain**, choose a 6, 12, 24 or 48 metre square and optionally enter the number of sites you want. Click **Survey visible land**. The overlay covers up to 24 × 16 whole squares near the center. Pan and survey again to sample another area. The grid stays attached to the land until cleared, replaced or invalidated by an edit.
 
 Green squares are clear of mapped obstacles. Rust marks cliff edges, blue marks water and gray marks occupied land. Touching an obstacle counts. The count assumes one site per green square. Smaller squares can reveal narrow strips. A road approach or ramp estimate still needs route and placement checks. **Clear survey** removes the overlay. Surveying does not edit the map or save anything.
+
+### Generate mountains
+
+Open **Generation Studio → Mountains**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
+
+**Use this terrain** opens the preview as a new editable map. Save any work you want to keep before replacing a city. **Town generator** goes back to your town draft. **Cancel** leaves the open map alone.
+
+Use **Save terrain preset** and **Load terrain preset** in Mountains to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.

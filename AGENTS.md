@@ -1,3 +1,7 @@
+## Royal Topography RT-02 · approved December 15, 2026 Pacific
+
+The Mountain Makers adds terrain-only generation in Generation Studio. Keep town recipes and player-authored land intact. RT-03, merge and release remain separate decisions.
+
 ## Royal Topography · December 15, 2026 Pacific
 
 The owner approved the [condensed constitution](docs/plans/0.4x/royal-topography.md) and RT-01 The Surveyors. Survey admitted worlds on demand without writing terrain, replacing settlements or changing generation. Further batches, merge and release remain separate decisions.

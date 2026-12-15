@@ -1,3 +1,4 @@
+import {nwMountMountainMakers} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwTownAdmission,nwGuildEngine,nwBaseTownEngine} from './engine/town-generator.js';
@@ -452,6 +453,15 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   const base=nwStudioStart(recipes.value);
   adopt(base,recipes.value);
  };
+ const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
+  enter(){++token;reading=false;invalidate();frame.hidden=true;},
+  leave(){frame.hidden=false;schedule(0);$('mountains').focus();},
+  accept(bytes){
+   if(view()!==current||busy())return false;
+   dismiss();install(bytes,null);return true;
+  }
+ });
+ button(actions,'mountains','Mountains',mountains.open);
  const roll=button(actions,'roll','Reroll seed',()=>{nwRandomizeStudio(p,'reroll','all');$('seed').value=p.seed;schedule();});
  const shuffle=button(actions,'shuffle','Shuffle settings',()=>{
   nwRandomizeStudio(p,'shuffle','all');
@@ -1440,10 +1450,10 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const observer=new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}});observer.observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
- dialog.addEventListener('close',()=>{if(dialog.open)return;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
   open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(0);},
-  dispose(){++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
+  dispose(){mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
 }
 
