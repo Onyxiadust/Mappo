@@ -1,3 +1,7 @@
+## Royal Diversity — Batches VIII-D through VIII-G approved December 14, 2026 Pacific
+
+The owner approved [Metropolis, Demographics, Thoroughfares and Silhouette](docs/plans/0.4x/royal-diversity.md), including version 3 presets only when advanced controls or more than 192 buildings require them. Preserve v1 and v2 otherwise. Keep the 6,000,000 work ceiling and native map formats. Census, Gallery, Workshop and Mountain Kingdom remain separate decisions.
+
 ## Royal Diversity — Batch VIII-C approved December 14, 2026 Pacific
 
 The owner approved [The Royal Guilds](docs/plans/0.4x/royal-guilds.md) and embedding a community generation pack in version 2 generation presets under D15. Keep ordinary presets at version 1. Preserve the built-in contract, Classic and independent map saves. No executable extensions. Batch IX awaits approval.

@@ -22,6 +22,22 @@ Pass UTF-8 generation preset JSON as text. Requests use exact fields. Read numer
 
 Royal Guilds also accepts self-contained version 2 generation presets. These add exactly one field, `pack`, containing a [generation pack](../../plans/0.4x/royal-guilds.md) object. Use the same preset methods with version 2 text. The contract reports built-in choices only. A raw pack goes through Generation Studio's **Import pack** control. Earlier builds may refuse version 2 presets. Generated maps require no pack.
 
+Version 3 generation presets use the standard fields and a required `advanced` object. Include the same optional `pack` object as version 2 when using a pack. The existing contract describes version 1. To build a 2,048-building preview, start with this example.
+
+```js
+const w = Mappo.world;
+const town = structuredClone(w.getGenerationContract().presets.hearth);
+town.formatVersion = 3;
+town.settings.target = 2048;
+town.advanced = {
+  shape: 'natural', outline: [], compactness: 50, scale: 100,
+  districts: {}, forms: {}, streets: null
+};
+const preview = w.previewGeneration({text: JSON.stringify(town)});
+```
+
+Use shape natural, circle, long, crescent, clusters, sprawl or drawn. For drawn, supply 3–32 integer [x,y] coordinates in 0–100 with origin at the top left. Otherwise leave outline empty. Compactness accepts 0–100 and scale 60–120. Districts and forms map eligible IDs to integer weights 1–100 with mode and form respectively set to mixed. Omit zero weights. Street overrides use all five keys, for example `{"main":8,"local":5,"alley":3,"intersections":55,"deadEnds":40}`. Their integer ranges are 6–8, 4–6, 2–3 metres and 0–100 for both probabilities. See the [planning rules](../../plans/0.4x/royal-diversity.md) for supported combinations.
+
 A stamp assignment has asset pack JSON text, percent from 0 to 100 and choice (0 for the whole pack, otherwise a one-based design index). Use district keys or civic building keys from stampTargets. Civic assignments try the design whenever that building is enabled. The planner falls back to a fitting shape if needed. Labels apply to civic buildings and use the existing format 11. Preview-only public space markers do not persist.
 
 Inspection verifies the recipe. Preview additionally builds the town and checks native archive admission. The summary contains buildings, streets, openSites, centers, districts and landmarks. A new successful preview supersedes the previous preview. Cancellation, application and changes to the underlying world invalidate the handle. Refused replacement consent leaves the preview available. A stale handle raises STALE_REVIEW. Previewing and cancellation leave edit reviews, history and worldChanged notices alone.

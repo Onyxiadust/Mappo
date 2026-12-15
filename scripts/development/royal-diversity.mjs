@@ -702,6 +702,9 @@ export async function verifyGuilds(){
  const {nwCreatePlaygroundSession}=await import('../../src/native/preview-api-playground.js');
  const pack=JSON.parse(await readFile(new URL('../../docs/plans/0.4x/Weavers.generation-pack.json',import.meta.url),'utf8'));
  const base=nwStudioContract(),guild=nwGuildStudio(pack),world=nwCreatePlaygroundSession().api.world;
+ const largePack=structuredClone(pack);largePack.presets[0].settings.target=999;
+ assert.equal(nwGuildStudio(largePack).defaults().formatVersion,3);
+ const old=nwStudioDefaults();old.settings.target=193;assert.throws(()=>nwCheckStudioPreset(old));
  world.generate({name:'Baseline',preset:'small',seed:3,replace:true});
  const normalized=p=>hash(JSON.stringify(p).replace(/[a-f0-9]{32}/g,'namespace'));
  for(const [i,n] of [72,36].entries()){
@@ -729,7 +732,7 @@ export async function verifyGuilds(){
   p=>p.forms[0].outline=[[0,0],[1,0],[0,1],[1,1],[0,.5]],
   p=>p.forms[0].holes=[[[.1,.95],[.1,.99],[.2,.95]]],
   p=>p.districts[0].forms=['unknown'],p=>p.places[0].district='unknown',
-  p=>p.presets[0].settings.target=999,p=>p.presets[1].places=['unknown'],
+  p=>p.presets[0].settings.target=2049,p=>p.presets[1].places=['unknown'],
   p=>p.forms[0].id='constructor',p=>p.places[0].color='url(fake)',
   p=>p.roads=[{id:'bad',title:'Bad',hint:'Bad',strategy:'missing'}],
   p=>p.forms=Array(9).fill(p.forms[0]),p=>p.presets[0].settings.onClick='noop'
@@ -760,4 +763,71 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(verifyGenerationStudio());
  console.log(verifyFoundry());
  console.log(await verifyGuilds());
+}
+
+// VIII-D–G. Keep the large cases off ordinary pushes. Run one layout per process if desired.
+export function verifyMetropolis(patterns=NW_ROAD_PATTERNS){
+ const preset=()=>{
+  const p=nwStudioDefaults();
+  p.formatVersion=3;
+  p.advanced={shape:'natural',compactness:50,outline:[],districts:{},forms:{},scale:100,streets:null};
+  return p;
+ };
+ const run=p=>{
+  const start=performance.now(),town=nwStudioTown(p),ms=Math.round(performance.now()-start);
+  const doc=JSON.parse(new TextDecoder().decode(town.bytes));
+  inspect(doc.project,p.settings.target);
+  assert.equal('advanced' in doc,false);
+  return {ms,world:doc.project.world,plan:town.settlement};
+ };
+ const times={};
+ for(const pattern of patterns){
+  const p=preset();Object.assign(p.settings,{target:2048,pattern});
+  times[pattern]=run(p).ms;
+ }
+ const shapes=['circle','long','crescent','sprawl','clusters','drawn'];
+ const outline=[[5,5],[95,5],[95,50],[65,50],[65,95],[5,95]];
+ for(const shape of shapes){
+  const p=preset();p.places=[];
+  Object.assign(p.advanced,{shape,outline:shape==='drawn'?outline:[],scale:85,
+   districts:{merchant:1,residential:3},forms:{L:1,T:2},
+   streets:{main:7,local:5,alley:2,intersections:85,deadEnds:20}});
+  const {world,plan}=run(p);
+  assert.deepEqual(plan.districts.map(d=>[d.name,d.count]),[['merchant',18],['residential',54]]);
+  const of=k=>world.entities.filter(e=>e.kind===k);
+  assert.equal(of('building').filter(b=>b.geometry.polygons[0].outer.length===6).length,24);
+  const meter=nwCreateStructureMeter(),boundary=of('settlement')[0].geometry.polygons;
+  for(const parcel of of('parcel'))for(const pt of parcel.geometry.polygons[0].outer)
+   assert.equal(nwGeometryPointLocation(pt,boundary,meter),'inside');
+  assert(of('road').every(e=>[7,5,2].includes(e.payload.width)));
+  assert(plan.junctionMix.intersections>=0);
+ }
+ const invalid=[p=>p.settings.target=2049,p=>p.advanced.scale=0,p=>p.advanced.forms={bad:4},
+  p=>p.advanced.districts={merchant:101},p=>p.advanced.shape='unknown',
+  p=>Object.assign(p.advanced,{shape:'drawn',outline:[[0,0],[90,90],[0,90],[90,0]]})];
+ for(const mutate of invalid){const p=preset();mutate(p);assert.throws(()=>nwCheckStudioPreset(p));}
+ return {times,shapes:shapes.length,rejections:invalid.length};
+}
+export async function verifyAdvancedPresets(){
+ const {readFile}=await import('node:fs/promises');
+ const {nwCreatePlaygroundSession}=await import('../../src/native/preview-api-playground.js');
+ const pack=JSON.parse(await readFile(new URL('../../docs/plans/0.4x/Weavers.generation-pack.json',import.meta.url),'utf8'));
+ const world=nwCreatePlaygroundSession().api.world;
+ world.generate({name:'First',preset:'small',seed:1,replace:true});
+ for(const p of [nwStudioDefaults(),nwGuildStudio(pack).defaults()]){
+  const prior=p.formatVersion;
+  p.formatVersion=3;
+  p.advanced={shape:'crescent',outline:[],compactness:80,scale:90,districts:{},forms:{},streets:null};
+  p.locks.roads=42;
+  const text=JSON.stringify(p);
+  const preview=world.previewGeneration({text});
+  world.applyGeneration({previewId:preview.previewId,replace:true});
+  assert.deepEqual(JSON.parse(world.getGenerationPreset()),p);
+  assert.equal(world.randomizeGenerationPreset({text,action:'reroll',layer:'all'}).effectiveSeeds.roads,42);
+  const replay=()=>hash(JSON.stringify(world.getSnapshot().project).replace(/[a-f0-9]{32}/g,'namespace'));
+  const baseline=replay();world.reset({replace:true});assert.equal(replay(),baseline);
+  Object.assign(p.advanced,{shape:'natural',compactness:50,scale:100});
+  assert.equal(world.randomizeGenerationPreset({text:JSON.stringify(p),action:'reroll',layer:'all'}).preset.formatVersion,prior);
+ }
+ return {advancedPresets:2};
 }
