@@ -4,7 +4,16 @@ import {nwValidateGeometry,nwValidateRoadCorridorContact,nwRoadTerminalDegrees,n
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
 export function nwMountainPass(project,p){
- const m=nwCreateStructureMeter(),foot=p.travel==='foot',width=foot?1.6:3.6,limit=p.grade/100;
+ const m=nwCreateStructureMeter();
+ // A longer traverse moves the turn away from a tight junction. Share
+ // the same work budget and never exceed the player's grade ceiling.
+ if(nwSearchMountainPass(project,p,p.grade,m))return;
+ if(p.grade>5&&nwSearchMountainPass(project,p,p.grade-1,m))return;
+ throw Error('No safe route found across every requested level. Try a smaller step, higher grade limit, larger landscape or another seed.');
+}
+
+function nwSearchMountainPass(project,p,grade,m){
+ const foot=p.travel==='foot',width=foot?1.6:3.6,limit=grade/100;
  const through=p.journey==='pass',bands=project.world.entities.filter(e=>e.kind==='terrainBand');
  const water=project.world.entities.filter(e=>e.kind==='waterBody');
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -200,7 +209,7 @@ export function nwMountainPass(project,p){
   }
   catch(error){if(error.diagnostic?.code==='GEOMETRIC_CONFLICT')continue;throw error;}
   project.world=trial.world;
-  return;
+  return true;
  }
- throw Error('No safe route found across every requested level. Try a smaller step, higher grade limit, larger landscape or another seed.');
+ return false;
 }

@@ -814,3 +814,10 @@ test('RT-05 no partial roads on refusal and no inferred routing in older terrain
  for(const p of [NW_MOUNTAIN_DEFAULTS,{...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'basin',interior:50},rtWaterPreset('estuary')])
   assert.equal(nwMountainWorld(p).plan.roads.length,0);
 });
+
+test('RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling',()=>{
+ const p=rtPassRecipe({seed:284,form:'plateau',span:1200,levels:6,rise:25,roughness:98,bearing:329});
+ const {route,recipe,plan}=nwMountainWorld(p);
+ assert.equal(recipe.grade,18);assert(route.grade<=17);assert.equal(route.ramps,12);
+ assert.deepEqual(plan.roads.map(r=>r.points),nwMountainWorld({...p,grade:17}).plan.roads.map(r=>r.points));
+});

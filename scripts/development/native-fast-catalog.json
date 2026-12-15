@@ -525,7 +525,8 @@
         "RT-04 rejects mixed dry recipes and invalid water controls",
         "RT-05 passes cross a saddle, preserve the mountain and lengthen under a lower grade limit",
         "RT-05 connected ramp chains alternate with level links, stay dry and support foot descent",
-        "RT-05 no partial roads on refusal and no inferred routing in older terrain presets"
+        "RT-05 no partial roads on refusal and no inferred routing in older terrain presets",
+        "RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling"
       ],
       "deferred": []
     },
