@@ -1,4 +1,4 @@
-import {nwStudioContract,nwStudioDefaults,nwStudioTown,nwCheckStudioPreset} from '../../src/native/preview-generation.js';
+import {nwGuildStudio,nwStudioContract,nwStudioDefaults,nwStudioTown,nwCheckStudioPreset} from '../../src/native/preview-generation.js';
 // RDV-03/04. Test the maintained engine explicitly under either Node loader.
 import {nwEvaluateScatter} from '../../src/native/engine/world-scatter.js';
 import assert from 'node:assert/strict';
@@ -696,6 +696,57 @@ export function verifyFoundry(){
  return {referenceTowns:lines.length-1,contract:true};
 }
 
+// VIII-C. Exercise pack import, self-contained presets, host replay and isolation.
+export async function verifyGuilds(){
+ const {readFile}=await import('node:fs/promises');
+ const {nwCreatePlaygroundSession}=await import('../../src/native/preview-api-playground.js');
+ const pack=JSON.parse(await readFile(new URL('../../docs/plans/0.4x/Weavers.generation-pack.json',import.meta.url),'utf8'));
+ const base=nwStudioContract(),guild=nwGuildStudio(pack),world=nwCreatePlaygroundSession().api.world;
+ world.generate({name:'Baseline',preset:'small',seed:3,replace:true});
+ const normalized=p=>hash(JSON.stringify(p).replace(/[a-f0-9]{32}/g,'namespace'));
+ for(const [i,n] of [72,36].entries()){
+  const p=guild.start('guild'+i);p.locks.roads=p.seed;
+  const text=JSON.stringify(p),before=world.getSnapshot().project;
+  assert.equal(p.formatVersion,2);
+  assert.deepEqual(world.inspectGenerationPreset({text}).preset.pack,pack);
+  assert.equal(world.randomizeGenerationPreset({text,action:'reroll',layer:'all'}).effectiveSeeds.roads,p.seed);
+  const preview=world.previewGeneration({text}),archive=JSON.parse(preview.archive);
+  assert.deepEqual(world.getSnapshot().project,before);
+  assert.equal(preview.summary.buildings,n);
+  assert.equal(preview.archive.includes('mappo-generation-pack'),false);
+  const houses=archive.project.world.entities.filter(e=>e.kind==='building');
+  assert.equal(houses.length,n);
+  assert.equal(houses.filter(e=>e.payload.label==='Weavers’ Hall').length,1);
+  assert.equal(houses.filter(e=>(i?[8]:[5,8]).includes(e.geometry.polygons[0].outer.length)).length,n-1);
+  world.applyGeneration({previewId:preview.previewId,replace:true});
+  assert.deepEqual(world.getSnapshot().project,archive.project);
+  assert.deepEqual(JSON.parse(world.getGenerationPreset()),p);
+  world.reset({replace:true});
+  assert.equal(normalized(world.getSnapshot().project),normalized(archive.project));
+ }
+ const invalid=[
+  p=>p.formatVersion=3,p=>p.script='ignored',p=>p.forms[0].id='courtyard',
+  p=>p.forms[0].outline=[[0,0],[1,0],[0,1],[1,1],[0,.5]],
+  p=>p.forms[0].holes=[[[.1,.95],[.1,.99],[.2,.95]]],
+  p=>p.districts[0].forms=['unknown'],p=>p.places[0].district='unknown',
+  p=>p.presets[0].settings.target=999,p=>p.presets[1].places=['unknown'],
+  p=>p.forms[0].id='constructor',p=>p.places[0].color='url(fake)',
+  p=>p.roads=[{id:'bad',title:'Bad',hint:'Bad',strategy:'missing'}],
+  p=>p.forms=Array(9).fill(p.forms[0]),p=>p.presets[0].settings.onClick='noop'
+ ];
+ for(const mutate of invalid){
+  const p=structuredClone(guild.defaults());mutate(p.pack);
+  assert.throws(()=>nwCheckStudioPreset(p));
+  assert.throws(()=>world.previewGeneration({text:JSON.stringify(p)}));
+ }
+ const stripped=structuredClone(guild.defaults());delete stripped.pack;
+ assert.throws(()=>nwCheckStudioPreset(stripped));
+ stripped.formatVersion=1;assert.throws(()=>nwCheckStudioPreset(stripped));
+ assert.deepEqual(nwStudioContract(),base);
+ assert.equal(nwStudioDefaults().formatVersion,1);
+ return {guildTowns:2,invalid:invalid.length+2};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
@@ -708,4 +759,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(measureCrownTowns());
  console.log(verifyGenerationStudio());
  console.log(verifyFoundry());
+ console.log(await verifyGuilds());
 }

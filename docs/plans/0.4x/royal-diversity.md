@@ -189,3 +189,9 @@ Edit the source records passed to `nwCompileTownRegistry` in [town-generator.js]
 Run `verifyFoundry()` in [royal-diversity.mjs](../../../scripts/development/royal-diversity.mjs) under both Node loaders. It checks invalid records and the VIII-A contract and 46 reference towns after normalizing fresh identities. Royal Guilds (VIII-C) needs separate approval for importing community definitions. This batch accepts no external registry files or executable plugins.
 
 The [offline browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49442624926) checked ordinary preview and application in Chromium and Firefox. A disposable copy added Avenues, Gable, Weavers, Guild Hall and a starting recipe through records alone. Both browsers produced 71 five-sided homes and one labeled Guild Hall. Those fixtures stay outside the editor.
+
+## Batch VIII-C · The Royal Guilds · approved December 14, 2026 Pacific
+
+The owner approved [community generation pack import](royal-guilds.md) and explicitly approved D15 self-contained generation preset version 2 for pack drafts. Standard drafts keep version 1. The native world remains independent of packs. One local pack at a time adds definitions to a fresh generator instance. No registration in Classic or other API sessions, script execution, new map formats, release or merge.
+
+The [focused trial](https://github.com/Onyxiadust/Mappo/actions/runs/49444912084) exercised both browsers offline, including invalid import, restoration, preset portability, lock retention, agreement with API preview, reset and reopening a generated map. The two-loader Guilds study checks both sample towns, isolation and sixteen rejected inputs. The Census, Mountain Kingdom and settlement expansion remain separate decisions.

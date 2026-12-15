@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VIII-C approved December 14, 2026 Pacific
+
+The owner approved [The Royal Guilds](docs/plans/0.4x/royal-guilds.md) and embedding a community generation pack in version 2 generation presets under D15. Keep ordinary presets at version 1. Preserve the built-in contract, Classic and independent map saves. No executable extensions. Batch IX awaits approval.
+
 ## Royal Diversity — Batch VIII-B approved December 14, 2026 Pacific
 
 The owner approved [The Royal Foundry](docs/plans/0.4x/royal-diversity.md) for built-in generation registries, derived Studio controls and shared validation. Preserve API 0.75.0, existing seeds and formats. Community generation pack import, the Census and Mountain Kingdom remain separate decisions.
