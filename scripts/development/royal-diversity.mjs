@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {nwGenerateDistrictTown,NW_DISTRICTS,nwGenerateStampedTown,nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {NW_CROWN_BUILDINGS,NW_CROWN_SPACES,nwGenerateCrownTown,nwGenerateDistrictTown,NW_DISTRICTS,nwGenerateStampedTown,nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwExportAssetPack,nwDecodeAssetPackText,nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -12,12 +12,13 @@ const generators=[nwGenerateTown,nwGenerateDiverseTown];
 const input=(preset,seed,mode)=>({preset,seed,mode,name:'Baseline',
  worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
 const time='2026-12-14T00:00:00.000Z';
-export function diversityArchive(project){
+export function diversityArchive(project,canvas){
  const es=project.world.entities,domains=[];
  if(es.some(e=>e.kind==='assetDefinition'))domains.push('mappo.assets/1','mappo.functional-assets/1');
  if(es.some(e=>e.kind==='imageResource'))domains.push('mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1');
  if(es.some(e=>e.payload.imagePlacement?.warp))domains.push('mappo.image-warp/1');
- return nwEncodeNativeDocument({format:'mappo-project',formatVersion:domains.length?2:1,...(domains.length?{requiredDomains:domains}:{}),appVersion:'0.4.0-dev',
+ if(canvas)domains.push('mappo.canvas-appearance/1');
+ return nwEncodeNativeDocument({format:'mappo-project',formatVersion:canvas?4:domains.length?2:1,...(canvas?{canvas}:{}),...(domains.length?{requiredDomains:domains}:{}),appVersion:'0.4.0-dev',
   documentId:'d:dc69ebaccc0048059efb4e7c669d554a',createdAt:time,savedAt:time,project});
 }
 
@@ -28,6 +29,7 @@ export function verifyDiversitySeeds(){
  verifyHouseInputs();
  verifyStampInputs();
  verifyDistrictInputs();
+ verifyCrownInputs();
  const layers=['roads','parcels','buildings','districts'];
  const vectors=[[0,[2729949092,2210480402,2463181077,958529053]],
   [42,[3912869312,88630470,1459300866,3446707525]],
@@ -548,6 +550,77 @@ export function measureDistrictTowns(){
  return {cases,homes,peak,stats};
 }
 
+const crownKinds=[...NW_CROWN_BUILDINGS,...NW_CROWN_SPACES];
+function verifyCrownInputs(){
+ const q=input('small',42,'city'),s={...settlementSettings,target:8};
+ const run=(list,custom={},m)=>nwGenerateCrownTown(q,s,roadOptions,lotOptions,'mixed','mixed',{},list,custom,m);
+ for(const list of [null,['road'],['castle','castle']])assert.throws(()=>run(list),/landmark/);
+ assert.throws(()=>run(['market'],{market:'x'}),/landmark pack/);
+ const r=run(crownKinds);
+ inspect(r.project,8);
+ assert.equal(r.settlement.landmarks.length,9);
+ assert.throws(()=>run(crownKinds,{},nwCreateStructureMeter(r.evidence.work.spent-1)),/work exhausted/);
+}
+
+export function measureCrownTowns(){
+ let cases=0,buildings=0,spaces=0,peak=0,maxMarket=0,maxPlaza=0;
+ for(const pattern of NW_ROAD_PATTERNS)for(const target of [72,192,1]){
+  const q=input('large',target===72?42:0xffffffff,'city');
+  const s={...settlementSettings,target,centers:target===1?1:target===72?2:3,density:target===72?72:100,openPercent:target===72?18:40};
+  const o={...roadOptions,pattern},list=[...NW_CROWN_BUILDINGS.slice(0,target),...NW_CROWN_SPACES];
+  const run=(kinds,custom={})=>nwGenerateCrownTown(q,s,o,lotOptions,'mixed','mixed',{},kinds,custom);
+  const {project,settlement:p,evidence,canvas}=run(list),w=project.world;
+  const bytes=diversityArchive(project,canvas),again=run([...list].reverse());
+  assert.deepEqual(bytes,diversityArchive(again.project,again.canvas));
+  const doc=nwDecodeNativeDocument(bytes).document;
+  assert.equal(doc.formatVersion,4);
+  assert.deepEqual(nwCanonicalWorldBytes(doc.project),nwCanonicalWorldBytes(project));
+  assert.equal(doc.canvas.objects.length,list.length);
+  inspect(project,target);assert.equal(evidence.requiredBindings,target);
+  assert.equal(p.sites.length,target);
+  assert.equal(p.open.length,Math.ceil(target*s.openPercent/(100-s.openPercent)));
+  for(const c of p.centers)assert(p.sites.some(v=>v.key===c.key));
+  const es=new Map(w.entities.map(e=>[e.id,e]));
+  const owner=new Map(w.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+  const cells=w.entities.filter(e=>e.kind==='parcel'),houses=w.entities.filter(e=>e.kind==='building');
+  assert.equal(cells.length,target+4);
+  assert.deepEqual(new Set(p.landmarks.map(l=>l.kind)),new Set(list));
+  for(const l of p.landmarks){
+   const e=es.get(l.id);assert.equal(es.get(owner.get(l.id)).kind,'region');
+   assert.equal(e.kind,l.space?'parcel':'building');
+   if(['market','plaza','hall','castle'].includes(l.kind))assert.equal(l.approach,8);
+   if(l.space){
+    spaces++;assert(!p.sites.some(v=>v.key===l.key));
+    assert(!p.open.some(v=>v.key===l.key));
+    assert.equal(nwGeometryPointLocation({x:l.x,y:l.y},e.geometry.polygons,nwCreateStructureMeter()),'inside');
+   }else{
+    const cell=cells[houses.indexOf(e)],t=e.geometry.transform,c=Math.cos(t.rotation),d=Math.sin(t.rotation);
+    assert.equal(owner.get(e.id),owner.get(cell.id));
+    if(l.kind==='castle')assert.equal(e.geometry.polygons[0].holes.length,1);
+    for(const v of e.geometry.polygons[0].outer){
+     const pt={x:t.x+c*v.x-d*v.y,y:t.y+d*v.x+c*v.y};
+     assert.equal(nwGeometryPointLocation(pt,cell.geometry.polygons,nwCreateStructureMeter()),'inside');
+    }
+   }
+  }
+  if(target===72){
+   const find=k=>p.landmarks.find(l=>l.kind===k),hall=find('hall');
+   const dist=k=>Math.hypot(find(k).x-hall.x,find(k).y-hall.y);
+   maxMarket=Math.max(maxMarket,dist('market'));maxPlaza=Math.max(maxPlaza,dist('plaza'));
+   assert.equal(find('market').district,'merchant');assert.equal(find('castle').district,'noble');
+   const custom=run(list,{hall:JSON.stringify(sampleStamps())});
+   assert(custom.settlement.landmarks.find(l=>l.kind==='hall').custom);
+   assert.equal(custom.project.world.entities.filter(e=>e.payload.assetDefinitionId).length,1);
+   assert.equal(nwDecodeNativeDocument(diversityArchive(custom.project,custom.canvas)).document.canvas.objects.length,8);
+   assert.deepEqual(run([]),nwGenerateDistrictTown(q,s,o,lotOptions,'mixed','mixed'));
+  }
+  if(target===1)assert.throws(()=>run(crownKinds),/more landmarks/);
+  peak=Math.max(peak,evidence.work.spent);cases++;buildings+=target;
+ }
+ assert(maxMarket<25&&maxPlaza<30);
+ return {cases,buildings,spaces,peak,maxMarket,maxPlaza};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
@@ -557,4 +630,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(measureHouseTowns());
  console.log(measureStampTowns());
  console.log(measureDistrictTowns());
+ console.log(measureCrownTowns());
 }
