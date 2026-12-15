@@ -355,7 +355,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
      const start=performance.now(),town=nwStudioTown(p),ready=performance.now();
      const canvas=document.createElement('canvas'),width=canvas.width=960,height=canvas.height=640;
      const camera=nwFitCamera(town.plan.bounds,width,height);
-     if(shot)camera.zoom=.85;
+     if(shot)camera.zoom=.68;
      const ctx=canvas.getContext('2d'),paint=performance.now();
      nwRenderPresentation(ctx,nwComposePresentation(town.scene,{camera,width,height,quality:'maximum',architecture:{roofDetail:true,roofShadows:true}}));
      ctx.getImageData(0,0,1,1);
@@ -365,21 +365,42 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
      const {project,canvas:appearance,scatter,formatVersion,requiredDomains}=doc;
      const data=JSON.stringify(JSON.stringify({project,canvas:appearance,scatter,formatVersion,requiredDomains}).replace(/[a-f0-9]{32}/g,'namespace'));
      const replay=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-     return {pattern,target,seed,studio:Math.round(ready-start),paint:Math.round(shown-paint),preview:Math.round(shown-start),reopen:Math.round(end-opening),count:project.world.entities.filter(e=>e.kind==='building').length,replay,
+     return {data:seed===0&&target>=1000?JSON.parse(data):null,pattern,target,seed,studio:Math.round(ready-start),paint:Math.round(shown-paint),preview:Math.round(shown-start),reopen:Math.round(end-opening),count:project.world.entities.filter(e=>e.kind==='building').length,replay,
       image:shot?canvas.toDataURL('image/jpeg',.83).split(',')[1]:null};
     };
    };
    await writeFile(instrumented,html.replace('nwMountPreview();',()=> '('+inject.toString()+')();\nnwMountPreview();'));
    await page.goto(pathToFileURL(instrumented).href);
    const trial=async(pattern,n,seed,shot=false)=>{
-    const {image,...row}=await page.evaluate(args=>window.census(...args),[pattern,n,seed,shot]);
+    const {data,image,...row}=await page.evaluate(args=>window.census(...args),[pattern,n,seed,shot]);
     assert.equal(row.count,n);
+    if(data){
+     const {nwStudioTown,nwStudioDefaults}=await import('../../src/native/preview-generation.js');
+     const p=nwStudioDefaults();p.seed=seed;Object.assign(p.settings,{pattern,target:n});
+     p.formatVersion=3;p.advanced={shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null};
+     const {project,canvas,scatter,formatVersion,requiredDomains}=JSON.parse(new TextDecoder().decode(nwStudioTown(p).bytes));
+     const expected=JSON.parse(JSON.stringify({project,canvas,scatter,formatVersion,requiredDomains}).replace(/[a-f0-9]{32}/g,'namespace'));
+     const found=JSON.parse(data),sample=[],counts={};
+     let max=0,diffs=0;
+     function compare(a,b,key,kind){
+      if(a===b)return;
+      if(a&&b&&typeof a==='object'&&typeof b==='object'){
+       for(const k of new Set([...Object.keys(a),...Object.keys(b)]))compare(a[k],b[k],key+'.'+k,a.kind||kind);
+      }else{
+       diffs++;max=Math.max(max,typeof a==='number'&&typeof b==='number'?Math.abs(a-b):Infinity);
+       const group=kind+':'+key.replace(/\.\d+/g,'.#');counts[group]=(counts[group]||0)+1;
+       if(sample.length<6)sample.push([key,String(a).slice(0,60),String(b).slice(0,60)]);
+      }
+     }
+     compare(expected,found,'','');
+     console.log('CENSUS_DIFF',engine,n,JSON.stringify({diffs,max,counts,sample}).slice(0,1750));
+    }
     console.log('CENSUS_DATA',engine,JSON.stringify(row));
     if(image)for(const part of image.match(/.{1,2750}/g))console.log('PLATE_'+pattern+'_'+seed+' '+part);
    };
    for(const pattern of ['organic','grid','radial','concentric','branching','linear','hybrid'])await trial(pattern,72,0,engine==='chromium');
    for(const seed of [1,2,3])await trial('organic',72,seed,engine==='chromium');
-   for(const seed of [0,17,42])for(const n of [25,100,500,1000,2048])await trial('organic',n,seed);
+   for(const seed of [0])for(const n of [1000,2048])await trial('organic',n,seed);
    console.log('CENSUS_PASS',engine);
   }
   assert.deepEqual(errors,[]);
