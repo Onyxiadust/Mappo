@@ -1,5 +1,5 @@
 // The editor only receives the exact archive admitted for the displayed preview.
-import {nwGenerateCrownTown,NW_TOWN_REGISTRY,NW_TOWN_CONTROLS,nwTownFieldValid,NW_DISTRICTS,NW_CROWN_BUILDINGS} from './engine/town-generator.js';
+import {nwGuildEngine,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwEncodeNativeDocument,nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
@@ -8,32 +8,98 @@ import {nwPngScene} from './preview-export.js';
 import {nwComposePresentation,nwRenderPresentation} from './preview-scene.js';
 import {NW_APP_VERSION} from './version.js';
 
-export const nwStudioLayers=Object.freeze(Object.keys(NW_TOWN_CONTROLS));
+// Parse data only. A pack can select existing strategies, never supply code.
+export function nwGuildStudio(pack){
+ const keys=['format','formatVersion','name','roads','forms','districts','places','presets'];
+ const record=(v,allowed)=>!!v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).every(k=>allowed.includes(k));
+ const name=s=>typeof s==='string'&&s.trim()&&s.length<=48&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(s);
+ if(!record(pack,keys)||pack.format!=='mappo-generation-pack'||pack.formatVersion!==1||!name(pack.name))
+  throw Error('Choose a version 1 Mappo generation pack.');
+ if(!Array.isArray(pack.presets)||!pack.presets.length||pack.presets.length>8)
+  throw Error('Include one to eight starting presets.');
+ const pending=[[pack,0]];
+ let count=0;
+ while(pending.length){
+  const [v,level]=pending.pop();
+  if(++count>8192||level>8)throw Error('Generation pack is too complex.');
+  if(v&&typeof v==='object'){
+   const values=Object.values(v);
+   if(values.length>128)throw Error('Too many entries in generation pack.');
+   for(const item of values)pending.push([item,level+1]);
+  }
+ }
+ if(new TextEncoder().encode(JSON.stringify(pack)).length>131072)throw Error('Generation packs must fit in 128 KiB.');
+ const recipes={};
+ for(const [i,r] of pack.presets.entries()){
+  if(!record(r,['name','settings','places','labels','seed'])||!name(r.name)||!record(r.settings,Object.keys(nwStudioDefaults().settings))||
+     !Array.isArray(r.places)||Object.hasOwn(r,'labels')&&typeof r.labels!=='boolean'||Object.hasOwn(r,'seed')&&!Number.isInteger(r.seed))
+   throw Error('Check generation pack preset '+(i+1)+'.');
+  recipes['guild'+i]=r;
+ }
+ const studio=nwCreateStudio(nwGuildEngine(pack),pack,recipes);
+ for(const key of Object.keys(recipes))studio.check(studio.start(key));
+ return studio;
+}
+const nwOriginalStudio=nwCreateStudio(nwBaseTownEngine);
+function nwStudioFor(p){
+ return p?.formatVersion===2?nwGuildStudio(p.pack):nwOriginalStudio;
+}
+export const nwStudioLayers=nwOriginalStudio.layers;
+export const nwStudioDefaults=nwOriginalStudio.defaults;
+export const nwStudioContract=nwOriginalStudio.contract;
+export function nwCheckStudioPreset(p){return nwStudioFor(p).check(p);}
+export function nwStudioTown(p){return nwStudioFor(p).town(p);}
+export function nwRandomizeStudio(p,action,layer){return nwStudioFor(p).randomize(p,action,layer);}
+
+export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install}){
+ const launch=doc.createElement('button');
+ launch.id='nw-generation-studio';launch.textContent='Generation Studio';launch.type='button';
+ launch.style.cssText='background:#234c40;color:#fff8df;border:1px solid #173f33;font-weight:600';
+ launch.setAttribute('aria-haspopup','dialog');classic.after(launch);
+ let panel,previous;
+ function change(studio,draft,recipe,restore){
+  const next=studio.dialog(doc,view,busy,install,switchDraft,draft,recipe);
+  if(restore)previous=restore;
+  panel?.dispose();panel=next;panel.open();
+ }
+ function switchDraft(studio,draft,recipe,restore){
+  if(!studio)change(nwOriginalStudio,previous??nwStudioDefaults(),'custom');
+  else change(studio,draft,recipe,restore);
+ }
+ launch.onclick=()=>{
+  if(busy()){blocked();return;}
+  if(panel)panel.open();else change(nwOriginalStudio,nwStudioDefaults(),'hearth');
+ };
+}
+
+function nwCreateStudio(engine,pack=null,recipes=null){
+ const {nwGenerateCrownTown,NW_TOWN_REGISTRY,NW_TOWN_CONTROLS,nwTownFieldValid,NW_DISTRICTS,NW_CROWN_BUILDINGS}=engine;
+const nwStudioLayers=Object.freeze(Object.keys(NW_TOWN_CONTROLS));
 const nwStudioFields=Object.freeze(Object.fromEntries(nwStudioLayers.map(layer=>[
  layer,Object.freeze(Object.fromEntries(Object.entries(NW_TOWN_CONTROLS[layer]).map(([k,d])=>[k,d.values])))
 ])));
 const nwStudioTitles=Object.freeze(Object.fromEntries(Object.entries(NW_TOWN_REGISTRY.places).map(([k,d])=>[k,d.title])));
 const nwStudioSites=Object.keys(nwStudioTitles);
-const nwStudioRecipes={
+const nwStudioRecipes=recipes??{
  hearth:{name:'Hearthvale',settings:{}},
  village:{name:'Orchard village',settings:{target:18,centers:1,pattern:'branching',density:32,openPercent:29},places:['church','green','market']},
  trade:{name:'Market crossroads',settings:{target:96,pattern:'radial',density:86,loops:71,mode:'merchant'},places:['hall','plaza','market','park']},
  court:{name:'Royal capital',settings:{target:160,centers:3,pattern:'concentric',density:90,loops:82}}
 };
-export function nwStudioDefaults(){return nwStudioStart('hearth');}
+function nwStudioDefaults(){return nwStudioStart(pack?'guild0':'hearth');}
 function nwStudioStart(key){
- const {name,settings:overrides,places=nwStudioSites}=nwStudioRecipes[key],settings={};
+ const {name,seed=42,labels=false,settings:overrides,places=nwStudioSites}=nwStudioRecipes[key],settings={};
  for(const group of Object.values(NW_TOWN_CONTROLS))for(const [k,d] of Object.entries(group))
   settings[k]=d.values[d.type==='select'?0:2];
  Object.assign(settings,overrides);
- return {format:'mappo-generation-preset',formatVersion:1,generator:2,name,seed:42,settings,places:[...places],labels:false,locks:{},stamps:{}};
+ return {format:'mappo-generation-preset',formatVersion:pack?2:1,...(pack?{pack}:{}),generator:2,name,seed,settings,places:[...places],labels,locks:{},stamps:{}};
 }
-export function nwStudioContract(){
+function nwStudioContract(){
  return {format:'mappo-generation-preset',formatVersion:1,generator:2,byteLimit:NW_ARCHIVE_LIMITS.bytes,
   layers:nwStudioLayers,fields:nwStudioFields,places:nwStudioTitles,stampTargets:NW_TOWN_REGISTRY.stampTargets,
   presets:Object.fromEntries(Object.keys(nwStudioRecipes).map(key=>[key,nwStudioStart(key)]))};
 }
-export function nwRandomizeStudio(p,action,layer){
+function nwRandomizeStudio(p,action,layer){
  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
  function vary(layer){
   for(const [key,d] of Object.entries(NW_TOWN_CONTROLS[layer])){
@@ -59,7 +125,7 @@ export function nwRandomizeStudio(p,action,layer){
  else for(const k of keys)vary(k);
  return p;
 }
-export function nwCheckStudioPreset(p){
+function nwCheckStudioPreset(p){
  const fail=msg=>{throw Error(msg||'Invalid generation preset.');};
  const record=(v,keys,optional=false)=>{
   if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).some(k=>!keys.includes(k))||(!optional&&Object.keys(v).length!==keys.length))fail();
@@ -67,7 +133,7 @@ export function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  record(p,Object.keys(base));
- if(p.format!==base.format||p.formatVersion!==1||p.generator!==2)fail('Choose a version 1 Mappo generation preset.');
+ if(p.format!==base.format||p.formatVersion!==base.formatVersion||p.generator!==2)fail('Choose a supported Mappo generation preset.');
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
  if(!uint(p.seed))fail('Seed must be a whole number from 0 to 4294967295.');
  record(p.settings,Object.keys(base.settings));
@@ -100,7 +166,7 @@ function nwStudioStampText(item){
  }
  return JSON.stringify(one);
 }
-export function nwStudioTown(p){
+function nwStudioTown(p){
  nwCheckStudioPreset(p);
  const {form,mode}=p.settings;
  const section=layer=>Object.fromEntries(Object.keys(NW_TOWN_CONTROLS[layer]).map(k=>[k,p.settings[k]]));
@@ -127,19 +193,7 @@ export function nwStudioTown(p){
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
 }
 
-export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install}){
- const launch=doc.createElement('button');
- launch.id='nw-generation-studio';launch.textContent='Generation Studio';launch.type='button';
- launch.style.cssText='background:#234c40;color:#fff8df;border:1px solid #173f33;font-weight:600';
- launch.setAttribute('aria-haspopup','dialog');classic.after(launch);
- let open;
- launch.onclick=()=>{
-  if(busy()){blocked();return;}
-  open??=nwStudioDialog(doc,view,busy,install);
-  open();
- };
-}
-function nwStudioDialog(doc,view,busy,install){
+function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const dialog=doc.createElement('dialog');dialog.id='nw-studio';dialog.setAttribute('aria-label','Generation Studio');
  dialog.style.cssText='width:min(1400px,96vw);max-width:none;height:min(910px,95dvh);max-height:none;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px #10261b70;margin:auto';
  const shell=doc.createElement('div');shell.style.height='100%';dialog.append(shell);doc.body.append(dialog);
@@ -199,7 +253,7 @@ function nwStudioDialog(doc,view,busy,install){
  const stats=make(stage,'div','stats',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
  const msg=make(foot,'div','message',null,'summary');msg.setAttribute('role','status');
  const right=row(foot);
- let city=null,camera=null,drag=null,highlight=null,timer,token=0,ready=false,reading=false,p=nwStudioDefaults(),current;
+ let city=null,camera=null,drag=null,highlight=null,timer,token=0,ready=false,reading=false,p=draft,current;
  const fields={},groups={},locks={},captions={},outputs={};
  const dismiss=()=>dialog.close();
  button(right,'cancel','Cancel',dismiss);
@@ -220,7 +274,7 @@ function nwStudioDialog(doc,view,busy,install){
  const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
   const r=nwStudioStart(k);return [k,r.name+' · '+r.settings.target+' buildings'];
  })]);
- recipes.value='hearth';
+ recipes.value=recipe;
  recipes.onchange=()=>{
   if(recipes.value==='custom')return;
   const base=nwStudioStart(recipes.value);
@@ -282,6 +336,7 @@ function nwStudioDialog(doc,view,busy,install){
    const f=input.files[0];input.value='';if(!f)return;
    const request=++token;reading=true;invalidate();report('Reading '+f.name+'…');
    try{
+    if(id==='guild'&&f.size>131072)throw Error('Generation packs must fit in 128 KiB.');
     if(f.size>NW_ARCHIVE_LIMITS.bytes)throw Error('File exceeds the archive limit.');
     const data=new Uint8Array(await f.arrayBuffer());
     if(request!==token)return;
@@ -339,7 +394,29 @@ function nwStudioDialog(doc,view,busy,install){
   const a=make(root,'a');a.download=p.name.replace(/[^a-z0-9_-]+/gi,'-')+'.generation.json';
   const url=a.href=URL.createObjectURL(blob);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  });
- file(presets,'preset','Load preset',text=>{const next=nwCheckStudioPreset(JSON.parse(text));adopt(next);});
+ function loadDraft(studio,next,key){
+  if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
+  studio.check(next);
+  studio.town(next); // Fully admit the new town before discarding the existing draft.
+  switchDraft(studio,next,key,pack?null:p);
+ }
+ file(presets,'preset','Load preset',text=>{
+  const next=JSON.parse(text);
+  if(!pack&&next?.formatVersion!==2)adopt(nwCheckStudioPreset(next));
+  else loadDraft(nwStudioFor(next),next,'custom');
+ });
+ const guild=make(side,'div','guild-panel');
+ side.insertBefore(guild,presets.nextSibling);
+ guild.style.cssText='background:#ede8d8;border:1px solid #d3ccb7;padding:9px;border-radius:8px;overflow-wrap:anywhere';
+ make(guild,'strong',null,pack?pack.name:'Community packs');
+ make(guild,'p',null,pack?'Pack active · Saved presets include this pack.':'Try community designs in the preview. Your open city stays unchanged.','hint');
+ const buttons=row(guild);
+ file(buttons,'guild',pack?'Switch pack':'Import pack',text=>{
+  const studio=nwGuildStudio(JSON.parse(text));
+  loadDraft(studio,studio.defaults(),'guild0');
+ });
+ if(pack)button(buttons,'unload','Remove pack',()=>switchDraft(null));
+
  button(presets,'retry','Refresh',()=>schedule(0));
  make(side,'p',null,'Preset files include seeds, locks and assigned stamp artwork. Loading a preset replaces all settings, including locks.','hint');
  function sync(){
@@ -466,9 +543,16 @@ function nwStudioDialog(doc,view,busy,install){
   camera.x=drag.c.x-2*(e.clientX-drag.x)/camera.zoom;camera.y=drag.c.y+2*(e.clientY-drag.y)/camera.zoom;paint();
  };
  canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=()=>{drag=null;};
- new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}}).observe(canvas);
+ const observer=new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}});observer.observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
- return ()=>{current=view();dialog.showModal();sync();side.scrollTop=0;schedule(0);};
+ return {
+  open(){current=view();dialog.showModal();sync();side.scrollTop=0;schedule(0);},
+  dispose(){++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
+ };
+}
+
+ return {layers:nwStudioLayers,defaults:nwStudioDefaults,contract:nwStudioContract,start:nwStudioStart,
+  check:nwCheckStudioPreset,town:nwStudioTown,randomize:nwRandomizeStudio,dialog:nwStudioDialog};
 }

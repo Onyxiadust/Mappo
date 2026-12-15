@@ -1,7 +1,7 @@
 import {NW_SCATTER_CURRENT,NW_SCATTER_DOMAIN} from './world-scatter.js';
 import {nwEmptyCanvas} from './world-canvas.js';
 import {nwDecodeAssetPackText} from './world-archive.js';
-import {nwEntranceFacePosition,nwGeometrySegmentsNear} from './world-geometry.js';
+import {nwValidateAreaShape,nwEntranceFacePosition,nwGeometrySegmentsNear} from './world-geometry.js';
 import { NwDiagnosticError,nwRequireIndependentVerification } from './world-diagnostic.js';
 // NW-02 A: native seeded town generation. No Schema 11 model or adapter.
 // Entropy is supplied by a future trusted host; no accepted-world mutation.
@@ -58,7 +58,134 @@ export function nwDiversityWord(seed,layer,key,attribute){
  h=Math.imul(h^(h>>>13),0xc2b2ae35);
  return (h^(h>>>16))>>>0;
 }
-export function nwGenerateDiverseTown(input,m=nwCreateStructureMeter()){
+// Royal Foundry. Ordered IDs are part of the seeded generator contract.
+// The frozen built-ins are never patched by an imported pack.
+ function nwTownFreeze(x){
+  if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))nwTownFreeze(v);Object.freeze(x);}
+  return x;
+ }
+export function nwCompileTownRegistry(source){
+ const fail=message=>{throw Error('Town registry: '+message);};
+ const result=structuredClone(source),ids=new Set();
+ const num=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+ const text=s=>typeof s==='string'&&s.trim()&&s.length<=256;
+ function group(key,extra){
+  const rows=result[key];
+  if(!Array.isArray(rows)||!rows.length||rows.length>64)fail(key);
+  for(const row of rows){
+   if(!row||Object.getPrototypeOf(row)!==Object.prototype||Object.keys(row).some(k=>!['id','title','hint',...extra].includes(k)))fail(key+' fields');
+   const {id,title,hint}=row;
+   if(typeof id!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(id)||id in Object.prototype||id==='mixed'||ids.has(id))fail('duplicate or invalid ID '+id);
+   ids.add(id);
+   if(!text(title)||title.length>80||!text(hint))fail('missing display text for '+id);
+  }
+  return Object.fromEntries(rows.map(row=>[row.id,row]));
+ }
+ const roads=group('roads',['strategy']),forms=group('forms',['fit','outline','holes']);
+ const districts=group('districts',['tone','width','depth','spacing','height','forms','anchor','setback','scatter','narrow','compact']);
+ const places=group('places',['district','height','color','approach','density','near','outline','holes','decoration']);
+ function checkOutline(row){
+  const {outline,holes=[]}=row;
+  if(!Array.isArray(holes)||holes.length>4)fail('holes for '+row.id);
+  for(const ring of [outline,...holes]){
+   if(!Array.isArray(ring)||ring.length<3||ring.length>128||ring.some(p=>!Array.isArray(p)||p.length!==2||!p.every(x=>num(x,0,1))))fail('invalid outline for '+row.id);
+   const area=ring.reduce((a,[x,y],i)=>{const [u,v]=ring[(i+1)%ring.length];return a+x*v-y*u;},0);
+   if(ring===outline?area<=0:area>=0)fail('ring winding for '+row.id);
+  }
+  if(outline[0][1]!==0||outline[1][1]!==0||outline[0][0]>=.5||outline[1][0]<=.5)fail('front door for '+row.id);
+ }
+ for(const r of result.roads){
+  if(!['organic','grid','radial','concentric','branching','linear','hybrid'].includes(r.strategy))fail('road strategy');
+  r.links=!['branching','grid'].includes(r.strategy);
+  r.winding=!['concentric','radial','grid'].includes(r.strategy);
+ }
+ for(const f of result.forms){
+  if(f.fit==='outline')checkOutline(f);
+  else if(!['L','T','U','courtyard','irregular'].includes(f.fit)||f.outline||f.holes)fail('footprint fit');
+ }
+ for(const d of result.districts){
+  if(!/^#[0-9a-f]{6}$/i.test(d.tone)||!num(d.width,.1,2)||!num(d.depth,.1,2)||!num(d.spacing,0,100)||!num(d.height,1,100)||
+   !['hub','edge','spread','workshop'].includes(d.anchor)||!num(d.scatter,0,10)||!Array.isArray(d.forms)||!d.forms.length||d.forms.length>64||
+   d.forms.some(k=>typeof k!=='string'||!Object.hasOwn(forms,k))||d.setback!==undefined&&!num(d.setback,6,8)||
+   ['narrow','compact'].some(k=>d[k]!==undefined&&typeof d[k]!=='boolean'))fail('district '+d.id);
+ }
+ for(const p of result.places){
+  if(!Object.hasOwn(districts,p.district)||!/^#[0-9a-f]{8}$/i.test(p.color)||![0,6,8].includes(p.approach)||
+     !['core','estate','neutral'].includes(p.density)||p.near!==undefined&&!places[p.near]?.outline)fail('landmark '+p.id);
+  if(p.outline){
+   if(!num(p.height,1,100)||p.decoration!==undefined)fail('building '+p.id);
+   checkOutline(p);
+  }else if(p.holes||p.height!==0||!['stalls','fountain','trees','shrubs'].includes(p.decoration))fail('space '+p.id);
+ }
+ const buildings=result.places.filter(p=>p.outline).map(p=>p.id),spaces=result.places.filter(p=>!p.outline).map(p=>p.id);
+ return nwTownFreeze({roads,forms,districts,places,buildings,spaces,stampTargets:[...Object.keys(districts),...buildings]});
+}
+
+const nwFoundrySource=nwTownFreeze({
+ roads:[
+  {id:'organic',title:'Organic',strategy:'organic',hint:'Curving streets, loops and short lanes.'},
+  {id:'grid',title:'Grid',strategy:'grid',hint:'Straight blocks with connected intersections.'},
+  {id:'radial',title:'Radial',strategy:'radial',hint:'Spokes with crossings around a central hub.'},
+  {id:'concentric',title:'Concentric',strategy:'concentric',hint:'Rings with gates between them.'},
+  {id:'branching',title:'Branching',strategy:'branching',hint:'A tree of streets with no loops.'},
+  {id:'linear',title:'Linear',strategy:'linear',hint:'One main street with short side lanes.'},
+  {id:'hybrid',title:'Hybrid',strategy:'hybrid',hint:'Straight blocks meet winding streets.'}
+ ],
+ forms:[
+  {id:'L',title:'L-shaped',fit:'L',hint:'One side wing extends into the deeper part of the lot.'},
+  {id:'T',title:'T-shaped',fit:'T',hint:'A central rear wing sits behind a wide street frontage.'},
+  {id:'U',title:'U-shaped',fit:'U',hint:'Two side wings frame an open yard.'},
+  {id:'courtyard',title:'Courtyard',fit:'courtyard',hint:'A continuous building surrounds an enclosed inner yard.'},
+  {id:'irregular',title:'Irregular',fit:'irregular',hint:'Stepped wings and angled rear walls follow the lot boundary.'}
+ ],
+ districts:[
+  {id:'merchant',title:'Merchant',tone:'#cc5930',anchor:'hub',scatter:0,setback:6,width:.25,depth:.55,spacing:0,height:7,forms:['T','T','U','L'],hint:'Taller shops cluster near busy junctions with short setbacks.'},
+  {id:'outskirts',title:'Outskirts',tone:'#44894c',anchor:'edge',scatter:4,compact:true,width:.85,depth:.85,spacing:37,height:3,forms:['L','L','T','irregular'],hint:'Small buildings and larger gaps favor the edges of town.'},
+  {id:'noble',title:'Noble',tone:'#7352ae',anchor:'spread',scatter:1,setback:8,width:1.25,depth:1.2,spacing:25,height:9,forms:['courtyard','courtyard','courtyard','U'],hint:'Larger lots and deep setbacks leave room for courtyard estates.'},
+  {id:'artisan',title:'Artisan',tone:'#17788c',anchor:'workshop',scatter:1,narrow:true,width:.55,depth:.9,spacing:0,height:5,forms:['irregular','irregular','L','U'],hint:'Workshops favor side lanes and irregular rear wings.'},
+  {id:'residential',title:'Residential',tone:'#c3900f',anchor:'spread',scatter:1,width:.8,depth:.75,spacing:17,height:4,forms:['L','T','U','irregular','courtyard'],hint:'Homes mix several shapes with moderate spacing.'}
+ ],
+ places:[
+  {id:'hall',title:'Town hall',district:'merchant',height:14,color:'#ad5036ff',approach:8,density:'core',hint:'A civic center near merchants.',outline:[[.28,0],[.72,0],[.72,.15],[1,.15],[1,.85],[.62,.85],[.62,1],[.38,1],[.38,.85],[0,.85],[0,.15],[.28,.15]]},
+  {id:'castle',title:'Castle',district:'noble',height:21,color:'#525370ff',approach:8,density:'estate',hint:'A fortified court on noble land.',outline:[[0,0],[1,0],[1,.26],[.88,.26],[.88,.74],[1,.74],[1,1],[.73,1],[.73,.87],[.27,.87],[.27,1],[0,1],[0,.74],[.12,.74],[.12,.26],[0,.26]],holes:[[[.32,.29],[.32,.68],[.68,.68],[.68,.29]]]},
+  {id:'church',title:'Church',district:'residential',height:17,color:'#435e74ff',approach:6,density:'neutral',hint:'A church among homes.',outline:[[.34,0],[.66,0],[.66,.45],[1,.45],[1,.7],[.66,.7],[.66,.88],[.5,1],[.34,.88],[.34,.7],[0,.7],[0,.45],[.34,.45]]},
+  {id:'manor',title:'Manor',district:'noble',height:12,color:'#814558ff',approach:6,density:'estate',hint:'A spacious private estate.',outline:[[0,0],[1,0],[1,1],[.74,1],[.74,.54],[.58,.54],[.58,.7],[.42,.7],[.42,.54],[.26,.54],[.26,1],[0,1]]},
+  {id:'temple',title:'Temple',district:'artisan',height:15,color:'#aa742bff',approach:6,density:'neutral',hint:'A temple near the workshops.',outline:[[.25,0],[.75,0],[.75,.14],[1,.32],[1,.77],[.76,1],[.24,1],[0,.77],[0,.32],[.25,.14]]},
+  {id:'market',title:'Market',district:'merchant',height:0,color:'#d6ae70ff',approach:8,density:'core',near:'hall',decoration:'stalls',hint:'Traders gather close to the town hall.'},
+  {id:'plaza',title:'Plaza',district:'merchant',height:0,color:'#d3c7afff',approach:8,density:'core',near:'hall',decoration:'fountain',hint:'A public fountain near the town hall.'},
+  {id:'park',title:'Park',district:'residential',height:0,color:'#87af75ff',approach:0,density:'estate',near:'church',decoration:'trees',hint:'A wooded open space close to the church.'},
+  {id:'green',title:'Village green',district:'outskirts',height:0,color:'#a5bf7eff',approach:0,density:'estate',decoration:'shrubs',hint:'Open ground on the edge of town.'}
+ ]
+});
+
+export const NW_TOWN_REGISTRY=nwCompileTownRegistry(nwFoundrySource);
+
+// A guild owns one isolated generator. Callers cannot replace built-in IDs.
+export function nwGuildEngine(pack){
+ const source={},meter=nwCreateStructureMeter();
+ for(const [k,base] of Object.entries(nwFoundrySource)){
+  const rows=Object.hasOwn(pack,k)?pack[k]:[];
+  if(!Array.isArray(rows)||rows.length>8)throw Error('Expected up to eight entries in '+k+'.');
+  source[k]=[...base,...rows];
+ }
+ const registry=nwCompileTownRegistry(source);
+ for(const k of Object.keys(source))for(const r of pack[k]??[]){
+  if(!/^[a-z][a-z0-9-]{0,23}$/.test(r.id)||r.title.length>48||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(r.title+r.hint))
+   throw Error('Use short lowercase IDs and plain display text.');
+  if(k==='districts'&&typeof r.tone!=='string'||k==='places'&&(typeof r.color!=='string'||typeof r.district!=='string'||r.near!==undefined&&typeof r.near!=='string'))
+   throw Error('Invalid district or place fields.');
+  if(r.outline){
+   const ring=points=>points.map(([x,y])=>({x:x*100,y:y*100}));
+   const polygons=[{outer:ring(r.outline),holes:(r.holes??[]).map(ring)}];
+   try{nwValidateAreaShape({geometry:{kind:'area',polygons}},meter);}
+   catch{throw Error('Check the outline and holes of '+r.title+'.');}
+  }
+ }
+ return nwCreateTownEngine(registry);
+}
+
+function nwCreateTownEngine(NW_TOWN_REGISTRY){
+function nwGenerateDiverseTown(input,m=nwCreateStructureMeter()){
  return nwGenerateGrid(input,m,NW_DIVERSITY_VERSION);
 }
 
@@ -67,12 +194,12 @@ export function nwGenerateDiverseTown(input,m=nwCreateStructureMeter()){
 // Every occupied building has an independent land parcel and real access path.
 // A generated result is checked by the independent native validation entry
 // point before it is returned; it is not a host adoption receipt.
-export function nwGenerateTown(input,m=nwCreateStructureMeter()){
+function nwGenerateTown(input,m=nwCreateStructureMeter()){
  return nwGenerateGrid(input,m,NW_GENERATOR_VERSION);
 }
 // RDV-05–08. Allocate potential addresses before drawing the service grid.
 // No settlement plan or draw state enters the archive.
-export function nwGenerateSettlement(input,settings,m=nwCreateStructureMeter()){
+function nwGenerateSettlement(input,settings,m=nwCreateStructureMeter()){
  return nwPlanTownField(input,settings,m,null);
 }
 function nwPlanTownField(input,settings,m,options){
@@ -270,116 +397,17 @@ function nwEmitTown(project,specs,links,allocationNamespace,meta,m){
 
 // RDV-09–14. The settlement field supplies origins and direction. Street
 // construction owns its draws. Addresses are chosen only after routing.
-// Royal Foundry. Ordered IDs are part of the seeded generator contract.
-// These records are maintained source data. No executable or file-based registration.
- function nwTownFreeze(x){
-  if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))nwTownFreeze(v);Object.freeze(x);}
-  return x;
- }
-export function nwCompileTownRegistry(source){
- const fail=message=>{throw Error('Town registry: '+message);};
- const result=structuredClone(source),ids=new Set();
- const num=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
- const text=s=>typeof s==='string'&&s.trim()&&s.length<=256;
- function group(key,extra){
-  const rows=result[key];
-  if(!Array.isArray(rows)||!rows.length||rows.length>64)fail(key);
-  for(const row of rows){
-   if(!row||Object.getPrototypeOf(row)!==Object.prototype||Object.keys(row).some(k=>!['id','title','hint',...extra].includes(k)))fail(key+' fields');
-   const {id,title,hint}=row;
-   if(typeof id!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(id)||id in Object.prototype||id==='mixed'||ids.has(id))fail('duplicate or invalid ID '+id);
-   ids.add(id);
-   if(!text(title)||title.length>80||!text(hint))fail('missing display text for '+id);
-  }
-  return Object.fromEntries(rows.map(row=>[row.id,row]));
- }
- const roads=group('roads',['strategy']),forms=group('forms',['fit','outline','holes']);
- const districts=group('districts',['tone','width','depth','spacing','height','forms','anchor','setback','scatter','narrow','compact']);
- const places=group('places',['district','height','color','approach','density','near','outline','holes','decoration']);
- function checkOutline(row){
-  const {outline,holes=[]}=row;
-  if(!Array.isArray(holes)||holes.length>4)fail('holes for '+row.id);
-  for(const ring of [outline,...holes]){
-   if(!Array.isArray(ring)||ring.length<3||ring.length>128||ring.some(p=>!Array.isArray(p)||p.length!==2||!p.every(x=>num(x,0,1))))fail('invalid outline for '+row.id);
-   const area=ring.reduce((a,[x,y],i)=>{const [u,v]=ring[(i+1)%ring.length];return a+x*v-y*u;},0);
-   if(ring===outline?area<=0:area>=0)fail('ring winding for '+row.id);
-  }
-  if(outline[0][1]!==0||outline[1][1]!==0||outline[0][0]>=.5||outline[1][0]<=.5)fail('front door for '+row.id);
- }
- for(const r of result.roads){
-  if(!['organic','grid','radial','concentric','branching','linear','hybrid'].includes(r.strategy))fail('road strategy');
-  r.links=!['branching','grid'].includes(r.strategy);
-  r.winding=!['concentric','radial','grid'].includes(r.strategy);
- }
- for(const f of result.forms){
-  if(f.fit==='outline')checkOutline(f);
-  else if(!['L','T','U','courtyard','irregular'].includes(f.fit)||f.outline||f.holes)fail('footprint fit');
- }
- for(const d of result.districts){
-  if(!/^#[0-9a-f]{6}$/i.test(d.tone)||!num(d.width,.1,2)||!num(d.depth,.1,2)||!num(d.spacing,0,100)||!num(d.height,1,100)||
-   !['hub','edge','spread','workshop'].includes(d.anchor)||!num(d.scatter,0,10)||!Array.isArray(d.forms)||!d.forms.length||d.forms.length>64||
-   d.forms.some(k=>typeof k!=='string'||!Object.hasOwn(forms,k))||d.setback!==undefined&&!num(d.setback,6,8)||
-   ['narrow','compact'].some(k=>d[k]!==undefined&&typeof d[k]!=='boolean'))fail('district '+d.id);
- }
- for(const p of result.places){
-  if(!Object.hasOwn(districts,p.district)||!/^#[0-9a-f]{8}$/i.test(p.color)||![0,6,8].includes(p.approach)||
-     !['core','estate','neutral'].includes(p.density)||p.near!==undefined&&!places[p.near]?.outline)fail('landmark '+p.id);
-  if(p.outline){
-   if(!num(p.height,1,100)||p.decoration!==undefined)fail('building '+p.id);
-   checkOutline(p);
-  }else if(p.holes||p.height!==0||!['stalls','fountain','trees','shrubs'].includes(p.decoration))fail('space '+p.id);
- }
- const buildings=result.places.filter(p=>p.outline).map(p=>p.id),spaces=result.places.filter(p=>!p.outline).map(p=>p.id);
- return nwTownFreeze({roads,forms,districts,places,buildings,spaces,stampTargets:[...Object.keys(districts),...buildings]});
-}
-
-export const NW_TOWN_REGISTRY=nwCompileTownRegistry({
- roads:[
-  {id:'organic',title:'Organic',strategy:'organic',hint:'Curving streets, loops and short lanes.'},
-  {id:'grid',title:'Grid',strategy:'grid',hint:'Straight blocks with connected intersections.'},
-  {id:'radial',title:'Radial',strategy:'radial',hint:'Spokes with crossings around a central hub.'},
-  {id:'concentric',title:'Concentric',strategy:'concentric',hint:'Rings with gates between them.'},
-  {id:'branching',title:'Branching',strategy:'branching',hint:'A tree of streets with no loops.'},
-  {id:'linear',title:'Linear',strategy:'linear',hint:'One main street with short side lanes.'},
-  {id:'hybrid',title:'Hybrid',strategy:'hybrid',hint:'Straight blocks meet winding streets.'}
- ],
- forms:[
-  {id:'L',title:'L-shaped',fit:'L',hint:'One side wing extends into the deeper part of the lot.'},
-  {id:'T',title:'T-shaped',fit:'T',hint:'A central rear wing sits behind a wide street frontage.'},
-  {id:'U',title:'U-shaped',fit:'U',hint:'Two side wings frame an open yard.'},
-  {id:'courtyard',title:'Courtyard',fit:'courtyard',hint:'A continuous building surrounds an enclosed inner yard.'},
-  {id:'irregular',title:'Irregular',fit:'irregular',hint:'Stepped wings and angled rear walls follow the lot boundary.'}
- ],
- districts:[
-  {id:'merchant',title:'Merchant',tone:'#cc5930',anchor:'hub',scatter:0,setback:6,width:.25,depth:.55,spacing:0,height:7,forms:['T','T','U','L'],hint:'Taller shops cluster near busy junctions with short setbacks.'},
-  {id:'outskirts',title:'Outskirts',tone:'#44894c',anchor:'edge',scatter:4,compact:true,width:.85,depth:.85,spacing:37,height:3,forms:['L','L','T','irregular'],hint:'Small buildings and larger gaps favor the edges of town.'},
-  {id:'noble',title:'Noble',tone:'#7352ae',anchor:'spread',scatter:1,setback:8,width:1.25,depth:1.2,spacing:25,height:9,forms:['courtyard','courtyard','courtyard','U'],hint:'Larger lots and deep setbacks leave room for courtyard estates.'},
-  {id:'artisan',title:'Artisan',tone:'#17788c',anchor:'workshop',scatter:1,narrow:true,width:.55,depth:.9,spacing:0,height:5,forms:['irregular','irregular','L','U'],hint:'Workshops favor side lanes and irregular rear wings.'},
-  {id:'residential',title:'Residential',tone:'#c3900f',anchor:'spread',scatter:1,width:.8,depth:.75,spacing:17,height:4,forms:['L','T','U','irregular','courtyard'],hint:'Homes mix several shapes with moderate spacing.'}
- ],
- places:[
-  {id:'hall',title:'Town hall',district:'merchant',height:14,color:'#ad5036ff',approach:8,density:'core',hint:'A civic center near merchants.',outline:[[.28,0],[.72,0],[.72,.15],[1,.15],[1,.85],[.62,.85],[.62,1],[.38,1],[.38,.85],[0,.85],[0,.15],[.28,.15]]},
-  {id:'castle',title:'Castle',district:'noble',height:21,color:'#525370ff',approach:8,density:'estate',hint:'A fortified court on noble land.',outline:[[0,0],[1,0],[1,.26],[.88,.26],[.88,.74],[1,.74],[1,1],[.73,1],[.73,.87],[.27,.87],[.27,1],[0,1],[0,.74],[.12,.74],[.12,.26],[0,.26]],holes:[[[.32,.29],[.32,.68],[.68,.68],[.68,.29]]]},
-  {id:'church',title:'Church',district:'residential',height:17,color:'#435e74ff',approach:6,density:'neutral',hint:'A church among homes.',outline:[[.34,0],[.66,0],[.66,.45],[1,.45],[1,.7],[.66,.7],[.66,.88],[.5,1],[.34,.88],[.34,.7],[0,.7],[0,.45],[.34,.45]]},
-  {id:'manor',title:'Manor',district:'noble',height:12,color:'#814558ff',approach:6,density:'estate',hint:'A spacious private estate.',outline:[[0,0],[1,0],[1,1],[.74,1],[.74,.54],[.58,.54],[.58,.7],[.42,.7],[.42,.54],[.26,.54],[.26,1],[0,1]]},
-  {id:'temple',title:'Temple',district:'artisan',height:15,color:'#aa742bff',approach:6,density:'neutral',hint:'A temple near the workshops.',outline:[[.25,0],[.75,0],[.75,.14],[1,.32],[1,.77],[.76,1],[.24,1],[0,.77],[0,.32],[.25,.14]]},
-  {id:'market',title:'Market',district:'merchant',height:0,color:'#d6ae70ff',approach:8,density:'core',near:'hall',decoration:'stalls',hint:'Traders gather close to the town hall.'},
-  {id:'plaza',title:'Plaza',district:'merchant',height:0,color:'#d3c7afff',approach:8,density:'core',near:'hall',decoration:'fountain',hint:'A public fountain near the town hall.'},
-  {id:'park',title:'Park',district:'residential',height:0,color:'#87af75ff',approach:0,density:'estate',near:'church',decoration:'trees',hint:'A wooded open space close to the church.'},
-  {id:'green',title:'Village green',district:'outskirts',height:0,color:'#a5bf7eff',approach:0,density:'estate',decoration:'shrubs',hint:'Open ground on the edge of town.'}
- ]
-});
-export const NW_ROAD_PATTERNS=Object.freeze(Object.keys(NW_TOWN_REGISTRY.roads));
-export const NW_HOUSE_FORMS=Object.freeze(Object.keys(NW_TOWN_REGISTRY.forms));
+const NW_ROAD_PATTERNS=Object.freeze(Object.keys(NW_TOWN_REGISTRY.roads));
+const NW_HOUSE_FORMS=Object.freeze(Object.keys(NW_TOWN_REGISTRY.forms));
 const NW_QUARTERS=NW_TOWN_REGISTRY.districts;
-export const NW_DISTRICTS=Object.freeze(Object.keys(NW_QUARTERS));
-export const NW_CROWN_BUILDINGS=NW_TOWN_REGISTRY.buildings;
-export const NW_CROWN_SPACES=NW_TOWN_REGISTRY.spaces;
+const NW_DISTRICTS=Object.freeze(Object.keys(NW_QUARTERS));
+const NW_CROWN_BUILDINGS=NW_TOWN_REGISTRY.buildings;
+const NW_CROWN_SPACES=NW_TOWN_REGISTRY.spaces;
 const NW_CROWN_STYLE=NW_TOWN_REGISTRY.places;
 
 // A control supplies its public field grammar, Studio widget and randomization policy.
 // Keep version 2 field order and defaults stable when adding new choices.
-export const NW_TOWN_CONTROLS=nwTownFreeze({
+const NW_TOWN_CONTROLS=nwTownFreeze({
  settlement:{
   target:{title:'Buildings',type:'number',values:[1,192,72],shuffleMin:12},
   centers:{title:'Centers',type:'number',values:[1,3,2],limitedBy:'target'},
@@ -401,7 +429,7 @@ export const NW_TOWN_CONTROLS=nwTownFreeze({
  districts:{mode:{title:'District mix',type:'select',values:['mixed',...NW_DISTRICTS],options:NW_QUARTERS}},
  landmarks:{}
 });
-export function nwTownFieldValid(layer,key,value){
+function nwTownFieldValid(layer,key,value){
  const {values,type}=NW_TOWN_CONTROLS[layer][key];
  return type==='select'?values.includes(value):Number.isSafeInteger(value)&&!Object.is(value,-0)&&value>=values[0]&&value<=values[1];
 }
@@ -417,7 +445,7 @@ function nwCheckTownGroup(layer,settings,message){
  return result;
 }
 
-export function nwGenerateRoadTown(input,settings,roads,m=nwCreateStructureMeter()){
+function nwGenerateRoadTown(input,settings,roads,m=nwCreateStructureMeter()){
  return nwPlanTownField(input,settings,m,nwStreetOptions(roads));
 }
 function nwStreetOptions(roads){
@@ -757,7 +785,7 @@ function nwStreetNormal(angle){
 
 // Batch IV. Subdivide only after the street plan and addresses are fixed.
 // Settings are transient. The standard editor receives ordinary area rings.
-export function nwGenerateParcelTown(input,settings,roads,lots,m=nwCreateStructureMeter()){
+function nwGenerateParcelTown(input,settings,roads,lots,m=nwCreateStructureMeter()){
  return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots)});
 }
 function nwParcelOptions(lots){
@@ -840,7 +868,7 @@ function nwSurveySites(sites,field,m){
 }
 
 // Batch V. A family is a generation preference, never a saved constraint.
-export function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStructureMeter()){
+function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStructureMeter()){
  if(!nwTownFieldValid('buildings','form',form))nwGenFail('building form');
  return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots),form});
 }
@@ -917,7 +945,7 @@ function nwFitHouse(s,entry,n,form,size,m){
 
 // Batch V · Stamp packs are validated as closed native resources before
 // planning. No source identity or source-world access relationship travels.
-export function nwGenerateStampedTown(input,settings,roads,lots,form,text,percent,m=nwCreateStructureMeter()){
+function nwGenerateStampedTown(input,settings,roads,lots,form,text,percent,m=nwCreateStructureMeter()){
  if(!Number.isSafeInteger(percent)||percent<0||percent>100||Object.is(percent,-0))nwGenFail('stamp percentage');
  if(!nwTownFieldValid('buildings','form',form))nwGenFail('building form');
  const stamps=nwTownStamps(text,percent,m,'');
@@ -1032,7 +1060,7 @@ function nwTownStamps(text,percent,m,prefix){
 
 // Batch VI. The profile changes frontage, setback, height and architecture.
 // Its label and generation choices are transient. Regions own the results.
-export function nwGenerateDistrictTown(input,settings,roads,lots,form,mode,packs={},m=nwCreateStructureMeter()){
+function nwGenerateDistrictTown(input,settings,roads,lots,form,mode,packs={},m=nwCreateStructureMeter()){
  return nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,null);
 }
 function nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown,seeds={}){
@@ -1125,7 +1153,7 @@ function nwPlanDistricts(available,homes,open,centers,field,m){
 
 // VII. Landmarks use ordinary functional buildings and independently
 // editable vacant parcels. The planner's names are never archive fields.
-export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,custom={},m=nwCreateStructureMeter(),seeds={}){
+function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,custom={},m=nwCreateStructureMeter(),seeds={}){
  // Locks pin the source of each draw. Physical dependencies still use the current plan.
  const layers=Object.keys(NW_TOWN_CONTROLS);
  if(!seeds||Object.getPrototypeOf(seeds)!==Object.prototype)nwGenFail('layer seeds');
@@ -1293,3 +1321,23 @@ function nwCrownScatter(project,places,seed,m){
  }
  return {format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources};
 }
+
+ return Object.freeze({NW_TOWN_REGISTRY,nwGenerateDiverseTown,nwGenerateTown,nwGenerateSettlement,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,NW_TOWN_CONTROLS,nwTownFieldValid,nwGenerateRoadTown,nwGenerateParcelTown,nwGenerateArchitectTown,nwGenerateStampedTown,nwGenerateDistrictTown,nwGenerateCrownTown});
+}
+export const nwBaseTownEngine=nwCreateTownEngine(NW_TOWN_REGISTRY);
+export const nwGenerateDiverseTown=nwBaseTownEngine.nwGenerateDiverseTown;
+export const nwGenerateTown=nwBaseTownEngine.nwGenerateTown;
+export const nwGenerateSettlement=nwBaseTownEngine.nwGenerateSettlement;
+export const NW_ROAD_PATTERNS=nwBaseTownEngine.NW_ROAD_PATTERNS;
+export const NW_HOUSE_FORMS=nwBaseTownEngine.NW_HOUSE_FORMS;
+export const NW_DISTRICTS=nwBaseTownEngine.NW_DISTRICTS;
+export const NW_CROWN_BUILDINGS=nwBaseTownEngine.NW_CROWN_BUILDINGS;
+export const NW_CROWN_SPACES=nwBaseTownEngine.NW_CROWN_SPACES;
+export const NW_TOWN_CONTROLS=nwBaseTownEngine.NW_TOWN_CONTROLS;
+export const nwTownFieldValid=nwBaseTownEngine.nwTownFieldValid;
+export const nwGenerateRoadTown=nwBaseTownEngine.nwGenerateRoadTown;
+export const nwGenerateParcelTown=nwBaseTownEngine.nwGenerateParcelTown;
+export const nwGenerateArchitectTown=nwBaseTownEngine.nwGenerateArchitectTown;
+export const nwGenerateStampedTown=nwBaseTownEngine.nwGenerateStampedTown;
+export const nwGenerateDistrictTown=nwBaseTownEngine.nwGenerateDistrictTown;
+export const nwGenerateCrownTown=nwBaseTownEngine.nwGenerateCrownTown;

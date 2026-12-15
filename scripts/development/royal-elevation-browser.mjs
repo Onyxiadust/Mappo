@@ -380,35 +380,48 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    },text);
    assert.deepEqual(result,{events:['generate'],reason:'generate',exact:true,seed:42,locked:42});
    console.log('EMBASSY_PASS',engine);
-   const html=await readFile(path,'utf8');
-   const injected=html.replace('const NW_TOWN_REGISTRY=nwCompileTownRegistry({','const foundryFixture={').replace('\n});\nconst NW_ROAD_PATTERNS','\n};\n'+`
-foundryFixture.roads.push({...foundryFixture.roads[1],id:'avenues',title:'Avenues'});
-foundryFixture.forms.push({id:'gable',title:'Gable',hint:'Five sides.',fit:'outline',outline:[[0,0],[1,0],[1,.7],[.5,1],[0,.7]]});
-foundryFixture.districts.push({...foundryFixture.districts[0],id:'weavers',title:'Weavers',hint:'Cloth workers.',forms:['gable']});
-foundryFixture.places.push({...foundryFixture.places[0],id:'guildhall',district:'weavers',title:'Guild Hall'});
-const NW_TOWN_REGISTRY=nwCompileTownRegistry(foundryFixture);
-const NW_ROAD_PATTERNS`).replace('const nwStudioRecipes={',"const nwStudioRecipes={weave:{name:'Weavers',settings:{pattern:'avenues',mode:'weavers',form:'gable'},places:['guildhall']},");
-   assert.ok(injected.includes('foundryFixture.roads'));
-   const {writeFile}=await import('node:fs/promises');
-   const isolated=resolve(directory,'foundry-'+engine+'.html');
-   await writeFile(isolated,injected);
-   await page.goto(pathToFileURL(isolated).href);
-   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+  }
+  {
+   const a=id=>get('studio').locator('#'+id);
+   const ready=()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div')?.shadowRoot.getElementById('use')?.disabled===false);
+   const upload=(id,text)=>a(id).setInputFiles({name:'guild.json',mimeType:'application/json',buffer:Buffer.from(text)});
+   const pack=await readFile('docs/plans/0.4x/Weavers.generation-pack.json','utf8');
+   const before=await read();
    await get('generation-studio').click();await ready();
-   await a('pattern').selectOption('branching');await ready();assert.equal(await a('loops').isVisible(),false);assert.equal(await a('curvature').isVisible(),true);
-   await a('recipe').selectOption('weave');await ready();
-   assert.equal(await a('curvature').isVisible(),false);
-   assert.equal(await a('hint-buildings').textContent(),'Five sides.');
-   assert.equal(await a('hint-districts').textContent(),'Cloth workers.');
-   assert.equal(await a('place-guildhall').isChecked(),true);
-   await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
-   await a('use').click();
-   if(await get('replace').isVisible())await get('replace-discard').click();
-   const town=await read(),houses=town.project.world.entities.filter(e=>e.kind==='building');
-   assert.equal(houses.length,72);assert.equal(houses.filter(e=>e.geometry.polygons[0].outer.length===5).length,71);
-   assert.ok(JSON.stringify(town).includes('Guild Hall'));
-   assert.equal(await page.evaluate(()=>Mappo.world.getGenerationContract().presets.weave.settings.mode),'weavers');
-   console.log('FOUNDRY_PASS',engine);
+   const old=await a('name').inputValue();
+   await upload('guild',pack);await a('unload').waitFor();await ready();
+   assert.equal(await a('name').inputValue(),'Spindlewick');
+   assert.equal(await a('mode').inputValue(),'weavers');
+   if(engine==='chromium'){
+    const data=await page.screenshot({type:'jpeg',quality:73});
+    for(const bits of data.toString('base64').match(/.{1,2750}/g))console.log('SHOT_GUILD '+bits);
+   }
+   await a('recipe').selectOption('guild1');await ready();
+   assert.equal(await a('target').inputValue(),'36');
+   await a('lock-roads').check();await ready();
+   const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const text=await readFile(await file.path(),'utf8');
+   assert.equal(JSON.parse(text).formatVersion,2);
+   assert.deepEqual(JSON.parse(text).pack,JSON.parse(pack));
+   await upload('guild',pack.replace('"loom"','"courtyard"'));
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('message').classList.contains('error'));
+   assert.equal(await a('name').inputValue(),'Shuttle Court');
+   await a('unload').click();await a('unload').waitFor({state:'detached'});await ready();
+   assert.equal(await a('name').inputValue(),old);
+   assert.deepEqual((await read()).project,before.project);
+   await upload('preset',text);await a('unload').waitFor();await ready();
+   assert.equal(await a('lock-roads').isChecked(),true);
+   const preview=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
+   await a('use').click();if(await get('replace').isVisible())await get('replace-discard').click();
+   const norm=p=>JSON.stringify(p).replace(/[a-f0-9]{32}/g,'namespace');
+   const city=await read();
+   assert.equal(norm(city.project),norm(JSON.parse(preview.archive).project));
+   assert.ok(!JSON.stringify(city).includes('mappo-generation-pack'));
+   await page.evaluate(()=>Mappo.world.reset({replace:true}));
+   assert.equal(norm((await read()).project),norm(city.project));
+   await open(city);
+   assert.equal(norm((await read()).project),norm(city.project));
+   console.log('GUILD_PASS',engine);
   }
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
