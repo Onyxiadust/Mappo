@@ -1051,3 +1051,51 @@ test('Organic Frontier v7 preserves drawn bounds, open budgets, optional road la
   w.reset({replace:true});assert.equal(norm(JSON.parse(trial.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('Landholders v8 surveys parcels without moving roads, supports all realism layers and replays',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:8,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  landholders:{street:80,contrast:90,division:75,corners:true}};
+ Object.assign(p.settings,{pattern:'grid',target:96});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ for(const change of [q=>q.formatVersion=4,q=>delete q.landholders,q=>delete q.hearts,q=>q.landholders.street=101,
+  q=>q.landholders.division=-1,q=>q.landholders.contrast=1.5,q=>q.landholders.corners=1,q=>q.frontier=null,
+  q=>q.landholders.extra=true,q=>q.advanced.landholders=q.landholders]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+ const topology=trial=>norm(JSON.parse(trial.archive).project.world.entities.filter(e=>['road','junction'].includes(e.kind)));
+ const initial=preview(p);
+ assert(initial.summary.landholders.corners>0);
+ for(const key of ['street','division','contrast','corners']){
+  const changed=preview({...p,landholders:{...p.landholders,[key]:key==='corners'?false:0}});
+  assert.equal(topology(initial),topology(changed));
+  assert.notEqual(norm(changed.summary.landholders.parcels),norm(initial.summary.landholders.parcels));
+  if(key==='corners')assert.equal(changed.summary.landholders.corners,0);
+ }
+ for(let flags=0;flags<8;flags++){
+  const q=structuredClone(p);
+  if(flags&1)q.highways={exits:['east','west'],alignment:80};
+  if(flags&2)q.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  if(flags&4)q.frontier={taper:80,gaps:100,clusters:2};
+  const text=JSON.stringify(q);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,q);
+  const trial=preview(q);
+  assert(!trial.archive.includes('"landholders":'));
+  assert.equal(trial.summary.landholders.parcels.length,JSON.parse(trial.archive).project.world.entities.filter(e=>e.kind==='parcel').length);
+  if(flags!==7)continue;
+  for(const action of ['reroll','shuffle']){
+   const varied=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(varied.formatVersion,8);assert.deepEqual(varied.landholders,p.landholders);
+  }
+  const ready=preview(q);
+  w.applyGeneration({previewId:ready.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
+ }
+});

@@ -242,3 +242,14 @@ Open **Generation Studio → Settlement → Organic Frontier · Realism**. This 
 - **Group open sites** concentrates a share of each center’s existing allowance around a common. Set **Open sites** above zero to see an effect. A common is a group of vacant sites. It adds no park object.
 
 Blue rings mark cluster origins and green rings mark commons. **Centers & sites** shows the border and individual vacancies. Refresh the preview after changing towns above 500 buildings. The same seed and controls reproduce the result. Save a v7 preset to retain the controls. Switching off Organic Frontier keeps the anchors and selected road options. Earlier builds may reject v7.
+
+### The Landholders
+
+Open **Generation Studio → Parcels → The Landholders · Realism**. This enables anchors and shows **Lots**. You can combine the feature with any of the Realism road and boundary options.
+
+- **Street influence** favors narrower frontage on wider streets and more width on quiet lanes.
+- **Density contrast** gives less crowded properties more room. The generator counts nearby occupied sites and considers distance to a center.
+- **Division variation** shifts and angles the dividing lines between adjoining plots. Low values favor even divisions. The original lot frontage, depth and variation controls still apply.
+- **Set back intersection corners** reserves space along the corner facing the side street. Gold highlights eligible lots. A vacant site at the junction can prevent the next property from qualifying.
+
+Hover over a lot for street frontage, maximum depth and area. The panel reports the number of parcels, including public spaces, and their average area. Above 500 buildings, choose **Refresh preview** after changes. Houses fit their revised lots, so building footprints can change. Roads, addresses and entrance locations stay fixed for the same underlying plan. Save a v8 preset to reproduce the settings. All parcels remain independently editable.

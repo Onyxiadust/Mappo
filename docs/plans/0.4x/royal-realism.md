@@ -106,3 +106,17 @@ Approved December 14, 2026 Pacific. The owner gave standing permission under RR2
 - RR-27 preserves shaped and drawn boundaries and weighs proximity to their actual segments inside a 110 m band. The existing broad-neck and compatible-layout requirements still apply.
 
 Run `node scripts/development/royal-highways.mjs "" frontier` and repeat with `rim` in place of `frontier` to exercise towns without highways. Replace the empty argument with `large` for the 2,048-building cases. Both variants exercise optional local streets. Verify parcel corners, archive boundary, access, open totals, outpost seeds, primary routes and approaches. The browser journey checks v7 download, v6 restoration, reload and application. The public API test covers all four combinations of road options and reset.
+
+## Batch VI · The Landholders
+
+Approved December 14, 2026 Pacific. Standing RR23 authorization covers v8 only for active Landholders. No changes to map saves, migration rules or budgets.
+
+- RR-28 responds to the final road width after highway and local refinement. Preserve each station and street side.
+- RR-29 subdivides occupied frontage using paired cuts. Adjacent properties on one face of a segment can share a tilted division with a clearance gap. Recompute both protected supports before accepting the tilt.
+- RR-30 mixes one rear-depth draw per road side with separate draws for each rear corner. Clip competing claims, open sites, nearby street corridors and the earlier convex town perimeter.
+- RR-31 checks the first occupied or reserved site on each side, within 33 m of a junction with three or more arms. A side street must face that parcel. Apply a diagonal setback and allow extra width on that end.
+- RR-32 accounts for neighboring occupied sites within 46 m and proximity to a center. Quiet outskirts have room for larger claims where clearance permits.
+- RR-33 provides preview measurements from the final snapped parcel, corner highlights and hover inspection. Applied parcels retain independent geometry.
+- RR-34 checks archive IDs, area, frontage, building containment, parcel separation, boundary containment and road access. Compare all eight combinations of prior optional layers in the API tests. The browser scenario verifies measurements, controls, v8 download, downgrade to v7, reload and application.
+
+Run `node scripts/development/royal-highways.mjs "" lots` for anchor-only streets and `node scripts/development/royal-highways.mjs "" holdings` with the Frontier and highways. Replace the empty argument with `large` to include 2,048-building plans. Both modes include community pack coverage in their ordinary run.

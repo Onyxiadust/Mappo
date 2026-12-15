@@ -4,12 +4,50 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {nwStudioTown,nwStudioDefaults,nwGuildStudio} from '../../src/native/preview-generation.js';
 import {NW_ROAD_PATTERNS} from '../../src/native/engine/town-generator.js';
-import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
+import {nwGeometryPointLocation,nwGeometryWorldPolygons} from '../../src/native/engine/world-geometry.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 
-// Optional fourth batch modes reuse the same independent archive checks.
+function proveHoldings(of,t,lots){
+ const land=of('settlement')[0].geometry.polygons,parcels=of('parcel'),houses=of('building');
+ const metrics=t.landholders.parcels;
+ assert.equal(metrics.length,parcels.length);
+ assert.equal(t.landholders.corners,metrics.filter(p=>p.corner).length);
+ const ranks=new Map(lots.map((r,i)=>[JSON.stringify(r),i]));
+ const boxes=parcels.map(e=>{
+  const i=ranks.get(JSON.stringify(e.geometry.polygons[0].outer));
+  assert.equal(metrics[i].id,e.id);
+  const polygons=e.geometry.polygons,ring=polygons[0].outer,m=nwCreateStructureMeter();
+  let twice=0;
+  for(const [j,p] of ring.entries()){
+   const q=ring[(j+1)%ring.length];
+   twice+=p.x*q.y-p.y*q.x;
+   assert.equal(nwGeometryPointLocation(p,land,m),'inside');
+  }
+  assert.equal(Math.round(twice*50)/100,metrics[i].area);
+  assert(metrics[i].frontage>0&&metrics[i].depth>0);
+
+  const x=ring.map(p=>p.x),y=ring.map(p=>p.y);
+  return {ring,polygons,l:Math.min(...x),r:Math.max(...x),b:Math.min(...y),t:Math.max(...y)};
+ }).sort((a,b)=>a.l-b.l);
+ for(const house of houses){
+  const m=nwCreateStructureMeter(),points=nwGeometryWorldPolygons(house,m).flatMap(poly=>poly.outer);
+  const {x,y}=points[0];
+  assert(boxes.some(b=>x>=b.l&&x<=b.r&&y>=b.b&&y<=b.t&&points.every(p=>nwGeometryPointLocation(p,b.polygons,m)==='inside')));
+ }
+ // Separating axis check on the final snapped polygons, independent of generation.
+ const separate=(a,b)=>a.some((p,i)=>{
+  const q=a[(i+1)%a.length];
+  return b.every(s=>(q.x-p.x)*(s.y-p.y)-(q.y-p.y)*(s.x-p.x)<0);
+ });
+ for(const [i,a] of boxes.entries())for(let j=i+1;j<boxes.length&&boxes[j].l<=a.r;j++){
+  const b=boxes[j];
+  if(b.b<=a.t&&a.b<=b.t)assert(separate(a.ring,b.ring)||separate(b.ring,a.ring));
+ }
+}
+
+// Reuse the same independent archive checks across optional layers.
 const variant=process.argv[3];
-assert([undefined,'streets','local','frontier','rim'].includes(variant));
+assert([undefined,'streets','local','frontier','rim','holdings','lots'].includes(variant));
 const sides=['north','east','south','west'];
 const hearts=[['market',[16,25]],['temple',[70,72]],['castle',[90,15]]].map(([kind,position])=>({kind,position,strength:100}));
 function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDefaults()){
@@ -22,19 +60,26 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   advanced:{shape,outline,compactness:50,scale:100,districts:{},forms:{},streets},
   highways:{alignment,exits}});
  let reference;
- const frontier=variant==='frontier'||variant==='rim';
+ const owners=variant==='holdings'||variant==='lots';
+ const frontier=variant==='frontier'||variant==='rim'||variant==='holdings';
  if(frontier){
   if(variant==='rim')delete p.highways;
   if(seed%2===0)p.forgotten={circulation:50,trim:true,alleys:true,footpaths:true};
   p.frontier={taper:alignment,clusters:4,gaps:100};
   p.formatVersion=7;
+ }else if(variant==='lots'){
+  delete p.highways;
  }else if(variant){
   if(variant==='local'){delete p.highways;p.formatVersion=4;}
   reference=nwStudioTown(p).settlement;
   p.formatVersion=6;
   p.forgotten={circulation:alignment,trim:true,alleys:true,footpaths:seed%2===0};
  }
- const {bytes,settlement:t}=nwStudioTown(p),plan=t.highways;
+ if(owners){
+  p.formatVersion=8;
+  p.landholders={street:alignment,contrast:alignment,division:alignment,corners:true};
+ }
+ const {bytes,settlement:t,lots}=nwStudioTown(p),plan=t.highways;
  const doc=JSON.parse(new TextDecoder().decode(bytes)),{entities,relations}=doc.project.world;
  const of=kind=>entities.filter(e=>e.kind===kind);
  const graph=new Map(of('junction').map(j=>[j.id,[]]));
@@ -53,20 +98,21 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  const access=links('access-binding'),joins=links('connection');
  assert.equal(of('building').length,target);
  for(const b of of('building'))assert(roads.has(joins.get(access.get(b.id))));
+ if(owners)proveHoldings(of,t,lots);
  if(frontier){
   const land=of('settlement')[0].geometry.polygons;
   assert.deepEqual(land[0].outer,t.frontier.boundary);
   assert.equal(t.frontier.commons.reduce((n,g)=>n+g.sites,0),t.open.length);
   assert.equal(t.open.length,Math.ceil(target*p.settings.openPercent/(100-p.settings.openPercent)));
   const meter=nwCreateStructureMeter();
-  for(const e of of('parcel'))for(const point of e.geometry.polygons[0].outer)
+  if(!owners)for(const e of of('parcel'))for(const point of e.geometry.polygons[0].outer)
    assert.equal(nwGeometryPointLocation(point,land,meter),'inside');
   for(const group of t.frontier.outposts){
    assert(group.buildings>=3);
    assert(t.sites.some(s=>s.x===group.x&&s.y===group.y));
   }
   assert(t.frontier.outposts.length<=p.frontier.clusters);
- }else if(variant){
+ }else if(variant&&!owners){
   const f=t.forgotten;
   assert.equal(t.roads+f.removed,reference.roads);
   assert.deepEqual(t.highways,reference.highways);
@@ -133,7 +179,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  }
  }
  const digest=createHash('sha256').update(JSON.stringify(doc.project).replace(/[a-f0-9]{32}/g,'ID')).digest('hex');
- console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
+ console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(owners?{parcels:t.landholders.parcels.length,corners:t.landholders.corners}:frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
 }
 const mode=process.argv[2];
 if(mode==='large'){

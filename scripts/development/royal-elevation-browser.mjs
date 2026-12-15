@@ -468,6 +468,38 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(edgeTrial.archive).project));
    console.log('FRONTIER_PASS',engine,edgeTrial.summary.frontier.boundary.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('parcels');
+   await a('landholders').check();await ready();
+   assert(await a('lots').isChecked());
+   await a('land-division').focus();await page.keyboard.press('End');await ready();
+   await a('land-corners').uncheck();await ready();
+   assert.match(await a('land-results').textContent(),/0 corners/);
+   const [landFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const landText=await readFile(await landFile.path(),'utf8'),v8=JSON.parse(landText);
+   assert.equal(v8.formatVersion,8);assert.equal(v8.landholders.division,100);
+   assert.equal(v8.landholders.corners,false);assert.deepEqual(v8.frontier,v7.frontier);
+   await a('landholders').uncheck();await ready();
+   const [priorFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await priorFile.path(),'utf8')),v7);
+   await a('preset').setInputFiles({name:'lots.json',mimeType:'application/json',buffer:Buffer.from(landText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('landholders').checked);
+   await ready();assert.equal(await a('land-division').inputValue(),'100');
+   const landTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),landText);
+   assert.equal(landTrial.summary.landholders.corners,0);
+   const label=await a('map').evaluate(canvas=>{
+    const box=canvas.getBoundingClientRect(),measure=canvas.getRootNode().getElementById('land-measure');
+    for(let y=5;y<box.height;y+=8)for(let x=5;x<box.width;x+=8){
+     canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+x,clientY:box.top+y}));
+     if(!measure.hidden)return measure.textContent;
+    }
+    return '';
+   });
+   assert.match(label,/m frontage.*m deep.*m²/);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(landTrial.archive).project));
+   console.log('LANDHOLDERS_PASS',engine,landTrial.summary.landholders.parcels.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

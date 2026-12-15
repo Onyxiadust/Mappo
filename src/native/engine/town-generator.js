@@ -1256,7 +1256,7 @@ function nwRouteTown(input,field,m){
  if(field.options.advanced?.highways)nwTownHighways(field,network,sites,m);
  nwTownMix(sites.homes,field,m);
  if(field.options.advanced?.forgotten)nwForgottenStreets(field,network,sites,m);
- if(field.options.lots)nwSurveySites(sites,field,m);
+
  const {homes,centers,open}=sites;
  const {seed,preset,worldNamespace,allocationNamespace,name}=input;
  const project=nwEmptyProject(worldNamespace,allocationNamespace,name),specs=[],links=[];
@@ -1283,6 +1283,7 @@ function nwRouteTown(input,field,m){
   h.pop();return h;
  }
  const outer=field.boundary??(field.frontierPlan?nwFrontierEnvelope(edges,m):[...half(cloud),...half(cloud.reverse())]);
+ if(field.options.lots)nwSurveySites(sites,field,m,outer);
  add('settlement','settlement',area(outer));
  if(field.options.districts)for(const name of NW_DISTRICTS){
   const points=homes.filter(s=>s.district===name).flatMap(s=>s.ring.map(p=>({...p})));
@@ -1356,6 +1357,11 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(field.landPlan){
+   const lots=project.world.entities.filter(e=>e.kind==='parcel');
+   for(const [i,parcel] of field.landPlan.parcels.entries()){m.spend();parcel.id=lots[i].id;}
+   settlement.landholders=field.landPlan;
+  }
   if(field.frontierPlan)settlement.frontier={...field.frontierPlan,boundary:outer};
   if(field.localPlan)settlement.forgotten=field.localPlan;
   if(field.highwayPlan)settlement.highways=field.highwayPlan;
@@ -1397,7 +1403,67 @@ function nwParcelOptions(lots){
  return nwCheckTownGroup('parcels',lots,'parcel settings');
 }
 
-function nwSurveySites(sites,field,m){
+// RR-28–33. Use the final street widths, junction arms and occupied
+// frontage. A crossing on the far side of a street is not a corner.
+function nwLandSurvey({homes,open,segments,centers},field,m){
+ const arms=new Map(),density=nwTownIndex(homes,46,m);
+ function arm(p,x,y){
+  if(!arms.has(p))arms.set(p,[]);
+  arms.get(p).push({x,y});
+ }
+ for(const z of segments){
+  m.spend();
+  if(z.a===z.e.a)arm(z.a,z.u,z.v);
+  if(z.b===z.e.b)arm(z.b,-z.u,-z.v);
+ }
+ const config=field.options.advanced.landholders;
+ // The intersection clearance can displace the nearest frontage by one
+ // slot. Only the first occupied or reserved site on each side qualifies.
+ const ends=new Map();
+ if(config.corners)for(const s of [...homes,...open]){
+  m.spend();
+  const key=s.e.key+':'+s.sign;
+  if(!ends.has(key))ends.set(key,{first:s,last:s});
+  const row=ends.get(key);
+  if(row.first.station>s.station)row.first=s;
+  if(row.last.station<s.station)row.last=s;
+ }
+ for(const s of homes){
+  let pressure=0;
+  for(const i of density(s)){
+   m.spend();const p=homes[i];
+   if(p!==s)pressure+=Math.max(0,1-((s.x-p.x)**2+(s.y-p.y)**2)/46**2);
+  }
+  const gap=Math.min(...centers.map(c=>(s.x-c.x)**2+(s.y-c.y)**2));
+  const urban=.75*Math.min(1,pressure/8)+.25*Math.max(0,1-gap/10000);
+  s.room=(1-2*urban)*config.contrast/100;
+  s.street=(s.e.width-5)/3*config.street/100;
+  s.corner=0;
+  const z=s.segment;
+  if(config.corners)for(const end of [-1,1]){
+   const p=end<0?z.a:z.b,links=arms.get(p);
+   if(!links||links.length<3||(p.x-s.x)**2+(p.y-s.y)**2>33**2)continue;
+   const row=ends.get(s.e.key+':'+s.sign);
+   if((end<0?row.first:row.last)!==s)continue;
+   if(links.some(a=>{m.spend();return (a.y*s.u-a.x*s.v)*s.sign>.5;})){
+    s.corner=end;break;
+   }
+  }
+ }
+}
+
+function nwSurveySites(sites,field,m,outer){
+ const owners=field.options.advanced?.landholders;
+ const bounds=[];
+ if(owners){
+  nwLandSurvey(sites,field,m);
+  // The old natural hull has a 20 m margin. Frontier and drawn
+  // silhouettes already reserve the larger corridor at construction.
+  if(!field.boundary&&!field.frontierPlan)for(const [i,p] of outer.entries()){
+   m.spend();const q=outer[(i+1)%outer.length],x=q.y-p.y,y=p.x-q.x,len=Math.sqrt(x*x+y*y);
+   bounds.push({u:x/len,v:y/len,b:(p.x*x+p.y*y)/len-.15});
+  }
+ }
  const {homes,open,segments}=sites,{seed,options:{lots}}=field;
  const draw=(s,tag)=>{m.spend();return nwDiversityWord(field.options.seeds?.parcels??seed,'parcels',s.key,tag)/0x100000000;};
  const nearby=nwTownIndex(segments,24,m,true);
@@ -1422,14 +1488,39 @@ function nwSurveySites(sites,field,m){
  for(const s of homes){
   const {offset,sign}=s,front=s.e.width/2+.35;
   const profile=s.crown?{width:1.5,depth:1.5}:NW_QUARTERS[s.district];
-  const side=k=>5.65+Math.min(100,lots.frontage*(profile?.width??1))*.062*(1-variation*.55*draw(s,k));
-  const back=k=>16.6+Math.min(100,lots.depth*(profile?.depth??1))*.032*(1-variation*.88*draw(s,k));
-  const l=side('left'),r=side('right'),a=back('rearLeft'),b=back('rearRight');
-  // Flare the back line at bends. Adjacent claims and other streets
-  // below take precedence over the requested dimensions.
   const flare=k=>variation*(draw(s,k)*3-1.5);
-  s.ring=[offset(front,-l),offset(front,r),offset(b,Math.max(5.6,r+flare('r'))),offset(a,-Math.max(5.6,l+flare('l')))];
+  if(!owners){
+   const side=k=>5.65+Math.min(100,lots.frontage*(profile?.width??1))*.062*(1-variation*.55*draw(s,k));
+   const back=k=>16.6+Math.min(100,lots.depth*(profile?.depth??1))*.032*(1-variation*.88*draw(s,k));
+   const l=side('left'),r=side('right'),a=back('rearLeft'),b=back('rearRight');
+   // Flare the back line at bends. Adjacent claims and other streets
+   // below take precedence over the requested dimensions.
+   s.ring=[offset(front,-l),offset(front,r),offset(b,Math.max(5.6,r+flare('r'))),offset(a,-Math.max(5.6,l+flare('l')))];
+  }else{
+   // Narrower holdings on busy streets. Depth varies along a block
+   // around one common rear line. Cap all requests inside 26 m.
+   const span=Math.min(13,Math.max(5.65,5.65+Math.min(1,lots.frontage*(profile?.width??1)/100)*
+    (5.9+3.1*s.room-1.9*s.street)*(1-.32*variation*draw(s,'width'))));
+   const block=draw({key:s.e.key+':'+sign},'rear');
+   const depth=16.6+Math.min(1,lots.depth*(profile?.depth??1)/100)*(3.35+2*s.room+.45*s.street);
+   const rear=k=>Math.max(16.6,Math.min(22,depth+variation*(2*block+1.6*draw(s,k)-1.8)));
+   const extent=(end,shift)=>Math.max(5.6,Math.min(13,span+shift+(s.corner===end?1.8:0)));
+   s.ring=[offset(front,-extent(-1,0)),offset(front,extent(1,0)),
+    offset(rear('rearRight'),extent(1,flare('r'))),offset(rear('rearLeft'),-extent(-1,flare('l')))];
+  }
   if(sign<0)s.ring.reverse();
+  if(owners){
+   // A diagonal setback faces the intersecting street. Keep a clear
+   // entrance even where another road or parcel also clips this corner.
+   if(s.corner){
+    const x=s.corner*s.u+sign*s.v,y=s.corner*s.v-sign*s.u;
+    const base=offset(front);
+    clip(s,x,y,base.x*x+base.y*y+5.8);
+   }
+   for(const {u,v,b} of bounds){
+    m.spend();if(b-s.x*u-s.y*v<19)clip(s,u,v,b);
+   }
+  }
   for(const z of nearby(s)){
    m.spend();if(z===s.segment)continue;
    const t=Math.max(0,Math.min(z.len,(s.x-z.a.x)*z.u+(s.y-z.a.y)*z.v));
@@ -1443,11 +1534,11 @@ function nwSurveySites(sites,field,m){
  // test. Split on the widest separating axis of slightly smaller
  // protected cores. A single cut serves both owners, including parks.
  const support=(s,u,v)=>5.3*Math.abs(s.u*u+s.v*v)+7.35*Math.abs(s.u*v-s.v*u);
- const all=[...homes,...open],neighbors=nwTownIndex(all,37,m);
+ const all=[...homes,...open],radius=owners?39:36,neighbors=nwTownIndex(all,radius+1,m);
  for(const [i,s] of homes.entries())for(const j of neighbors(s)){
   if(j<=i)continue;
   m.spend();const p=all[j],dx=p.x-s.x,dy=p.y-s.y;
-  if(dx*dx+dy*dy>36*36)continue;
+  if(dx*dx+dy*dy>radius*radius)continue;
   let best=-Infinity,u,v,start;
   for(const [x,y] of [[s.u,s.v],[-s.v,s.u],[p.u,p.v],[-p.v,p.u]]){
    m.spend();
@@ -1457,20 +1548,48 @@ function nwSurveySites(sites,field,m){
    }
   }
   if(best<.39)nwGenFail('parcel clearance');
-  const b=start+best*(.5+.32*variation*(draw(s,'boundary:'+p.key)-.5));
+  // Neighbors on one face of a straight segment negotiate a single
+  // tilted divider. Recompute support for both cores before accepting.
+  const pair=owners&&p.ring&&s.segment===p.segment&&s.sign===p.sign;
+  const split=owners?owners.division/100:variation;
+  if(pair&&best>1){
+   const slope=(draw(s,'tilt:'+p.key)-.5)*split*Math.min(.32,(best-.5)/9);
+   const len=Math.sqrt(1+slope*slope),x=(u-v*slope)/len,y=(v+u*slope)/len;
+   const room=dx*x+dy*y-support(s,x,y)-support(p,x,y);
+   if(room>.39){u=x;v=y;best=room;start=s.x*u+s.y*v+support(s,u,v);}
+  }
+  const b=start+best*(.5+(pair ? .54 : .32)*split*(draw(s,'boundary:'+p.key)-.5));
   clip(s,u,v,b-.08);
   if(p.ring)clip(p,-u,-v,-b-.08);
  }
  const snap=n=>Math.round(n*1e6)/1e6||0;
  for(const s of homes){
   // Remove tiny cut remnants by a chord inside the convex cell.
-  const r=s.ring;
+  const r=s.ring,base=owners?s.offset(s.e.width/2+.35):null;
+  const onFront=p=>Math.abs((p.y-base.y)*s.u-(p.x-base.x)*s.v)<1e-5;
   for(let i=0;i<r.length;){
    m.spend();const p=r[i],q=r[(i+1)%r.length];
-   if((p.x-q.x)**2+(p.y-q.y)**2<.04**2){r.splice(i,1);i=0;}
+   if((p.x-q.x)**2+(p.y-q.y)**2<.04**2){r.splice(owners&&onFront(p)?(i+1)%r.length:i,1);i=0;}
    else i++;
   }
   s.ring=r.map(p=>nwGenXY(snap(p.x),snap(p.y)));
+ }
+ if(owners){
+  const parcels=homes.map(s=>{
+   const origin=s.offset(s.e.width/2+.35);
+   let twice=0,depth=0,left=Infinity,right=-Infinity;
+   for(const [i,p] of s.ring.entries()){
+    m.spend();const q=s.ring[(i+1)%s.ring.length];
+    twice+=p.x*q.y-p.y*q.x;
+    const x=p.x-origin.x,y=p.y-origin.y,d=(y*s.u-x*s.v)*s.sign,t=x*s.u+y*s.v;
+    depth=Math.max(depth,d);
+    if(Math.abs(d)<.00001){left=Math.min(left,t);right=Math.max(right,t);}
+   }
+   if(!(right>left&&twice>0))nwGenFail('lost parcel frontage');
+   return {area:Math.round(twice*50)/100,frontage:Math.round((right-left)*100)/100,
+    depth:Math.round(depth*100)/100,corner:!!s.corner};
+  });
+  field.landPlan={parcels,corners:parcels.filter(p=>p.corner).length};
  }
 }
 
