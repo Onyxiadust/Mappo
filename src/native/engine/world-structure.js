@@ -157,6 +157,10 @@ function nwOwnedOriginalGeometry(g,kind,m){
  }
 }
 function nwPortKey(k){if(typeof k!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(k))nwFail('port key');return k;}
+export function nwValidBuildingLabel(text){
+ return typeof text==='string'&&text.length>0&&text.length<=80&&text.trim()===text&&
+  !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(text);
+}
 function nwOwnedOriginalPayload(p,kind,allocation,m){
  if(kind==='imageResource'){nwRecord(p,['imagery'],'image resource payload',m);nwValidateImagery(p.imagery,m);}
  else if(kind==='assetDefinition'){const functional=Object.getOwnPropertyDescriptor(p,'assetKind')?.value==='functional-building';nwRecord(p,['name','assetKind','height',...(functional?['ports']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'asset definition payload',m);nwText(p.name,256,'asset name');nwChoice(p.assetKind,['decorative-building','functional-building'],'asset kind');nwPositive(p.height,NW_LIMITS.coordinate,'asset height');if(Object.hasOwn(p,'imageResourceId'))nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagePlacement'))nwValidateImagePlacement(p.imagePlacement,m);if(Object.hasOwn(p,'imageResourceId')!==Object.hasOwn(p,'imagePlacement'))nwFail('illustrated stamp requires both image resource and alignment');if(functional){nwOwnedOriginalPayload({functionalClass:'access-required',height:p.height,ports:p.ports},'building',allocation,m);if(p.ports.length!==1)nwFail('functional stamps require one entrance');}}
@@ -175,7 +179,8 @@ function nwOwnedOriginalPayload(p,kind,allocation,m){
   nwPositive(p.width,NW_LIMITS.coordinate,'width');nwChoice(p.rights,['public','closed'],'rights');
   if(kind==='road'){nwChoice(p.class,NW_TERRAIN_ADMISSION?['ordinary','ramp','footRamp']:['ordinary'],'road class');nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);if(p.startId===p.endId)nwFail('same road endpoints');}
  }else{
-  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'label')?['label']:[]),...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  if(Object.hasOwn(p,'label')&&!nwValidBuildingLabel(p.label))nwFail('invalid building label');
   if(Object.hasOwn(p,'imageResourceId')){nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagery'))nwFail('image must use either inline pixels or one shared resource');}
   if(Object.hasOwn(p,'imagery'))nwValidateImagery(p.imagery,m);
   if(Object.hasOwn(p,'imagePlacement')){if(!p.imagery&&!p.imageResourceId)nwFail('image placement requires pixels');nwValidateImagePlacement(p.imagePlacement,m);}
