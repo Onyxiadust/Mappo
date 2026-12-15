@@ -1,9 +1,9 @@
 # Royal Handbook — MappoStudio native editor
 
-Development build 0.4.0-dev · Schema 12 · API 0.74.0.
+Development build 0.4.0-dev · Schema 12 · API 0.75.0.
 Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d00b0a6b1cb8c3ad, Native Qualification [47423014261](https://github.com/xbwtyz/Mappo/actions/runs/47423014261). Not a release or deployment.
 
-[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.74.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
+[Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.75.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
 ## Draw a plateau or basin
 
@@ -13,7 +13,7 @@ Select the plateau, click **Use selection as support** and draw a smaller outlin
 
 **Terrain view** switches between Relief for shaded cliff faces, Cartographic for precise outlines and Elevation for absolute height colours. Labels show the final height followed by the change from the supporting surface. The editor starts in Relief each time you open it. The views share the same coordinates and history.
 
-Keep a separate copy of an existing city before adding terrain. Terrain uses format 9. Cities with ramps use format 10, which older versions cannot open. See [terrain editing and compatibility](../api/0.74.0/integration.md).
+Keep a separate copy of an existing city before adding terrain. Terrain uses format 9. Cities with ramps use format 10, which older versions cannot open. See [terrain editing and compatibility](../api/0.75.0/integration.md).
 
 ## Build a mountaintop town
 

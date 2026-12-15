@@ -1441,11 +1441,11 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function requireSettledTerrainDraft(){
   if(terrainPanel?.drawing()||landDraft?.kind==='terrainBand')throw new NwDiagnosticError('INVALID_INPUT','Finish or cancel the terrain drawing first',{},'editor');
  }
- function requestPublicOpen(bytes){
+ function requestPublicOpen(bytes,reason='open'){
   requireSettledTerrainDraft();
   if(gesture)throw new NwDiagnosticError('STALE_REVIEW','Mappo API: finish current pointer gesture first',{},'editor');
   const result=host.open(bytes);
-  return finishAccepted(result,'open',()=>{clearReview();show(result);status(result.addedDomains?
+  return finishAccepted(result,reason,()=>{clearReview();show(result);status(reason==='generate'?'Studio town generated':result.addedDomains?
    'Native archive opened. Added '+result.addedDomains.join(', ')+' to the required domains in memory. Save a copy to keep this correction.':
    'Native archive opened');});
  }
@@ -2630,9 +2630,8 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-generate').addEventListener('click',generate);
  if(NW_TERRAIN_ADMISSION)nwMountGenerationStudio(doc,{
   classic:el('nw-generate'),view:()=>host.view(),busy:()=>pendingWork()||terrainPanel?.drawing(),blocked,
-  install(bytes){
-   const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-   replacement.begin().offer('Use generated town',()=>integration.api.world.importArchive({text,replace:true}),bytes);
+  install(bytes,text){
+   replacement.begin().offer('Use generated town',()=>integration.acceptTown(bytes,text),bytes);
   }
  });
  el('nw-playground').addEventListener('change',syncGenerationMode);

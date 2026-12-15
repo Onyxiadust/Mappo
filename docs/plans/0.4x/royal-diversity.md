@@ -165,3 +165,9 @@ Each preview is encoded and opened in an isolated editor host. Use this town pas
 The focused Node study checks preset validation, all six locks, building-only rerolls across seven layouts, selected stamps and civic names in both test environments. Batch IX, terrain generation, settlement expansion and release remain separate decisions.
 
 The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49435998916) passed on Chromium and Firefox. It covered rerolls, locks, all starting points, rejection of invalid inputs, single-design stamp selection, preset export and import, preview cancellation, an editable 72-building town with five saved labels, reopening, maximum seed and building count, and a narrow viewport.
+
+## Batch VIII-A · The Royal Embassy · approved December 14, 2026 Pacific
+
+[API 0.75.0](../../api/0.75.0/reference.md) exposes the Studio recipe, validation, reroll and shuffle logic, independent layer seeds, preview, cancellation, installation, direct generation and reset. The API Playground offers a disposable preview example. Studio and the API share the planner, archive writer, admission path and starting recipes. A single staged preview is private to the facade. Acceptance uses the exact admitted bytes and explicit replacement consent. An ordinary map import forgets the starting preset. Classic and roads-only inputs retain their original contract.
+
+The focused API matrix compares all seven layouts under both Node loaders, normalizing fresh identities. It also exercises the maximum 192 buildings at seed 4294967295. No plugin loader, registration system, save changes or release. The Royal Foundry, Royal Guilds and Great Census remain separate decisions.

@@ -1,4 +1,4 @@
-import {nwCreateEditorHost,nwEditorHostWork} from './preview-host.js';
+import {nwCreateEditorHost,nwEditorHostWork} from './engine/preview-host.js';
 import {nwCreatePublicApi} from './public-api.js';
 import {NW_VERTEX_OPERATIONS,nwVertexOperation} from './world-vertex-edit.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
@@ -36,7 +36,7 @@ export function nwCreatePlaygroundSession(){
   requestHistory:direction=>{pending=null;return accepted(host[direction](),direction);},
   getHistory:()=>host.history(),getWork:()=>nwEditorHostWork(host),
   requestGenerate:q=>accepted(host.generate(q),'generate'),
-  requestOpen:bytes=>accepted(host.open(bytes),'open'),requestSave:workspace=>host.save(workspace)
+  requestOpen:(bytes,reason='open')=>accepted(host.open(bytes),reason),requestSave:workspace=>host.save(workspace)
  });
  return Object.freeze({api:integration.api,scene:()=>({accepted:host.view()?.plan,proposal:pending?.plan||null})});
 }
@@ -52,8 +52,8 @@ export function nwCreateApiPlayground(doc,win){
  const inputs=make('section'),outputs=make('section');layout.append(inputs,outputs);
  const label=(title,e)=>{const l=make('label',null,title);l.append(e);return l;};
  const examples=make('select','nw-api-example');
- for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
- const method=make('select','nw-api-method');for(const name of ['edit.preview','world.getEntities','world.getSnapshot','world.getEntity','edit.history','edit.lastAttempt','edit.diagnosticJournal','world.exportArchive']){const o=make('option',null,name);o.value=name;method.append(o);}
+ for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['studio','Preview a Studio town'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
+ const method=make('select','nw-api-method');for(const name of ['edit.preview','world.getEntities','world.getSnapshot','world.getEntity','edit.history','edit.lastAttempt','edit.diagnosticJournal','world.exportArchive','world.previewGeneration','world.getGenerationContract']){const o=make('option',null,name);o.value=name;method.append(o);}
  const request=make('textarea','nw-api-request');request.rows=12;request.spellcheck=false;request.maxLength=65536;
  const reference=make('input','nw-api-reference');reference.type='checkbox';
  const referenceLabel=label('Attach current sandbox vertex reference',reference);
@@ -78,19 +78,19 @@ export function nwCreateApiPlayground(doc,win){
  #nw-api-status{font-weight:600}#nw-api-status[data-error=true]{color:#a23d32}
  @media(max-width:760px){#nw-api-playground .nw-api-layout{grid-template-columns:1fr}}
  `;doc.head.append(css);
- let session=null,pending=null;
+ let session=null,pending=null,studioPlan=null;
  const write=value=>{response.textContent=JSON.stringify(value,null,2);};
  const say=(message,error=false)=>{status.textContent=message;status.dataset.error=String(error);};
  function render(){
   if(!session)return;
-  const {api}=session,h=api.edit.history(),scene=session.scene(),plan=scene.proposal||scene.accepted;
+  const {api}=session,h=api.edit.history(),scene=session.scene(),plan=studioPlan||scene.proposal||scene.accepted;
   if(plan)nwDrawNative(canvas.getContext('2d'),plan,nwFitCamera(plan.bounds,canvas.width,canvas.height),canvas.width,canvas.height);
-  mapTitle.textContent=pending?'Uncommitted proposal — disposable world':'Accepted disposable world · revision '+api.world.getSnapshot().revision;
+  mapTitle.textContent=studioPlan?'Studio preview · disposable city unchanged':pending?'Uncommitted proposal — disposable world':'Accepted disposable world · revision '+api.world.getSnapshot().revision;
   effectList.textContent=pending?pending.effects.map(e=>e.actor+' '+e.action+' '+e.kind+' '+e.id).join('\n'):'No pending review';
   apply.disabled=cancel.disabled=!pending;undo.disabled=!!pending||!h.undo;redo.disabled=!!pending||!h.redo;
   for(const e of [examples,method,request,reference,run,reset])e.disabled=!!pending;
  }
- function guarded(fn){try{fn();}catch(error){write({message:String(error.message||error),diagnostic:error.diagnostic||null,lastAttempt:session?.api.edit.lastAttempt()||null});say('Request refused; accepted sandbox retained',true);}finally{render();}}
+ function guarded(fn){studioPlan=null;try{fn();}catch(error){write({message:String(error.message||error),diagnostic:error.diagnostic||null,lastAttempt:session?.api.edit.lastAttempt()||null});say('Request refused; accepted sandbox retained',true);}finally{render();}}
  function loadExample(){
   const api=session.api,first=kind=>api.world.getEntities(kind)[0]?.id,parcel=first('parcel'),road=first('road'),junction=first('junction');
   const table={
@@ -101,6 +101,7 @@ export function nwCreateApiPlayground(doc,win){
    vertex:['edit.preview',{operation:'vertex-insert',edge:{targetId:parcel,polygonIndex:0,ringIndex:0,vertexIndex:0},fraction:.5}],
    land:['edit.preview',{operation:'land-create',minX:300,minY:300,maxX:320,maxY:320}],
    policy:['edit.preview',{operation:'policy',targetId:parcel,kind:'lock',aspect:'pose',enabled:true}],
+   studio:['world.previewGeneration',{text:JSON.stringify(api.world.getGenerationContract().presets.village)}],
    invalid:['edit.preview',{operation:'not-supported'}]
   };
   const [name,q]=table[examples.value];method.value=name;request.value=JSON.stringify(q,null,2);reference.checked=examples.value==='vertex';copyText.hidden=true;
@@ -113,6 +114,13 @@ export function nwCreateApiPlayground(doc,win){
    case 'edit.preview':pending=api.edit.preview(q,reference.checked?api.edit.vertexReference():undefined);write(pending);say('Review ready — no commit');break;
    case 'world.getEntities':write(api.world.getEntities(q===null?undefined:q));say('Read complete');break;
    case 'world.getEntity':write(api.world.getEntity(q));say('Read complete');break;
+   case 'world.getGenerationContract':write(api.world.getGenerationContract());say('Generation options loaded');break;
+   case 'world.previewGeneration':{
+    const {archive,...preview}=api.world.previewGeneration(q);
+    const h=nwCreateEditorHost();h.open(new TextEncoder().encode(archive));
+    studioPlan=h.view().plan;
+    write(preview);say('Generation preview only');break;
+   }
    case 'world.getSnapshot':write(api.world.getSnapshot());say('Read complete');break;
    case 'edit.history':write(api.edit.history());say('Read complete');break;
    case 'edit.lastAttempt':write(api.edit.lastAttempt());say('Read complete');break;
@@ -132,7 +140,7 @@ export function nwCreateApiPlayground(doc,win){
  cancel.addEventListener('click',()=>guarded(()=>{if(!pending)return;write(session.api.edit.cancel(pending.reviewId));pending=null;say('Review canceled');}));
  for(const [button,direction] of [[undo,'undo'],[redo,'redo']])button.addEventListener('click',()=>guarded(()=>{if(pending)return;write(session.api.edit[direction]());say('Sandbox '+direction+' complete');}));
  reset.addEventListener('click',()=>guarded(()=>{if(pending)return;write(session.api.world.reset({replace:true}));loadExample();say('Disposable world reset');}));
- function discard(){if(pending)try{session.api.edit.cancel(pending.reviewId);}catch{}pending=null;session=null;response.textContent='';effectList.textContent='';copyText.value='';copyText.hidden=true;dialog.close();}
+ function discard(){studioPlan=null;if(pending)try{session.api.edit.cancel(pending.reviewId);}catch{}pending=null;session=null;response.textContent='';effectList.textContent='';copyText.value='';copyText.hidden=true;dialog.close();}
  close.addEventListener('click',discard);dialog.addEventListener('cancel',e=>{e.preventDefault();discard();});
  // Modal keyboard activity never reaches editor shortcuts.
  for(const type of ['keydown','keyup'])dialog.addEventListener(type,e=>e.stopPropagation());

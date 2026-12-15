@@ -164,7 +164,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await key('e');assert.equal((await page.evaluate(()=>window.Mappo.edit.lastAttempt())).success,true,await get('status').textContent());
   };
   const point=async(x,y)=>nwFramePoint(await nwCaptureCameraFrame(read,()=>get('map').boundingBox()),{x,y});
-  const manifest=JSON.parse(await readFile(new URL('../../docs/api/0.74.0/manifest.json',import.meta.url),'utf8'));
+  const manifest=JSON.parse(await readFile(new URL('../../docs/api/0.75.0/manifest.json',import.meta.url),'utf8'));
   const inventory=await page.evaluate(()=>({version:Mappo.apiVersion,capabilities:Mappo.capabilities,methods:['world','edit','events'].flatMap(k=>Object.keys(Mappo[k]).filter(m=>typeof Mappo[k][m]==='function').map(m=>k+'.'+m)).sort()}));
   assert.equal(inventory.version,manifest.apiVersion);assert.deepEqual(inventory.capabilities,manifest.capabilities);
   assert.deepEqual(inventory.methods,Object.keys(manifest.methods).sort());
@@ -344,6 +344,43 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   for(const mode of ['elevation','cartographic','relief'])await display.selectOption(mode);
   assert.deepEqual((await read()).project,district.project);
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
+  {
+   const a=id=>get('studio').locator('#'+id);
+   const ready=async()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('use')?.disabled===false);
+   const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
+   const before=await read();
+   await get('open-api-playground').click();
+   await get('api-example').selectOption('studio');await get('api-run').click();
+   const reply=JSON.parse(await get('api-response').textContent());
+   assert.equal(reply.summary.buildings,18);
+   await get('api-close').click();assert.deepEqual((await read()).project,before.project);
+   await get('generation-studio').click();await ready();
+   await a('recipe').selectOption('trade');await ready();await a('lock-roads').check();await ready();
+   await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
+   const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const text=await readFile(await file.path(),'utf8');
+   const proposed=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
+   assert.equal(proposed.summary.buildings,96);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   const city=await read();assert.equal(city.formatVersion,11);
+   assert.equal(norm(city.project),norm(JSON.parse(proposed.archive).project));
+   assert.deepEqual(JSON.parse(await page.evaluate(()=>Mappo.world.getGenerationPreset())),JSON.parse(text));
+   await page.evaluate(()=>Mappo.world.reset({replace:true}));
+   assert.equal(norm((await read()).project),norm(city.project));
+   const result=await page.evaluate(text=>{
+    const w=Mappo.world,events=[];
+    const stop=Mappo.events.on('worldChanged',e=>events.push(e.reason));
+    const info=w.inspectGenerationPreset({text});
+    const next=w.randomizeGenerationPreset({text,action:'reroll',layer:'all'});
+    const p=w.previewGeneration({text:next.text});
+    const receipt=w.applyGeneration({previewId:p.previewId,replace:true});
+    const exact=JSON.stringify(w.getSnapshot().project)===JSON.stringify(JSON.parse(p.archive).project);
+    return Promise.resolve().then(()=>{stop();return {events,reason:receipt.reason,exact,seed:next.effectiveSeeds.roads,locked:info.preset.locks.roads};});
+   },text);
+   assert.deepEqual(result,{events:['generate'],reason:'generate',exact:true,seed:42,locked:42});
+   console.log('EMBASSY_PASS',engine);
+  }
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
  }catch(error){

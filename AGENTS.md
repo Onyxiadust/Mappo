@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VIII-A approved December 14, 2026 Pacific
+
+The owner authorized [The Royal Embassy](docs/api/0.75.0/reference.md), bringing the public API into parity with Generation Studio. Retain exact preview consent, Classic and portable Schema 12 saves. Registry and mod pack work require separate approval.
+
 ## Royal Diversity — Batch VIII approved December 14, 2026 Pacific
 
 The owner approved [The King's Cartographer](docs/plans/0.4x/royal-diversity.md) and portable generation preset files carrying stamps, choices, seeds and locks under D15. Preserve Classic, the public generation API, normal city replacement safeguards and existing map formats. Batch IX requires separate approval.

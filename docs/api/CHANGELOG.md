@@ -1,5 +1,9 @@
 # MappoStudio API history
 
+## 0.75.0 · The Royal Embassy
+
+The [development API](0.75.0/reference.md) supports Studio preset discovery, inspection, locks, rerolls, shuffling, preview, cancellation, explicit replacement and reset. Classic and Playground requests remain supported. No changes to the portable map format.
+
 ## 0.74.0 · Royal Ascension
 
 The [development API](0.74.0/reference.md) adds `edit.ramps` and `terrain-ramp`. Occupied terrain translations and height changes include the affected occupants in Review. Schema 12 reserves format 10 and `mappo.ramps/1` for projects containing ramps. Formats 1–9 retain their existing requirements.
