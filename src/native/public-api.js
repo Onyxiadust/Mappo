@@ -1,3 +1,4 @@
+import {nwStudioContract,nwStudioLayers,nwCheckStudioPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
 import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import {NW_THEME_UPDATE_CONTRACT,nwValidateThemeUpdate,nwThemeUpdateRows,nwThemeUpdateDefaultSelection} from './engine/world-theme-updates.js';
 import {NW_SCATTER_PRESET_CONTRACT,nwReadScatterPreset,nwScatterPresetEligible} from './engine/world-scatter-preset.js';
@@ -115,6 +116,42 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
  }
  // One retained private review. IDs are opaque correlation handles, not
  // permission to bypass the host. Trusted same-page callers can commit.
+ let stagedTown=null;
+ function readPreset(text){
+  if(typeof text!=='string'||!text.length||/[\uD800-\uDFFF]/u.test(text))nwPublicFail('generation preset JSON text required');
+  if(text.length>NW_ARCHIVE_LIMITS.bytes||new TextEncoder().encode(text).length>NW_ARCHIVE_LIMITS.bytes)nwPublicFail('generation preset exceeds the archive limit','RESOURCE_EXHAUSTED');
+  try{return nwCheckStudioPreset(JSON.parse(text));}
+  catch(error){
+   if(nwGetDiagnostic(error))throw error;
+   nwPublicFail(error instanceof SyntaxError?'invalid preset JSON':String(error.message).slice(0,250));
+  }
+ }
+ function presetInfo(p){
+  return nwPublicCopy({text:JSON.stringify(p),preset:p,effectiveSeeds:Object.fromEntries(nwStudioLayers.map(k=>[k,p.locks[k]??p.seed]))});
+ }
+ function replacementRequired(value){
+  if(value!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');
+ }
+ function acceptTown(bytes,text){
+  const base=view(),result=requestOpen(bytes,'generate');
+  active=null;lastAttempt=null;stagedTown=null;generation=Object.freeze({text});
+  return receipt(result,base?.revision??0,'generate');
+ }
+ function previewTown(q){
+  const {text}=nwPublicExactFields(q,['text']),base=current(),p=readPreset(text);
+  const {bytes,settlement:s,points}=nwStudioTown(p);
+  const previewId=nwSecureNamespace();
+  const result=nwPublicCopy({previewId,baseRevision:base.revision,requiresConsent:true,
+   text:JSON.stringify(p),archive:new TextDecoder('utf-8',{fatal:true}).decode(bytes),
+   summary:{buildings:p.settings.target,streets:s.roads,openSites:s.open.length,centers:s.centers,districts:s.districts,landmarks:points}});
+  stagedTown={previewId,base,bytes,text:result.text};
+  return result;
+ }
+ function findTown(id){
+  if(typeof id!=='string'||stagedTown?.previewId!==id||stagedTown.base!==view())
+   nwPublicFail('generation preview expired','STALE_REVIEW');
+  return stagedTown;
+ }
  function generationInput(q,reset=false){
   if(!q||typeof q!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(q)))nwPublicFail('invalid generation request');
   const keys=reset?['replace']:['preset','seed','name','replace'];if(!reset&&Object.hasOwn(q,'mode'))keys.push('mode');
@@ -127,7 +164,15 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   return {preset:q.preset,seed:q.seed,name:q.name,...(Object.hasOwn(q,'mode')?{mode:q.mode}:{})};
  }
  function generatePublic(q,reset=false){
-  const spec=generationInput(q,reset),base=view(),result=requestGenerate(spec);
+  if(!reset&&Object.hasOwn(q??{},'text')){
+   const {text,replace}=nwPublicExactFields(q,['text','replace']);
+   replacementRequired(replace);
+   const p=readPreset(text);
+   return acceptTown(nwStudioTown(p).bytes,JSON.stringify(p));
+  }
+  const spec=generationInput(q,reset);
+  if(reset&&spec.text)return acceptTown(nwStudioTown(readPreset(spec.text)).bytes,spec.text);
+  const base=view(),result=requestGenerate(spec);
   active=null;lastAttempt=null;generation=Object.freeze({...spec});
   return receipt(result,base?.revision??0,'generate');
  }
@@ -173,6 +218,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   return nwPublicCopy({reason,baseRevision,revision:result.revision,worldId:result.document.project.world.id,effects,history:getHistory(),...(reason==='apply'?{work:getWork()}: {}),...(lastFault?.committed&&lastFault.revision===result.revision&&['presentation','presentation-repair','notification'].includes(lastFault.stage)?{presentationFault:lastFault}:{})});
  }
  function publish(reason){
+  stagedTown=null;
   const v=current();recordObservation(reason,null,{operation:reason,success:true,committed:true});const event=nwPublicCopy({type:'worldChanged',reason,revision:v.revision,worldId:v.document.project.world.id});
   const recipients=[...listeners];
   // Deliver after the synchronous host/UI update, isolate subscriber failures,
@@ -194,7 +240,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   schemaVersion:NW_SCHEMA_VERSION,
   diagnosticVersion:NW_DIAGNOSTIC_VERSION,
   diagnosticCodes:NW_DIAGNOSTIC_CODES,
-  capabilities:Object.freeze([...(NW_TERRAIN_ADMISSION?['world.surface','edit.terrain','edit.ramps']:[]),'world.themeUpdateContract','world.themeUpdateInspection','edit.themeUpdate','world.scatterPresetContract','world.scatterPresetInspection','world.themeContract','world.themeInspection','edit.themeImport','world.artworkUpdateContract','world.artworkUpdateInspection','edit.artworkUpdate','edit.artworkTracking','world.canvasPresetUpdateContract','world.canvasPresetUpdateInspection','edit.canvasPresetUpdate','edit.canvasPresetTracking','world.artworkMatchingContract','world.artworkMatchingInspection','world.artworkMatchExplanation','edit.artworkMatching','world.artworkCatalogueContract','world.artworkCatalogueInspection','edit.artworkCatalogue','world.canvasAppearanceContract','world.canvasAppearanceInspection','edit.canvasAppearance','world.read','world.scatterContract','world.scatterInspection','edit.scatter','edit.scatterConversion','world.paletteContracts','world.paletteInspection','world.paletteResolution','edit.buildingImagery','world.portableImagery','edit.imageAlignment','edit.illustratedStamps','world.sharedImagery','edit.imageResourceRetire','world.illustratedAssetExport','edit.illustratedAssetImport','world.assetDefinitions','world.assetExport','world.functionalAssetExport','edit.assetImport','edit.functionalAssetImport','edit.assetCapture','edit.functionalAssetCapture','edit.assetFunctionalize','edit.functionalAssetInstantiate','edit.assetInstantiate','edit.assetScale','edit.assetFrontage','edit.assetDetach','edit.assetRetireDefinition','edit.assetRemovePreserve','edit.assetRename','edit.buildingHeight','world.landCensus','world.authorityAudit','world.administrativeImpact','edit.law','edit.recoveryPresets','world.generate','world.reset','world.archiveExport','world.archiveImport','world.archiveWorkspace','world.initialGenerate','edit.land','edit.waterMove','edit.bridges','edit.atomicCrossings','edit.automaticBridges','edit.bridgeAppearance','edit.buildingCreate','edit.containers','edit.landPolygons','edit.administration','edit.landConsolidation','edit.retire','edit.policy','edit.translationModes','edit.requestReview','edit.roadLifecycle','edit.junctionLifecycle','edit.roadDraw','edit.roadSplit','edit.roadCrossroads','edit.dynamicCrossroads','edit.roadMerge','edit.junctionWeld','edit.roadReshape','edit.roadWidth','edit.groupTranslate','edit.formation','edit.replication','edit.groupDirectOnly','edit.attemptEvidence','edit.structuredDiagnostics','edit.rotate','edit.rotationClearance','edit.scale','edit.nonuniformScale','edit.localAxisScale','edit.resize','edit.groupScale','edit.spacingScale','edit.customPivot','edit.frontage','edit.accessService','edit.connectivityPolicy','edit.vertices','edit.vertexTopology','edit.vertexFrontage','edit.pathPoints','edit.revisionBoundReferences','edit.presentationFaults','edit.diagnosticJournal','edit.preciseDiagnosticRefs','edit.applyReviewed','edit.cancelReview','edit.history','events.worldChanged']),
+  capabilities:Object.freeze([...(NW_TERRAIN_ADMISSION?['world.surface','edit.terrain','edit.ramps']:[]),'world.generationStudio','world.generationPresets','world.generationPreview','world.themeUpdateContract','world.themeUpdateInspection','edit.themeUpdate','world.scatterPresetContract','world.scatterPresetInspection','world.themeContract','world.themeInspection','edit.themeImport','world.artworkUpdateContract','world.artworkUpdateInspection','edit.artworkUpdate','edit.artworkTracking','world.canvasPresetUpdateContract','world.canvasPresetUpdateInspection','edit.canvasPresetUpdate','edit.canvasPresetTracking','world.artworkMatchingContract','world.artworkMatchingInspection','world.artworkMatchExplanation','edit.artworkMatching','world.artworkCatalogueContract','world.artworkCatalogueInspection','edit.artworkCatalogue','world.canvasAppearanceContract','world.canvasAppearanceInspection','edit.canvasAppearance','world.read','world.scatterContract','world.scatterInspection','edit.scatter','edit.scatterConversion','world.paletteContracts','world.paletteInspection','world.paletteResolution','edit.buildingImagery','world.portableImagery','edit.imageAlignment','edit.illustratedStamps','world.sharedImagery','edit.imageResourceRetire','world.illustratedAssetExport','edit.illustratedAssetImport','world.assetDefinitions','world.assetExport','world.functionalAssetExport','edit.assetImport','edit.functionalAssetImport','edit.assetCapture','edit.functionalAssetCapture','edit.assetFunctionalize','edit.functionalAssetInstantiate','edit.assetInstantiate','edit.assetScale','edit.assetFrontage','edit.assetDetach','edit.assetRetireDefinition','edit.assetRemovePreserve','edit.assetRename','edit.buildingHeight','world.landCensus','world.authorityAudit','world.administrativeImpact','edit.law','edit.recoveryPresets','world.generate','world.reset','world.archiveExport','world.archiveImport','world.archiveWorkspace','world.initialGenerate','edit.land','edit.waterMove','edit.bridges','edit.atomicCrossings','edit.automaticBridges','edit.bridgeAppearance','edit.buildingCreate','edit.containers','edit.landPolygons','edit.administration','edit.landConsolidation','edit.retire','edit.policy','edit.translationModes','edit.requestReview','edit.roadLifecycle','edit.junctionLifecycle','edit.roadDraw','edit.roadSplit','edit.roadCrossroads','edit.dynamicCrossroads','edit.roadMerge','edit.junctionWeld','edit.roadReshape','edit.roadWidth','edit.groupTranslate','edit.formation','edit.replication','edit.groupDirectOnly','edit.attemptEvidence','edit.structuredDiagnostics','edit.rotate','edit.rotationClearance','edit.scale','edit.nonuniformScale','edit.localAxisScale','edit.resize','edit.groupScale','edit.spacingScale','edit.customPivot','edit.frontage','edit.accessService','edit.connectivityPolicy','edit.vertices','edit.vertexTopology','edit.vertexFrontage','edit.pathPoints','edit.revisionBoundReferences','edit.presentationFaults','edit.diagnosticJournal','edit.preciseDiagnosticRefs','edit.applyReviewed','edit.cancelReview','edit.history','events.worldChanged']),
   world:guard({
    getScatterPresetContract(){return nwPublicCopy(NW_SCATTER_PRESET_CONTRACT);},
    inspectScatterPreset(q){const {text}=nwPublicExactFields(q,['text']),v=current(),m=nwCreatePaletteReadMeter(),preset=nwReadScatterPreset(text,m);return nwPublicCopy({kind:'scatter-preset-inspection',inspectionOnly:true,physical:false,revision:v.revision,preset,eligibleDefinitions:nwScatterPresetEligible(v.document,m),fileBytes:new TextEncoder().encode(text).length,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
@@ -220,6 +266,27 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    inspectPaletteState(q){const {text}=nwPublicExactFields(q,['text']),m=nwCreatePaletteReadMeter(),r=nwDecodePaletteStateText(text,current().document.project,m);return nwPublicCopy({kind:'palette-state-inspection',inspectionOnly:true,...r.summary,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    resolvePaletteStyle(q){const {text,...query}=nwPublicExactFields(q,['text','slot','point','targetId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteStyle(nwPaletteParseText(text,m),current().document.project,query,m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
+   getGenerationContract(){return nwPublicCopy(nwStudioContract());},
+   inspectGenerationPreset(q){return presetInfo(readPreset(nwPublicExactFields(q,['text']).text));},
+   getGenerationPreset(){return generation?.text??null;},
+   randomizeGenerationPreset(q){
+    const {text,action,layer}=nwPublicExactFields(q,['text','action','layer']);
+    const p=readPreset(text);
+    if(!['shuffle','reroll'].includes(action)||layer!=='all'&&!nwStudioLayers.includes(layer)||action==='reroll'&&layer!=='all')nwPublicFail('invalid randomization choice');
+    if(layer!=='all'&&Object.hasOwn(p.locks,layer))nwPublicFail('unlock this section before shuffling');
+    return presetInfo(nwRandomizeStudio(p,action,layer));
+   },
+   previewGeneration(q){return previewTown(q);},
+   applyGeneration(q){
+    const {previewId,replace}=nwPublicExactFields(q,['previewId','replace']);
+    replacementRequired(replace);
+    const t=findTown(previewId);
+    return acceptTown(t.bytes,t.text);
+   },
+   cancelGeneration(q){
+    findTown(nwPublicExactFields(q,['previewId']).previewId);
+    stagedTown=null;return true;
+   },
    generate(q){return generatePublic(q);},
    reset(q){return generatePublic(q,true);},
    exportAssetPack(definitionIds){return nwExportAssetPack(current().document.project,definitionIds);},
@@ -352,5 +419,5 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    }
   })
  });
- return Object.freeze({api,publish,reportFault,recordObservation,reviewIdFor(expected){return expected&&active?.review===expected&&active.base===view()&&isReviewCurrent(expected)?active.reviewId:null;},bugReport(archive){const v=current();return journal.report({apiVersion:api.apiVersion,revision:v.revision,session:v.session,archive});}});
+ return Object.freeze({api,publish,acceptTown,reportFault,recordObservation,reviewIdFor(expected){return expected&&active?.review===expected&&active.base===view()&&isReviewCurrent(expected)?active.reviewId:null;},bugReport(archive){const v=current();return journal.report({apiVersion:api.apiVersion,revision:v.revision,session:v.session,archive});}});
 }

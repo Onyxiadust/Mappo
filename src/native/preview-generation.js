@@ -8,7 +8,7 @@ import {nwPngScene} from './preview-export.js';
 import {nwComposePresentation,nwRenderPresentation} from './preview-scene.js';
 import {NW_APP_VERSION} from './version.js';
 
-const nwStudioLayers=['settlement','roads','parcels','buildings','districts','landmarks'];
+export const nwStudioLayers=['settlement','roads','parcels','buildings','districts','landmarks'];
 const nwStudioTitles={hall:'Town hall',castle:'Castle',church:'Church',manor:'Manor',temple:'Temple',market:'Market',plaza:'Plaza',park:'Park',green:'Village green'};
 const nwStudioFields={
  settlement:{target:[1,192,72],centers:[1,3,2],density:[0,100,72],openPercent:[0,40,18],direction:['balanced','north','east','south','west']},
@@ -21,6 +21,45 @@ export function nwStudioDefaults(){
  const settings={};
  for(const layer of nwStudioLayers)for(const [k,v] of Object.entries(nwStudioFields[layer]))settings[k]=typeof v[0]==='number'?v[2]:v[0];
  return {format:'mappo-generation-preset',formatVersion:1,generator:2,name:'Hearthvale',seed:42,settings,places:[...nwStudioSites],labels:false,locks:{},stamps:{}};
+}
+function nwStudioStart(key){
+  const base=nwStudioDefaults();
+  if(key==='village'){
+   base.name='Orchard village';Object.assign(base.settings,{target:18,centers:1,pattern:'branching',density:32,openPercent:29});base.places=['church','green','market'];
+  }else if(key==='trade'){
+   base.name='Market crossroads';Object.assign(base.settings,{target:96,pattern:'radial',density:86,loops:71,mode:'merchant'});base.places=['hall','plaza','market','park'];
+  }else if(key==='court'){
+   base.name='Royal capital';Object.assign(base.settings,{target:160,centers:3,pattern:'concentric',density:90,loops:82});
+  }
+  return base;
+}
+export function nwStudioContract(){
+ return {format:'mappo-generation-preset',formatVersion:1,generator:2,byteLimit:NW_ARCHIVE_LIMITS.bytes,
+  layers:nwStudioLayers,fields:nwStudioFields,places:nwStudioTitles,stampTargets:[...NW_DISTRICTS,...NW_CROWN_BUILDINGS],
+  presets:Object.fromEntries(['hearth','village','trade','court'].map(key=>[key,nwStudioStart(key)]))};
+}
+export function nwRandomizeStudio(p,action,layer){
+ const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+ function vary(layer){
+  for(const [key,v] of Object.entries(nwStudioFields[layer])){
+   if(key==='target')p.settings.target=12+random()%181;
+   else if(key==='centers')p.settings.centers=1+random()%Math.min(3,Math.max(1,p.settings.target));
+   else p.settings[key]=typeof v[0]==='number'?random()%(v[1]+1):v[random()%v.length];
+  }
+  if(layer==='landmarks'){
+   let remaining=p.settings.target;
+   p.places=nwStudioSites.filter(k=>{
+    if(random()%2===0)return false;
+    if(!NW_CROWN_BUILDINGS.includes(k))return true;
+    if(remaining<1)return false;
+    remaining--;return true;
+   });
+  }
+ }
+ const keys=nwStudioLayers.filter(k=>(layer==='all'||k===layer)&&!Object.hasOwn(p.locks,k));
+ if(action==='reroll'){if(keys.length)p.seed=random();}
+ else for(const k of keys)vary(k);
+ return p;
 }
 export function nwCheckStudioPreset(p){
  const fail=msg=>{throw Error(msg||'Invalid generation preset.');};
@@ -171,10 +210,9 @@ function nwStudioDialog(doc,view,busy,install){
   if(!ready||!city||reading)return;
   if(view()!==current||busy())return report('The open city changed. Close the studio and reopen it first.',true);
   const bytes=city.bytes;
-  dismiss();install(bytes);
+  dismiss();install(bytes,JSON.stringify(p));
  },'primary');
  function report(text,error=false){msg.textContent=text;msg.classList.toggle('error',error);}
- const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
  const labels={target:'Buildings',centers:'Centers',density:'Density',openPercent:'Open sites',direction:'Growth direction',pattern:'Street layout',loops:'Extra links',curvature:'Winding',frontage:'Lot frontage',depth:'Lot depth',variation:'Boundary variation',form:'Footprint',mode:'District mix'};
  const createInput=(parent,title,id,type,max)=>{
   const l=make(parent,'label',null,title),input=make(l,'input',id);input.type=type;
@@ -187,38 +225,15 @@ function nwStudioDialog(doc,view,busy,install){
  recipes.value='hearth';
  recipes.onchange=()=>{
   if(recipes.value==='custom')return;
-  const base=nwStudioDefaults();
-  if(recipes.value==='village'){
-   base.name='Orchard village';Object.assign(base.settings,{target:18,centers:1,pattern:'branching',density:32,openPercent:29});base.places=['church','green','market'];
-  }else if(recipes.value==='trade'){
-   base.name='Market crossroads';Object.assign(base.settings,{target:96,pattern:'radial',density:86,loops:71,mode:'merchant'});base.places=['hall','plaza','market','park'];
-  }else if(recipes.value==='court'){
-   base.name='Royal capital';Object.assign(base.settings,{target:160,centers:3,pattern:'concentric',density:90,loops:82});
-  }
+  const base=nwStudioStart(recipes.value);
   adopt(base,recipes.value);
  };
- const roll=button(actions,'roll','Reroll seed',()=>{p.seed=random();$('seed').value=p.seed;schedule();});
+ const roll=button(actions,'roll','Reroll seed',()=>{nwRandomizeStudio(p,'reroll','all');$('seed').value=p.seed;schedule();});
  const shuffle=button(actions,'shuffle','Shuffle settings',()=>{
-  for(const key of nwStudioLayers)if(!Object.hasOwn(p.locks,key))vary(key);
+  nwRandomizeStudio(p,'shuffle','all');
   sync();schedule();
  });
  button(actions,'close','Close',dismiss);
- function vary(layer){
-  for(const [key,v] of Object.entries(nwStudioFields[layer])){
-   if(key==='target')p.settings.target=12+random()%181;
-   else if(key==='centers')p.settings.centers=1+random()%Math.min(3,Math.max(1,p.settings.target));
-   else p.settings[key]=typeof v[0]==='number'?random()%(v[1]+1):v[random()%v.length];
-  }
-  if(layer==='landmarks'){
-   let remaining=p.settings.target;
-   p.places=nwStudioSites.filter(k=>{
-    if(random()%2===0)return false;
-    if(!NW_CROWN_BUILDINGS.includes(k))return true;
-    if(remaining<1)return false;
-    remaining--;return true;
-   });
-  }
- }
  make(side,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
  const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes five neighborhoods. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
  for(const layer of nwStudioLayers){
@@ -233,7 +248,7 @@ function nwStudioDialog(doc,view,busy,install){
    else{delete p.locks[layer];lock.checked=false;}
    schedule();
   };
-  button(line,'vary-'+layer,'Shuffle',()=>{vary(layer);sync();schedule();});
+  button(line,'vary-'+layer,'Shuffle',()=>{nwRandomizeStudio(p,'shuffle',layer);sync();schedule();});
   const pair=layer==='settlement'?row(g):null;
   for(const [key,v] of Object.entries(nwStudioFields[layer])){
    let input;
