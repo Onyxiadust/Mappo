@@ -1,3 +1,5 @@
+import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
+import {nwPrepareTerrainBands} from './engine/world-geometry.js';
 // Royal Topography RT-02. Geometry depends only on the portable recipe.
 // Fresh editor identities and timestamps are deliberately outside the seed.
 import {nwDrawNative,nwFitCamera} from './engine/preview-renderer.js';
@@ -79,12 +81,21 @@ function nwShatteredBands(p,noise,point){
 
 export function nwMountainRecipe(p){
  const integer=(k,min,max)=>Number.isSafeInteger(p[k])&&p[k]>=min&&p[k]<=max&&!Object.is(p[k],-0);
- const keys=Object.keys(NW_MOUNTAIN_DEFAULTS),extended=p?.formatVersion===2;
+ const keys=Object.keys(NW_MOUNTAIN_DEFAULTS),extended=p?.formatVersion===2,wet=p?.formatVersion===3;
  if(extended)keys.push('interior');
+ if(wet){
+  keys.push('flow','pool');
+  if(typeof p.form!=='string'||!Object.hasOwn(NW_NATURAL_FORMS,p.form)||!integer('flow',6,24)||!integer('pool',40,80))
+   throw Error('For this terrain recipe, choose a water landscape, a river width of 6–24 and a lake size of 40–80%.');
+  if(['estuary','fjord'].includes(p.form)){
+   keys.push('beach');
+   if(!integer('beach',1,8))throw Error('Choose a shoreline setback of 1–8%.');
+  }
+ }
  if(!p||typeof p!=='object'||Object.keys(p).length!==keys.length||!keys.every(k=>Object.hasOwn(p,k))||
-    p.format!==NW_MOUNTAIN_DEFAULTS.format||(!extended&&p.formatVersion!==1)||typeof p.name!=='string'||!p.name.trim()||
+    p.format!==NW_MOUNTAIN_DEFAULTS.format||(!extended&&!wet&&p.formatVersion!==1)||typeof p.name!=='string'||!p.name.trim()||
     p.name.length>80||/[\u0000-\u001f\ud800-\udfff]/u.test(p.name)||
-    (extended?typeof p.form!=='string'||!Object.hasOwn(NW_SHATTERED_FORMS,p.form)||!integer('interior',15,80):!['ridge','range','plateau'].includes(p.form))||
+    !wet&&(extended?typeof p.form!=='string'||!Object.hasOwn(NW_SHATTERED_FORMS,p.form)||!integer('interior',15,80):!['ridge','range','plateau'].includes(p.form))||
     !integer('seed',0,4294967295)||!integer('levels',3,6)||!integer('rise',1,100)||!integer('span',240,2400)||
     !integer('peaks',2,4)||!integer('roughness',0,100)||!integer('bearing',0,359))
   throw Error('Check the mountain recipe and enter whole numbers within the displayed limits.');
@@ -93,6 +104,7 @@ export function nwMountainRecipe(p){
 
 export function nwMountainBands(recipe){
  const p=nwMountainRecipe(recipe),plateau=p.form==='plateau',range=p.form==='range';
+ if(p.formatVersion===3)return nwNaturalOrder(p,nwMountainBands).bands;
  let state=p.seed;
  const random=()=>{
   state=(state+0x6d2b79f5)>>>0;
@@ -175,14 +187,25 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),bands=nwMountainBands(p);
+ const p=nwMountainRecipe(recipe),land=p.formatVersion===3?nwNaturalOrder(p,nwMountainBands):null;
+ const bands=land?.bands??nwMountainBands(p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
  project.world.entities=bands.map(({name,outer,parent,deltaMm},i)=>({
   id:id(i),kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
   payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
  }));
- project.world.allocation.namespaces[0].highWater=bands.length;
+ let flow=null;
+ if(land){
+  const entities=project.world.entities,model=nwPrepareTerrainBands(entities);
+  const heights=land.path.map(v=>model.surface(v).heightMm);
+  if(!heights.every((h,i)=>Number.isFinite(h)&&(!i||h<=heights[i-1]))||heights[0]-heights.at(-1)!==p.rise*p.levels*1000)
+   throw Error('River endpoints do not form a downhill path.');
+  for(const {name,waterKind,geometry} of land.waters)
+   entities.push({id:id(entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
+  flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
+ }
+ project.world.allocation.namespaces[0].highWater=project.world.entities.length;
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -192,14 +215,20 @@ export function nwMountainWorld(recipe){
  const size=Math.ceil(Math.max(b.maxX-b.minX,b.maxY-b.minY)/20);
  const survey=nwSurveyTerrain(document.project,{x:Math.floor((b.maxX+b.minX)/2)-10*size,
   y:Math.floor((b.maxY+b.minY)/2)-10*size,size,cols:20,rows:20});
- return {bytes,plan,survey,bands,recipe:p};
+ if(flow){
+  const falls=plan.areas.find(a=>a.waterKind==='river')?.falls??[];
+  if(falls.length!==p.levels||falls.reduce((n,f)=>n+Math.abs(f.riseMm),0)!==(flow.source-flow.outlet)*1000)
+   throw Error('Incomplete river descent. Change the seed or width.');
+  flow.falls=falls.length;
+ }
+ return {bytes,plan,survey,bands,recipe:p,flow};
 }
 
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–03');
- make(title,'h2',null,'The Shattered Earth');
+ make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–04');
+ make(title,'h2',null,'The Natural Order');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -214,7 +243,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const use=button(bottom,'mountain-use','Use this terrain',()=>{
   if(candidate&&!accept(candidate.bytes))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
- make(side,'p',null,'Start a new map with editable land. Teal shows lower ground. No water is added. Your town draft stays available.','hint');
+ make(side,'p',null,'Preview a new editable map. Blue shows water and teal marks lower terrain. Your town draft stays available.','hint');
  const fields={};
  function input(parent,k,label,min,max){
   const item=make(make(parent,'label',null,label),'input','mountain-'+k);
@@ -228,7 +257,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  button(seedRow,'mountain-roll','Reroll seed',()=>{
   fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
  });
- fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau'],...Object.entries(NW_SHATTERED_FORMS).map(([key,[title]])=>[key,title])]);
+ fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau'],...Object.entries({...NW_SHATTERED_FORMS,...NW_NATURAL_FORMS}).map(([key,[title]])=>[key,title])]);
  const dimensions=row(side,'grid');
  input(dimensions,'span','Length · 240–2400 m',240,2400);
  input(dimensions,'bearing','Angle · 0–359°',0,359);
@@ -237,6 +266,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  input(dimensions,'roughness','Roughness · 0–100',0,100);
  input(dimensions,'peaks','Summits · 2–4',2,4);
  input(dimensions,'interior','Interior · 15–80%',15,80);
+ input(dimensions,'flow','River · 6–24 m/km',6,24);
+ input(dimensions,'pool','Lake · 40–80%',40,80);
+ input(dimensions,'beach','Shore · 1–8%',1,8);
+ const waterDefaults={flow:16,pool:60,beach:4};
  const description=make(side,'p',null,'','hint');
  const recipes=row(side),picker=make(side,'input','mountain-file');
  picker.type='file';picker.hidden=true;picker.accept='.json,application/json';
@@ -265,28 +298,33 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  function schedule(delay=160){
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
   const form=fields.form.value,profile=NW_SHATTERED_FORMS[form],cut=profile&&form!=='mesa';
+  const wet=NW_NATURAL_FORMS[form],coast=form==='estuary'||form==='fjord';
+  fields.flow.parentNode.hidden=fields.pool.parentNode.hidden=!wet;
+  fields.beach.parentNode.hidden=!coast;
   fields.interior.parentNode.hidden=!profile;
-  fields.rise.parentNode.firstChild.textContent=(cut?'Drop':'Rise')+' · 1–100 m';
-  description.textContent=(profile?profile[2]+'. Interior sets the '+(cut?'floor':'crown')+' width as a percentage of the outer contour. ':'')+'Angle runs counterclockwise from east.';
+  fields.rise.parentNode.firstChild.textContent=(wet?'Step':cut?'Drop':'Rise')+' · 1–100 m';
+  description.textContent=wet?wet[1]+' River width scales with map length. Lake size is a share of the supporting shelf.'+(coast?' Shore reserves a strip of low ground as a share of map length.':''):(profile?profile[2]+'. Interior sets the '+(cut?'floor':'crown')+' width as a percentage of the outer contour. ':'')+'Angle runs counterclockwise from east.';
   report('Surveying terrain…');
   timer=setTimeout(()=>{
    try{
     const p={...NW_MOUNTAIN_DEFAULTS};
     for(const [key,f] of Object.entries(fields))p[key]=f.type==='number'?f.valueAsNumber:f.value;
     if(profile)p.formatVersion=2;else delete p.interior;
+    if(wet){p.formatVersion=3;if(!coast)delete p.beach;}
+    else{delete p.flow;delete p.pool;delete p.beach;}
     if(p.form!=='range')p.peaks=NW_MOUNTAIN_DEFAULTS.peaks;
-    const next=nwMountainWorld(p),{survey,bands}=next;
+    const next=nwMountainWorld(p),{survey,bands,flow}=next;
     candidate=next;paint();
-    stats.textContent=bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
+    stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
     const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;
-    legend.textContent='Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
+    legend.textContent=flow?'Survey · '+survey.counts.clear+' clear squares of '+survey.size+' m across all levels. Check access and ledges in Terrain.':'Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
     report('Using this terrain replaces the open map. No roads or buildings are added.');
     use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
  }
  function load(p){
-  for(const [key,f] of Object.entries(fields))f.value=p[key]??'';
+  for(const [key,f] of Object.entries(fields))f.value=p[key]??waterDefaults[key]??'';
   schedule(0);
  }
  for(const f of Object.values(fields))f.oninput=()=>schedule();
@@ -305,7 +343,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  };
  const observer=new ResizeObserver(paint);
  function stop(){observer.disconnect();invalidate();frame.hidden=true;}
- for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key]??'';
+ for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key]??waterDefaults[key]??'';
  return {stop,open(){
   enter();frame.hidden=false;observer.observe(canvas);schedule(0);fields.form.focus();side.scrollTop=0;
  }};

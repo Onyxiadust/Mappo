@@ -403,6 +403,25 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert(cut.project.world.entities.every(e=>e.kind==='terrainBand'&&e.payload.deltaMm===-12000));
     await open(cut);assert.deepEqual((await read()).project,cut.project);
     console.log('SHATTERED_EARTH_PASS',engine);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-form').selectOption('fjord');
+    await a('mountain-flow').fill('18');await a('mountain-beach').fill('2');
+    const [wetFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const wetText=await readFile(await wetFile.path(),'utf8'),wetRecipe=JSON.parse(wetText);
+    assert.equal(wetRecipe.formatVersion,3);assert.equal(wetRecipe.beach,2);
+    assert.match(await a('mountain-stats').textContent(),/5 waterfalls/);
+    await a('mountain-form').selectOption('catchment');
+    assert(await a('mountain-beach').isHidden());
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('→ -60 m'));
+    await a('mountain-file').setInputFiles({name:'inlet.mountain.json',mimeType:'application/json',buffer:Buffer.from(wetText)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('60 m → 0 m'));
+    assert.equal(await a('mountain-flow').inputValue(),'18');
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    const wetMap=await read();
+    assert.deepEqual(wetMap.project.world.entities.filter(e=>e.kind==='waterBody').map(e=>e.payload.waterKind).sort(),['lake','ocean','river']);
+    await open(wetMap);assert.deepEqual((await read()).project,wetMap.project);
+    console.log('NATURAL_ORDER_PASS',engine);
     await open(existing);
     console.log('MOUNTAIN_MAKERS_PASS',engine);
    }

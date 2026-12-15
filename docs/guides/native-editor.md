@@ -373,11 +373,11 @@ Green squares are clear of mapped obstacles. Rust marks cliff edges, blue marks 
 
 ### Generate mountains
 
-Open **Generation Studio → Mountains & valleys**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
+Open **Generation Studio → Landscapes**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
 
 **Use this terrain** opens the preview as a new editable map. Save any work you want to keep before replacing a city. **Town generator** goes back to your town draft. **Cancel** leaves the open map alone.
 
-Use **Save terrain preset** and **Load terrain preset** in Mountains & valleys to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
+Use **Save terrain preset** and **Load terrain preset** in Landscapes to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
 
 ### Generate valleys and mesas
 
@@ -386,3 +386,16 @@ Choose **Valley** for wide shoulders, **Ravine** for a narrow winding cut or **C
 For a cut, enter a positive **Drop** per level. Five levels of 12 m put the floor 60 m below ground. Teal marks lower land, which stays dry. **Interior** sets the approximate floor or crown width as a percentage of the formation. Increase it for more level space. Narrow ravines can show zero whole squares on the preview grid. Use **Terrain → Survey visible land** at 6 m to check a smaller site.
 
 New forms save as terrain preset v2. Existing mountain, plateau and ridge presets keep v1.
+
+### Generate rivers, lakes and coasts
+
+Open **Generation Studio → Landscapes** and choose a formation.
+
+- **Alpine lakes** connects a high lake to a second lake on the plain.
+- **Basin river** descends between ridges into a sunken lake.
+- **Coastal river** connects an upland lake to the sea across a low waterfront.
+- **Cliff inlet** brings the sea inland between stepped headlands.
+
+**River** sets metres of channel width per kilometre of map length. At 1,500 m, a value of 16 produces a 24 m channel. **Lake** scales the lake inside its supporting shelf. **Shore** reserves a low strip along coastal cliffs. Larger values leave more waterfront. **Levels** and **Step** determine the number and size of the drops. The preview reports the two endpoint elevations and actual width.
+
+**Use this terrain** replaces the map. Royal Waters controls remain available for the generated water. Build roads across the river to create bridges. A clear survey square still needs an access check. Use a terrain preset to replay the initial landscape and a map save for later edits.

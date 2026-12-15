@@ -34,3 +34,9 @@ The native archive writer and an isolated editor validate the preview. RT-01 sur
 Approved December 15, 2026. Valleys, ravines and canyons descend along a winding centerline. Common stations preserve strict containment between the two flanks. Basins and depressions descend around shared radial samples. Mesas rise on angular rims with broad crowns. Generated cuts deepen in color with each step. Existing hand-drawn relief remains unchanged.
 
 Only these six forms use mountain preset v2. Interior controls the final width at shared stations or along the rays, between 15 and 80 percent. The positive step magnitude becomes a negative terrain delta for descending forms. Native format 9 still carries the editable result. The survey counts whole squares on the relevant side of ground level. No water, route, building or settlement is generated.
+
+## RT-04 · The Natural Order
+
+Approved December 15, 2026. Four seeded drainage layouts combine terraced highlands or a sunken basin with enclosing ridges or coastal headlands. Water presets use v3. Keep the v1 and v2 geometry paths and native format 9 unchanged.
+
+The river course starts at the spring lake or enters at the map edge. A straight sector through the nested rims keeps both banks away from vertices. Only the free reach bends. Use native river banks, check downstream heights, admit the complete archive in an isolated editor and verify each derived waterfall and total descent before enabling replacement. Fit the lake inside a single level. Keep ocean geometry outside terrain and reserve ground between the sea and headlands. Royal Waters owns water edits and bridges. The generator adds no roads, bridges or settlements.

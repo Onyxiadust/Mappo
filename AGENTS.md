@@ -1,3 +1,7 @@
+## Royal Topography RT-04 · approved December 15, 2026 Pacific
+
+The Natural Order adds terrain-aware water landscapes. Include an interactive atlas with updates, alongside the editor and sample maps. Preserve dry presets and Royal Waters bridge ownership. Later batches, merge and release remain separate decisions.
+
 ## Royal Topography RT-03 · approved December 15, 2026 Pacific
 
 The Shattered Earth adds dry valleys, basins, ravines, canyons, depressions and raised mesas to terrain generation. Preserve the RT-02 recipe path. Further batches, merge and release await separate decisions.

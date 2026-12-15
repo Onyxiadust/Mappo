@@ -707,3 +707,52 @@ test('RT-03 accessible construction on a dry basin floor survives archive exchan
  const s=nwSurveyTerrain(restored.view().document.project,{x:0,y:10,cols:1,rows:1,size:12});
  assert.equal(s.cells[0].heightMm,-35000);assert.equal(s.counts.occupied,1);assert.equal(s.counts.water,0);
 });
+
+const rtWaterPreset=(form,extra={})=>({...NW_MOUNTAIN_DEFAULTS,formatVersion:3,form,flow:16,pool:60,
+ ...(['fjord','estuary'].includes(form)?{beach:4}:{}),...extra});
+
+test('RT-04 streams connect native waters through consecutive downhill rims with repeatable full banks',async()=>{
+ const {nwGeometryPolygonsContact,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const recipes=[rtWaterPreset('alpine',{seed:63,flow:24,pool:80,levels:6,roughness:100,span:240}),
+  rtWaterPreset('catchment'),rtWaterPreset('fjord',{beach:8}),
+  rtWaterPreset('estuary',{seed:Math.imul(98321173,90)>>>0,flow:20,pool:48,beach:7,roughness:90,levels:5,span:240,bearing:90})];
+ for(const p of recipes){
+  const {flow,plan,bytes}=nwMountainWorld(p),water=plan.areas.filter(a=>a.kind==='waterBody');
+  const river=water.find(a=>a.waterKind==='river'),lakes=water.filter(a=>a.waterKind==='lake');
+  assert.equal(lakes.length,p.form==='alpine'?2:1);
+  assert.equal(water.filter(a=>a.waterKind==='ocean').length,p.beach?1:0);
+  assert.equal(river.falls.length,p.levels);assert.equal(flow.source-flow.outlet,p.rise*p.levels);
+  assert(river.falls.every(f=>Math.sign(f.riseMm)===(p.form==='catchment'?-1:1)));
+  const host=nwMountainHost();host.open(bytes);
+  const terrain=nwPrepareTerrainBands(host.view().document.project.world.entities.filter(e=>e.kind==='terrainBand'));
+  for(const a of water.filter(a=>a!==river)){
+   assert(nwGeometryPolygonsContact(a.polygons,river.polygons,nwCreateStructureMeter()));
+   const heights=new Set(a.polygons[0].outer.map(v=>terrain.surface(v).heightMm));
+   assert.equal(heights.size,1);
+   if(a.waterKind==='ocean')assert(heights.has(0));
+   else assert(heights.has(flow.source*1000)||heights.has(flow.outlet*1000));
+  }
+  const replay=nwMountainWorld(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(replay.plan.areas.map(a=>a.polygons),plan.areas.map(a=>a.polygons));
+  assert.equal(JSON.parse(new TextDecoder().decode(bytes)).formatVersion,9);
+ }
+});
+
+test('RT-04 automatic bridges remain editable on generated rivers after loading',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtWaterPreset('alpine',{span:1000,bearing:0})).bytes);
+ const edit=host.previewLand({operation:'automatic-crossing',edit:{operation:'road-draw',nodes:[{x:0,y:-94},{x:0,y:94}],width:4}});
+ host.applyMove(edit,edit.effects.map(e=>e.id));
+ const fresh=nwMountainHost();fresh.open(host.save());
+ const deck=fresh.view().document.project.world.entities.find(e=>e.kind==='bridgeSpan');
+ assert(deck);
+ const review=fresh.previewLand({operation:'bridge-customize',targetId:deck.id,deckWidth:5});
+ fresh.applyMove(review,review.effects.map(e=>e.id));
+ fresh.undo();fresh.redo();
+ assert.equal(fresh.view().document.project.world.entities.find(e=>e.id===deck.id).payload.deckWidth,5);
+});
+
+test('RT-04 rejects mixed dry recipes and invalid water controls',()=>{
+ for(const change of [{flow:0},{flow:25},{pool:39},{pool:81},{beach:9},{beach:0},{interior:40},{form:'basin'},{formatVersion:2}])
+  assert.throws(()=>nwMountainRecipe({...rtWaterPreset('fjord'),...change}));
+ assert.throws(()=>nwMountainRecipe({...rtWaterPreset('alpine'),beach:3}));
+});
