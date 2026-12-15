@@ -94,7 +94,12 @@ export async function qualifyRp10Primary(browser,engine,scene,directory='artifac
   await load(input.document);await control('all-controls').click();await control('geometry-snap').selectOption('off');await control('all-controls').click();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   // Settings panels request Fit city. Adopt the frozen input after setup so
   // qualification starts at its declared camera, rather than an accidental overview.
-  await control('open').setInputFiles({name:'rp10-start.json',mimeType:'application/json',buffer:Buffer.from(rp10Bytes(input.document))});await status('Native archive opened');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));r.initialCamera=(await frame()).camera;assert.deepEqual(r.initialCamera,input.document.workspace.view.camera);
+  // The first load can leave the same status text on screen while the
+  // second file is still being read. Wait for that adoption explicitly.
+  const priorRevision=await page.evaluate(()=>Mappo.world.getSnapshot().revision);
+  await control('open').setInputFiles({name:'rp10-start.json',mimeType:'application/json',buffer:Buffer.from(rp10Bytes(input.document))});
+  await page.waitForFunction(revision=>!document.getElementById('nw-open').hasAttribute('aria-busy')&&Mappo.world.getSnapshot().revision>revision,priorRevision);
+  await status('Native archive opened');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));r.initialCamera=(await frame()).camera;assert.deepEqual(r.initialCamera,input.document.workspace.view.camera);
   base=await archive();sourceProject=waters2kCanonicalProject(base.project);mirror.open(rp10Bytes(base));r.startBuildings=base.project.world.entities.filter(e=>e.kind==='building').length;
   const A=rp10Pack('A'),B=rp10Pack('B');
   await action('A01',async()=>{await uploadPack(A);await reviewPack();},s=>{assert.equal(s.libraries.length,1);assert.deepEqual(s.libraries[0].pack,A);keys.A=s.libraries[0].key;});
