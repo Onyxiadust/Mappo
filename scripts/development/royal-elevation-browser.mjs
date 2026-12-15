@@ -380,6 +380,35 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    },text);
    assert.deepEqual(result,{events:['generate'],reason:'generate',exact:true,seed:42,locked:42});
    console.log('EMBASSY_PASS',engine);
+   const html=await readFile(path,'utf8');
+   const injected=html.replace('const NW_TOWN_REGISTRY=nwCompileTownRegistry({','const foundryFixture={').replace('\n});\nconst NW_ROAD_PATTERNS','\n};\n'+`
+foundryFixture.roads.push({...foundryFixture.roads[1],id:'avenues',title:'Avenues'});
+foundryFixture.forms.push({id:'gable',title:'Gable',hint:'Five sides.',fit:'outline',outline:[[0,0],[1,0],[1,.7],[.5,1],[0,.7]]});
+foundryFixture.districts.push({...foundryFixture.districts[0],id:'weavers',title:'Weavers',hint:'Cloth workers.',forms:['gable']});
+foundryFixture.places.push({...foundryFixture.places[0],id:'guildhall',district:'weavers',title:'Guild Hall'});
+const NW_TOWN_REGISTRY=nwCompileTownRegistry(foundryFixture);
+const NW_ROAD_PATTERNS`).replace('const nwStudioRecipes={',"const nwStudioRecipes={weave:{name:'Weavers',settings:{pattern:'avenues',mode:'weavers',form:'gable'},places:['guildhall']},");
+   assert.ok(injected.includes('foundryFixture.roads'));
+   const {writeFile}=await import('node:fs/promises');
+   const isolated=resolve(directory,'foundry-'+engine+'.html');
+   await writeFile(isolated,injected);
+   await page.goto(pathToFileURL(isolated).href);
+   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+   await get('generation-studio').click();await ready();
+   await a('pattern').selectOption('branching');await ready();assert.equal(await a('loops').isVisible(),false);assert.equal(await a('curvature').isVisible(),true);
+   await a('recipe').selectOption('weave');await ready();
+   assert.equal(await a('curvature').isVisible(),false);
+   assert.equal(await a('hint-buildings').textContent(),'Five sides.');
+   assert.equal(await a('hint-districts').textContent(),'Cloth workers.');
+   assert.equal(await a('place-guildhall').isChecked(),true);
+   await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   const town=await read(),houses=town.project.world.entities.filter(e=>e.kind==='building');
+   assert.equal(houses.length,72);assert.equal(houses.filter(e=>e.geometry.polygons[0].outer.length===5).length,71);
+   assert.ok(JSON.stringify(town).includes('Guild Hall'));
+   assert.equal(await page.evaluate(()=>Mappo.world.getGenerationContract().presets.weave.settings.mode),'weavers');
+   console.log('FOUNDRY_PASS',engine);
   }
   assert.deepEqual(errors,[]);
   console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
