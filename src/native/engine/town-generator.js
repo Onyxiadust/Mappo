@@ -1,3 +1,4 @@
+import {NW_SCATTER_CURRENT,NW_SCATTER_DOMAIN} from './world-scatter.js';
 import {nwEmptyCanvas} from './world-canvas.js';
 import {nwDecodeAssetPackText} from './world-archive.js';
 import {nwEntranceFacePosition,nwGeometrySegmentsNear} from './world-geometry.js';
@@ -563,7 +564,13 @@ function nwRouteTown(input,field,m){
   const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(seed,'districts',key,'form')%profile.forms.length]:field.options.form;
   if(s.crown&&NW_CROWN_SPACES.includes(s.crown)){
    relate('own:'+parcel,'admin-owner',parcel,'district:'+s.district);
-   civic.push({s,index:specs.length-1,space:true,custom:false});continue;
+   const place={s,index:specs.length-1,space:true,custom:false};
+   if(s.crown==='market'||s.crown==='plaza'){
+    nwCrownOrnament(s.crown,add,m);
+    place.ornamentIndex=specs.length-1;
+    place.bearing=(Math.round(rotation*180/Math.PI)+360)%360;
+   }
+   civic.push(place);continue;
   }
   const source=s.crown?field.options.crown.stamps.get(s.crown):field.options.districts?.get(s.district)??field.options.stamps;
   const stamp=nwChooseHouseStamp(source,s,entry,normal,size,add,m);
@@ -594,7 +601,8 @@ function nwRouteTown(input,field,m){
  const settlement={target:field.target,outer,centers:centers.map(location),sites:homes.map(location),open:open.map(location),
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(crown){
-  settlement.landmarks=civic.map(({s,index,space,custom})=>({
+  settlement.landmarks=civic.map(({s,index,space,custom,ornamentIndex,bearing})=>({
+   ...(ornamentIndex?{ornament:project.world.entities[ornamentIndex].id,bearing}:{}),
    ...location(s),kind:s.crown,space,custom,id:project.world.entities[index].id,color:NW_CROWN_STYLE[s.crown][2],
    approach:s.e.width,requested:crown.stamps.has(s.crown)
   }));
@@ -1037,6 +1045,8 @@ export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,ch
    canvas.objects.push({targetId:id,settings});
   }
   if(canvas.objects.length)result.canvas=canvas;
+  const places=result.settlement.landmarks.filter(l=>l.space);
+  if(places.length)result.scatter=nwCrownScatter(result.project,places,input.seed,m);
  }
  return result;
 }
@@ -1122,4 +1132,56 @@ function nwCrownFootprint(kind,l,r,d,ring){
   manor:[[0,0],[1,0],[1,1],[.74,1],[.74,.54],[.58,.54],[.58,.7],[.42,.7],[.42,.54],[.26,.54],[.26,1],[0,1]]
  };
  return {outer:outline(shapes[kind]),holes:kind==='castle'?[outline([[.32,.29],[.32,.68],[.68,.68],[.68,.29]])]:[]};
+}
+
+// Public-space dressing uses existing non-physical scatter. Keep the
+// decorative definitions independent of addresses and functional stamps.
+function nwCrownOrnament(kind,add,m){
+ const fountain=kind==='plaza',width=fountain?3.4:2.35,height=fountain?3.4:1.75;
+ const key='z:civic:'+kind,imageResourceId=key+':image';
+ const pixels=[];
+ for(let y=0;y<24;y++)for(let x=0;x<24;x++){
+  m.spend();
+  const r=(x-11.5)**2+(y-11.5)**2;
+  const light=x+y<22;
+  let rgb;
+  if(fountain){
+   rgb=r>135?null:r>111?0x77694f:r>85?(light?0xe4d5b2:0xb39f7a):
+    r>65?0x437881:r>25?(light?0x8ec1bd:0x6aa7ae):r>16?0xe8dfbd:r>5?0x826e50:0xf3e1ad;
+  }else{
+   const stripe=Math.floor(x/4)%2;
+   rgb=x===0||x===23||y===0||y===23?0x614536:
+    y===11||y===12?0xf5d099:y>19?0x834831:stripe?(y<12?0xffefd2:0xe1cb99):(y<12?0xd75a39:0xad3824);
+  }
+  pixels.push(rgb>>16,rgb>>8&255,rgb&255,rgb===null?0:255);
+ }
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+ let encoded='';
+ for(let i=0;i<pixels.length;i+=3){
+  m.spend();const n=pixels[i]*65536+pixels[i+1]*256+pixels[i+2];
+  for(const shift of [18,12,6,0])encoded+=alphabet[n>>shift&63];
+ }
+ add(imageResourceId,'imageResource',{kind:'resource'},{imagery:{format:'rgba8',width:24,height:24,rgba:[encoded]}});
+ add(key,'assetDefinition',{kind:'localArea',polygons:[{outer:nwGenRect(-width/2,-height/2,width,height),holes:[]}],
+  transform:{x:0,y:0,z:0,rotation:0}},{name:fountain?'Stone fountain':'Striped market stall',height:2,
+  assetKind:'decorative-building',imageResourceId,imagePlacement:{x:0,y:0,ux:width,uy:0,vx:0,vy:height,clip:true,opacity:1}});
+}
+
+function nwCrownScatter(project,places,seed,m){
+ const sources=[];
+ for(const {kind,x,y,id,ornament,bearing} of places){
+  const parcel=project.world.entities.find(e=>{m.spend();return e.id===id;});
+  const fountain=kind==='plaza',green=kind==='green',market=kind==='market';
+  const shape=fountain?{kind:'stroke',radius:5,points:[{x,y}]}:
+   {kind:'polygon',polygons:parcel.geometry.polygons.map(p=>({outer:p.outer.map(v=>({...v})),holes:[]}))};
+  const appearance=ornament?{kind:'stamp',definitionId:ornament}:{kind:'builtin',key:green?'shrub':'oak'};
+  const angle=market?bearing:0;
+  sources.push({key:'civic-'+kind,name:'Civic '+kind,algorithm:NW_SCATTER_CURRENT,seed,
+   cellMetres:fountain?2:market?3.2:green?5:4,density:green ? .58 : 1,minSpacingMetres:fountain?8:.25,
+   operations:[{key:'lot',mode:'paint',shape}],suppressed:[],
+   variants:[{key:kind,weight:1,appearance,scale:{min:ornament?1:.7,max:1},rotationDegrees:{min:angle,max:angle}}],
+   exclusions:{buildingClearanceMetres:0,roadClearanceMetres:.15,pathClearanceMetres:.15,
+    waterClearanceMetres:.15,protectedAreas:true,custom:[]}});
+ }
+ return {format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources};
 }

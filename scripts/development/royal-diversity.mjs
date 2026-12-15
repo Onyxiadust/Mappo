@@ -1,4 +1,5 @@
 // RDV-03/04. Test the maintained engine explicitly under either Node loader.
+import {nwEvaluateScatter} from '../../src/native/engine/world-scatter.js';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -12,13 +13,15 @@ const generators=[nwGenerateTown,nwGenerateDiverseTown];
 const input=(preset,seed,mode)=>({preset,seed,mode,name:'Baseline',
  worldNamespace:'33e89142f98b405ebeab31450966821c',allocationNamespace:'d2e1fdabb32844eaace45408efa31351'});
 const time='2026-12-14T00:00:00.000Z';
-export function diversityArchive(project,canvas){
+export function diversityArchive(project,canvas,scatter){
  const es=project.world.entities,domains=[];
- if(es.some(e=>e.kind==='assetDefinition'))domains.push('mappo.assets/1','mappo.functional-assets/1');
+ if(es.some(e=>e.kind==='assetDefinition'))domains.push('mappo.assets/1');
+ if(es.some(e=>e.payload.assetKind==='functional-building'))domains.push('mappo.functional-assets/1');
  if(es.some(e=>e.kind==='imageResource'))domains.push('mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1');
  if(es.some(e=>e.payload.imagePlacement?.warp))domains.push('mappo.image-warp/1');
+ if(scatter)domains.push('mappo.canvas-scatter/1');
  if(canvas)domains.push('mappo.canvas-appearance/1');
- return nwEncodeNativeDocument({format:'mappo-project',formatVersion:canvas?4:domains.length?2:1,...(canvas?{canvas}:{}),...(domains.length?{requiredDomains:domains}:{}),appVersion:'0.4.0-dev',
+ return nwEncodeNativeDocument({format:'mappo-project',formatVersion:canvas?4:domains.length?2:1,...(canvas?{canvas}:{}),...(scatter?{scatter}:{}),...(domains.length?{requiredDomains:domains}:{}),appVersion:'0.4.0-dev',
   documentId:'d:dc69ebaccc0048059efb4e7c669d554a',createdAt:time,savedAt:time,project});
 }
 
@@ -569,13 +572,16 @@ export function measureCrownTowns(){
   const s={...settlementSettings,target,centers:target===1?1:target===72?2:3,density:target===72?72:100,openPercent:target===72?18:40};
   const o={...roadOptions,pattern},list=[...NW_CROWN_BUILDINGS.slice(0,target),...NW_CROWN_SPACES];
   const run=(kinds,custom={})=>nwGenerateCrownTown(q,s,o,lotOptions,'mixed','mixed',{},kinds,custom);
-  const {project,settlement:p,evidence,canvas}=run(list),w=project.world;
-  const bytes=diversityArchive(project,canvas),again=run([...list].reverse());
-  assert.deepEqual(bytes,diversityArchive(again.project,again.canvas));
+  const {project,settlement:p,evidence,canvas,scatter}=run(list),w=project.world;
+  const bytes=diversityArchive(project,canvas,scatter),again=run([...list].reverse());
+  assert.deepEqual(bytes,diversityArchive(again.project,again.canvas,again.scatter));
   const doc=nwDecodeNativeDocument(bytes).document;
   assert.equal(doc.formatVersion,4);
   assert.deepEqual(nwCanonicalWorldBytes(doc.project),nwCanonicalWorldBytes(project));
   assert.equal(doc.canvas.objects.length,list.length);
+  const placed=nwEvaluateScatter(doc.scatter,doc.project).instances;
+  assert.equal(placed.filter(p=>p.sourceKey==='civic-plaza').length,1);
+  if(target===72)for(const k of NW_CROWN_SPACES)assert(placed.some(p=>p.sourceKey==='civic-'+k));
   inspect(project,target);assert.equal(evidence.requiredBindings,target);
   assert.equal(p.sites.length,target);
   assert.equal(p.open.length,Math.ceil(target*s.openPercent/(100-s.openPercent)));
@@ -611,7 +617,7 @@ export function measureCrownTowns(){
    const custom=run(list,{hall:JSON.stringify(sampleStamps())});
    assert(custom.settlement.landmarks.find(l=>l.kind==='hall').custom);
    assert.equal(custom.project.world.entities.filter(e=>e.payload.assetDefinitionId).length,1);
-   assert.equal(nwDecodeNativeDocument(diversityArchive(custom.project,custom.canvas)).document.canvas.objects.length,8);
+   assert.equal(nwDecodeNativeDocument(diversityArchive(custom.project,custom.canvas,custom.scatter)).document.canvas.objects.length,8);
    assert.deepEqual(run([]),nwGenerateDistrictTown(q,s,o,lotOptions,'mixed','mixed'));
   }
   if(target===1)assert.throws(()=>run(crownKinds),/more landmarks/);
