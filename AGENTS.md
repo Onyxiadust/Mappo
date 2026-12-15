@@ -1,3 +1,7 @@
+## Custom building labels · approved December 14, 2026 Pacific
+
+The owner approved individual building labels in the Crown style and Schema 12 format 11 only while at least one building has a label. Require mappo.building-labels/1 exactly with that content. Removing the last label restores the format required by the remaining data. Keep ordinary saves, stamp definitions and Classic generation unchanged. Visibility is a workspace display option. Batch VIII still awaits approval.
+
 ## Royal Diversity — Batch VII approved December 14, 2026 Pacific
 
 The owner authorized [The Crown Jewels](docs/plans/0.4x/royal-diversity.md), covering district-aware civic landmarks, public spaces, custom stamps and local road and density effects. Keep Classic, existing save contracts and the public API intact. The integrated studio and later batches await separate approval.

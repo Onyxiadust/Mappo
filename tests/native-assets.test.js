@@ -184,3 +184,38 @@ test('RFS-03 mixed standalone packs preserve functional entrances without city i
 test('RFS-03 malformed functional pack domains ports geometry extra fields and keys refuse the entire import atomically',async()=>{
  const {functionalAssetsFixture}=await import('../scripts/development/royal-assets-fixture.mjs'),h=setup(await functionalAssetsFixture()),source=h.view().document.project.world.entities.find(e=>e.payload.functionalClass==='access-required');accept(h,{operation:'asset-capture',targetId:source.id,name:'Portable'});const pack=JSON.parse(nwExportAssetPack(h.view().document.project,[h.view().document.project.world.entities.at(-1).id])),base=h.view(),history=h.history();for(const mutate of [p=>p.requiredDomains=['mappo.assets/1'],p=>p.requiredDomains=['mappo.assets/1','mappo.functional-assets/2'],p=>p.definitions[0].ports=[],p=>p.definitions[0].ports[0].point={x:6,y:6},p=>p.definitions[0].ports[0].sourceRoadId=source.id,p=>p.definitions[0].assetScale=2,p=>p.definitions[0].assetKind='plugin',p=>p.definitions.push(structuredClone(p.definitions[0]))]){const bad=structuredClone(pack);mutate(bad);assert.throws(()=>h.previewLand({operation:'asset-import',text:JSON.stringify(bad)}));assert.equal(h.view(),base);assert.deepEqual(h.history(),history);}const text=JSON.stringify(pack),i=nwNormalizeLandIntent({operation:'asset-import',text});assert.throws(()=>nwReserveLand(base.document.project,i,nwCreateStructureMeter(1)),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');const m=nwCreateStructureMeter(),res=nwReserveLand(base.document.project,i,m),built=nwBuildLand(base.document.project,i,res,m),bad=structuredClone(built.project);bad.world.entities.at(-1).payload.ports[0].point.x++;assert.throws(()=>nwVerifyLandDelta(base.document.project,bad,i,res,built.effects,nwCreateStructureMeter()));
 });
+
+test('Custom labels travel with individual buildings and require exactly the format 11 declaration',()=>{
+ const h=setup(),id=h.view().document.project.world.entities[0].id;
+ const label=(text,targetId=id)=>({operation:'building-label',label:text,targetId});
+ const text="The King's Arms 🦢";
+ for(const bad of [' ','x'.repeat(81),'line\nbreak','\u202e',null,42])assert.throws(()=>h.previewLand(label(bad)));
+ const {a}=accept(h,label(text));
+ assert.equal(a.document.formatVersion,11);
+ assert.deepEqual(a.document.requiredDomains,['mappo.building-labels/1']);
+ const restored=setup(JSON.parse(new TextDecoder().decode(h.save())));
+ assert.equal(restored.view().document.project.world.entities[0].payload.label,text);
+ for(const patch of [{requiredDomains:[]},{formatVersion:2},{project:royalAssetsFixture().project}]){
+  assert.throws(()=>setup({...a.document,...patch}));
+ }
+ h.undo();assert.equal(h.view().document.formatVersion,1);
+ h.redo();assert.equal(h.view().document.formatVersion,11);
+ const move=h.previewMove({targetId:id,dx:5,dy:0});
+ h.applyMove(move,move.effects.map(e=>e.id));
+ assert.equal(h.view().document.project.world.entities[0].payload.label,text);
+ const remove=h.previewClearance({operation:'retire',targetId:id});
+ h.applyMove(remove,remove.effects.map(e=>e.id));
+ assert.equal(h.view().document.formatVersion,1);
+ h.undo();assert.equal(h.view().document.project.world.entities[0].payload.label,text);
+ accept(h,label('Inn'));accept(h,label(''));
+ assert.equal(h.view().document.formatVersion,1);
+ assert(!Object.hasOwn(h.view().document,'requiredDomains'));
+ accept(h,capture(h));accept(h,stamp(h));accept(h,stamp(h,60,20));
+ const copies=()=>h.view().document.project.world.entities.filter(e=>e.payload.assetDefinitionId);
+ const copy=copies()[0];accept(h,label('East gate',copy.id));
+ assert.equal(copies()[0].payload.assetDefinitionId,copy.payload.assetDefinitionId);
+ assert.equal(copies()[1].payload.label,undefined);
+ accept(h,{operation:'asset-detach',targetId:copy.id});
+ assert.equal(h.view().document.project.world.entities.find(e=>e.id===copy.id).payload.label,'East gate');
+ accept(h,label('',copy.id));assert.equal(h.view().document.formatVersion,2);
+});
