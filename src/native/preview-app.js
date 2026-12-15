@@ -1831,13 +1831,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-adaptive-navigation').addEventListener('change',()=>{budget.reset();paint();});
  for(const id of ['nw-render-quality','nw-render-diagnostics'])el(id).addEventListener('change',()=>paint());
  el('nw-display-mode').addEventListener('change',()=>{paint();});
- if(NW_TERRAIN_ADMISSION){
-  const toggle=doc.createElement('input'),label=doc.createElement('label');
-  toggle.type='checkbox';toggle.id='nw-building-labels';toggle.checked=true;
-  toggle.addEventListener('change',()=>paint());
-  label.append(toggle,'Building labels');
-  el('nw-ground-detail').parentElement.before(label);
- }
+ el('nw-building-labels').addEventListener('change',()=>paint());
  el('nw-ground-detail').addEventListener('change',()=>{paint();});
  el('nw-water-detail').addEventListener('change',()=>{paint();});
  el('nw-road-detail').addEventListener('change',()=>{paint();});

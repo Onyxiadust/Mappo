@@ -44,8 +44,10 @@ export function nwCreateWorkspaceControls(doc,aside,advancedPanel){
  roofField('nw-roof-height','Visual height (m)','number','3',0,30,.5);roofField('nw-light-angle','Light direction (degrees)','number','135',0,360,1);roofField('nw-light-intensity','Light intensity','number','0.6',0,1,.1);roofField('nw-light-color','Light color','color','#fff1d0');roofField('nw-roof-shadows','Building shadows','checkbox','on');
  const previewLabel=make('label',null,'Temporary roof/light preview override'),previewToggle=make('input','nw-preview-architecture');previewToggle.type='checkbox';previewToggle.checked=false;previewLabel.prepend(previewToggle);waterLabel.after(previewLabel);const previewReset=make('button','nw-reset-preview-architecture','Reset temporary preview');previewReset.type='button';previewLabel.after(previewReset);
  const scatterLabel=make('label',null,'Vegetation and props'),scatter=make('input','nw-scatter-detail');scatter.type='checkbox';scatter.checked=true;scatter.title='Display visual distributions; hiding them does not remove saved sources.';scatterLabel.prepend(scatter);waterLabel.after(scatterLabel);
+ const names=make('label',null,'Building labels'),toggleNames=make('input','nw-building-labels');
+ toggleNames.type='checkbox';toggleNames.checked=true;names.prepend(toggleNames);groundLabel.before(names);
  const rows=[
-  [workspace,['nw-display-mode','nw-render-quality','nw-adaptive-navigation','nw-render-diagnostics','nw-render-stats','nw-ground-detail','nw-water-detail','nw-road-detail','nw-scatter-detail','nw-preview-architecture','nw-reset-preview-architecture',...roofFields]],
+  [workspace,['nw-display-mode','nw-render-quality','nw-adaptive-navigation','nw-render-diagnostics','nw-render-stats','nw-building-labels','nw-ground-detail','nw-water-detail','nw-road-detail','nw-scatter-detail','nw-preview-architecture','nw-reset-preview-architecture',...roofFields]],
   [frontage,['nw-frontage-current','nw-frontage-pick','nw-frontage-edge','nw-frontage-preview']],
   [land,['nw-land-operation','nw-land-load','nw-land-minx','nw-land-miny','nw-land-maxx','nw-land-maxy','nw-land-axis','nw-land-cut','nw-land-preview']],
   [measure,['nw-surveyor']],
