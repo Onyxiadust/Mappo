@@ -26,7 +26,8 @@ export function rcv06Probe(documents){
  // IX-C extends the rectangle renderer with pitched complex surfaces.
  const wing=areas.find(a=>a.polygons[0].outer.length===6);
  if(!wing||!nwPitchedRoof(wing)[0].seams.some(s=>s.kind==='valley'))throw Error('Missing intersection valley');
- const tones=()=>[pixel(-7,-24),pixel(-7,-20)];
+ // Sample the two slopes halfway between eave and ridge on the 6 m wide east wing.
+ const tones=()=>[pixel(33,-23.5),pixel(33,-20.5)];
  render(documents.plain,{roofProfile:'flat',roofShadows:false});
  const flatWing=tones();equal(flatWing[0],flatWing[1],'Flat profile has slopes');
  render(documents.plain,{roofProfile:'auto',roofShadows:false});
