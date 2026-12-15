@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-D
+## Proposed sequence after IX-E
 
-IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -43,3 +43,13 @@ Approved December 15, 2026 Pacific. Use the shared artistic building pass for th
 At five screen pixels per metre, draw cap and gutter lines and fit at most one chimney and one dormer per polygon. Require a convex slope patch with at least 16 cm clearance around the footprint. Skip fittings on the simplified fallback. Light and cast local shadows using existing options. At seven pixels per metre add slope-aligned courses. At ten add reflected lips and seeded wear. Limit course work to 3,600 cells per building and coarsen or omit oversized passes. Placement uses building identity and geometry, independent of camera position.
 
 Check rotated gables, narrow strips, fallback, seed repeatability, budget, flat profiles and imagery in the workbench. The hosted RCV-06 probe checks actual pixels within the L-shaped wing on both engines for all four materials.
+
+## IX-E · The Household
+
+Approved December 15, 2026 Pacific. Generator 3 preset v12 reserves the requested principal count before trying a second functional building on eligible lots. Skip civic sites and placed stamps. Use the building seed for candidate sampling and priority. Automatic selection favors workshops near artisans, sheds in commercial districts, stables and cottages on larger estates. The preference is explicit for other runs.
+
+Fit a detached rectangle in a convex side yard. Leave at least 65 cm to the property edge and 1.5 m between buildings (2 m for a cottage). Refit the principal within the remaining frontage. Keep at least 30 m² of occupied principal area and 1.4 times the detached area. Accept only the completed pair. Both independently bound public pedestrian paths meet at the original driveway and terminate at the same road station. The routes share coordinates. Editing one route does not move its neighbour. No path junction or new relationship type is implied.
+
+Survey membership and principal rank remain derived. Labels use the existing optional map capability. Preview reports expose kind, addresses and the capacity stop. A garage or cottage has no economic or occupancy simulation. No change to map schema or existing preset versions.
+
+Run the Household public API and Studio checks. For the independent road and ownership matrix run scripts/development/royal-highways.mjs with an empty first argument or large, then household. Check single parcel containment, functional paths to the road graph and principal ranking.

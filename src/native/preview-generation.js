@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.household?12:p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,8 +189,8 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11].includes(version);
- for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11]]){
+ const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12].includes(version);
+ for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11],['household',12]]){
   if(version===min||realism&&version>min&&Object.hasOwn(p,key))base[key]=null;
  }
  if(p?.formatVersion===3||realism)base.advanced=null;
@@ -203,7 +203,12 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(version===11){
+ if(version===12){
+  record(p.household,['share','kind','labels']);
+  if(typeof p.household.labels!=='boolean'||!uint(p.household.share)||p.household.share>100||!['auto','shed','workshop','stable','cottage'].includes(p.household.kind))
+   fail('Check Household preference and percentage.');
+ }
+ if(Object.hasOwn(p,'masons')){
   record(p.masons,['complexity','variety','family']);
   const {complexity,variety,family}=p.masons;
   if(!uint(complexity)||complexity>100||!uint(variety)||variety>100||typeof family!=='string'||
@@ -293,12 +298,13 @@ function nwStudioTown(p){
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
  const advanced=p.hearts?{...p.advanced}:p.advanced;
- for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons'])if(p[key])advanced[key]=p[key];
+ for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household'])if(p[key])advanced[key]=p[key];
  const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
- if(p.labels){
-  const names=new Map(points.filter(l=>!l.space).map(l=>[l.id,nwStudioTitles[l.kind]]));
+ if(p.labels||p.household?.labels){
+  const names=new Map(p.labels?points.filter(l=>!l.space).map(l=>[l.id,nwStudioTitles[l.kind]]):[]);
+  if(p.household?.labels)for(const b of settlement.household.properties)names.set(b.id,nwHouseholdNames[b.kind]);
   project={...project,world:{...project.world,entities:project.world.entities.map(e=>names.has(e.id)?{...e,payload:{...e.payload,label:names.get(e.id)}}:e)}};
  }
  const time=new Date().toISOString();
@@ -312,6 +318,7 @@ function nwStudioTown(p){
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
 }
 
+const nwHouseholdNames={shed:'Storage shed',workshop:'Workshop',stable:'Stable',cottage:'Secondary cottage'};
 function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const dialog=doc.createElement('dialog');dialog.id='nw-studio';dialog.setAttribute('aria-label','Generation Studio');
  dialog.style.cssText='width:min(1400px,96vw);max-width:none;height:min(910px,95dvh);max-height:none;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px #10261b70;margin:auto';
@@ -479,13 +486,19 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  realism.onchange=()=>{
   if(realism.checked){p.hearts=[];$('guide').checked=true;}
-  else{delete p.hearts;delete p.highways;delete p.forgotten;delete p.frontier;delete p.landholders;delete p.builders;delete p.quarters;delete p.masons;}
+  else{delete p.hearts;delete p.highways;delete p.forgotten;delete p.frontier;delete p.landholders;delete p.builders;delete p.quarters;delete p.masons;delete p.household;}
   schedule();
  };
  function syncHearts(){
   const active=!!p.hearts;
   edition.textContent=active?'ROYAL REALISM   /   GENERATOR 3':'ROYAL DIVERSITY   /   GENERATOR 2';
   realism.checked=active;heartPanel.hidden=!active;
+  household.checked=!!p.household;housePanel.hidden=!p.household;
+  if(p.household){
+   houseKind.value=p.household.kind;
+   houseShare.value=p.household.share;houseValue.textContent=p.household.share+'%';
+   houseLabels.checked=p.household.labels;
+  }
   masons.checked=!!p.masons;masonPanel.hidden=!p.masons;
   if(p.masons){
    masonFamily.value=p.masons.family;
@@ -576,6 +589,36 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   else delete p.quarters;
   schedule();
  };
+ const household=check(groups.buildings,'household','The Household · Royal Estates');
+ const housePanel=make(groups.buildings,'div','household-settings');
+ housePanel.style.cssText='padding:12px;margin:8px 0;background:#e5ede1;border-radius:9px';
+ const houseKind=select(housePanel,'household-kind','Detached building',[['auto','Automatic · district mix'],...Object.entries(nwHouseholdNames)]);
+ const houseLabel=make(housePanel,'label',null,'Share of lots to try'),houseValue=make(houseLabel,'output');
+ const houseShare=make(houseLabel,'input','household-share');
+ houseShare.type='range';houseShare.min=0;houseShare.max=100;
+ const houseLabels=check(housePanel,'household-labels','Keep outbuilding names as map labels');
+ make(housePanel,'p',null,'The target counts main buildings. Try one extra on each selected lot. A main building may narrow to leave a side yard. Both doors share the street approach. Wide lots fit more often.','hint');
+ const houseCount=make(housePanel,'p','household-results',null,'hint');
+ const houseList=make(housePanel,'div','household-list',null,'row');
+ household.onchange=()=>{
+  if(household.checked){p.hearts??=[];p.household={kind:'auto',share:60,labels:true};}
+  else delete p.household;
+  schedule();
+ };
+ houseKind.onchange=()=>{p.household.kind=houseKind.value;schedule();};
+ houseShare.oninput=()=>{p.household.share=houseShare.valueAsNumber;schedule();};
+ houseLabels.onchange=()=>{p.household.labels=houseLabels.checked;schedule();};
+ function showHouseholds({properties,attempted,capacityLimited}){
+  houseCount.textContent=properties.length+' outbuildings · '+attempted+' candidate lots. '+
+   (capacityLimited?'Map capacity reached. Reduce the main count to leave editing space.':
+    !properties.length?'Try larger frontages, greater depth or storage sheds.':'Select a type to visit each property.');
+  for(const [kind,name] of Object.entries(nwHouseholdNames)){
+   const examples=properties.filter(b=>b.kind===kind);
+   if(!examples.length)continue;
+   let i=0;
+   button(houseList,'visit-household-'+kind,name+' · '+examples.length,()=>focus(examples[i++%examples.length],44));
+  }
+ }
  const masons=check(groups.buildings,'masons','The Master Masons · Royal Estates');
  const masonPanel=make(groups.buildings,'div','mason-settings');
  masonPanel.style.cssText='padding:12px;margin:8px 0;background:#e5ede1;border-radius:9px';
@@ -907,12 +950,13 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  function schedule(delay=240){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
+  houseCount.textContent='';houseList.replaceChildren();
   masonList.replaceChildren();
   if(delay)recipes.value='custom';
   placing=-1;syncHearts();
   nwSetStudioVersion(p,advanced);syncAdvanced();
   const s=p.settings;
-  const summaries={settlement:s.target+' buildings',roads:NW_TOWN_REGISTRY.roads[s.pattern].title,parcels:s.variation+'% variation',buildings:NW_TOWN_REGISTRY.forms[s.form]?.title??'Mixed',districts:NW_TOWN_REGISTRY.districts[s.mode]?.title??'Mixed',landmarks:p.places.length+' selected'};
+  const summaries={settlement:s.target+(p.household?' main buildings':' buildings'),roads:NW_TOWN_REGISTRY.roads[s.pattern].title,parcels:s.variation+'% variation',buildings:NW_TOWN_REGISTRY.forms[s.form]?.title??'Mixed',districts:NW_TOWN_REGISTRY.districts[s.mode]?.title??'Mixed',landmarks:p.places.length+' selected'};
   for(const key of nwStudioLayers){
    const locked=locks[key].checked=Object.hasOwn(p.locks,key);
    $('seed-'+key).textContent='Seed '+(p.locks[key]??p.seed);
@@ -934,7 +978,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     const next=nwStudioTown(p);
     city=next;camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
-    stats.textContent=s.target+' buildings  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
+    stats.textContent=(t.household?(s.target+t.household.properties.length)+' buildings ('+s.target+' main + '+t.household.properties.length+' detached)':s.target+' buildings')+'  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
+    if(t.household)showHouseholds(t.household);
     if(t.masons)showMasons(t.masons);
     if(t.quarters)quarterCount.textContent=t.quarters.transitions.length+' influenced sites · '+t.quarters.lanes.length+' workshop lanes';
     if(t.builders){

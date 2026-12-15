@@ -47,7 +47,8 @@ function proveHoldings(of,t,lots){
 }
 
 // Reuse the same independent archive checks across optional layers.
-const variant=process.argv[3];
+const household=process.argv[3]==='household';
+const variant=household?'masons':process.argv[3];
 assert([undefined,'streets','local','frontier','rim','holdings','lots','builders','houses','quarters','wards','masons','bays'].includes(variant));
 const sides=['north','east','south','west'];
 const hearts=[['market',[16,25]],['temple',[70,72]],['castle',[90,15]]].map(([kind,position])=>({kind,position,strength:100}));
@@ -94,6 +95,10 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  if(masonry){
   p.formatVersion=11;p.masons={family:'auto',complexity:100,variety:100};
  }
+ if(household){
+  p.formatVersion=12;p.household={kind:'auto',share:100,labels:true};
+  Object.assign(p.settings,{frontage:100,depth:100});
+ }
  const {bytes,settlement:t,lots}=nwStudioTown(p),plan=t.highways;
  const doc=JSON.parse(new TextDecoder().decode(bytes)),{entities,relations}=doc.project.world;
  if(masonry){
@@ -107,17 +112,32 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
    assert(poly.outer.some((p,i)=>p.y===0&&p.x<0&&poly.outer[(i+1)%poly.outer.length].y===0&&poly.outer[(i+1)%poly.outer.length].x>0));
   }
  }
+ const extras=new Map((t.household?.properties??[]).map(b=>[b.id,b]));
  if(living||masonry){
   const index=nwEstateIndex(doc.project),used=new Set();
-  assert.equal(index.houses.length,target);
+  assert.equal(index.houses.length,target+extras.size);
   for(const h of index.houses){
    const owners=index.locate(h);
    assert.equal(owners.length,1);
+   if(extras.has(h.id)){
+    assert.equal(owners[0],extras.get(h.id).parcelId);
+
+    continue;
+   }
    assert(!used.has(owners[0]));
    used.add(owners[0]);
   }
-  const report=nwPropertySurvey(doc.project,index.houses.at(-1).id,0);
-  assert.equal(report.buildings.length,1);
+  for(const b of extras.values())assert(used.has(b.parcelId));
+  const example=extras.keys().next().value??index.houses.at(-1).id;
+  const report=nwPropertySurvey(doc.project,example,0);
+  assert.equal(used.size,target);
+  assert.equal(report.buildings.length,extras.size?2:1);
+  if(extras.size){
+   const b=extras.get(example);
+   assert.equal(report.buildings[0].id,b.principalId);
+   assert.equal(report.buildings[1].pathId,b.pathId);
+   assert.equal(report.buildings[0].roadId,report.buildings[1].roadId);
+  }
   assert(report.front&&report.buildings[0].roadId);
   assert(report.open<=report.area);
  }
@@ -144,7 +164,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  assert.equal(seen.size,graph.size);
  const links=kind=>new Map(relations.filter(r=>r.kind===kind).map(r=>[r.sourceId,r.targetId]));
  const access=links('access-binding'),joins=links('connection');
- assert.equal(of('building').length,target);
+ assert.equal(of('building').length,target+extras.size);
  for(const b of of('building'))assert(roads.has(joins.get(access.get(b.id))));
  if(build){
   const rows=new Map(t.builders.map(p=>[p.id,p]));
@@ -154,6 +174,14 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   for(const b of of('building')){
    const p=rows.get(b.id),path=paths.get(access.get(b.id));
    const a=path.geometry.points[0],z=path.geometry.points.at(-1),mid=path.geometry.points[1];
+   if(extras.has(b.id)){
+    const extra=extras.get(b.id),main=paths.get(access.get(extra.principalId));
+    assert.notEqual(main.id,path.id);
+    assert.deepEqual(z,main.geometry.points.at(-1));
+    assert.equal(path.geometry.points.length,4);
+    assert(b.payload.label);
+    continue;
+   }
    if(p.bend)assert.deepEqual(p.bend,{x:mid.x,y:mid.y});
    assert.equal(path.geometry.points.length,p.bend?3:2);
    assert.deepEqual(p.door,{x:a.x,y:a.y});assert.deepEqual(p.street,{x:z.x,y:z.y});
@@ -246,7 +274,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  }
  }
  const digest=createHash('sha256').update(JSON.stringify(doc.project).replace(/[a-f0-9]{32}/g,'ID')).digest('hex');
- console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(masonry?{composed:t.masons.length,families:[...new Set(t.masons.map(b=>b.family))]}:living?{transitions:t.quarters.transitions.length,lanes:t.quarters.lanes.length}:build?{turned:t.builders.filter(p=>p.angle).length}:owners?{parcels:t.landholders.parcels.length,corners:t.landholders.corners}:frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
+ console.log(JSON.stringify({pattern,target,...(household?{detached:extras.size}:{}),seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(masonry?{composed:t.masons.length,families:[...new Set(t.masons.map(b=>b.family))]}:living?{transitions:t.quarters.transitions.length,lanes:t.quarters.lanes.length}:build?{turned:t.builders.filter(p=>p.angle).length}:owners?{parcels:t.landholders.parcels.length,corners:t.landholders.corners}:frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
 }
 const mode=process.argv[2];
 if(mode==='large'){

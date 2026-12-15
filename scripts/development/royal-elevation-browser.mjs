@@ -574,6 +574,35 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(masonryTrial.archive).project));
    console.log('MASTER_MASONS_PASS',engine,masonryTrial.summary.masons.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('household').check();await ready();
+   await a('household-kind').selectOption('shed');await ready();
+   await a('household-share').focus();await page.keyboard.press('End');await ready();
+   assert.match(await a('household-results').textContent(),/outbuildings/);
+   const [houseFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const houseText=await readFile(await houseFile.path(),'utf8'),houseRecipe=JSON.parse(houseText);
+   assert.deepEqual(houseRecipe,{...masonRecipe,formatVersion:12,household:{kind:'shed',share:100,labels:true}});
+   await a('household').uncheck();await ready();
+   const [noHouse]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await noHouse.path(),'utf8')),masonRecipe);
+   await a('preset').setInputFiles({name:'household.json',mimeType:'application/json',buffer:Buffer.from(houseText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('household').checked);
+   await ready();assert.equal(await a('household-kind').inputValue(),'shed');
+   const houseTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),houseText);
+   const detached=houseTrial.summary.household.properties;
+   assert(detached.length>0);assert.equal(houseTrial.summary.buildings,masonRecipe.settings.target+detached.length);
+   await a('jump').selectOption('buildings');
+   await a('visit-household-shed').click();
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(houseTrial.archive).project));
+   const survey=await page.evaluate(()=>{
+    const outbuilding=Mappo.world.getEntities('building').find(b=>b.payload.label==='Storage shed');
+    return Mappo.world.getPropertySurvey(outbuilding.id);
+   });
+   assert.equal(survey.buildings.length,2);assert.equal(survey.buildings[0].roadId,survey.buildings[1].roadId);
+   console.log('HOUSEHOLD_PASS',engine,detached.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

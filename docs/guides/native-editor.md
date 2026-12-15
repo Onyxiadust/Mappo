@@ -305,3 +305,11 @@ Move a wall, add an opening or rotate the building to change the roof. The drawi
 With **Building detail** on in artistic view, zoom in and try **Tile**, **Slate**, **Thatch** and **Stone**. The patterns follow the direction of each slope. Tile has curved edges, slate has staggered joints, thatch has long fibres and stone uses broad slabs. At close range you can see individual worn pieces. Choose **Auto** for a mix across buildings.
 
 Ridge caps, eaves and occasional chimneys and dormers appear before the fine texture as you zoom in. Fittings need enough space on a single slope. Narrow wings and simplified roofs may have none. Change the light direction to move the shadows, or switch roof shadows off. These details are drawn automatically and cannot be moved or selected individually. Existing maps use them without conversion.
+
+### Generate a household
+
+In **Generation Studio → Buildings**, enable **The Household**. Start with **Automatic** for a district mix or choose a storage shed, workshop, stable or secondary cottage. Set **Share of lots to try** to 100% for the most attempts. Increase frontage and depth if few pairs fit. Applied stamps and landmarks keep their own lots.
+
+The building target counts main buildings. A main building can narrow to leave space for one detached building. The preview shows the total and detached counts. Click a type in the results to visit each example. Turn off outbuilding labels to omit their names from the map. Saving these controls uses preset v12. Disabling The Household restores the earlier applicable preset version.
+
+Both buildings are editable. Their separate paths share a driveway at the road. Moving one path does not automatically move the other. Use **Survey property** on either building to inspect both or select the parcel and buildings together. At high counts the map may reach capacity. Reduce the target to leave room for edits.

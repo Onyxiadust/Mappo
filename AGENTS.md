@@ -1,3 +1,7 @@
+## Royal Estates IX-E · approved December 15, 2026 Pacific
+
+The owner approved The Household. Preset v12 applies only with the new controls under the standing RR23 authorization. Retain older recipes, native map formats and existing access rules. IX-F, merge and release are separate decisions.
+
 ## Royal Estates IX-D · approved December 15, 2026 Pacific
 
 The owner approved The Royal Roofers. Keep courses, cap lines, chimneys, dormers, light and weathering in the derived drawing. Preserve map and preset formats, imagery, explicit flat roofs and physical behavior. IX-E, merge and release remain separate decisions.

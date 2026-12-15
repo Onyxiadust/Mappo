@@ -1412,3 +1412,61 @@ test('Master Masons v11 fits all families, honors fixed footprints and replays 6
   w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('The Household v12 keeps a distinct functional route for both doors and replays property membership',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:12,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:110,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],places:[],household:{kind:'auto',share:100,labels:true}};
+ Object.assign(p.settings,{pattern:'organic',target:36,centers:2,mode:'noble',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'NS');
+ for(const change of [q=>q.formatVersion=11,q=>delete q.household,q=>delete q.hearts,q=>q.household.share=101,
+  q=>q.household.share=-1,q=>q.household.extra=true,q=>q.household.kind='constructor',q=>q.household.share=1.5,
+  q=>q.household.labels=1,q=>q.masons={family:'bad',complexity:1,variety:1}]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const prior=structuredClone(p);delete prior.household;prior.formatVersion=4;
+ const plain=preview(prior),off=preview({...p,household:{...p.household,share:0}});
+ assert.equal(norm(JSON.parse(plain.archive).project),norm(JSON.parse(off.archive).project));
+ for(const kind of ['shed','workshop','stable','cottage','auto']){
+  const q=structuredClone(p);
+  q.household.kind=kind;q.household.labels=kind!=='stable';
+  if(kind==='auto')q.masons={family:'auto',complexity:80,variety:90};
+  const trial=preview(q),{summary}=trial,rows=summary.household.properties;
+  assert(rows.length>0,kind);assert.equal(new Set(rows.map(r=>r.parcelId)).size,rows.length);
+  assert.equal(summary.principalBuildings,36);assert.equal(summary.buildings,36+rows.length);
+  const project=JSON.parse(trial.archive).project;
+  const entities=new Map(project.world.entities.map(e=>[e.id,e]));
+  const bindings=new Map(project.world.relations.filter(r=>r.kind==='access-binding').map(r=>[r.sourceId,r.targetId]));
+  const paths=new Set(bindings.values());
+  assert.equal(paths.size,summary.buildings);
+  for(const b of rows){
+   if(kind!=='auto')assert.equal(b.kind,kind);
+   const main=entities.get(b.principalId),extra=entities.get(b.id);
+   assert.equal(!!extra.payload.label,q.household.labels);
+   assert.equal(extra.payload.functionalClass,'access-required');
+   assert.equal(bindings.get(b.id),b.pathId);
+   const a=entities.get(bindings.get(main.id)).geometry.points,z=entities.get(b.pathId).geometry.points;
+   assert.deepEqual(a.at(-1),z.at(-1));assert.notDeepEqual(a[0],z[0]);
+   const {x,y,rotation}=main.geometry.transform;
+   const dx=(b.x-x)*Math.cos(rotation)+(b.y-y)*Math.sin(rotation);
+   const edge=Math.max(...main.geometry.polygons[0].outer.map(v=>Math.sign(dx)*v.x));
+   const half=extra.geometry.polygons[0].outer[1].x;
+   assert(Math.abs(dx)-half-edge>=b.gap-.00002);
+  }
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  for(const b of rows.slice(0,3)){
+   const report=w.getPropertySurvey(b.id);
+   assert.equal(report.parcelId,b.parcelId);
+   assert.deepEqual(report.buildings.map(h=>h.id),[b.principalId,b.id]);
+   assert.equal(report.buildings[0].roadId,report.buildings[1].roadId);
+   assert.equal(report.selection.length,3);
+  }
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
+ }
+});

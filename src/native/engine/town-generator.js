@@ -12,7 +12,7 @@ import {nwValidateAreaShape,nwEntranceFacePosition,nwGeometrySegmentsNear} from 
 import { NwDiagnosticError,nwRequireIndependentVerification } from './world-diagnostic.js';
 // NW-02 A: native seeded town generation. No Schema 11 model or adapter.
 // Entropy is supplied by a future trusted host; no accepted-world mutation.
-import { nwEmptyProject,nwPlanAddresses,nwCreateStructureMeter } from './world-structure.js';
+import { NW_LIMITS,nwEmptyProject,nwPlanAddresses,nwCreateStructureMeter } from './world-structure.js';
 import { nwValidateRelationships } from './world-relationships.js';
 
 export const NW_GENERATOR_VERSION=1;
@@ -1544,7 +1544,8 @@ function nwRouteTown(input,field,m){
  for(const p of nodes)add(p.key,'junction',{kind:'point',position:nwGenXYZ(p.x,p.y)});
  for(const e of edges)add(e.key,'road',{kind:'path',interior:e.interior},{
   class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
- const civic=[],placements=[],masonry=[];
+ const civic=[],placements=[],masonry=[],candidates=[],households=[];
+ const household=field.options.advanced?.household;
  const masons=field.options.advanced?.masons;
  const compose=masons&&field.options.form==='mixed'&&!Object.keys(field.options.advanced.forms).length;
  if(field.options.advanced?.builders)nwMasterBuilders(homes,field,m);
@@ -1572,6 +1573,7 @@ function nwRouteTown(input,field,m){
   const entry=nwGenXYZ(pivot.x+run*normal.x||0,pivot.y+run*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
+  const parcelIndex=specs.length-1;
   const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(field.options.seeds?.buildings??seed,'districts',key,'form')%profile.forms.length]:field.options.form;
   if(s.crown&&NW_CROWN_SPACES.includes(s.crown)){
    relate('own:'+parcel,'admin-owner',parcel,'district:'+s.district);
@@ -1608,10 +1610,35 @@ function nwRouteTown(input,field,m){
    if(!stamp)payload.height=NW_CROWN_STYLE[s.crown].height;
    civic.push({s,index:specs.length-1,space:false,custom:!!stamp});
   }
+  if(household&&!s.crown&&!stamp&&s.ring&&size('household-share',100)<household.share){
+   candidates.push({s,entry,normal,rotation,foot,bend,size,form:s.form??form,masons:compose?masons:null,
+    index:specs.length-1,parcelIndex,polygons,place:placements.at(-1),masonry:s.mason?masonry.at(-1):null,
+    rank:size('household-priority',0x100000000)});
+  }
   add(path,'accessPath',{kind:'freePath',points:[entry,...(bend?[nwGenXYZ(bend.x,bend.y)]:[]),nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
   for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,s.district?'district:'+s.district:'settlement');
   relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:ports[0].key},providerPort:{...start},mode:'pedestrian'});
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
+ }
+ // Append only after the original town has reserved all of its records.
+ let capacityLimited=false;
+ for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
+  if(specs.length+2>NW_LIMITS.entities||links.length+3>NW_LIMITS.relations){capacityLimited=true;break;}
+  const extra=nwHouseholdFit(row,household,m);
+  if(!extra)continue;
+  row.polygons[0]=extra.main;
+  if(row.masonry){
+   Object.assign(row.masonry,extra.mason);
+   if(row.place)row.place.kind=extra.mason.family;
+  }
+  const {s}=row,key='household:'+s.key,path='walk:'+key;
+  const index=specs.length;
+  add(key,'building',extra.geometry,{functionalClass:'access-required',height:extra.height,ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
+  add(path,'accessPath',{kind:'freePath',points:extra.points},{width:1,rights:'public'});
+  relate('own:'+key,'admin-owner',key,s.district?'district:'+s.district:'settlement');
+  relate('bind:'+key,'access-binding',key,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
+  relate('join:'+key,'connection',path,s.e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:s.sign>0?'left':'right'},mode:'pedestrian'});
+  households.push({index,main:row.index,parcel:row.parcelIndex,kind:extra.kind,x:extra.door.x,y:extra.door.y,gap:extra.gap});
  }
  const result=nwEmitTown(project,specs,links,allocationNamespace,{version:field.options.hearts?3:NW_DIVERSITY_VERSION,seed,preset},m);
  const location=({key,x,y,center,district})=>({key,x,y,center,...(district?{district}:{})});
@@ -1625,6 +1652,11 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(household){
+   const id=i=>project.world.entities[i].id;
+   settlement.household={attempted:candidates.length,capacityLimited,properties:households.map(({index,main,parcel,...p})=>
+    ({...p,id:id(index),principalId:id(main),parcelId:id(parcel),pathId:id(index+1)}))};
+  }
   if(masons)settlement.masons=masonry.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.quarterPlan)settlement.quarters=field.quarterPlan;
   if(field.options.advanced?.builders)settlement.builders=placements.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
@@ -1870,7 +1902,55 @@ function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStruct
  return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots),form});
 }
 
-function nwFitHouse(s,entry,n,form,size,m,masons){
+// A household retains two independently bound paths. Their last leg is
+// coincident so the road sees the original single driveway opening.
+function nwHouseholdFit(row,options,m){
+ const {s,entry,normal:n,rotation,foot,bend,size,form,masons}=row;
+ const choices={merchant:['workshop','shed'],artisan:['workshop','workshop','shed'],
+  noble:['stable','cottage','workshop'],outskirts:['stable','shed','cottage'],residential:['shed','cottage','workshop']};
+ const kinds=choices[s.district]??choices.residential;
+ const kind=options.kind==='auto'?kinds[size('household-kind',kinds.length)]:options.kind;
+ const [width,depth,height]=({shed:[2.2,3,2.6],workshop:[3.4,5,3.5],stable:[3.6,6.2,4],cottage:[4.2,5.6,4.5]})[kind];
+ const w=width+size('household-width',4)*.15,d=depth+size('household-depth',5)*.25;
+ const gap=kind==='cottage'?2:1.5;
+ const local=(x,y)=>nwGenXYZ(entry.x+x*n.y+y*n.x||0,entry.y-x*n.x+y*n.y||0);
+ const join=bend??nwGenXYZ((entry.x+foot.x)/2||0,(entry.y+foot.y)/2||0);
+ if(Math.hypot(join.x-foot.x,join.y-foot.y)<.72)return;
+ // All tests are against the inset of the convex parcel. Keep the
+ // branch in the front yard and perpendicular at the new front door.
+ const planes=s.ring.map((p,i)=>{
+  const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
+  return {a:dy*n.y+dx*n.x,b:dy*n.x-dx*n.y,c:dy*(p.x-entry.x)-dx*(p.y-entry.y)-.65*Math.hypot(dx,dy)};
+ });
+ const first=size('household-side',2)?1:-1;
+ for(const sign of [first,-first]){
+  for(const y of [3.5+size('household-recess',5)*.6,1.8]){
+   let edge=14;
+   for(const {a,b,c} of planes){
+    m.spend();
+    if(a*sign>0)edge=Math.min(edge,(c-Math.max(b*y,b*(y+d)))/(a*sign));
+   }
+   edge=Math.floor(edge*100)/100;
+   const x=sign*(edge-w/2),limit=edge-w-gap;
+   if(limit<2.15)continue;
+   const flank=-.8;
+   const corners=[[x-w/2,y],[x+w/2,y],[x-w/2,y+d],[x+w/2,y+d],[x,flank]];
+   if(planes.some(({a,b,c})=>corners.some(([u,v])=>{m.spend();return a*u+b*v>c+1e-8;})))continue;
+   const lot={...s},main=nwFitHouse(lot,entry,n,form,size,m,masons,{sign,limit});
+   const area=ring=>Math.abs(ring.reduce((sum,p,i)=>{
+    const q=ring[(i+1)%ring.length];m.spend();return sum+p.x*q.y-p.y*q.x;
+   },0))/2;
+   const net=area(main.outer)-main.holes.reduce((sum,h)=>sum+area(h),0);
+   if(net<Math.max(30,w*d*1.4)||main.outer.some(p=>sign*p.x>limit+.00001))continue;
+   const door=local(x,y);
+   return {main,mason:lot.mason,kind,height,gap,door,geometry:{kind:'localArea',
+    polygons:[{outer:nwGenRect(-w/2,0,w,d),holes:[]}],transform:{...door,rotation}},
+    points:[door,local(x,flank),nwGenXYZ(join.x,join.y),nwGenXYZ(foot.x,foot.y)]};
+  }
+ }
+}
+
+function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  // Express each inward-offset boundary in entrance coordinates. The
  // surveyed core contains the door and the first 6.5 m of both wings.
  // A ray from the door must stop at the first supporting line it meets.
@@ -1892,7 +1972,8 @@ function nwFitHouse(s,entry,n,form,size,m,masons){
  }
  const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(s.mass??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
  const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',6.5,sign));
- const l=-side(-1),r=side(1),w=r-l;
+ const span=sign=>reserve?.sign===sign?Math.min(reserve.limit,side(sign)):side(sign);
+ const l=-span(-1),r=span(1),w=r-l;
  const rear=(a,b)=>Math.min(reach('y',a),reach('y',b));
  const d=rear(l,r)*fraction('extent'),bar=d*(.36+size('crossbar',15)/100);
  const left=l+w*(.26+size('west',9)/100),right=r-w*(.26+size('east',9)/100);
