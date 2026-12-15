@@ -11,6 +11,7 @@
     "world.surface",
     "edit.terrain",
     "edit.ramps",
+    "world.propertySurvey",
     "world.generationStudio",
     "world.generationPresets",
     "world.generationPreview",
@@ -7862,6 +7863,20 @@
       "parameters": [],
       "returns": "ConnectivityPolicy",
       "description": "Detached immutable discovery of the strict default, supported permissive operation names and explicit disconnect operation."
+    },
+    "world.getPropertySurvey": {
+      "parameters": [
+        {
+          "name": "id",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "optional": false
+        }
+      ],
+      "returns": "PropertySurvey",
+      "description": "Survey a parcel or building at the accepted revision. Returns unique membership, estimated clear space and selection IDs, or unresolved status."
     },
     "world.getLandCensus": {
       "parameters": [
@@ -18989,6 +19004,29 @@
         "optInField": "'allowAccessLoss'",
         "permissiveOperations": "string[]",
         "explicitDisconnectOperation": "'access-disconnect'"
+      }
+    },
+    "PropertySurvey": {
+      "fields": {
+        "revision": "integer",
+        "status": "surveyed | ambiguous | unassigned"
+      },
+      "optional": {
+        "buildingId": "string for unresolved buildings",
+        "candidates": "containing parcel IDs for unresolved buildings",
+        "parcelId": "string",
+        "area": "square metres",
+        "classification": "string",
+        "buildings": "array of {id,area,pathId,roadId,role}",
+        "excluded": "array of {id,reason}",
+        "front": "unit vector or null",
+        "open": "estimated clear area in square metres",
+        "zones": "object with front, side, rear and unoriented area",
+        "clearSpan": "largest clear square side in metres",
+        "step": "cell width in metres",
+        "cells": "array of {x,y,zone}",
+        "corridors": "array of {id,points,radius}",
+        "selection": "parcel and uniquely contained building IDs"
       }
     },
     "LandCensus": {

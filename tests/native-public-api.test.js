@@ -1244,11 +1244,15 @@ test('Living Quarters v10 changes district character while preserving quotas and
 test('Property survey resolves Classic lots from either endpoint without changing the world',()=>{
  const {api}=fixture(),w=api.world;
  w.generate({name:'Survey',preset:'small',seed:42,replace:true});
+ const manifest=JSON.parse(nwReadApiManifestFile(new URL('../docs/api/0.75.0/manifest.json',import.meta.url),'utf8'));
+ const shape=manifest.responses[manifest.methods['world.getPropertySurvey'].returns];
  const before=w.getSnapshot(),houses=w.getEntities('building');
  assert(houses.length);
  for(const h of houses){
   const q=w.getPropertySurvey(h.id);
   assert.equal(q.status,'surveyed');
+  for(const field of Object.keys(shape.fields))assert(Object.hasOwn(q,field));
+  for(const field of Object.keys(q))assert(Object.hasOwn(shape.fields,field)||Object.hasOwn(shape.optional,field));
   assert.deepEqual(q.selection,[q.parcelId,h.id]);
   assert.deepEqual(q,w.getPropertySurvey(q.parcelId));
   assert(Object.isFrozen(q.selection));
