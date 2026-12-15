@@ -379,6 +379,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     return Promise.resolve().then(()=>{stop();return {events,reason:receipt.reason,exact,seed:next.effectiveSeeds.roads,locked:info.preset.locks.roads};});
    },text);
    assert.deepEqual(result,{events:['generate'],reason:'generate',exact:true,seed:42,locked:42});
+   await get('generation-studio').click();await ready();
+   await a('realism').check();await ready();
+   await a('heart-kind-0').selectOption('castle');await ready();
+   await a('heart-pin-0').click();
+   await a('map').click({position:{x:70,y:100}});await ready();
+   const [saved]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const heartText=await readFile(await saved.path(),'utf8'),heart=JSON.parse(heartText);
+   assert.equal(heart.formatVersion,4);assert.equal(heart.generator,3);
+   assert.equal(heart.hearts[0].kind,'castle');assert.equal(heart.hearts[0].position.length,2);
+   await a('heart-auto-0').click();await ready();
+   await a('realism').uncheck();await ready();
+   await a('preset').setInputFiles({name:'heart.json',mimeType:'application/json',buffer:Buffer.from(heartText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('realism').checked);
+   await ready();assert.equal(await a('heart-kind-0').inputValue(),'castle');
+   const plan=await page.evaluate(text=>Mappo.world.previewGeneration({text}),heartText);
+   assert(plan.summary.centers.every(c=>c.population>0));
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(plan.archive).project));
+   await page.evaluate(()=>Mappo.world.reset({replace:true}));
+   assert.equal(norm((await read()).project),norm(JSON.parse(plan.archive).project));
+   console.log('HEART_PASS',engine,JSON.stringify(heart.hearts));
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

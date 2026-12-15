@@ -5,6 +5,16 @@ Historical handbook baseline: qualified Royal Lexicon 61e56e739c3d00b592b8cae4d0
 
 [Manual inspection checklist](native-inspection.md) · [Developer API](../api/0.75.0/reference.md) · [Campaign](../plans/0.4x/royal-renovations.md)
 
+## Place settlement anchors
+
+Open **Generation Studio → Settlement** and enable **Realism · Settlement anchors**. The default stays on Royal Diversity. Set **Centers** to one, two or three. Each center needs at least one building. The numbered circles show the actual frontage chosen for each anchor. Use **Centers & sites** to hide or show them.
+
+- **Market** favors wider streets. **Crossroads** favors connected junctions. **Administrative center** concentrates buildings near a public core.
+- **Religious center** favors a smaller ring. **Village green** and **Castle** favor larger rings and nearby open sites when space allows. Choose corresponding civic buildings or spaces separately in **Landmarks**.
+- Adjust **Influence** from 25% to 200%. The building count under each control shows how many buildings the anchor attracted. A higher value gives it a stronger claim on surrounding sites. This is a weight, not a population quota.
+- Select **Place on map**, then click or tap the preview. The requested location snaps to a distinct eligible site. The percentages run from west to east and north to south across available frontage. **Auto** restores automatic positioning. For towns above 500 buildings choose **Refresh preview** after making changes.
+- Choose **Save preset** to keep the anchors in a version 4 recipe. Older builds may reject it. Turn Realism off to remove anchors and return to the applicable earlier preset version. **Use this town** applies the actual preview after normal replacement consent. A saved map contains editable results. Keep the preset separately for future generation.
+
 ## Draw a plateau or basin
 
 Open **Terrain** and choose a supporting surface. For a first plateau, use Ground and enter a rise of 25 metres. Choose **Draw elevation band**, then click at least three points on unoccupied ground. Press **E** to review and **E** again to apply. Backspace removes a point and Escape cancels the drawing.

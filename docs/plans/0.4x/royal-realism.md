@@ -50,3 +50,21 @@ Ratified December 14, 2026 Pacific. The owner approved RR01–RR25 and Batch I o
 | XII · The Second Great Census | RR-67–75 | Integrated performance, visual and numerical comparisons |
 
 The proposed styles, improvement percentages, future recipe format and future generator activation are still open. The survey does not grant approval for them.
+
+## Batch II · The Heart of the Realm
+
+Owner approved RR-06 through RR-10 on December 14, 2026 Pacific and separately approved generation preset version 4 for active generator 3 anchors under RR23. This supersedes the initial Batch I scope above. [Studio guide](../../guides/native-editor.md) · [Preset fields](../../api/0.75.0/reference.md)
+
+- RR-06 introduces market, crossroads, village green, religious, administrative and castle centers. Matching selected landmarks prefer the first relevant center. Actual landmark selection stays independent.
+- RR-07 uses existing legal street sites, street width and junction degree. A requested pin takes precedence over an automatic origin. Each center occupies a distinct protected site.
+- RR-08 ranks sites by distance or distance from a preferred ring, with deterministic scatter and growth direction. Green and castle sites favor a clear inner precinct. Actual availability, open-site settings and the requested building total constrain the result.
+- RR-09 assigns each site to its lowest-cost center. Influence scales the cost. Reserve open sites proportionally among catchments using largest remainders and stable ties. This avoids charging the whole town's vacancy allowance to one center. Counts represent buildings, not residents.
+- RR-10 provides explicit placement, Auto, strength, type, count and numbered preview guides. Requested positions are relative to the candidate frontage bounds, so changing the street plan can shift the snapped location. No generation state enters native map saves.
+
+The street graph still comes from the selected layout. Crossroads favors existing intersections and does not construct new ones. Batch III requires separate approval.
+
+### Reproduction
+
+Run `node scripts/development/royal-hearts.mjs` for all six types, seven layouts, shared pin locations, size boundaries, shaped towns and a community pack. Add `large` for seven 2,048-building cases and `legacy` for the 288-map Royal Survey. Repeat with `node --import ./scripts/development/native-current-tests.mjs` and compare the ordered outputs. The previous survey's standalone HTML checksum applies to its frozen revision only.
+
+The public API regression covers invalid input, competition, exact consent, reroll, shuffle and reset. The offline Chromium and Firefox journey uses Studio to pin a castle, download the preset, remove the pin, disable anchors, reload the file and compare the applied map with the API preview and reset.

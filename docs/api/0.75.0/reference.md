@@ -38,6 +38,20 @@ const preview = w.previewGeneration({text: JSON.stringify(town)});
 
 Use shape natural, circle, long, crescent, clusters, sprawl or drawn. For drawn, supply 3–32 integer [x,y] coordinates in 0–100 with origin at the top left. Otherwise leave outline empty. Compactness accepts 0–100 and scale 60–120. Districts and forms map eligible IDs to integer weights 1–100 with mode and form respectively set to mixed. Omit zero weights. Street overrides use all five keys, for example `{"main":8,"local":5,"alley":3,"intersections":55,"deadEnds":40}`. Their integer ranges are 6–8, 4–6, 2–3 metres and 0–100 for both probabilities. See the [planning rules](../../plans/0.4x/royal-diversity.md) for supported combinations.
 
+Version 4 generation presets require generator 3, the same `advanced` object as v3 and a `hearts` array with exactly `settings.centers` entries (one to three). The optional `pack` works as in v3. Generator 2 presets do not accept `hearts`. The default contract still returns generator 2 starters. Set the following fields on a copy of a v3 preset before previewing.
+
+```js
+town.generator = 3;
+town.formatVersion = 4;
+town.settings.centers = 2;
+town.hearts = [
+  {kind:'market', strength:120, position:[25,50]},
+  {kind:'castle', strength:90, position:null}
+];
+```
+
+Each entry requires exactly `kind` (market, crossroads, green, temple, hall or castle), `strength` (integer 25–200) and `position` (null for automatic or two integer percentages 0–100 from west and north across available frontage). Positions snap to distinct legal sites with manual requests first. In a generator 3 preview, each summary center includes its `kind` and `population` (assigned building count). Shuffling retains explicitly configured anchors and their count. Apply and reset use the ordinary recipe flow. Maps do not embed the generation recipe.
+
 A stamp assignment has asset pack JSON text, percent from 0 to 100 and choice (0 for the whole pack, otherwise a one-based design index). Use district keys or civic building keys from stampTargets. Civic assignments try the design whenever that building is enabled. The planner falls back to a fitting shape if needed. Labels apply to civic buildings and use the existing format 11. Preview-only public space markers do not persist.
 
 Inspection verifies the recipe. Preview additionally builds the town and checks native archive admission. The summary contains buildings, streets, openSites, centers, districts and landmarks. A new successful preview supersedes the previous preview. Cancellation, application and changes to the underlying world invalidate the handle. Refused replacement consent leaves the preview available. A stale handle raises STALE_REVIEW. Previewing and cancellation leave edit reviews, history and worldChanged notices alone.

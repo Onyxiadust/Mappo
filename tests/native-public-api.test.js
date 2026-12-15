@@ -891,3 +891,45 @@ test('Royal Embassy keeps previews detached, honors locks and replaces only the 
  w.importArchive({text:c.archive,replace:true});
  assert.equal(w.getGenerationPreset(),null);assert.throws(()=>w.reset({replace:true}));
 });
+
+test('Heart of the Realm preserves competing anchors, exact consent and recipe replay',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Original',preset:'small',seed:8,replace:true});
+ const preset=structuredClone(w.getGenerationContract().presets.hearth);
+ const p={...preset,formatVersion:4,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[10,50],strength:100},{kind:'castle',position:[90,50],strength:100}]};
+ const original=w.getSnapshot().project;
+ const text=JSON.stringify(p);
+ assert.deepEqual(w.inspectGenerationPreset({text}).preset,p);
+ for(const change of [q=>q.generator=2,q=>q.formatVersion=3,q=>q.hearts.pop(),q=>q.hearts=null,
+  q=>q.hearts[0].kind='constructor',q=>q.hearts[1].strength=201,q=>q.hearts[0].strength=0,
+  q=>q.hearts[0].position=[-1,2],q=>q.hearts[1].position=[2.1,0],q=>q.hearts[0].extra=true]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>w.previewGeneration({text:JSON.stringify(q)}),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const action of ['reroll','shuffle']){
+  const next=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+  assert.equal(next.settings.centers,2);assert.deepEqual(next.hearts,p.hearts);
+ }
+ const counts=[25,100,200].map(strength=>{
+  const q=structuredClone(p);q.hearts[0].strength=strength;
+  const {centers}=w.previewGeneration({text:JSON.stringify(q)}).summary;
+  assert(centers[0].x<centers[1].x);
+  assert.equal(centers[0].population+centers[1].population,p.settings.target);
+  return centers[0].population;
+ });
+ assert(counts[0]<counts[1]&&counts[1]<counts[2]);
+ const trial=w.previewGeneration({text});
+ assert.deepEqual(w.getSnapshot().project,original);
+ assert.throws(()=>w.applyGeneration({previewId:trial.previewId,replace:false}));
+ w.applyGeneration({previewId:trial.previewId,replace:true});
+ const doc=JSON.parse(trial.archive);
+ assert.deepEqual(w.getSnapshot().project,doc.project);
+ assert(!Object.hasOwn(doc,'hearts'));
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+ w.reset({replace:true});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'ID');
+ assert.equal(norm(w.getSnapshot().project),norm(doc.project));
+});

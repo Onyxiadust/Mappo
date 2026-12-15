@@ -1,3 +1,7 @@
+## Royal Realism · Batch II approved December 14, 2026 Pacific
+
+The owner approved [The Heart of the Realm](docs/plans/0.4x/royal-realism.md) and RR23 generation preset v4 with generator 3 only while Realism anchors are active. Keep versions 1–3 on generator 2, preserve Classic and map formats, and require a separate decision for Batch III.
+
 ## Royal Realism · December 14, 2026 Pacific
 
 Owner ratified [RR01–RR25 and authorized Batch I, The Royal Survey](docs/plans/0.4x/royal-realism.md). RR-01 through RR-05 are detached baseline work. Keep Classic, Royal Diversity, Schema 12, the offline app and all validation budgets intact. No activation, persistence change, merge or release. Batch II needs a separate decision.

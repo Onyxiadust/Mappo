@@ -47,7 +47,17 @@ const nwStreetMixDefaults={main:8,local:5,alley:3,intersections:55,deadEnds:40};
 function nwNewTownOptions(){
  return {shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null};
 }
+const nwHeartTypes={
+ market:['Market','Favors broad streets and nearby trade.'],
+ crossroads:['Crossroads','Draws development toward busy junctions.'],
+ green:['Village green','Leaves room around a central gathering place.'],
+ temple:['Religious center','Groups homes around a small inner precinct.'],
+ hall:['Administrative center','Favors a compact public core.'],
+ castle:['Castle','Reserves a broader inner precinct where space allows.']
+};
 function nwSetStudioVersion(p,a){
+ if(p.hearts){p.formatVersion=4;p.generator=3;p.advanced=a;return p;}
+ p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
  if(advanced){p.formatVersion=3;p.advanced=a;}
@@ -83,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||p?.formatVersion===3&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||(p?.formatVersion===3||p?.formatVersion===4)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -145,6 +155,7 @@ function nwRandomizeStudio(p,action,layer){
  function vary(layer){
   for(const [key,d] of Object.entries(NW_TOWN_CONTROLS[layer])){
    const v=d.values;
+   if(p.hearts&&key==='centers')continue;
    if(p.advanced&&((key==='form'&&Object.keys(p.advanced.forms).length)||(key==='mode'&&Object.keys(p.advanced.districts).length)))continue;
    if(d.type==='select'){
     const choices=key==='pattern'&&p.advanced&&p.advanced.shape!=='natural'?v.filter(id=>!['linear','radial','concentric'].includes(NW_TOWN_REGISTRY.roads[id].strategy)):v;
@@ -178,16 +189,28 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- if(p?.formatVersion===3)base.advanced=null;
+ const realism=p?.formatVersion===4;
+ if(p?.formatVersion===3||realism)base.advanced=null;
+ if(realism)base.hearts=null;
  record(p,Object.keys(base));
- if(p.format!==base.format||p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==2)fail('Choose a supported Mappo generation preset.');
+ if(p.format!==base.format||!realism&&p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==(realism?3:2))fail('Choose a supported Mappo generation preset.');
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
  if(!uint(p.seed))fail('Seed must be a whole number from 0 to 4294967295.');
  record(p.settings,Object.keys(base.settings));
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(p.formatVersion===3)nwCheckTownOptions(p,NW_TOWN_REGISTRY,record,fail);
+ if(realism){
+  if(!Array.isArray(p.hearts)||p.hearts.length!==p.settings.centers)fail('Choose one anchor for each center.');
+  for(const h of p.hearts){
+   record(h,['kind','strength','position']);
+   if(typeof h.kind!=='string'||!Object.hasOwn(nwHeartTypes,h.kind)||!uint(h.strength)||h.strength<25||h.strength>200)
+    fail('Check the anchor type and strength.');
+   if(h.position!==null&&(!Array.isArray(h.position)||h.position.length!==2||!h.position.every(n=>uint(n)&&n<=100)))
+    fail('Anchor coordinates must be whole percentages.');
+  }
+ }
+ if(p.formatVersion===3||realism)nwCheckTownOptions(p,NW_TOWN_REGISTRY,record,fail);
  else if(p.settings.target>192)fail('Choose an advanced preset for more than 192 buildings.');
  if(typeof p.labels!=='boolean'||!Array.isArray(p.places)||p.places.length>nwStudioSites.length||new Set(p.places).size!==p.places.length||p.places.some(k=>!nwStudioSites.includes(k)))fail();
  if(p.settings.centers>p.settings.target)fail('Choose at least one building per center.');
@@ -225,7 +248,7 @@ function nwStudioTown(p){
   if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
- const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,p.advanced);
+ const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,p.advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
  if(p.labels){
@@ -236,7 +259,7 @@ function nwStudioTown(p){
  const document=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,documentId:'d:'+nwSecureNamespace(),appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const meter=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(document,meter);
- const bytes=p.formatVersion===3||p.settings.target>40?nwTownAdmission(meter,encode):encode(),host=nwCreateEditorHost();
+ const bytes=p.formatVersion>=3||p.settings.target>40?nwTownAdmission(meter,encode):encode(),host=nwCreateEditorHost();
  host.open(bytes);
  return {bytes,plan:host.view().plan,scene:nwPngScene(host.view()),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
@@ -297,7 +320,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom .summary{font-size:12px;flex-basis:100%}.bottom{justify-content:flex-end}.top button{font-size:12px}.tools .check{font-size:12px}.bottom button.primary{padding:7px}}
  `);
  const frame=row(root,'frame'),top=row(frame,'top'),heading=row(top,'title');
- make(heading,'small',null,'ROYAL DIVERSITY   /   GENERATOR 2');make(heading,'h2',null,'Generation Studio');
+ const edition=make(heading,'small',null,'ROYAL DIVERSITY   /   GENERATOR 2');make(heading,'h2',null,'Generation Studio');
  const actions=row(top),body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','map');canvas.setAttribute('aria-label','Town preview. Drag to pan and scroll to zoom.');
  const stats=make(stage,'div','stats',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
@@ -377,6 +400,64 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   make(g,'p','hint-'+layer,hint[layer],'hint');
  }
  let advanced=p.advanced??nwNewTownOptions();
+ const heartBox=make(groups.settlement,'div','heart-box');
+ heartBox.style.cssText='padding:10px;background:#e5ede1;border-radius:9px;display:grid;gap:8px';
+ const realism=check(heartBox,'realism','Realism · Settlement anchors');
+ const heartPanel=make(heartBox,'div','heart-controls');
+ make(heartPanel,'p',null,'Choose Centers above. Anchors guide development. Select actual buildings and spaces under Landmarks.','hint');
+ const heartRows=[];
+ let placing=-1;
+ for(let i=0;i<3;i++){
+  const box=make(heartPanel,'div','anchor-'+i);
+  box.style.cssText='border-top:1px solid #b1c5b3;margin-top:8px;padding-top:6px';
+  const kind=select(box,'heart-kind-'+i,'Center '+(i+1),Object.entries(nwHeartTypes).map(([k,v])=>[k,v[0]]));
+  const hint=make(box,'p',null,null,'hint');
+  const label=make(box,'label',null,'Influence'),out=make(label,'output');
+  const power=make(label,'input','heart-strength-'+i);
+  power.type='range';power.min=25;power.max=200;power.step=1;
+  const buttons=row(box);
+  const pin=button(buttons,'heart-pin-'+i,'Place on map',()=>{
+   if(!ready)return;
+   placing=placing===i?-1:i;
+   if(placing>=0){$('guide').checked=true;paint();}
+   syncHearts();
+   report(placing<0?'Placement canceled.':'Click the preview to place center '+(i+1)+'. It snaps to available frontage.');
+  });
+  const auto=button(buttons,'heart-auto-'+i,'Auto',()=>{p.hearts[i].position=null;schedule();});
+  pin.setAttribute('aria-label','Place center '+(i+1)+' on map');
+  auto.setAttribute('aria-label','Use automatic position for center '+(i+1));
+  const info=make(box,'p','heart-info-'+i,null,'hint');
+  kind.onchange=()=>{p.hearts[i].kind=kind.value;schedule();};
+  power.oninput=()=>{p.hearts[i].strength=power.valueAsNumber;schedule();};
+  heartRows.push({box,kind,hint,power,out,pin,auto,info});
+ }
+ realism.onchange=()=>{
+  if(realism.checked){p.hearts=[];$('guide').checked=true;}
+  else delete p.hearts;
+  schedule();
+ };
+ function syncHearts(){
+  const active=!!p.hearts;
+  edition.textContent=active?'ROYAL REALISM   /   GENERATOR 3':'ROYAL DIVERSITY   /   GENERATOR 2';
+  realism.checked=active;heartPanel.hidden=!active;
+  canvas.style.cursor=placing<0?'grab':'crosshair';
+  if(!active)return;
+  const n=p.settings.centers;
+  if(Number.isInteger(n)&&n>=1&&n<=3){
+   p.hearts.length=Math.min(n,p.hearts.length);
+   while(p.hearts.length<n)p.hearts.push({kind:['market','green','hall'][p.hearts.length],strength:100,position:null});
+  }
+  for(const [i,r] of heartRows.entries()){
+   const h=p.hearts[i];r.box.hidden=!h;if(!h)continue;
+   r.kind.value=h.kind;r.hint.textContent=nwHeartTypes[h.kind][1];
+   r.power.value=h.strength;r.out.textContent=h.strength+'%';
+   r.pin.textContent=placing===i?'Cancel placement':'Place on map';r.pin.disabled=!ready;
+   r.pin.setAttribute('aria-pressed',String(placing===i));
+   r.auto.disabled=h.position===null;
+   const c=ready&&city?.settlement.centers[i];
+   r.info.textContent=(h.position?'Requested '+h.position.join('%, ')+'%':'Automatic')+(c?' · '+c.population+' buildings':'');
+  }
+ }
  const lattice=()=>!['linear','radial','concentric'].includes(NW_TOWN_REGISTRY.roads[p.settings.pattern].strategy);
  make(root,'style',null,`
  .mix{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -571,7 +652,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   $('labels').checked=p.labels;stampSync();
  }
  function adopt(next,recipe='custom'){
-  p=next;sync();schedule(0);recipes.value=recipe;
+  p=next;if(p.hearts)$('guide').checked=true;sync();schedule(0);recipes.value=recipe;
  }
  function invalidate(){
   clearTimeout(timer);ready=false;use.disabled=save.disabled=true;
@@ -579,6 +660,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  function schedule(delay=240){
   ++token;reading=false;invalidate();
   if(delay)recipes.value='custom';
+  placing=-1;syncHearts();
   nwSetStudioVersion(p,advanced);syncAdvanced();
   const s=p.settings;
   const summaries={settlement:s.target+' buildings',roads:NW_TOWN_REGISTRY.roads[s.pattern].title,parcels:s.variation+'% variation',buildings:NW_TOWN_REGISTRY.forms[s.form]?.title??'Mixed',districts:NW_TOWN_REGISTRY.districts[s.mode]?.title??'Mixed',landmarks:p.places.length+' selected'};
@@ -609,7 +691,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     const districtPacks=NW_DISTRICTS.some(k=>p.stamps[k]);
     const custom=city.points.filter(x=>x.custom).length;
     report((p.labels&&city.points.some(a=>!a.space)?'Saved civic labels use format 11. ':'')+(districtPacks?placed+' district stamps placed. ':'')+(custom?custom+' custom landmarks. ':'')+(misses.length?'Default designs used for '+misses.join(', '):'Drag to pan. Scroll to zoom. Your city stays open until you accept.'));
-    ready=true;use.disabled=save.disabled=false;
+    ready=true;use.disabled=save.disabled=false;syncHearts();
    }catch(e){stats.textContent='Preview out of date';report(e.message,true);}
   },delay);
  }
@@ -684,6 +766,13 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  };
  canvas.onpointerdown=e=>{
   if(!camera)return;
+  if(placing>=0&&ready&&p.hearts){
+   if(e.button!==0)return;
+   const v=point(e),b=city.settlement.heartBounds;
+   const percent=(a,b)=>b?Math.min(100,Math.max(0,Math.round(100*a/b))):50;
+   p.hearts[placing].position=[percent(v.x-b.west,b.east-b.west),percent(b.north-v.y,b.north-b.south)];
+   schedule();return;
+  }
   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,c:{...camera}};
  };
  canvas.onpointermove=e=>{
@@ -696,7 +785,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();sync();side.scrollTop=0;schedule(0);},
+  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;sync();side.scrollTop=0;schedule(0);},
   dispose(){++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
 }
