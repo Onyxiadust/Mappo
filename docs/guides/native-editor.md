@@ -15,6 +15,18 @@ Open **Generation Studio → Settlement** and enable **Realism · Settlement anc
 - Select **Place on map**, then click or tap the preview. The requested location snaps to a distinct eligible site. The percentages run from west to east and north to south across available frontage. **Auto** restores automatic positioning. For towns above 500 buildings choose **Refresh preview** after making changes.
 - Choose **Save preset** to keep the anchors in a version 4 recipe. Older builds may reject it. Turn Realism off to remove anchors and return to the applicable earlier preset version. **Use this town** applies the actual preview after normal replacement consent. A saved map contains editable results. Keep the preset separately for future generation.
 
+## Connect settlement centers
+
+Open **Generation Studio → Roads → King’s Highways · Realism**. This turns on settlement anchors. Put your main destination at Center 1. Use **Settlement → Place on map** to move each center. The primary network links their actual street frontage.
+
+1. Choose any combination of north, east, south and west. East and west start selected. Clear all four to link only the centers. With one center and no exits, the center's street alone becomes primary.
+2. Move **Prefer smoother turns** toward 0% to favor distance or toward 100% to favor straighter approaches. A network with only one path may keep the same route.
+3. Use **Customize road hierarchy** to adjust widths. A civic building may require a wider approach. Use **Refresh preview** above 500 buildings.
+4. Use **Show on preview** to trace all primary roads, one center or exit, or hide the overlay. The lettered circles mark exit endpoints. Hide Landmarks if a label obscures the line.
+5. Save a preset to reproduce the plan. Choose **Use this town** to apply the preview. Roads and junctions remain editable, including the approach stubs. The guide lines and letters are preview aids. Connect another road to an exit manually to continue beyond it.
+
+Natural layouts extend approaches beyond the town envelope. Shaped layouts keep them inside the chosen boundary. Disabling highways retains the anchors. Disabling Realism removes both features. Older builds may reject v5 recipes.
+
 ## Draw a plateau or basin
 
 Open **Terrain** and choose a supporting surface. For a first plateau, use Ground and enter a rise of 25 metres. Choose **Draw elevation band**, then click at least three points on unoccupied ground. Press **E** to review and **E** again to apply. Backspace removes a point and Escape cancels the drawing.

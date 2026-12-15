@@ -933,3 +933,40 @@ test('Heart of the Realm preserves competing anchors, exact consent and recipe r
  const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'ID');
  assert.equal(norm(w.getSnapshot().project),norm(doc.project));
 });
+
+test('King’s Highways keeps the route plan in v5 and applies the exact editable roads',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const before=w.getSnapshot().project;
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:5,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  highways:{exits:['east','west'],alignment:80}};
+ const text=JSON.stringify(p);
+ assert.deepEqual(w.inspectGenerationPreset({text}).preset,p);
+ for(const change of [q=>q.formatVersion=4,q=>delete q.highways,q=>delete q.hearts,q=>q.highways.alignment=101,
+  q=>q.highways.alignment=0.1,q=>q.highways.exits=['north','north'],q=>q.highways.exits=['side'],
+  q=>q.highways.exits=null,q=>q.highways.extra=true,q=>q.advanced.highways=q.highways]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>w.previewGeneration({text:JSON.stringify(q)}),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const action of ['reroll','shuffle']){
+  const q=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+  assert.equal(q.formatVersion,5);assert.deepEqual(q.highways,p.highways);
+ }
+ const trial=w.previewGeneration({text}),h=trial.summary.highways;
+ assert.deepEqual(h.exits.map(e=>e.direction),['east','west']);
+ assert.equal(h.centers.length,2);assert(Object.isFrozen(h.lines));
+ assert.deepEqual(before,w.getSnapshot().project);
+ const archive=JSON.parse(trial.archive);
+ assert.equal(archive.project.world.entities.filter(e=>e.kind==='road').length,trial.summary.streets);
+ assert(!trial.archive.includes('"highways":'));
+ w.applyGeneration({previewId:trial.previewId,replace:true});
+ assert.deepEqual(archive.project,w.getSnapshot().project);
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+ const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+ w.reset({replace:true});assert.equal(norm(archive.project),norm(w.getSnapshot().project));
+ delete p.highways;p.formatVersion=4;
+ assert(!Object.hasOwn(w.previewGeneration({text:JSON.stringify(p)}).summary,'highways'));
+});

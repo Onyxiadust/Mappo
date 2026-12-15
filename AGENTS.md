@@ -1,3 +1,7 @@
+## Royal Realism · Batch III approved December 14, 2026 Pacific
+
+The owner approved [The King's Highways](docs/plans/0.4x/royal-realism.md) and RR23 preset v5 exclusively with highways active. Preserve v4 anchors, earlier recipes, Classic and map formats. Batch IV, merge and release are separate decisions.
+
 ## Royal Realism · Batch II approved December 14, 2026 Pacific
 
 The owner approved [The Heart of the Realm](docs/plans/0.4x/royal-realism.md) and RR23 generation preset v4 with generator 3 only while Realism anchors are active. Keep versions 1–3 on generator 2, preserve Classic and map formats, and require a separate decision for Batch III.

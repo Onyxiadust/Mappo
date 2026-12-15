@@ -68,3 +68,16 @@ The street graph still comes from the selected layout. Crossroads favors existin
 Run `node scripts/development/royal-hearts.mjs` for all six types, seven layouts, shared pin locations, size boundaries, shaped towns and a community pack. Add `large` for seven 2,048-building cases and `legacy` for the 288-map Royal Survey. Repeat with `node --import ./scripts/development/native-current-tests.mjs` and compare the ordered outputs. The previous survey's standalone HTML checksum applies to its frozen revision only.
 
 The public API regression covers invalid input, competition, exact consent, reroll, shuffle and reset. The offline Chromium and Firefox journey uses Studio to pin a castle, download the preset, remove the pin, disable anchors, reload the file and compare the applied map with the API preview and reset.
+
+## Batch III · The King's Highways
+
+Approved December 14, 2026 Pacific. RR23 authorizes [generator 3 preset v5](../../api/0.75.0/reference.md) for highways only. The [Studio guide](../../guides/native-editor.md) covers the control sequence. Batch IV remains separate.
+
+- RR-11 adds zero to four ordinary approach roads at extremal junctions. Ties favor lower degree, then proximity to the axis. Natural approaches start at 56 m and constrained approaches at 32 m. The existing bounded second spacing pass can scale the entire layout. Approaches stay clear of development.
+- RR-12 connects the first center street to every other center street and approach. All endpoints are existing network junctions or new terminal junctions. No claim of regional routing beyond the generated town.
+- RR-13 keeps incoming direction in each shortest-path state. A stable heap orders equal costs by insertion order. The first street is shared by every route. The union defines the primary network.
+- RR-14 reserves eight-meter clearance before placing sites. Promote primary streets to the main width, cap other streets at local width and retain civic frontage requirements. Apply independent parcel, access, geometry and archive validation.
+- RR-15 adds a turn cost to length in millimeters. Each turn and internal bend contributes the alignment weight times the rounded value of 1,000 × (1 − cosine). Approach bends ease incoming headings toward the cardinal direction while bounding lateral displacement. Routing reuses legal intersections. It can select a longer route to reduce sharp turns.
+- RR-16 compares each displayed road against archived geometry, checks continuity and center frontage, verifies exit bearing, terminal degree, boundary placement, width and building access. The mounted browser journey checks controls, preview visibility, v5 download, downgrade to v4, reload, application and reset.
+
+Run `node scripts/development/royal-highways.mjs` and repeat with the `large` argument for 2,048 buildings. Run both again with `--import ./scripts/development/native-current-tests.mjs` before the script name. Compare the resulting JSON lines. Use `royal-hearts.mjs` with its default, large and legacy modes for v4 and Royal Survey controls. No schema or map archive changes.

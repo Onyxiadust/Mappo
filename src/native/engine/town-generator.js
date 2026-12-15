@@ -553,6 +553,136 @@ function nwTownMix(homes,field,m){
  for(const s of houses)if(!s.crown)s.scale=a.scale/100;
 }
 
+// RR-11. Approach links are real roads, but never development sites.
+// The mask leaves at least 0.7 lattice steps around each selected vertex.
+// A 32 m exit and its half width fit even with the maximum masked jitter.
+function nwTownApproaches(field,nodes,edges,link,node,m){
+ const sites=nodes.slice(),ways=field.options.advanced.highways;
+ const directions={north:[0,1],east:[1,0],south:[0,-1],west:[-1,0]};
+ const degree=new Map(sites.map(p=>[p,0]));
+ for(const e of edges)for(const p of [e.a,e.b]){m.spend();degree.set(p,degree.get(p)+1);}
+ for(const [name,[x,y]] of Object.entries(directions)){
+  if(!ways.exits.includes(name))continue;
+  let best,score=-Infinity;
+  for(const p of sites){
+   m.spend();
+   // Prefer the outermost junction, then a less busy intersection close to the axis.
+   const value=(p.x*x+p.y*y)*1000000-degree.get(p)*10000-Math.abs(p.x*y-p.y*x);
+   if(value>score){score=value;best=p;}
+  }
+  const length=field.boundary?32:56;
+  // Carry an incoming tangent into the first half of the approach and
+  // ease back to the requested bearing. Bound lateral drift to one quarter.
+  let offset=0,straight=0;
+  for(const e of edges){
+   m.spend();if(e.approach)continue;
+   const q=e.a===best?e.interior[0]??e.b:e.b===best?e.interior.at(-1)??e.a:null;
+   if(!q)continue;
+   const u=best.x-q.x,v=best.y-q.y,along=x*u+y*v,across=x*v-y*u;
+   if(along<=0||Math.abs(across)>along)continue;
+   const fit=along/Math.sqrt(u*u+v*v);
+   if(fit<=straight)continue;
+   straight=fit;
+   offset=Math.round(Math.max(-.25,Math.min(.25,across/along))*length/2*ways.alignment/100)||0;
+  }
+  const via=t=>[best.x+x*t-y*offset,best.y+y*t+x*offset];
+  const end=node('exit:'+name,...via(length));
+  end.approach=name;
+  link(best,end,8,offset?[nwGenXYZ(...via(length/2))]:[]);
+  edges.at(-1).approach=name;
+ }
+}
+
+// RR-12–15. Shortest paths use directed arrival states. A junction reached
+// from different directions can have different costs for the next turn.
+function nwTownHighways(field,network,{centers,homes},m){
+ const {edges,nodes}=network,{highways,streets}=field.options.advanced;
+ const outgoing=new Map(nodes.map(p=>[p,[]])),primary=new Set();
+ const direction=(a,b)=>{
+  const x=b.x-a.x,y=b.y-a.y,len=Math.sqrt(x*x+y*y);
+  return {x:x/len,y:y/len,len};
+ };
+ const turn=(a,b)=>Math.round(1000*(1-a.x*b.x-a.y*b.y));
+ const penalty=highways.alignment;
+ for(const e of edges){
+  const points=[e.a,...e.interior,e.b];
+  let first,last,length=0,bends=0;
+  for(let i=1;i<points.length;i++){
+   m.spend();const v=direction(points[i-1],points[i]);
+   if(last)bends+=turn(last,v);
+   first??=v;last=v;length+=Math.round(1000*v.len);
+  }
+  const reverse=v=>({x:-v.x,y:-v.y});
+  const cost=length+bends*penalty;
+  outgoing.get(e.a).push({e,to:e.b,first,last,cost});
+  outgoing.get(e.b).push({e,to:e.a,first:reverse(last),last:reverse(first),cost});
+ }
+ // Stable binary heap. All costs are positive integral millimeters.
+ const heap=[],best=new Map(),paths=new Map();
+ let sequence=0;
+ const before=(a,b)=>{m.spend();return a.cost<b.cost||a.cost===b.cost&&a.order<b.order;};
+ function offer(step,cost,prev){
+  if(cost>=(best.get(step)??Infinity))return;
+  best.set(step,cost);
+  const item={step,cost,prev,order:sequence++};
+  let i=heap.length;heap.push(item);
+  while(i>0){
+   const k=(i-1)>>1;
+   if(!before(item,heap[k]))break;
+   heap[i]=heap[k];i=k;
+  }
+  heap[i]=item;
+ }
+ function pop(){
+  const head=heap[0],last=heap.pop();
+  if(heap.length){
+   let i=0;
+   while(2*i+1<heap.length){
+    let child=2*i+1;
+    if(child+1<heap.length&&before(heap[child+1],heap[child]))child++;
+    if(!before(heap[child],last))break;
+    heap[i]=heap[child];i=child;
+   }
+   heap[i]=last;
+  }
+  return head;
+ }
+ const root=centers[0].e;
+ for(const p of [root.a,root.b])for(const step of outgoing.get(p))if(step.e===root)offer(step,0,null);
+ const targets=new Set([...centers.map(s=>s.e),...edges.filter(e=>e.approach)]);
+ while(heap.length&&targets.size){
+  const visit=pop(),{step,cost}=visit;
+  m.spend();if(best.get(step)!==cost)continue;
+  if(targets.delete(step.e)){
+   const path=[];
+   for(let v=visit;v;v=v.prev){m.spend();primary.add(v.step.e);path.push(v.step.e);}
+   paths.set(step.e,path.reverse());
+  }
+  for(const next of outgoing.get(step.to)){
+   m.spend();if(next.e===step.e)continue;
+   offer(next,cost+next.cost+turn(step.last,next.first)*penalty,visit);
+  }
+ }
+ if(targets.size)nwGenFail('unreachable highway destination');
+ const main=streets?.main??8,local=streets?.local??5;
+ const ids=new Map(),lines=[];
+ const civic=new Set(homes.filter(s=>s.crown).map(s=>s.e));
+ for(const e of edges){
+  m.spend();
+  if(!primary.has(e)){
+   if(!civic.has(e))e.width=Math.min(e.width,local);
+   continue;
+  }
+  e.width=civic.has(e)?Math.max(e.width,main):main;
+  ids.set(e,lines.length);
+  const points=[e.a,...e.interior,e.b].map(p=>({x:p.x,y:p.y}));
+  lines.push({points,width:e.width,...(e.approach?{exit:e.approach}:{})});
+ }
+ const path=e=>paths.get(e).map(r=>ids.get(r));
+ field.highwayPlan={lines,centers:centers.map(c=>path(c.e)),
+  exits:edges.filter(e=>e.approach).map(e=>({direction:e.approach,path:path(e)}))};
+}
+
 function nwStreetNetwork(field,m){
  const {seed,origins,dx,dy,density,count,options:{pattern,loops,curvature}}=field;
  const nodes=[],edges=[];
@@ -679,6 +809,7 @@ function nwStreetNetwork(field,m){
    }
   }
  }
+ if(a?.highways)nwTownApproaches(field,nodes,edges,link,node,m);
  return {nodes,edges,draw};
 }
 
@@ -802,7 +933,7 @@ function nwStreetSites(network,field,m){
   for(const z of nearby(s)){
    m.spend();if(z===seg)continue;
    const t=Math.max(0,Math.min(z.len,dot(s.x-z.a.x,s.y-z.a.y,z.u,z.v)));
-   if((s.x-z.a.x-t*z.u)**2+(s.y-z.a.y-t*z.v)**2<(10+(field.options.crown?4:z.e.width/2))**2)return false;
+   if((s.x-z.a.x-t*z.u)**2+(s.y-z.a.y-t*z.v)**2<(10+(field.options.crown||field.options.advanced?.highways?4:z.e.width/2))**2)return false;
   }
   const bx=Math.floor(s.x/22),by=Math.floor(s.y/22);
   for(let x=bx-1;x<=bx+1;x++)for(let y=by-1;y<=by+1;y++){
@@ -822,6 +953,7 @@ function nwStreetSites(network,field,m){
  const snap=n=>Math.round(n*1e8)/1e8||0;
  for(const [index,z] of segments.entries()){
   const {a,u,v,len,e,at}=z;
+  if(e.approach)continue;
   const n=Math.max(1,1+Math.floor((len-24)/13));
   for(let j=0;j<n;j++)for(const sign of [-1,1]){
    m.spend();const d=n===1?len/2:12+j*(len-24)/(n-1);
@@ -906,6 +1038,7 @@ function nwRouteTown(input,field,m){
   sites=nwStreetSites(network,field,m);
   if(!sites)nwGenFail('insufficient safe frontage for this plan');
  }
+ if(field.options.advanced?.highways)nwTownHighways(field,network,sites,m);
  nwTownMix(sites.homes,field,m);
  if(field.options.lots)nwSurveySites(sites,field,m);
  const {homes,centers,open}=sites;
@@ -916,7 +1049,7 @@ function nwRouteTown(input,field,m){
  const area=outer=>({kind:'area',z:0,polygons:[{outer,holes:[]}]});
  // Convex envelope of the network with space for frontage on both sides.
  const cloud=[];
- for(const p of [...nodes,...edges.flatMap(e=>e.interior)])for(const x of [-20,20])for(const y of [-20,20]){
+ for(const p of [...nodes,...edges.flatMap(e=>e.interior)])if(!p.approach)for(const x of [-20,20])for(const y of [-20,20]){
   m.spend();cloud.push(nwGenXY(p.x+x||0,p.y+y||0));
  }
  cloud.sort((a,b)=>{m.spend();return a.x-b.x||a.y-b.y;});
@@ -1007,6 +1140,7 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(field.highwayPlan)settlement.highways=field.highwayPlan;
   for(const [i,c] of settlement.centers.entries()){
    c.kind=options.hearts[i].kind;
    c.population=settlement.sites.slice(0,field.target).filter(s=>{m.spend();return s.center===i;}).length;
