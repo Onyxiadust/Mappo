@@ -18,14 +18,32 @@ export function nwPackHistoryBytes(before,after,retained,m,fluent=false){
 // The private manifest owns all bytes. Never retain the caller's buffer.
 // Split work between revision preparation and Review without carrying
 // geometry facts or approvals across meters.
+const NW_MOVE_BASES=new WeakMap();
 export function nwPreparePackedBase(bytes,retained,m){
- return nwPackSnapshots(bytes,bytes,retained,m,true,null);
+ const base=nwPackSnapshots(bytes,bytes,retained,m,true,null,true);
+ const manifest=nwHistoryBytesData(base).manifests[0];
+ const offsets=new Map(),anchors=new Map(),pool=new Map();
+ let offset=0;
+ for(const chunk of manifest.chunks){
+  m.spend(3);
+  if(!offsets.has(chunk)){
+   offsets.set(chunk,offset);
+   const list=pool.get(chunk.key)??[];
+   list.push(chunk);pool.set(chunk.key,list);
+  }
+  // A short tail may not be a reset boundary. Hash it afresh.
+  if(offset+chunk.bytes.length<manifest.length||chunk.bytes.length===2048)anchors.set(offset,chunk);
+  offset+=chunk.bytes.length;
+ }
+ NW_MOVE_BASES.set(base,{manifest,offsets,anchors,pool});
+ return base;
 }
 export function nwPackPreparedMove(base,after,m){
- const manifest=nwHistoryBytesData(base).manifests[0];
- return nwPackSnapshots(manifest,after,[base],m,true,manifest);
+ const index=NW_MOVE_BASES.get(base);
+ if(!index)nwHistoryBytesFail();
+ return nwPackSnapshots(index.manifest,after,[],m,true,index);
 }
-function nwPackSnapshots(before,after,retained,m,fluent,prepared){
+function nwPackSnapshots(before,after,retained,m,fluent,prepared,baseOnly=false){
  nwHistoryBytesCheck(m);const pool=new Map(),seen=new Set(),seenManifests=new Set();
  // A bounded newest-pair dictionary avoids rescanning the whole Undo stack.
  // Older sharing is preserved transitively;cache misses store owned bytes.
@@ -35,9 +53,20 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared){
   if(previous&&previous.length===bytes.length){m.spend(Math.max(1,Math.ceil(bytes.length/64)));let offset=0,same=true;for(const chunk of previous.chunks){m.spend();for(let i=0;i<chunk.bytes.length;i++)if(bytes[offset+i]!==chunk.bytes[i]){same=false;break;}offset+=chunk.bytes.length;if(!same)break;}if(same&&offset===bytes.length)return previous;}
   if(!fluent)m.spend(Math.max(1,Math.ceil(bytes.length/64)));
   const chunks=[];
+  // A move can change several nonadjacent records by different lengths.
+  // Remember the displacement of the last verified chunk. It proposes
+  // the next match only. Every hit requires exact byte equality.
+  let displacement=0;
   function emit(start,end,hash){
    m.spend();const key=(end-start)+':'+(hash>>>0),list=pool.get(key)||[];
    let chunk;for(const candidate of list)if(nwHistoryBytesEqualRange(candidate.bytes,bytes,start,end,m)){chunk=candidate;break;}
+   if(!chunk&&prepared){
+    for(const candidate of prepared.pool.get(key)??[]){
+     if(nwHistoryBytesEqualRange(candidate.bytes,bytes,start,end,m)){
+      chunk=candidate;displacement=start-prepared.offsets.get(chunk);break;
+     }
+    }
+   }
    if(!chunk){m.spend(Math.max(1,Math.ceil((end-start)/64)));chunk=Object.freeze({key,bytes:bytes.slice(start,end)});list.push(chunk);pool.set(key,list);}
    chunks.push(chunk);
   }
@@ -46,7 +75,7 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared){
    // Exact private bytes at a known reset boundary can replace rehashing.
    // This table belongs to this packing call;it grants no validation authority.
    if(anchors){
-    m.spend();const known=anchors.get(start),end=start+(known?.bytes.length??0);
+    m.spend();const known=anchors.get(start-displacement),end=start+(known?.bytes.length??0);
     if(known&&end<=bytes.length&&nwHistoryBytesEqualRange(known.bytes,bytes,start,end,m)){
      m.spend();chunks.push(known);start=end;continue;
     }
@@ -55,7 +84,7 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared){
     // byte equality still proves every reused byte. Multiple edits, wrong
     // offsets or collisions fall back to the original rolling hash path.
     const shift=bytes.length-before.length;
-    if(shift!==0){m.spend();const shifted=anchors.get(start-shift),shiftedEnd=start+(shifted?.bytes.length??0);if(shifted&&shifted!==known&&shiftedEnd<=bytes.length&&nwHistoryBytesEqualRange(shifted.bytes,bytes,start,shiftedEnd,m)){m.spend();chunks.push(shifted);start=shiftedEnd;continue;}}
+    if(!prepared&&shift!==0){m.spend();const shifted=anchors.get(start-shift),shiftedEnd=start+(shifted?.bytes.length??0);if(shifted&&shifted!==known&&shiftedEnd<=bytes.length&&nwHistoryBytesEqualRange(shifted.bytes,bytes,start,shiftedEnd,m)){m.spend();chunks.push(shifted);start=shiftedEnd;continue;}}
    }
    let end=start,rolling=0,hash=2166136261;
    while(end<bytes.length){const value=bytes[end++];rolling=((rolling<<1)+NW_HISTORY_BYTE_GEAR[value])>>>0;hash=Math.imul(hash^value,16777619);const n=end-start;if(n>=2048||n>=128&&(rolling&511)===0)break;}
@@ -68,20 +97,20 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared){
    // The delta is only an exact object-identity inventory of byte chunks.
    const base=previous??(anchors?beforeManifest:null),link=base?NW_HISTORY_MANIFEST_LINKS.get(base):null;
    let additions=null;
-   if(link){const known=new Set();for(const chunk of base.chunks){m.spend();known.add(chunk);}additions=[];for(const chunk of chunks){m.spend();if(!known.has(chunk))additions.push(chunk);}Object.freeze(additions);}
+   if(link){const known=prepared?.offsets??new Set();if(!prepared)for(const chunk of base.chunks){m.spend();known.add(chunk);}additions=[];for(const chunk of chunks){m.spend();if(!known.has(chunk))additions.push(chunk);}Object.freeze(additions);}
    NW_HISTORY_MANIFEST_LINKS.set(manifest,{key:Symbol(),base:link?.key??null,additions});
   }
   return manifest;
  }
  const previous=retained.length?nwHistoryBytesData(retained.at(-1)).manifests[1]:null;
- const beforeManifest=prepared??pack(before,previous),anchors=new Map();
+ const beforeManifest=prepared?.manifest??pack(before,previous),anchors=prepared?.anchors??new Map();
  if(!(after instanceof Uint8Array)||after.byteLength>NW_HISTORY_BYTE_MAX)nwHistoryBytesFail();
  let offset=0;
- for(let i=0;before!==after&&i<beforeManifest.chunks.length;i++){m.spend();const chunk=beforeManifest.chunks[i];
+ for(let i=0;!baseOnly&&!prepared&&i<beforeManifest.chunks.length;i++){m.spend();const chunk=beforeManifest.chunks[i];
   // A last short chunk is a document tail,not necessarily a reset boundary.
   if(i<beforeManifest.chunks.length-1||chunk.bytes.length===2048||before.length===after.length)anchors.set(offset,chunk);offset+=chunk.bytes.length;
  }
- const manifests=Object.freeze([beforeManifest,before===after?beforeManifest:pack(after,null,anchors)]),pair=Object.freeze({version:1,beforeLength:before.length,afterLength:after.length});NW_HISTORY_BYTE_PAIRS.set(pair,{manifests});return pair;
+ const manifests=Object.freeze([beforeManifest,baseOnly?beforeManifest:pack(after,null,anchors)]),pair=Object.freeze({version:1,beforeLength:before.length,afterLength:after.length});NW_HISTORY_BYTE_PAIRS.set(pair,{manifests});return pair;
 }
 export function nwPackFluentHistoryBytes(before,after,retained,m){return nwPackHistoryBytes(before,after,retained,m,true);}
 // Skip assembling a second contiguous copy. Every chunk is checked in order.
