@@ -1,3 +1,4 @@
+import {nwPitchedRoof} from './preview-pitched-roof.js';
 import {nwAppearanceRGB} from './preview-appearance-paint.js';
 import {nwGroundSeed} from './preview-ground.js';
 // Derived roofs only: no accepted fields, physical elevation or editable geometry.
@@ -31,19 +32,49 @@ export function nwRoofBaseColor(area,worldId,o,roofColor){
 }
 export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
  const {camera,width,height,architecture:o}=view,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom}),angle=o.lightAngle*Math.PI/180,light=[Math.cos(angle),Math.sin(angle)],tint=[1,3,5].map(i=>parseInt(o.lightColor.slice(i,i+2),16)/255);
- const path=points=>{ctx.beginPath();points.forEach((v,i)=>{const p=xy(v);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();};
  const visible=a=>{const points=a.polygons.flatMap(p=>p.outer),pad=o.roofHeight;return points.some(p=>p.x>=camera.x-width/(2*camera.zoom)-pad&&p.x<=camera.x+width/(2*camera.zoom)+pad&&p.y>=camera.y-height/(2*camera.zoom)-pad&&p.y<=camera.y+height/(2*camera.zoom)+pad)||!(points.every(p=>p.x<camera.x-width/(2*camera.zoom)-pad)||points.every(p=>p.x>camera.x+width/(2*camera.zoom)+pad)||points.every(p=>p.y<camera.y-height/(2*camera.zoom)-pad)||points.every(p=>p.y>camera.y+height/(2*camera.zoom)+pad));};
  if(phase==='shadows'){
   if(!o.roofShadows||!o.roofHeight||!o.lightIntensity)return false;
   ctx.save();ctx.fillStyle='rgba(38,35,40,'+(o.lightIntensity*.24)+')';
   for(const a of areas){if(a.imagery||!visible(a))continue;ctx.beginPath();for(const polygon of a.polygons)for(const ring of [polygon.outer,...polygon.holes]){ring.forEach((v,i)=>{const p=xy({x:v.x-light[0]*o.roofHeight*.7,y:v.y-light[1]*o.roofHeight*.7});if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();}ctx.fill('evenodd');}ctx.restore();return true;
  }
- const a=areas[0];if(a.imagery||!visible(a))return false;const g=nwRoofGeometry(a),seed=nwGroundSeed((worldId??'')+':'+a.id),profile=!g.supported?'flat':o.roofProfile==='auto'?['gabled','hipped','flat'][seed%3]:o.roofProfile;
- const color=nwRoofColors(seed,o,view.roofColor,tint);
+ const a=areas[0];if(a.imagery||!visible(a))return false;
+ const seed=nwGroundSeed((worldId??'')+':'+a.id),color=nwRoofColors(seed,o,view.roofColor,tint);
  ctx.fillStyle=color(1);ctx.fillRect(0,0,width,height); // Caller clips the exact physical rings, including holes.
- if(profile!=='flat'){
-  const faces=g[profile];for(let i=0;i<faces.length;i++){const normal=g.angle+(profile==='gabled'?(i===0?Math.PI/2:-Math.PI/2):(i===0?Math.PI/2:i===2?-Math.PI/2:i===1?0:Math.PI));path(faces[i]);ctx.fillStyle=color(1+Math.cos(normal-angle)*.65);ctx.fill();}
-  const ridge=g.ridge[profile].map(xy);ctx.beginPath();ctx.moveTo(ridge[0].x,ridge[0].y);ctx.lineTo(ridge[1].x,ridge[1].y);ctx.lineWidth=Math.min(2,Math.max(.7,camera.zoom*.18));ctx.strokeStyle='rgba(60,39,32,.6)';ctx.stroke();
+ if(o.roofProfile==='flat')return true;
+ const rect=nwRoofGeometry(a);
+ const profile=o.roofProfile==='auto'?(rect.supported&&rect.width>rect.depth*1.4?'gabled':'hipped'):o.roofProfile;
+ const trace=points=>{
+  for(let i=0;i<points.length;i++){
+   const p=xy(points[i]);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+  }
+  ctx.closePath();
+ };
+ for(const [index,part] of nwPitchedRoof(a,profile).entries()){
+  const isolate=part.fallback&&a.polygons.length>1;
+  if(isolate){
+   ctx.save();ctx.beginPath();
+   const poly=a.polygons[index];trace(poly.outer);for(const hole of poly.holes)trace(hole);
+   ctx.clip('evenodd');
+  }
+  // Batch coplanar patches to avoid anti-aliased hairlines at internal cuts.
+  for(const {nx,ny,rings} of part.groups){
+   ctx.beginPath();for(const ring of rings)trace(ring);
+   ctx.fillStyle=color(1+(nx*light[0]+ny*light[1])*.94);ctx.fill();
+  }
+  const line=Math.min(2.6,Math.max(.65,camera.zoom*.115));
+  for(const kind of ['valley','hip','ridge']){
+   let count=0;ctx.beginPath();
+   for(const edge of part.seams)if(edge.kind===kind){
+    const p=xy(edge.a),q=xy(edge.b);
+    ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);count++;
+   }
+   if(!count)continue;
+   ctx.lineWidth=line*(kind==='hip'?.68:1);
+   ctx.strokeStyle=kind==='valley'?'rgba(47,26,22,.64)':kind==='hip'?'rgba(255,233,197,.48)':'rgba(255,239,209,.87)';
+   ctx.stroke();
+  }
+  if(isolate)ctx.restore();
  }
  return true;
 }

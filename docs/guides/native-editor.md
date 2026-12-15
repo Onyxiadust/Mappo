@@ -291,3 +291,11 @@ Open **Generation Studio → Buildings**. Choose **Mixed** for Footprint, clear 
 Use **Automatic** for a neighborhood mix. **Architectural complexity** unlocks more elaborate families where they fit. At zero, automatic designs are simple halls. **Footprint variety** controls the spread of proportions and how often the generator explores other families. Pick a specific design to request it everywhere it fits. A small property can receive a simpler design to preserve the entrance or keep wings usable.
 
 Click a family name in the results to zoom to an example. Click again to visit the next one. Applied buildings remain editable with the normal vertex tools. Courts are openings through the footprint. The recipe uses generation preset v11 while enabled. Map formats and roof rendering are unchanged.
+
+### Pitched roofs on existing maps and new buildings
+
+In the artistic view, turn on **Building detail** and choose **Auto** under **Roof profile**. Zoom in to see the roof planes. Auto uses gables on elongated rectangles and hipped slopes on other shapes. Light ridges and hips mark crests. Dark valleys show where wings meet. Courtyards stay open.
+
+Use **Temporary roof/light preview override** to compare profiles over saved styles. Gabled opens suitable ends on right-angled wings. Angled buildings keep hips. A very detailed outline (over 48 vertices per polygon including holes) or an unstable fit gets a simpler gable clipped to its shape. **Flat** remains available, and attached roof images take priority.
+
+Move a wall, add an opening or rotate the building to change the roof. The drawing follows the footprint automatically. No roof vertices are added to the building or its save. PNG export uses saved styles and full detail. Temporary overrides are session previews.

@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-A
+## Proposed sequence after IX-C
 
-IX-B The Master Masons, IX-C The Royal Rooftops, IX-D The Royal Roofers, IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-D The Royal Roofers, IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -25,3 +25,13 @@ Approved December 15, 2026 Pacific. Preset v11 under RR23 stores the opt-in pref
 Compose contiguous street-to-rear bands of bays. Vary each bay using the building seed, reserve a minimum span, mirror the composition and align the front wall around the entrance. Cancel shared edges and trace the exposed walls. Remove straight intermediate nodes. Enclosed courts become oppositely wound holes. Chamfered pavilions and angled rear walls use clipped corners. Final rounded vertices must clear the parcel inset. Small envelopes fall back to an L or a simple hall. Preview metadata gives the actual family and door for navigation. Roof geometry is deferred to IX-C.
 
 Run the Royal Realism matrix with `masons` and `bays`, including the large cases. Compare `quarters` and `wards` with RR08. Check every family and all 64 option sets in the public API suite. Exercise preview navigation, download, v10 restoration, reload and application in both browser engines.
+
+## IX-C · The Royal Rooftops
+
+Approved December 15, 2026 Pacific. Use the same display pass for the accepted scene, Generation Studio and PNG output. Preserve imported imagery, explicit flat profiles and physical geometry. No map, preset, API or editor history change.
+
+Align the working frame with a long wall. For convex plans, intersect the supporting slope planes. For concave plans and holes, split occupied space into trapezoids and select the nearest wall surface from the segment planes and end caps. The resulting piecewise planar distance field is an approximation on irregular walls. Opposing gradients distinguish valleys, hips and level ridges. Group matching slopes before drawing. Keep the even-odd clip on every physical ring. Beyond 48 boundary vertices per part, or on unstable or excessive subdivision, use a clipped two-plane gable. Gabled requests retain hips on angled plans. Auto favors gables on long rectangles and hips elsewhere.
+
+Reuse geometry on immutable plan objects and compare exact coordinates before sharing across replacement plans. Keep at most 4,096 weak cross-plan references. Recompute after vertex, position, rotation or hole changes. Earlier quality thresholds and navigation simplification stay active.
+
+Run the IX-C workbench cases for all eighteen IX-B families in both profiles, projected area, hole exclusion, seams, multipart edits and fallback. The RCV-06 browser probe additionally compares actual wing pixels in Flat and Auto while retaining imagery, holes, physical, pan, history and export checks.

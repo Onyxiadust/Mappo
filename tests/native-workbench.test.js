@@ -468,3 +468,63 @@ test('RV-05 a wheel can overtake a queued restore and only the final quiet frame
  assert.equal(q.pending(),false);
  q.queue(true);frame();q.cancel();idle();assert.equal(q.pending(),false);
 });
+
+test('IX-C covers all Master Masons families, with open courts, ridges, hips and valleys',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
+ const {nwStudioDefaults,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:11,generator:3,seed:16,hearts:[{kind:'market',position:[25,25],strength:100}],places:[],
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  builders:{setback:0,alignment:90,variety:75,fill:100},masons:{complexity:100,variety:100,family:'auto'}};
+ Object.assign(p.settings,{pattern:'hybrid',centers:1,target:48,frontage:100,depth:100,mode:'noble',form:'mixed'});
+ const area=ring=>Math.abs(ring.reduce((s,a,i)=>{const b=ring[(i+1)%ring.length];return s+a.x*b.y-b.x*a.y;},0)/2);
+ const kinds=new Set();
+ for(const family of Object.keys(NW_MASON_NAMES)){
+  p.masons.family=family;
+  const {plan,settlement}=nwStudioTown(p);
+  const target=settlement.masons.find(b=>b.family===family);
+  assert(target,family);
+  const a=plan.areas.find(row=>row.id===target.id),before=JSON.stringify(a);
+  const poly=a.polygons[0],expected=area(poly.outer)-poly.holes.reduce((n,h)=>n+area(h),0);
+  for(const style of ['hipped','gabled']){
+   const [roof]=nwPitchedRoof(a,style);
+   assert(!roof.fallback&&roof.seams.length>0,family);
+   for(const seam of roof.seams)kinds.add(seam.kind);
+   let covered=0;
+   for(const {ring,nx,ny} of roof.faces){
+    assert(Math.abs(Math.hypot(nx,ny)-1)<1e-7);
+    covered+=area(ring);
+    const center={x:0,y:0};
+    for(const v of ring){
+     assert(Number.isFinite(v.z)&&v.z>=0);
+     center.x+=v.x/ring.length;center.y+=v.y/ring.length;
+    }
+    assert.notEqual(nwGeometryPointLocation(center,a.polygons,nwCreateStructureMeter()),'outside');
+   }
+   assert(Math.abs(covered-expected)<1e-5,family);
+  }
+  assert.equal(JSON.stringify(a),before);
+ }
+ assert.deepEqual([...kinds].sort(),['hip','ridge','valley']);
+});
+
+test('IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {rcv06Fixture}=await import('../scripts/development/royal-canvas-rcv06.mjs');
+ const host=nwCreateEditorHost();host.open(new TextEncoder().encode(JSON.stringify(rcv06Fixture().documents.plain)));
+ const a=host.view().plan.areas[0],before=nwPitchedRoof(a);
+ assert.equal(before.length,2);assert(before.every(part=>!part.fallback));
+ assert(before[0].seams.some(s=>s.kind==='valley'));
+ assert.equal(nwPitchedRoof(a),before);
+ assert.equal(nwPitchedRoof(structuredClone(a)),before);
+ const changed=structuredClone(a);changed.polygons[0].outer[1].x+=.45;
+ const rebuilt=nwPitchedRoof(changed);
+ assert.notDeepEqual(rebuilt[0],before[0]);assert.deepEqual(rebuilt[1],before[1]);
+ assert(!rebuilt[0].fallback);
+ const ring=Array.from({length:60},(_,i)=>({x:Math.cos(i*Math.PI/30),y:Math.sin(i*Math.PI/30)}));
+ const [bounded]=nwPitchedRoof({polygons:[{outer:ring,holes:[]}]});
+ assert(bounded.fallback);assert.equal(bounded.faces.length,2);assert.equal(bounded.seams[0].kind,'ridge');
+});

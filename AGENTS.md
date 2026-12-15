@@ -1,3 +1,7 @@
+## Royal Estates IX-C · approved December 15, 2026 Pacific
+
+The owner approved The Royal Rooftops. Derive pitched display geometry from accepted footprints, respect imagery, explicit flat profiles, physical view and existing detail controls. Preserve save formats and editor authority. IX-D materials and detailing, merge and release remain separate decisions. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).
+
 ## Royal Estates IX-B · approved December 15, 2026 Pacific
 
 The owner approved The Master Masons with the restored GitHub workflow. Under the standing RR23 authorization, use generation preset v11 only for active Master Masons. Preserve presets v1–v10, current budgets, Classic, stamped artwork and map formats. Keep roof construction, later batches, merge and release separate. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).
