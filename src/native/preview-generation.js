@@ -1,5 +1,5 @@
 // The editor only receives the exact archive admitted for the displayed preview.
-import {nwGenerateCrownTown,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES} from './engine/town-generator.js';
+import {nwGenerateCrownTown,NW_TOWN_REGISTRY,NW_TOWN_CONTROLS,nwTownFieldValid,NW_DISTRICTS,NW_CROWN_BUILDINGS} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwEncodeNativeDocument,nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
@@ -8,43 +8,41 @@ import {nwPngScene} from './preview-export.js';
 import {nwComposePresentation,nwRenderPresentation} from './preview-scene.js';
 import {NW_APP_VERSION} from './version.js';
 
-export const nwStudioLayers=['settlement','roads','parcels','buildings','districts','landmarks'];
-const nwStudioTitles={hall:'Town hall',castle:'Castle',church:'Church',manor:'Manor',temple:'Temple',market:'Market',plaza:'Plaza',park:'Park',green:'Village green'};
-const nwStudioFields={
- settlement:{target:[1,192,72],centers:[1,3,2],density:[0,100,72],openPercent:[0,40,18],direction:['balanced','north','east','south','west']},
- roads:{pattern:NW_ROAD_PATTERNS,loops:[0,100,55],curvature:[0,100,85]},
- parcels:{frontage:[0,100,80],depth:[0,100,85],variation:[0,100,90]},
- buildings:{form:['mixed',...NW_HOUSE_FORMS]},districts:{mode:['mixed',...NW_DISTRICTS]},landmarks:{}
-};
+export const nwStudioLayers=Object.freeze(Object.keys(NW_TOWN_CONTROLS));
+const nwStudioFields=Object.freeze(Object.fromEntries(nwStudioLayers.map(layer=>[
+ layer,Object.freeze(Object.fromEntries(Object.entries(NW_TOWN_CONTROLS[layer]).map(([k,d])=>[k,d.values])))
+])));
+const nwStudioTitles=Object.freeze(Object.fromEntries(Object.entries(NW_TOWN_REGISTRY.places).map(([k,d])=>[k,d.title])));
 const nwStudioSites=Object.keys(nwStudioTitles);
-export function nwStudioDefaults(){
- const settings={};
- for(const layer of nwStudioLayers)for(const [k,v] of Object.entries(nwStudioFields[layer]))settings[k]=typeof v[0]==='number'?v[2]:v[0];
- return {format:'mappo-generation-preset',formatVersion:1,generator:2,name:'Hearthvale',seed:42,settings,places:[...nwStudioSites],labels:false,locks:{},stamps:{}};
-}
+const nwStudioRecipes={
+ hearth:{name:'Hearthvale',settings:{}},
+ village:{name:'Orchard village',settings:{target:18,centers:1,pattern:'branching',density:32,openPercent:29},places:['church','green','market']},
+ trade:{name:'Market crossroads',settings:{target:96,pattern:'radial',density:86,loops:71,mode:'merchant'},places:['hall','plaza','market','park']},
+ court:{name:'Royal capital',settings:{target:160,centers:3,pattern:'concentric',density:90,loops:82}}
+};
+export function nwStudioDefaults(){return nwStudioStart('hearth');}
 function nwStudioStart(key){
-  const base=nwStudioDefaults();
-  if(key==='village'){
-   base.name='Orchard village';Object.assign(base.settings,{target:18,centers:1,pattern:'branching',density:32,openPercent:29});base.places=['church','green','market'];
-  }else if(key==='trade'){
-   base.name='Market crossroads';Object.assign(base.settings,{target:96,pattern:'radial',density:86,loops:71,mode:'merchant'});base.places=['hall','plaza','market','park'];
-  }else if(key==='court'){
-   base.name='Royal capital';Object.assign(base.settings,{target:160,centers:3,pattern:'concentric',density:90,loops:82});
-  }
-  return base;
+ const {name,settings:overrides,places=nwStudioSites}=nwStudioRecipes[key],settings={};
+ for(const group of Object.values(NW_TOWN_CONTROLS))for(const [k,d] of Object.entries(group))
+  settings[k]=d.values[d.type==='select'?0:2];
+ Object.assign(settings,overrides);
+ return {format:'mappo-generation-preset',formatVersion:1,generator:2,name,seed:42,settings,places:[...places],labels:false,locks:{},stamps:{}};
 }
 export function nwStudioContract(){
  return {format:'mappo-generation-preset',formatVersion:1,generator:2,byteLimit:NW_ARCHIVE_LIMITS.bytes,
-  layers:nwStudioLayers,fields:nwStudioFields,places:nwStudioTitles,stampTargets:[...NW_DISTRICTS,...NW_CROWN_BUILDINGS],
-  presets:Object.fromEntries(['hearth','village','trade','court'].map(key=>[key,nwStudioStart(key)]))};
+  layers:nwStudioLayers,fields:nwStudioFields,places:nwStudioTitles,stampTargets:NW_TOWN_REGISTRY.stampTargets,
+  presets:Object.fromEntries(Object.keys(nwStudioRecipes).map(key=>[key,nwStudioStart(key)]))};
 }
 export function nwRandomizeStudio(p,action,layer){
  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
  function vary(layer){
-  for(const [key,v] of Object.entries(nwStudioFields[layer])){
-   if(key==='target')p.settings.target=12+random()%181;
-   else if(key==='centers')p.settings.centers=1+random()%Math.min(3,Math.max(1,p.settings.target));
-   else p.settings[key]=typeof v[0]==='number'?random()%(v[1]+1):v[random()%v.length];
+  for(const [key,d] of Object.entries(NW_TOWN_CONTROLS[layer])){
+   const v=d.values;
+   if(d.type==='select')p.settings[key]=v[random()%v.length];
+   else{
+    const min=d.shuffleMin??v[0],max=d.limitedBy?Math.min(v[1],Math.max(min,p.settings[d.limitedBy])):v[1];
+    p.settings[key]=min+random()%(max-min+1);
+   }
   }
   if(layer==='landmarks'){
    let remaining=p.settings.target;
@@ -73,16 +71,15 @@ export function nwCheckStudioPreset(p){
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
  if(!uint(p.seed))fail('Seed must be a whole number from 0 to 4294967295.');
  record(p.settings,Object.keys(base.settings));
- for(const group of Object.values(nwStudioFields))for(const [k,values] of Object.entries(group)){
-  const n=p.settings[k];
-  if(typeof values[0]==='number'?(!uint(n)||n<values[0]||n>values[1]):!values.includes(n))fail('Check '+k+' in the generation settings.');
+ for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
+  if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(typeof p.labels!=='boolean'||!Array.isArray(p.places)||p.places.length>9||new Set(p.places).size!==p.places.length||p.places.some(k=>!nwStudioSites.includes(k)))fail();
+ if(typeof p.labels!=='boolean'||!Array.isArray(p.places)||p.places.length>nwStudioSites.length||new Set(p.places).size!==p.places.length||p.places.some(k=>!nwStudioSites.includes(k)))fail();
  if(p.settings.centers>p.settings.target)fail('Choose at least one building per center.');
  if(p.places.filter(k=>NW_CROWN_BUILDINGS.includes(k)).length>p.settings.target)fail('Increase Buildings or select fewer civic buildings.');
  record(p.locks,nwStudioLayers,true);
  if(!Object.values(p.locks).every(uint))fail();
- record(p.stamps,[...NW_DISTRICTS,...NW_CROWN_BUILDINGS],true);
+ record(p.stamps,NW_TOWN_REGISTRY.stampTargets,true);
  for(const a of Object.values(p.stamps)){
   record(a,['text','percent','choice']);
   if(typeof a.text!=='string'||!uint(a.percent)||a.percent>100)fail();
@@ -105,15 +102,15 @@ function nwStudioStampText(item){
 }
 export function nwStudioTown(p){
  nwCheckStudioPreset(p);
- const {target,centers,density,direction,openPercent,pattern,loops,curvature,frontage,depth,variation,form,mode}=p.settings;
+ const {form,mode}=p.settings;
+ const section=layer=>Object.fromEntries(Object.keys(NW_TOWN_CONTROLS[layer]).map(k=>[k,p.settings[k]]));
  const input={seed:p.seed,name:p.name,preset:'large',worldNamespace:nwSecureNamespace(),allocationNamespace:nwSecureNamespace()};
  const packs={},custom={};
  for(const [k,v] of Object.entries(p.stamps)){
   if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
- const town=nwGenerateCrownTown(input,{target,centers,density,direction,openPercent},{pattern,loops,curvature},
-  {frontage,depth,variation},form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks);
+ const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
  if(p.labels){
@@ -213,7 +210,6 @@ function nwStudioDialog(doc,view,busy,install){
   dismiss();install(bytes,JSON.stringify(p));
  },'primary');
  function report(text,error=false){msg.textContent=text;msg.classList.toggle('error',error);}
- const labels={target:'Buildings',centers:'Centers',density:'Density',openPercent:'Open sites',direction:'Growth direction',pattern:'Street layout',loops:'Extra links',curvature:'Winding',frontage:'Lot frontage',depth:'Lot depth',variation:'Boundary variation',form:'Footprint',mode:'District mix'};
  const createInput=(parent,title,id,type,max)=>{
   const l=make(parent,'label',null,title),input=make(l,'input',id);input.type=type;
   if(type==='number'){input.min=0;input.max=max;input.step=1;}else input.maxLength=max;
@@ -221,7 +217,9 @@ function nwStudioDialog(doc,view,busy,install){
  };
  const identity=row(side);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
- const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],['hearth','Hearthvale · 72 buildings'],['village','Orchard village · 18'],['trade','Market crossroads · 96'],['court','Royal capital · 160']]);
+ const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
+  const r=nwStudioStart(k);return [k,r.name+' · '+r.settings.target+' buildings'];
+ })]);
  recipes.value='hearth';
  recipes.onchange=()=>{
   if(recipes.value==='custom')return;
@@ -235,7 +233,7 @@ function nwStudioDialog(doc,view,busy,install){
  });
  button(actions,'close','Close',dismiss);
  make(side,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
- const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes five neighborhoods. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
+ const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes neighborhoods across the town. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
  for(const layer of nwStudioLayers){
   const g=groups[layer]=make(side,'details','section-'+layer),summary=make(g,'summary',null,pretty(layer));
   captions[layer]=make(summary,'span');
@@ -250,27 +248,32 @@ function nwStudioDialog(doc,view,busy,install){
   };
   button(line,'vary-'+layer,'Shuffle',()=>{nwRandomizeStudio(p,'shuffle',layer);sync();schedule();});
   const pair=layer==='settlement'?row(g):null;
-  for(const [key,v] of Object.entries(nwStudioFields[layer])){
+  for(const [key,d] of Object.entries(NW_TOWN_CONTROLS[layer])){
+   const v=d.values;
    let input;
-   if(typeof v[0]==='number'){
-    const l=make(['target','centers'].includes(key)?pair:g,'label',null,labels[key]);
-    if(v[0]===0)outputs[key]=make(l,'output');
-    input=make(l,'input',key);input.type=v[0]===0?'range':'number';input.min=v[0];input.max=v[1];input.step=1;
-   }else input=select(g,key,labels[key],v.map(x=>[x,pretty(x)]));
+   if(d.type!=='select'){
+    const l=make(d.type==='number'&&pair?pair:g,'label',null,d.title);
+    if(d.type==='range')outputs[key]=make(l,'output');
+    input=make(l,'input',key);input.type=d.type;input.min=v[0];input.max=v[1];input.step=1;
+   }else input=select(g,key,d.title,v.map(x=>[x,d.options?.[x]?.title??pretty(x)]));
    fields[key]=input;
-   input.oninput=()=>{p.settings[key]=typeof v[0]==='number'?input.valueAsNumber:input.value;schedule();};
+   input.oninput=()=>{p.settings[key]=d.type==='select'?input.value:input.valueAsNumber;schedule();};
   }
   if(layer==='landmarks'){
    const places=row(g,'grid');
-   for(const key of nwStudioSites)check(places,'place-'+key,nwStudioTitles[key]).onchange=()=>{
-    p.places=nwStudioSites.filter(k=>$('place-'+k).checked);schedule();
-   };
+   for(const key of nwStudioSites){
+    const toggle=check(places,'place-'+key,nwStudioTitles[key]);
+    toggle.parentNode.title=NW_TOWN_REGISTRY.places[key].hint;
+    toggle.onchange=()=>{
+     p.places=nwStudioSites.filter(k=>$('place-'+k).checked);schedule();
+    };
+   }
    check(g,'labels','Keep civic names as map labels').onchange=()=>{p.labels=$('labels').checked;schedule();};
   }
   make(g,'p','hint-'+layer,hint[layer],'hint');
  }
  const stamps=make(side,'details','stamps');make(stamps,'summary',null,'Custom stamps');
- const which=select(stamps,'which','Assign to',[...NW_DISTRICTS,...NW_CROWN_BUILDINGS].map(k=>[k,nwStudioTitles[k]||pretty(k)+' district']));
+ const which=select(stamps,'which','Assign to',NW_TOWN_REGISTRY.stampTargets.map(k=>[k,nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title+' district']));
  const stampInfo=make(stamps,'p','stamp-info',null,'hint'),stampActions=row(stamps);
  const file=(parent,id,title,callback)=>{
   const input=make(parent,'input',id);input.type='file';input.accept='.json,application/json';input.hidden=true;
@@ -317,7 +320,7 @@ function nwStudioDialog(doc,view,busy,install){
   $('clear').disabled=!item;
   chance.hidden=!item||NW_CROWN_BUILDINGS.includes(which.value);
   share.value=item?.percent??65;chanceValue.textContent=share.value+'%';
-  assignments.textContent=Object.keys(p.stamps).map(k=>nwStudioTitles[k]||pretty(k)).join(' · ');
+  assignments.textContent=Object.keys(p.stamps).map(k=>nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title).join(' · ');
  }
  which.onchange=()=>{stampSync();if(reading)schedule();};
  const presets=row(side);side.insertBefore(presets,recipes.parentNode.nextSibling);
@@ -339,7 +342,6 @@ function nwStudioDialog(doc,view,busy,install){
  file(presets,'preset','Load preset',text=>{const next=nwCheckStudioPreset(JSON.parse(text));adopt(next);});
  button(presets,'retry','Refresh',()=>schedule(0));
  make(side,'p',null,'Preset files include seeds, locks and assigned stamp artwork. Loading a preset replaces all settings, including locks.','hint');
- const hints={organic:'Curving streets, loops and short lanes.',grid:'Straight blocks with connected intersections.',branching:'A tree of streets with no loops.',radial:'Spokes with crossings around a central hub.',concentric:'Rings with gates between them.',linear:'One main street with short side lanes.',hybrid:'Straight blocks meet winding streets.'};
  function sync(){
   $('name').value=p.name;$('seed').value=p.seed;
   for(const [k,input] of Object.entries(fields))input.value=p.settings[k];
@@ -356,7 +358,7 @@ function nwStudioDialog(doc,view,busy,install){
   ++token;reading=false;invalidate();
   if(delay)recipes.value='custom';
   const s=p.settings;
-  const summaries={settlement:s.target+' buildings',roads:pretty(s.pattern),parcels:s.variation+'% variation',buildings:pretty(s.form),districts:pretty(s.mode),landmarks:p.places.length+' selected'};
+  const summaries={settlement:s.target+' buildings',roads:NW_TOWN_REGISTRY.roads[s.pattern].title,parcels:s.variation+'% variation',buildings:NW_TOWN_REGISTRY.forms[s.form]?.title??'Mixed',districts:NW_TOWN_REGISTRY.districts[s.mode]?.title??'Mixed',landmarks:p.places.length+' selected'};
   for(const key of nwStudioLayers){
    const locked=locks[key].checked=Object.hasOwn(p.locks,key);
    $('seed-'+key).textContent='Seed '+(p.locks[key]??p.seed);
@@ -364,9 +366,11 @@ function nwStudioDialog(doc,view,busy,install){
   }
   shuffle.disabled=roll.disabled=Object.keys(p.locks).length===nwStudioLayers.length;
   for(const [k,out] of Object.entries(outputs))out.textContent=s[k]+'%';
-  $('hint-roads').textContent=hints[s.pattern];
-  fields.loops.parentNode.hidden=['branching','grid'].includes(s.pattern);
-  fields.curvature.parentNode.hidden=['concentric','radial','grid'].includes(s.pattern);
+  const road=NW_TOWN_REGISTRY.roads[s.pattern];
+  for(const [layer,group] of Object.entries(NW_TOWN_CONTROLS))for(const [key,d] of Object.entries(group)){
+   if(d.options)$('hint-'+layer).textContent=d.options[s[key]]?.hint??hint[layer];
+   if(d.requires)fields[key].parentNode.hidden=!road[d.requires];
+  }
   report('Updating preview…');
   timer=setTimeout(()=>{
    if(!dialog.open)return;
@@ -384,7 +388,6 @@ function nwStudioDialog(doc,view,busy,install){
    }catch(e){stats.textContent='Preview out of date';report(e.message,true);}
   },delay);
  }
- const tones={merchant:'#cc5930',noble:'#7352ae',artisan:'#17788c',residential:'#c3900f',outskirts:'#44894c'};
  const titles=nwStudioTitles;
  for(const [id,text] of [['pins','Landmarks'],['lots','Lots'],['tints','Districts'],['guide','Centers & sites']])check(tools,id,text,id==='pins').onchange=()=>paint();
  const focus=(point,scale)=>{if(!city)return;camera={x:point.x,y:point.y,zoom:Math.min(canvas.width/scale,canvas.height/(scale*.68))};paint();};
@@ -393,8 +396,9 @@ function nwStudioDialog(doc,view,busy,install){
  function directory(){
   legend.replaceChildren();
   for(const d of city.settlement.districts){
-   const b=button(legend,'visit-'+d.name,pretty(d.name)+' · '+d.count,()=>{highlight=null;focus(d,122);});
-   b.style.setProperty('--ink',tones[d.name]);
+   const profile=NW_TOWN_REGISTRY.districts[d.name];
+   const b=button(legend,'visit-'+d.name,profile.title+' · '+d.count,()=>{highlight=null;focus(d,122);});
+   b.style.setProperty('--ink',profile.tone);
   }
   const visit=select(legend,'visit','',[['','Find landmark'],...city.points.map(a=>[a.kind,titles[a.kind]])]);
   visit.parentNode.style.flex='0 1 155px';visit.setAttribute('aria-label','Find landmark');visit.hidden=!city.points.length;
@@ -409,7 +413,7 @@ function nwStudioDialog(doc,view,busy,install){
   const xy=p=>nwWorldToScreen(p,c,w,h);
   if($('lots').checked||$('tints').checked)for(const [i,r] of city.lots.entries()){
    g.beginPath();for(const p of r){const v=xy(p);g.lineTo(v.x,v.y)}g.closePath();
-   const tone=tones[city.locations[i].district];
+   const tone=NW_TOWN_REGISTRY.districts[city.locations[i].district].tone;
    g.fillStyle=tone+'63';if($('tints').checked)g.fill();
    g.strokeStyle=$('tints').checked?tone:'#674d31';g.lineWidth=Math.min(3,c.zoom*.55);if($('lots').checked)g.stroke();
   }

@@ -171,3 +171,21 @@ The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/494
 [API 0.75.0](../../api/0.75.0/reference.md) exposes the Studio recipe, validation, reroll and shuffle logic, independent layer seeds, preview, cancellation, installation, direct generation and reset. The API Playground offers a disposable preview example. Studio and the API share the planner, archive writer, admission path and starting recipes. A single staged preview is private to the facade. Acceptance uses the exact admitted bytes and explicit replacement consent. An ordinary map import forgets the starting preset. Classic and roads-only inputs retain their original contract.
 
 The focused API matrix compares all seven layouts under both Node loaders, normalizing fresh identities. It also exercises the maximum 192 buildings at seed 4294967295. No plugin loader, registration system, save changes or release. The Royal Foundry, Royal Guilds and Great Census remain separate decisions.
+
+## Batch VIII-B · The Royal Foundry · approved December 14, 2026 Pacific
+
+Generation Studio and API 0.75.0 now read the same built-in definitions. Existing preset version 1, Classic generation and map formats stay unchanged. The Studio displays the selected footprint and district descriptions and hides street controls when the layout ignores them.
+
+### Adding a built-in choice
+
+Edit the source records passed to `nwCompileTownRegistry` in [town-generator.js](../../../src/native/engine/town-generator.js). Keep IDs stable and preserve order because seeded choices depend on it. Give each entry a unique ID, title and hint. The compiler checks references and freezes the result. A new option can change mixed or shuffled outcomes, so review the reference towns before changing the shipped list.
+
+- Roads select an existing strategy. New street algorithms still require engine code.
+- A form with `fit: 'outline'` uses coordinates in the unit square. The first edge runs left to right through the front midpoint at y = 0. Outer rings have positive signed area and holes have negative area. The engine fits the shape to its lot and checks generated geometry.
+- Districts reference form IDs and define placement, dimensions, spacing, tone and scatter. Repeating a form gives it more weight.
+- A civic building references a district and includes an outline. Open sites use a decoration. Districts and civic buildings automatically become stamp targets.
+- Field ranges, defaults and conditional visibility live in `NW_TOWN_CONTROLS`. Optional starting recipes live in [preview-generation.js](../../../src/native/preview-generation.js).
+
+Run `verifyFoundry()` in [royal-diversity.mjs](../../../scripts/development/royal-diversity.mjs) under both Node loaders. It checks invalid records and the VIII-A contract and 46 reference towns after normalizing fresh identities. Royal Guilds (VIII-C) needs separate approval for importing community definitions. This batch accepts no external registry files or executable plugins.
+
+The [offline browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49442624926) checked ordinary preview and application in Chromium and Firefox. A disposable copy added Avenues, Gable, Weavers, Guild Hall and a starting recipe through records alone. Both browsers produced 71 five-sided homes and one labeled Guild Hall. Those fixtures stay outside the editor.

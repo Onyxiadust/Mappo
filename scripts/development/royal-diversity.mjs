@@ -1,11 +1,11 @@
-import {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset} from '../../src/native/preview-generation.js';
+import {nwStudioContract,nwStudioDefaults,nwStudioTown,nwCheckStudioPreset} from '../../src/native/preview-generation.js';
 // RDV-03/04. Test the maintained engine explicitly under either Node loader.
 import {nwEvaluateScatter} from '../../src/native/engine/world-scatter.js';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {nwGeometryPointLocation} from '../../src/native/engine/world-geometry.js';
-import {NW_CROWN_BUILDINGS,NW_CROWN_SPACES,nwGenerateCrownTown,nwGenerateDistrictTown,NW_DISTRICTS,nwGenerateStampedTown,nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
+import {nwCompileTownRegistry,NW_TOWN_REGISTRY,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,nwGenerateCrownTown,nwGenerateDistrictTown,NW_DISTRICTS,nwGenerateStampedTown,nwGenerateArchitectTown,NW_HOUSE_FORMS,nwGenerateParcelTown,nwGenerateRoadTown,NW_ROAD_PATTERNS,nwGenerateSettlement,nwGenerateTown,nwGenerateDiverseTown,nwDiversityWord} from '../../src/native/engine/town-generator.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwExportAssetPack,nwDecodeAssetPackText,nwCanonicalWorldBytes,nwEncodeNativeDocument,nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 
@@ -659,6 +659,43 @@ export function verifyGenerationStudio(){
  return {patterns:7,rejected:6,labels:5};
 }
 
+// VIII-B. A frozen VIII-A contract and 46 towns, excluding fresh namespace IDs.
+export function verifyFoundry(){
+ const keys=['roads','forms','districts','places'];
+ const source=structuredClone(Object.fromEntries(keys.map(k=>[k,Object.values(NW_TOWN_REGISTRY[k])])));
+ for(const road of source.roads){delete road.links;delete road.winding;}
+ assert.deepEqual(nwCompileTownRegistry(source),NW_TOWN_REGISTRY);
+ assert.ok(Object.isFrozen(NW_TOWN_REGISTRY.places.hall.outline[0]));
+ for(const mutate of [
+  s=>s.forms.push({...s.forms[0]}),
+  s=>s.districts[0].forms=['absent'],
+  s=>s.places[0].district='absent',
+  s=>s.roads[0].strategy='absent',
+  s=>s.places[0].outline[1][0]=1.2,
+  s=>s.forms[0].id='constructor'
+ ]){
+  const bad=structuredClone(source);mutate(bad);
+  assert.throws(()=>nwCompileTownRegistry(bad),/Town registry/);
+ }
+ const digest=o=>hash(JSON.stringify(o).replace(/[a-f0-9]{32}/g,'namespace'));
+ const c=nwStudioContract(),lines=['contract '+digest(c)];
+ function sample(p){
+  const {project,canvas,scatter,formatVersion,requiredDomains}=JSON.parse(new TextDecoder().decode(nwStudioTown(p).bytes));
+  lines.push([p.settings.pattern,p.settings.mode,p.settings.form,p.seed,p.settings.target,
+   digest({project,canvas,scatter,formatVersion,requiredDomains})].join(' '));
+ }
+ for(const p of Object.values(c.presets))sample(p);
+ for(const pattern of c.fields.roads.pattern)for(const [i,mode] of c.fields.districts.mode.entries()){
+  const p=nwStudioDefaults();
+  Object.assign(p.settings,{pattern,mode,form:c.fields.buildings.form[i],target:[72,12,44,92,120,192][i]});
+  p.seed=[42,0,4294967295,7,85,301][i];p.labels=!!(i%2);p.locks={roads:12,buildings:23};
+  if(i===1)p.places=[];
+  sample(p);
+ }
+ assert.equal(hash(lines.join('\n')+'\n'),'d53043abc2e757eb58fae8750e4fc3fa30e0389536da3a6cf46faf536146482a');
+ return {referenceTowns:lines.length-1,contract:true};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
@@ -670,4 +707,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(measureDistrictTowns());
  console.log(measureCrownTowns());
  console.log(verifyGenerationStudio());
+ console.log(verifyFoundry());
 }

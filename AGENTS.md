@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VIII-B approved December 14, 2026 Pacific
+
+The owner approved [The Royal Foundry](docs/plans/0.4x/royal-diversity.md) for built-in generation registries, derived Studio controls and shared validation. Preserve API 0.75.0, existing seeds and formats. Community generation pack import, the Census and Mountain Kingdom remain separate decisions.
+
 ## Royal Diversity — Batch VIII-A approved December 14, 2026 Pacific
 
 The owner authorized [The Royal Embassy](docs/api/0.75.0/reference.md), bringing the public API into parity with Generation Studio. Retain exact preview consent, Classic and portable Schema 12 saves. Registry and mod pack work require separate approval.
