@@ -1470,3 +1470,40 @@ test('The Household v12 keeps a distinct functional route for both doors and rep
   w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
  }
 });
+
+test('The Household v13 gives only the principal a path and keeps unserved buildings in the survey',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:13,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:110,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:null,strength:100}],places:[],household:{kind:'auto',share:100,labels:true,driveway:false}};
+ Object.assign(p.settings,{pattern:'organic',target:24,centers:1,mode:'noble',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ for(const change of [q=>q.formatVersion=12,q=>delete q.household,q=>delete q.household.driveway,q=>q.household.driveway=true,q=>q.household.driveway=0]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const kind of ['auto','shed','stable','workshop','cottage']){
+  p.household.kind=kind;
+  const trial=preview(p),rows=trial.summary.household.properties;
+  const {entities,relations}=JSON.parse(trial.archive).project.world;
+  assert(rows.length>0);
+  assert.equal(entities.filter(e=>e.kind==='accessPath').length,p.settings.target);
+  for(const k of ['access-binding','connection'])assert.equal(relations.filter(e=>e.kind===k).length,p.settings.target);
+  for(const row of rows){
+   const b=entities.find(e=>e.id===row.id);
+   assert.equal(row.pathId,null);assert.equal(b.payload.functionalClass,'decorative');assert.deepEqual(b.payload.ports,[]);
+   assert.deepEqual(relations.filter(r=>r.sourceId===b.id).map(r=>r.kind),['admin-owner']);
+  }
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+  const report=w.getPropertySurvey(rows[0].id);
+  assert.equal(report.buildings[0].id,rows[0].principalId);assert(report.buildings[0].roadId);
+  assert.equal(report.buildings[1].pathId,null);assert.equal(report.buildings[1].roadId,null);
+  assert.equal(report.selection.length,3);
+  w.reset({replace:true});
+  assert.equal(w.getEntities('accessPath').length,p.settings.target);
+  assert.equal(w.getEntities('building').filter(e=>!e.payload.ports.length).length,rows.length);
+ }
+});

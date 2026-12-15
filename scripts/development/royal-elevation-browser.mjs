@@ -580,9 +580,14 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await a('household-kind').selectOption('shed');await ready();
    await a('household-share').focus();await page.keyboard.press('End');await ready();
    assert.match(await a('household-results').textContent(),/outbuildings/);
+   assert.equal(await a('household-driveway').isChecked(),false);
+   await a('household-driveway').check();await ready();
+   const [driveFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await driveFile.path(),'utf8')),{...masonRecipe,formatVersion:12,household:{kind:'shed',share:100,labels:true}});
+   await a('household-driveway').uncheck();await ready();
    const [houseFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    const houseText=await readFile(await houseFile.path(),'utf8'),houseRecipe=JSON.parse(houseText);
-   assert.deepEqual(houseRecipe,{...masonRecipe,formatVersion:12,household:{kind:'shed',share:100,labels:true}});
+   assert.deepEqual(houseRecipe,{...masonRecipe,formatVersion:13,household:{kind:'shed',share:100,labels:true,driveway:false}});
    await a('household').uncheck();await ready();
    const [noHouse]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    assert.deepEqual(JSON.parse(await readFile(await noHouse.path(),'utf8')),masonRecipe);
@@ -601,7 +606,8 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const outbuilding=Mappo.world.getEntities('building').find(b=>b.payload.label==='Storage shed');
     return Mappo.world.getPropertySurvey(outbuilding.id);
    });
-   assert.equal(survey.buildings.length,2);assert.equal(survey.buildings[0].roadId,survey.buildings[1].roadId);
+   assert.equal(survey.buildings.length,2);assert(survey.buildings[0].roadId);
+   assert.equal(survey.buildings[1].pathId,null);assert.equal(survey.buildings[1].roadId,null);
    console.log('HOUSEHOLD_PASS',engine,detached.length);
    console.log('EMBASSY_PASS',engine);
   }

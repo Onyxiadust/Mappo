@@ -53,3 +53,7 @@ Fit a detached rectangle in a convex side yard. Leave at least 65 cm to the prop
 Survey membership and principal rank remain derived. Labels use the existing optional map capability. Preview reports expose kind, addresses and the capacity stop. A garage or cottage has no economic or occupancy simulation. No change to map schema or existing preset versions.
 
 Run the Household public API and Studio checks. For the independent road and ownership matrix run scripts/development/royal-highways.mjs with an empty first argument or large, then household. Check single parcel containment, functional paths to the road graph and principal ranking.
+
+### IX-E amendment · Optional access
+
+The owner requested optional auxiliary access. Newly enabled households use preset v13 with driveway set to false. Keep the main building served. Detached buildings remain independent native buildings with empty ports and admin ownership. Skip driveway clearance and reserve one entity and one relationship per addition. The parcel inset and building separation still apply. Explicitly enabling access restores the v12 route and recipe. Existing maps and recipes retain their saved behavior. Check both recipes, survey membership, preset reload and reset.

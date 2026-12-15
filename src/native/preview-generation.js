@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.household?12:p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.household?(p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,12 +189,13 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12].includes(version);
+ const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13].includes(version);
  for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11],['household',12]]){
   if(version===min||realism&&version>min&&Object.hasOwn(p,key))base[key]=null;
  }
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
+ if(version===13)base.household=null;
  record(p,Object.keys(base));
  if(p.format!==base.format||!realism&&p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==(realism?3:2))fail('Choose a supported Mappo generation preset.');
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
@@ -203,8 +204,9 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(version===12){
-  record(p.household,['share','kind','labels']);
+ if(version===12||version===13){
+  record(p.household,version===13?['share','kind','labels','driveway']:['share','kind','labels']);
+  if(version===13&&p.household.driveway!==false)fail('Choose whether to connect outbuildings.');
   if(typeof p.household.labels!=='boolean'||!uint(p.household.share)||p.household.share>100||!['auto','shed','workshop','stable','cottage'].includes(p.household.kind))
    fail('Check Household preference and percentage.');
  }
@@ -498,6 +500,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    houseKind.value=p.household.kind;
    houseShare.value=p.household.share;houseValue.textContent=p.household.share+'%';
    houseLabels.checked=p.household.labels;
+   houseDriveway.checked=p.household.driveway!==false;
   }
   masons.checked=!!p.masons;masonPanel.hidden=!p.masons;
   if(p.masons){
@@ -596,17 +599,23 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const houseLabel=make(housePanel,'label',null,'Share of lots to try'),houseValue=make(houseLabel,'output');
  const houseShare=make(houseLabel,'input','household-share');
  houseShare.type='range';houseShare.min=0;houseShare.max=100;
+ const houseDriveway=check(housePanel,'household-driveway','Add entrances and driveways to outbuildings');
  const houseLabels=check(housePanel,'household-labels','Keep outbuilding names as map labels');
- make(housePanel,'p',null,'The target counts main buildings. Try one extra on each selected lot. A main building may narrow to leave a side yard. Both doors share the street approach. Wide lots fit more often.','hint');
+ make(housePanel,'p',null,'The target counts main buildings. Try one extra on each selected lot. A main building may narrow to leave a side yard. Only the main building needs street access. Enable driveways for a shared approach. Wide lots fit more often.','hint');
  const houseCount=make(housePanel,'p','household-results',null,'hint');
  const houseList=make(housePanel,'div','household-list',null,'row');
  household.onchange=()=>{
-  if(household.checked){p.hearts??=[];p.household={kind:'auto',share:60,labels:true};}
+  if(household.checked){p.hearts??=[];p.household={kind:'auto',share:60,labels:true,driveway:false};}
   else delete p.household;
   schedule();
  };
  houseKind.onchange=()=>{p.household.kind=houseKind.value;schedule();};
  houseShare.oninput=()=>{p.household.share=houseShare.valueAsNumber;schedule();};
+ houseDriveway.onchange=()=>{
+  if(houseDriveway.checked)delete p.household.driveway;
+  else p.household.driveway=false;
+  schedule();
+ };
  houseLabels.onchange=()=>{p.household.labels=houseLabels.checked;schedule();};
  function showHouseholds({properties,attempted,capacityLimited}){
   houseCount.textContent=properties.length+' outbuildings · '+attempted+' candidate lots. '+

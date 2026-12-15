@@ -1,6 +1,6 @@
 ## Royal Estates IX-E · approved December 15, 2026 Pacific
 
-The owner approved The Household. Preset v12 applies only with the new controls under the standing RR23 authorization. Retain older recipes, native map formats and existing access rules. IX-F, merge and release are separate decisions.
+The owner approved The Household. Use preset v13 for outbuildings without entrances by default and v12 for connected outbuildings under the standing RR23 authorization. Retain older recipes, native map formats and existing access rules. IX-F, merge and release are separate decisions.
 
 ## Royal Estates IX-D · approved December 15, 2026 Pacific
 

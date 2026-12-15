@@ -1621,9 +1621,10 @@ function nwRouteTown(input,field,m){
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
  }
  // Append only after the original town has reserved all of its records.
+ const routed=household?.driveway!==false;
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
-  if(specs.length+2>NW_LIMITS.entities||links.length+3>NW_LIMITS.relations){capacityLimited=true;break;}
+  if(specs.length+(routed?2:1)>NW_LIMITS.entities||links.length+(routed?3:1)>NW_LIMITS.relations){capacityLimited=true;break;}
   const extra=nwHouseholdFit(row,household,m);
   if(!extra)continue;
   row.polygons[0]=extra.main;
@@ -1633,12 +1634,15 @@ function nwRouteTown(input,field,m){
   }
   const {s}=row,key='household:'+s.key,path='walk:'+key;
   const index=specs.length;
-  add(key,'building',extra.geometry,{functionalClass:'access-required',height:extra.height,ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]});
-  add(path,'accessPath',{kind:'freePath',points:extra.points},{width:1,rights:'public'});
+  add(key,'building',extra.geometry,routed?{functionalClass:'access-required',height:extra.height,ports:[{key:'entry',point:nwGenXY(0,0),role:'entrance'}]}:
+   {functionalClass:'decorative',height:extra.height,ports:[]});
+  if(routed)add(path,'accessPath',{kind:'freePath',points:extra.points},{width:1,rights:'public'});
   relate('own:'+key,'admin-owner',key,s.district?'district:'+s.district:'settlement');
-  relate('bind:'+key,'access-binding',key,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
-  relate('join:'+key,'connection',path,s.e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:s.sign>0?'left':'right'},mode:'pedestrian'});
-  households.push({index,main:row.index,parcel:row.parcelIndex,kind:extra.kind,x:extra.door.x,y:extra.door.y,gap:extra.gap});
+  if(routed){
+   relate('bind:'+key,'access-binding',key,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
+   relate('join:'+key,'connection',path,s.e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:s.sign>0?'left':'right'},mode:'pedestrian'});
+  }
+  households.push({index,main:row.index,parcel:row.parcelIndex,kind:extra.kind,x:extra.anchor.x,y:extra.anchor.y,gap:extra.gap});
  }
  const result=nwEmitTown(project,specs,links,allocationNamespace,{version:field.options.hearts?3:NW_DIVERSITY_VERSION,seed,preset},m);
  const location=({key,x,y,center,district})=>({key,x,y,center,...(district?{district}:{})});
@@ -1655,7 +1659,7 @@ function nwRouteTown(input,field,m){
   if(household){
    const id=i=>project.world.entities[i].id;
    settlement.household={attempted:candidates.length,capacityLimited,properties:households.map(({index,main,parcel,...p})=>
-    ({...p,id:id(index),principalId:id(main),parcelId:id(parcel),pathId:id(index+1)}))};
+    ({...p,id:id(index),principalId:id(main),parcelId:id(parcel),pathId:routed?id(index+1):null}))};
   }
   if(masons)settlement.masons=masonry.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.quarterPlan)settlement.quarters=field.quarterPlan;
@@ -1902,7 +1906,7 @@ function nwGenerateArchitectTown(input,settings,roads,lots,form,m=nwCreateStruct
  return nwPlanTownField(input,settings,m,{...nwStreetOptions(roads),lots:nwParcelOptions(lots),form});
 }
 
-// A household retains two independently bound paths. Their last leg is
+// When requested, use two independently bound paths. Their last leg is
 // coincident so the road sees the original single driveway opening.
 function nwHouseholdFit(row,options,m){
  const {s,entry,normal:n,rotation,foot,bend,size,form,masons}=row;
@@ -1914,8 +1918,8 @@ function nwHouseholdFit(row,options,m){
  const w=width+size('household-width',4)*.15,d=depth+size('household-depth',5)*.25;
  const gap=kind==='cottage'?2:1.5;
  const local=(x,y)=>nwGenXYZ(entry.x+x*n.y+y*n.x||0,entry.y-x*n.x+y*n.y||0);
- const join=bend??nwGenXYZ((entry.x+foot.x)/2||0,(entry.y+foot.y)/2||0);
- if(Math.hypot(join.x-foot.x,join.y-foot.y)<.72)return;
+ const join=options.driveway===false?null:bend??nwGenXYZ((entry.x+foot.x)/2||0,(entry.y+foot.y)/2||0);
+ if(join&&Math.hypot(join.x-foot.x,join.y-foot.y)<.72)return;
  // All tests are against the inset of the convex parcel. Keep the
  // branch in the front yard and perpendicular at the new front door.
  const planes=s.ring.map((p,i)=>{
@@ -1934,7 +1938,8 @@ function nwHouseholdFit(row,options,m){
    const x=sign*(edge-w/2),limit=edge-w-gap;
    if(limit<2.15)continue;
    const flank=-.8;
-   const corners=[[x-w/2,y],[x+w/2,y],[x-w/2,y+d],[x+w/2,y+d],[x,flank]];
+   const corners=[[x-w/2,y],[x+w/2,y],[x-w/2,y+d],[x+w/2,y+d]];
+   if(join)corners.push([x,flank]);
    if(planes.some(({a,b,c})=>corners.some(([u,v])=>{m.spend();return a*u+b*v>c+1e-8;})))continue;
    const lot={...s},main=nwFitHouse(lot,entry,n,form,size,m,masons,{sign,limit});
    const area=ring=>Math.abs(ring.reduce((sum,p,i)=>{
@@ -1942,10 +1947,10 @@ function nwHouseholdFit(row,options,m){
    },0))/2;
    const net=area(main.outer)-main.holes.reduce((sum,h)=>sum+area(h),0);
    if(net<Math.max(30,w*d*1.4)||main.outer.some(p=>sign*p.x>limit+.00001))continue;
-   const door=local(x,y);
-   return {main,mason:lot.mason,kind,height,gap,door,geometry:{kind:'localArea',
-    polygons:[{outer:nwGenRect(-w/2,0,w,d),holes:[]}],transform:{...door,rotation}},
-    points:[door,local(x,flank),nwGenXYZ(join.x,join.y),nwGenXYZ(foot.x,foot.y)]};
+   const anchor=local(x,y);
+   return {main,mason:lot.mason,kind,height,gap,anchor,geometry:{kind:'localArea',
+    polygons:[{outer:nwGenRect(-w/2,0,w,d),holes:[]}],transform:{...anchor,rotation}},
+    points:join?[anchor,local(x,flank),nwGenXYZ(join.x,join.y),nwGenXYZ(foot.x,foot.y)]:null};
   }
  }
 }
