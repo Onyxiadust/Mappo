@@ -2248,7 +2248,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   }catch(e){reportError(e);}
  }
  el('nw-land-preview').addEventListener('click',previewLand);
- if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,ready:()=>!paletteBusy()&&!collection?.placing,repaint:paint,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
+ if(NW_TERRAIN_ADMISSION)terrainPanel=nwMountTerrainPanel({doc,viewport:()=>({camera,...dimensions(),pending:!!review}),ready:()=>!paletteBusy()&&!collection?.placing,repaint:paint,view:()=>host.view(),selection:()=>selectedId,draw:startLandDraft,preview:previewEditorRequest,vertices:toggleVertexMode,report:reportError});
  const waterPanel=doc.createElement('details');waterPanel.id='nw-water-tools';
  const waterSummary=doc.createElement('summary');waterSummary.textContent='Royal Waters — draw and edit';waterPanel.append(waterSummary);
  const waterField=(id,title,tag='input')=>{const label=doc.createElement('label'),field=doc.createElement(tag);label.textContent=title;field.id=id;label.append(field);waterPanel.append(label);return field;};

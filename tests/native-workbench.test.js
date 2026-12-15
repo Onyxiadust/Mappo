@@ -573,3 +573,53 @@ test('IX-D draws distinct deterministic materials with bounded detail and preser
  assert(paint('tile',16,'auto',{...a,polygons:[{outer:a.polygons[0].outer.map(p=>({x:p.x*100,y:p.y*100})),holes:[]}]}).length<50000);
  assert.equal(JSON.stringify(a),before);
 });
+
+import {nwSurveyTerrain} from '../src/native/topography.js';
+import {nwCreateStructureMeter} from '../src/native/engine/world-structure.js';
+
+const rtWorld=(...entities)=>({world:{entities}});
+const rtRect=(x,y,w,h)=>({outer:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],holes:[]});
+const rtId=n=>'e:'+'a'.repeat(32)+':'+n;
+const rtBand=(n,outer,deltaMm,parentId=null)=>({id:rtId(n),kind:'terrainBand',origin:'authored',
+ geometry:{kind:'area',z:0,polygons:[outer]},payload:{name:'Shelf',parentId,deltaMm}});
+
+test('RT-01 flat grid, work ceiling, window bounds and pressure',()=>{
+ const p=rtWorld(),input={x:-10,y:-10,size:10,cols:2,rows:2,target:5};
+ const s=nwSurveyTerrain(p,input);
+ assert.equal(s.clearArea,400);assert.equal(s.shortfall,1);assert.equal(s.pressure,1.25);
+ assert.deepEqual(s.patches,[{id:0,bandId:null,heightMm:0,sites:4,isolated:true}]);
+ assert.throws(()=>nwSurveyTerrain(p,input,nwCreateStructureMeter(2)));
+ for(const change of [{size:0},{cols:1000},{x:99999},{target:-1},{y:NaN}])
+  assert.throws(()=>nwSurveyTerrain(p,{...input,...change}),/whole sites/);
+});
+
+test('RT-01 resolves nested and enclosed rims, equal-height supports and closed edges',()=>{
+ const p=rtWorld(rtBand(1,rtRect(-5,-5,60,20),25000),
+  rtBand(2,rtRect(12,-2,16,14),-40000,rtId(1)),rtBand(3,rtRect(41,1,2,2),3000,rtId(1)));
+ const before=structuredClone(p),input={x:0,y:0,cols:11,rows:1,size:5},s=nwSurveyTerrain(p,input);
+ assert.deepEqual(s.patches.map(a=>a.heightMm),[25000,-15000,25000,25000]);
+ assert.equal(s.cells[8].kind,'rim');assert.equal(s.cells[10].kind,'rim');
+ assert.equal(s.cells[3].rimSteps,1);assert.equal(s.ramps.length,0);
+ assert.deepEqual(p,before);assert.deepEqual(nwSurveyTerrain(rtWorld(...p.world.entities.reverse()),input),s);
+ assert(Object.isFrozen(s.cells[0]));
+});
+
+test('RT-01 grades candidate runs and distinguishes a restricted pass',()=>{
+ for(const [rise,mode] of [[5000,'road'],[10000,'foot'],[10001,undefined]]){
+  const s=nwSurveyTerrain(rtWorld(rtBand(1,rtRect(15,-5,30,20),rise)),{x:0,y:0,size:10,cols:3,rows:1});
+  assert.equal(s.ramps[0]?.mode,mode);assert.equal(s.patches.length,2);
+ }
+ const water=(id,y)=>({kind:'waterBody',id,geometry:{kind:'area',polygons:[rtRect(12,y,6,6)]}});
+ const s=nwSurveyTerrain(rtWorld(water('a',2),water('b',22)),{x:0,y:0,size:10,cols:3,rows:3});
+ assert.equal(s.passes,1);assert.equal(s.cells[4].waterSteps,1);assert.equal(s.counts.water,2);
+});
+
+test('RT-01 corridor width, physical occupancy and road isolation',()=>{
+ const junction=(id,y)=>({id,kind:'junction',geometry:{position:{x:-1,y}}});
+ const p=rtWorld(junction('a',-1),junction('b',11),{id:'r',kind:'road',geometry:{interior:[]},payload:{width:4,startId:'a',endId:'b'}},
+  {id:'p',kind:'parcel',geometry:{kind:'area',polygons:[rtRect(22,2,5,4)]}},
+  {id:'t',kind:'accessPath',geometry:{points:[{x:45,y:-2},{x:45,y:12}]},payload:{width:1}});
+ const s=nwSurveyTerrain(p,{x:0,y:0,size:10,cols:5,rows:1});
+ assert.equal(s.counts.occupied,3);assert.equal(s.served,1);assert.equal(s.cells[1].commercial,true);
+ assert.equal(s.cells[3].roadSteps,null);assert.equal(s.patches.length,2);
+});

@@ -1,0 +1,26 @@
+# Royal Topography
+
+## Condensed constitution
+
+Approved December 15, 2026. These ten principles guide the campaign.
+
+1. Landscape shapes development. The player has final authority.
+2. Establish terrain before placing settlement centers, routes, lots and structures.
+3. Protect authored terrain by default.
+4. Preserve flat worlds and their generation behavior.
+5. Survey land, access and capacity before promising population or density. Explain shortfalls.
+6. Ascend by legal ramps and switchbacks.
+7. Respect elevation and downhill flow when routing water.
+8. Fit settlements, parcels, buildings and estates to their supporting land.
+9. Make generation transactional and reproducible.
+10. Validate results with the native engine and preserve schema compatibility.
+
+## RT-01 · The Surveyors
+
+Survey a bounded window of an admitted project. Candidate squares are closed, including their boundaries. A rim touching or enclosed by a square excludes it. Use absolute native elevation on the remaining squares. Spatially index features into overlapping grid cells, then apply exact native polygon and corridor tests. Count a cell once in priority order of rim, water, physical occupation and clear land. Administrative boundaries do not consume space. Charge one shared structure meter and return no partial result on exhaustion.
+
+Four-way adjacency on the same support defines patches. Distance to rim and water is in grid steps. A road approach travels over clear squares to a dry road square on the same support. Isolation means no such approach within this window. Commercial potential uses up to two steps to roads. Elevated rim neighbors flag potential defensive locations. Rim and water neighbors flag constraints. Passes are one-cell gaps between opposite obstacles with both ends open. Straight ramp estimates check adjacent supports, one or two unobstructed rim cells and 25% road or 50% foot grades. Full corridor validation belongs to routing.
+
+Requested sites divided by clear squares estimates development pressure. This is a one-site-per-square scenario. Population depends on future housing assumptions. The survey never assigns residents or validates a development plan. It changes no generation recipe, archive, history or API version.
+
+RT-02 The Mountain Makers is next for separate approval. Procedural terrain, routing and settlement changes remain future work.

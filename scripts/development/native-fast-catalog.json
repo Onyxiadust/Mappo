@@ -509,7 +509,11 @@
         "IX-C covers all Master Masons families, with open courts, ridges, hips and valleys",
         "IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings",
         "IX-D fits roof furniture inside convex slopes and keeps narrow strips clear",
-        "IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery"
+        "IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery",
+        "RT-01 flat grid, work ceiling, window bounds and pressure",
+        "RT-01 resolves nested and enclosed rims, equal-height supports and closed edges",
+        "RT-01 grades candidate runs and distinguishes a restricted pass",
+        "RT-01 corridor width, physical occupancy and road isolation"
       ],
       "deferred": []
     },

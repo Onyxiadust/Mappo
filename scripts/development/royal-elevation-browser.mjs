@@ -46,6 +46,16 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   assert.equal(await display.inputValue(),'relief');
   const capture=()=>get('map').evaluate(c=>c.toDataURL());
   const historyBefore=await page.evaluate(()=>Mappo.edit.history());
+  const surveyBefore=await capture();
+  await get('terrain-demand').fill('500');
+  await get('terrain-survey').click();
+  assert.match(await get('terrain-findings').textContent(),/Short by .* sites within this grid/);
+  assert.notEqual(await capture(),surveyBefore);
+  assert.deepEqual((await read()).project,saved.project);
+  assert.deepEqual(await page.evaluate(()=>Mappo.edit.history()),historyBefore);
+  await get('terrain-hide-survey').click();
+  assert(await get('terrain-findings').isHidden());
+  assert.equal(await capture(),surveyBefore);
   const maps=new Set();
   for(const mode of ['cartographic','elevation','relief']){
    await display.selectOption(mode);

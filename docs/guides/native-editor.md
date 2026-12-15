@@ -364,3 +364,9 @@ With **The Household** enabled, the district percentage replaces the global shar
 New charters enable **The Great Expansion** by default. Leave it checked for district roofs on every eligible building. Enable **The Household** and choose enclosed courts on wide, deep lots to see up to seven buildings on one plot. Driveways remain optional. Turn expansion off for v17 presets.
 
 For a large settlement, use the standard coordinated move with clearance and reconstruction off. Crownreach Max supports moving individual buildings with Undo and Redo. Complex operations can still exceed work limits. Earlier builds may reject maps that exceed their appearance allowance.
+
+### Survey land
+
+Open **Terrain**, choose a 6, 12, 24 or 48 metre square and optionally enter the number of sites you want. Click **Survey visible land**. The overlay covers up to 24 × 16 whole squares near the center. Pan and survey again to sample another area. The grid stays attached to the land until cleared, replaced or invalidated by an edit.
+
+Green squares are clear of mapped obstacles. Rust marks cliff edges, blue marks water and gray marks occupied land. Touching an obstacle counts. The count assumes one site per green square. Smaller squares can reveal narrow strips. A road approach or ramp estimate still needs route and placement checks. **Clear survey** removes the overlay. Surveying does not edit the map or save anything.

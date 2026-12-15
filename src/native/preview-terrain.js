@@ -1,3 +1,4 @@
+import {nwSurveyTerrain} from './topography.js';
 import {nwGeometryPointLocation} from './world-geometry.js';
 import {nwTerrainMetres,nwTerrainRelativeMm} from './engine/world-terrain.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
@@ -6,7 +7,7 @@ import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
 export function nwTerrainTranslation(targetId,dx,dy){
  return {operation:'terrain-transform',targetId,dx,dy,pivotX:0,pivotY:0,scaleX:1,scaleY:1,angleDegrees:0};
 }
-export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,report,repaint,ready}){
+export function nwMountTerrainPanel({doc,viewport,view,selection,draw,preview,vertices,report,repaint,ready}){
  const el=id=>doc.getElementById(id);
  function make(tag,parent,text){
   const node=doc.createElement(tag);if(text)node.textContent=text;parent.append(node);return node;
@@ -30,6 +31,48 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  key.textContent='Absolute height · teal below 0 m · sand at 0 m · amber to rust above 0 m. Labels show height and rise.';
  key.hidden=true;
  display.onchange=()=>{key.hidden=display.value!=='elevation';repaint();};
+ let survey=null;
+ const site=field('site','Survey square',[['12','12 m'],['6','6 m'],['24','24 m'],['48','48 m']]);
+ const demand=field('demand','Requested sites (optional)','');
+ demand.type='number';demand.min='0';
+ const findings=make('p',panel);findings.id='nw-terrain-findings';findings.hidden=true;
+ findings.setAttribute('aria-live','polite');
+ function clearSurvey(){
+  survey=null;findings.hidden=true;findings.textContent='';hide.hidden=true;
+ }
+ site.onchange=demand.oninput=()=>{clearSurvey();repaint();};
+ button('survey','Survey visible land',()=>{
+  const {camera,width,height,pending}=viewport();
+  if(!camera||pending||draft||!ready())fail('Finish the current edit before surveying');
+  const size=Number(site.value),target=Number(demand.value);
+  if(demand.validity.badInput||!Number.isSafeInteger(target)||target<0)fail('Enter a whole number of sites');
+  // Whole, world-aligned squares only. Coarse zoom samples the central window.
+  function axis(center,span,limit){
+   const radius=span/(2*camera.zoom);
+   const first=Math.ceil(Math.max(-NW_LIMITS.coordinate,center-radius)/size);
+   const last=Math.floor(Math.min(NW_LIMITS.coordinate,center+radius)/size);
+   const count=Math.min(limit,last-first);
+   if(count<1)fail('Zoom out or move inside the world to fit one survey square');
+   return [size*(first+Math.floor((last-first-count)/2)),count];
+  }
+  const [x,cols]=axis(camera.x,width,24),[y,rows]=axis(camera.y,height,16);
+  const s=nwSurveyTerrain(view().document.project,{x,y,size,cols,rows,target});
+  const {clear,rim,water,occupied}=s.counts,levels=s.patches.map(p=>p.heightMm/1000);
+  const largest=Math.max(0,...s.patches.map(p=>p.sites));
+  const count=key=>s.cells.filter(c=>c[key]).length;
+  const road=s.ramps.filter(r=>r.mode==='road').length;
+  survey=s;findings.hidden=false;hide.hidden=false;
+  findings.textContent=[
+   'Center grid '+cols+' × '+rows+' at '+size+' m. Green '+clear+' clear ('+s.clearArea+' m²), rust '+rim+' cliff, blue '+water+' water, gray '+occupied+' occupied.',
+   clear?s.patches.length+' patches from '+Math.min(...levels)+' to '+Math.max(...levels)+' m. Largest '+largest+' sites. '+s.served+' with a clear approach to road cells.':'No whole sites fit. Try smaller squares or another area.',
+   target?(s.shortfall?'Short by '+s.shortfall+' sites within this grid.':target+' sites fit by area alone.'):'',
+   clear?count('commercial')+' near roads, '+count('defensive')+' high edges, '+count('constrained')+' constrained, '+s.passes+' possible passes.':'',
+   'Ramp estimates by grade only · '+road+' road, '+(s.ramps.length-road)+' foot only. No access or placement guarantee.'
+  ].filter(Boolean).join(' ');
+  repaint();
+ });
+ button('hide-survey','Clear survey',()=>{clearSurvey();repaint();});
+ const hide=el('nw-terrain-hide-survey');hide.hidden=true;
  const name=field('name','New band name','Plateau 001'),parent=field('parent','Supporting surface',[]);
  name.maxLength=256;
  const mode=field('mode','Height entry',[['relative','Rise from parent'],['absolute','Absolute elevation']]);
@@ -94,6 +137,7 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
  }
  function sync(review){
   const next=view(),key=selection();if(next===base&&key===lastKey&&lastReview===review)return;
+  if(survey&&(next!==base||review))clearSurvey();
   const changed=next!==base||key!==lastKey;lastKey=key;lastReview=review;
   const m=nwCreateStructureMeter();
   if(next!==base){
@@ -189,6 +233,16 @@ export function nwMountTerrainPanel({doc,view,selection,draw,preview,vertices,re
   }catch(error){report(error);}
  }
  function overlay(ctx,xy){
+  if(survey&&!draft){
+   const colors={rim:'#c34e29',clear:'#23865a',water:'#286acd',occupied:'#494e54'};
+   ctx.save();ctx.globalAlpha=.38;
+   for(const cell of survey.cells){
+    const a=xy(cell),b=xy({x:cell.x+survey.size,y:cell.y+survey.size});
+    const gap=Math.min(1,(b.x-a.x)/6);
+    ctx.fillStyle=colors[cell.kind];ctx.fillRect(a.x+gap,b.y+gap,b.x-a.x-2*gap,a.y-b.y-2*gap);
+   }
+   ctx.restore();
+  }
   if(!draft)return;
   ctx.save();ctx.lineWidth=2;ctx.strokeStyle='#074340';ctx.fillStyle='#fff0ad';
   for(const j of view().plan.junctions){
