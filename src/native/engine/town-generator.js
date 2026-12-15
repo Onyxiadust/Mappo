@@ -1648,7 +1648,7 @@ function nwRouteTown(input,field,m){
   relate('join:'+key,'connection',path,e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:sign>0?'left':'right'},mode:'pedestrian'});
  }
  // Append only after the original town has reserved all of its records.
- const routed=household?.driveway!==false,courts=[],guilds=[];
+ const routed=household?.driveway!==false,courts=[],guilds=[],growth=[];
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
   const room=count=>specs.length+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)<=NW_LIMITS.relations;
@@ -1669,6 +1669,7 @@ function nwRouteTown(input,field,m){
    guilds.push({trade:row.trade,district:row.s.district??null,x,y,main:row.index,parcel:row.parcelIndex,
     members:(court?.extras??[fit]).map((_,i)=>specs.length+i*(routed?2:1))});
   }
+  if(household.growth)nwGrowEstate(row,fit,court,household.growth,specs.length,routed?2:1,growth,m);
   row.polygons[0]=fit.main;
   if(court){
    const {door,center,width,depth,layout}=court;
@@ -1717,6 +1718,8 @@ function nwRouteTown(input,field,m){
    const id=i=>project.world.entities[i].id;
    settlement.household={attempted:candidates.length,capacityLimited,properties:households.map(({index,main,parcel,...p})=>
     ({...p,id:id(index),principalId:id(main),parcelId:id(parcel),pathId:routed?id(index+1):null}))};
+   if(household.growth)settlement.household.growth=growth.map(({index,main,parcel,...p})=>
+    ({...p,id:id(index),principalId:id(main),parcelId:id(parcel)}));
    if(household.guild)settlement.household.guilds=guilds.map(({main,parcel,members,...p})=>
     ({...p,principalId:id(main),parcelId:id(parcel),memberIds:members.map(id)}));
    if(household.layout)settlement.household.courts=courts.map(({main,parcel,members,...p})=>
@@ -2075,6 +2078,92 @@ function nwInnerCourt(row,options,m){
    return {layout,extras,main,mason:lot.mason,door:local(0,rear),center:local(0,(rear+shift)/2),width:half*2,depth:rear-shift};
   }
  }
+}
+
+// Extend only the rearmost straight wall. Its span stays inside the
+// original lateral limits, so a bay cannot enter another wing's strip,
+// the court or the street approach. Gate buildings keep their clearances.
+function nwGrowEstate(row,fit,court,stages,first,stride,growth,m){
+ const {size,s}=row;
+ const area=ring=>Math.abs(ring.reduce((a,p,i)=>{
+  m.spend();
+  const q=ring[(i+1)%ring.length];
+  return a+p.x*q.y-p.y*q.x;
+ },0))/2;
+ const net=p=>area(p.outer)-p.holes.reduce((a,h)=>a+area(h),0);
+ const planes=s.ring.map((p,i)=>{
+  const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
+  return {p,dx,dy,inset:(court?0.66:0.65)*Math.hypot(dx,dy)};
+ });
+ const inside=point=>planes.every(({p,dx,dy,inset})=>{
+  m.spend();
+  return dx*(point.y-p.y)-dy*(point.x-p.x)>=inset-1e-7;
+ });
+ const project=({x,y,rotation})=>{
+  const {x:minusV,y:u}=nwStreetNormal(rotation),v=-minusV;
+  return p=>nwGenXY(x+p.x*u-p.y*v||0,y+p.x*v+p.y*u||0);
+ };
+ const main={...(fit.door??row.entry),rotation:row.rotation};
+ const extend=(polygon,transform,index,phase,cap)=>{
+  const ring=polygon.outer,back=Math.max(...ring.map(p=>p.y));
+  const walls=[];
+  for(const [i,p] of ring.entries()){
+   m.spend();
+   const q=ring[(i+1)%ring.length];
+   if(p.y===back&&q.y===back&&p.x-q.x>=3.15)walls.push({i,p,q});
+  }
+  if(!walls.length)return;
+  const {i,p,q}=walls[size('growth-wall'+phase,walls.length)],span=p.x-q.x;
+  const width=Math.min(span-1.05,phase===1?4.8:3.6,Math.max(2.05,span*(.44+size('growth-span'+phase,20)/100)));
+  const side=size('growth-hand'+phase,2),world=project(transform);
+  for(const depth of [1.8+size('growth-depth'+phase,8)*.2,1.5,1.2]){
+   if(width*depth>cap)continue;
+   for(const right of [side,!side]){
+    const l=right?p.x-width:q.x,r=right?p.x:q.x+width;
+    const corners=nwGenRect(l,back,width,depth).map(world);
+    if(!corners.every(inside))continue;
+    // Replace the flush corner rather than leaving a collinear vertex.
+    const next=[...ring];
+    const path=[nwGenXY(r,back+depth),nwGenXY(l,back+depth)];
+    if(right)path.push(nwGenXY(l,back));
+    else path.unshift(nwGenXY(r,back));
+    // Keep the original join where a splayed wall meets the new bay.
+    if(right&&ring[(i+ring.length-1)%ring.length].x!==p.x)path.unshift(p);
+    if(!right&&ring[(i+2)%ring.length].x!==q.x)path.push(q);
+    next.splice(right?i:(i+1)%ring.length,1,...path);
+    polygon.outer=next;
+    growth.push({index,main:row.index,parcel:row.parcelIndex,phase,corners,area:width*depth});
+    return true;
+   }
+  }
+ };
+ extend(fit.main,main,row.index,1,Infinity);
+ if(stages<2)return;
+ const extras=court?.extras??[fit],limit=net(fit.main)/1.4;
+ for(let i=Math.max(0,extras.length-2);i<extras.length;i++){
+  const phase=i===extras.length-1&&court?3:2;
+  if(phase>stages)break;
+  const {geometry}=extras[i],polygon=geometry.polygons[0],t=geometry.transform;
+  if(!extend(polygon,t,first+i*stride,phase,limit-net(polygon)))continue;
+  // Unconnected side buildings can follow a slightly different bearing.
+  // Keep their nearest wall beyond the original separating line.
+  if(!court&&stride===1){
+   const {x:minusV,y:u}=nwStreetNormal(row.rotation),v=-minusV;
+   const lateral=p=>(p.x-row.entry.x)*u+(p.y-row.entry.y)*v;
+   const sign=Math.sign(lateral(t));
+   const edge=Math.max(...fit.main.outer.map(p=>sign*p.x))+fit.gap;
+   const turn=sign*(2+size('growth-turn',5))*Math.PI/180;
+   const angle=t.rotation+turn,rotation=angle>Math.PI?angle-2*Math.PI:angle<=-Math.PI?angle+2*Math.PI:angle;
+   const world=project({...t,rotation});
+   if(polygon.outer.map(world).every(p=>inside(p)&&sign*lateral(p)>=edge)){
+    const {x:minusB,y:a}=nwStreetNormal(turn),b=-minusB;
+    const part=growth.at(-1);
+    part.corners=part.corners.map(p=>nwGenXY(t.x+(p.x-t.x)*a-(p.y-t.y)*b,t.y+(p.x-t.x)*b+(p.y-t.y)*a));
+    t.rotation=rotation;
+   }
+  }
+ }
+ if(stages===3&&!court)extend(fit.main,main,row.index,3,Infinity);
 }
 
 function nwHouseholdFit(row,options,m){

@@ -1,3 +1,7 @@
+## Royal Estates IX-H · approved December 15, 2026 Pacific
+
+The owner approved The Growing Estate and requested removal of automatic labels for stables, smith’s houses, merchant houses, charcoal stores and counting rooms. Preserve existing saved labels. Use preset v16 only with growth. IX-I, merge and release remain separate decisions.
+
 ## Royal Estates IX-G · approved December 15, 2026 Pacific
 
 The owner approved The Guilds. Use generation preset v15 only for specialized properties under standing RR23 authorization. Keep auxiliary access optional and off by default. IX-H, merge and release remain separate decisions.

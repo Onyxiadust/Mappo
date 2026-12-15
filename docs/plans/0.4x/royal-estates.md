@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-G
+## Proposed sequence after IX-H
 
-IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -71,3 +71,9 @@ Verify all layouts with and without paths, parcel ownership, actual world geomet
 Approved December 15, 2026 Pacific. A seeded district mix or an explicit trade chooses a principal, working wing and companion. Each trade has its own dimensions, clearances, layout preferences and automatic masonry choices. Retain a fixed masonry preference. Fit a court when requested, then a pair, otherwise keep the original home. Only successful estates receive labels and a preview record. Preserve the existing capacity, street access, ownership, pitched roof and survey rules.
 
 Verify the six types, automatic mix, pairs, optional paths and labels, v15 validation, preview, apply, reset, preset import and navigation. These are editable architectural uses without economic simulation or new map records.
+
+## IX-H · The Growing Estate
+
+Approved December 15, 2026 Pacific. After a pair or court fits, attempt seeded rear extensions to the house, working wing and companion. A pair can grow another bay on the house. Each phase respects the parcel inset, existing approach, separation and principal size. Only unconnected paired auxiliaries may turn slightly after clearance checks. Keep original gate buildings. Show actual added area in the preview. The final polygon uses the normal editable building and roof system. No economy, clock or new map schema.
+
+Check measured area against each phase, previous additions, parcel containment, access, pitched roofs, replay and preset import. Omit the five owner-selected labels on generation across recipes. Old saved maps keep their labels.

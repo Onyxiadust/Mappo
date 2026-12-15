@@ -336,3 +336,17 @@ In **Generation Studio → Buildings → The Household**, enable **The Guilds**.
 | Chapel | Meeting hall | Vestry |
 
 A lot too small for a pair keeps its original house. Only the main building needs an entrance. Names are optional map labels. These combinations describe architecture and do not simulate trade. Save a generation preset to replay the trade settings. Guilds uses preset v15 and existing map saves stay compatible.
+
+### The Growing Estate
+
+Under **Generation Studio → Buildings → The Household**, enable **The Growing Estate**. Choose a stage to preview how a property changes over time. The same seed keeps earlier additions. Select a stage result repeatedly to visit examples. Turn off **Highlight additions** to see the finished outlines.
+
+| Stage | Highlight | What can grow |
+| --- | --- | --- |
+| 1 | Orange | A rear addition to the house |
+| 2 | Blue | A workshop or other detached building |
+| 3 | Purple | A second court wing or another bay on the house |
+
+Each addition needs available space. A later wing can fit even when the main house has no room to expand. A detached side building without a driveway can turn slightly. Apply keeps ordinary editable footprints. Save a v16 preset to revisit the phases.
+
+New generation omits automatic labels for stables, smith’s houses, merchant houses, charcoal stores and counting rooms even with household labels enabled. Opening an existing map preserves its labels.

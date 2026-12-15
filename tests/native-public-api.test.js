@@ -1447,7 +1447,7 @@ test('The Household v12 keeps a distinct functional route for both doors and rep
   for(const b of rows){
    if(kind!=='auto')assert.equal(b.kind,kind);
    const main=entities.get(b.principalId),extra=entities.get(b.id);
-   assert.equal(!!extra.payload.label,q.household.labels);
+   assert.equal(!!extra.payload.label,q.household.labels&&b.kind!=='stable');
    assert.equal(extra.payload.functionalClass,'access-required');
    assert.equal(bindings.get(b.id),b.pathId);
    const a=entities.get(bindings.get(main.id)).geometry.points,z=entities.get(b.pathId).geometry.points;
@@ -1589,7 +1589,7 @@ test('Guilds v15 match estates to trades, fit auxiliaries and replay pairs and c
   assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
  }
  for(const [guild,wing,store,main] of [
-  ['smithy','forge','coal','Smith’s house'],['merchant','warehouse','office','Merchant house'],
+  ['smithy','forge','coal',undefined],['merchant','warehouse','office',undefined],
   ['inn','stable','carriage','Inn'],['farm','barn','granary','Farmhouse'],
   ['manor','quarters','coach','Manor house'],['temple','meeting','vestry','Chapel'],['auto']]){
   const q=structuredClone(p);
@@ -1613,11 +1613,68 @@ test('Guilds v15 match estates to trades, fit auxiliaries and replay pairs and c
    for(const b of members){
     assert.deepEqual(idx.locate(idx.houses.find(h=>h.id===b.id)),[g.parcelId]);
     assert.equal(!!b.pathId,q.household.driveway);
-    assert.equal(!!entities.get(b.id).payload.label,q.household.labels);
+    assert.equal(!!entities.get(b.id).payload.label,q.household.labels&&!['stable','coal','office'].includes(b.kind));
    }
   }
   w.applyGeneration({previewId:trial.previewId,replace:true});
   assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
   w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
  }
+});
+
+test('Growing Estate v16 preserves each earlier phase, lot, access and pitched roof',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {nwEstateIndex}=await import('../src/native/property-survey.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:16,generator:3,seed:77,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:null,strength:100}],places:[],household:{growth:3,guild:'auto',kind:'auto',share:100,labels:true,driveway:false,layout:'auto'},
+  quarters:{identity:100,transition:100,lanes:true},landholders:{street:75,contrast:75,division:70,corners:true},masons:{family:'auto',complexity:80,variety:90},builders:{setback:0,alignment:90,variety:75,fill:100}};
+ Object.assign(p.settings,{pattern:'hybrid',target:48,centers:1,mode:'outskirts',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'NS');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ for(const change of [q=>q.formatVersion=15,q=>delete q.household.growth,q=>q.household.growth=4,
+  q=>q.household.growth='2',q=>q.household.guild=null,q=>q.household.layout='bad']){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const seen=new Set();
+ for(const court of [false,true]){
+  const q=structuredClone(p);
+  if(!court){delete q.household.layout;delete q.household.guild;q.household.kind='stable';}
+  q.household.driveway=court;
+  let previous=[],base;
+  for(const stage of [0,1,2,3]){
+   if(stage){q.formatVersion=16;q.household.growth=stage;}
+   else{q.formatVersion=court?15:13;delete q.household.growth;}
+   const trial=preview(q),{growth=[],properties}=trial.summary.household;
+   const {project}=JSON.parse(trial.archive),idx=nwEstateIndex(project);
+   const houses=new Map(idx.houses.map(h=>[h.id,h]));
+   const areas=idx.houses.map(h=>h.area);
+   if(!stage)base=areas;
+   assert.equal(areas.length,base.length);
+   assert.equal(norm(growth.filter(b=>b.phase<stage)),norm(previous));
+   previous=growth;
+   let delta=0;
+   for(const part of growth){
+    assert(part.phase<=stage&&part.area>2);
+    seen.add(part.phase);delta+=part.area;
+    const h=houses.get(part.id);
+    assert.deepEqual(idx.locate(h),[part.parcelId]);
+    const [roof]=nwPitchedRoof({polygons:h.polys},'hipped');
+    assert(!roof.fallback&&roof.seams.length>0);
+   }
+   assert(Math.abs(areas.reduce((n,a,i)=>n+a-base[i],0)-delta)<1e-5);
+   for(const b of properties)assert.equal(!!b.pathId,court);
+   for(const b of project.world.entities)assert(!['Stable','Smith’s house','Merchant house','Counting room','Charcoal store'].includes(b.payload.label));
+   if(stage===3){
+    w.applyGeneration({previewId:trial.previewId,replace:true});
+    assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+    w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
+   }
+  }
+ }
+ assert.deepEqual(seen,new Set([1,2,3]));
 });

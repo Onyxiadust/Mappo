@@ -659,6 +659,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(estateTrial.archive).project));
    console.log('ESTATE_GUILDS_PASS',engine,estateTrial.summary.household.guilds.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('estate-growth').check();await ready();
+   await a('growth-stage').selectOption('2');await ready();
+   await a('growth-view').uncheck();await a('growth-view').check();
+   const [growthFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const growthText=await readFile(await growthFile.path(),'utf8');
+   const growthRecipe={...estateRecipe,formatVersion:16,household:{...estateRecipe.household,growth:2}};
+   assert.deepEqual(JSON.parse(growthText),growthRecipe);
+   await a('estate-growth').uncheck();await ready();
+   await a('preset').setInputFiles({name:'growth.json',mimeType:'application/json',buffer:Buffer.from(growthText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('estate-growth').checked);
+   await ready();await a('jump').selectOption('buildings');
+   assert.equal(await a('growth-stage').inputValue(),'2');
+   const growthTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),growthText);
+   const additions=growthTrial.summary.household.growth;
+   if(additions.length)await a('visit-growth-'+additions[0].phase).click();
+   else assert.match(await a('growth-list').textContent(),/No room/);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(growthTrial.archive).project));
+   console.log('GROWING_ESTATE_PASS',engine,additions.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

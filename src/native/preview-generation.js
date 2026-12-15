@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.household?(p.household.guild?15:p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.household?(p.household.growth?16:p.household.guild?15:p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,13 +189,13 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13,14,15].includes(version);
+ const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13,14,15,16].includes(version);
  for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11],['household',12]]){
   if(version===min||realism&&version>min&&Object.hasOwn(p,key))base[key]=null;
  }
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
- if(version===13||version===14||version===15)base.household=null;
+ if(version===13||version===14||version===15||version===16)base.household=null;
  record(p,Object.keys(base));
  if(p.format!==base.format||!realism&&p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==(realism?3:2))fail('Choose a supported Mappo generation preset.');
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
@@ -204,14 +204,17 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(version===12||version===13||version===14||version===15){
-  const layout=version===14||version===15&&Object.hasOwn(p.household??{},'layout');
+ if(version===12||version===13||version===14||version===15||version===16){
+  const layout=version===14||version>=15&&Object.hasOwn(p.household??{},'layout');
   const keys=['share','kind','labels'];
   if(version>=13)keys.push('driveway');
-  if(version===15)keys.push('guild');
+  const guild=version===15||version===16&&Object.hasOwn(p.household??{},'guild');
+  if(guild)keys.push('guild');
+  if(version===16)keys.push('growth');
   if(layout)keys.push('layout');
   record(p.household,keys);
-  if(version===15&&!(typeof p.household.guild==='string'&&(p.household.guild==='auto'||Object.hasOwn(NW_ESTATE_GUILDS,p.household.guild))))fail('Choose a guild or automatic district mix.');
+  if(version===16&&![1,2,3].includes(p.household.growth))fail('Choose a growth stage from 1 to 3.');
+  if(guild&&!(typeof p.household.guild==='string'&&(p.household.guild==='auto'||Object.hasOwn(NW_ESTATE_GUILDS,p.household.guild))))fail('Choose a guild or automatic district mix.');
   if(version>=14&&typeof p.household.driveway!=='boolean'||layout&&!['auto','ell','yard','enclosed'].includes(p.household.layout))fail('Check Inner Court layout and entrances.');
   if(version===13&&p.household.driveway!==false)fail('Choose whether to connect outbuildings.');
   if(typeof p.household.labels!=='boolean'||!uint(p.household.share)||p.household.share>100||!['auto','shed','workshop','stable','cottage'].includes(p.household.kind))
@@ -314,8 +317,8 @@ function nwStudioTown(p){
  if(p.labels||p.household?.labels){
   const names=new Map(p.labels?points.filter(l=>!l.space).map(l=>[l.id,nwStudioTitles[l.kind]]):[]);
   if(p.household?.labels){
-   for(const b of settlement.household.properties)names.set(b.id,nwEstateNames[b.kind]);
-   for(const g of settlement.household.guilds??[])names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
+   for(const b of settlement.household.properties)if(!['stable','coal','office'].includes(b.kind))names.set(b.id,nwEstateNames[b.kind]);
+   for(const g of settlement.household.guilds??[])if(!['smithy','merchant'].includes(g.trade))names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
   }
   project={...project,world:{...project.world,entities:project.world.entities.map(e=>names.has(e.id)?{...e,payload:{...e.payload,label:names.get(e.id)}}:e)}};
  }
@@ -508,6 +511,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   realism.checked=active;heartPanel.hidden=!active;
   household.checked=!!p.household;housePanel.hidden=!p.household;
   if(p.household){
+   growthMode.checked=!!p.household.growth;
+   growthPanel.hidden=!growthMode.checked;
+   growthStage.value=String(p.household.growth??3);
    tradeMode.checked=!!p.household.guild;
    tradePanel.hidden=!tradeMode.checked;
    houseKind.parentElement.hidden=tradeMode.checked;
@@ -625,10 +631,24 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const tradeList=make(tradePanel,'div','estate-list',null,'row');
  tradeMode.onchange=()=>{
   if(tradeMode.checked){p.household.guild='auto';p.household.driveway=houseDriveway.checked;}
-  else{delete p.household.guild;if(!p.household.layout&&p.household.driveway)delete p.household.driveway;}
+  else{delete p.household.guild;if(!p.household.layout&&!p.household.growth&&p.household.driveway)delete p.household.driveway;}
   schedule();
  };
  tradeKind.onchange=()=>{p.household.guild=tradeKind.value;schedule();};
+ const growthMode=check(housePanel,'estate-growth','The Growing Estate');
+ const growthPanel=make(housePanel,'div','growth-settings');
+ const phases=['House addition','Workshop or outbuilding','Later wing'];
+ const growthStage=select(growthPanel,'growth-stage','Build through',phases.map((name,i)=>[String(i+1),(i+1)+' · '+name]));
+ const growthView=check(growthPanel,'growth-view','Highlight additions',true);
+ make(growthPanel,'p',null,'Space permitting, extend a rear wall, expand a detached building and add a later wing. Click a stage below to tour the additions.','hint');
+ const growthList=make(growthPanel,'div','growth-list',null,'row');
+ growthMode.onchange=()=>{
+  if(growthMode.checked){p.household.growth=3;p.household.driveway=houseDriveway.checked;}
+  else{delete p.household.growth;if(!p.household.layout&&!p.household.guild&&p.household.driveway)delete p.household.driveway;}
+  schedule();
+ };
+ growthStage.onchange=()=>{p.household.growth=Number(growthStage.value);schedule();};
+ growthView.onchange=()=>paint();
  const courtMode=check(housePanel,'inner-court','The Inner Court · 3–5 buildings');
  const courtPanel=make(housePanel,'div','court-settings');
  const layoutNames={ell:'L-shaped',yard:'U-shaped',enclosed:'Enclosed'};
@@ -639,7 +659,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const courtList=make(courtPanel,'div','court-list',null,'row');
  courtMode.onchange=()=>{
   if(courtMode.checked){p.household.layout='auto';p.household.driveway=houseDriveway.checked;}
-  else{delete p.household.layout;if(!p.household.guild&&p.household.driveway)delete p.household.driveway;}
+  else{delete p.household.layout;if(!p.household.guild&&!p.household.growth&&p.household.driveway)delete p.household.driveway;}
   schedule();
  };
  courtLayout.onchange=()=>{p.household.layout=courtLayout.value;schedule();};
@@ -657,13 +677,22 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  houseKind.onchange=()=>{p.household.kind=houseKind.value;schedule();};
  houseShare.oninput=()=>{p.household.share=houseShare.valueAsNumber;schedule();};
  houseDriveway.onchange=()=>{
-  if(p.household.layout||p.household.guild)p.household.driveway=houseDriveway.checked;
+  if(p.household.layout||p.household.guild||p.household.growth)p.household.driveway=houseDriveway.checked;
   else if(houseDriveway.checked)delete p.household.driveway;
   else p.household.driveway=false;
   schedule();
  };
  houseLabels.onchange=()=>{p.household.labels=houseLabels.checked;schedule();};
- function showHouseholds({properties,attempted,capacityLimited,courts,guilds}){
+ function showHouseholds({properties,attempted,capacityLimited,courts,guilds,growth}){
+  if(growth){
+   if(!growth.length)growthList.textContent='No room for additions. Try deeper lots.';
+   for(const [i,name] of phases.entries()){
+    const parts=growth.filter(b=>b.phase===i+1);
+    if(!parts.length)continue;
+    let n=0;
+    button(growthList,'visit-growth-'+(i+1),name+' · '+parts.length,()=>focus(parts[n++%parts.length].corners[0],44));
+   }
+  }
   if(guilds)for(const [key,name] of trades){
    const examples=guilds.filter(g=>g.trade===key);
    if(!examples.length)continue;
@@ -1025,7 +1054,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  function schedule(delay=240){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
-  houseCount.textContent=courtCount.textContent='';tradeList.replaceChildren();houseList.replaceChildren();courtList.replaceChildren();
+  houseCount.textContent=courtCount.textContent='';growthList.replaceChildren();tradeList.replaceChildren();houseList.replaceChildren();courtList.replaceChildren();
   masonList.replaceChildren();
   if(delay)recipes.value='custom';
   placing=-1;syncHearts();
@@ -1175,6 +1204,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     g.beginPath();g.roundRect(x-width/2,y-21,width,42,10);g.fill();g.stroke();
     g.fillStyle='#fff5da';g.fillText(title,x,y+1);
    }
+  }
+  if(s.household?.growth&&growthView.checked){
+   g.save();g.lineWidth=2;
+   for(const {phase,corners} of s.household.growth){
+    const color=['#b74c16','#245aa0','#723b87'][phase-1];
+    g.strokeStyle=color;g.fillStyle=color+'85';g.beginPath();
+    for(const pt of corners){const p=xy(pt);g.lineTo(p.x,p.y);}
+    g.closePath();g.fill();g.stroke();
+   }
+   g.restore();
   }
   if(s.household?.courts&&courtView.checked){
    g.save();g.strokeStyle='#096a5a';g.fillStyle='#67c6a048';g.lineWidth=2;
