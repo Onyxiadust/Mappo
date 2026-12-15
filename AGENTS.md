@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VII approved December 14, 2026 Pacific
+
+The owner authorized [The Crown Jewels](docs/plans/0.4x/royal-diversity.md), covering district-aware civic landmarks, public spaces, custom stamps and local road and density effects. Keep Classic, existing save contracts and the public API intact. The integrated studio and later batches await separate approval.
+
 ## Royal Diversity — Batch VI approved December 14, 2026 Pacific
 
 The owner authorized [The Living Districts](docs/plans/0.4x/royal-diversity.md) with local architecture, spacing and district-specific stamps. Use existing native region ownership. Keep generation settings transient and Classic unchanged. Batch VII and later await separate approval.

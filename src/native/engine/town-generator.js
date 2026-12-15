@@ -1,3 +1,5 @@
+import {NW_SCATTER_CURRENT,NW_SCATTER_DOMAIN} from './world-scatter.js';
+import {nwEmptyCanvas} from './world-canvas.js';
 import {nwDecodeAssetPackText} from './world-archive.js';
 import {nwEntranceFacePosition,nwGeometrySegmentsNear} from './world-geometry.js';
 import { NwDiagnosticError,nwRequireIndependentVerification } from './world-diagnostic.js';
@@ -306,7 +308,7 @@ function nwStreetNetwork(field,m){
  function link(a,b,width,interior=[]){
   m.spend();edges.push({key:'r:'+a.key+':'+b.key,a,b,width,interior});
  }
- const budget=3+Math.ceil(count/5)+draw('plan','extra',3);
+ const budget=3+Math.ceil((count+(field.options.crown?.spaces.length??0))/5)+draw('plan','extra',3);
  if(pattern==='radial'||pattern==='concentric'){
   // Ribs are continuous from the hub. Tangential streets close every
   // belt in concentric mode. Radial mode leaves most sectors open.
@@ -325,7 +327,7 @@ function nwStreetNetwork(field,m){
    for(let i=0;i<n;i++){
     const key='ray:'+t+':'+i,p=reach(i,t);
     const end=node(key,p.x,p.y);row.push(end);
-    if(!rings||i%3===0||draw(key,'gate',100)<loops*.65)link(previous[i],end,i%3===0?8:5);
+    if(!rings||i%3===0||field.options.crown&&t===1||draw(key,'gate',100)<loops*.65)link(previous[i],end,i%3===0?8:5);
    }
    for(let i=0;i<n;i++){
     const k='arc:'+t+':'+i;
@@ -395,7 +397,8 @@ function nwStreetNetwork(field,m){
    for(const neighbor of [key(x+1,y),key(x,y+1)]){
     const b=chosen.get(neighbor);
     if(!b||used.has(pair(a.key,b.key)))continue;
-    const chance=grid||mixed&&x<0?100:tree?0:loops;
+    const civic=field.options.crown&&Math.abs(x)+Math.abs(y)<=1;
+    const chance=grid||mixed&&x<0?100:tree?0:civic?Math.max(loops,85):loops;
     if(draw(k,'link:'+neighbor,100)<chance)connect(a,b,draw(k,'lane:'+neighbor,3)?4:2.5);
    }
   }
@@ -422,7 +425,7 @@ function nwStreetSites(network,field,m){
   for(const z of segments){
    m.spend();if(z===seg)continue;
    const t=Math.max(0,Math.min(z.len,dot(s.x-z.a.x,s.y-z.a.y,z.u,z.v)));
-   if((s.x-z.a.x-t*z.u)**2+(s.y-z.a.y-t*z.v)**2<(10+z.e.width/2)**2)return false;
+   if((s.x-z.a.x-t*z.u)**2+(s.y-z.a.y-t*z.v)**2<(10+(field.options.crown?4:z.e.width/2))**2)return false;
   }
   const bx=Math.floor(s.x/22),by=Math.floor(s.y/22);
   for(let x=bx-1;x<=bx+1;x++)for(let y=by-1;y<=by+1;y++){
@@ -451,7 +454,7 @@ function nwStreetSites(network,field,m){
    if(free(s,z)){s.segment=z;available.push(s);}
   }
  }
- if(available.length<count)return null;
+ if(available.length<count+(field.options.crown?.spaces.length??0))return null;
  // Project the settlement origins onto the available frontage. Protect
  // those sites even when reserving the largest allowed common.
  const extent=k=>Math.max(...available.map(s=>s[k]))-Math.min(...available.map(s=>s[k]));
@@ -494,6 +497,7 @@ function nwStreetSites(network,field,m){
 }
 
 function nwRouteTown(input,field,m){
+ if(field.options.crown&&field.options.crown.buildings.length>field.target)nwGenFail('more landmarks than buildings');
  const network=nwStreetNetwork(field,m),{nodes,edges}=network;
  let sites=nwStreetSites(network,field,m);
  // One bounded second spacing pass. Preserve the chosen graph and all
@@ -542,6 +546,7 @@ function nwRouteTown(input,field,m){
  for(const p of nodes)add(p.key,'junction',{kind:'point',position:nwGenXYZ(p.x,p.y)});
  for(const e of edges)add(e.key,'road',{kind:'path',interior:e.interior},{
   class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
+ const civic=[];
  const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
  for(const s of homes){
   const {key,sign,u,v,e,offset}=s,building='b:'+key,parcel='p:'+key,path='a:'+key;
@@ -557,7 +562,18 @@ function nwRouteTown(input,field,m){
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
   const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(seed,'districts',key,'form')%profile.forms.length]:field.options.form;
-  const stamp=nwChooseHouseStamp(field.options.districts?.get(s.district)??field.options.stamps,s,entry,normal,size,add,m);
+  if(s.crown&&NW_CROWN_SPACES.includes(s.crown)){
+   relate('own:'+parcel,'admin-owner',parcel,'district:'+s.district);
+   const place={s,index:specs.length-1,space:true,custom:false};
+   if(s.crown==='market'||s.crown==='plaza'){
+    nwCrownOrnament(s.crown,add,m);
+    place.ornamentIndex=specs.length-1;
+    place.bearing=(Math.round(rotation*180/Math.PI)+360)%360;
+   }
+   civic.push(place);continue;
+  }
+  const source=s.crown?field.options.crown.stamps.get(s.crown):field.options.districts?.get(s.district)??field.options.stamps;
+  const stamp=nwChooseHouseStamp(source,s,entry,normal,size,add,m);
   const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,form,size,m):
    {outer:nwGenRect(-width/2,0,width,depth),holes:[]}];
   const ports=stamp?.payload.ports??[{key:'entry',point:nwGenXY(0,0),role:'entrance'}];
@@ -570,6 +586,10 @@ function nwRouteTown(input,field,m){
    }
   }
   add(building,'building',{kind:'localArea',polygons,transform:{...entry,rotation}},payload);
+  if(s.crown){
+   if(!stamp)payload.height=NW_CROWN_STYLE[s.crown][1];
+   civic.push({s,index:specs.length-1,space:false,custom:!!stamp});
+  }
   add(path,'accessPath',{kind:'freePath',points:[entry,nwGenXYZ(foot.x,foot.y)]},{width:1,rights:'public'});
   for(const item of [parcel,building])relate('own:'+item,'admin-owner',item,s.district?'district:'+s.district:'settlement');
   relate('bind:'+key,'access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:ports[0].key},providerPort:{...start},mode:'pedestrian'});
@@ -577,8 +597,18 @@ function nwRouteTown(input,field,m){
  }
  const result=nwEmitTown(project,specs,links,allocationNamespace,{version:NW_DIVERSITY_VERSION,seed,preset},m);
  const location=({key,x,y,center,district})=>({key,x,y,center,...(district?{district}:{})});
- return {...result,settlement:{target:field.target,outer,centers:centers.map(location),sites:homes.map(location),open:open.map(location),
-  roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...field.options}};
+ const {crown,...options}=field.options;
+ const settlement={target:field.target,outer,centers:centers.map(location),sites:homes.map(location),open:open.map(location),
+  roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
+ if(crown){
+  settlement.landmarks=civic.map(({s,index,space,custom,ornamentIndex,bearing})=>({
+   ...(ornamentIndex?{ornament:project.world.entities[ornamentIndex].id,bearing}:{}),
+   ...location(s),kind:s.crown,space,custom,id:project.world.entities[index].id,color:NW_CROWN_STYLE[s.crown][2],
+   approach:s.e.width,requested:crown.stamps.has(s.crown)
+  }));
+  settlement.sites=settlement.sites.slice(0,field.target);
+ }
+ return {...result,settlement};
 }
 
 // Compute the entrance normal from a quantized heading using fixed
@@ -633,7 +663,7 @@ function nwSurveySites(sites,field,m){
  }
  for(const s of homes){
   const {offset,sign}=s,front=s.e.width/2+.35;
-  const profile=NW_QUARTERS[s.district];
+  const profile=s.crown?{width:1.5,depth:1.5}:NW_QUARTERS[s.district];
   const side=k=>5.65+Math.min(100,lots.frontage*(profile?.width??1))*.062*(1-variation*.55*draw(s,k));
   const back=k=>16.6+Math.min(100,lots.depth*(profile?.depth??1))*.032*(1-variation*.88*draw(s,k));
   const l=side('left'),r=side('right'),a=back('rearLeft'),b=back('rearRight');
@@ -712,7 +742,7 @@ function nwFitHouse(s,entry,n,form,size,m){
   }
   return distance;
  }
- const fraction=tag=>s.district==='outskirts'?.57+size(tag,14)/100:.79+size(tag,19)/100;
+ const fraction=tag=>s.crown ? .98 : s.district==='outskirts' ? .57+size(tag,14)/100 : .79+size(tag,19)/100;
  const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',6.5,sign));
  const l=-side(-1),r=side(1),w=r-l;
  const rear=(a,b)=>Math.min(reach('y',a),reach('y',b));
@@ -722,6 +752,7 @@ function nwFitHouse(s,entry,n,form,size,m){
  const west=wing(l,left),east=wing(right,r);
  const kind=form==='mixed'?NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)]:form;
  const ring=points=>points.map(([x,y])=>nwGenXY(Math.round(x*1e5)/1e5||0,Math.round(y*1e5)/1e5||0));
+ if(s.crown)return nwCrownFootprint(s.crown,l,r,d,ring);
  const outer=[[l,0],[r,0]],holes=[];
  switch(kind){
   case 'L':
@@ -886,6 +917,9 @@ const NW_QUARTERS=Object.freeze({
 });
 
 export function nwGenerateDistrictTown(input,settings,roads,lots,form,mode,packs={},m=nwCreateStructureMeter()){
+ return nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,null);
+}
+function nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown){
  if(form!=='mixed'&&!NW_HOUSE_FORMS.includes(form))nwGenFail('building form');
  if(mode!=='mixed'&&!NW_DISTRICTS.includes(mode))nwGenFail('district mode');
  if(!packs||Object.getPrototypeOf(packs)!==Object.prototype)nwGenFail('district packs');
@@ -899,7 +933,7 @@ export function nwGenerateDistrictTown(input,settings,roads,lots,form,mode,packs
   if(!Number.isSafeInteger(percent)||percent<0||percent>100||Object.is(percent,-0)||typeof text!=='string')nwGenFail('district pack');
   districts.set(name,nwTownStamps(text,percent,m,name+':'));
  }
- const options={...nwStreetOptions(roads),lots:nwParcelOptions(lots),form,mode,districts};
+ const options={...nwStreetOptions(roads),lots:nwParcelOptions(lots),form,mode,districts,crown};
  const result=nwPlanTownField(input,settings,m,options),p=result.settlement;
  p.districts=NW_DISTRICTS.flatMap(name=>{
   const sites=p.sites.filter(s=>{m.spend();return s.district===name;});
@@ -969,5 +1003,185 @@ function nwPlanDistricts(available,homes,open,centers,field,m){
  for(const s of selected){
   m.spend();if(!shared.has(s.e)&&s.e.width<7)s.e.width=Math.min(3,s.e.width);
  }
- return selected;
+ return field.options.crown?nwCrownPlan(available,selected,open,centers,field,m):selected;
+}
+
+// VII. Landmarks use ordinary functional buildings and independently
+// editable vacant parcels. The planner's names are never archive fields.
+export const NW_CROWN_BUILDINGS=Object.freeze(['hall','castle','church','manor','temple']);
+export const NW_CROWN_SPACES=Object.freeze(['market','plaza','park','green']);
+const NW_CROWN_STYLE=Object.freeze({
+ hall:['merchant',14,'#ad5036ff'],castle:['noble',21,'#525370ff'],church:['residential',17,'#435e74ff'],
+ manor:['noble',12,'#814558ff'],temple:['artisan',15,'#aa742bff'],
+ market:['merchant',0,'#d6ae70ff'],plaza:['merchant',0,'#d3c7afff'],
+ park:['residential',0,'#87af75ff'],green:['outskirts',0,'#a5bf7eff']
+});
+export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,custom={},m=nwCreateStructureMeter()){
+ const all=[...NW_CROWN_BUILDINGS,...NW_CROWN_SPACES];
+ if(!Array.isArray(choices)||Object.getPrototypeOf(choices)!==Array.prototype||choices.length>all.length||
+  Reflect.ownKeys(choices).length!==choices.length+1)nwGenFail('landmark selection');
+ const chosen=new Set();
+ for(let i=0;i<choices.length;i++){
+  const kind=Object.getOwnPropertyDescriptor(choices,i)?.value;
+  if(!all.includes(kind)||chosen.has(kind))nwGenFail('landmark kind');
+  chosen.add(kind);
+ }
+ const buildings=NW_CROWN_BUILDINGS.filter(k=>chosen.has(k)),spaces=NW_CROWN_SPACES.filter(k=>chosen.has(k));
+ if(!custom||Object.getPrototypeOf(custom)!==Object.prototype)nwGenFail('landmark packs');
+ const stamps=new Map();
+ for(const k of Reflect.ownKeys(custom)){
+  const text=Object.getOwnPropertyDescriptor(custom,k)?.value;
+  if(!buildings.includes(k)||typeof text!=='string')nwGenFail('landmark pack');
+  stamps.set(k,nwTownStamps(text,100,m,'crown:'+k+':'));
+ }
+ const crown=chosen.size?{buildings,spaces,stamps}:null;
+ const result=nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown);
+ if(crown){
+  const canvas=nwEmptyCanvas();
+  for(const {space,id,color,custom} of result.settlement.landmarks){
+   m.spend();
+   if(custom)continue;
+   const settings=space?{surfaces:{'ground.parcel':{color,variation:.15}}}:{roof:{color}};
+   canvas.objects.push({targetId:id,settings});
+  }
+  if(canvas.objects.length)result.canvas=canvas;
+  const places=result.settlement.landmarks.filter(l=>l.space);
+  if(places.length)result.scatter=nwCrownScatter(result.project,places,input.seed,m);
+ }
+ return result;
+}
+
+function nwCrownPlan(available,homes,open,centers,field,m){
+ const {buildings,spaces}=field.options.crown;
+ const protectedSites=new Set(centers),forbidden=new Set(open),destinations=[];
+ const distance=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+ const used=new Set(homes);
+ const anchors=new Map();
+ for(const s of homes)if(!anchors.has(s.district)){anchors.set(s.district,s);protectedSites.add(s);}
+ const spare=available.filter(s=>!forbidden.has(s)&&!used.has(s));
+ function place(kind,pool){
+  const preferred=NW_CROWN_STYLE[kind][0],focus=destinations.find(s=>s.crown===({market:'hall',plaza:'hall',park:'church'})[kind])
+   ??anchors.get(preferred)??centers[0];
+  let best,score=Infinity;
+  for(const s of pool){
+   m.spend();if(s.crown)continue;
+   const separation=destinations.some(p=>distance(s,p)<28**2);
+   const penalty=NW_CROWN_BUILDINGS.includes(kind)&&separation?10000:0;
+   const value=(s.district===preferred?0:1e8)+penalty+Math.round(distance(s,focus))+
+    nwDiversityWord(field.seed,'districts',s.key,'crown:'+kind)%220;
+   if(value<score){best=s;score=value;}
+  }
+  if(!best)nwGenFail('insufficient landmark frontage');
+  if(NW_CROWN_SPACES.includes(kind)){
+   // Vacate a close site when necessary. Rehouse it before refilling
+   // local quotas, without sacrificing a centre or a reserved common.
+   let replacement=best,cost=Infinity;
+   for(const s of spare){
+    m.spend();if(s.crown||used.has(s))continue;
+    const value=(s.district===best.district?0:1e8)+distance(s,best);
+    if(value<cost){replacement=s;cost=value;}
+   }
+   if(used.has(best)){
+    if(!Number.isFinite(cost))nwGenFail('no replacement frontage');
+    homes[homes.indexOf(best)]=replacement;used.delete(best);used.add(replacement);
+   }
+  }
+  best.crown=kind;destinations.push(best);protectedSites.add(best);
+ }
+ for(const kind of buildings)place(kind,homes);
+ for(const kind of spaces)place(kind,available.filter(s=>!forbidden.has(s)&&!protectedSites.has(s)));
+ // Refill the same district quotas around civic frontage. Keep original
+ // centres, anchors, landmark lots and every reserved open site fixed.
+ const selected=homes.filter(s=>protectedSites.has(s));
+ for(const name of anchors.keys()){
+  const local=destinations.filter(p=>p.district===name);
+  const rest=homes.filter(s=>s.district===name&&!protectedSites.has(s));
+  if(!local.length){selected.push(...rest);continue;}
+  const pool=available.filter(s=>s.district===name&&!forbidden.has(s)&&!protectedSites.has(s));
+  for(const s of pool){
+   m.spend();let rank=used.has(s)?0:5000;
+   for(const p of local){
+    const d=distance(p,s);
+    if(['market','hall','plaza'].includes(p.crown))rank-=Math.max(0,9000-d*3);
+    if(['castle','manor','green','park'].includes(p.crown))rank+=Math.max(0,12000-d*10);
+   }
+   s.civicRank=rank+nwDiversityWord(field.seed,'districts',s.key,'infill')%300;
+  }
+  pool.sort((a,b)=>{m.spend();return a.civicRank-b.civicRank||a.index-b.index;});
+  selected.push(...pool.slice(0,rest.length));
+ }
+ // Frontage clearance was measured against the maximum 8 m corridor.
+ for(const p of destinations){
+  m.spend();
+  if(['market','plaza','hall','castle'].includes(p.crown))p.e.width=8;
+  else if(['temple','church','manor'].includes(p.crown))p.e.width=Math.max(6,p.e.width);
+ }
+ return [...selected,...destinations.filter(s=>NW_CROWN_SPACES.includes(s.crown))];
+}
+
+// Coordinates are fractions of the inscribed rectangle behind the door.
+// Keep an uninterrupted street wall at the entrance and a true inner court.
+function nwCrownFootprint(kind,l,r,d,ring){
+ const span=Math.min(-l,r),w=span*2;
+ const outline=points=>ring(points.map(([x,y])=>[(x-.5)*w,y*d]));
+ const shapes={
+  castle:[[0,0],[1,0],[1,.26],[.88,.26],[.88,.74],[1,.74],[1,1],[.73,1],[.73,.87],[.27,.87],[.27,1],[0,1],[0,.74],[.12,.74],[.12,.26],[0,.26]],
+  church:[[.34,0],[.66,0],[.66,.45],[1,.45],[1,.7],[.66,.7],[.66,.88],[.5,1],[.34,.88],[.34,.7],[0,.7],[0,.45],[.34,.45]],
+  temple:[[.25,0],[.75,0],[.75,.14],[1,.32],[1,.77],[.76,1],[.24,1],[0,.77],[0,.32],[.25,.14]],
+  hall:[[.28,0],[.72,0],[.72,.15],[1,.15],[1,.85],[.62,.85],[.62,1],[.38,1],[.38,.85],[0,.85],[0,.15],[.28,.15]],
+  manor:[[0,0],[1,0],[1,1],[.74,1],[.74,.54],[.58,.54],[.58,.7],[.42,.7],[.42,.54],[.26,.54],[.26,1],[0,1]]
+ };
+ return {outer:outline(shapes[kind]),holes:kind==='castle'?[outline([[.32,.29],[.32,.68],[.68,.68],[.68,.29]])]:[]};
+}
+
+// Public-space dressing uses existing non-physical scatter. Keep the
+// decorative definitions independent of addresses and functional stamps.
+function nwCrownOrnament(kind,add,m){
+ const fountain=kind==='plaza',width=fountain?3.4:2.35,height=fountain?3.4:1.75;
+ const key='z:civic:'+kind,imageResourceId=key+':image';
+ const pixels=[];
+ for(let y=0;y<24;y++)for(let x=0;x<24;x++){
+  m.spend();
+  const r=(x-11.5)**2+(y-11.5)**2;
+  const light=x+y<22;
+  let rgb;
+  if(fountain){
+   rgb=r>135?null:r>111?0x77694f:r>85?(light?0xe4d5b2:0xb39f7a):
+    r>65?0x437881:r>25?(light?0x8ec1bd:0x6aa7ae):r>16?0xe8dfbd:r>5?0x826e50:0xf3e1ad;
+  }else{
+   const stripe=Math.floor(x/4)%2;
+   rgb=x===0||x===23||y===0||y===23?0x614536:
+    y===11||y===12?0xf5d099:y>19?0x834831:stripe?(y<12?0xffefd2:0xe1cb99):(y<12?0xd75a39:0xad3824);
+  }
+  pixels.push(rgb>>16,rgb>>8&255,rgb&255,rgb===null?0:255);
+ }
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+ let encoded='';
+ for(let i=0;i<pixels.length;i+=3){
+  m.spend();const n=pixels[i]*65536+pixels[i+1]*256+pixels[i+2];
+  for(const shift of [18,12,6,0])encoded+=alphabet[n>>shift&63];
+ }
+ add(imageResourceId,'imageResource',{kind:'resource'},{imagery:{format:'rgba8',width:24,height:24,rgba:[encoded]}});
+ add(key,'assetDefinition',{kind:'localArea',polygons:[{outer:nwGenRect(-width/2,-height/2,width,height),holes:[]}],
+  transform:{x:0,y:0,z:0,rotation:0}},{name:fountain?'Stone fountain':'Striped market stall',height:2,
+  assetKind:'decorative-building',imageResourceId,imagePlacement:{x:0,y:0,ux:width,uy:0,vx:0,vy:height,clip:true,opacity:1}});
+}
+
+function nwCrownScatter(project,places,seed,m){
+ const sources=[];
+ for(const {kind,x,y,id,ornament,bearing} of places){
+  const parcel=project.world.entities.find(e=>{m.spend();return e.id===id;});
+  const fountain=kind==='plaza',green=kind==='green',market=kind==='market';
+  const shape=fountain?{kind:'stroke',radius:5,points:[{x,y}]}:
+   {kind:'polygon',polygons:parcel.geometry.polygons.map(p=>({outer:p.outer.map(v=>({...v})),holes:[]}))};
+  const appearance=ornament?{kind:'stamp',definitionId:ornament}:{kind:'builtin',key:green?'shrub':'oak'};
+  const angle=market?bearing:0;
+  sources.push({key:'civic-'+kind,name:'Civic '+kind,algorithm:NW_SCATTER_CURRENT,seed,
+   cellMetres:fountain?2:market?3.2:green?5:4,density:green ? .58 : 1,minSpacingMetres:fountain?8:.25,
+   operations:[{key:'lot',mode:'paint',shape}],suppressed:[],
+   variants:[{key:kind,weight:1,appearance,scale:{min:ornament?1:.7,max:1},rotationDegrees:{min:angle,max:angle}}],
+   exclusions:{buildingClearanceMetres:0,roadClearanceMetres:.15,pathClearanceMetres:.15,
+    waterClearanceMetres:.15,protectedAreas:true,custom:[]}});
+ }
+ return {format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources};
 }
