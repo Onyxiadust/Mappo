@@ -1507,3 +1507,66 @@ test('The Household v13 gives only the principal a path and keeps unserved build
   assert.equal(w.getEntities('building').filter(e=>!e.payload.ports.length).length,rows.length);
  }
 });
+
+test('Inner Court v14 verifies open space, rotations, access, parcel membership and replay',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {nwEstateIndex}=await import('../src/native/property-survey.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:14,generator:3,seed:77,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:null,strength:100}],places:[],household:{kind:'auto',share:100,labels:true,driveway:false,layout:'auto'},
+  masons:{family:'auto',complexity:80,variety:90},builders:{setback:0,alignment:90,variety:75,fill:100}};
+ Object.assign(p.settings,{pattern:'hybrid',target:48,centers:1,mode:'mixed',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'NS');
+ for(const change of [q=>q.formatVersion=13,q=>delete q.household,q=>delete q.household.layout,q=>q.household.layout='constructor',
+  q=>q.household.driveway=1,q=>delete q.household.driveway]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const layout of ['auto','ell','yard','enclosed'])for(const driveway of [false,true]){
+  const q=structuredClone(p);Object.assign(q.household,{layout,driveway});
+  if(layout==='ell'){q.household.kind='shed';delete q.masons;}
+  if(layout==='enclosed'){q.settings.mode='noble';q.builders.setback=100;}
+  const trial=preview(q),{summary}=trial,{properties,courts}=summary.household;
+  assert(courts.length>0,layout);
+  const project=JSON.parse(trial.archive).project,idx=nwEstateIndex(project);
+  const byId=new Map(idx.houses.map(h=>[h.id,h]));
+  assert.equal(idx.houses.length,summary.buildings);
+  assert.equal(summary.buildings,q.settings.target+properties.length);
+  assert.equal(project.world.entities.filter(e=>e.kind==='accessPath').length,driveway?summary.buildings:q.settings.target);
+  for(const b of properties)assert.equal(!!b.pathId,driveway);
+  for(const c of courts){
+   if(layout!=='auto')assert.equal(c.layout,layout);
+   assert.equal(c.memberIds.length,c.layout==='enclosed'?4:2);
+   assert(c.width>=4&&c.depth>=5);
+   const u=Math.cos(c.rotation),v=Math.sin(c.rotation);
+   const boxes=[{l:-c.width/2,r:c.width/2,f:-c.depth/2,b:c.depth/2}];
+   for(const id of [c.principalId,...c.memberIds]){
+    const h=byId.get(id);assert.deepEqual(idx.locate(h),[c.parcelId]);
+    const xs=[],ys=[];
+    for(const pt of h.polys[0].outer){
+     const x=pt.x-c.x,y=pt.y-c.y;
+     xs.push(x*u+y*v);ys.push(y*u-x*v);
+    }
+    const l=Math.min(...xs),r=Math.max(...xs),f=Math.min(...ys),b=Math.max(...ys);
+    for(const [i,box] of boxes.entries()){
+     const gap=Math.max(box.l-r,l-box.r,box.f-b,f-box.b);
+     assert(gap>=(i?1.5:0)-1e-5,c.layout);
+    }
+    boxes.push({l,r,f,b});
+   }
+   const info=summary.builders.find(b=>b.id===c.principalId);
+   assert(Math.hypot(info.door.x-c.x+v*c.depth/2,info.door.y-c.y-u*c.depth/2)<1e-5);
+  }
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  const first=courts[0],survey=w.getPropertySurvey(first.parcelId);
+  assert.equal(survey.buildings[0].id,first.principalId);
+  assert.deepEqual(new Set(survey.selection),new Set([first.parcelId,first.principalId,...first.memberIds]));
+  assert(survey.buildings[0].roadId);
+  for(const b of survey.buildings.slice(1))assert.equal(b.roadId,driveway?survey.buildings[0].roadId:null);
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
+ }
+});

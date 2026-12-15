@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-E
+## Proposed sequence after IX-F
 
-IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -57,3 +57,11 @@ Run the Household public API and Studio checks. For the independent road and own
 ### IX-E amendment · Optional access
 
 The owner requested optional auxiliary access. Newly enabled households use preset v13 with driveway set to false. Keep the main building served. Detached buildings remain independent native buildings with empty ports and admin ownership. Skip driveway clearance and reserve one entity and one relationship per addition. The parcel inset and building separation still apply. Explicitly enabling access restores the v12 route and recipe. Existing maps and recipes retain their saved behavior. Check both recipes, survey membership, preset reload and reset.
+
+## IX-F · The Inner Court
+
+Approved December 15, 2026 Pacific. Draw the residence back along its original street approach. Arrange two opposing wings for a U or two along one side for an L. Enclosed courts add a gate lodge and a store facing inward around a 2.6 m opening. Fit the gate and house together at different setbacks. Respect the convex parcel inset of 0.66 m, reserve at least 4 by 5 m between buildings for an open yard including circulation and keep at least 1.55 m between structures. The principal has at least 30 m² and 1.4 times the area of the largest auxiliary. Keep placed stamps and civic sites intact.
+
+Reserve capacity for the complete group before changing the principal. Fall back to IX-E pairs or a single if the lot or capacity is insufficient. Reuse the existing road terminal. Auxiliary buildings have no ports or paths unless requested. Connected wings face the central space and their branches overlap the approach to the street. Every path remains independently bound. No new map schema, economic role, navigation simulation or API method.
+
+Verify all layouts with and without paths, parcel ownership, actual world geometry, free space, capacity, save and reset, survey membership, Studio layout navigation and preset restoration. Recheck earlier Household versions.

@@ -1,6 +1,10 @@
+## Royal Estates IX-F · approved December 15, 2026 Pacific
+
+The owner approved The Inner Court. Keep auxiliary access optional and off by default. Use generation preset v14 for courts under standing RR23 authorization. Keep earlier recipes and native map formats intact. IX-G, merge and release are separate decisions.
+
 ## Royal Estates IX-E · approved December 15, 2026 Pacific
 
-The owner approved The Household. Use preset v13 for outbuildings without entrances by default and v12 for connected outbuildings under the standing RR23 authorization. Retain older recipes, native map formats and existing access rules. IX-F, merge and release are separate decisions.
+The owner approved The Household. Use preset v13 for outbuildings without entrances by default and v12 for connected outbuildings under the standing RR23 authorization. Retain older recipes, native map formats and existing access rules. Merge and release are separate decisions.
 
 ## Royal Estates IX-D · approved December 15, 2026 Pacific
 

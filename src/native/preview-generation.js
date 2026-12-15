@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.household?(p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.household?(p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,13 +189,13 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13].includes(version);
+ const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13,14].includes(version);
  for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11],['household',12]]){
   if(version===min||realism&&version>min&&Object.hasOwn(p,key))base[key]=null;
  }
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
- if(version===13)base.household=null;
+ if(version===13||version===14)base.household=null;
  record(p,Object.keys(base));
  if(p.format!==base.format||!realism&&p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==(realism?3:2))fail('Choose a supported Mappo generation preset.');
  if(typeof p.name!=='string'||!p.name.trim()||p.name.length>80||/[\u0000-\u001f]/u.test(p.name))fail('Give your town a name of up to 80 characters.');
@@ -204,8 +204,9 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(version===12||version===13){
-  record(p.household,version===13?['share','kind','labels','driveway']:['share','kind','labels']);
+ if(version===12||version===13||version===14){
+  record(p.household,version===14?['share','kind','labels','driveway','layout']:version===13?['share','kind','labels','driveway']:['share','kind','labels']);
+  if(version===14&&(typeof p.household.driveway!=='boolean'||!['auto','ell','yard','enclosed'].includes(p.household.layout)))fail('Check Inner Court layout and entrances.');
   if(version===13&&p.household.driveway!==false)fail('Choose whether to connect outbuildings.');
   if(typeof p.household.labels!=='boolean'||!uint(p.household.share)||p.household.share>100||!['auto','shed','workshop','stable','cottage'].includes(p.household.kind))
    fail('Check Household preference and percentage.');
@@ -306,7 +307,7 @@ function nwStudioTown(p){
  let project=town.project;
  if(p.labels||p.household?.labels){
   const names=new Map(p.labels?points.filter(l=>!l.space).map(l=>[l.id,nwStudioTitles[l.kind]]):[]);
-  if(p.household?.labels)for(const b of settlement.household.properties)names.set(b.id,nwHouseholdNames[b.kind]);
+  if(p.household?.labels)for(const b of settlement.household.properties)names.set(b.id,b.kind==='lodge'?'Gate lodge':nwHouseholdNames[b.kind]);
   project={...project,world:{...project.world,entities:project.world.entities.map(e=>names.has(e.id)?{...e,payload:{...e.payload,label:names.get(e.id)}}:e)}};
  }
  const time=new Date().toISOString();
@@ -497,6 +498,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   realism.checked=active;heartPanel.hidden=!active;
   household.checked=!!p.household;housePanel.hidden=!p.household;
   if(p.household){
+   courtMode.checked=!!p.household.layout;
+   courtPanel.hidden=!courtMode.checked;
+   courtLayout.value=p.household.layout??'auto';
    houseKind.value=p.household.kind;
    houseShare.value=p.household.share;houseValue.textContent=p.household.share+'%';
    houseLabels.checked=p.household.labels;
@@ -599,9 +603,24 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const houseLabel=make(housePanel,'label',null,'Share of lots to try'),houseValue=make(houseLabel,'output');
  const houseShare=make(houseLabel,'input','household-share');
  houseShare.type='range';houseShare.min=0;houseShare.max=100;
+ const courtMode=check(housePanel,'inner-court','The Inner Court · 3–5 buildings');
+ const courtPanel=make(housePanel,'div','court-settings');
+ const layoutNames={ell:'L-shaped',yard:'U-shaped',enclosed:'Enclosed'};
+ const courtLayout=select(courtPanel,'court-layout','Courtyard layout',[['auto','Automatic · mixed courts'],...Object.entries(layoutNames)]);
+ const courtView=check(courtPanel,'court-view','Highlight open court space',true);
+ make(courtPanel,'p',null,'The house faces the street across an open yard. Extra wings face inward. Deep lots suit an L, wide lots suit a U. Enclosed courts add a lodge and shed on either side of the entrance. Smaller lots try one outbuilding.','hint');
+ const courtCount=make(courtPanel,'p','court-results',null,'hint');
+ const courtList=make(courtPanel,'div','court-list',null,'row');
+ courtMode.onchange=()=>{
+  if(courtMode.checked){p.household.layout='auto';p.household.driveway=houseDriveway.checked;}
+  else{delete p.household.layout;if(p.household.driveway)delete p.household.driveway;}
+  schedule();
+ };
+ courtLayout.onchange=()=>{p.household.layout=courtLayout.value;schedule();};
+ courtView.onchange=()=>paint();
  const houseDriveway=check(housePanel,'household-driveway','Add entrances and driveways to outbuildings');
  const houseLabels=check(housePanel,'household-labels','Keep outbuilding names as map labels');
- make(housePanel,'p',null,'The target counts main buildings. Try one extra on each selected lot. A main building may narrow to leave a side yard. Only the main building needs street access. Enable driveways for a shared approach. Wide lots fit more often.','hint');
+ make(housePanel,'p',null,'The target counts main buildings. The first outbuilding follows your preference. The main building may narrow or move back to make room. Only the main building needs street access. Enable driveways for a shared approach. Wide lots fit more often.','hint');
  const houseCount=make(housePanel,'p','household-results',null,'hint');
  const houseList=make(housePanel,'div','household-list',null,'row');
  household.onchange=()=>{
@@ -612,16 +631,31 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  houseKind.onchange=()=>{p.household.kind=houseKind.value;schedule();};
  houseShare.oninput=()=>{p.household.share=houseShare.valueAsNumber;schedule();};
  houseDriveway.onchange=()=>{
-  if(houseDriveway.checked)delete p.household.driveway;
+  if(p.household.layout)p.household.driveway=houseDriveway.checked;
+  else if(houseDriveway.checked)delete p.household.driveway;
   else p.household.driveway=false;
   schedule();
  };
  houseLabels.onchange=()=>{p.household.labels=houseLabels.checked;schedule();};
- function showHouseholds({properties,attempted,capacityLimited}){
+ function showHouseholds({properties,attempted,capacityLimited,courts}){
+  if(courts){
+   const pairs=properties.length-courts.reduce((n,c)=>n+c.memberIds.length,0);
+   courtCount.textContent=courts.length+' courts · '+pairs+' paired properties. '+(courts.length?'Select a layout to visit its courts.':'Try wider, deeper lots or a smaller outbuilding.');
+   for(const [layout,name] of Object.entries(layoutNames)){
+    const examples=courts.filter(c=>c.layout===layout);
+    if(!examples.length)continue;
+    let i=0;
+    button(courtList,'visit-court-'+layout,name+' · '+examples.length,()=>{
+     const c=examples[i++%examples.length];
+     focus(c,42);
+     courtCount.textContent=name+' · '+(c.memberIds.length+1)+' buildings · '+c.width.toFixed(1)+' × '+c.depth.toFixed(1)+' m clear';
+    });
+   }
+  }
   houseCount.textContent=properties.length+' outbuildings · '+attempted+' candidate lots. '+
    (capacityLimited?'Map capacity reached. Reduce the main count to leave editing space.':
     !properties.length?'Try larger frontages, greater depth or storage sheds.':'Select a type to visit each property.');
-  for(const [kind,name] of Object.entries(nwHouseholdNames)){
+  for(const [kind,name] of Object.entries({...nwHouseholdNames,lodge:'Gate lodge'})){
    const examples=properties.filter(b=>b.kind===kind);
    if(!examples.length)continue;
    let i=0;
@@ -959,7 +993,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  function schedule(delay=240){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
-  houseCount.textContent='';houseList.replaceChildren();
+  houseCount.textContent=courtCount.textContent='';houseList.replaceChildren();courtList.replaceChildren();
   masonList.replaceChildren();
   if(delay)recipes.value='custom';
   placing=-1;syncHearts();
@@ -1109,6 +1143,19 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     g.beginPath();g.roundRect(x-width/2,y-21,width,42,10);g.fill();g.stroke();
     g.fillStyle='#fff5da';g.fillText(title,x,y+1);
    }
+  }
+  if(s.household?.courts&&courtView.checked){
+   g.save();g.strokeStyle='#096a5a';g.fillStyle='#67c6a048';g.lineWidth=2;
+   for(const {x,y,rotation,width,depth} of s.household.courts){
+    const u=Math.cos(rotation),v=Math.sin(rotation);
+    g.beginPath();
+    for(const [dx,dy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+     const p=xy({x:x+(dx*u*width-dy*v*depth)/2,y:y+(dx*v*width+dy*u*depth)/2});
+     g.lineTo(p.x,p.y);
+    }
+    g.closePath();g.fill();g.stroke();
+   }
+   g.restore();
   }
   if(s.builders&&doors.checked){
    g.save();g.lineWidth=3;g.lineCap='round';

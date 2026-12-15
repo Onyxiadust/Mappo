@@ -313,3 +313,11 @@ In **Generation Studio → Buildings**, enable **The Household**. Start with **A
 The building target counts main buildings. A main building can narrow to leave space for one detached building. The preview shows the total and detached counts. Click a type in the results to visit each example. Turn off outbuilding labels to omit their names from the map. New outbuildings have no required entrance or driveway. Check **Add entrances and driveways to outbuildings** to connect them. The default uses preset v13. Connected households use v12. Disabling The Household restores the earlier applicable preset version.
 
 Both buildings remain editable and appear in the property survey. The main building always keeps street access. With the driveway option enabled, separate paths share the approach at the road. Moving one path does not automatically move the other. Use **Survey property** on either building to inspect both or select the parcel and buildings together. At high counts the map may reach capacity. Reduce the target to leave room for edits.
+
+### The Inner Court
+
+Go to **Generation Studio → Buildings → The Household** and enable **The Inner Court**. The main house sits behind the yard. Choose **L-shaped** for two outbuildings down one side or **U-shaped** for wings on opposite sides. **Enclosed** adds a gate lodge and shed at the street, with a passage between them. **Automatic** mixes these layouts. The detached building preference applies to the first wing.
+
+Select a layout in the results to visit each court. The green overlay shows space between buildings, including the pedestrian route. Switch off **Highlight open court space** to hide it. Increase lot frontage and depth or try a smaller outbuilding if few compounds fit. Narrow sites can keep a single building or a pair.
+
+Only the main house needs an entrance. Use **Add entrances and driveways to outbuildings** for inward-facing doors with connecting footpaths. A court is a group of separately editable buildings on one parcel. Use **Survey property** to select the group. Save the recipe as preset v14 to reproduce the layout. Turning off The Inner Court returns to v12 with paths or v13 without them.

@@ -609,6 +609,35 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    assert.equal(survey.buildings.length,2);assert(survey.buildings[0].roadId);
    assert.equal(survey.buildings[1].pathId,null);assert.equal(survey.buildings[1].roadId,null);
    console.log('HOUSEHOLD_PASS',engine,detached.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('buildings');
+   await a('inner-court').check();await ready();
+   await a('court-layout').selectOption('yard');await ready();
+   assert.match(await a('court-results').textContent(),/courts/);
+   await a('court-view').uncheck();await a('court-view').check();
+   const [courtFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const courtText=await readFile(await courtFile.path(),'utf8'),courtRecipe=JSON.parse(courtText);
+   assert.deepEqual(courtRecipe,{...houseRecipe,formatVersion:14,household:{...houseRecipe.household,layout:'yard'}});
+   await a('inner-court').uncheck();await ready();
+   const [noCourt]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await noCourt.path(),'utf8')),houseRecipe);
+   // The earlier merchant recipe has narrow frontages. Exercise navigation
+   // on wide parcels even when a randomized merchant seed fits no courts.
+   const wideCourt=JSON.stringify({...courtRecipe,seed:77,places:[],locks:{},
+    settings:{...courtRecipe.settings,mode:'noble',frontage:100,depth:100,pattern:'hybrid'}});
+   await a('preset').setInputFiles({name:'court.json',mimeType:'application/json',buffer:Buffer.from(wideCourt)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('inner-court').checked);
+   await ready();assert.equal(await a('court-layout').inputValue(),'yard');
+   const courtTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),wideCourt);
+   const courtRows=courtTrial.summary.household.courts;
+   assert(courtRows.length>0);assert(courtRows.every(c=>c.layout==='yard'&&c.memberIds.length===2));
+   await a('jump').selectOption('buildings');
+   await a('visit-court-yard').click();
+   assert.match(await a('court-results').textContent(),/3 buildings/);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(courtTrial.archive).project));
+   console.log('INNER_COURT_PASS',engine,courtRows.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);
