@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VI approved December 14, 2026 Pacific
+
+The owner authorized [The Living Districts](docs/plans/0.4x/royal-diversity.md) with local architecture, spacing and district-specific stamps. Use existing native region ownership. Keep generation settings transient and Classic unchanged. Batch VII and later await separate approval.
+
 ## Royal Diversity — Batch V stamp integration approved December 14, 2026 Pacific
 
 The owner gave the green light to finish [The Royal Architects](docs/plans/0.4x/royal-diversity.md) with user stamps. Preserve functional entrances, use existing native pack and project formats, and keep Classic and the public API unchanged. Batch VI and later await approval.

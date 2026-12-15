@@ -119,3 +119,21 @@ Only used definitions and their images are allocated, with fresh local identitie
 The paired study adds 14 plans across seven street layouts with 1,008 addresses, 838 placements, independent clearance checks, resource sharing, export and replay. The zero-share and oversized cases reproduce the original layout. The extended checks remain separate from the small routine regression. A separate 308-map sweep exercised all six fallback options and each road family. On all seven 72-home examples, the editor detached a stamp, changed height, restored the initial project by undo and replayed both actions by redo.
 
 The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49423764005) tested sample placement, invalid imports, extraction of stored definitions from a generated town, individual pack selection, clearing the pack and editor round trips. Chromium and Firefox agreed on all seven example projects plus the three import and clear comparisons after namespace normalization. Batch VI remains subject to owner approval.
+
+## Batch VI · The Living Districts · approved December 14, 2026 Pacific
+
+The internal planner supports a mixed town or a single district style. For a mix, select up to five anchors from existing homes. Favour connected streets near a centre for merchants, peripheral land for the outskirts and separated sites for the remaining districts. Break ties with keyed district draws. Assign candidate sites by proximity. Retain each district's occupied count, centres and open sites. Rank local frontage for infill or spacing. Where land is scarce, fill deferred sites to keep the requested count. A very small town can have fewer than five districts.
+
+- Merchants cluster near the anchor with shallow setbacks, narrower lots and taller buildings.
+- Noble estates favour deeper, wider properties and courtyard homes.
+- Artisans favour irregular workshops and narrow eligible local streets. Preserve shared streets and trunk corridors.
+- Residential areas mix all five forms with moderate spacing.
+- Outskirts favour separated sites and smaller buildings.
+
+A footprint override remains available. Each district can independently use a pack, a single design or a saved town's stored stamps. Keep the Batch V clearance and fallback rules. Namespaced definitions and resources keep pack-local keys independent. Stamps override procedural architecture only where they fit. Regions use conceptual convex envelopes of their member lots. Envelopes can overlap at edges. Native administrative ownership determines membership and is retained on export. Names, tints, local preferences and generation controls live only in District Studio. No new save fields or changes to the standard generator.
+
+The extended paired study covers 21 plans and 1,855 homes with a peak of 3,280,645 generation units. Check ownership, protected centres, open-site counts, containment, access, generation replay, archive replay, isolated stamp assignments and single-style towns. A separate 308-plan sweep generated and reopened all seven road families. The small routine check covers input validation, membership count, access and budget refusal. Extended comparisons stay off the ordinary push path.
+
+At seed 42 across seven 72-home mixed examples, the mean distance to the nearest occupied site was 16.0 m in merchant quarters and 31.9 m on the outskirts. Mean merchant and noble parcel areas were 184.6 and 291.5 m². These are sample observations, not fixed minimums. Batch VII awaits owner approval.
+
+The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49426662365) exercised district visits, colour toggling, separate merchant and artisan stamps, pack and save imports, a noble-only town, invalid settings, a 192-building town and rerolling. Chromium and Firefox agreed on seven mixed example projects and six stamp and mode comparisons after namespace normalization. Downloads reopened in the native editor.
