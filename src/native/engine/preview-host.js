@@ -365,7 +365,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
    revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;lastHistoryWork=null;
    return accepted;
   }
-  const replayFacts=nwCreateFactCache();nwAttachFacts(m,replayFacts);
+  const replayFacts=nwCreateFactCache(base.document.project.world.entities.length>=6000);nwAttachFacts(m,replayFacts);
   const closeReplayOwned=editorQualifiedProfile?nwBeginInfrastructureStructure(m,true):nwBeginOwnedStructure(m);let success=false;const historyScopes=[];
   // Authenticated by this call's successful full canonical gates only.
   // Stored snapshots are private and deeply immutable. Discard on return
@@ -522,7 +522,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   const service=kind==='service',vertex=kind==='vertex',frontage=kind==='frontage',scale=kind==='scale',rotation=kind==='rotation',land=kind==='land',clearance=kind==='clearance',access=kind==='access',policy=kind==='policy',coordinated=kind==='coordinated',road=kind==='road',group=kind==='group',formation=kind==='formation',replication=kind==='replication';
   if(group&&(typeof allowGroupClearance!=='boolean'||typeof directOnly!=='boolean'||directOnly&&allowGroupClearance))throw new NwDiagnosticError('INVALID_INPUT','Invalid group recovery permission');
   const intent=service?nwNormalizeAccessService(request):frontage?nwNormalizeFrontage(request,m):scale?nwNormalizeScaleIntent(request,m):rotation?nwNormalizeRotationIntent(request,m):formation?nwNormalizeFormation(request,m):replication?nwNormalizeReplication(request,m):group?nwNormalizeGroupIntent(request,m):road?nwNormalizeRoadEdit(request):land?nwNormalizeLandIntent(request,m):clearance?nwNormalizeClearance(request):access?nwNormalizeAccess(request):policy?nwNormalizePolicy(request):coordinated?nwNormalizeCoordinated(request):null;
-  const needsDistrict=editorQualifiedProfile&&(lastPreparationBase!==base||jurisdiction?.base===base&&!jurisdiction.district&&!preparationBudget.fullAttempted)&&coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building'&&e.payload.functionalClass==='access-required';});
+  const needsDistrict=editorQualifiedProfile&&(lastPreparationBase!==base||jurisdiction?.base===base&&!jurisdiction.district&&!preparationBudget.fullAttempted)&&coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building';});
   const broadWriter=editorQualifiedProfile&&(transformScopedReview||road&&intent.operation==='road-split');
   const needsPreparation=editorQualifiedProfile&&(broadWriter||(replication&&intent.mode==='copy'||road&&intent.operation==='road-split'||needsDistrict));
   const upgrade=needsDistrict&&jurisdiction?.base===base&&!jurisdiction.district&&!preparationBudget.fullAttempted;
@@ -547,7 +547,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   // Only completed preservation candidates for functional building movement.
   // Scope each outer proof separately; no coordinator receipt or grid is reused.
   const copyProof=researchGridSeal&&replication&&intent.mode==='copy'&&(researchAccessRadius!==null||editorQualifiedProfile);
-   const movementProof=researchMovementProofGrid&&coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&['direct','access'].includes(reservation.strategy)&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building'&&e.payload.functionalClass==='access-required';});
+   const movementProof=researchMovementProofGrid&&coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&['direct','access'].includes(reservation.strategy)&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building';});
   const localReview=researchJurisdictionProof&&(movementProof||copyProof)&&jurisdiction?.base===base&&jurisdiction.district?jurisdiction:null;
   const reviewProof=run=>{
    const proof=()=>indexReview?indexReview.proof(m,proofEligible,run):run();
@@ -585,7 +585,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   if(researchThousand)lastSealReview=sealed.used;
   const connectivity=sealed.proof,{plan,bytes}=sealed.encoded;
   if(base.document.scatter){m.spend(proposal.project.world.entities.length);nwEvaluateScatter(scatterConversion?.after??base.document.scatter,proposal.project,m,base.document.palette??null);}
-  const canvasNext=base.document.canvas?nwValidateCanvas(nwCanvasAfterPhysical(base.document.canvas,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,base.document.palette??null,base.document.scatter??null).state:null;
+  const canvasNext=movementProof&&stableCanvasTargets(base.document,proposal.project,m)?base.document.canvas:base.document.canvas?nwValidateCanvas(nwCanvasAfterPhysical(base.document.canvas,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,base.document.palette??null,base.document.scatter??null).state:null;
   const artworkChecked=base.document.artwork?nwValidateArtwork(nwArtworkAfterPhysical(base.document.artwork,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,base.document.palette??null,base.document.scatter??null,canvasNext):null,artworkNext=artworkChecked&&!artworkChecked.summary.empty?artworkChecked.state:null;
   const matchingChecked=base.document.matching?nwValidateMatching(nwMatchingAfterPhysical(base.document.matching,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,artworkNext,base.document.palette??null,base.document.scatter??null,canvasNext):null,matchingNext=matchingChecked&&!matchingChecked.summary.empty?matchingChecked.state:null;
   const matchingImpact=base.document.matching?{...nwMatchingImpact(base.document.matching,matchingNext,proposal.project,artworkNext,m,project,base.document.artwork),omittedForStamp:proposal.intent.operation==='asset-capture'&&(base.document.matching.objects.some(o=>o.targetId===proposal.intent.targetId)||nwResolveMatching(base.document.matching,project,base.document.artwork,m).rows.some(r=>r.targetId===proposal.intent.targetId&&r.source==='automatic-rule'))}:null;
@@ -687,7 +687,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(!p?.paletteEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Stale city style review');
    const m=editMeter(APPLY_WORK),document=paletteCandidate(p.base,p.text,m);
    if(!sameBytes(nwEncodeCityPaletteValue(document.palette??null,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed city style differs');
-   const canvasBytes=p.base.document.canvas?nwEncodeCityPaletteValue(p.base.document.canvas,m).length+nwEncodeCityPaletteValue(document.canvas,m).length:0;const entry={paletteEdit:true,before:p.base.document.palette,after:document.palette,...(p.base.document.canvas?{canvasBeforeAfter:true,beforeCanvas:p.base.document.canvas,afterCanvas:document.canvas}:{}),session:p.base.session,bytes:p.beforeBytes.length+p.bytes.length+canvasBytes};
+   const canvasBytes=p.base.document.canvas?document.canvas===p.base.document.canvas?2*nwEncodeCityPaletteValue(document.canvas,m).length:nwEncodeCityPaletteValue(p.base.document.canvas,m).length+nwEncodeCityPaletteValue(document.canvas,m).length:0;const entry={paletteEdit:true,before:p.base.document.palette,after:document.palette,...(p.base.document.canvas?{canvasBeforeAfter:true,beforeCanvas:p.base.document.canvas,afterCanvas:document.canvas}:{}),session:p.base.session,bytes:p.beforeBytes.length+p.bytes.length+canvasBytes};
    const {history,total}=appendHistory(entry,m);
    const next=Object.freeze({...p.base,document,revision:revision+1});
    undoStack=history;redoStack=[];revision++;accepted=next;compactHistoryBytes=total;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;
@@ -767,7 +767,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    const project=p.base.document.project;
    // Fresh per Apply: never borrow Review facts or validation receipts.
    // Registration and all lookups spend the original Apply allowance.
-   if(compactCopy||p.movementProof||transformScopedApply){const applyFacts=nwCreateFactCache();nwAttachFacts(m,applyFacts);if(!nwReflexActive(m))applyFacts.registerWorld(project,m);}
+   if(compactCopy||p.movementProof||transformScopedApply){const applyFacts=nwCreateFactCache(project.world.entities.length>=6000);nwAttachFacts(m,applyFacts);if(!nwReflexActive(m))applyFacts.registerWorld(project,m);}
    const construct=()=>nwLedgerMeasure(m,'apply-reconstruction',()=>applyProof(()=>nwRequireIndependentVerification(()=>p.service?nwBuildAccessService(project,review.intent,p.reservation,m):p.vertex?nwBuildReviewedVertexEdit(project,review.intent,p.reservation,m):p.frontage?nwBuildReviewedFrontage(project,review.intent,p.reservation,m):p.scale?nwBuildReviewedScale(project,review.intent,p.reservation,m):p.rotation?nwBuildReviewedRotation(project,review.intent,p.reservation,m,p.allowGroupClearance):p.group?nwBuildReviewedGroup(project,review.intent,p.reservation,m,p.allowGroupClearance):p.formation?nwBuildReviewedFormation(project,review.intent,p.reservation,m):p.replication?nwBuildReviewedReplication(project,review.intent,p.reservation,m,researchAccessRadius,editorQualifiedProfile?'grid':null):p.road?nwBuildRoadEdit(project,review.intent,p.reservation,m):p.construction?nwBuildFunctionalConstruction(project,review.intent,p.reservation,m):p.land?nwBuildLand(project,review.intent,p.reservation,m):p.clearance?nwBuildClearance(project,review.intent,p.reservation,m):p.access?nwBuildAccess(project,review.intent,p.reservation,m):p.policy?nwBuildPolicy(project,review.intent,m):p.coordinated?nwBuildCoordinated(project,review.intent,p.reservation,m):nwBuildTranslation(project,review.intent,m))));
    const complete=next=>{
    const verifyApply=()=>nwLedgerMeasure(m,'apply-proof',()=>applyProof(()=>nwRequireIndependentVerification(()=>{
@@ -805,7 +805,9 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    m.spend(packedHistory?1:Math.ceil((bytes.length+beforeBytes.length)/64));
    if(!packedHistory&&beforeBytes.length+bytes.length+historyCacheBytes>HISTORY_BYTES)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','History capacity exceeded');
    let scatterBase=p.base.document;if(p.scatterConversion){const q=p.scatterConversion.request,derived=nwEvaluateScatter(p.base.document.scatter,p.base.document.project,m,p.base.document.palette??null),instance=derived.instances.find(i=>i.id===q.instanceId&&i.sourceKey===q.sourceKey);if(!instance||JSON.stringify(instance)!==JSON.stringify(p.scatterConversion.instance))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Converted instance changed');const after=nwPaletteParseText(JSON.stringify(p.base.document.scatter),m);after.sources.find(s=>s.key===q.sourceKey).suppressed.push(q.instanceId);if(!sameBytes(nwEncodeCityPaletteValue(after,m),nwEncodeCityPaletteValue(p.scatterConversion.after,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Converted suppression changed');scatterBase={...p.base.document,scatter:nwHostFreeze(after)};}
-   if(p.base.document.canvas){const checked=nwValidateCanvas(nwCanvasAfterPhysical(p.base.document.canvas,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),next.project,m,scatterBase.palette??null,scatterBase.scatter??null);if(!sameBytes(nwEncodeCityPaletteValue(checked.state,m),nwEncodeCityPaletteValue(review.canvasState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance result differs');const {canvas,...rest}=scatterBase;scatterBase={...rest,...(!checked.summary.empty?{canvas:checked.state}:{})};}
+   if(p.movementProof&&stableCanvasTargets(p.base.document,next.project,m)){
+    if(review.canvasState!==p.base.document.canvas)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance identity differs');
+   }else if(p.base.document.canvas){const checked=nwValidateCanvas(nwCanvasAfterPhysical(p.base.document.canvas,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),next.project,m,scatterBase.palette??null,scatterBase.scatter??null);if(!sameBytes(nwEncodeCityPaletteValue(checked.state,m),nwEncodeCityPaletteValue(review.canvasState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance result differs');const {canvas,...rest}=scatterBase;scatterBase={...rest,...(!checked.summary.empty?{canvas:checked.state}:{})};}
    if(p.base.document.artwork){const checked=nwValidateArtwork(nwArtworkAfterPhysical(p.base.document.artwork,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),next.project,m,scatterBase.palette??null,scatterBase.scatter??null,scatterBase.canvas??null),target=checked.summary.empty?null:checked.state;if(!sameBytes(nwEncodeCityPaletteValue(target,m),nwEncodeCityPaletteValue(review.artworkState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical catalogue result differs');const {artwork,...rest}=scatterBase;scatterBase={...rest,...(target?{artwork:target}:{})};}
    // Canonical comparison here; full matching/reference/fit admission occurs
    // once below in this Apply's independent complete-envelope gate.
@@ -818,7 +820,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    // Private immutable snapshots and exact bytes; discard redo only after
    // successful new commit. Evict oldest undo entries at explicit limits.
    const packed=packedHistory&&!p.scatterConversion?accelerationClock('history-packing',m,()=>nwPackFluentHistoryBytes(beforeBytes,bytes,[...undoStack,...redoStack].filter(e=>e.packed).map(e=>e.packed),m)):null;
-   const canvasBytes=p.base.document.canvas?nwEncodeCityPaletteValue(p.base.document.canvas,m).length+nwEncodeCityPaletteValue(document.canvas??null,m).length:0;
+   const canvasBytes=p.base.document.canvas?document.canvas===p.base.document.canvas?2*nwEncodeCityPaletteValue(document.canvas,m).length:nwEncodeCityPaletteValue(p.base.document.canvas,m).length+nwEncodeCityPaletteValue(document.canvas??null,m).length:0;
    const matchingBytes=p.base.document.matching?nwEncodeCityPaletteValue(p.base.document.matching,m).length+nwEncodeCityPaletteValue(document.matching??null,m).length:0;
    const artworkBytes=p.base.document.artwork?nwEncodeCityPaletteValue(p.base.document.artwork,m).length+nwEncodeCityPaletteValue(document.artwork??null,m).length:0;
    const entry=p.scatterConversion?scatterHistoryEntry(p.base.document,document,m):Object.freeze({before:p.base.document.project,after:document.project,...(packed?{packed}:{beforeBytes,afterBytes:bytes,bytes:beforeBytes.length+bytes.length+historyCacheBytes+canvasBytes+artworkBytes+matchingBytes}),session:p.base.session,effects:review.effects,...(p.base.document.matching?{matchingBeforeAfter:true,beforeMatching:p.base.document.matching,afterMatching:document.matching,matchingBytes}:{}),...(p.base.document.artwork?{artworkBeforeAfter:true,beforeArtwork:p.base.document.artwork,afterArtwork:document.artwork,artworkBytes}:{}),...(p.base.document.canvas?{canvasBeforeAfter:true,beforeCanvas:p.base.document.canvas,afterCanvas:document.canvas,canvasBytes}:{}),...(historyScribe?{scribe:historyScribe}:{})});
@@ -839,4 +841,11 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    return admissionProof(m,()=>scribe?nwWithResearchCanonicalScribe(m,scribe,{calls:0,reused:0,bytes:0},()=>nwEncodeNativeDocument(document,m)):nwEncodeNativeDocument(document,m));
   }
  });
+}
+
+// A building translation keeps every immutable canvas binding when the full
+// roster is unchanged. Recheck the roster at Apply before archive admission.
+function stableCanvasTargets({project,canvas},next,m){
+ if(!canvas||!Object.isFrozen(canvas)||project.world.entities.length!==next.world.entities.length)return false;
+ return project.world.entities.every(({id,kind},i)=>{m.spend();const e=next.world.entities[i];return e.id===id&&e.kind===kind;});
 }

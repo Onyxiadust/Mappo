@@ -11,7 +11,7 @@ export function nwAppearanceLayers(ctx,c,family,id,view,paint){
  for(const cell of c.cells){if(cell.x1<b.x0||cell.x0>b.x1||cell.y1<b.y0||cell.y0>b.y1)continue;ctx.save();try{ctx.beginPath();cell.points.forEach((p,i)=>{const x=width/2+(p.x-camera.x)*z,y=height/2-(p.y-camera.y)*z;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.clip();paint(nwAppearanceOptions(c,family,id,cell),cell);done=true;}finally{ctx.restore();}}
  return done;
 }
-export function nwAppearanceRoof(c,id){return nwCanvasResolved(c,null,id,nwCanvasPoint(c,id),'roof');}
+export function nwAppearanceRoof(c,id){return nwCanvasResolved(c,null,id,c?.regions.length?nwCanvasPoint(c,id):null,'roof');}
 export function nwAppearanceWaterLayers(ctx,c,view,paint){
  const regionalFamily=c?.regions.flatMap(r=>Object.keys(r.settings.surfaces??{})).find(k=>k.startsWith('water.'));
  if(!regionalFamily)return paint((kind,id)=>nwAppearanceOptions(c,'water.'+kind,id));

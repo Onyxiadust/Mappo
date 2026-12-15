@@ -368,7 +368,12 @@ export function nwWithResearchRelationshipGrid(m,run){
  NW_RESEARCH_RELATIONSHIP_GRID.add(m);
  try{return nwLedgerDetail(m,'research-relationship-grid',run);}finally{NW_RESEARCH_RELATIONSHIP_GRID.delete(m);}
 }
-function nwAccelerationOriginalnwValidateRelationships(project,m=nwCreateStructureMeter(),{strictConnectivity=false,obstructionMode=NW_RESEARCH_RELATIONSHIP_GRID.has(m)?'grid':nwReviewObstructionMode(m),obstructionTelemetry=false}={}){
+function nwAccelerationOriginalnwValidateRelationships(project,m=nwCreateStructureMeter(),options){
+ return nwRelationshipChecks(project,m,options,null);
+}
+// Only the internal preparation below can supply counts from the complete
+// geometry validation of the very same deeply frozen baseline.
+function nwRelationshipChecks(project,m,{strictConnectivity=false,obstructionMode=NW_RESEARCH_RELATIONSHIP_GRID.has(m)?'grid':nwReviewObstructionMode(m),obstructionTelemetry=false}={},prepared){
  const result=nwLedgerMeasure(m,'relationships',()=>{
  const local=NW_LOCAL_CANDIDATE_SCOPES.get(m);
  const applyLaw=NW_RESEARCH_TRANSACTION_LAW.get(m);
@@ -392,7 +397,7 @@ function nwAccelerationOriginalnwValidateRelationships(project,m=nwCreateStructu
  if(scoped)nwBeginReviewObstructions(m);
  const counters=(obstructionTelemetry||scoped)?{buildingVisits:0,buildingExact:0,roadVisits:0,roadExact:0,filtered:0,setupWork:0}:null;
  let pathCount=0;
- const geometry=nwValidateGeometryForReview(project,m),es=new Map(),owners=new Map(),members=new Set(),bindings=new Map(),connections=new Map(),connectionKeys=new Set(),buildingPolys=new Map(),roads=[];
+ const geometry=prepared??nwValidateGeometryForReview(project,m),es=new Map(),owners=new Map(),members=new Set(),bindings=new Map(),connections=new Map(),connectionKeys=new Set(),buildingPolys=new Map(),roads=[];
  nwLedgerDetail(m,'relationship-inventory',()=>{for(const e of project.world.entities){m.spend();es.set(e.id,e);
   if(e.kind==='building')buildingPolys.set(e.id,nwGeometryWorldPolygons(e,m));
   if(e.kind==='road')roads.push(e);
@@ -545,7 +550,7 @@ function nwAccelerationOriginalnwValidateRelationships(project,m=nwCreateStructu
 function nwAccelerationOriginalnwCreateResearchLocalRelationships(base,m=nwCreateStructureMeter()){
  const guardian=nwCreateResearchLocalGeometry(base,m),token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token);
  let baseline;
- try{baseline=nwWithResearchRelationshipGrid(m,()=>nwValidateRelationships(base,m));}
+ try{baseline=nwWithResearchRelationshipGrid(m,()=>nwRelationshipChecks(base,m,undefined,guardian.baselineCounts));}
  finally{scope.close();nwResetGeometryIndexContext(token);}
  const es=new Map(),bindings=new Map(),connections=new Map(),consumers=new Map(),buildings=[],roads=[],paths=[];
  function add(map,key,value){m.spend();const rows=map.get(key)||[];rows.push(value);map.set(key,rows);}
@@ -574,6 +579,22 @@ function nwAccelerationOriginalnwCreateResearchLocalRelationships(base,m=nwCreat
    let roots=null;const geometry=guardian.validate(project,q,value=>{roots=value;});if(!geometry)return null;
    const id=geometry.buildingId,pathId=geometry.pathId;
    let binding=null,moved=null,path=null,connection=null;
+   if(pathId===null){
+    // The guardian proves an unchanged relationship set, payload, and
+    // all other entities. Check every possible reverse obstruction.
+    if(geometry.copy||roots.building.payload.functionalClass!=='decorative'||bindings.has(id))return null;
+    const polygons=nwGeometryWorldPolygons(roots.building,q);
+    const box=nwLawObstructionBox(polygons.map(p=>{q.spend();return p.outer;}),q);
+    const hits=nwQueryObstructionGrid(pg,box,0,q);
+    let reversePathVisits=0;
+    for(const i of hits??paths.keys()){
+     q.spend();reversePathVisits++;
+     const r=paths[i];
+     if(nwLawObstructionMayMeet(box,r.box,0)&&nwGeometryPathHitsPolygons(r.path.geometry.points,r.path.payload.width/2,polygons,q))
+      nwLawFail('access route obstructed by building','RELATIONSHIP_CONFLICT',{affectedRecordIds:[r.id,id]});
+    }
+    return Object.freeze({...geometry,stage:'research-local-relationships',requiredBindings:baseline.requiredBindings,geometry,reversePathVisits,work:q.snapshot()});
+   }
    if(geometry.copy){
     for(let i=base.world.entities.length;i<project.world.entities.length;i++){q.spend();const e=project.world.entities[i];if(e.id===id)moved=e;else if(e.id===pathId)path=e;}
     let owner=null;

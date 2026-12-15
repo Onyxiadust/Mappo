@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.charter?17:p.household?(p.household.growth?16:p.household.guild?15:p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.expansion?18:p.charter?17:p.household?(p.household.growth?16:p.household.guild?15:p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -215,13 +215,14 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13,14,15,16,17].includes(version);
+ const version=p?.formatVersion,realism=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(version);
  for(const [key,min] of [['highways',5],['forgotten',6],['frontier',7],['landholders',8],['builders',9],['quarters',10],['masons',11],['household',12]]){
   if(version===min||realism&&version>min&&Object.hasOwn(p,key))base[key]=null;
  }
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
- if(version===17){base.charter=null;checkCharter(p.charter);}
+ if(version===18){base.expansion=null;if(p.expansion!==true)fail("Enable The Great Expansion.");}
+ if(version===17||version===18){base.charter=null;checkCharter(p.charter);}
  if(version===13||version===14||version===15||version===16)base.household=null;
  record(p,Object.keys(base));
  if(p.format!==base.format||!realism&&p.formatVersion!==3&&p.formatVersion!==(pack?2:1)||p.generator!==(realism?3:2))fail('Choose a supported Mappo generation preset.');
@@ -231,8 +232,8 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(realism&&version>=12&&version<=16||version===17&&Object.hasOwn(p,'household')){
-  const hv=version===17?(Object.hasOwn(p.household??{},'growth')?16:Object.hasOwn(p.household??{},'guild')?15:
+ if(realism&&version>=12&&version<=16||realism&&version>=17&&Object.hasOwn(p,'household')){
+  const hv=version>=17?(Object.hasOwn(p.household??{},'growth')?16:Object.hasOwn(p.household??{},'guild')?15:
    Object.hasOwn(p.household??{},'layout')?14:Object.hasOwn(p.household??{},'driveway')?13:12):version;
   const layout=hv===14||hv>=15&&Object.hasOwn(p.household??{},'layout');
   const keys=['share','kind','labels'];
@@ -339,7 +340,7 @@ function nwStudioTown(p){
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
  const advanced=p.hearts?{...p.advanced}:p.advanced;
- for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter'])if(p[key])advanced[key]=p[key];
+ for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter','expansion'])if(p[key])advanced[key]=p[key];
  const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
@@ -531,7 +532,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  realism.onchange=()=>{
   if(realism.checked){p.hearts=[];$('guide').checked=true;}
-  else{delete p.hearts;delete p.highways;delete p.forgotten;delete p.frontier;delete p.landholders;delete p.builders;delete p.quarters;delete p.masons;delete p.household;delete p.charter;}
+  else{delete p.hearts;delete p.highways;delete p.forgotten;delete p.frontier;delete p.landholders;delete p.builders;delete p.quarters;delete p.masons;delete p.household;delete p.charter;delete p.expansion;}
   schedule();
  };
  function syncHearts(){
@@ -651,6 +652,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const charterMode=check(groups.buildings,'charter','The Architectural Charter');
  const charterPanel=make(groups.buildings,'div','charter-panel');
  charterPanel.style.cssText='padding:12px;margin:8px 0;background:#e5ede1;border-radius:9px';
+ const expansion=check(charterPanel,'expansion','The Great Expansion');
+ make(charterPanel,'p',null,'Style every eligible roof and allow up to seven buildings on wide enclosed courts. Reserves space for new records. Disable to reproduce earlier charters.','hint');
+ expansion.onchange=()=>{if(expansion.checked)p.expansion=true;else delete p.expansion;schedule();};
  const charterDistrict=select(charterPanel,'charter-district','District',NW_DISTRICTS.map(k=>[k,NW_TOWN_REGISTRY.districts[k].title]));
  const charterRule=()=>p.charter[charterDistrict.value];
  const charterFields=[];
@@ -691,13 +695,14 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  });
  const charterCount=make(charterPanel,'p','charter-results',null,'hint'),charterList=row(charterPanel);
  charterMode.onchange=()=>{
-  if(charterMode.checked){p.hearts??=[];p.charter=newCharter();}
-  else delete p.charter;
+  if(charterMode.checked){p.hearts??=[];p.charter=newCharter();p.expansion=true;}
+  else{delete p.charter;delete p.expansion;}
   schedule();
  };
  function syncCharter(){
   charterMode.checked=!!p.charter;charterPanel.hidden=!p.charter;
   if(!p.charter)return;
+  expansion.checked=!!p.expansion;
   if(!p.charter[charterDistrict.value])charterDistrict.value=NW_DISTRICTS[0];
   for(const {input,key,value} of charterFields){
    input.value=charterRule()[key];
@@ -709,6 +714,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   const missed=rows.filter(b=>!b.styled).length;
   charterCount.textContent=rows.length+' properties · '+rows.reduce((n,b)=>n+b.memberIds.length,0)+' outbuildings. '+
    (missed?missed+' properties use default roofs at map capacity.':'Select a district to visit its properties.');
+  if(p.expansion&&rows.length>1536)charterCount.textContent+=' Large towns may exceed edit limits. Try fewer main buildings if you plan to move buildings.'
   for(const key of NW_DISTRICTS){
    const sites=rows.filter(b=>b.district===key);
    if(!sites.length)continue;
@@ -751,7 +757,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  };
  growthStage.onchange=()=>{p.household.growth=Number(growthStage.value);schedule();};
  growthView.onchange=()=>paint();
- const courtMode=check(housePanel,'inner-court','The Inner Court · 3–5 buildings');
+ const courtMode=check(housePanel,'inner-court','The Inner Court · 3–7 buildings');
  const courtPanel=make(housePanel,'div','court-settings');
  const layoutNames={ell:'L-shaped',yard:'U-shaped',enclosed:'Enclosed'};
  const courtLayout=select(courtPanel,'court-layout','Courtyard layout',[['auto','Automatic · mixed courts'],...Object.entries(layoutNames)]);
@@ -803,7 +809,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   }
   if(courts){
    const pairs=properties.length-courts.reduce((n,c)=>n+c.memberIds.length,0);
-   courtCount.textContent=courts.length+' courts · '+pairs+' paired properties. '+(courts.length?'Select a layout to visit its courts.':'Try wider, deeper lots or a smaller outbuilding.');
+   const large=courts.filter(c=>c.memberIds.length>4).length;
+   courtCount.textContent=courts.length+' courts · '+(large?large+' with 6–7 buildings · ':'')+pairs+' paired properties. '+(courts.length?'Select a layout to visit its courts.':'Try wider, deeper lots or a smaller outbuilding.');
    for(const [layout,name] of Object.entries(layoutNames)){
     const examples=courts.filter(c=>c.layout===layout);
     if(!examples.length)continue;

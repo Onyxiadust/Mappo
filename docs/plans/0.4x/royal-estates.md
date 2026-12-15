@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-I
+## Proposed sequence after IX-J
 
-IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-K The Royal Exhibition awaits approval.
 
 ## IX-B · The Master Masons
 
@@ -83,3 +83,9 @@ Check measured area against each phase, previous additions, parcel containment, 
 Approved December 15, 2026 Pacific. Save district preferences independently or in preset v17. Sample a preferred family before automatic design, respect fixed forms, and let wealth scale building bulk and height. Keep landmarks and placed stamps separate. District share applies with Household and district trades with Guilds. Preserve optional paths and stage controls.
 
 Assign Canvas roof settings to whole properties according to district ownership. District hulls overlap, so geographic roof overrides alone are ambiguous. Reserve civic appearance and scatter, then up to 70% of remaining capacity for principal roof records before adding auxiliaries. Interleave districts when assigning complete groups. Report properties left with default roofs. Check native round trips, replay, malformed settings, browser import and district navigation.
+
+## IX-J · The Great Expansion
+
+Generation preset v18 opts into a roof and binding per building, paid from its unique building slot. All other appearance costs and the existing archive, entity, relationship, work and history limits still apply. New charter recipes opt in by default. Version 17 retains its allocation order. On wide enclosed lots, each front wing can split into a small store and a lodge or shed with a gap between. Narrower plots retain the smaller plans. Auxiliary access remains optional.
+
+On the seed 77 Crownreach recipe at 2,048 main buildings, v17 produced 597 outbuildings and 695 styled roofs. Version 18 produced 1,923 outbuildings and 3,971 styled roofs. Of 615 courts, 118 held six or seven buildings. This is a generation and archive test. Apply exceeded the work limit in the largest city. The editing witness uses 1,536 main buildings plus 1,308 outbuildings and exercises a move, Apply, Undo, Redo, save and reopen.

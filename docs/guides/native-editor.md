@@ -355,6 +355,12 @@ New generation omits automatic labels for stables, smith’s houses, merchant ho
 
 Open **Generation Studio → Buildings → The Architectural Charter**. Select a district. Choose a preferred footprint and the percentage of sites where it should be tried. Use Mixed footprints with no fixed weights. Small lots can simplify a design. Complexity governs the other automatic designs. Wealth changes size and height. Set a district roof profile and material. Click a district result to tour examples.
 
-With **The Household** enabled, the district percentage replaces the global share of lots to try. With **The Guilds**, choose a trade for the district or keep the global setting. Civic sites and custom stamps keep their designs. In very large towns some properties can use default roofs when appearance capacity runs out. Check the preview count.
+With **The Household** enabled, the district percentage replaces the global share of lots to try. With **The Guilds**, choose a trade for the district or keep the global setting. Civic sites and custom stamps keep their designs. With expansion disabled, some properties can use default roofs when appearance capacity runs out. Check the preview count.
 
-**Copy to all districts** applies the current rule everywhere. **Reset district** restores one district. **Save charter** exports only the rules. Enable the charter in another town and choose **Load charter** to reuse them. **Save preset** keeps the whole recipe including the charter in v17. The map retains editable buildings and roof settings.
+**Copy to all districts** applies the current rule everywhere. **Reset district** restores one district. **Save charter** exports only the rules. Enable the charter in another town and choose **Load charter** to reuse them. **Save preset** keeps the whole recipe including the charter in v17 or v18. The map retains editable buildings and roof settings.
+
+### The Great Expansion
+
+New charters enable **The Great Expansion** by default. Leave it checked for district roofs on every eligible building. Enable **The Household** and choose enclosed courts on wide, deep lots to see up to seven buildings on one plot. Driveways remain optional. Turn expansion off for v17 presets.
+
+Choose a smaller target if you plan to edit heavily. At 2,048 main buildings a fully styled map can save and open yet exceed the editor's work limit during a move. Earlier builds may reject maps that exceed their appearance allowance.

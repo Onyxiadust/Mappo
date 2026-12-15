@@ -208,7 +208,7 @@ export function nwChooseCoordinated(base,i,root=nwCreateStructureMeter(2000000),
  if(!target)nwCoordFail('unknown target','INVALID_INPUT');
  // Narrow, independent scopes on the actual child lease. Neither candidate
  // construction nor its verifier may reuse a grid or validation receipt.
- const gridEligible=researchMovementGrid&&target.kind==='building'&&target.payload.functionalClass==='access-required'&&!i.allowAccessLoss&&!i.allowClearance&&!i.allowReconstruction;
+ const gridEligible=researchMovementGrid&&target.kind==='building'&&!i.allowAccessLoss&&!i.allowClearance&&!i.allowReconstruction;
  const areaGrid=researchMovementGrid&&['parcel','region','settlement','road','junction'].includes(target.kind);
  const candidateGrid=(label,run)=>(gridEligible&&['direct','access'].includes(label)||areaGrid&&label==='direct')?nwWithResearchRouteBounds(m,()=>nwWithResearchRelationshipGrid(m,run)):run();
  if(i.allowAccessLoss&&!['building','road','junction'].includes(target.kind))nwCoordFail('permissive access requires a building or network root','UNSUPPORTED_CAPABILITY');

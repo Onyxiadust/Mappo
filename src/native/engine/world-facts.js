@@ -4,7 +4,10 @@ import { NwDiagnosticError } from './world-diagnostic.js';
 // receipts, effective authority, candidate worlds or search results.
 const NW_FACTS_CONTEXT=new WeakMap();
 const NW_FACT_LIMIT=8192,NW_FACT_BYTES=2*1024*1024;
-export function nwCreateFactCache(){
+export function nwCreateFactCache(large=false){
+ // Repeated scans of a metropolis would evict every footprint before
+ // its second use. Keep a bounded portion of the same cache for shapes.
+
  const trusted=new WeakSet(),ids=new WeakMap(),entries=new Map();
  let serial=0,bytes=0,hits=0,misses=0,evictions=0,avoided=0,overhead=0;
  function charge(m,n=1){m.spend(n);overhead+=n;}
@@ -32,6 +35,7 @@ export function nwCreateFactCache(){
   visit(value);return size;
  }
  function fact(m,kind,keys,scalar,compute){
+  if(large&&kind==='corridor-contact-v1')return compute();
   // Unchanged accepted object identity is exact, not a hash of a mutable
   // candidate. New/changed geometry is computed on the reference path.
   if(!keys.every(k=>k&&typeof k==='object'&&(trusted.has(k)||nwReflexFactKey(m,k))))return compute();
@@ -43,11 +47,13 @@ export function nwCreateFactCache(){
   // Tiny predicates cost less than retaining a fact; do not cache them.
   // Retain cheap transformed footprints too: downstream exact pair facts
   // need a stable immutable polygon identity to reuse expensive checks.
+  if(large&&entries.size>=6400&&kind!=='local-world-shape-v1'&&kind!=='polygon-valid-v1')return value;
   if(work<=8&&kind!=='world-polygons-v1')return value;
   const size=own(value,m)+key.length*2+96;
   if(size>NW_FACT_BYTES)return value;
   while(entries.size>=NW_FACT_LIMIT||bytes+size>NW_FACT_BYTES){
-   charge(m);const oldest=entries.keys().next().value;bytes-=entries.get(oldest).size;entries.delete(oldest);evictions++;
+   charge(m);const oldest=entries.keys().next().value;
+   bytes-=entries.get(oldest).size;entries.delete(oldest);evictions++;
   }
   charge(m);entries.set(key,{value,size,work});bytes+=size;return value;
  }

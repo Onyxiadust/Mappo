@@ -684,6 +684,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await get('generation-studio').click();await ready();
    await a('jump').selectOption('buildings');
    await a('charter').check();await ready();
+   assert(await a('expansion').isChecked());await a('expansion').uncheck();await ready();
+   const [legacyFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.equal(JSON.parse(await readFile(await legacyFile.path(),'utf8')).formatVersion,17);
+   await a('expansion').check();await ready();
    await a('charter-district').selectOption('noble');
    await a('charter-material').selectOption('thatch');await ready();
    await a('charter-family').selectOption('tee');await ready();
@@ -699,7 +703,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await ready();await a('visit-charter-noble').click();
    const [cityFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    const charterText=await readFile(await cityFile.path(),'utf8');
-   assert.deepEqual(JSON.parse(charterText),{...growthRecipe,formatVersion:17,charter:rules.districts});
+   assert.deepEqual(JSON.parse(charterText),{...growthRecipe,formatVersion:18,expansion:true,charter:rules.districts});
    const charterTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),charterText);
    assert(charterTrial.summary.charter.every(r=>r.styled));
    assert(JSON.parse(charterTrial.archive).canvas.objects.some(o=>o.settings.roof?.material==='thatch'));

@@ -1574,6 +1574,7 @@ function nwRouteTown(input,field,m){
  const civic=[],placements=[],masonry=[],candidates=[],households=[];
  const household=field.options.advanced?.household;
  const charter=field.options.advanced?.charter,estates=[];
+ const expanded=field.options.advanced?.expansion===true;
  const masons=field.options.advanced?.masons;
  const compose=(masons||charter)&&field.options.form==='mixed'&&!Object.keys(field.options.advanced.forms).length;
  if(field.options.advanced?.builders)nwMasterBuilders(homes,field,m);
@@ -1668,10 +1669,12 @@ function nwRouteTown(input,field,m){
  // civic appearance and scatter before filling any remaining slots.
  const spaces=civic.filter(c=>c.space).length;
  const fixed=charter?1+2*civic.filter(c=>!c.custom).length+(spaces?1+3*spaces:0):0;
- const reserve=charter?fixed+Math.min(2*estates.length,Math.max(0,Math.floor((NW_LIMITS.entities-specs.length-fixed)*.7))):0;
+ // Leave room for physical edits. Older recipes keep their original
+ // capacity decisions, including any default-roof fallback.
+ const reserve=expanded?fixed+64:charter?fixed+Math.min(2*estates.length,Math.max(0,Math.floor((NW_LIMITS.entities-specs.length-fixed)*.7))):0;
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
-  const room=count=>specs.length+reserve+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)<=NW_LIMITS.relations;
+  const room=count=>specs.length+reserve+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)+(expanded?64:0)<=NW_LIMITS.relations;
   if(!room(1)){capacityLimited=true;break;}
   if(household.guild){
    const trade=row.rule?.trade==='inherit'||!row.rule?household.guild:row.rule.trade;
@@ -1681,6 +1684,7 @@ function nwRouteTown(input,field,m){
    if(row.masons?.family==='auto'&&row.masons.complexity>row.size('guild-design',100))
     row.masons={...row.masons,family:plans[row.size('guild-plan',plans.length)]};
   }
+  if(expanded)row.expanded=true;
   let court=household.layout?nwInnerCourt(row,household,m):null;
   if(court&&!room(court.extras.length)){capacityLimited=true;court=null;}
   const fit=court??nwHouseholdFit(row,household,m);
@@ -1751,7 +1755,7 @@ function nwRouteTown(input,field,m){
    // Overlapping district hulls cannot identify the owner of a roof.
    // Assign styles by lot, including all its wings or none.
    const rows=[],roofs=[];
-   let remaining=NW_LIMITS.entities-specs.length-fixed;
+   let remaining=expanded?Infinity:NW_LIMITS.entities-specs.length-fixed;
    // Interleave districts so a late district still receives roofs when
    // only a fraction of the town fits the native appearance budget.
    const queues=new Map();
@@ -2082,17 +2086,30 @@ function nwInnerCourt(row,options,m){
   }
   const gate=layout==='enclosed',ell=layout==='ell';
   if(gate){
-   // Two inward-facing buildings close the street edge around a 2.6 m gate.
+   // On wide frontages, fit a separate store beyond the lodge or
+   // shed. Leave the central opening and both side approaches clear.
+   let fitted=0;
    for(const side of [hand,-hand]){
     const face=shift-.5,depth=side===hand?2.25:2.1;
+    if(row.expanded){
+     const inner=2.85,outer=2.45,edge=1.3+inner+gap;
+     const l=side*1.3,r=side*(edge+outer);
+     if(fits(Math.min(l,r),Math.max(l,r),face-depth,face)){
+      for(const [kind,mid,span] of [[side===hand?'lodge':'shed',1.3+inner/2,inner],['shed',edge+outer/2,outer]]){
+       const x=side*mid;
+       append(kind,x,face,span,depth,Math.PI,[local(x,shift+.4),local(0,shift+.4)]);
+      }
+      fitted++;continue;
+     }
+    }
     for(const span of [4.8,4,3.2]){
      const x=side*(1.3+span/2);
      if(!fits(x-span/2,x+span/2,face-depth,face))continue;
      append(side===hand?'lodge':'shed',x,face,span,depth,Math.PI,[local(x,shift+.4),local(0,shift+.4)]);
-     break;
+     fitted++;break;
     }
    }
-   if(extras.length!==2)continue;
+   if(fitted!==2)continue;
   }
   // Long wings can reach towards the street, keeping the front door
   // inside the lot. Test the full slab before using the forward position.

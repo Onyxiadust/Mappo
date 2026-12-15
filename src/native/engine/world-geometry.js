@@ -70,6 +70,10 @@ export function nwSegmentRelation(a,b,c,d,m=nwCreateStructureMeter()){
  return nwGeoSegment(a,b,c,d,m);
 }
 function nwGeoLengthFloor(a,b,m){
+ // Correct rounding is monotone. A component strictly above the
+ // represented floor proves the vector length clears it.
+ m.spend();
+ if(Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))>NW_GEOMETRY_LIMITS.edge)return;
  m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
  const v=nwGeoVec(a,b),floor=nwGeoDyadic(NW_GEOMETRY_LIMITS.edge);
  if(nwGeoDot(v,v)<floor*floor)nwGeoFail('edge below numerical floor');
@@ -109,8 +113,21 @@ function nwGeoCheckRingExact(r,sign,m){
  for(let i=0;i<r.length;i++){
   nwGeoPoint(r[i]);nwGeoLengthFloor(r[i],r[(i+1)%r.length],m);
  }
- const area=nwGeoArea2(r,m),floor=nwGeoDyadic(NW_GEOMETRY_LIMITS.area)<<1075n;
- if(sign===1?area<floor:area>-floor)nwGeoFail('ring winding or area floor');
+ // A triangle fan has two products of differences per triangle.
+ // Bound all differences, products and accumulation errors by a
+ // conservative multiple of the unsigned sum (at most 128 vertices).
+ // The absolute margin covers underflow. Uncertain cases stay exact.
+ let twice=0,magnitude=0;
+ for(let i=1;i<r.length-1;i++){
+  m.spend();
+  const a=r[i],b=r[i+1],o=r[0];
+  const l=(a.x-o.x)*(b.y-o.y),v=(a.y-o.y)*(b.x-o.x);
+  twice+=l-v;magnitude+=Math.abs(l)+Math.abs(v);
+ }
+ if(!(r.length<=128&&sign*twice>2*NW_GEOMETRY_LIMITS.area+1e-10*(1+magnitude))){
+  const area=nwGeoArea2(r,m),floor=nwGeoDyadic(NW_GEOMETRY_LIMITS.area)<<1075n;
+  if(sign===1?area<floor:area>-floor)nwGeoFail('ring winding or area floor');
+ }
  for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){
   m.spend();
   const adjacent=j===i+1||(i===0&&j===r.length-1);
@@ -369,6 +386,9 @@ function nwGeoGridQuery(index,b,pad,min,m){
 export function nwBuildObstructionGrid(rows,m){return nwGeoGridBuild(rows,m).index;}
 export function nwQueryObstructionGrid(index,box,pad,m){return nwGeoGridQuery(index,box,pad,0,m);}
 function nwGeoPointNearSegment(p,a,b,r,m){
+ m.spend();
+ if(r>=0&&(p.x-Math.max(a.x,b.x)>r||Math.min(a.x,b.x)-p.x>r||
+    p.y-Math.max(a.y,b.y)>r||Math.min(a.y,b.y)-p.y>r))return false;
  m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
  const v=nwGeoVec(a,b),w=nwGeoVec(a,p),length=nwGeoDot(v,v),dot=nwGeoDot(v,w);
  const radius=nwGeoDyadic(r),r2=radius*radius;
@@ -384,11 +404,15 @@ function nwGeoSegmentsNear(a,b,c,d,r,m){
 function nwAccelerationOriginalnwGeoRoadHitsPolygon(road,p,m){
  for(let i=0;i<road.points.length-1;i++){
   m.spend();const a=road.points[i],b=road.points[i+1];
-  if(nwGeoInPolygon(a,p,m)!=='outside'||nwGeoInPolygon(b,p,m)!=='outside')return true;
+  // A connected path starting outside can enter only across a ring.
+  if(i===0&&nwGeoInPolygon(a,p,m)!=='outside')return true;
   const box=nwGeoBox([a,b],m);
   for(const ring of nwGeoRings(p))for(let j=0;j<ring.length;j++){
    m.spend();const c=ring[j],d=ring[(j+1)%ring.length];
-   if(nwGeoBoxesMeet(box,nwGeoBox([c,d],m),road.radius)&&nwGeoSegmentsNear(a,b,c,d,road.radius,m))return true;
+   const r=road.radius;
+   if(Math.min(c.x,d.x)-box.maxX>r||box.minX-Math.max(c.x,d.x)>r||
+      Math.min(c.y,d.y)-box.maxY>r||box.minY-Math.max(c.y,d.y)>r)continue;
+   if(nwGeoSegmentsNear(a,b,c,d,r,m))return true;
   }
  }
  return false;
@@ -749,6 +773,7 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
  const buildingGrid=nwGeoGridBuild(buildings,m).index;
  const roadGrid=nwGeoGridBuild(roads.map(r=>{m.spend();return {id:r.id,box:r.indexBox};}),m).index;
  return Object.freeze({
+  baselineCounts:Object.freeze({entityCount:baseline.entityCount,relationCount:baseline.relationCount}),
   // No changes are written to the baseline, index, or accepted world.
   // Null is a deliberate unsupported-scope refusal, not successful proof.
   validate(project,q=nwCreateStructureMeter(),capture=null){
@@ -770,14 +795,19 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
     for(let i=0;i<w.entities.length;i++){
      q.spend();const old=w.entities[i],next=n.entities[i];if(old===next)continue;
      if(old.id!==next.id||old.kind!==next.kind||old.origin!==next.origin||old.payload!==next.payload)return null;
-     if(old.kind==='building'&&old.payload.functionalClass==='access-required'&&!building&&old.geometry.kind==='localArea'&&next.geometry.kind==='localArea'){
+     if(old.kind==='building'&&!building&&old.geometry.kind==='localArea'&&next.geometry.kind==='localArea'){
       if(old.geometry.polygons!==next.geometry.polygons||old.geometry.transform.rotation!==next.geometry.transform.rotation)return null;building=next;
      }else if(old.kind==='accessPath'&&!path&&old.geometry.kind==='freePath'&&next.geometry.kind==='freePath')path=next;else return null;
     }
     if(!building)return null;
     for(const r of w.relations){q.spend();if(r.kind==='access-binding'&&r.sourceId===building.id)bindings.push(r);}
+    if(building.payload.functionalClass==='decorative'){
+     // A standalone translation cannot alter any relationship or carrier.
+     if(path||bindings.length||wetBounds.length||n.relations!==w.relations&&n.relations.some((r,i)=>{q.spend();return r!==w.relations[i];}))return null;
+    }else{
     if(bindings.length!==1||es.get(bindings[0].targetId)?.kind!=='accessPath'||path&&path.id!==bindings[0].targetId)return null;
     for(let i=0;i<w.relations.length;i++){q.spend();const old=w.relations[i],next=n.relations[i];if(old!==next&&(old.id!==next.id||old.kind!=='connection'||next.kind!==old.kind||old.sourceId!==bindings[0].targetId||next.sourceId!==old.sourceId))return null;if(old!==next)changedConnection=next;}
+    }
    }
    // Full structural law still runs, including every entity, relation,
    // allocator and policy. Only unchanged GEOMETRY checks are inherited.
@@ -824,7 +854,7 @@ function nwAccelerationOriginalnwCreateResearchLocalGeometry(base,m=nwCreateStru
     }
    }
    if(capture!==null){q.spend();capture({building,path,connection:changedConnection});}
-   return Object.freeze({stage:'research-local-geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,baselineEntities:baseline.entityCount,copy,buildingId:building.id,pathId:bindings[0].targetId,buildingVisits,roadVisits,fallbacks:Number(bh===null)+Number(rh===null),work:q.snapshot()});
+   return Object.freeze({stage:'research-local-geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,baselineEntities:baseline.entityCount,copy,buildingId:building.id,pathId:bindings[0]?.targetId??null,buildingVisits,roadVisits,fallbacks:Number(bh===null)+Number(rh===null),work:q.snapshot()});
   }
  });
 }
