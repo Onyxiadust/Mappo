@@ -422,6 +422,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.deepEqual(wetMap.project.world.entities.filter(e=>e.kind==='waterBody').map(e=>e.payload.waterKind).sort(),['lake','ocean','river']);
     await open(wetMap);assert.deepEqual((await read()).project,wetMap.project);
     console.log('NATURAL_ORDER_PASS',engine);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-reset').click();
+    await a('mountain-route').selectOption('road-pass');
+    await a('mountain-grade').fill('12');
+    const [passFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const passText=await readFile(await passFile.path(),'utf8'),passRecipe=JSON.parse(passText);
+    assert.equal(passRecipe.formatVersion,4);assert.equal(passRecipe.grade,12);
+    assert.match(await a('mountain-survey').textContent(),/4 ramps/);
+    const marked=await a('mountain-map').evaluate(c=>c.toDataURL());
+    await a('mountain-trace').click();
+    assert.notEqual(await a('mountain-map').evaluate(c=>c.toDataURL()),marked);
+    await a('mountain-route').selectOption('foot-climb');
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-survey').textContent.includes('5 ramps'));
+    await a('mountain-file').setInputFiles({name:'pass.mountain.json',mimeType:'application/json',buffer:Buffer.from(passText)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-survey').textContent.includes('4 ramps'));
+    assert.equal(await a('mountain-grade').inputValue(),'12');
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    const passMap=await read();assert.equal(passMap.formatVersion,10);
+    assert.equal(passMap.project.world.entities.filter(e=>e.kind==='road'&&e.payload.class==='ramp').length,4);
+    await open(passMap);assert.deepEqual((await read()).project,passMap.project);
+    console.log('MOUNTAIN_PASS_OK',engine);
     await open(existing);
     console.log('MOUNTAIN_MAKERS_PASS',engine);
    }

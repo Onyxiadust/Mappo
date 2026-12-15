@@ -40,3 +40,11 @@ Only these six forms use mountain preset v2. Interior controls the final width a
 Approved December 15, 2026. Four seeded drainage layouts combine terraced highlands or a sunken basin with enclosing ridges or coastal headlands. Water presets use v3. Keep the v1 and v2 geometry paths and native format 9 unchanged.
 
 The river course starts at the spring lake or enters at the map edge. A straight sector through the nested rims keeps both banks away from vertices. Only the free reach bends. Use native river banks, check downstream heights, admit the complete archive in an isolated editor and verify each derived waterfall and total descent before enabling replacement. Fit the lake inside a single level. Keep ocean geometry outside terrain and reserve ground between the sea and headlands. Royal Waters owns water edits and bridges. The generator adds no roads, bridges or settlements.
+
+## RT-05 · The Mountain Pass
+
+Approved December 15, 2026. Optional v4 terrain presets extend each previous formation with travel mode, journey and maximum grade. Keep earlier terrain recipes unchanged. Take a fresh generated project through the route planner before archive admission. Existing maps and dry or wet terrain stay intact until the user accepts.
+
+A climb reaches one deepest terrace. A pass joins opposite flanks via a dry crossing on the top or floor. Mountain ranges use the shared saddle below the summit branches. The search samples normal crossings and contour traverses, connects adjacent ramps with flat roads, and ranks choices by length, bends, switchback direction and position. A bounded search may miss viable routes. Refuse the preview when no complete candidate qualifies. Never relax the selected grade or automatically flatten terrain.
+
+Run native full-width corridor checks and geometry validation, then encode and reopen the actual archive and survey the result. Roads, foot ramps and landing junctions are ordinary editable records in map format 10. Water remains an obstacle. This stage does not place bridges, settlements or buildings.

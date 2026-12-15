@@ -1,3 +1,4 @@
+import {nwMountainPass} from './mountain-pass.js';
 import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
 import {nwPrepareTerrainBands} from './engine/world-geometry.js';
 // Royal Topography RT-02. Geometry depends only on the portable recipe.
@@ -80,6 +81,13 @@ function nwShatteredBands(p,noise,point){
 }
 
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===4){
+  if(!['road','foot'].includes(p.travel)||!['climb','pass'].includes(p.journey))throw Error('Choose a route and travel mode for this terrain recipe.');
+  const {travel,journey,grade,...base}=p;
+  if(!Number.isInteger(grade)||grade<5||grade>(travel==='road'?25:50))throw Error('Choose a grade limit of 5–25% for roads or 5–50% for foot ramps.');
+  base.formatVersion=Object.hasOwn(NW_NATURAL_FORMS,p.form)?3:Object.hasOwn(NW_SHATTERED_FORMS,p.form)?2:1;
+  return Object.freeze({...nwMountainRecipe(base),formatVersion:4,travel,journey,grade});
+ }
  const integer=(k,min,max)=>Number.isSafeInteger(p[k])&&p[k]>=min&&p[k]<=max&&!Object.is(p[k],-0);
  const keys=Object.keys(NW_MOUNTAIN_DEFAULTS),extended=p?.formatVersion===2,wet=p?.formatVersion===3;
  if(extended)keys.push('interior');
@@ -104,7 +112,7 @@ export function nwMountainRecipe(p){
 
 export function nwMountainBands(recipe){
  const p=nwMountainRecipe(recipe),plateau=p.form==='plateau',range=p.form==='range';
- if(p.formatVersion===3)return nwNaturalOrder(p,nwMountainBands).bands;
+ if(Object.hasOwn(NW_NATURAL_FORMS,p.form))return nwNaturalOrder(p,nwMountainBands).bands;
  let state=p.seed;
  const random=()=>{
   state=(state+0x6d2b79f5)>>>0;
@@ -120,7 +128,7 @@ export function nwMountainBands(recipe){
   const mm=value=>Math.round(value*1000)/1000||0;
   return {x:mm(u*cos-v*sin),y:mm(u*sin+v*cos)};
  };
- if(p.formatVersion===2)return nwShatteredBands(p,noise,point);
+ if(Object.hasOwn(NW_SHATTERED_FORMS,p.form))return nwShatteredBands(p,noise,point);
  // A sampled spine with two independent flanks. Smooth bends and smaller
  // local changes both survive in the stepped contours above the foothills.
  const phase=random()*Math.PI*2,bend=.07*noise();
@@ -187,7 +195,7 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),land=p.formatVersion===3?nwNaturalOrder(p,nwMountainBands):null;
+ const p=nwMountainRecipe(recipe),land=Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
  const bands=land?.bands??nwMountainBands(p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
@@ -206,6 +214,7 @@ export function nwMountainWorld(recipe){
   flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
  }
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
+ if(p.formatVersion===4)nwMountainPass(project,p);
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -221,14 +230,34 @@ export function nwMountainWorld(recipe){
    throw Error('Incomplete river descent. Change the seed or width.');
   flow.falls=falls.length;
  }
- return {bytes,plan,survey,bands,recipe:p,flow};
+ let route=null;
+ if(p.travel){
+  const ramps=plan.roads.filter(r=>r.incline);
+  route={ramps:ramps.length,grade:Math.max(...ramps.map(r=>r.grade)),length:0,bends:0};
+  if(route.grade>p.grade)throw Error('Route exceeds the selected grade limit.');
+  for(const r of plan.roads){
+   route.bends+=r.points.length-2;
+   for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
+  }
+ }
+ return {bytes,plan,survey,bands,recipe:p,flow,route};
+}
+
+export function nwTracePass(ctx,roads,camera,w,h){
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ for(const outline of [true,false])for(const road of roads){
+  ctx.beginPath();
+  for(const v of road.points)ctx.lineTo(w/2+(v.x-camera.x)*camera.zoom,h/2-(v.y-camera.y)*camera.zoom);
+  ctx.lineWidth=(outline?10:5);ctx.strokeStyle=outline?'#fff9dc':road.incline?'#aa351c':'#104849';ctx.stroke();
+ }
+ ctx.restore();
 }
 
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–04');
- make(title,'h2',null,'The Natural Order');
+ make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–05');
+ make(title,'h2',null,'The Mountain Pass');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -258,6 +287,13 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
  });
  fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau'],...Object.entries({...NW_SHATTERED_FORMS,...NW_NATURAL_FORMS}).map(([key,[title]])=>[key,title])]);
+ const route=select(side,'mountain-route','Mountain route',[
+  ['none','Terrain only'],['road-climb','Road · reach the top or floor'],['road-pass','Road · cross the pass'],
+  ['foot-climb','Foot · reach the top or floor'],['foot-pass','Foot · cross the pass']
+ ]);
+ const grade=make(make(side,'label',null,'Maximum grade (%)'),'input','mountain-grade');
+ grade.type='number';grade.step=1;grade.min=5;
+ const routeInfo=make(side,'p',null,'','hint');
  const dimensions=row(side,'grid');
  input(dimensions,'span','Length · 240–2400 m',240,2400);
  input(dimensions,'bearing','Angle · 0–359°',0,359);
@@ -282,6 +318,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  button(recipes,'mountain-load','Load terrain preset',()=>picker.click());
  const mode=select(tools,'mountain-view','Preview',[['relief','Relief'],['elevation','Elevation'],['cartographic','Cartographic']]);
  mode.onchange=paint;
+ const trace=button(tools,'mountain-trace','Hide route highlight',()=>{
+  marked=!marked;trace.textContent=marked?'Hide route highlight':'Highlight route';paint();
+ });
+ let marked=true;
  button(tools,'mountain-reset','Restore defaults',()=>load(NW_MOUNTAIN_DEFAULTS));
  let timer,candidate=null,epoch=0;
  function report(text,error=false){message.textContent=text;message.classList.toggle('error',error);}
@@ -289,13 +329,18 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   if(!candidate||frame.hidden||!canvas.clientWidth||!canvas.clientHeight)return;
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2;
   const {plan}=candidate;
-  nwDrawNative(canvas.getContext('2d'),plan,nwFitCamera(plan.bounds,w,h),w,h,null,null,null,null,null,[],null,null,null,null,null,false,mode.value);
+  const ctx=canvas.getContext('2d'),camera=nwFitCamera(plan.bounds,w,h);
+  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,null,null,null,false,mode.value);
+  if(marked&&plan.roads.length)nwTracePass(ctx,plan.roads,camera,w,h);
  }
  function invalidate(){
   clearTimeout(timer);epoch++;candidate=null;use.disabled=save.disabled=true;
   stats.textContent=legend.textContent='';canvas.width=1;
  }
  function schedule(delay=160){
+  trace.hidden=route.value==='none';
+  grade.parentNode.hidden=routeInfo.hidden=trace.hidden;grade.max=route.value.startsWith('road')?25:50;
+  routeInfo.textContent=(route.value.startsWith('road')?'3.6 m road · 25% maximum grade. ':'1.6 m foot route · 50% maximum grade. ')+(route.value.endsWith('pass')?'Cross to the opposite side. Ranges use the saddle below the summits.':'Reach one summit, terrace or basin floor.')+' Routes avoid water.';
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
   const form=fields.form.value,profile=NW_SHATTERED_FORMS[form],cut=profile&&form!=='mesa';
   const wet=NW_NATURAL_FORMS[form],coast=form==='estuary'||form==='fjord';
@@ -313,17 +358,28 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
     if(wet){p.formatVersion=3;if(!coast)delete p.beach;}
     else{delete p.flow;delete p.pool;delete p.beach;}
     if(p.form!=='range')p.peaks=NW_MOUNTAIN_DEFAULTS.peaks;
+    if(route.value!=='none'){
+     p.formatVersion=4;p.grade=grade.valueAsNumber;[p.travel,p.journey]=route.value.split('-');
+    }
     const next=nwMountainWorld(p),{survey,bands,flow}=next;
     candidate=next;paint();
     stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
     const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;
     legend.textContent=flow?'Survey · '+survey.counts.clear+' clear squares of '+survey.size+' m across all levels. Check access and ledges in Terrain.':'Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
-    report('Using this terrain replaces the open map. No roads or buildings are added.');
+    if(next.route){
+     const r=next.route;
+     legend.textContent=Math.round(r.length)+' m route · '+r.ramps+' ramps · '+r.bends+' bends · steepest grade '+r.grade.toFixed(1)+'%. Red marks ramps and dark teal marks level roads.';
+     report('Using this terrain replaces the open map with the previewed landscape and route.');
+    }else report('Using this terrain replaces the open map. No roads or buildings are added.');
     use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
  }
+ route.onchange=()=>{grade.value=route.value.startsWith('road')?18:30;schedule(0);};
+ grade.oninput=()=>schedule();
  function load(p){
+  grade.value=p.grade??18;
+  route.value=p.travel?p.travel+'-'+p.journey:'none';
   for(const [key,f] of Object.entries(fields))f.value=p[key]??waterDefaults[key]??'';
   schedule(0);
  }

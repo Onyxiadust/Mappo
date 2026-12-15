@@ -756,3 +756,61 @@ test('RT-04 rejects mixed dry recipes and invalid water controls',()=>{
   assert.throws(()=>nwMountainRecipe({...rtWaterPreset('fjord'),...change}));
  assert.throws(()=>nwMountainRecipe({...rtWaterPreset('alpine'),beach:3}));
 });
+
+const rtPassRecipe=(fields={})=>({...NW_MOUNTAIN_DEFAULTS,formatVersion:4,travel:'road',journey:'pass',grade:18,...fields});
+
+test('RT-05 passes cross a saddle, preserve the mountain and lengthen under a lower grade limit',()=>{
+ const plain=nwMountainWorld(NW_MOUNTAIN_DEFAULTS);
+ const normal=nwMountainWorld(rtPassRecipe()),gentle=nwMountainWorld(rtPassRecipe({grade:12}));
+ for(const result of [normal,gentle]){
+  assert.deepEqual(result.bands,plain.bands);
+  assert.equal(result.route.ramps,4);
+  assert(result.route.grade<=result.recipe.grade);
+  assert.deepEqual(result.plan.roads.filter(r=>r.incline).map(r=>r.riseMm),[20000,20000,-20000,-20000]);
+  assert.equal(result.plan.roads.length,9);
+  assert.equal(JSON.parse(new TextDecoder().decode(result.bytes)).formatVersion,10);
+  const host=nwMountainHost();host.open(result.bytes);
+  const fresh=nwMountainHost();fresh.open(host.save());
+  assert.deepEqual(fresh.view().plan,result.plan);
+  const replay=nwMountainWorld(JSON.parse(JSON.stringify(result.recipe)));
+  assert.deepEqual(replay.plan.roads.map(r=>r.points),result.plan.roads.map(r=>r.points));
+ }
+ assert(gentle.route.length>normal.route.length);
+ assert(gentle.route.bends>normal.route.bends);
+});
+
+test('RT-05 connected ramp chains alternate with level links, stay dry and support foot descent',async()=>{
+ const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ for(const [form,travel,journey] of [['alpine','road','climb'],['catchment','foot','climb'],['fjord','road','pass']]){
+  const wet=rtWaterPreset(form,{rise:12}),p=rtPassRecipe({...wet,travel,journey,grade:travel==='road'?18:30,formatVersion:4});
+  const {bytes,plan,route,flow}=nwMountainWorld(p);
+  assert.equal(flow.falls,p.levels);
+  assert.equal(route.ramps,p.levels*(journey==='pass'?2:1));
+  const entities=JSON.parse(new TextDecoder().decode(bytes)).project.world.entities;
+  const roads=entities.filter(e=>e.kind==='road'),starts=new Map(roads.map(r=>[r.payload.startId,r]));
+  const ends=new Set(roads.map(r=>r.payload.endId));
+  const heads=roads.filter(r=>!ends.has(r.payload.startId));assert.equal(heads.length,1);
+  let current=heads[0],i=0;
+  while(current){
+   assert.equal(current.payload.class,i%2?(travel==='road'?'ramp':'footRamp'):'ordinary');
+   const line=plan.roads.find(r=>r.id===current.id);
+   if(line.incline)assert(line.grade<=p.grade&&Math.abs(line.riseMm)===p.rise*1000);
+   for(const a of plan.areas.filter(a=>a.kind==='waterBody'))
+    assert.equal(nwGeometryPathHitsPolygons(line.points,line.width/2,a.polygons,nwCreateStructureMeter()),false);
+   current=starts.get(current.payload.endId);assert(++i<=roads.length);
+  }
+  assert.equal(i,roads.length);
+  if(form==='catchment')assert(plan.roads.filter(r=>r.incline).every(r=>r.riseMm<0));
+ }
+});
+
+test('RT-05 no partial roads on refusal and no inferred routing in older terrain presets',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(NW_MOUNTAIN_DEFAULTS).bytes);
+ const initial=host.view(),history=host.history();
+ assert.throws(()=>nwMountainWorld(rtPassRecipe({span:240,rise:100,levels:6,form:'ridge'})),/No safe route/);
+ assert.equal(host.view(),initial);assert.deepEqual(host.history(),history);
+ for(const bad of [{grade:26},{grade:4},{grade:12.5},{travel:'foot',grade:51},{travel:'auto'},{journey:'loop'},{formatVersion:3}])
+  assert.throws(()=>nwMountainRecipe(rtPassRecipe(bad)));
+ for(const p of [NW_MOUNTAIN_DEFAULTS,{...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'basin',interior:50},rtWaterPreset('estuary')])
+  assert.equal(nwMountainWorld(p).plan.roads.length,0);
+});

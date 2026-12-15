@@ -399,3 +399,13 @@ Open **Generation Studio → Landscapes** and choose a formation.
 **River** sets metres of channel width per kilometre of map length. At 1,500 m, a value of 16 produces a 24 m channel. **Lake** scales the lake inside its supporting shelf. **Shore** reserves a low strip along coastal cliffs. Larger values leave more waterfront. **Levels** and **Step** determine the number and size of the drops. The preview reports the two endpoint elevations and actual width.
 
 **Use this terrain** replaces the map. Royal Waters controls remain available for the generated water. Build roads across the river to create bridges. A clear survey square still needs an access check. Use a terrain preset to replay the initial landscape and a map save for later edits.
+
+### Route a mountain pass
+
+Open **Generation Studio → Landscapes → Mountain route**. Terrain only preserves the previous landscape generator. Choose a road or foot route to reach the top or floor, or cross to the other side. A range crossing uses the saddle between summits. A basin route descends.
+
+Roads are 3.6 m wide and default to an 18% grade limit. Foot routes are 1.6 m wide and default to 30%. Choose a limit of 5–25% for roads or 5–50% for foot ramps. Lower limits need longer runs. The generator follows contours and tries switchbacks where the ledges allow them. It leaves a level road between ramps. Routes avoid water.
+
+Red highlights mark ramps and dark teal marks flat sections. Toggle the highlight to see the ordinary map. Check distance and steepest grade below the preview. If no route fits, try less rise per level, a larger landscape or a different seed. The open project stays unchanged until you use the terrain.
+
+Save a terrain preset to repeat the route, or save the map to keep subsequent edits.
