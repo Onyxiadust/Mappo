@@ -265,3 +265,13 @@ Open **Generation Studio → Buildings → The Master Builders · Realism**. It 
 - **Show entrances and paths** marks doors with light dots. Teal paths connect aligned fronts. Rust paths include a bend for angled fronts.
 
 Civic landmarks and properties selected for stamps keep the original fitting rules. Above 500 buildings choose **Refresh preview**. Save a v9 recipe to reproduce the settings. Disabling the feature keeps the other Realism options. Older builds may reject v9.
+
+### The Living Quarters
+
+Open **Generation Studio → Districts → The Living Quarters**. Start with Mixed districts and Mixed footprints. Raise **District character** for narrower shops, estates with courtyards, workshop wings, repeated housing patterns and smaller outlying homes. Explicit footprint choices and district weights still apply.
+
+Set **Neighbor influence** to zero for sharp boundaries. Increase it to blend proportions, height, setback and mixed shapes within 56 m of nearby districts. Purple circles indicate influenced sites. Larger circles show greater influence. Turn off the markers and district tints to compare the buildings directly.
+
+**Narrow eligible workshop streets** marks artisan-majority local streets in orange and limits their width to the alley setting (2.5 m by default). These remain editable roads. Turning it off keeps any alleys from other generation settings. The checkbox works independently of character. To compare with the original geometry, turn it off and set character to zero.
+
+Save the recipe as a v10 preset while this feature is active. Disable it to save using the earlier version required by the remaining controls. Applied towns use the existing map format.

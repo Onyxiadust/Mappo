@@ -1182,3 +1182,61 @@ test('Turning a front keeps the original station and meets both faces squarely',
  }
  assert(checked>0);
 });
+
+test('Living Quarters v10 changes district character while preserving quotas and replay',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:10,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  builders:{setback:50,alignment:0,variety:100,fill:75},places:[]};
+ Object.assign(p.settings,{pattern:'organic',target:72,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ p.quarters={identity:100,transition:100,lanes:true};
+ for(const change of [q=>q.formatVersion=9,q=>delete q.quarters,q=>delete q.hearts,q=>q.quarters.identity=101,
+  q=>q.quarters.transition=-1,q=>q.quarters.identity=1.5,q=>q.quarters.lanes=0,q=>q.quarters.extra=true]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+ const mixed=preview(p),sharp=preview({...p,quarters:{...p.quarters,transition:0}});
+ assert(mixed.summary.quarters.transitions.length>0);
+ assert.deepEqual(sharp.summary.quarters.transitions,[]);
+ assert.deepEqual(mixed.summary.districts,sharp.summary.districts);
+ assert.notEqual(norm(JSON.parse(mixed.archive).project),norm(JSON.parse(sharp.archive).project));
+ const single=mode=>preview({...p,settings:{...p.settings,mode}});
+ const merchant=single('merchant'),noble=single('noble'),artisan=single('artisan');
+ const mean=t=>t.summary.builders.reduce((n,b)=>n+b.setback,0)/p.settings.target;
+ assert(mean(merchant)<mean(noble));
+ assert(artisan.summary.quarters.lanes.length>0);
+ assert.equal(merchant.summary.quarters.transitions.length,0);
+ const quota=preview({...p,advanced:{...p.advanced,districts:{artisan:50,noble:50},forms:{U:50,T:50}}});
+ assert.deepEqual(quota.summary.districts.map(d=>d.count).filter(Boolean),[36,36]);
+ assert.equal(quota.summary.builders.filter(b=>b.kind==='U').length,36);
+ const old={...p,formatVersion:9};delete old.quarters;
+ const neutral=preview({...p,quarters:{identity:0,transition:100,lanes:false}});
+ assert.equal(norm(JSON.parse(neutral.archive).project),norm(JSON.parse(preview(old).archive).project));
+ for(let flags=0;flags<32;flags++){
+  const q=structuredClone(p);
+  if(!(flags&16))delete q.builders;
+  if(flags&1)q.highways={exits:['east','west'],alignment:80};
+  if(flags&2)q.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  if(flags&4)q.frontier={taper:80,gaps:100,clusters:2};
+  if(flags&8)q.landholders={street:80,contrast:90,division:75,corners:true};
+  const text=JSON.stringify(q);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,q);
+  const trial=preview(q);
+  assert(!trial.archive.includes('"quarters":'));
+  assert(trial.summary.quarters);
+  if(flags!==31)continue;
+  for(const action of ['reroll','shuffle']){
+   const varied=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(varied.formatVersion,10);assert.deepEqual(varied.quarters,p.quarters);
+  }
+  const ready=preview(q);
+  w.applyGeneration({previewId:ready.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
+ }
+});

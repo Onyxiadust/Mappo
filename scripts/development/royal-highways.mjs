@@ -47,7 +47,7 @@ function proveHoldings(of,t,lots){
 
 // Reuse the same independent archive checks across optional layers.
 const variant=process.argv[3];
-assert([undefined,'streets','local','frontier','rim','holdings','lots','builders','houses'].includes(variant));
+assert([undefined,'streets','local','frontier','rim','holdings','lots','builders','houses','quarters','wards'].includes(variant));
 const sides=['north','east','south','west'];
 const hearts=[['market',[16,25]],['temple',[70,72]],['castle',[90,15]]].map(([kind,position])=>({kind,position,strength:100}));
 function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDefaults()){
@@ -60,15 +60,16 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   advanced:{shape,outline,compactness:50,scale:100,districts:{},forms:{},streets},
   highways:{alignment,exits}});
  let reference;
- const build=variant==='builders'||variant==='houses';
- const owners=variant==='holdings'||variant==='lots'||variant==='builders';
- const frontier=variant==='frontier'||variant==='rim'||variant==='holdings'||variant==='builders';
+ const living=variant==='quarters'||variant==='wards';
+ const build=variant==='builders'||variant==='houses'||variant==='quarters';
+ const owners=variant==='holdings'||variant==='lots'||variant==='builders'||variant==='quarters';
+ const frontier=variant==='frontier'||variant==='rim'||variant==='holdings'||variant==='builders'||variant==='quarters';
  if(frontier){
   if(variant==='rim')delete p.highways;
   if(seed%2===0)p.forgotten={circulation:50,trim:true,alleys:true,footpaths:true};
   p.frontier={taper:alignment,clusters:4,gaps:100};
   p.formatVersion=7;
- }else if(variant==='lots'||variant==='houses'){
+ }else if(variant==='lots'||variant==='houses'||variant==='wards'){
   delete p.highways;
  }else if(variant){
   if(variant==='local'){delete p.highways;p.formatVersion=4;}
@@ -84,6 +85,10 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   p.formatVersion=9;
   p.builders={setback:alignment,alignment:seed%2?100:0,variety:100,fill:alignment};
  }
+ if(living){
+  p.formatVersion=10;
+  p.quarters={identity:100,transition:alignment,lanes:true};
+ }
  const {bytes,settlement:t,lots}=nwStudioTown(p),plan=t.highways;
  const doc=JSON.parse(new TextDecoder().decode(bytes)),{entities,relations}=doc.project.world;
  const of=kind=>entities.filter(e=>e.kind===kind);
@@ -95,6 +100,14 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   const {startId:a,endId:b}=road.payload;
   graph.get(a).push(b);graph.get(b).push(a);
   roads.add(road.id);byPath.set(key([pos.get(a),...road.geometry.interior,pos.get(b)]),road);
+ }
+ if(living){
+  if(!alignment)assert.equal(t.quarters.transitions.length,0);
+  for(const site of t.quarters.transitions)assert(site.influence>0&&site.influence<=alignment);
+  for(const line of t.quarters.lanes){
+   assert.equal(byPath.get(key(line.points)).payload.width,line.width);
+   assert(!plan?.lines.some(l=>key(l.points)===key(line.points)));
+  }
  }
  const seen=new Set([graph.keys().next().value]);
  for(const v of seen)for(const next of graph.get(v))seen.add(next);
@@ -136,7 +149,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
    assert(t.sites.some(s=>s.x===group.x&&s.y===group.y));
   }
   assert(t.frontier.outposts.length<=p.frontier.clusters);
- }else if(variant&&!owners&&!build){
+ }else if(variant&&!owners&&!build&&!living){
   const f=t.forgotten;
   assert.equal(t.roads+f.removed,reference.roads);
   assert.deepEqual(t.highways,reference.highways);
@@ -203,7 +216,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  }
  }
  const digest=createHash('sha256').update(JSON.stringify(doc.project).replace(/[a-f0-9]{32}/g,'ID')).digest('hex');
- console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(build?{turned:t.builders.filter(p=>p.angle).length}:owners?{parcels:t.landholders.parcels.length,corners:t.landholders.corners}:frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
+ console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(living?{transitions:t.quarters.transitions.length,lanes:t.quarters.lanes.length}:build?{turned:t.builders.filter(p=>p.angle).length}:owners?{parcels:t.landholders.parcels.length,corners:t.landholders.corners}:frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
 }
 const mode=process.argv[2];
 if(mode==='large'){

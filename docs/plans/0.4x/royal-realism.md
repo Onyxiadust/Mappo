@@ -134,3 +134,16 @@ Approved December 15, 2026 Pacific. Under the standing RR23 authorization, prese
 - RR-41 checks archived footprints, door and path geometry, road connections, deterministic reset, prior versions and all 16 combinations of earlier optional features. The mounted browser test exercises the overlay, v9 download, v8 restoration, reload and application.
 
 Run `node scripts/development/royal-highways.mjs "" builders` for Landholders, Frontier and highways, and repeat with `houses` for anchors alone. Replace the empty argument with `large` for seven 2,048-building cases. Compare `holdings` and `lots` with the v8 controls.
+
+## Batch VIII · The Living Quarters
+
+Approved December 15, 2026 Pacific. Generation preset v10 applies only to active Living Quarters under standing RR23 permission. Existing project formats stay unchanged.
+
+- RR-42 favors narrow merchant frontages, short setbacks, taller buildings and fuller lots.
+- RR-43 gives noble estates wider claims, deeper grounds and courtyard preferences within the existing parcel limits.
+- RR-44 favors irregular workshops and wings. Workshop lanes cap existing artisan-majority local streets at alley width. Protect primary routes, exits, wide streets and roads serving civic, custom district or stamp requests.
+- RR-45 groups residential shapes by street side and station. Outskirts use smaller buildings with more open land.
+- RR-46 blends built-in preferences after allocation, before subdivision. Weight occupied non-civic sites within 56 m by squared radius minus squared distance, doubling same-road weights. Retain each site's own vote, district assignment, explicit form and preset quotas.
+- RR-47 checks all 32 feature combinations, zero character with lanes off, explicit allocations, border influence, workshop widths, connected access, download, reload, apply and reset.
+
+Run `node scripts/development/royal-highways.mjs "" quarters` for combined features and repeat with `wards` for anchors alone. Use `large` instead of the empty argument for 2,048 buildings. Compare `builders` and `houses` against Batch VII.

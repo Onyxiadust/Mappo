@@ -522,6 +522,27 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(masterTrial.archive).project));
    console.log('BUILDERS_PASS',engine,masterTrial.summary.builders.length);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('districts');
+   await a('quarters').check();await ready();
+   await a('quarter-transition').focus();await page.keyboard.press('Home');await ready();
+   await a('quarter-view').uncheck();await a('quarter-view').check();
+   assert.match(await a('quarter-results').textContent(),/^0 influenced sites/);
+   const [quarterFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const quarterText=await readFile(await quarterFile.path(),'utf8'),v10=JSON.parse(quarterText);
+   assert.deepEqual(v10,{...v9,formatVersion:10,quarters:{identity:85,transition:0,lanes:true}});
+   await a('quarters').uncheck();await ready();
+   const [v9File]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await v9File.path(),'utf8')),v9);
+   await a('preset').setInputFiles({name:'quarters.json',mimeType:'application/json',buffer:Buffer.from(quarterText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('quarters').checked);
+   await ready();assert.equal(await a('quarter-transition').inputValue(),'0');
+   const quarterTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),quarterText);
+   assert.deepEqual(quarterTrial.summary.quarters.transitions,[]);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(quarterTrial.archive).project));
+   console.log('QUARTERS_PASS',engine,quarterTrial.summary.quarters.lanes.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);
