@@ -1,3 +1,7 @@
+## Royal Realism · December 14, 2026 Pacific
+
+Owner ratified [RR01–RR25 and authorized Batch I, The Royal Survey](docs/plans/0.4x/royal-realism.md). RR-01 through RR-05 are detached baseline work. Keep Classic, Royal Diversity, Schema 12, the offline app and all validation budgets intact. No activation, persistence change, merge or release. Batch II needs a separate decision.
+
 ## Royal Diversity — Batch IX approved December 14, 2026 Pacific
 
 The owner authorized [The Great Census](docs/development/reports/royal-census.md), recovery and integration of the tested corrections, and qualification on draft PR #165. Keep the extended census off ordinary pushes. Preserve Classic, Schema 12, map and recipe formats and existing work limits. No merge or release.
