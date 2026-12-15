@@ -151,3 +151,17 @@ The extended study checks 21 plans, 1,855 buildings and 84 public parcels, inclu
 Existing grid-jitter-2 scatter sources decorate public parcels with market canopies, fountains, trees and shrubs. These decorations persist without counting as functional buildings. The seven examples have five to nine stalls per market and one fountain per plaza.
 
 The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49430662507) matched all seven sample projects in Chromium and Firefox. It covered navigation to all nine destinations, custom castle assignment and removal, park selection, invalid input, maximum size, rerolling and reopening the downloaded towns in the standard editor.
+
+## Batch VIII · The King's Cartographer · approved December 14, 2026 Pacific
+
+Generation Studio opens a separate, editable preview in the single-file editor. Classic Generate and the roads-only Playground retain their controls. The dialog offers four starting points, seven street layouts, one to three centers, one to 192 buildings, lot shape controls, district styles, fitted footprints, stamp assignments and nine civic destinations. Optional civic building names use the existing label format. Space markers, guides and district tints stay in the preview.
+
+Reroll seed changes the overall seed. Shuffle settings chooses fresh settings in unlocked sections. Lock records the current seed for that section. A locked section skips shuffle and keeps its random choices when the main seed changes. Deliberate edits remain available. Streets still follow the settlement, lots must fit streets and buildings must fit lots. Lock upstream sections too when the goal is to preserve geometry. A starting point or loaded preset replaces the entire recipe.
+
+The owner authorized portable named presets under D15. A .generation.json file carries mappo-generation-preset version 1, generator 2, the town name, master seed, numerical settings and selections, enabled places, civic label preference, per-layer locked seeds, and stamp assignments. Assignments embed native asset pack text, the one-based chosen design (zero for all), and the district percentage. Export can therefore include imported artwork. Presets contain no editor history, manual map changes or paths to local files. Loading requires a supported version, exact keys, bounded values and validated packs. No local storage, account, remote service or map schema change is required.
+
+Each preview is encoded and opened in an isolated editor host. Use this town passes those same bytes through normal archive admission and the existing replacement prompt. Failed or pending builds cannot replace a project. Opening a preset regenerates the design with fresh identities. To keep later edits, use the editor's ordinary map Save command.
+
+The focused Node study checks preset validation, all six locks, building-only rerolls across seven layouts, selected stamps and civic names in both test environments. Batch IX, terrain generation, settlement expansion and release remain separate decisions.
+
+The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49435998916) passed on Chromium and Firefox. It covered rerolls, locks, all starting points, rejection of invalid inputs, single-design stamp selection, preset export and import, preview cancellation, an editable 72-building town with five saved labels, reopening, maximum seed and building count, and a narrow viewport.

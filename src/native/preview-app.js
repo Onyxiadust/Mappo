@@ -1,3 +1,4 @@
+import {nwMountGenerationStudio} from './preview-generation.js';
 import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import {nwMountPngExport} from './preview-export.js';
 import {nwMountThemeEditor} from './preview-theme-editor.js';
@@ -2627,6 +2628,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  });
  doc.addEventListener('click',e=>{if(review&&['nw-generate','nw-undo','nw-redo'].includes(e.target.closest('button')?.id)){e.preventDefault();e.stopImmediatePropagation();blocked();}},true);
  el('nw-generate').addEventListener('click',generate);
+ if(NW_TERRAIN_ADMISSION)nwMountGenerationStudio(doc,{
+  classic:el('nw-generate'),view:()=>host.view(),busy:()=>pendingWork()||terrainPanel?.drawing(),blocked,
+  install(bytes){
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+   replacement.begin().offer('Use generated town',()=>integration.api.world.importArchive({text,replace:true}),bytes);
+  }
+ });
  el('nw-playground').addEventListener('change',syncGenerationMode);
  function fitCity(){clearHover();cancelGesture();layoutFitPending=true;paint();}
  el('nw-fit').addEventListener('click',()=>editorCommands.run('fit'));

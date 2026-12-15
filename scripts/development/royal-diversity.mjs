@@ -1,3 +1,4 @@
+import {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset} from '../../src/native/preview-generation.js';
 // RDV-03/04. Test the maintained engine explicitly under either Node loader.
 import {nwEvaluateScatter} from '../../src/native/engine/world-scatter.js';
 import assert from 'node:assert/strict';
@@ -627,6 +628,37 @@ export function measureCrownTowns(){
  return {cases,buildings,spaces,peak,maxMarket,maxPlaza};
 }
 
+export function verifyGenerationStudio(){
+ const defaults=nwStudioDefaults(),normalize=o=>hash(JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace'));
+ const run=p=>{
+  const {bytes}=nwStudioTown(nwCheckStudioPreset(JSON.parse(JSON.stringify(p))));
+  return nwDecodeNativeDocument(bytes).document;
+ };
+ for(const bad of [{formatVersion:2},{seed:4294967296},{locks:{roads:-1}},{settings:{...defaults.settings,pattern:'bogus'}},{places:['hall','hall']},{stamps:{hall:{text:'{}',percent:50}}}]){
+  assert.throws(()=>nwCheckStudioPreset({...defaults,...bad}));
+ }
+ for(const pattern of NW_ROAD_PATTERNS){
+  const p=nwStudioDefaults();p.settings.pattern=pattern;
+  const base=run(p);
+  assert.equal(base.formatVersion,4);
+  p.locks={settlement:42,roads:42,buildings:42,parcels:42,districts:42,landmarks:42};
+  p.seed=4294967295;
+  const locked=run(p);
+  assert.equal(normalize(locked.project),normalize(base.project));
+  assert.equal(normalize(locked.scatter),normalize(base.scatter));
+  delete p.locks.buildings;
+  const rebuilt=run(p),rows=(d,kind)=>normalize(d.project.world.entities.filter(e=>e.kind===kind));
+  for(const k of ['road','junction','parcel'])assert.equal(rows(rebuilt,k),rows(base,k));
+  assert.notEqual(rows(rebuilt,'building'),rows(base,'building'));
+ }
+ const p=nwStudioDefaults();p.labels=true;p.stamps.hall={text:JSON.stringify(sampleStamps()),percent:100,choice:1};
+ const named=run(p);assert.equal(named.formatVersion,11);
+ assert.equal(named.project.world.entities.filter(e=>e.payload.label).length,5);
+ assert.equal(normalize(named.project),normalize(run(p).project));
+ p.places=[];p.stamps={};assert.equal(run(p).formatVersion,1);
+ return {patterns:7,rejected:6,labels:5};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  verifyDiversitySeeds();
  console.table(measureDiversity());
@@ -637,4 +669,5 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  console.log(measureStampTowns());
  console.log(measureDistrictTowns());
  console.log(measureCrownTowns());
+ console.log(verifyGenerationStudio());
 }

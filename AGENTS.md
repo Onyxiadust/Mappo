@@ -1,3 +1,7 @@
+## Royal Diversity — Batch VIII approved December 14, 2026 Pacific
+
+The owner approved [The King's Cartographer](docs/plans/0.4x/royal-diversity.md) and portable generation preset files carrying stamps, choices, seeds and locks under D15. Preserve Classic, the public generation API, normal city replacement safeguards and existing map formats. Batch IX requires separate approval.
+
 ## Custom building labels · approved December 14, 2026 Pacific
 
 The owner approved individual building labels in the Crown style and Schema 12 format 11 only while at least one building has a label. Require mappo.building-labels/1 exactly with that content. Removing the last label restores the format required by the remaining data. Keep ordinary saves, stamp definitions and Classic generation unchanged. Visibility is a workspace display option. Batch VIII still awaits approval.

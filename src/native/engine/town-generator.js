@@ -92,7 +92,7 @@ function nwPlanTownField(input,settings,m,options){
  const [dx,dy]=[[0,0],[0,1],[1,0],[0,-1],[-1,0]][directions.indexOf(direction)];
  const draw=(key,field,range)=>{
   m.spend();
-  return Math.floor(nwDiversityWord(seed,'districts',key,field)*range/0x100000000);
+  return Math.floor(nwDiversityWord(options?.seeds?.settlement??seed,'districts',key,field)*range/0x100000000);
  };
  const pitch=32-Math.round(density*12/100),step=pitch*2;
  const rowStep=64-Math.round(density*18/100);
@@ -298,7 +298,7 @@ function nwStreetNetwork(field,m){
  const {seed,origins,dx,dy,density,count,options:{pattern,loops,curvature}}=field;
  const nodes=[],edges=[];
  const draw=(k,tag,n)=>{
-  m.spend();return Math.floor(nwDiversityWord(seed,'roads',k,tag)*n/0x100000000);
+  m.spend();return Math.floor(nwDiversityWord(field.options.seeds?.roads??seed,'roads',k,tag)*n/0x100000000);
  };
  const step=72+Math.round((100-density)*.22);
  const point=(x,y)=>nwGenXYZ(Math.round(x)||0,Math.round(y)||0);
@@ -550,7 +550,7 @@ function nwRouteTown(input,field,m){
  const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
  for(const s of homes){
   const {key,sign,u,v,e,offset}=s,building='b:'+key,parcel='p:'+key,path='a:'+key;
-  const size=(k,n)=>{m.spend();return nwDiversityWord(seed,'buildings',key,k)%n;};
+  const size=(k,n)=>{m.spend();return nwDiversityWord(field.options.seeds?.buildings??seed,'buildings',key,k)%n;};
   const width=6+size('width',3),depth=6+size('depth',3);
   const angle=Math.atan2(sign*v,sign*u);
   const rotation=Math.abs(angle)===Math.PI?Math.PI:Math.round(angle*1e10)/1e10||0;
@@ -561,7 +561,7 @@ function nwRouteTown(input,field,m){
   const entry=nwGenXYZ(foot.x+distance*normal.x||0,foot.y+distance*normal.y||0);
   const ring=[offset(2,-5.5),offset(2,5.5),offset(16,5.5),offset(16,-5.5)];
   add(parcel,'parcel',area(s.ring??(sign>0?ring:ring.reverse())),{role:'independent'});
-  const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(seed,'districts',key,'form')%profile.forms.length]:field.options.form;
+  const form=profile&&field.options.form==='mixed'?profile.forms[nwDiversityWord(field.options.seeds?.buildings??seed,'districts',key,'form')%profile.forms.length]:field.options.form;
   if(s.crown&&NW_CROWN_SPACES.includes(s.crown)){
    relate('own:'+parcel,'admin-owner',parcel,'district:'+s.district);
    const place={s,index:specs.length-1,space:true,custom:false};
@@ -642,7 +642,7 @@ function nwParcelOptions(lots){
 
 function nwSurveySites(sites,field,m){
  const {homes,open,segments}=sites,{seed,options:{lots}}=field;
- const draw=(s,tag)=>{m.spend();return nwDiversityWord(seed,'parcels',s.key,tag)/0x100000000;};
+ const draw=(s,tag)=>{m.spend();return nwDiversityWord(field.options.seeds?.parcels??seed,'parcels',s.key,tag)/0x100000000;};
  const variation=lots.variation/100;
  // A convex support cut never expands a lot. Work in world coordinates
  // and snap only after the last cut, keeping a gap on each side.
@@ -919,7 +919,7 @@ const NW_QUARTERS=Object.freeze({
 export function nwGenerateDistrictTown(input,settings,roads,lots,form,mode,packs={},m=nwCreateStructureMeter()){
  return nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,null);
 }
-function nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown){
+function nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown,seeds={}){
  if(form!=='mixed'&&!NW_HOUSE_FORMS.includes(form))nwGenFail('building form');
  if(mode!=='mixed'&&!NW_DISTRICTS.includes(mode))nwGenFail('district mode');
  if(!packs||Object.getPrototypeOf(packs)!==Object.prototype)nwGenFail('district packs');
@@ -933,7 +933,7 @@ function nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown){
   if(!Number.isSafeInteger(percent)||percent<0||percent>100||Object.is(percent,-0)||typeof text!=='string')nwGenFail('district pack');
   districts.set(name,nwTownStamps(text,percent,m,name+':'));
  }
- const options={...nwStreetOptions(roads),lots:nwParcelOptions(lots),form,mode,districts,crown};
+ const options={...nwStreetOptions(roads),lots:nwParcelOptions(lots),form,mode,districts,crown,seeds};
  const result=nwPlanTownField(input,settings,m,options),p=result.settlement;
  p.districts=NW_DISTRICTS.flatMap(name=>{
   const sites=p.sites.filter(s=>{m.spend();return s.district===name;});
@@ -964,7 +964,7 @@ function nwPlanDistricts(available,homes,open,centers,field,m){
    const junctions=degree.get(s.e.a)+degree.get(s.e.b);
    const rank=name==='merchant'?1800*junctions+400*s.e.width-d:
     name==='outskirts'?gap+d:name==='artisan'?gap-480*s.e.width:gap;
-   const value=Math.round(rank)+nwDiversityWord(field.seed,'districts',s.key,name)%250;
+   const value=Math.round(rank)+nwDiversityWord(field.options.seeds?.districts??field.seed,'districts',s.key,name)%250;
    if(value>score){best=s;score=value;}
   }
   anchors.push(best);
@@ -984,7 +984,7 @@ function nwPlanDistricts(available,homes,open,centers,field,m){
   const remaining=group.filter(s=>!picked.includes(s));
   for(const s of remaining){
    m.spend();
-   const scatter=nwDiversityWord(field.seed,'districts',s.key,'spacing')%5000;
+   const scatter=nwDiversityWord(field.options.seeds?.districts??field.seed,'districts',s.key,'spacing')%5000;
    s.rank=distance(s,anchor)+(name==='merchant'?0:scatter*(name==='outskirts'?4:1))
     +(name==='artisan'?500*s.e.width:0);
   }
@@ -1016,7 +1016,14 @@ const NW_CROWN_STYLE=Object.freeze({
  market:['merchant',0,'#d6ae70ff'],plaza:['merchant',0,'#d3c7afff'],
  park:['residential',0,'#87af75ff'],green:['outskirts',0,'#a5bf7eff']
 });
-export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,custom={},m=nwCreateStructureMeter()){
+export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,custom={},m=nwCreateStructureMeter(),seeds={}){
+ // Locks pin the source of each draw. Physical dependencies still use the current plan.
+ const layers=['settlement','roads','parcels','buildings','districts','landmarks'];
+ if(!seeds||Object.getPrototypeOf(seeds)!==Object.prototype)nwGenFail('layer seeds');
+ for(const k of Reflect.ownKeys(seeds)){
+  const v=Object.getOwnPropertyDescriptor(seeds,k)?.value;
+  if(!layers.includes(k)||!Number.isSafeInteger(v)||v<0||v>0xffffffff||Object.is(v,-0))nwGenFail('layer seed');
+ }
  const all=[...NW_CROWN_BUILDINGS,...NW_CROWN_SPACES];
  if(!Array.isArray(choices)||Object.getPrototypeOf(choices)!==Array.prototype||choices.length>all.length||
   Reflect.ownKeys(choices).length!==choices.length+1)nwGenFail('landmark selection');
@@ -1035,7 +1042,7 @@ export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,ch
   stamps.set(k,nwTownStamps(text,100,m,'crown:'+k+':'));
  }
  const crown=chosen.size?{buildings,spaces,stamps}:null;
- const result=nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown);
+ const result=nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown,seeds);
  if(crown){
   const canvas=nwEmptyCanvas();
   for(const {space,id,color,custom} of result.settlement.landmarks){
@@ -1046,7 +1053,7 @@ export function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,ch
   }
   if(canvas.objects.length)result.canvas=canvas;
   const places=result.settlement.landmarks.filter(l=>l.space);
-  if(places.length)result.scatter=nwCrownScatter(result.project,places,input.seed,m);
+  if(places.length)result.scatter=nwCrownScatter(result.project,places,seeds.landmarks??input.seed,m);
  }
  return result;
 }
@@ -1068,7 +1075,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
    const separation=destinations.some(p=>distance(s,p)<28**2);
    const penalty=NW_CROWN_BUILDINGS.includes(kind)&&separation?10000:0;
    const value=(s.district===preferred?0:1e8)+penalty+Math.round(distance(s,focus))+
-    nwDiversityWord(field.seed,'districts',s.key,'crown:'+kind)%220;
+    nwDiversityWord(field.options.seeds?.landmarks??field.seed,'districts',s.key,'crown:'+kind)%220;
    if(value<score){best=s;score=value;}
   }
   if(!best)nwGenFail('insufficient landmark frontage');
@@ -1105,7 +1112,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
     if(['market','hall','plaza'].includes(p.crown))rank-=Math.max(0,9000-d*3);
     if(['castle','manor','green','park'].includes(p.crown))rank+=Math.max(0,12000-d*10);
    }
-   s.civicRank=rank+nwDiversityWord(field.seed,'districts',s.key,'infill')%300;
+   s.civicRank=rank+nwDiversityWord(field.options.seeds?.landmarks??field.seed,'districts',s.key,'infill')%300;
   }
   pool.sort((a,b)=>{m.spend();return a.civicRank-b.civicRank||a.index-b.index;});
   selected.push(...pool.slice(0,rest.length));
