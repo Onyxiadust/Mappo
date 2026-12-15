@@ -45,11 +45,24 @@ export function nwCheckStudioPreset(p){
  if(!Object.values(p.locks).every(uint))fail();
  record(p.stamps,[...NW_DISTRICTS,...NW_CROWN_BUILDINGS],true);
  for(const a of Object.values(p.stamps)){
-  record(a,['text','percent']);
+  record(a,['text','percent','choice']);
   if(typeof a.text!=='string'||!uint(a.percent)||a.percent>100)fail();
-  nwDecodeAssetPackText(a.text);
+  const pack=nwDecodeAssetPackText(a.text);
+  if(!uint(a.choice)||a.choice>pack.definitions.length)fail('Missing stamp design.');
  }
  return p;
+}
+function nwStudioStampText(item){
+ if(!item.choice)return item.text;
+ const pack=JSON.parse(item.text),d=pack.definitions[item.choice-1];
+ const requiredDomains=['mappo.assets/1',...(d.ports?['mappo.functional-assets/1']:[])];
+ const one={format:pack.format,formatVersion:1,definitions:[d],requiredDomains};
+ if(d.imageKey){
+  one.resources=pack.resources.filter(r=>r.key===d.imageKey);one.formatVersion=2;
+  requiredDomains.push('mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1');
+  if(d.imagePlacement.warp)requiredDomains.push('mappo.image-warp/1');
+ }
+ return JSON.stringify(one);
 }
 export function nwStudioTown(p){
  nwCheckStudioPreset(p);
@@ -57,8 +70,8 @@ export function nwStudioTown(p){
  const input={seed:p.seed,name:p.name,preset:'large',worldNamespace:nwSecureNamespace(),allocationNamespace:nwSecureNamespace()};
  const packs={},custom={};
  for(const [k,v] of Object.entries(p.stamps)){
-  if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]=v;
-  if(p.places.includes(k))custom[k]=v.text;
+  if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
+  if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
  const town=nwGenerateCrownTown(input,{target,centers,density,direction,openPercent},{pattern,loops,curvature},
   {frontage,depth,variation},form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks);
@@ -137,14 +150,14 @@ function nwStudioDialog(doc,view,busy,install){
  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
  .view{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#eef0e5}
  .tools,.legend{padding:10px 14px;background:#f7f7ef}.legend{gap:6px}.legend button{font-size:12px;padding:4px 7px;border-left:4px solid var(--ink,#9a794a)}
- .tools button:first-child{margin-left:auto}.stage{position:relative;overflow:hidden}
+ .tools button:first-of-type{margin-left:auto}.stage{position:relative;overflow:hidden}
  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
  .stats{position:absolute;left:12px;bottom:12px;background:#173e34ed;color:#fff7db;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none}
  .summary{font-size:13px;flex:1;min-width:120px}.error{color:#a53519;font-weight:600}
- @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom button.primary{padding:7px}}
+ @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom .summary{font-size:12px;flex-basis:100%}.bottom{justify-content:flex-end}.top button{font-size:12px}.tools .check{font-size:12px}.bottom button.primary{padding:7px}}
  `);
  const frame=row(root,'frame'),top=row(frame,'top'),heading=row(top,'title');
- make(heading,'small',null,'ROYAL DIVERSITY   /   II');make(heading,'h2',null,'Generation Studio');
+ make(heading,'small',null,'ROYAL DIVERSITY   /   GENERATOR 2');make(heading,'h2',null,'Generation Studio');
  const actions=row(top),body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','map');canvas.setAttribute('aria-label','Town preview. Drag to pan and scroll to zoom.');
  const stats=make(stage,'div','stats',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
@@ -171,6 +184,7 @@ function nwStudioDialog(doc,view,busy,install){
  const identity=row(side);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
  const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],['hearth','Hearthvale · 72 buildings'],['village','Orchard village · 18'],['trade','Market crossroads · 96'],['court','Royal capital · 160']]);
+ recipes.value='hearth';
  recipes.onchange=()=>{
   if(recipes.value==='custom')return;
   const base=nwStudioDefaults();
@@ -196,8 +210,13 @@ function nwStudioDialog(doc,view,busy,install){
    else p.settings[key]=typeof v[0]==='number'?random()%(v[1]+1):v[random()%v.length];
   }
   if(layer==='landmarks'){
-   let n=p.settings.target;
-   p.places=nwStudioSites.filter(k=>random()%2&&(!NW_CROWN_BUILDINGS.includes(k)||n-->0));
+   let remaining=p.settings.target;
+   p.places=nwStudioSites.filter(k=>{
+    if(random()%2===0)return false;
+    if(!NW_CROWN_BUILDINGS.includes(k))return true;
+    if(remaining<1)return false;
+    remaining--;return true;
+   });
   }
  }
  make(side,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
@@ -208,7 +227,7 @@ function nwStudioDialog(doc,view,busy,install){
   g.open=layer==='settlement'||layer==='roads';
   const line=row(g,'locks');
   const lock=locks[layer]=check(line,'lock-'+layer,'Lock');
-  const source=make(line,'small','seed-'+layer);
+  make(line,'small','seed-'+layer);
   lock.onchange=()=>{
    if(lock.checked&&Number.isInteger(p.seed)&&p.seed>=0&&p.seed<=4294967295)p.locks[layer]=p.seed;
    else{delete p.locks[layer];lock.checked=false;}
@@ -255,7 +274,7 @@ function nwStudioDialog(doc,view,busy,install){
  function setPack(text){
   const pack=nwDecodeAssetPackText(text);
   if(!pack.definitions.length)throw Error('This pack has no buildings.');
-  p.stamps[which.value]={text,percent:65};stampSync();schedule();
+  p.stamps[which.value]={text,percent:65,choice:0};stampSync();schedule();
  }
  function fromMap(project){
   const ids=project.world.entities.filter(e=>e.kind==='assetDefinition').map(e=>e.id);
@@ -268,19 +287,33 @@ function nwStudioDialog(doc,view,busy,install){
  });
  button(stampActions,'current','From open map',()=>{try{fromMap(current.document.project);}catch(e){report(e.message,true);}});
  button(stampActions,'clear','Remove',()=>{delete p.stamps[which.value];stampSync();schedule();});
+ const designs=select(stamps,'design','Design',[]);
+ designs.onchange=()=>{p.stamps[which.value].choice=Number(designs.value);schedule();};
  const chance=make(stamps,'label',null,'Stamp chance'),chanceValue=make(chance,'output'),share=make(chance,'input','share');share.type='range';
  share.oninput=()=>{p.stamps[which.value].percent=share.valueAsNumber;chanceValue.textContent=share.value+'%';schedule();};
  const assignments=make(stamps,'p',null,null,'hint');
  function stampSync(){
   const item=p.stamps[which.value];
-  stampInfo.textContent=item?JSON.parse(item.text).definitions.map(d=>d.name).join(', ').slice(0,170):'No pack assigned. Use an asset pack or a map with stored stamps.';
+  const designsInPack=item?JSON.parse(item.text).definitions:[];
+  designs.parentNode.hidden=!item;
+  designs.replaceChildren(new Option('All designs','0'),...designsInPack.map((d,i)=>new Option(d.name,String(i+1))));
+  designs.value=String(item?.choice??0);
+  stampInfo.textContent=item?designsInPack.length+' designs loaded. Unusable designs fall back to a fitted building.':'No pack assigned. Use an asset pack or a map with stored stamps.';
   $('clear').disabled=!item;
   chance.hidden=!item||NW_CROWN_BUILDINGS.includes(which.value);
   share.value=item?.percent??65;chanceValue.textContent=share.value+'%';
   assignments.textContent=Object.keys(p.stamps).map(k=>nwStudioTitles[k]||pretty(k)).join(' · ');
  }
  which.onchange=()=>{stampSync();if(reading)schedule();};
- const presets=row(side);
+ const presets=row(side);side.insertBefore(presets,recipes.parentNode.nextSibling);
+ const jump=select(side,'jump','',[['','Jump to settings…'],...[...nwStudioLayers,'stamps'].map(k=>[k,pretty(k)])]);
+ jump.setAttribute('aria-label','Jump to settings');
+ side.insertBefore(jump.parentNode,presets.nextSibling);
+ jump.onchange=()=>{
+  const section=jump.value==='stamps'?stamps:groups[jump.value];
+  if(!section)return;
+  section.open=true;section.scrollIntoView({block:'start'});section.querySelector('summary').focus({preventScroll:true});jump.value='';
+ };
  const save=button(presets,'save','Save preset',()=>{
   if(!ready)return;
   const blob=new Blob([JSON.stringify(p)],{type:'application/json'});
@@ -289,7 +322,7 @@ function nwStudioDialog(doc,view,busy,install){
   const url=a.href=URL.createObjectURL(blob);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  });
  file(presets,'preset','Load preset',text=>{const next=nwCheckStudioPreset(JSON.parse(text));adopt(next);});
- button(presets,'retry','Refresh preview',()=>schedule(0));
+ button(presets,'retry','Refresh',()=>schedule(0));
  make(side,'p',null,'Preset files include seeds, locks and assigned stamp artwork. Loading a preset replaces all settings, including locks.','hint');
  const hints={organic:'Curving streets, loops and short lanes.',grid:'Straight blocks with connected intersections.',branching:'A tree of streets with no loops.',radial:'Spokes with crossings around a central hub.',concentric:'Rings with gates between them.',linear:'One main street with short side lanes.',hybrid:'Straight blocks meet winding streets.'};
  function sync(){
@@ -329,7 +362,9 @@ function nwStudioDialog(doc,view,busy,install){
     stats.textContent=s.target+' buildings  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites';
     const misses=city.points.filter(x=>x.requested&&!x.custom).map(x=>nwStudioTitles[x.kind]);
     const placed=t.districts.reduce((n,d)=>n+d.placed,0);
-    report((p.labels&&city.points.some(a=>!a.space)?'Saved civic labels use format 11. ':'')+(Object.keys(p.stamps).length?placed+' district stamps placed. ':'')+(misses.length?'Default designs used for '+misses.join(', '):'Drag to pan. Scroll to zoom. Your city stays open until you accept.'));
+    const districtPacks=NW_DISTRICTS.some(k=>p.stamps[k]);
+    const custom=city.points.filter(x=>x.custom).length;
+    report((p.labels&&city.points.some(a=>!a.space)?'Saved civic labels use format 11. ':'')+(districtPacks?placed+' district stamps placed. ':'')+(custom?custom+' custom landmarks. ':'')+(misses.length?'Default designs used for '+misses.join(', '):'Drag to pan. Scroll to zoom. Your city stays open until you accept.'));
     ready=true;use.disabled=save.disabled=false;
    }catch(e){stats.textContent='Preview out of date';report(e.message,true);}
   },delay);
@@ -365,14 +400,14 @@ function nwStudioDialog(doc,view,busy,install){
   }
   if($('pins').checked){
    const used=[];
-   for(const p of city.points){
+   for(const p of [...city.points].sort((a,b)=>Number(b.kind===highlight)-Number(a.kind===highlight))){
     const v=xy(p);if(v.x<0||v.y<0||v.x>w||v.y>h)continue;
     const title=titles[p.kind];g.font='bold 25px Georgia';g.textBaseline='middle';g.textAlign='center';
     const width=g.measureText(title).width+32,x=Math.max(width/2+6,Math.min(w-width/2-6,v.x));
-    let y=v.y-Math.min(145,c.zoom*7+40);
-    if(y<28)y=v.y+60;
-    for(let a=0;a<10&&used.some(r=>Math.abs(r.x-x)<(width+r.width)/2+6&&Math.abs(r.y-y)<50);a++)y+=y>h/2?-52:52;
-    if(y<24||y>h-24)continue;
+    const lift=Math.min(145,c.zoom*7+40);
+    const y=[-lift,lift,-lift-52,lift+52,-lift-104,lift+104].map(n=>v.y+n)
+     .find(y=>y>=24&&y<=h-24&&!used.some(r=>Math.abs(r.x-x)<(width+r.width)/2+6&&Math.abs(r.y-y)<49));
+    if(y===undefined)continue;
     used.push({x,y,width});
     g.strokeStyle='#4c3b23';g.lineWidth=2;g.beginPath();g.moveTo(v.x,v.y);g.lineTo(x,y);g.stroke();
     g.fillStyle='#ffedbb';g.beginPath();g.arc(v.x,v.y,6,0,2*Math.PI);g.fill();g.stroke();
@@ -415,6 +450,6 @@ function nwStudioDialog(doc,view,busy,install){
  new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}}).observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
- dialog.addEventListener('close',()=>{++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
- return ()=>{current=view();dialog.showModal();sync();schedule(0);};
+ dialog.addEventListener('close',()=>{if(dialog.open)return;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
+ return ()=>{current=view();dialog.showModal();sync();side.scrollTop=0;schedule(0);};
 }

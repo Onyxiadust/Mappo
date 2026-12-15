@@ -372,9 +372,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const sampleStamps=()=>({"format":"mappo-asset-pack","formatVersion":1,"requiredDomains":["mappo.assets/1","mappo.functional-assets/1"],"definitions":[{"key":"guildhall","name":"Guildhall","assetKind":"functional-building","height":9,"polygons":[{"outer":[{"x":0,"y":0},{"x":8,"y":0},{"x":8,"y":5},{"x":6,"y":7},{"x":2,"y":7},{"x":0,"y":5}],"holes":[]}],"ports":[{"key":"gate","point":{"x":4,"y":0},"role":"entrance"}]},{"key":"chapel","name":"Chapel","assetKind":"functional-building","height":10,"polygons":[{"outer":[{"x":0,"y":2},{"x":2,"y":2},{"x":2,"y":0},{"x":5,"y":0},{"x":5,"y":2},{"x":7,"y":2},{"x":7,"y":4},{"x":5,"y":4},{"x":5,"y":6},{"x":3.5,"y":7},{"x":2,"y":6},{"x":2,"y":4},{"x":0,"y":4}],"holes":[]}],"ports":[{"key":"gate","point":{"x":3.5,"y":0},"role":"entrance"}]},{"key":"mill","name":"Mill","assetKind":"decorative-building","height":5,"polygons":[{"outer":[{"x":0,"y":0},{"x":8,"y":0},{"x":8,"y":3},{"x":6,"y":3},{"x":6,"y":6},{"x":2,"y":6},{"x":2,"y":3},{"x":0,"y":3}],"holes":[]}]}]});
     await a('pack').setInputFiles({name:'Weavers.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleStamps()))});await ready();
     await a('lock-roads').check();await ready();
+    await a('design').selectOption('1');await ready();
     const [download]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const raw=await readFile(await download.path());const settings=JSON.parse(raw);
-    assert(settings.stamps.castle);assert.equal(settings.locks.roads,42);
+    assert.equal(settings.stamps.castle.choice,1);assert.equal(settings.locks.roads,42);
     const loadPreset=buffer=>a('preset').setInputFiles({name:'test.generation.json',mimeType:'application/json',buffer});
     await a('recipe').selectOption('village');await ready();await loadPreset(Buffer.from('{}'));assert(await a('use').isDisabled());
     await loadPreset(raw);await ready();assert.equal(await a('target').inputValue(),'72');
