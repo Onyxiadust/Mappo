@@ -1,3 +1,4 @@
+import {nwRoofCraft,nwRoofCourses,nwRoofFinish} from './preview-roof-craft.js';
 import {nwPitchedRoof} from './preview-pitched-roof.js';
 import {nwAppearanceRGB} from './preview-appearance-paint.js';
 import {nwGroundSeed} from './preview-ground.js';
@@ -50,6 +51,8 @@ export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
   }
   ctx.closePath();
  };
+ const zoom=camera.zoom,material=o.roofMaterial==='auto'?['tile','slate','thatch','stone'][seed%4]:o.roofMaterial;
+ let budget=3600;
  for(const [index,part] of nwPitchedRoof(a,profile).entries()){
   const isolate=part.fallback&&a.polygons.length>1;
   if(isolate){
@@ -61,6 +64,15 @@ export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
   for(const {nx,ny,rings} of part.groups){
    ctx.beginPath();for(const ring of rings)trace(ring);
    ctx.fillStyle=color(1+(nx*light[0]+ny*light[1])*.94);ctx.fill();
+  }
+  if(zoom>=5){
+   const poly=a.polygons[index],origin=poly.outer[0],plan=nwRoofCraft(part,origin,(seed+index)>>>0);
+   if(zoom>=7)for(let i=0;i<part.groups.length&&budget>0;i++){
+    budget=nwRoofCourses(ctx,part.groups[i],plan.bounds[i],origin,material,seed,zoom,xy,trace,budget);
+   }
+   nwRoofFinish(ctx,part,poly,plan,xy,trace,zoom,light,o,color,material);
+   if(isolate)ctx.restore();
+   continue;
   }
   const line=Math.min(2.6,Math.max(.65,camera.zoom*.115));
   for(const kind of ['valley','hip','ridge']){

@@ -507,7 +507,9 @@
         "RV-05 full redraw estimates tune quiet time independently of moving samples",
         "RV-05 a wheel can overtake a queued restore and only the final quiet frame is measured",
         "IX-C covers all Master Masons families, with open courts, ridges, hips and valleys",
-        "IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings"
+        "IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings",
+        "IX-D fits roof furniture inside convex slopes and keeps narrow strips clear",
+        "IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery"
       ],
       "deferred": []
     },

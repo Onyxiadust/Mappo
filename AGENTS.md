@@ -1,3 +1,7 @@
+## Royal Estates IX-D · approved December 15, 2026 Pacific
+
+The owner approved The Royal Roofers. Keep courses, cap lines, chimneys, dormers, light and weathering in the derived drawing. Preserve map and preset formats, imagery, explicit flat roofs and physical behavior. IX-E, merge and release remain separate decisions.
+
 ## Royal Estates IX-C · approved December 15, 2026 Pacific
 
 The owner approved The Royal Rooftops. Derive pitched display geometry from accepted footprints, respect imagery, explicit flat profiles, physical view and existing detail controls. Preserve save formats and editor authority. IX-D materials and detailing, merge and release remain separate decisions. See the [Royal Estates ledger](docs/plans/0.4x/royal-estates.md).

@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-C
+## Proposed sequence after IX-D
 
-IX-D The Royal Roofers, IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-E The Household, IX-F The Inner Court, IX-G The Guilds, IX-H The Growing Estate, IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -35,3 +35,11 @@ Align the working frame with a long wall. For convex plans, intersect the suppor
 Reuse geometry on immutable plan objects and compare exact coordinates before sharing across replacement plans. Keep at most 4,096 weak cross-plan references. Recompute after vertex, position, rotation or hole changes. Earlier quality thresholds and navigation simplification stay active.
 
 Run the IX-C workbench cases for all eighteen IX-B families in both profiles, projected area, hole exclusion, seams, multipart edits and fallback. The RCV-06 browser probe additionally compares actual wing pixels in Flat and Auto while retaining imagery, holes, physical, pan, history and export checks.
+
+## IX-D · The Royal Roofers
+
+Approved December 15, 2026 Pacific. Use the shared artistic building pass for the editor, Generation Studio and PNG drawing. Keep physical mode, imported artwork and explicit flat fills unchanged. Reuse existing materials, profile and lighting settings. No new preset, archive, API or selectable entity.
+
+At five screen pixels per metre, draw cap and gutter lines and fit at most one chimney and one dormer per polygon. Require a convex slope patch with at least 16 cm clearance around the footprint. Skip fittings on the simplified fallback. Light and cast local shadows using existing options. At seven pixels per metre add slope-aligned courses. At ten add reflected lips and seeded wear. Limit course work to 3,600 cells per building and coarsen or omit oversized passes. Placement uses building identity and geometry, independent of camera position.
+
+Check rotated gables, narrow strips, fallback, seed repeatability, budget, flat profiles and imagery in the workbench. The hosted RCV-06 probe checks actual pixels within the L-shaped wing on both engines for all four materials.

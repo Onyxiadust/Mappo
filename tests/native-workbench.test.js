@@ -528,3 +528,48 @@ test('IX-C rebuilds after vertex edits, preserves multipart holes and limits com
  const [bounded]=nwPitchedRoof({polygons:[{outer:ring,holes:[]}]});
  assert(bounded.fallback);assert.equal(bounded.faces.length,2);assert.equal(bounded.seams[0].kind,'ridge');
 });
+
+test('IX-D fits roof furniture inside convex slopes and keeps narrow strips clear',async()=>{
+ const {nwRoofCraft}=await import('../src/native/preview-roof-craft.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const box=(w,h)=>[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+ for(const outer of [box(18,12),box(18,1),box(18,12).map(({x,y})=>({x:-y,y:x}))]){
+  const [part]=nwPitchedRoof({polygons:[{outer,holes:[]}]},'gabled');
+  const craft=nwRoofCraft(part,outer[0],32);
+  assert.equal(craft,nwRoofCraft(part,outer[0],32));
+  if(outer[2].y===1){assert.equal(craft.fittings.length,0);continue;}
+  assert.deepEqual(craft.fittings.map(f=>f.kind),['chimney','dormer']);
+  for(const {x,y,w,h,nx,ny} of craft.fittings){
+   for(const u of [-w,w])for(const v of [-h,h]){
+    const a=x+u*ny+v*nx,b=y-u*nx+v*ny;
+    const along=outer[1].x?a:b,across=outer[1].x?b:-a;
+    assert(along>0&&along<18&&across>0&&across<12&&Math.abs(across-6)>.15);
+   }
+  }
+  assert.deepEqual(nwRoofCraft({...part,fallback:true},outer[0],32).fittings,[]);
+ }
+});
+
+test('IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery',async()=>{
+ const {nwRoofOptions,nwDrawArchitecture}=await import('../src/native/preview-architecture.js');
+ const a={id:'sample',polygons:[{outer:[{x:0,y:0},{x:14,y:0},{x:14,y:9},{x:0,y:9}],holes:[]}]};
+ const before=JSON.stringify(a);
+ function paint(roofMaterial,zoom=16,roofProfile='auto',shape=a){
+  const commands=[];
+  const ctx={};
+  for(const name of ['beginPath','moveTo','lineTo','fill','stroke','fillRect','closePath','clip','save','restore']){
+   ctx[name]=(...args)=>{assert(args.every(Number.isFinite));commands.push([name,...args]);};
+  }
+  nwDrawArchitecture(ctx,[shape],{camera:{x:0,y:0,zoom},width:800,height:600,architecture:nwRoofOptions({roofMaterial,roofProfile})},'world','roof');
+  assert.equal(commands.filter(c=>c[0]==='save').length,commands.filter(c=>c[0]==='restore').length);
+  return commands;
+ }
+ const variants=['tile','thatch','slate','stone'].map(m=>JSON.stringify(paint(m)));
+ assert.equal(new Set(variants).size,4);
+ assert.equal(JSON.stringify(paint('tile')),variants[0]);
+ assert.deepEqual(paint('tile',2),paint('thatch',2));
+ assert.equal(paint('tile',15,'flat').length,1);
+ assert.deepEqual(paint('slate',15,'auto',{...a,imagery:{}}),[]);
+ assert(paint('tile',16,'auto',{...a,polygons:[{outer:a.polygons[0].outer.map(p=>({x:p.x*100,y:p.y*100})),holes:[]}]}).length<50000);
+ assert.equal(JSON.stringify(a),before);
+});

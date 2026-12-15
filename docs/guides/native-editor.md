@@ -299,3 +299,9 @@ In the artistic view, turn on **Building detail** and choose **Auto** under **Ro
 Use **Temporary roof/light preview override** to compare profiles over saved styles. Gabled opens suitable ends on right-angled wings. Angled buildings keep hips. A very detailed outline (over 48 vertices per polygon including holes) or an unstable fit gets a simpler gable clipped to its shape. **Flat** remains available, and attached roof images take priority.
 
 Move a wall, add an opening or rotate the building to change the roof. The drawing follows the footprint automatically. No roof vertices are added to the building or its save. PNG export uses saved styles and full detail. Temporary overrides are session previews.
+
+### Roof materials and close-up details
+
+With **Building detail** on in artistic view, zoom in and try **Tile**, **Slate**, **Thatch** and **Stone**. The patterns follow the direction of each slope. Tile has curved edges, slate has staggered joints, thatch has long fibres and stone uses broad slabs. At close range you can see individual worn pieces. Choose **Auto** for a mix across buildings.
+
+Ridge caps, eaves and occasional chimneys and dormers appear before the fine texture as you zoom in. Fittings need enough space on a single slope. Narrow wings and simplified roofs may have none. Change the light direction to move the shadows, or switch roof shadows off. These details are drawn automatically and cannot be moved or selected individually. Existing maps use them without conversion.
