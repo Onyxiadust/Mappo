@@ -466,8 +466,8 @@ function nwStreetOptions(roads){
 // and both frontages inside the outline, including along concave edges.
 function nwTownSilhouette(a){
  if(a.shape==='drawn')return a.outline;
- if(a.shape==='clusters')return [[0,12],[35,12],[35,40],[65,40],[65,12],[100,12],[100,88],[65,88],[65,60],[35,60],[35,88],[0,88]];
- if(a.shape==='crescent')return [[90,0],[62,14],[44,31],[38,50],[44,69],[62,86],[90,100],[36,96],[14,80],[4,50],[14,20],[36,4]];
+ if(a.shape==='clusters')return [[0,12],[35,12],[35,38],[65,38],[65,12],[100,12],[100,88],[65,88],[65,62],[35,62],[35,88],[0,88]];
+ if(a.shape==='crescent')return [[88,4],[68,20],[48,30],[39,50],[48,70],[68,80],[88,96],[48,100],[22,90],[6,73],[0,50],[6,27],[22,10],[48,0]];
  if(a.shape==='sprawl')return [[7,4],[43,14],[73,0],[71,23],[100,38],[83,60],[98,91],[57,81],[39,100],[30,72],[0,81],[14,51],[0,34],[17,27]];
  return Array.from({length:32},(_,i)=>{
   const t=i*Math.PI/16;
@@ -514,7 +514,7 @@ function nwTownMask(a,budget,m){
   if(reached.size>largest.size)largest=reached;
  }
  if(largest.size<2||largest.size>1800)nwGenFail('Adjust the outline or building count.');
- if(a.shape==='drawn'&&largest.size!==cells.size)nwGenFail('Widen the connection between neighborhoods or increase the building count.');
+ if((a.shape==='drawn'||a.shape==='clusters')&&largest.size!==cells.size)nwGenFail('Widen the connection between neighborhoods or increase the building count.');
  const start=largest.values().next().value;
  return {border,cells:new Set([...largest].map(p=>p.x+':'+p.y)),start};
 }
@@ -540,7 +540,8 @@ function nwTownMix(homes,field,m){
    const sorted=[...remaining].sort((p,q)=>{m.spend();return score(p)-score(q)||p.index-q.index;});
    for(const s of sorted.slice(0,n)){m.spend();s.district=key;remaining.delete(s);}
   }
-  for(const s of homes)if(NW_CROWN_SPACES.includes(s.crown)&&!houses.some(h=>h.district===s.district))s.district=houses[0].district;
+  const used=new Set(houses.map(h=>h.district));
+  for(const s of homes)if(NW_CROWN_SPACES.includes(s.crown)&&!used.has(s.district))s.district=houses[0].district;
  }
  if(Object.keys(a.forms).length){
   const plain=houses.filter(s=>!s.crown);
@@ -778,6 +779,24 @@ function nwStreetSites(network,field,m){
  const pool=[];
  for(let i=0;pool.length<count&&i<available.length;i++)for(const g of groups){
   m.spend();if(g[i]&&pool.length<count)pool.push(g[i]);
+ }
+ if(field.boundary){
+  // Reserve frontage in rounds along the whole connected street network.
+  // A center-first fill would lose the tips of a crescent or the second cluster.
+  const byRoad=new Map(),fixed=new Set(centers);
+  for(const s of available){
+   m.spend();if(fixed.has(s))continue;
+   if(!byRoad.has(s.e))byRoad.set(s.e,[]);
+   byRoad.get(s.e).push(s);
+  }
+  pool.splice(0,pool.length,...centers);
+  const choices=[];
+  for(const group of byRoad.values()){
+   group.sort(order);
+   for(const [round,s] of group.entries()){m.spend();s.round=round;choices.push(s);}
+  }
+  choices.sort((a,b)=>{m.spend();return a.round-b.round||a.score-b.score||a.index-b.index;});
+  pool.push(...choices.slice(0,count-centers.length));
  }
  const green=pool[draw('green','focus',count)];
  for(const s of pool){m.spend();s.score=centers.includes(s)?1e12:dist(green,s);}
@@ -1264,6 +1283,7 @@ function nwPlanDistricts(available,homes,open,centers,field,m){
  const selected=[];
  for(const [i,group] of groups.entries()){
   const name=names[i],anchor=anchors[i],district=NW_QUARTERS[name],spacing=district.spacing;
+  if(field.boundary){selected.push(...group.filter(s=>original.has(s)));continue;}
   const quota=group.filter(s=>original.has(s)).length;
   const picked=[anchor,...group.filter(s=>s!==anchor&&centers.includes(s))];
   const remaining=group.filter(s=>!picked.includes(s));

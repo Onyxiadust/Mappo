@@ -359,11 +359,13 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await a('section-buildings').locator('summary').click();await a('weight-forms').check();await ready();
    await a('forms-L').fill('7');await ready();
    await a('tints').check();
+   await a('target').fill('180');await ready();await a('pins').uncheck();
    await a('shape').scrollIntoViewIfNeeded();
    if(engine==='chromium'){
     const data=await page.screenshot({type:'jpeg',quality:72});
     for(const bits of data.toString('base64').match(/.{1,2750}/g))console.log('SHOT_MET '+bits);
    }
+   await a('target').fill('72');await ready();
    await a('shape').selectOption('drawn');
    for(const [x,y] of [[15,15],[250,15],[250,120],[150,120],[150,245],[15,245]])await a('outline').click({position:{x,y}});
    await ready();

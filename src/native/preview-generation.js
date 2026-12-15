@@ -378,7 +378,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  let advanced=p.advanced??nwNewTownOptions();
  const lattice=()=>!['linear','radial','concentric'].includes(NW_TOWN_REGISTRY.roads[p.settings.pattern].strategy);
- const extra=make(root,'style',null,`
+ make(root,'style',null,`
  .mix{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .mix label{display:flex;align-items:center;justify-content:space-between;gap:4px;font-weight:500;overflow-wrap:anywhere}
  .mix input[type=number]{width:63px;flex-shrink:0;padding:5px;margin:0}
@@ -389,6 +389,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  sizes.onchange=()=>{if(sizes.value){fields.target.value=sizes.value;fields.target.oninput();}};
  make(groups.settlement,'p',null,'Up to 2,048 buildings. Above 500, choose Refresh after editing.','hint');
  const shape=select(groups.settlement,'shape','Settlement silhouette',Object.entries(nwStudioShapes));
+ const shapeHint=make(groups.settlement,'p',null,'Use organic, grid, branching or hybrid streets for a shaped town.','hint');
  const outlineBox=make(groups.settlement,'div','outline-box');
  make(outlineBox,'p',null,'Click 3–32 corners in order. The last corner connects to the first. Leave broad connections between neighborhoods.','hint');
  const sketch=make(outlineBox,'canvas','outline',null,'draft');sketch.width=sketch.height=400;
@@ -461,6 +462,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  function syncAdvanced(){
   sizes.value=[6,18,72,180,500,1000,2048].includes(p.settings.target)?String(p.settings.target):'';
+  shapeHint.hidden=lattice()&&advanced.shape==='natural';
   shape.value=advanced.shape;outlineBox.hidden=advanced.shape!=='drawn';
   if(!outlineBox.hidden)ink();
   hierarchy.checked=!!advanced.streets;widths.hidden=!hierarchy.checked;junctions.hidden=!lattice();
@@ -559,6 +561,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  if(pack)button(buttons,'unload','Remove pack',()=>switchDraft(null));
 
  button(presets,'retry','Refresh',()=>schedule(0));
+ const rebuild=button(right,'rebuild','Refresh preview',()=>schedule(0),'primary');rebuild.hidden=true;
  make(side,'p',null,'Preset files include seeds, locks and assigned stamp artwork. Loading a preset replaces all settings, including locks.','hint');
  function sync(){
   advanced=p.advanced??nwNewTownOptions();syncAdvanced();
@@ -591,7 +594,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    if(d.options)$('hint-'+layer).textContent=d.options[s[key]]?.hint??hint[layer];
    if(d.requires)fields[key].parentNode.hidden=!road[d.requires]||key==='loops'&&!!advanced.streets&&lattice();
   }
-  if(s.target>500&&delay){report('Large town · Choose Refresh to build the preview.');stats.textContent='Preview out of date';return;}
+  rebuild.hidden=!(s.target>500&&delay);
+  if(!rebuild.hidden){report('Large town · Choose Refresh to build the preview.');stats.textContent='Preview out of date';return;}
   report('Updating preview…');
   timer=setTimeout(()=>{
    if(!dialog.open)return;
