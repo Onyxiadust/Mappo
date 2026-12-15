@@ -516,7 +516,10 @@
         "RT-01 corridor width, physical occupancy and road isolation",
         "RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles",
         "RT-02 staged terrain does not touch accepted map and native height edits survive history and reopen",
-        "RT-02 rejects unknown recipes and unsafe or fractional controls"
+        "RT-02 rejects unknown recipes and unsafe or fractional controls",
+        "RT-03 six distinct landforms keep signed elevation, strict containment and recipe replay",
+        "RT-03 terrain recipes reject incompatible versions and invalid interior widths",
+        "RT-03 accessible construction on a dry basin floor survives archive exchange"
       ],
       "deferred": []
     },

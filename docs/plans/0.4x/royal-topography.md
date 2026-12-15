@@ -29,4 +29,8 @@ Approved December 15, 2026. The terrain-only branch of Generation Studio builds 
 
 The native archive writer and an isolated editor validate the preview. RT-01 surveys a 20 × 20 window scaled to the formation. Only the exact accepted bytes pass through normal map replacement. There is no automatic overlay on an existing city. Generated terrain remains ordinary editable format 9 terrain. A separate mountain preset v1 reproduces geometry across fresh map IDs. Existing town recipes, API contracts and generation remain unchanged.
 
-RT-03 The Shattered Earth covers valleys, basins, canyons and further landforms after separate approval.
+## RT-03 · The Shattered Earth
+
+Approved December 15, 2026. Valleys, ravines and canyons descend along a winding centerline. Common stations preserve strict containment between the two flanks. Basins and depressions descend around shared radial samples. Mesas rise on angular rims with broad crowns. Generated cuts deepen in color with each step. Existing hand-drawn relief remains unchanged.
+
+Only these six forms use mountain preset v2. Interior controls the final width at shared stations or along the rays, between 15 and 80 percent. The positive step magnitude becomes a negative terrain delta for descending forms. Native format 9 still carries the editable result. The survey counts whole squares on the relevant side of ground level. No water, route, building or settlement is generated.

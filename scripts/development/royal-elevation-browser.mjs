@@ -382,6 +382,27 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert(landscape.project.world.entities.every(e=>e.kind==='terrainBand'&&e.origin==='generated'));
     await open(landscape);
     assert.deepEqual((await read()).project,landscape.project);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-form').selectOption('canyon');
+    await a('mountain-rise').fill('12');
+    await a('mountain-levels').fill('5');
+    await a('mountain-interior').fill('45');
+    const [cutFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const cutText=await readFile(await cutFile.path(),'utf8'),cutRecipe=JSON.parse(cutText);
+    assert.equal(cutRecipe.formatVersion,2);assert.equal(cutRecipe.interior,45);
+    assert.match(await a('mountain-stats').textContent(),/60 m deep/);
+    assert.match(await a('mountain-survey').textContent(),/below ground/);
+    await a('mountain-form').selectOption('mesa');
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('60 m high'));
+    await a('mountain-file').setInputFiles({name:'cut.mountain.json',mimeType:'application/json',buffer:Buffer.from(cutText)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('60 m deep'));
+    assert.equal(await a('mountain-interior').inputValue(),'45');
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    const cut=await read();assert.equal(cut.project.world.entities.length,5);
+    assert(cut.project.world.entities.every(e=>e.kind==='terrainBand'&&e.payload.deltaMm===-12000));
+    await open(cut);assert.deepEqual((await read()).project,cut.project);
+    console.log('SHATTERED_EARTH_PASS',engine);
     await open(existing);
     console.log('MOUNTAIN_MAKERS_PASS',engine);
    }

@@ -664,3 +664,46 @@ test('RT-02 rejects unknown recipes and unsafe or fractional controls',()=>{
   levels:7,roughness:101,rise:1.5,peaks:5,form:'basin',other:1}).map(([k,v])=>({...NW_MOUNTAIN_DEFAULTS,[k]:v}))])
   assert.throws(()=>nwMountainWorld(invalid),/recipe/);
 });
+
+test('RT-03 six distinct landforms keep signed elevation, strict containment and recipe replay',()=>{
+ const outlines=new Set();
+ for(const form of ['valley','ravine','canyon','basin','depression','mesa']){
+  const p={...NW_MOUNTAIN_DEFAULTS,form,formatVersion:2,levels:6,span:240,interior:15,roughness:100,bearing:90};
+  const sign=form==='mesa'?1:-1;
+  const world=nwMountainWorld(p),bands=world.bands;
+  assert.equal(bands.length,6);assert.equal(world.survey.counts.water,0);
+  outlines.add(JSON.stringify(bands[0].outer));
+  assert.deepEqual(nwMountainBands(JSON.parse(JSON.stringify(world.recipe))),bands);
+  for(const a of world.plan.areas)assert.equal(a.heightMm,sign*a.depth*20000);
+  assert.equal(world.plan.areas.filter(a=>a.depth===6).length,1);
+  const larger=nwMountainWorld({...p,interior:80});
+  const area=ring=>ring.reduce((sum,a,i)=>{
+   const b=ring[(i+1)%ring.length];return sum+a.x*b.y-a.y*b.x;
+  },0)/2;
+  assert.deepEqual(larger.bands[0].outer,bands[0].outer);
+  assert(area(larger.bands.at(-1).outer)>area(bands.at(-1).outer));
+  assert.equal(JSON.parse(new TextDecoder().decode(world.bytes)).formatVersion,9);
+ }
+ assert.equal(outlines.size,6);
+});
+
+test('RT-03 terrain recipes reject incompatible versions and invalid interior widths',()=>{
+ const p={...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'canyon',interior:40};
+ for(const edit of [{interior:14},{interior:81},{interior:32.5},{interior:null},{form:'constructor'},
+  {form:'range'},{form:'toString'},{formatVersion:1},{formatVersion:3},{extra:true}])
+  assert.throws(()=>nwMountainRecipe({...p,...edit}),/recipe/);
+ const {interior,...missing}=p;
+ assert.throws(()=>nwMountainRecipe(missing),/recipe/);
+});
+
+test('RT-03 accessible construction on a dry basin floor survives archive exchange',()=>{
+ const p={...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'basin',seed:77,span:840,bearing:23,levels:5,roughness:62,rise:7,interior:53};
+ const host=nwMountainHost();host.open(nwMountainWorld(p).bytes);
+ const commit=r=>host.applyMove(r,r.effects.map(e=>e.id));
+ commit(host.previewRoad({operation:'road-draw',nodes:[{x:-55,y:0},{x:55,y:0}],width:5}));
+ const review=host.previewLand({operation:'building-create',minX:0,minY:10,maxX:12,maxY:26,height:4,frontage:'auto'});
+ assert(review.effects.some(e=>e.kind==='access-binding'));commit(review);
+ const restored=nwMountainHost();restored.open(host.save());
+ const s=nwSurveyTerrain(restored.view().document.project,{x:0,y:10,cols:1,rows:1,size:12});
+ assert.equal(s.cells[0].heightMm,-35000);assert.equal(s.counts.occupied,1);assert.equal(s.counts.water,0);
+});

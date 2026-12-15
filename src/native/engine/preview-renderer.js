@@ -442,8 +442,16 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   if(terrainMode==='relief'){
   const high=Math.tanh(a.heightMm/70000);
   const surface=ctx.createLinearGradient(left,top,right,bottom);
+  // Each generated cut has its own depth. Keep adjacent shelves legible
+  // even where a cliff face projects away from the viewer.
+  if(down&&a.generatedTerrain){
+   const light=84-Math.min(36,a.depth*4+12*Math.tanh(Math.abs(a.heightMm)/140000));
+   surface.addColorStop(0,'hsl(145, 22%, '+light+'%)');
+   surface.addColorStop(1,'hsl(163, 21%, '+(light-9)+'%)');
+  }else{
   surface.addColorStop(0,down?'#b7d2bf':'hsl(43, 49%, '+(73+high*16)+'%)');
   surface.addColorStop(1,down?'hsl(166, 19%, '+(49+high*14)+'%)':'hsl(36, 40%, '+(53+high*17)+'%)');
+  }
   ctx.beginPath();ring(outer);ctx.fillStyle=surface;ctx.fill();
   // Existing world-anchored ground artwork follows terrace tops. Preserve
   // the relief wash, and leave outlines and cliff faces unobscured.

@@ -373,8 +373,16 @@ Green squares are clear of mapped obstacles. Rust marks cliff edges, blue marks 
 
 ### Generate mountains
 
-Open **Generation Studio → Mountains**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
+Open **Generation Studio → Mountains & valleys**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
 
 **Use this terrain** opens the preview as a new editable map. Save any work you want to keep before replacing a city. **Town generator** goes back to your town draft. **Cancel** leaves the open map alone.
 
-Use **Save terrain preset** and **Load terrain preset** in Mountains to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
+Use **Save terrain preset** and **Load terrain preset** in Mountains & valleys to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
+
+### Generate valleys and mesas
+
+Choose **Valley** for wide shoulders, **Ravine** for a narrow winding cut or **Canyon** for steep walls and bends. **Basin** makes a broad enclosed floor. **Depression** makes a smaller irregular hollow. **Mesa** raises a flat crown.
+
+For a cut, enter a positive **Drop** per level. Five levels of 12 m put the floor 60 m below ground. Teal marks lower land, which stays dry. **Interior** sets the approximate floor or crown width as a percentage of the formation. Increase it for more level space. Narrow ravines can show zero whole squares on the preview grid. Use **Terrain → Survey visible land** at 6 m to check a smaller site.
+
+New forms save as terrain preset v2. Existing mountain, plateau and ridge presets keep v1.

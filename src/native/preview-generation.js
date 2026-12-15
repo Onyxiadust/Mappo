@@ -461,7 +461,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    dismiss();install(bytes,null);return true;
   }
  });
- button(actions,'mountains','Mountains',mountains.open);
+ button(actions,'mountains','Mountains & valleys',mountains.open);
  const roll=button(actions,'roll','Reroll seed',()=>{nwRandomizeStudio(p,'reroll','all');$('seed').value=p.seed;schedule();});
  const shuffle=button(actions,'shuffle','Shuffle settings',()=>{
   nwRandomizeStudio(p,'shuffle','all');

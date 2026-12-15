@@ -1,3 +1,7 @@
+## Royal Topography RT-03 · approved December 15, 2026 Pacific
+
+The Shattered Earth adds dry valleys, basins, ravines, canyons, depressions and raised mesas to terrain generation. Preserve the RT-02 recipe path. Further batches, merge and release await separate decisions.
+
 ## Royal Topography RT-02 · approved December 15, 2026 Pacific
 
 The Mountain Makers adds terrain-only generation in Generation Studio. Keep town recipes and player-authored land intact. RT-03, merge and release remain separate decisions.

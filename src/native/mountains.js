@@ -10,12 +10,81 @@ import {NW_APP_VERSION} from './version.js';
 export const NW_MOUNTAIN_DEFAULTS=Object.freeze({format:'mappo-mountain-preset',formatVersion:1,name:'Highwatch',seed:42,
  form:'range',span:960,levels:5,rise:20,peaks:3,roughness:55,bearing:15});
 
+// Form-specific defaults express the final width as a fraction of the rim.
+const NW_SHATTERED_FORMS=Object.freeze({
+ valley:['Valley',46,'Wide shoulders and a winding floor'],
+ basin:['Basin',56,'A broad bowl enclosed on every side'],
+ ravine:['Ravine',22,'A narrow, twisting incision'],
+ canyon:['Canyon',40,'Stepped walls following a sinuous channel'],
+ mesa:['Mesa',74,'A flat crown above angular escarpments'],
+ depression:['Depression',30,'An irregular hollow with a compact low point']
+});
+
+function nwShatteredBands(p,noise,point){
+ const {form,levels}=p,rough=p.roughness/100,mesa=form==='mesa';
+ const [title]=NW_SHATTERED_FORMS[form],bands=[];
+ const phase=(1+noise())*Math.PI,tilt=noise();
+ const add=(k,outer)=>{
+  const name=k===levels-1?title+(mesa?' crown':' floor'):k===0?title+(mesa?' base':' rim'):title+' shelf '+(k+1);
+  bands.push({name,level:k+1,parent:k?k-1:null,deltaMm:(mesa?1:-1)*p.rise*1000,outer});
+ };
+ // Vary individual ledges within less than half the nominal spacing.
+ // Ordered radii on common rays (or widths at common stations) cannot cross.
+ function scale(k){
+  const f=k/(levels-1);
+  const shift=k&&k<levels-1?.28*noise()*rough:0;
+  return 1-(1-p.interior/100)*(f+shift/(levels-1));
+ }
+ if(mesa||form==='basin'||form==='depression'){
+  const basin=form==='basin',n=mesa?14:36;
+  const aspect=mesa?.56:basin?.79:.91;
+  const rays=Array.from({length:n},(_,i)=>{
+   const a=(i+.19*noise())*2*Math.PI/n;
+   const x=Math.cos(a),y=Math.sin(a);
+   // A superellipse gives the mesa a more angular rim than a basin.
+   const shoulder=mesa?Math.pow(x**6+y**6,-1/6):1;
+   const lobe=Math.sin(3*a+phase)+.52*Math.cos(5*a-phase);
+   const radius=shoulder*(1+.055*tilt*x+rough*((basin?.065:mesa?.10:.18)*lobe+.065*noise()));
+   return {x:x*radius,y:y*radius*aspect};
+  });
+  const left=Math.min(...rays.map(r=>r.x)),right=Math.max(...rays.map(r=>r.x));
+  for(let k=0;k<levels;k++)add(k,rays.map(r=>{
+   const s=scale(k)/(right-left);
+   return point(12+24*r.x*s,r.y*s*p.span);
+  }));
+ }else{
+  const valley=form==='valley',canyon=form==='canyon',n=36;
+  const width=valley?.208:canyon?.114:.061;
+  const cycles=(valley?.92:canyon?1.48:2.15)+.28*noise();
+  const stations=Array.from({length:n+1},(_,i)=>{
+   const t=i/n,a=2*Math.PI*t*cycles+phase+rough*.64*Math.sin(9*t+tilt);
+   const wave=canyon?Math.tanh(1.65*Math.sin(a)):Math.sin(a);
+   const bend=(.056+.054*rough)*wave+.025*tilt*Math.cos(a*2)+rough*(canyon?.014:valley?.005:.009)*noise();
+   const taper=Math.pow(4*t*(1-t),valley?.56:canyon?.27:.42);
+   const half=width*taper*(1+.19*Math.sin(2*a-phase)+.14*rough*noise());
+   return {t:t*24,y:bend*p.span,down:p.span*half*(1+.2*rough*noise()),up:p.span*half*(1+.2*rough*noise())};
+  });
+  for(let k=0;k<levels;k++){
+   const low=[],high=[];
+   for(let i=k;i<=n-k;i++){
+    const {t,y,down,up}=stations[i];
+    if(i===k||i===n-k){low.push(point(t,y));continue;}
+    low.push(point(t,y-down*scale(k)));high.push(point(t,y+up*scale(k)));
+   }
+   add(k,low.concat(high.reverse()));
+  }
+ }
+ return bands;
+}
+
 export function nwMountainRecipe(p){
  const integer=(k,min,max)=>Number.isSafeInteger(p[k])&&p[k]>=min&&p[k]<=max&&!Object.is(p[k],-0);
- const keys=Object.keys(NW_MOUNTAIN_DEFAULTS);
+ const keys=Object.keys(NW_MOUNTAIN_DEFAULTS),extended=p?.formatVersion===2;
+ if(extended)keys.push('interior');
  if(!p||typeof p!=='object'||Object.keys(p).length!==keys.length||!keys.every(k=>Object.hasOwn(p,k))||
-    p.format!==NW_MOUNTAIN_DEFAULTS.format||p.formatVersion!==1||typeof p.name!=='string'||!p.name.trim()||
-    p.name.length>80||/[\u0000-\u001f\ud800-\udfff]/u.test(p.name)||!['ridge','range','plateau'].includes(p.form)||
+    p.format!==NW_MOUNTAIN_DEFAULTS.format||(!extended&&p.formatVersion!==1)||typeof p.name!=='string'||!p.name.trim()||
+    p.name.length>80||/[\u0000-\u001f\ud800-\udfff]/u.test(p.name)||
+    (extended?typeof p.form!=='string'||!Object.hasOwn(NW_SHATTERED_FORMS,p.form)||!integer('interior',15,80):!['ridge','range','plateau'].includes(p.form))||
     !integer('seed',0,4294967295)||!integer('levels',3,6)||!integer('rise',1,100)||!integer('span',240,2400)||
     !integer('peaks',2,4)||!integer('roughness',0,100)||!integer('bearing',0,359))
   throw Error('Check the mountain recipe and enter whole numbers within the displayed limits.');
@@ -39,6 +108,7 @@ export function nwMountainBands(recipe){
   const mm=value=>Math.round(value*1000)/1000||0;
   return {x:mm(u*cos-v*sin),y:mm(u*sin+v*cos)};
  };
+ if(p.formatVersion===2)return nwShatteredBands(p,noise,point);
  // A sampled spine with two independent flanks. Smooth bends and smaller
  // local changes both survive in the stepped contours above the foothills.
  const phase=random()*Math.PI*2,bend=.07*noise();
@@ -128,8 +198,8 @@ export function nwMountainWorld(recipe){
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–02');
- make(title,'h2',null,'The Mountain Makers');
+ make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–03');
+ make(title,'h2',null,'The Shattered Earth');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -144,7 +214,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const use=button(bottom,'mountain-use','Use this terrain',()=>{
   if(candidate&&!accept(candidate.bytes))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
- make(side,'p',null,'Start a new map with editable elevation bands. This creates terrain only. Your town draft stays available.','hint');
+ make(side,'p',null,'Start a new map with editable land. Teal shows lower ground. No water is added. Your town draft stays available.','hint');
  const fields={};
  function input(parent,k,label,min,max){
   const item=make(make(parent,'label',null,label),'input','mountain-'+k);
@@ -158,7 +228,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  button(seedRow,'mountain-roll','Reroll seed',()=>{
   fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
  });
- fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau']]);
+ fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau'],...Object.entries(NW_SHATTERED_FORMS).map(([key,[title]])=>[key,title])]);
  const dimensions=row(side,'grid');
  input(dimensions,'span','Length · 240–2400 m',240,2400);
  input(dimensions,'bearing','Angle · 0–359°',0,359);
@@ -166,7 +236,8 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  input(dimensions,'rise','Rise · 1–100 m',1,100);
  input(dimensions,'roughness','Roughness · 0–100',0,100);
  input(dimensions,'peaks','Summits · 2–4',2,4);
- make(side,'p',null,'Each level adds the selected rise. Angle runs counterclockwise from east.','hint');
+ input(dimensions,'interior','Interior · 15–80%',15,80);
+ const description=make(side,'p',null,'','hint');
  const recipes=row(side),picker=make(side,'input','mountain-file');
  picker.type='file';picker.hidden=true;picker.accept='.json,application/json';
  const save=button(recipes,'mountain-save','Save terrain preset',()=>{
@@ -193,27 +264,36 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  }
  function schedule(delay=160){
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
+  const form=fields.form.value,profile=NW_SHATTERED_FORMS[form],cut=profile&&form!=='mesa';
+  fields.interior.parentNode.hidden=!profile;
+  fields.rise.parentNode.firstChild.textContent=(cut?'Drop':'Rise')+' · 1–100 m';
+  description.textContent=(profile?profile[2]+'. Interior sets the '+(cut?'floor':'crown')+' width as a percentage of the outer contour. ':'')+'Angle runs counterclockwise from east.';
   report('Surveying terrain…');
   timer=setTimeout(()=>{
    try{
     const p={...NW_MOUNTAIN_DEFAULTS};
     for(const [key,f] of Object.entries(fields))p[key]=f.type==='number'?f.valueAsNumber:f.value;
+    if(profile)p.formatVersion=2;else delete p.interior;
     if(p.form!=='range')p.peaks=NW_MOUNTAIN_DEFAULTS.peaks;
     const next=nwMountainWorld(p),{survey,bands}=next;
     candidate=next;paint();
-    stats.textContent=bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+' m high';
-    const above=survey.cells.filter(c=>c.kind==='clear'&&c.heightMm>0).length;
-    legend.textContent='Survey · '+above+' whole '+survey.size+' m squares above ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
+    stats.textContent=bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
+    const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;
+    legend.textContent='Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
     report('Using this terrain replaces the open map. No roads or buildings are added.');
     use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
  }
  function load(p){
-  for(const [key,f] of Object.entries(fields))f.value=p[key];
+  for(const [key,f] of Object.entries(fields))f.value=p[key]??'';
   schedule(0);
  }
  for(const f of Object.values(fields))f.oninput=()=>schedule();
+ fields.form.oninput=()=>{
+  fields.interior.value=NW_SHATTERED_FORMS[fields.form.value]?.[1]??'';
+  schedule();
+ };
  picker.onchange=async()=>{
   const file=picker.files[0];picker.value='';if(!file)return;
   invalidate();const ticket=epoch;
@@ -225,7 +305,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  };
  const observer=new ResizeObserver(paint);
  function stop(){observer.disconnect();invalidate();frame.hidden=true;}
- for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key];
+ for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key]??'';
  return {stop,open(){
   enter();frame.hidden=false;observer.observe(canvas);schedule(0);fields.form.focus();side.scrollTop=0;
  }};
