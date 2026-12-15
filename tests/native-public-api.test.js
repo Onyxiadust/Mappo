@@ -1678,3 +1678,55 @@ test('Growing Estate v16 preserves each earlier phase, lot, access and pitched r
  }
  assert.deepEqual(seen,new Set([1,2,3]));
 });
+
+test('Architectural Charter v17 assigns district designs, roofs and households and replays exactly',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:17,generator:3,seed:77,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:null,strength:100}],places:[],household:{growth:3,guild:'auto',kind:'auto',share:100,labels:true,driveway:false,layout:'auto'},
+  quarters:{identity:100,transition:100,lanes:true},landholders:{street:75,contrast:75,division:70,corners:true},masons:{family:'auto',complexity:80,variety:90},builders:{setback:0,alignment:90,variety:75,fill:100}};
+ Object.assign(p.settings,{pattern:'hybrid',target:48,centers:1,mode:'mixed',frontage:100,depth:100,form:'mixed'});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'NS');
+ const districts=['merchant','outskirts','noble','artisan','residential'];
+ p.charter=Object.fromEntries(districts.map((key,i)=>[key,{family:'rectangle',weight:100,wealth:i*25,
+  complexity:70,share:i===0?0:100,material:['stone','thatch','slate','tile','auto'][i],
+  profile:i%2?'hipped':'gabled',trade:'inn'}]));
+ for(const change of [q=>q.formatVersion=16,q=>delete q.charter.noble,q=>q.charter.extra={},
+  q=>q.charter.noble.trade='constructor',q=>q.charter.noble.weight=101,q=>q.charter.noble.share=-1,
+  q=>q.charter.noble.family=['ell'],q=>q.charter.noble.profile='flat',q=>q.charter.noble.material='glass',
+  q=>q.charter.noble.complexity=1.5,q=>q.charter.noble.wealth=null,q=>q.charter.noble.extra=0]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ for(const detached of [true,false]){
+  const q=structuredClone(p);
+  if(!detached){delete q.household;delete q.masons;}
+  const trial=preview(q),{charter,masons,household}=trial.summary;
+  const {project,canvas}=JSON.parse(trial.archive);
+  const roofs=new Map(canvas.objects.map(r=>[r.targetId,r.settings.roof]));
+  assert.equal(charter.length,q.settings.target);
+  assert.equal(new Set(charter.map(b=>b.district)).size,5);
+  assert.equal(roofs.size,trial.summary.buildings);
+  assert.equal(masons.length,charter.length);
+  assert(masons.every(b=>b.family==='rectangle'));
+  if(detached){
+   assert(household.guilds.length>0);
+   assert(household.guilds.every(g=>g.trade==='inn'&&g.district!=='merchant'));
+  }
+  for(const b of charter){
+   assert(b.styled);
+   if(!detached||b.district==='merchant')assert.equal(b.memberIds.length,0);
+   const {profile,material}=q.charter[b.district];
+   for(const id of [b.principalId,...b.memberIds]){
+    const roof=roofs.get(id);
+    assert.equal(roof.profile,profile);assert.equal(roof.material,material);
+   }
+  }
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),q);
+  w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(project));
+ }
+});

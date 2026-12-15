@@ -1573,8 +1573,9 @@ function nwRouteTown(input,field,m){
   class:'ordinary',rights:'public',width:e.width,startKey:e.a.key,endKey:e.b.key});
  const civic=[],placements=[],masonry=[],candidates=[],households=[];
  const household=field.options.advanced?.household;
+ const charter=field.options.advanced?.charter,estates=[];
  const masons=field.options.advanced?.masons;
- const compose=masons&&field.options.form==='mixed'&&!Object.keys(field.options.advanced.forms).length;
+ const compose=(masons||charter)&&field.options.form==='mixed'&&!Object.keys(field.options.advanced.forms).length;
  if(field.options.advanced?.builders)nwMasterBuilders(homes,field,m);
  const end={kind:'endpoint',end:'end'},start={kind:'endpoint',end:'start'};
  for(const s of homes){
@@ -1614,7 +1615,15 @@ function nwRouteTown(input,field,m){
   }
   const source=s.crown?field.options.crown.stamps.get(s.crown):field.options.districts?.get(s.district)??field.options.stamps;
   const stamp=nwChooseHouseStamp(source,s,entry,normal,size,add,m);
-  const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,s.form??form,size,m,compose?masons:null):
+  const rule=charter&&!s.crown&&!stamp?charter[s.district]:null;
+  let design=compose?masons:null;
+  if(rule){
+   // Wealth affects bulk and storey height independently of footprint taste.
+   s.mass=(s.mass??1)*(.8+rule.wealth/250);
+   if(compose)design={complexity:rule.complexity,variety:masons?.variety??75,
+    family:size('charter-family',100)<rule.weight?rule.family:'auto'};
+  }
+  const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,s.form??form,size,m,design):
    {outer:nwGenRect(-width/2,0,width,depth),holes:[]}];
   const ports=stamp?.payload.ports??[{key:'entry',point:nwGenXY(0,0),role:'entrance'}];
   const payload={functionalClass:'access-required',height:stamp?.payload.height??(s.quarter?Math.round(s.quarter.height):profile?.height??3)+size('height',profile?3:5),ports};
@@ -1626,6 +1635,12 @@ function nwRouteTown(input,field,m){
    }
   }
   add(building,'building',{kind:'localArea',polygons,transform:{...entry,rotation}},payload);
+  let estate;
+  if(rule){
+   payload.height=Math.max(3,payload.height+Math.round((rule.wealth-50)/16));
+   estate={district:s.district,index:specs.length-1,extras:[]};
+   estates.push(estate);
+  }
   if(s.mason)masonry.push({index:specs.length-1,x:entry.x,y:entry.y,...s.mason});
   if(field.options.advanced?.builders){
    const gap=(entry.y-foot.y)*sign*u-(entry.x-foot.x)*sign*v;
@@ -1637,8 +1652,8 @@ function nwRouteTown(input,field,m){
    if(!stamp)payload.height=NW_CROWN_STYLE[s.crown].height;
    civic.push({s,index:specs.length-1,space:false,custom:!!stamp});
   }
-  if(household&&!s.crown&&!stamp&&s.ring&&size('household-share',100)<household.share){
-   candidates.push({s,entry,normal,rotation,foot,bend,size,form:s.form??form,masons:compose?masons:null,
+  if(household&&!s.crown&&!stamp&&s.ring&&size('household-share',100)<(rule?.share??household.share)){
+   candidates.push({s,entry,normal,rotation,foot,bend,size,form:s.form??form,masons:design,estate,rule,
     index:specs.length-1,parcelIndex,polygons,place:placements.at(-1),masonry:s.mason?masonry.at(-1):null,
     rank:size('household-priority',0x100000000)});
   }
@@ -1649,12 +1664,18 @@ function nwRouteTown(input,field,m){
  }
  // Append only after the original town has reserved all of its records.
  const routed=household?.driveway!==false,courts=[],guilds=[],growth=[];
+ // A native roof costs one object and one setting. Reserve room for
+ // civic appearance and scatter before filling any remaining slots.
+ const spaces=civic.filter(c=>c.space).length;
+ const fixed=charter?1+2*civic.filter(c=>!c.custom).length+(spaces?1+3*spaces:0):0;
+ const reserve=charter?fixed+Math.min(2*estates.length,Math.max(0,Math.floor((NW_LIMITS.entities-specs.length-fixed)*.7))):0;
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
-  const room=count=>specs.length+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)<=NW_LIMITS.relations;
+  const room=count=>specs.length+reserve+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)<=NW_LIMITS.relations;
   if(!room(1)){capacityLimited=true;break;}
   if(household.guild){
-   row.trade=household.guild==='auto'?nwEstateTrade(row):household.guild;
+   const trade=row.rule?.trade==='inherit'||!row.rule?household.guild:row.rule.trade;
+   row.trade=trade==='auto'?nwEstateTrade(row):trade;
    row.guild=NW_ESTATE_GUILDS[row.trade];
    const {plans}=row.guild;
    if(row.masons?.family==='auto'&&row.masons.complexity>row.size('guild-design',100))
@@ -1699,6 +1720,7 @@ function nwRouteTown(input,field,m){
     relate('bind:'+key,'access-binding',key,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{...start},mode:'pedestrian'});
     relate('join:'+key,'connection',path,s.e.key,{sourcePort:{...end},targetPort:{kind:'roadStation',distance:s.station,side:s.sign>0?'left':'right'},mode:'pedestrian'});
    }
+   if(row.estate)row.estate.extras.push(index);
    households.push({index,main:row.index,parcel:row.parcelIndex,kind:extra.kind,x:extra.anchor.x,y:extra.anchor.y,gap:extra.gap});
   }
  }
@@ -1725,7 +1747,42 @@ function nwRouteTown(input,field,m){
    if(household.layout)settlement.household.courts=courts.map(({main,parcel,members,...p})=>
     ({...p,principalId:id(main),parcelId:id(parcel),memberIds:members.map(id)}));
   }
-  if(masons)settlement.masons=masonry.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
+  if(charter){
+   // Overlapping district hulls cannot identify the owner of a roof.
+   // Assign styles by lot, including all its wings or none.
+   const rows=[],roofs=[];
+   let remaining=NW_LIMITS.entities-specs.length-fixed;
+   // Interleave districts so a late district still receives roofs when
+   // only a fraction of the town fits the native appearance budget.
+   const queues=new Map();
+   for(const estate of estates){
+    m.spend();
+    if(!queues.has(estate.district))queues.set(estate.district,[]);
+    queues.get(estate.district).push(estate);
+   }
+   const ordered=[];
+   for(let i=0;queues.size;i++)for(const [key,queue] of queues){
+    if(i<queue.length)ordered.push(queue[i]);
+    else queues.delete(key);
+   }
+   for(const {district,index,extras} of ordered){
+    m.spend();
+    const {material,profile}=charter[district],members=[index,...extras];
+    const styled=remaining>=2*members.length;
+    if(styled)remaining-=2*members.length;
+    const ids=members.map(i=>project.world.entities[i].id);
+    if(styled)for(const i of members){
+     m.spend();
+     const e=project.world.entities[i];
+     roofs.push({targetId:e.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,e.payload.height)}}});
+    }
+    const {x,y}=specs[index].geometry.transform;
+    rows.push({district,x,y,principalId:ids[0],memberIds:ids.slice(1),styled});
+   }
+   settlement.charter=rows;
+   if(roofs.length){result.canvas=nwEmptyCanvas();result.canvas.objects.push(...roofs);}
+  }
+  if(masons||charter)settlement.masons=masonry.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.quarterPlan)settlement.quarters=field.quarterPlan;
   if(field.options.advanced?.builders)settlement.builders=placements.map(({index,...p})=>({...p,id:project.world.entities[index].id}));
   if(field.landPlan){
@@ -2532,7 +2589,7 @@ function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,c
  const crown=chosen.size?{buildings,spaces,stamps}:null;
  const result=nwDistrictPlan(input,settings,roads,lots,form,mode,packs,m,crown,seeds,advanced,hearts);
  if(crown){
-  const canvas=nwEmptyCanvas();
+  const canvas=result.canvas??nwEmptyCanvas();
   for(const {space,id,color,custom} of result.settlement.landmarks){
    m.spend();
    if(custom)continue;

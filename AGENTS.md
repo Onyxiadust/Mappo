@@ -1,3 +1,7 @@
+## Royal Estates IX-I · approved December 15, 2026 Pacific
+
+The owner approved The Architectural Charter. Use generation preset v17 only with district architecture rules and reuse the existing Canvas appearance format. Keep prior recipes, auxiliary access defaults and the IX-H label exclusions. IX-J, merge and release remain separate decisions.
+
 ## Royal Estates IX-H · approved December 15, 2026 Pacific
 
 The owner approved The Growing Estate and requested removal of automatic labels for stables, smith’s houses, merchant houses, charcoal stores and counting rooms. Preserve existing saved labels. Use preset v16 only with growth. IX-I, merge and release remain separate decisions.

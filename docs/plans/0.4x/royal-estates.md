@@ -14,9 +14,9 @@ Below 12 m² clear or 2 m clear span, report Constrained. Otherwise classify by 
 
 New actions include Survey property, individual member selection and whole property selection. Generation, physical relationships, presets, saves and rendering stay unchanged. Local regression coverage includes ownership, holes, boundary conflicts, water, mixed roles, archive replay, translation, undo and redo. Run the quarters and wards checks described in the Royal Realism ledger. The hosted Chromium and Firefox checks exercise the survey and property selection against the standalone build.
 
-## Proposed sequence after IX-H
+## Proposed sequence after IX-I
 
-IX-I The Architectural Charter, IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
+IX-J The Great Expansion and IX-K The Royal Exhibition. These are proposals only.
 
 ## IX-B · The Master Masons
 
@@ -77,3 +77,9 @@ Verify the six types, automatic mix, pairs, optional paths and labels, v15 valid
 Approved December 15, 2026 Pacific. After a pair or court fits, attempt seeded rear extensions to the house, working wing and companion. A pair can grow another bay on the house. Each phase respects the parcel inset, existing approach, separation and principal size. Only unconnected paired auxiliaries may turn slightly after clearance checks. Keep original gate buildings. Show actual added area in the preview. The final polygon uses the normal editable building and roof system. No economy, clock or new map schema.
 
 Check measured area against each phase, previous additions, parcel containment, access, pitched roofs, replay and preset import. Omit the five owner-selected labels on generation across recipes. Old saved maps keep their labels.
+
+## IX-I · The Architectural Charter
+
+Approved December 15, 2026 Pacific. Save district preferences independently or in preset v17. Sample a preferred family before automatic design, respect fixed forms, and let wealth scale building bulk and height. Keep landmarks and placed stamps separate. District share applies with Household and district trades with Guilds. Preserve optional paths and stage controls.
+
+Assign Canvas roof settings to whole properties according to district ownership. District hulls overlap, so geographic roof overrides alone are ambiguous. Reserve civic appearance and scatter, then up to 70% of remaining capacity for principal roof records before adding auxiliaries. Interleave districts when assigning complete groups. Report properties left with default roofs. Check native round trips, replay, malformed settings, browser import and district navigation.

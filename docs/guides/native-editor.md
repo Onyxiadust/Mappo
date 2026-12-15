@@ -350,3 +350,11 @@ Under **Generation Studio → Buildings → The Household**, enable **The Growin
 Each addition needs available space. A later wing can fit even when the main house has no room to expand. A detached side building without a driveway can turn slightly. Apply keeps ordinary editable footprints. Save a v16 preset to revisit the phases.
 
 New generation omits automatic labels for stables, smith’s houses, merchant houses, charcoal stores and counting rooms even with household labels enabled. Opening an existing map preserves its labels.
+
+### The Architectural Charter
+
+Open **Generation Studio → Buildings → The Architectural Charter**. Select a district. Choose a preferred footprint and the percentage of sites where it should be tried. Use Mixed footprints with no fixed weights. Small lots can simplify a design. Complexity governs the other automatic designs. Wealth changes size and height. Set a district roof profile and material. Click a district result to tour examples.
+
+With **The Household** enabled, the district percentage replaces the global share of lots to try. With **The Guilds**, choose a trade for the district or keep the global setting. Civic sites and custom stamps keep their designs. In very large towns some properties can use default roofs when appearance capacity runs out. Check the preview count.
+
+**Copy to all districts** applies the current rule everywhere. **Reset district** restores one district. **Save charter** exports only the rules. Enable the charter in another town and choose **Load charter** to reuse them. **Save preset** keeps the whole recipe including the charter in v17. The map retains editable buildings and roof settings.
