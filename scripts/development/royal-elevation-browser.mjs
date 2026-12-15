@@ -446,6 +446,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    if(await get('replace').isVisible())await get('replace-discard').click();
    assert.equal(norm((await read()).project),norm(JSON.parse(localTrial.archive).project));
    console.log('STREETS_PASS',engine,localTrial.summary.forgotten.removed);
+   await get('generation-studio').click();await ready();
+   await a('jump').selectOption('settlement');
+   await a('frontier').check();await ready();
+   await a('frontier-clusters').focus();await page.keyboard.press('End');await ready();
+   await a('frontier-gaps').focus();await page.keyboard.press('Home');await ready();
+   await a('frontier-view').uncheck();await a('frontier-view').check();
+   assert.match(await a('frontier-results').textContent(),/0 open sites grouped/);
+   const [edgeFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   const edgeText=await readFile(await edgeFile.path(),'utf8'),v7=JSON.parse(edgeText);
+   assert.equal(v7.formatVersion,7);assert.deepEqual(v7.frontier,{taper:65,clusters:4,gaps:0});
+   assert.deepEqual(v7.highways,v6.highways);assert.deepEqual(v7.forgotten,v6.forgotten);
+   await a('frontier').uncheck();await ready();
+   const [backFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+   assert.deepEqual(JSON.parse(await readFile(await backFile.path(),'utf8')),v6);
+   await a('preset').setInputFiles({name:'edge.json',mimeType:'application/json',buffer:Buffer.from(edgeText)});
+   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('frontier').checked);
+   await ready();assert.equal(await a('frontier-clusters').inputValue(),'4');
+   const edgeTrial=await page.evaluate(text=>Mappo.world.previewGeneration({text}),edgeText);
+   await a('use').click();
+   if(await get('replace').isVisible())await get('replace-discard').click();
+   assert.equal(norm((await read()).project),norm(JSON.parse(edgeTrial.archive).project));
+   console.log('FRONTIER_PASS',engine,edgeTrial.summary.frontier.boundary.length);
    console.log('EMBASSY_PASS',engine);
   }
   assert.deepEqual(errors,[]);

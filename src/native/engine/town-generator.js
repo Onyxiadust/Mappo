@@ -833,6 +833,109 @@ function nwTownIndex(items,padding,m,segments=false){
 
 // Generator 3. Each center competes for buildable frontage on the existing
 // street graph. Keep scoring integral after projecting onto legal sites.
+// RR-23. Sweep along the longer axis of the surviving street network.
+// Each slab inherits the full span of every buffered segment it touches.
+// Both endpoints cover that span, so interpolation cannot cut a frontage.
+function nwFrontierEnvelope(edges,m){
+ const spans=[];
+ let west=Infinity,east=-Infinity,south=Infinity,north=-Infinity;
+ for(const e of edges){
+  if(e.approach)continue;
+  let a=e.a;
+  for(const b of [...e.interior,e.b]){
+   m.spend();
+   const l=Math.min(a.x,b.x)-26,r=Math.max(a.x,b.x)+26;
+   const d=Math.min(a.y,b.y)-26,u=Math.max(a.y,b.y)+26;
+   west=Math.min(west,l);east=Math.max(east,r);south=Math.min(south,d);north=Math.max(north,u);
+   spans.push([l,r,d,u]);a=b;
+  }
+ }
+ const vertical=north-south>east-west;
+ const start=vertical?south:west,length=vertical?north-south:east-west;
+ const n=Math.min(60,Math.max(4,Math.ceil(length/36)));
+ const low=Array(n+1).fill(Infinity),high=Array(n+1).fill(-Infinity);
+ for(const [l,r,d,u] of spans){
+  const from=Math.max(0,Math.floor(((vertical?d:l)-start)*n/length));
+  const to=Math.min(n,Math.ceil(((vertical?u:r)-start)*n/length));
+  for(let i=from;i<=to;i++){
+   m.spend();low[i]=Math.min(low[i],vertical?l:d);high[i]=Math.max(high[i],vertical?r:u);
+  }
+ }
+ // Ease abrupt steps outward only. Clamp expansion to leave highway
+ // terminals beyond the boundary even on the shortest approach.
+ function side(raw,sign){
+  const values=raw.map((v,i)=>{
+   m.spend();
+   const at=j=>raw[Math.min(n,Math.max(0,j))];
+   const smooth=(at(i-2)+3*at(i-1)+4*v+3*at(i+1)+at(i+2))/12;
+   const shoulder=Math.min(i,n-i,3)*2;
+   return v+sign*Math.min(24,shoulder+Math.max(0,Math.round(sign*(smooth-v)*10)/10));
+  });
+  const out=[];
+  for(const [i,v] of values.entries()){
+   m.spend();
+   if(i&&i<n&&v===values[i-1]&&v===values[i+1])continue;
+   const t=start+length*i/n;
+   out.push(vertical?nwGenXY(v||0,t||0):nwGenXY(t||0,v||0));
+  }
+  return out;
+ }
+ const ring=[...side(low,-1),...side(high,1).reverse()];
+ return vertical?ring.reverse():ring;
+}
+
+// RR-24–27. Rank existing, independently cleared frontage. Reserve the
+// centers first, then small groups separated from all earlier nuclei.
+function nwFrontierSites(available,centers,field,draw,distance,m){
+ const {taper,clusters}=field.options.advanced.frontier;
+ const protectedSites=new Set(centers),outposts=[];
+ const radius2=Math.max(4000,field.count*250/centers.length);
+ const boundary=field.boundary;
+ for(const s of available){
+  m.spend();if(protectedSites.has(s))continue;
+  s.separation=Math.min(...centers.map(c=>distance(s,c)));
+  // Vary the outer ranks more than the core. Nearby sites share a
+  // street-scale component while retaining some independent infill.
+  const band=Math.min(1,s.separation/radius2);
+  const noise=(draw(s.e.key,'fringe',1001)+draw(s.key,'infill',1001)-1000)/1000;
+  let exposure=0;
+  if(boundary){
+   let nearest=Infinity;
+   for(const [i,p] of boundary.entries()){
+    m.spend();const q=boundary[(i+1)%boundary.length],x=q.x-p.x,y=q.y-p.y;
+    const t=Math.max(0,Math.min(1,((s.x-p.x)*x+(s.y-p.y)*y)/(x*x+y*y)));
+    nearest=Math.min(nearest,(s.x-p.x-x*t)**2+(s.y-p.y-y*t)**2);
+   }
+   exposure=Math.max(0,1-Math.sqrt(nearest)/110);
+  }
+  s.score+=Math.round(taper/100*radius2*(band*noise*2.4+exposure));
+ }
+ const size=Math.min(32,Math.max(3,Math.floor(field.target/18)));
+ const limit=Math.min(clusters,Math.floor((field.target-centers.length)/(size*3)));
+ for(let i=0;i<limit;i++){
+  let seed;
+  for(const s of available){
+   m.spend();if(protectedSites.has(s))continue;
+   if(!seed||s.separation>seed.separation)seed=s;
+  }
+  if(!seed||seed.separation<55**2)break;
+  const nearby=[],seedDistance=seed.separation*.36;
+  for(const s of available){
+   m.spend();if(protectedSites.has(s))continue;
+   const d=distance(seed,s);
+   s.separation=Math.min(s.separation,d);
+   if(d<=Math.min(seedDistance,120**2))nearby.push({s,d});
+  }
+  if(nearby.length<3)continue;
+  nearby.sort((a,b)=>{m.spend();return a.d-b.d||a.s.index-b.s.index;});
+  const members=nearby.slice(0,size);
+  for(const {s} of members){s.score=-1e11;s.outpost=true;protectedSites.add(s);}
+  outposts.push({x:seed.x,y:seed.y,buildings:members.length});
+ }
+ field.frontierPlan={outposts,commons:[]};
+ return protectedSites;
+}
+
 function nwHeartSites(available,field,scale,draw,order,m){
  const profiles=field.options.hearts;
  const {origins,dx,dy,density,count}=field;
@@ -881,8 +984,9 @@ function nwHeartSites(available,field,scale,draw,order,m){
    if(score<s.score){s.score=score;s.center=i;}
   }
  }
+ const frontier=field.options.advanced?.frontier;
+ const core=frontier?nwFrontierSites(available,centers,field,draw,distance,m):new Set(centers);
  const pool=available.slice().sort(order).slice(0,count);
- const core=new Set(centers);
  // Apportion open sites by catchment, excluding each protected center.
  // Assign fractional remainders in stable order so a single estate cannot
  // absorb a whole city's vacancy allowance.
@@ -895,7 +999,7 @@ function nwHeartSites(available,field,scale,draw,order,m){
   s.openRank=d<radius?d-100000:draw(s.key,'heart-open',100000);
   groups[s.center].rows.push(s);
  }
- const slots=count-centers.length,empty=count-field.target;
+ const slots=count-core.size,empty=count-field.target;
  let left=empty;
  for(const g of groups){
   const units=empty*g.rows.length;
@@ -906,7 +1010,16 @@ function nwHeartSites(available,field,scale,draw,order,m){
  for(const g of groups){
   g.rows.sort((a,b)=>{m.spend();return a.openRank-b.openRank||a.index-b.index;});
   if(left>0){g.take++;left--;}
-  open.push(...g.rows.slice(0,g.take));
+  const grouped=frontier?Math.round(g.take*frontier.gaps/100):0;
+  if(grouped){
+   // Start at the existing green/precinct preference. Spend only the
+   // requested share of this catchment’s open-site allowance together.
+   const focus=g.rows[0];
+   const sorted=g.rows.slice().sort((a,b)=>{m.spend();return distance(a,focus)-distance(b,focus)||a.index-b.index;});
+   const patch=new Set(sorted.slice(0,grouped));
+   field.frontierPlan.commons.push({x:focus.x,y:focus.y,sites:patch.size});
+   open.push(...patch,...g.rows.filter(s=>!patch.has(s)).slice(0,g.take-grouped));
+  }else open.push(...g.rows.slice(0,g.take));
  }
  const excluded=new Set(open);
  return {centers,open,homes:pool.filter(s=>!excluded.has(s))};
@@ -1169,7 +1282,7 @@ function nwRouteTown(input,field,m){
   }
   h.pop();return h;
  }
- const outer=field.boundary??[...half(cloud),...half(cloud.reverse())];
+ const outer=field.boundary??(field.frontierPlan?nwFrontierEnvelope(edges,m):[...half(cloud),...half(cloud.reverse())]);
  add('settlement','settlement',area(outer));
  if(field.options.districts)for(const name of NW_DISTRICTS){
   const points=homes.filter(s=>s.district===name).flatMap(s=>s.ring.map(p=>({...p})));
@@ -1243,6 +1356,7 @@ function nwRouteTown(input,field,m){
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
  if(options.hearts){
   settlement.heartBounds=field.heartBounds;
+  if(field.frontierPlan)settlement.frontier={...field.frontierPlan,boundary:outer};
   if(field.localPlan)settlement.forgotten=field.localPlan;
   if(field.highwayPlan)settlement.highways=field.highwayPlan;
   for(const [i,c] of settlement.centers.entries()){
@@ -1696,6 +1810,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
  const used=new Set(homes);
  const anchors=new Map();
  for(const s of homes)if(!anchors.has(s.district)){anchors.set(s.district,s);protectedSites.add(s);}
+ if(field.frontierPlan)for(const s of homes){m.spend();if(s.outpost)protectedSites.add(s);}
  const spare=available.filter(s=>!forbidden.has(s)&&!used.has(s));
  function place(kind,pool){
   const linked=field.options.hearts?.findIndex(h=>h.kind===kind||h.kind==='temple'&&kind==='church');

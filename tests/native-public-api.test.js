@@ -1008,3 +1008,46 @@ test('Forgotten Streets v6 preserves frontage, optional highways and reset',asyn
   w.reset({replace:true});assert.equal(norm(JSON.parse(trial.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('Organic Frontier v7 preserves drawn bounds, open budgets, optional road layers and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:7,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  frontier:{taper:85,clusters:3,gaps:100}};
+ Object.assign(p.settings,{pattern:'organic',target:120,openPercent:20});
+ const preview=q=>w.previewGeneration({text:JSON.stringify(q)});
+ for(const change of [q=>q.formatVersion=4,q=>delete q.frontier,q=>delete q.hearts,q=>q.frontier.taper=101,
+  q=>q.frontier.gaps=-1,q=>q.frontier.clusters=1.5,q=>q.frontier.clusters=5,q=>q.forgotten=null,
+  q=>q.frontier.extra=true,q=>q.advanced.frontier=q.frontier]){
+  const q=structuredClone(p);change(q);
+  assert.throws(()=>preview(q),e=>e.diagnostic.code==='INVALID_INPUT');
+ }
+ const plain=preview({...p,frontier:{taper:0,clusters:0,gaps:0}});
+ assert.equal(plain.summary.frontier.commons.length,0);assert.equal(plain.summary.frontier.outposts.length,0);
+ for(const flags of [0,1,2,3]){
+  if(flags&1)p.highways={exits:['east','west'],alignment:80};else delete p.highways;
+  if(flags&2)p.forgotten={circulation:50,alleys:true,footpaths:true,trim:true};
+  if(flags===3){
+   p.advanced.shape='drawn';p.advanced.outline=[[5,5],[95,5],[95,50],[65,50],[65,95],[5,95]];
+  }
+  const text=JSON.stringify(p);
+  assert.deepEqual(w.inspectGenerationPreset({text}).preset,p);
+  for(const action of ['reroll','shuffle']){
+   const q=w.randomizeGenerationPreset({text,action,layer:'all'}).preset;
+   assert.equal(q.formatVersion,7);assert.deepEqual(q.frontier,p.frontier);
+  }
+  const trial=preview(p),f=trial.summary.frontier;
+  assert.equal(!!trial.summary.highways,!!(flags&1));assert.equal(!!trial.summary.forgotten,!!(flags&2));
+  assert.equal(trial.summary.openSites,30);
+  assert.equal(f.commons.reduce((a,b)=>a+b.sites,0),30);assert(f.outposts.length>0);
+  if(flags===3)assert.equal(f.boundary.length,6);
+  assert(!trial.archive.includes('"frontier":'));
+  w.applyGeneration({previewId:trial.previewId,replace:true});
+  assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+  const norm=obj=>JSON.stringify(obj).replace(/[a-f0-9]{32}/g,'NS');
+  w.reset({replace:true});assert.equal(norm(JSON.parse(trial.archive).project),norm(w.getSnapshot().project));
+ }
+});

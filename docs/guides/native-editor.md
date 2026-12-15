@@ -232,3 +232,13 @@ Open **Generation Studio → Roads → Forgotten Streets · Realism**. This enab
 - **Shorten unused street ends** cuts excess length past the last site where space allows. A street serving a single building can remain a dead end.
 
 Teal shows alleys and violet shows extra links. The count below the controls reports the changes. Use **Refresh preview** for towns above 500 buildings. Disabling Forgotten Streets keeps anchors and any highways. Save a v6 preset to reproduce these choices. Older builds may reject it.
+
+### The Organic Frontier
+
+Open **Generation Studio → Settlement → Organic Frontier · Realism**. This enables anchors and works with either road option. Start with **Natural** for a perimeter that follows the streets. To keep a specific outline, choose **Draw a boundary** with organic, grid, branching or hybrid streets.
+
+- **Edge taper** varies density toward the outskirts. Higher values also favor sites farther inside shaped boundaries. At zero, placement retains the original anchor ranking before any requested clusters and grouping.
+- **Outlying clusters** requests up to four groups of at least three buildings each. The counter reports how many fit. Small settlements and closely spaced centers can leave too little room.
+- **Group open sites** concentrates a share of each center’s existing allowance around a common. Set **Open sites** above zero to see an effect. A common is a group of vacant sites. It adds no park object.
+
+Blue rings mark cluster origins and green rings mark commons. **Centers & sites** shows the border and individual vacancies. Refresh the preview after changing towns above 500 buildings. The same seed and controls reproduce the result. Save a v7 preset to retain the controls. Switching off Organic Frontier keeps the anchors and selected road options. Earlier builds may reject v7.

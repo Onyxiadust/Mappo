@@ -56,7 +56,7 @@ const nwHeartTypes={
  castle:['Castle','Reserves a broader inner precinct where space allows.']
 };
 function nwSetStudioVersion(p,a){
- if(p.hearts){p.formatVersion=p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
+ if(p.hearts){p.formatVersion=p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;
  const advanced=p.settings.target>192||a.shape!=='natural'||a.compactness!==50||a.scale!==100||
   Object.keys(a.districts).length||Object.keys(a.forms).length||a.streets;
@@ -93,7 +93,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||(p?.formatVersion===3||p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||(p?.formatVersion===3||p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6||p?.formatVersion===7)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -189,9 +189,10 @@ function nwCheckStudioPreset(p){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
  const base=nwStudioDefaults();
  delete base.advanced;
- const realism=p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6;
- if(p?.formatVersion===6)base.forgotten=null;
- if(p?.formatVersion===5||p?.formatVersion===6&&Object.hasOwn(p,'highways'))base.highways=null;
+ const realism=p?.formatVersion===4||p?.formatVersion===5||p?.formatVersion===6||p?.formatVersion===7;
+ if(p?.formatVersion===7)base.frontier=null;
+ if(p?.formatVersion===6||p?.formatVersion===7&&Object.hasOwn(p,'forgotten'))base.forgotten=null;
+ if(p?.formatVersion===5||(p?.formatVersion===6||p?.formatVersion===7)&&Object.hasOwn(p,'highways'))base.highways=null;
  if(p?.formatVersion===3||realism)base.advanced=null;
  if(realism)base.hearts=null;
  record(p,Object.keys(base));
@@ -202,7 +203,13 @@ function nwCheckStudioPreset(p){
  for(const layer of nwStudioLayers)for(const k of Object.keys(NW_TOWN_CONTROLS[layer])){
   if(!nwTownFieldValid(layer,k,p.settings[k]))fail('Check '+NW_TOWN_CONTROLS[layer][k].title+' in the generation settings.');
  }
- if(p.formatVersion===6){
+ if(p.formatVersion===7){
+  record(p.frontier,['taper','clusters','gaps']);
+  const {taper,clusters,gaps}=p.frontier;
+  if(!uint(taper)||taper>100||!uint(clusters)||clusters>4||!uint(gaps)||gaps>100)
+   fail('Check edge taper, outlying clusters and grouped open sites.');
+ }
+ if(Object.hasOwn(p,'forgotten')){
   record(p.forgotten,['circulation','alleys','footpaths','trim']);
   const f=p.forgotten;
   if(!uint(f.circulation)||f.circulation>100||[f.alleys,f.footpaths,f.trim].some(b=>typeof b!=='boolean'))
@@ -263,7 +270,9 @@ function nwStudioTown(p){
   if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
- const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,p.forgotten?{...p.advanced,forgotten:p.forgotten,...(p.highways?{highways:p.highways}:{})}:p.highways?{...p.advanced,highways:p.highways}:p.advanced,p.hearts);
+ const advanced=p.hearts?{...p.advanced}:p.advanced;
+ for(const key of ['highways','forgotten','frontier'])if(p[key])advanced[key]=p[key];
+ const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
  if(p.labels){
@@ -448,13 +457,17 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  }
  realism.onchange=()=>{
   if(realism.checked){p.hearts=[];$('guide').checked=true;}
-  else{delete p.hearts;delete p.highways;delete p.forgotten;}
+  else{delete p.hearts;delete p.highways;delete p.forgotten;delete p.frontier;}
   schedule();
  };
  function syncHearts(){
   const active=!!p.hearts;
   edition.textContent=active?'ROYAL REALISM   /   GENERATOR 3':'ROYAL DIVERSITY   /   GENERATOR 2';
   realism.checked=active;heartPanel.hidden=!active;
+  frontier.checked=!!p.frontier;edgePanel.hidden=!p.frontier;
+  if(p.frontier)for(const [key,input,value] of edgeControls){
+   input.value=p.frontier[key];value.textContent=input.value+(key==='clusters'?'':'%');
+  }
   local.checked=!!p.forgotten;localPanel.hidden=!p.forgotten;
   if(p.forgotten){
    circulation.value=p.forgotten.circulation;percent.textContent=circulation.value+'%';
@@ -494,6 +507,25 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const sizes=select(groups.settlement,'size','Quick size',[['','Custom'],[6,'Homestead · 6'],[18,'Hamlet · 18'],[72,'Village · 72'],[180,'Town · 180'],[500,'City · 500'],[1000,'Large city · 1,000'],[2048,'Metropolis · 2,048']]);
  sizes.onchange=()=>{if(sizes.value){fields.target.value=sizes.value;fields.target.oninput();}};
  make(groups.settlement,'p',null,'Up to 2,048 buildings. Above 500, choose Refresh after editing.','hint');
+ const frontier=check(groups.settlement,'frontier','Organic Frontier · Realism');
+ const edgePanel=make(groups.settlement,'div','frontier-settings');
+ edgePanel.style.cssText='padding:12px;margin:8px 0;background:#e5ede1;border-radius:9px';
+ const edgeControls=[['taper','Edge taper',100],['clusters','Outlying clusters',4],['gaps','Group open sites',100]].map(([key,title,max])=>{
+  const label=make(edgePanel,'label',null,title),value=make(label,'output');
+  const input=make(label,'input','frontier-'+key);
+  input.type='range';input.min=0;input.max=max;
+  input.oninput=()=>{p.frontier[key]=input.valueAsNumber;schedule();};
+  return [key,input,value];
+ });
+ make(edgePanel,'p',null,'Natural borders follow streets. Drawn borders keep their shape. Taper varies outer density. Clusters need room for at least three buildings. Grouping uses your existing open sites.','hint');
+ const edgeCount=make(edgePanel,'p','frontier-results',null,'hint');
+ const edgeView=check(edgePanel,'frontier-view','Mark clusters in blue and commons in green',true);
+ edgeView.onchange=()=>paint();
+ frontier.onchange=()=>{
+  if(frontier.checked){p.hearts??=[];p.frontier={taper:65,clusters:2,gaps:75};$('guide').checked=true;}
+  else delete p.frontier;
+  schedule();
+ };
  const shape=select(groups.settlement,'shape','Settlement silhouette',Object.entries(nwStudioShapes));
  const shapeHint=make(groups.settlement,'p',null,'Use organic, grid, branching or hybrid streets for a shaped town.','hint');
  const outlineBox=make(groups.settlement,'div','outline-box');
@@ -730,7 +762,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   clearTimeout(timer);ready=false;use.disabled=save.disabled=true;
  }
  function schedule(delay=240){
-  ++token;reading=false;invalidate();tally.textContent='';
+  ++token;reading=false;invalidate();tally.textContent=edgeCount.textContent='';
   if(delay)recipes.value='custom';
   placing=-1;syncHearts();
   nwSetStudioVersion(p,advanced);syncAdvanced();
@@ -758,6 +790,10 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     city=next;camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
     stats.textContent=s.target+' buildings  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
+    if(t.frontier){
+     const {outposts,commons}=t.frontier;
+     edgeCount.textContent=outposts.length+' of '+p.frontier.clusters+' clusters · '+outposts.reduce((n,g)=>n+g.buildings,0)+' outlying buildings · '+commons.reduce((n,g)=>n+g.sites,0)+' open sites grouped';
+    }
     if(t.forgotten){
      const f=t.forgotten;
      tally.textContent=f.removed+' roads removed · '+f.shortened+' shortened ('+f.meters+' m) · '+f.alleys+' alleys · '+f.shortcuts+' extra links';
@@ -857,6 +893,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
     g.beginPath();g.roundRect(x-width/2,y-21,width,42,10);g.fill();g.stroke();
     g.fillStyle='#fff5da';g.fillText(title,x,y+1);
    }
+  }
+  if(s.frontier&&edgeView.checked){
+   g.save();
+   for(const group of [...s.frontier.outposts,...s.frontier.commons]){
+    const {x,y}=xy(group),tone=group.buildings?'#175c99':'#267345';
+    g.beginPath();g.arc(x,y,14,0,Math.PI*2);
+    g.lineWidth=6;g.strokeStyle='#fffefa';g.stroke();
+    g.lineWidth=4;g.strokeStyle=tone;g.stroke();
+   }
+   g.restore();
   }
   if(!$('guide').checked)return;
   g.beginPath();

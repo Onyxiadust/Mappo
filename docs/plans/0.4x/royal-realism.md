@@ -94,3 +94,15 @@ Approved December 14, 2026 Pacific, including RR23 preset v6 only with Forgotten
 - RR-22 validates the archived graph, access chains, unchanged primary geometry and frontage, and connectivity with all optional links excluded. The original structure meter and native admission still apply.
 
 Run `node scripts/development/royal-highways.mjs "" streets` and `node scripts/development/royal-highways.mjs "" local`. Replace the empty argument with `large` for the 2,048-building cases. Omit the variant for the v5 control. The public API regression covers validation, both presets with and without highways, off switches, application and reset. The browser journey exercises highlights, controls and saved recipe reload.
+
+## Batch V · The Organic Frontier
+
+Approved December 14, 2026 Pacific. The owner gave standing permission under RR23 for necessary persistence changes during Royal Realism. Document the scope of each change. This batch adds v7 only for active Frontier recipes. No map changes or migrations are required. The next batch still requires approval.
+
+- RR-23 sweeps buffered street segments along the longer axis after road refinement. Each slab covers its frontage at both ends. Outward smoothing is capped at 24 m beyond the 26 m buffer. Natural approaches remain outside at their terminal points. The ring uses at most 122 vertices.
+- RR-24 groups a requested share of open frontage around the first preferred vacancy per catchment. Preserve total vacancies and never select a center or reserved cluster home.
+- RR-25 reserves three to 32 nearby legal sites per outlying group. Select distant seeds in stable order, at least 55 m from centers and prior seeds. At most four groups fit within the building budget. Protect them during civic placement.
+- RR-26 varies ranks using street-scale and site-scale seed draws weighted by distance to the nearest center. The center assignment and strength model remain in force.
+- RR-27 preserves shaped and drawn boundaries and weighs proximity to their actual segments inside a 110 m band. The existing broad-neck and compatible-layout requirements still apply.
+
+Run `node scripts/development/royal-highways.mjs "" frontier` and repeat with `rim` in place of `frontier` to exercise towns without highways. Replace the empty argument with `large` for the 2,048-building cases. Both variants exercise optional local streets. Verify parcel corners, archive boundary, access, open totals, outpost seeds, primary routes and approaches. The browser journey checks v7 download, v6 restoration, reload and application. The public API test covers all four combinations of road options and reset.

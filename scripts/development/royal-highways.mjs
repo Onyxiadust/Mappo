@@ -9,7 +9,7 @@ import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js
 
 // Optional fourth batch modes reuse the same independent archive checks.
 const variant=process.argv[3];
-assert([undefined,'streets','local'].includes(variant));
+assert([undefined,'streets','local','frontier','rim'].includes(variant));
 const sides=['north','east','south','west'];
 const hearts=[['market',[16,25]],['temple',[70,72]],['castle',[90,15]]].map(([kind,position])=>({kind,position,strength:100}));
 function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDefaults()){
@@ -22,7 +22,13 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
   advanced:{shape,outline,compactness:50,scale:100,districts:{},forms:{},streets},
   highways:{alignment,exits}});
  let reference;
- if(variant){
+ const frontier=variant==='frontier'||variant==='rim';
+ if(frontier){
+  if(variant==='rim')delete p.highways;
+  if(seed%2===0)p.forgotten={circulation:50,trim:true,alleys:true,footpaths:true};
+  p.frontier={taper:alignment,clusters:4,gaps:100};
+  p.formatVersion=7;
+ }else if(variant){
   if(variant==='local'){delete p.highways;p.formatVersion=4;}
   reference=nwStudioTown(p).settlement;
   p.formatVersion=6;
@@ -47,7 +53,20 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  const access=links('access-binding'),joins=links('connection');
  assert.equal(of('building').length,target);
  for(const b of of('building'))assert(roads.has(joins.get(access.get(b.id))));
- if(variant){
+ if(frontier){
+  const land=of('settlement')[0].geometry.polygons;
+  assert.deepEqual(land[0].outer,t.frontier.boundary);
+  assert.equal(t.frontier.commons.reduce((n,g)=>n+g.sites,0),t.open.length);
+  assert.equal(t.open.length,Math.ceil(target*p.settings.openPercent/(100-p.settings.openPercent)));
+  const meter=nwCreateStructureMeter();
+  for(const e of of('parcel'))for(const point of e.geometry.polygons[0].outer)
+   assert.equal(nwGeometryPointLocation(point,land,meter),'inside');
+  for(const group of t.frontier.outposts){
+   assert(group.buildings>=3);
+   assert(t.sites.some(s=>s.x===group.x&&s.y===group.y));
+  }
+  assert(t.frontier.outposts.length<=p.frontier.clusters);
+ }else if(variant){
   const f=t.forgotten;
   assert.equal(t.roads+f.removed,reference.roads);
   assert.deepEqual(t.highways,reference.highways);
@@ -114,7 +133,7 @@ function prove(pattern,target,seed,alignment,exits,shape='natural',p=nwStudioDef
  }
  }
  const digest=createHash('sha256').update(JSON.stringify(doc.project).replace(/[a-f0-9]{32}/g,'ID')).digest('hex');
- console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
+ console.log(JSON.stringify({pattern,target,seed,alignment,exits,shape,roads:roads.size,primary:plan?.lines.length??0,...(frontier?{outposts:t.frontier.outposts.length,open:t.open.length,vertices:t.outer.length}:variant?{forgotten:{...t.forgotten,lines:undefined}}:{}),digest}));
 }
 const mode=process.argv[2];
 if(mode==='large'){

@@ -1,3 +1,7 @@
+## Royal Realism · Batch V approved December 14, 2026 Pacific
+
+The owner approved [The Organic Frontier](docs/plans/0.4x/royal-realism.md) and gave standing RR23 permission to update saves and presets as needed for Royal Realism. Document changes and preserve prior recipes. This batch needs only generation preset v7 for active Frontier controls. Keep Schema 12, the no-migration rule, budgets and separate batch, merge and release decisions.
+
 ## Royal Realism · Batch IV approved December 14, 2026 Pacific
 
 The owner approved [The Forgotten Streets](docs/plans/0.4x/royal-realism.md) and RR23 generation preset v6 only when Forgotten Streets is active, with or without highways. Preserve earlier presets, map formats and limits. Batch V, merge and release remain separate decisions.
