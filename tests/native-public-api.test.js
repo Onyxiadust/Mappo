@@ -1150,3 +1150,35 @@ test('Master Builders v9 controls preserve streets, parcels, explicit forms and 
   w.reset({replace:true});assert.equal(norm(JSON.parse(ready.archive).project),norm(w.getSnapshot().project));
  }
 });
+
+test('Turning a front keeps the original station and meets both faces squarely',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world;
+ w.generate({name:'Before',preset:'small',seed:5,replace:true});
+ const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:9,generator:3,
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  hearts:[{kind:'market',position:[15,35],strength:110},{kind:'castle',position:[85,65],strength:90}],
+  builders:{setback:0,alignment:100,variety:100,fill:100},places:[]};
+ Object.assign(p.settings,{pattern:'organic',target:72,form:'mixed'});
+ const preview=()=>w.previewGeneration({text:JSON.stringify(p)});
+ const straight=preview();
+ p.builders.alignment=0;
+ const angled=preview();
+ assert.deepEqual(angled.summary.builders.map(b=>b.street),straight.summary.builders.map(b=>b.street));
+ const {entities,relations}=JSON.parse(angled.archive).project.world;
+ const byId=new Map(entities.map(e=>[e.id,e]));
+ const providers=new Map(relations.filter(r=>r.kind==='access-binding').map(r=>[r.sourceId,r.targetId]));
+ let checked=0;
+ for(const b of angled.summary.builders){
+  if(!b.bend)continue;
+  const {rotation}=byId.get(b.id).geometry.transform;
+  const [door,bend,street]=byId.get(providers.get(b.id)).geometry.points;
+  const orthogonal=(a,z,heading)=>Math.abs((z.x-a.x)*Math.cos(heading)+(z.y-a.y)*Math.sin(heading));
+  assert(orthogonal(door,bend,rotation)<1e-7);
+  // Reported angles are rounded to hundredths of a degree.
+  assert(orthogonal(bend,street,rotation-b.angle*Math.PI/180)<.0005);
+  assert(orthogonal(door,street,rotation)>.001);
+  checked++;
+ }
+ assert(checked>0);
+});
