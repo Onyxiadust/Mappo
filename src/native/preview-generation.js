@@ -236,7 +236,7 @@ function nwStudioTown(p){
  const document=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,documentId:'d:'+nwSecureNamespace(),appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const meter=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(document,meter);
- const bytes=p.formatVersion===3?nwTownAdmission(meter,encode):encode(),host=nwCreateEditorHost();
+ const bytes=p.formatVersion===3||p.settings.target>40?nwTownAdmission(meter,encode):encode(),host=nwCreateEditorHost();
  host.open(bytes);
  return {bytes,plan:host.view().plan,scene:nwPngScene(host.view()),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),

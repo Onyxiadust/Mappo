@@ -400,7 +400,7 @@ function nwEmitTown(project,specs,links,allocationNamespace,meta,m){
   m.spend();w.relations.push({id:ids.get(s.key),kind:s.kind,sourceId:ids.get(s.source),targetId:ids.get(s.target),payload:s.payload});
  }
  const verify=()=>nwValidateRelationships(project,m);
- const evidence=nwRequireIndependentVerification(()=>specs.length>650?nwTownAdmission(m,verify):verify());
+ const evidence=nwRequireIndependentVerification(()=>specs.length>150?nwTownAdmission(m,verify):verify());
  return {project,evidence,generator:Object.freeze(meta)};
 }
 
@@ -706,7 +706,11 @@ function nwStreetSites(network,field,m){
  for(const e of edges){
   let a=e.a,at=0;
   for(const b of [...e.interior,e.b]){
-   m.spend();const len=Math.hypot(b.x-a.x,b.y-a.y);
+   // Keep the scaled two-component norm in a fixed order. Math.hypot can
+   // vary by one ulp across engines and move a snapped frontage.
+   m.spend();const dx=b.x-a.x,dy=b.y-a.y,scale=Math.max(Math.abs(dx),Math.abs(dy));
+   if(!scale)nwGenFail("zero-length street segment");
+   const len=scale*Math.sqrt((dx/scale)**2+(dy/scale)**2);
    segments.push({a,b,at,len,e,u:(b.x-a.x)/len,v:(b.y-a.y)/len});
    at+=len;a=b;
   }

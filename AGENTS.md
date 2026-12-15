@@ -1,3 +1,7 @@
+## Royal Diversity — Batch IX approved December 14, 2026 Pacific
+
+The owner authorized [The Great Census](docs/development/reports/royal-census.md), recovery and integration of the tested corrections, and qualification on draft PR #165. Keep the extended census off ordinary pushes. Preserve Classic, Schema 12, map and recipe formats and existing work limits. No merge or release.
+
 ## Royal Diversity — Batches VIII-D through VIII-G approved December 14, 2026 Pacific
 
 The owner approved [Metropolis, Demographics, Thoroughfares and Silhouette](docs/plans/0.4x/royal-diversity.md), including version 3 presets only when advanced controls or more than 192 buildings require them. Preserve v1 and v2 otherwise. Keep the 6,000,000 work ceiling and native map formats. Census, Gallery, Workshop and Mountain Kingdom remain separate decisions.

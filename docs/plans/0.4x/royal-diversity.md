@@ -208,3 +208,7 @@ The owner approved the Metropolis, Demographics, Thoroughfares and Silhouette to
 Run the scale and boundary study with `node --input-type=module -e "import {verifyMetropolis} from './scripts/development/royal-diversity.mjs'; console.log(verifyMetropolis())"`. Repeat under `--import ./scripts/development/native-current-tests.mjs`. Pass a single-element array of layout IDs for independent runs. Keep this study off ordinary pushes. It checks complete road and building access, weights, containment, limits and every layout at 2,048. The Census still needs separate approval.
 
 The [focused browser trial](https://github.com/Onyxiadust/Mappo/actions/runs/49450140240) checked drawn preset round trips and the 2,048-building organic case in the offline editor. From Refresh through a ready preview took 3,169 ms in Chromium and 3,095 ms in Firefox. Including application, save and reopen, the same runs took 11,886 and 11,547 ms. These are single observations. Local Node previews for other street strategies exceeded the five-second aspiration. The focused runs do not certify every setting or replace the Census.
+
+## Batch IX · The Great Census · approved December 14, 2026 Pacific
+
+The [Census report and reproduction steps](../../development/reports/royal-census.md) cover the integrated generation matrix, visual assessment, browser replay correction and performance limits. The approval supersedes the earlier pending Census entries. Gallery, Workshop, Mountain Kingdom and release remain separate.
