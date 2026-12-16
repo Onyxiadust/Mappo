@@ -292,7 +292,8 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const corridors=[],skipped=[],build=[],guards=[],deferred=[];
  const paths=[];
  let probes=0,attempts=0;
- const limit=Math.min(32,12+Math.ceil((needs.terrace+needs.summit)/6));
+ const climb=!!q.sharedClimbs,landings=[];
+ const limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));
  function add(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};
   world.entities.push(e);return e;
@@ -355,7 +356,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    if(!localOnly&&probes<limit){
     probes++;
-    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side));
+    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb);
     attempts+=net.attempts;
     if(!d.connected){
      world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];
@@ -365,7 +366,11 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
     }
     paths.push(...net.paths);
     const map=new Map(world.entities.map(e=>[e.id,e]));
-    for(const path of net.paths)for(const leg of path.legs) corridors.push(nwRoadCentreline(map.get(leg.id),map));
+    for(const path of net.paths)for(const leg of path.legs){
+     const ps=nwRoadCentreline(map.get(leg.id),map);
+     corridors.push(ps);
+     if(climb&&leg.grade)landings.push(ps[0],ps.at(-1));
+    }
    }
    guards.push(...side);
   }
@@ -404,12 +409,12 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  for(const type of ['terrace','summit']){
   if(!needs[type])continue;
   const ranked=anchors.filter(s=>s.type===type).sort((a,b)=>a.approach.distance-b.approach.distance||b.score-a.score);
-  for(const [i,s] of ranked.entries())queue.push({p:s.approach.to,rank:i});
+  for(const [i,s] of ranked.entries())queue.push({p:s.approach.to,rank:climb&&type==='terrace'&&needs.summit>needs.terrace?i+1:i});
  }
  for(const s of anchors)queue.push({p:s.approach.to,rank:1000+s.approach.distance});
  queue.sort((a,b)=>a.rank-b.rank);
  for(const {p} of queue){
-  if(scanned.length>=8||!needs.terrace&&!needs.summit)break;
+  if(scanned.length>=(climb?12:8)||!needs.terrace&&!needs.summit)break;
   if(scanned.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<75))continue;
   scanned.push(p);
   const scan=nwMicroSurvey(world,q,p,'after','estate',survey);
@@ -417,7 +422,18 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900});
   }
   candidates.sort((a,b)=>reserve?Number(b.g.type==='summit')-Number(a.g.type==='summit')||b.score-a.score:b.score-a.score);
-  for(const {g,f} of candidates){
+  let rankedAt=-1;
+  for(let i=0;i<candidates.length;i++){
+   // After each new climb, choose the next footprint by walking distance
+   // to its landings. The route search still proves actual connectivity.
+   if(climb&&landings.length&&rankedAt!==landings.length){
+    rankedAt=landings.length;
+    const rest=candidates.splice(i);
+    for(const c of rest)c.distance=Math.min(...landings.map(p=>Math.hypot(p.x-c.f.x,p.y-c.f.y)));
+    rest.sort((a,b)=>Number(b.g.type==='summit')-Number(a.g.type==='summit')||a.distance-b.distance||b.score-a.score);
+    candidates.push(...rest);
+   }
+   const {g,f}=candidates[i];
    if(!needs[g.type])continue;
    if(reserve&&probes<limit&&skipped.some(s=>s.height===g.height&&Math.hypot(s.center.x-f.x,s.center.y-f.y)<24))continue;
    needs[g.type]-=district(g,f,g.type,needs[g.type]);

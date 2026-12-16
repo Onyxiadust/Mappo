@@ -2192,3 +2192,31 @@ test('Royal Reservations | reject invalid flags and replay reserved approaches',
  assert.deepEqual(a.plan.roads.map(r=>r.points),b.plan.roads.map(r=>r.points));
  assert.equal(a.settlers.routes.homes,22);
 });
+
+test('Climbing City | shared ramps serve reopened public streets',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwClimbingDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:30,townVersion:1,landscape:{...nwClimbingDefaults(),seed:44,form:'alpine'}};
+ for(const sharedClimbs of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,sharedClimbs}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:29}));
+ const a=nwStudioTown(p),s=a.settlers;
+ const host=nwMountainHost();host.open(a.bytes);
+ const es=host.view().document.project.world.entities;
+ const roads=es.filter(e=>e.kind==='road'&&e.payload.rights==='public');
+ assert(s.routes.grade>0&&s.routes.grade<=p.landscape.roadGrade);
+ assert(s.climb.shared.length&&s.climb.forks.length);
+ assert.equal(s.climb.homes,15);assert.equal(s.routes.homes,22);assert.equal(s.reservations.limit,26);
+ for(const r of s.climb.shared){
+  assert.equal(roads.find(e=>e.id===r.id).payload.class,'ramp');
+  const seen=new Set([roads[0].payload.startId]);
+  for(const id of seen)for(const e of roads)if(e.id!==r.id){
+   const {startId,endId}=e.payload;
+   if(id===startId)seen.add(endId);
+   if(id===endId)seen.add(startId);
+  }
+  const cut=s.districts.filter(d=>d.connected&&!seen.has(roads.find(e=>e.id===d.road).payload.startId));
+  assert.equal(cut.length,r.streets);
+  assert.equal(cut.reduce((n,d)=>n+d.homes,0),r.homes);
+ }
+ const b=nwStudioTown(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(b.plan.roads.map(e=>e.points),a.plan.roads.map(e=>e.points));
+});

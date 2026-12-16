@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09B · approved December 16, 2026 Pacific
+
+[The Climbing City](docs/plans/0.4x/royal-geography.md#rgeo-09b--the-climbing-city) adds v30 shared mountain approaches. Retain v29 replay and distinguish local streets from public valley routes. RGEO-09C, merge and release remain separate.
+
 ## Royal Geography · RGEO-09A · approved December 16, 2026 Pacific
 
 [The Royal Reservations](docs/plans/0.4x/royal-geography.md#rgeo-09a--the-royal-reservations) introduces v29 planning before lots. The owner ratified 09A–09G and the revised sequence through 15. Only 09A is authorized for implementation. Keep v28 replay and report placement separately from access. RGEO-09B, merge and release remain separate.

@@ -6,7 +6,7 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 import {nwRoadDeck} from './kings-roads.js';
 
-export function nwMountainRoads(project,settlers,grade,guards=[]){
+export function nwMountainRoads(project,settlers,grade,guards=[],climb=false){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
  const ground=nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -86,7 +86,12 @@ export function nwMountainRoads(project,settlers,grade,guards=[]){
  const initial=network.size;
  function search(d,pass){
   const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=pass?355:255;
-  const targets=[...network.values()].sort((a,b)=>near(a)-near(b)).slice(0,36);
+  const targets=[...network.values()].sort((a,b)=>near(a)-near(b));
+  // Keep earlier upper junctions eligible even behind a dense valley grid.
+  if(climb){
+   const forks=targets.filter(t=>t.id&&near(t)<range&&ground.at({x:t.x,y:t.y}).heightMm>0).slice(0,18);
+   targets.splice(0,targets.length,...new Set([...forks,...targets.slice(0,36)]));
+  }else targets.length=Math.min(36,targets.length);
   const start=ends(entities.get(d.road)).map(id=>({...pos(id),id}));
   const lineage=new Set();
   for(let id=d.support;id;id=entities.get(id).payload.parentId)lineage.add(id);
@@ -145,17 +150,18 @@ export function nwMountainRoads(project,settlers,grade,guards=[]){
     const offset=len*(i+(pass?.38:.5))/steps;
     const p=(x,y)=>point(a.x+ux*(x+offset)-uy*y,a.y+uy*(x+offset)+ux*y);
     if(near(p(0,0))>range)continue;
-    const gap=pass?3.4:5;
+    const gap=pass?(climb?2.6:3.4):5;
     const u=p(0,gap),v=p(0,-gap);
     if(!clear(u,v,edge))continue;
     // Native outer rings run counterclockwise. Follow both sides of the contour.
     nodes.push(u,v);
     const run=Math.max(6,(rise*100/grade-2*gap)/2+.4);
-    for(const sign of [-1,1]){
-     const top=p(sign*run,gap+1.6);
+    // Shift the turn along a tight shelf while preserving the required run.
+    for(const shift of climb&&pass?[0,run*.62,-run*.62]:[0])for(const sign of [-1,1]){
+     const top=p(sign*(run+shift),gap+1.6);
      if(!clear(top,u))continue;
      for(const turn of [-1,1]){
-      const foot=p(turn*sign*run,-gap-1.6);
+      const foot=p(turn*sign*(run-shift),-gap-1.6);
       if(!clear(v,foot))continue;
       const length=dist(top,u)+dist(u,v)+dist(v,foot);
       const entry={...top};
@@ -221,7 +227,15 @@ export function nwMountainRoads(project,settlers,grade,guards=[]){
    added.push({id,kind,geometry,payload,origin:'generated'});return id;
   }
   let startId=chain[0].a.id;
-  for(const e of chain){
+  // Provide a real branch point on long dry contour traverses. Never
+  // subdivide a grade or a carrier with a measured deck interval.
+  const links=climb?chain.flatMap(e=>{
+   if(e.rise||e.deck||e.length<32)return [e];
+   const mid=point((e.a.x+e.b.x)/2,(e.a.y+e.b.y)/2);
+   if(ground.at({x:mid.x,y:mid.y}).heightMm<=0)return [e];
+   return [{a:e.a,b:mid,length:e.length/2},{a:mid,b:e.b,length:e.length/2}];
+  }):chain;
+  for(const e of links){
    const endId=e.b.id??add('junction',{kind:'point',position:point(e.b.x,e.b.y)},{});
    const id=add('road',{kind:'path',interior:e.bends??[]},{startId,endId,class:e.rise?'ramp':'ordinary',rights:'public',width});
    if(e.deck)add('bridgeSpan',{kind:'carrierIntervals',intervals:[{carrierId:id,...e.deck}]},{name:'Mountain crossing',deckWidth:width});

@@ -24,9 +24,28 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    {startId:ids.get(e.a.key),endId:ids.get(e.b.key),width:e.width,class:'ordinary',rights:'public'});
   land.finish(project);
   w.allocation=structuredClone(w.allocation);
-  const plan={base:w.entities.length};
-  const result=nwSettleShelves(project,q,land.survey.finish(w).after,needs,seed,plan);
-  draft={w,plan,owner,result};
+  const survey=land.survey.finish(w).after;
+  function propose(copy,settings){
+   const plan={base:copy.world.entities.length};
+   const result=nwSettleShelves(copy,settings,survey,needs,seed,plan);
+   return {w:copy.world,plan,owner,result};
+  }
+  draft=propose(q.sharedClimbs?structuredClone(project):project,q);
+  if(q.sharedClimbs){
+   // Keep a complete placement ahead of a partial plan. Compare only
+   // detached proposals, before the valley has selected any lots.
+   const missing=r=>r.unmet.summit+r.unmet.terrace;
+   const measure=d=>d.result.climb=traceClimbs(d.w,d.plan.base,d.result.districts);
+   const b=draft.result;
+   measure(draft);
+   if(b.routes.homes<needs.summit+needs.terrace||!b.climb.homes&&b.districts.length>1){
+    const alternate=propose(project,{...q,sharedClimbs:false});
+    const a=alternate.result;
+    measure(alternate);
+    if(missing(a)<missing(b)||missing(a)===missing(b)&&
+     (a.routes.homes>b.routes.homes||a.routes.homes===b.routes.homes&&a.climb.homes>b.climb.homes))draft=alternate;
+   }
+  }
  }
  land.route=(net,b,m)=>{route(net,b,m);network=net;reserve()};
  land.expand=()=>{expand();reserve()};
@@ -72,4 +91,45 @@ export function nwReserveClimbs(land,input,q,needs,seed){
   Object.assign(world,trial);
   return remap(result);
  };
+}
+
+// Trace the new tree back to its valley roots by junction identity.
+// Each accepted chain attaches to the live network at exactly one end.
+function traceClimbs(w,base,districts){
+ const map=new Map(w.entities.map(e=>[e.id,e])),links=new Map(),parent=new Map();
+ const queue=[];
+ for(const e of w.entities.slice(0,base))if(e.kind==='junction'){
+  queue.push(e.id);parent.set(e.id,null);
+ }
+ for(const e of w.entities.slice(base))if(e.kind==='road'&&e.payload.rights==='public'){
+  const {startId:a,endId:b}=e.payload;
+  for(const [u,v] of [[a,b],[b,a]]){
+   if(!links.has(u))links.set(u,[]);
+   links.get(u).push({to:v,road:e});
+  }
+ }
+ for(const u of queue)for(const {to,road} of links.get(u)??[])if(!parent.has(to)){
+  parent.set(to,{u,road});queue.push(to);
+ }
+ const usage=new Map(),forks=[];
+ let homes=0;
+ for(const j of queue)if(parent.get(j)&&links.get(j)?.length>=3)forks.push(map.get(j).geometry.position);
+ for(const d of districts){
+  const {startId,endId}=map.get(d.road).payload;
+  let j=parent.get(startId)?.road.id===d.road?endId:startId;
+  if(d.connected!==parent.has(j))throw Error('Unverified mountain branch');
+  d.climbs=[];
+  while(parent.get(j)){
+   const {u,road}=parent.get(j);
+   if(road.payload.class==='ramp'){
+    d.climbs.push(road.id);
+    if(!usage.has(road.id))usage.set(road.id,{id:road.id,point:map.get(j).geometry.position,streets:0,homes:0});
+    const item=usage.get(road.id);item.streets++;item.homes+=d.homes;
+   }
+   j=u;
+  }
+ }
+ const shared=[...usage.values()].filter(r=>r.streets>1);
+ for(const d of districts)if(d.climbs.some(id=>usage.get(id).streets>1))homes+=d.homes;
+ return {shared,homes,forks};
 }

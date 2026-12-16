@@ -598,7 +598,8 @@
         "Mountain Roads | native valley reachability and measured switchback grades",
         "Mountain Roads | grade limits and partial links survive preset replay",
         "Royal Reservations | approaches precede lots and preserve terrain and water",
-        "Royal Reservations | reject invalid flags and replay reserved approaches"
+        "Royal Reservations | reject invalid flags and replay reserved approaches",
+        "Climbing City | shared ramps serve reopened public streets"
       ],
       "deferred": []
     },
