@@ -135,8 +135,8 @@ function nwCatchment(q,axis,along,rows,point,area,water,top,bottom,side){
    }
   }
   if(radius<6)continue;
-  const shore=Array.from({length:24},(_,j)=>{
-   const a=j*Math.PI/12,r=radius*(.82+.10*Math.sin(3*a+phase)+.06*Math.cos(5*a-i));
+  const shore=Array.from({length:16},(_,j)=>{
+   const a=j*Math.PI/8,r=radius*(.82+.10*Math.sin(3*a+phase)+.06*Math.cos(5*a-i));
    return {x:source.x+r*Math.cos(a),y:source.y+.8*r*Math.sin(a)};
   });
   water('Spring tarn '+(i+1),'lake',area(shore));
@@ -151,8 +151,8 @@ function nwCatchment(q,axis,along,rows,point,area,water,top,bottom,side){
  }else{
   // Fit a lobed shoreline to the low ground. Contract only the lake
   // when a lobe would overlap a cliff, keeping its outlet submerged.
-  const ring=Array.from({length:48},(_,i)=>{
-   const a=(axis==='x'?1:-1)*i*Math.PI/24;
+  const ring=Array.from({length:36},(_,i)=>{
+   const a=(axis==='x'?1:-1)*i*Math.PI/18;
    const r=(.84+.12*Math.cos(3*a+phase)+.11*Math.sin(5*a-phase)+.05*draw());
    return {u:Math.cos(a)*r*(44+q.lakeSize*.91),v:Math.sin(a)*r*(39+q.lakeSize*.55)};
   });
@@ -315,11 +315,14 @@ export function nwWildBands(q,axis,band){
 
 function nwWildTrace(q,axis,attempt,band){
  const grid=nwWildField(q,axis,attempt);
+ // Dense water and relief share the native review budget. On worlds
+ // wider or taller than 1100 m the field uses a larger sample pitch.
+ const tolerance=q.winding===undefined?1:grid.pitch>14?2.2:1.62;
  let previous=[];
  for(let z=1;z<=q.levels;z++){
   const current=[];
   for(const loop of nwWildLoops(grid,z)){
-   const ring=nwWildSimplify(loop,grid.pitch);
+   const ring=nwWildSimplify(loop,grid.pitch*tolerance);
    const parent=previous.find(p=>nwGeometryPointLocation(ring[0],p.shape,nwCreateStructureMeter())==='inside');
    if(z>1&&!parent)continue;
    const id=band('Wild range '+z+' · '+(current.length+1),ring,parent?.id??null);

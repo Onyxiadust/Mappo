@@ -1976,3 +1976,14 @@ test('Winding Waters | native mountain forks meet the valley river above real cr
  run({form:'coast',sources:1,winding:90});
  run(nwFitWildValley(base));
 });
+
+test('Winding Waters | six-level headwater edits fit the normal review and history budgets',async()=>{
+ const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwWindingDefaults}=await import('../src/native/river-town.js');
+ const p={...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape:{...nwWindingDefaults(),seed:46,form:'alpine',levels:6,rise:24,breadth:96,winding:100}};
+ const h=nwMountainHost();h.open(nwStudioTown(p).bytes);
+ const water=h.view().document.project.world.entities.find(e=>e.kind==='waterBody'&&e.payload.name==='Valley river');
+ const op=h.previewLand({operation:'water-translate',targetId:water.id,dx:.1,dy:0});
+ h.applyMove(op,op.effects.map(e=>e.id));h.undo();
+ assert.deepEqual(h.view().document.project.world.entities.find(e=>e.id===water.id),water);
+});
