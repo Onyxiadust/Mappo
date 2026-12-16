@@ -1,3 +1,9 @@
+## Royal Geography · RGEO-09D · approved December 16, 2026 Pacific
+
+[The Missing Links](docs/plans/0.4x/royal-geography.md#rgeo-09d--the-missing-links) adds v32 provisional street repairs. Keep v31 replay. RGEO-09E, merge and release remain separate.
+
+Owner direction for every Royal Atlas from 09D onward: include a plain-language scene guide and a summary of what the current update added or changed. Explain the selected example, the visual markers and any remaining gaps. Keep the Atlas focused on the current batch.
+
 ## Royal Geography · RGEO-09C · approved December 16, 2026 Pacific
 
 [The Contour Streets](docs/plans/0.4x/royal-geography.md#rgeo-09c--the-contour-streets) adds v31 elevated frontage fitting. Preserve v30 replay and show reachability separately from property shape. RGEO-09D, merge and release remain separate.

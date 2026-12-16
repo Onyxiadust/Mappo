@@ -294,7 +294,9 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const paths=[];
  let probes=0,attempts=0;
  const climb=!!q.sharedClimbs,landings=[];
- const limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));
+ let repairing=false,search=null;
+ const pending=[],blocks=[];
+ let limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));
  function add(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};
   world.entities.push(e);return e;
@@ -357,7 +359,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    if(!localOnly&&probes<limit){
     probes++;
-    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb);
+    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing);
     attempts+=net.attempts;
     if(!d.connected){
      world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];
@@ -365,16 +367,18 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
      skipped.push({center:d.center,kind,height:g.height,reason:'No validated approach within search limits'});
      return 0;
     }
+    if(repairing)d.repaired=true;
     paths.push(...net.paths);
     const map=new Map(world.entities.map(e=>[e.id,e]));
     for(const path of net.paths)for(const leg of path.legs){
      const ps=nwRoadCentreline(map.get(leg.id),map);
      corridors.push(ps);
-     if(climb&&leg.grade)landings.push(ps[0],ps.at(-1));
+     if((climb||q.repairPass)&&leg.grade)landings.push(ps[0],ps.at(-1));
     }
    }
    guards.push(...side);
   }
+  if(q.repairPass&&d.connected)blocks.push({g,f,l,r,both});
   taken.push(rect);
   const index=districts.length;
   function populate(){
@@ -448,11 +452,89 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    const {g,f}=candidates[i];
    if(!needs[g.type])continue;
    if(reserve&&probes<limit&&skipped.some(s=>s.height===g.height&&Math.hypot(s.center.x-f.x,s.center.y-f.y)<24))continue;
+   if(q.repairPass&&probes>=limit){pending.push({g,f});continue}
    needs[g.type]-=district(g,f,g.type,needs[g.type]);
   }
   candidates.length=0;
  }
  if(reserve){
+  if(q.repairPass&&(needs.summit||needs.terrace)){
+   repairing=true;
+   const start=probes;
+   limit=probes+56;
+   const sites=[],seen=[],rejected=new Map();
+   const high=new Set(bands.map(e=>e.payload.parentId));
+   const level=new Map(),valley=world.entities.slice(0,reserve.base).filter(e=>e.kind==='junction').map(e=>e.geometry.position);
+   const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+   // Revisit proven supports first. Add leaf bands overlooked by the
+   // coarse survey, ranked by climb height and distance to public roads.
+   for(const d of districts)if(needs[d.kind])sites.push({p:d.center,rank:-500});
+   for(const p of landings)sites.push({p,rank:needs.terrace?-300:520});
+   for(const e of bands){
+    const h=(level.get(e.payload.parentId)??0)+e.payload.deltaMm/1000;
+    level.set(e.id,h);
+    const type=high.has(e.id)?'terrace':'summit';
+    if(h<=0||!needs[type])continue;
+    const ring=e.geometry.polygons[0].outer;
+    const p={x:ring.reduce((n,v)=>n+v.x,0)/ring.length,y:ring.reduce((n,v)=>n+v.y,0)/ring.length};
+    const near=Math.min(...valley.map(v=>dist(v,p)));
+    if(near<560)sites.push({p,rank:near+h*5+(type==='terrace'&&needs.summit?250:0)});
+   }
+   sites.sort((a,b)=>a.rank-b.rank);
+   let unsupported=0,rotations=0,infill=0;
+   // Test neighboring strips on proven ground before paying for a
+   // distant new climb. Every offset needs the same support and a full
+   // envelope test. Each connected block gets at most two route trials.
+   const ground=nwPlanningGround(world);
+   let cursor=0;
+   function neighbors(){
+    while(cursor<blocks.length&&probes<limit&&cursor<20){
+     const {g,f,l,r,both}=blocks[cursor++];
+     if(!needs[g.type])continue;
+     const u=Math.cos(f.angle),v=Math.sin(f.angle),mid=(l+r)/2;
+     const budget=Math.min(limit,probes+2);
+     for(const [x,y,turn] of [[mid,23,.10],[mid,both?-23:-14,-.10],[r+11,0,.08],[l-11,0,-.08],
+       [mid,14,Math.PI],[mid,both?-24:-15,Math.PI],[r+14,4,Math.PI/2],[l-14,4,-Math.PI/2]]){
+      if(probes>=budget||!needs[g.type])break;
+      const p={x:f.x+x*u-y*v||0,y:f.y+x*v+y*u||0};
+      const at=ground.at(p);
+      if(at.wet||at.bandId!==g.id)continue;
+      const before=probes;
+      const n=district(g,{...p,angle:f.angle+turn},g.type,needs[g.type]);
+      if(probes>before)rotations++;
+      needs[g.type]-=n;infill+=n;
+     }
+    }
+   }
+   neighbors();
+   for(const {p} of sites){
+    if(!needs.summit&&!needs.terrace||seen.length>=18||probes>=limit)break;
+    if(seen.some(v=>dist(p,v)<46))continue;
+    seen.push(p);
+    const scan=nwMicroSurvey(world,q,p,'after','estate',survey);
+    const options=[];
+    for(const g of scan.sites)if(g.height>0&&needs[g.type])for(const f of g.fits){
+     const near=Math.min(...landings.map(t=>dist(f,t)),...valley.map(t=>dist(f,t)));
+     options.push({g,f,rank:near+g.height*3-Math.min(f.clearance,24)*2});
+    }
+    if(!options.length)unsupported++;
+    options.sort((a,b)=>a.rank-b.rank);
+    for(const {g,f} of options){
+     if(!needs[g.type]||probes>=limit)continue;
+     for(const angle of [f.angle,f.angle+Math.PI,f.angle+Math.PI/2]){
+      if((rejected.get(g.id)??0)>=6||probes>=limit)break;
+      const prior=probes;
+      const placed=district(g,{...f,angle},g.type,needs[g.type]);
+      if(probes>prior&&angle!==f.angle)rotations++;
+      if(placed){needs[g.type]-=placed;rejected.set(g.id,0);neighbors();break}
+      if(probes>prior)rejected.set(g.id,(rejected.get(g.id)??0)+1);
+     }
+    }
+   }
+   search={infill,windows:seen.length,unsupported,rotations,tries:probes-start,
+    limited:!!(needs.summit||needs.terrace)&&(seen.length>=18||probes>=limit||[...rejected.values()].some(n=>n>=6))};
+   for(const {g,f} of pending)if(needs[g.type])needs[g.type]-=district(g,f,g.type,needs[g.type],true);
+  }
   // If the search exhausted its windows, allow previously rejected
   // approaches to host local-only lots after rechecking all reservations.
   for(const {g,f} of deferred)if(needs[g.type])needs[g.type]-=district(g,f,g.type,needs[g.type],true);
@@ -461,7 +543,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    passes:legs.filter(e=>e.pass).length,ramps:legs.filter(e=>e.grade).length,grade:Math.max(0,...legs.map(e=>e.grade)),
    switchbacks:legs.filter(e=>e.switchback).length,bridges:legs.filter(e=>e.bridge).length};
   Object.assign(reserve,{corridors,populate(){for(const fn of build)fn()}});
-  return {districts,unmet:needs,scans:scanned.length,routes,reservations:{skipped,probes,limit,blocked:0,
+  return {districts,unmet:needs,scans:scanned.length,routes,...(search?{search}:{}),reservations:{skipped,probes,limit,blocked:0,
    metres:legs.reduce((sum,l)=>sum+l.length,0),records:world.entities.length-reserve.base}};
  }
  return {districts,unmet:needs,scans:scanned.length};

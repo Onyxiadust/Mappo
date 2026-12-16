@@ -2261,3 +2261,32 @@ test('Contour Streets | fitted lots retain access and valley junctions',async()=
   }
  }
 });
+
+test('Missing Links | provisional repairs preserve requested levels and reopen on public roads',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwRepairDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:32,townVersion:1,landscape:{...nwRepairDefaults(),seed:51,form:'valley'}};
+ for(const repairGaps of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,repairGaps}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:31}));
+ const prior=structuredClone(p);prior.formatVersion=31;delete prior.landscape.repairGaps;
+ const old=nwStudioTown(prior),a=nwStudioTown(p),s=a.settlers;
+ assert.deepEqual(s.placed,old.settlers.placed);
+ assert.equal(s.repair.before,old.settlers.routes.homes);
+ assert.equal(s.repair.gain,7);assert.equal(s.repair.isolated,0);
+ assert(s.repair.search.tries<=56&&s.repair.search.windows<=18);
+ assert.equal(s.districts.filter(d=>d.repaired).reduce((n,d)=>n+d.homes,0),s.repair.gain);
+ const open=t=>{const h=nwMountainHost();h.open(t.bytes);return h.view().document.project.world.entities};
+ const land=es=>es.filter(e=>['terrainBand','waterBody'].includes(e.kind)).map(e=>e.geometry);
+ const es=open(a);
+ assert.deepEqual(land(es),land(open(old)));
+ const roads=es.filter(e=>e.kind==='road'&&e.payload.rights==='public');
+ const added=new Set([...s.districts.map(d=>d.road),...s.routes.paths.flatMap(p=>p.legs.map(l=>l.id))]);
+ const reached=new Set([roads.find(e=>!added.has(e.id)).payload.startId]);
+ for(const id of reached)for(const {payload:{startId:u,endId:v}} of roads){
+  if(id===u)reached.add(v);
+  if(id===v)reached.add(u);
+ }
+ for(const d of s.districts)assert(reached.has(roads.find(r=>r.id===d.road).payload.startId));
+ const replay=nwStudioTown(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(replay.settlers.repair,s.repair);
+ assert.deepEqual(replay.plan.roads.map(r=>r.points),a.plan.roads.map(r=>r.points));
+});

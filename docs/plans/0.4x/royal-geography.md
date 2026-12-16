@@ -267,3 +267,11 @@ Report shared ramp use by tracing real road endpoints. Count homes once even if 
 Approved December 16, 2026 Pacific. Fit variable parcels, entrances and home designs to upper street bends. Keep the chosen public junctions, bridge carriers and ramps fixed. Use the supporting rim and a seeded arc inside each cleared shelf. Fit tapered lots on both sides where available. Compute each entrance along the actual polyline with a perpendicular connection at a native road station. Reuse building silhouettes and preserve courtyard holes when fitting a house into its convex parcel. Keep the original row if a bend cannot safely fit.
 
 Check whole footprints and entrance bindings after reopening. Compare repeated rows, setbacks, parcel areas, ground type and valley access against the same 64 requests. New recipes use v31. Replay earlier presets without changing their streets. The save schema, limits and approval boundaries stay unchanged.
+
+## RGEO-09D · The Missing Links
+
+Approved December 16, 2026 Pacific. From this update onward, every Royal Atlas should explain what the viewer is looking at and what changed in the current update. Include orientation, highlighted features, measured effects and remaining limitations. Omit the running history of earlier updates.
+
+The v32 generator retains the v31 draft and replays the chosen proposal before placing isolated groups. Try nearby ground on connected supports, turn the street, revisit public landings and sample previously overlooked summits. Alternate ramp approaches may reach farther along the valley. Accept a replacement only if the number of upper homes with valley access increases and neither elevated quota loses placed homes. Keep all work provisional. No edits to an open map, terrain reshaping, save changes, capacity changes or promotion.
+
+Bound repairs to 56 extra street trials and 18 extra survey windows, at most two trials per neighboring block across up to 20 blocks, and six consecutive failed approaches per support in the window search. Show windows without suitable footprints separately from routing limits, local-only access and unfilled requests. Validate geometry, grade, replay, native editing and reachability by public junction ID after reopening. Keep the 09G qualification decision separate.

@@ -31,6 +31,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    return {w:copy.world,plan,owner,result};
   }
   draft=propose(q.sharedClimbs?structuredClone(project):project,q);
+  const primary=draft.result;
   if(q.sharedClimbs){
    // Keep a complete placement ahead of a partial plan. Compare only
    // detached proposals, before the valley has selected any lots.
@@ -39,12 +40,31 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    const b=draft.result;
    measure(draft);
    if(b.routes.homes<needs.summit+needs.terrace||!b.climb.homes&&b.districts.length>1){
-    const alternate=propose(project,{...q,sharedClimbs:false});
+    const alternate=propose(q.repairGaps?structuredClone(project):project,{...q,sharedClimbs:false});
     const a=alternate.result;
     measure(alternate);
     if(missing(a)<missing(b)||missing(a)===missing(b)&&
      (a.routes.homes>b.routes.homes||a.routes.homes===b.routes.homes&&a.climb.homes>b.climb.homes))draft=alternate;
    }
+  }
+  if(q.repairGaps){
+   const first=draft.result,before=first.routes.homes;
+   const target=needs.terrace+needs.summit;
+   let search=null;
+   if(before<target){
+    const candidate=propose(project,{...q,sharedClimbs:first===primary,repairPass:true});
+    const next=candidate.result;
+    search=next.search;
+    // Only accept a complete draft comparison, never trade ground types.
+    if(next.unmet.terrace<=first.unmet.terrace&&next.unmet.summit<=first.unmet.summit&&next.routes.homes>before){
+     next.climb=traceClimbs(candidate.w,candidate.plan.base,next.districts);
+     draft=candidate;
+    }
+   }
+   const selected=draft.result;
+   selected.repair={before,after:selected.routes.homes,gain:selected.routes.homes-before,
+    isolated:selected.districts.filter(d=>!d.connected).reduce((s,d)=>s+d.homes,0),
+    shortage:selected.unmet.summit+selected.unmet.terrace,search};
   }
  }
  land.route=(net,b,m)=>{route(net,b,m);network=net;reserve()};

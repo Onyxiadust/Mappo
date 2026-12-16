@@ -6,7 +6,7 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 import {nwRoadDeck} from './kings-roads.js';
 
-export function nwMountainRoads(project,settlers,grade,guards=[],climb=false){
+export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
  const ground=nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -85,7 +85,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false){
  }
  const initial=network.size;
  function search(d,pass){
-  const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=pass?355:255;
+  const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=repair?pass?550:440:pass?355:255;
   const targets=[...network.values()].sort((a,b)=>near(a)-near(b));
   // Keep earlier upper junctions eligible even behind a dense valley grid.
   if(climb){
@@ -147,10 +147,10 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false){
    const rise=Math.abs(entities.get(band).payload.deltaMm)/1000;
    const steps=Math.min(12,Math.ceil(len/(pass?12:20)));
    for(let i=0;i<steps;i++){
-    const offset=len*(i+(pass?.38:.5))/steps;
+    const offset=len*(i+(repair?pass?.72:.26:pass?.38:.5))/steps;
     const p=(x,y)=>point(a.x+ux*(x+offset)-uy*y,a.y+uy*(x+offset)+ux*y);
     if(near(p(0,0))>range)continue;
-    const gap=pass?(climb?2.6:3.4):5;
+    const gap=repair?pass?2.25:3.85:pass?(climb?2.6:3.4):5;
     const u=p(0,gap),v=p(0,-gap);
     if(!clear(u,v,edge))continue;
     // Native outer rings run counterclockwise. Follow both sides of the contour.
@@ -214,7 +214,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false){
    for(const b of options){
     if(done.has(b))continue;
     const length=dist(a,b),cost=best+length+(saddles.includes(b)?0:5);
-    if(length<3||length>(b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
+    if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
     const edge=clear(a,b,null,!!b.id);
     if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
    }
