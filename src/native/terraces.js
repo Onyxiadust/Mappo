@@ -381,7 +381,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    if(q.fittedFrontage){
     const row=nwShelfFrontage({l,r,n,both,pos,kind,seed:seed+Math.imul(index+1,2654435761),
      ring:bands.find(b=>b.id===g.id).geometry.polygons[0].outer,m});
-    if(row){
+    if(row&&!row.lots.some(c=>corridors.some(ps=>nwGeometryPathHitsPolygons(ps,1.2,c.parcel,m)))){
      road.geometry.interior=row.points.slice(1,-1);
      d.frontage=row.lots.map(({form,frontage,setback,entry})=>({form,width:frontage,setback,entry}));
      d.bends=road.geometry.interior.length;

@@ -47,16 +47,18 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m}){
   const j=both?Math.floor(i/2):i,sign=both&&i%2?-1:1;
   const a=cuts[j]+.39,b=cuts[j+1]-.39,dx=xs[j+1]-xs[j],slope=(ys[j+1]-ys[j])/dx;
   const front=x=>ys[j]+(x-xs[j])*slope+sign*1.64;
-  const back=sign*(9.92-rand()*.65);
-  const corners=[[a,front(a)],[b,front(b)],[rear[j+1]-.39,back],[rear[j]+.39,back-sign*rand()*.65]];
+  const back=sign*(9.98-rand()*.24);
+  const corners=[[a,front(a)],[b,front(b)],[rear[j+1]-.39,back],[rear[j]+.39,back-sign*rand()*.28]];
   const outer=corners.map(([x,y])=>pos(x,y-4.4));
   const parcel=[{outer:sign>0?outer:outer.reverse(),holes:[]}];
   if(nwGeometryPathHitsPolygons(points,1.2,parcel,m))return null;
-  const x=(a+b)/2+(rand()-.5)*.62;
+  // Offset the door toward the middle of the rear yard on a skewed lot.
+  const drift=(rear[j]+rear[j+1]-a-b)/2+sign*slope*8;
+  const x=(a+b)/2+Math.max(-.89,Math.min(.89,drift*.55))+(rand()-.5)*.30;
   const station={kind:'roadStation',side:sign>0?'left':'right',distance:lengths[j]+(x-xs[j])/dx*(lengths[j+1]-lengths[j])};
   const dock=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
   if(typeof dock==='string')return null;
-  const setback=1.14+rand()*1.28;
+  const setback=1.02+rand()*1.16;
   const entry={x:dock.point.x+dock.normal.x*setback||0,y:dock.point.y+dock.normal.y*setback||0};
   const rotation=Math.atan2(-dock.normal.x,dock.normal.y)||0;
   const form=forms[Math.floor(rand()*forms.length)];
@@ -64,17 +66,31 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m}){
   if(form==='cottage')design.outer=[{x:-10.6,y:0},{x:10.6,y:0},{x:10.6,y:19},{x:-10.6,y:19}];
   design.wings=[];
   design.height=(kind==='summit'?6:4)+Math.floor(rand()*4);
-  const width=(b-a)*(.78+.14*rand()),depth=(sign*(back-front(x))-setback+.44)*(.84+.12*rand());
-  // A convex lot contains the whole footprint iff it contains every
-  // outer vertex. Fit the holes with the same door-centered transform.
-  let scale=1;
-  const pose={...entry,rotation};
-  while(!design.outer.every(p=>nwGeometryPointLocation(nwPosePoint({x:p.x*width/21.2*scale,y:p.y*depth/19*scale},pose),parcel,m)==='inside')){
-   scale*=.93;if(scale<.44)return null;
+  // Project the convex lot edges into the door frame. For each candidate
+  // width solve the edge inequalities for maximum depth. This keeps a
+  // tight rear corner from shrinking both dimensions of the building.
+  const edges=outer.map((a,k)=>{
+   const b=outer[(k+1)%outer.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+   return {space:(dx*(entry.y-a.y)-dy*(entry.x-a.x))/len-.16,
+    x:(dy*dock.normal.y+dx*dock.normal.x)/len,y:(dy*dock.normal.x-dx*dock.normal.y)/len};
+  });
+  const maxWidth=(b-a)*(.91+.067*rand()),maxDepth=(sign*(back-front(x))-setback+.44)*(.94+.06*rand());
+  let width=0,depth=0;
+  for(let w=maxWidth;w>=maxWidth*.48;w-=.16){
+   let h=maxDepth;
+   for(const edge of edges)for(const p of design.outer){
+    const space=edge.space-edge.x*p.x*w/21.2,t=edge.y*p.y/19;
+    if(t>1e-9)h=Math.min(h,space/t);
+    else if(space<0)h=0;
+   }
+   if(w*h>width*depth){width=w;depth=h}
   }
+  if(depth<2)return null;
   for(const loop of [design.outer,...design.holes])for(const p of loop){
-   p.x=p.x*width/21.2*scale||0;p.y=p.y*depth/19*scale||0;
+   p.x=p.x*width/21.2||0;p.y=p.y*depth/19||0;
   }
+  const pose={...entry,rotation};
+  if(!design.outer.every(p=>nwGeometryPointLocation(nwPosePoint(p,pose),parcel,m)==='inside'))return null;
   lots.push({parcel,station,entry,rotation,design,form,setback,frontage:(b-a)*Math.hypot(1,slope),
    path:[{...entry,z:0},{...dock.point,z:0}]});
  }
