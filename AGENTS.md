@@ -1,3 +1,7 @@
+## Royal Unification RU-01 · approved December 15, 2026 Pacific
+
+[The Royal Inventory](docs/plans/0.4x/royal-unification.md) records the existing town and landscape dependencies, comparison maps and compatibility boundaries. Inventory only. Defer RU-02 implementation, persistence changes, merge and release.
+
 ## Royal Topography RT-10 · approved December 15, 2026 Pacific
 
 The Landscape Charter adds independent seeds, locks, portable landscape presets, reports and public API previews. Preserve earlier presets and map formats. Include the cumulative atlas. Defer later batches, merge and release.

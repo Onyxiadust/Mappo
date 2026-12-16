@@ -1,0 +1,95 @@
+# Royal Unification · RU-01 · The Royal Inventory
+
+Approved December 15, 2026 Pacific. Source baseline **d7c12ef0**, MappoStudio 0.4.0-dev, Schema 12, API 0.75.0. This batch records behavior and dependencies. The unified generator and its persistence format remain proposals.
+
+## Findings that change the design
+
+1. **Share the plan before placing streets.** Both generators already produce editable native archives. The town pipeline lays out a network and then fits development to it. The mountain pipeline first solves a grade-constrained route on known land. Combining completed maps would leave no way to reroute a street that runs through a cliff. Share support, water, reservations and capacity before either planner chooses a site.
+2. **Preserve distinct quantities.** A town target counts main buildings. Landscape target counts 10 × 10 m planning squares. Landscape homes counts properties, including estates. Buildings, auxiliary structures, parcels and access bindings have separate counts. Never copy target between formats.
+3. **Budget before expansion.** Crownreach Max leaves only 65 entity slots and 120 relationships. Terrain, junctions, approaches and any bridges compete for these slots. Keep the existing flat target and report constrained capacity separately. Never silently shrink a requested town, omit required access, raise limits or flatten the site.
+4. **Lock intent explicitly.** A seed lock fixes randomness, while region protections prevent writes to land. A promise to preserve existing streets requires keeping actual geometry and relationships. Changing upstream constraints can make a retained street illegal. Refuse the conflicting change and show the affected area.
+
+## Current paths and dependencies
+
+| Entry point | Source under src/native | What is accepted |
+|---|---|---|
+| Classic | engine/preview-host.js, public-api.js | Small, medium or large. City or roads-only. Record seed and name. Keep the original generation path available. |
+| Town Studio | preview-generation.js · nwCheckStudioPreset, nwStudioTown → engine/town-generator.js · nwGenerateCrownTown | Settings, registry, pack and stamp choices feed sites, streets, parcels, buildings, ownership, access and presentation. Admission uses the archive encoder and a fresh native host. |
+| Landscapes | mountains.js · nwMountainRecipe, nwMountainWorld → natural-order.js, mountain-pass.js, high-ground.js, terraces.js, hill-lords.js | Nested terrain supports water and ramps. Safe approaches support districts. Districts support properties. Reopen and check descent, grades, placement and survey. |
+| Settle current map | preview-domain.js → domain.js · nwDomainPlan, nwSuggestStreet | Detached copy of the actual open project. The source is essential. A seed cannot reconstruct hand edits. |
+| Shared editor | engine/world-geometry.js, world-relationships.js and world-archive.js under engine, preview-app.js, preview-architecture.js, preview-pitched-roof.js | Native records, physical and relationship checks, policy, ownership, presentation, import and history. Preserve the single offline HTML build. |
+| Integrations | public-api.js, preview-api-playground.js and docs/api/0.75.0 | Keep feature detection, exact parameters, consent, current revision and reset. Match the manifest with the runtime. |
+
+## Town preset ledger
+
+Dispatch on **format and version**. For mappo-generation-preset, v1–3 use generator 2 and v4–18 use generator 3. Version identifies the required feature shape. Later recipes can omit earlier optional groups. Preserve actual contents, including omissions. Each row has a matching Town-NN sample in the RU-01 collection.
+
+| Version | Behavior to retain | Integration owner |
+|---|---|---|
+| 1 | Hearth, village, trade and court starts. Name, seed, six section locks, reroll and shuffle, labels, stamp assignments. Basic target 1–192. | RU-02, RU-10 |
+| 2 | Embedded generation pack, validated data-only registry selections and custom starts. Keep imported definitions and imagery. | RU-02, RU-08 |
+| 3 | Advanced target up to 2,048, natural, circular, elongated, crescent, clustered, sprawling or drawn bounds, compactness, scale, form and district weights, street mix. | RU-03, RU-06 |
+| 4 | One to three hearts. Market, crossroads, green, temple, hall or castle. Automatic or percentage positions and strength 25–200. | RU-04 |
+| 5 | Distinct north, east, south and west exits, highway alignment and approach hierarchy. | RU-05 |
+| 6 | Local circulation, alleys, footpaths, trimming and legal dead ends. | RU-05 |
+| 7 | Frontier taper, outlying clusters, grouped gaps and intentional open sites. | RU-06 |
+| 8 | Street influence, lot contrast, subdivision and corner treatment. | RU-07 |
+| 9 | Setback, alignment, variety and fill respond to the parcel and road. | RU-07, RU-08 |
+| 10 | Quarter identity, transition and workshop lanes. | RU-06 |
+| 11 | Complexity, variety and 18 masonry families. Keep explicit choices and automatic mixtures. | RU-08 |
+| 12 | Legacy connected outbuildings, share, type and labels. Keep their paths on replay. | RU-08 |
+| 13 | Decorative outbuildings without required entrances or driveways. The main building must remain served. | RU-08 |
+| 14 | Automatic, L, yard and enclosed layouts with optional auxiliary access. | RU-08 |
+| 15 | Smithy, merchant, inn, farm, manor and temple trades or automatic selection. | RU-08, RU-09 |
+| 16 | Three growth stages, clearance, preserved earlier wings and label exclusions. | RU-08 |
+| 17 | Per-district architecture charter import/export, family, weight, complexity, wealth, compound share, material, profile and trade. | RU-08, RU-10 |
+| 18 | Expanded charter, individual roof bindings and larger compound populations. Respect existing appearance and archive budgets. | RU-08, RU-11 |
+
+The six town sections are settlement, roads, parcels, buildings, districts and landmarks. Preserve target, centers, density, open percentage, direction, loops, curvature, frontage, depth and variation. Keep organic, grid, radial, concentric, branching, linear and hybrid street strategies. Keep the original mixed, L, T, U, courtyard and irregular choices alongside masonry families. Preserve mixed districts and merchant, outskirts, noble, artisan and residential identities. Keep hall, castle, church, manor, temple, market, plaza, park and green choices, including public open spaces.
+
+Preserve detailed pitched roofs derived from accepted footprints, cap lines, courses, dormers, chimneys, light and weathering. Respect imported imagery, explicit flat overrides and physical view. Preserve the label switch and existing saved labels. Keep automatic exclusions for stables, smith’s houses, merchant houses, charcoal stores and counting rooms. Auxiliary access remains optional and defaults off for new compounds.
+
+## Landscape preset ledger
+
+| mappo-mountain-preset | Behavior to retain | Integration owner |
+|---|---|---|
+| 1 | Range, ridge and plateau. Length 240–2,400 m, bearing, 3–6 levels, 1–100 m step, roughness and 2–4 summits for ranges. | RU-02, RU-03 |
+| 2 | Valley, basin, ravine, canyon, mesa and depression. Interior 15–80%. Preserve negative drops. | RU-03 |
+| 3 | Alpine, catchment, estuary and fjord. Supported lakes, oceans, banks, downhill rivers and falls. Width 6–24 m/km, pool 40–80%, coastal setback 1–8%. | RU-03, RU-05 |
+| 4 | Climb or pass by road or foot. Full-width corridors, landings, ramps and switchbacks. Grade limit 5–25% road, 5–50% foot. Current search avoids water. | RU-05 |
+| 5 | 1–200 planning squares. Lowland, highland, defensive, waterfront, valley, mountainside, summit or distributed siting. Up to six districts. | RU-03, RU-04, RU-06 |
+| 6 | 1–60 terrace properties. Compact, village or spacious. Clear entrances, level support, shortfall reporting. | RU-07 |
+| 7 | 1–6 estates within the property count. Eight explicit types including keep and cloister, or automatic. Shared guild definitions, separate placement logic. | RU-08, RU-09 |
+| 8 | Base version 1–7, terrain, water and civilization seeds, boolean locks and active-only rerolls. Coastline and cliff share land geometry. | RU-02, RU-10 |
+
+**Survey and authored land.** Keep the bounded suitability survey for rims, water, occupation, support, connected patches, distance to access and defensive sites. Keep pan, zoom, terrain views, trace, district, entrance, estate and fall inspection. Preserve RT-09 additive placement, site and district selection, up to twelve reserve boxes, automatic or drawn separate starter street of at least 24 m, and protected regions by default. Current survey considers up to 16 eligible public roads and a 90 m site radius. Selective replacement may remove edited records still marked generated. Refuse authored, locked, denied, shared or protected holdings. Preserve original and copy downloads, comparison and explicit replacement with reset history.
+
+## Compatibility boundaries
+
+| Boundary | Required behavior in the proposed shared pipeline |
+|---|---|
+| Flat vs authored | Explicitly distinguish flat, newly generated terrain and an existing native project. Never treat an empty height field as consent to clear the map. |
+| Networks and bridges | Terrain roads currently avoid water. The editor already supports bridge spans. An integrated crossing must use that same native validation and retain editable approaches, ramps, junctions and bridge relationships. Automatic terrain-aware town crossings remain future work. |
+| Locks and replays | Keep town section seed overrides distinct from landscape booleans. Preserve Classic, both recipe readers, pack/stamp references, and the independent architecture charter. No migration of older schemas. Never reinterpret an existing recipe with the new solver. |
+| API | Retain getGenerationContract, inspectGenerationPreset, randomizeGenerationPreset, previewGeneration, getLandscapeContract, inspectLandscapePreset, rerollLandscapePreset and previewLandscape. Keep one revision-bound preview, applyGeneration, cancelGeneration, getGenerationPreset, generate, reset, importArchive and exportArchive. Require explicit replacement and preserve failures atomically. |
+| Editor | Keep independent editing, ownership, policy, undo and redo after opening. Save manual edits in native archives. Keep preview and final geometry identical. Carry labels, Canvas styles, scatter and user assets separately from the structural plan. |
+| Constraints | Count required frontage, slope, support, wet crossings, structures, access paths, ownership, entities, relationships and work. Give a reason for every unmet request. Surface conflicts before replacement. |
+
+## Reproduction and evidence
+
+Use the RU-01 collection with Node 24. From the repository root run `node /absolute/path/to/verify.mjs` using the extracted file. It reads the fixtures next to the script and modules from the working tree. The included Inventory.json holds per-map counts and normalized SHA-256 values. Regeneration hashes cover project, canvas and scatter with 32-hex namespaces normalized. Archive timestamps and document IDs are outside the comparison. Native save/reopen checks compare the project directly.
+
+| Witness | Observed at d7c12ef0 |
+|---|---|
+| 96 native archives | Two Classic modes, 18 town versions, one additional capacity town and all 75 topography maps. |
+| 86 fresh generations | Two Classic runs, 19 town recipes and 65 mountain recipes. Ten edited or source-dependent examples have map-only coverage. |
+| Access and roofs | 8,032 building records. All 4,909 access-required buildings have bindings. No fallback reported by the pitched roof geometry routine. This does not certify every rendered pixel. |
+| RT-09 default trial on 18 flat towns | 13 full, four partial and one safe refusal. 184 of 216 requested properties fitted. Existing entities retained and original views unchanged. Briar Lane v9 had no suitable clear entrance. |
+| Willowford v12 and v13 | 265 buildings with 265 bindings vs 274 buildings with 192 bindings. Preserve both contracts. |
+| Crownreach Max v18 | 2,048 main buildings, 1,923 auxiliaries, 2,048 parcels, 2,048 access paths, 640 roads, 438 junctions, five regions and one settlement. 9,151 of 9,216 entities and 10,120 of 10,240 relationships. |
+
+The atlas includes the 95 ordinary worlds. The capacity fixture ships separately in the collection to keep the atlas responsive. Named recipes demonstrate compatibility, not a randomized success rate. This audit does not prove large elevated towns, arbitrary packs, browser performance or the future mixed pipeline.
+
+## RU-02 proposal · The Common Foundation
+
+Start with a read-only description of each input, its source revision, tiered seed values, protected IDs, native geometry, requested counts and remaining capacity. Test identical flat replay, negative terrain, a wet edge, a user-edited region, a stale preview and the near-capacity town. Reject a request that cannot fit before changing any record. Keep the two original readers and generators callable throughout the transition. Proceed to suitability in RU-03 only after those comparisons pass. No later batch is authorized by this inventory.
