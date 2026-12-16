@@ -2161,3 +2161,34 @@ test('Mountain Roads | grade limits and partial links survive preset replay',asy
  assert(s.routes.connected<s.districts.length&&s.routes.homes<s.placed.summit);
  assert.equal(s.routes.homes,s.districts.filter(d=>d.connected).reduce((n,d)=>n+d.homes,0));
 });
+
+test('Royal Reservations | approaches precede lots and preserve terrain and water',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReservationDefaults}=await import('../src/native/preview-generation.js');
+ const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:29,townVersion:1,landscape:{...nwReservationDefaults(),seed:46,form:'coast'}};
+ const a=nwStudioTown(p),s=a.settlers;
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world;
+ const before=structuredClone(p);delete before.landscape.reserveClimbs;before.formatVersion=28;
+ const land=w=>w.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).map(e=>e.geometry);
+ assert.deepEqual(land(w),land(JSON.parse(new TextDecoder().decode(nwStudioTown(before).bytes)).project.world));
+ assert(s.reservations.blocked>0&&s.reservations.metres>0&&s.routes.homes>0);
+ assert.equal(s.total,72);
+ const links=new Set(s.routes.paths.flatMap(p=>p.legs.map(e=>e.id)));
+ for(const r of a.plan.roads.filter(r=>links.has(r.id))){
+  const m=nwCreateStructureMeter();
+  for(const parcel of w.entities.filter(e=>e.kind==='parcel'))assert(!nwGeometryPathHitsPolygons(r.points,r.width/2,parcel.geometry.polygons,m));
+ }
+});
+
+test('Royal Reservations | reject invalid flags and replay reserved approaches',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReservationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:29,townVersion:1,landscape:{...nwReservationDefaults(),seed:55,form:'coast'}};
+ for(const reserveClimbs of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reserveClimbs}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:28}));
+ const a=nwStudioTown(p),b=nwStudioTown(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(a.settlers.reservations,b.settlers.reservations);
+ assert.deepEqual(a.plan.roads.map(r=>r.points),b.plan.roads.map(r=>r.points));
+ assert.equal(a.settlers.routes.homes,22);
+});

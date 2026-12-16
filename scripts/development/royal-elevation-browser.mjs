@@ -398,7 +398,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
-    assert.equal(await a('world-layout').inputValue(),'roads');
+    assert.equal(await a('world-layout').inputValue(),'reserve');
+    assert.match(await a('world-reserve-info').innerText(),/Reserved .* sites tried/);
+    await a('world-reserve-show').click();
+    assert.equal(await a('world-reserve-show').isChecked(),true);
     assert.match(await a('world-route-info').innerText(),/Valley links/);
     await a('world-ramp').click();assert.match(await a('world-quarter-info').innerText(),/% grade/);
     await a('world-roadGrade').fill('18');await ready();
@@ -414,8 +417,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const riverText=await readFile(await riverFile.path(),'utf8');
     const riverRecipe=JSON.parse(riverText);
-    assert.equal(riverRecipe.formatVersion,28);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
+    assert.equal(riverRecipe.formatVersion,29);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
     assert.equal(riverRecipe.landscape.sources,1);
+    await a('world-layout').selectOption('roads');await ready();
+    assert.equal(await a('world-reservations').isVisible(),false);
     await a('world-layout').selectOption('settlers');await ready();
     assert.equal(await a('world-roadGrade').isVisible(),false);
     await a('world-layout').selectOption('living');await ready();

@@ -1,5 +1,6 @@
 import {nwEstateSite,nwEstateGround,nwGreatEstate} from './great-estates.js';
 import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
+import {nwMountainRoads} from './mountain-roads.js';
 import {nwMicroSurvey} from './land-survey.js';
 import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
@@ -282,12 +283,16 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
 
 // RGEO-07. Each street and all of its properties fit inside one checked
 // rectangle on one support. A local street is not a descent to the valley.
-export function nwSettleShelves(project,q,survey,request,seed){
+export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const world=project.world,m=nwCreateStructureMeter(),owner=world.entities.find(e=>e.kind==='settlement');
  const bands=world.entities.filter(e=>e.kind==='terrainBand'),water=world.entities.filter(e=>e.kind==='waterBody');
  const taken=[],districts=[],candidates=[],scanned=[],allocation=world.allocation.namespaces[0];
  const id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  const needs={...request};
+ const corridors=[],skipped=[],build=[],guards=[],deferred=[];
+ const paths=[];
+ let probes=0,attempts=0;
+ const limit=Math.min(32,12+Math.ceil((needs.terrace+needs.summit)/6));
  function add(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};
   world.entities.push(e);return e;
@@ -296,16 +301,21 @@ export function nwSettleShelves(project,q,survey,request,seed){
   const ring=e.geometry.polygons[0].outer;
   return {ring:[...ring,ring[0]],x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
  }).map(b=>({...b,l:Math.min(...b.x),r:Math.max(...b.x),b:Math.min(...b.y),t:Math.max(...b.y)}));
- function district(g,f,kind,count){
+ function district(g,f,kind,count,localOnly=false){
   // A local frame aligned to the rim. An 18 by 12 seed holds a short
   // one-sided lane. Extend it only while the whole envelope stays clear.
   const u=Math.cos(f.angle),v=Math.sin(f.angle);
   const pos=(x,y)=>({x:f.x+u*x-v*y||0,y:f.y+v*x+u*y||0});
   const box=(l,r,b,t)=>[{outer:[pos(l,b),pos(r,b),pos(r,t),pos(l,t)],holes:[]}];
   function safe(rect){
+
    if(taken.some(p=>nwGeometryPolygonsContact(p,rect,m)))return false;
    const xs=rect[0].outer.map(p=>p.x),ys=rect[0].outer.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
+   for(const ps of corridors){
+    if(ps.every(p=>p.x<l-1.3)||ps.every(p=>p.x>r+1.3)||ps.every(p=>p.y<b-1.3)||ps.every(p=>p.y>t+1.3))continue;
+    if(nwGeometryPathHitsPolygons(ps,1.3,rect,m))return false;
+   }
    for(const e of boundaries){
     if(e.l>r||e.r<l||e.b>t||e.t<b)continue;
     if(nwGeometryPathHitsPolygons(e.ring,0,rect,m))return false;
@@ -327,33 +337,64 @@ export function nwSettleShelves(project,q,survey,request,seed){
   const n=Math.min(cap,Math.floor((room.freeEntities-4)/3),Math.floor((room.freeRelations-1)/4));
   if(n<1)return 0;
   const rect=box(l,r,bottom,6);
-  taken.push(rect);
+  const checkpoint=[world.entities.length,world.relations.length,allocation.highWater];
   const region=add('region',{kind:'area',z:0,polygons:rect},{role:'conceptual'});
   world.relations.push({id:id(),kind:'admin-owner',sourceId:region.id,targetId:owner.id,payload:{}});
   const points=[l+1.4,r-1.4].map(x=>({...pos(x,-4.4),z:0}));
   const [a,b]=points.map(position=>add('junction',{kind:'point',position},{}));
   const road=add('road',{kind:'path',interior:[]},{class:'ordinary',rights:'public',width:2.4,startId:a.id,endId:b.id});
-  for(let i=0;i<n;i++){
-   const sign=both&&i%2?-1:1,x=l+4.5+9*(both?Math.floor(i/2):i);
-   const station={kind:'roadStation',distance:x-l-1.4,side:sign>0?'left':'right'};
-   const terminal=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
-   if(typeof terminal==='string')throw Error('No valid shelf entrance.');
-   const entry=pos(x,-4.4+sign*2.8);
-   // Use the exact native station projection for an axis-aligned doorway.
-   if(v===0)entry.x=terminal.point.x;
-   const parcel=box(x-4.2,x+4.2,sign>0?-2.9:-14.4,sign>0?5.6:-5.9);
-   const style=(seed+districts.length*7+i)%3;
-   const w=3.1+style*.22,h=kind==='summit'?6.5:5.9;
-   const corners=[[-w,0],[w,0]];
-   if(style===1)corners.push([w,h-2],[w-2,h-2],[w-2,h]);
-   else if(style===2)corners.push([w,h],[1,h],[1,h-2],[-1,h-2],[-1,h]);
-   else corners.push([w,h]);
-   corners.push([-w,h]);
-   const design={outer:corners.map(([x,y])=>({x,y})),holes:[],wings:[],height:(kind==='summit'?7:4)+style};
-   placeHome(world,{r:road,station,entry,rotation:Math.atan2(v*sign,u*sign)||0,parcel,
-    path:[{...entry,z:0},{...terminal.point,z:0}]},region,style,null,false,design);
+  const d={kind,height:g.height,support:g.id,region:region.id,road:road.id,center:pos((l+r)/2,-4.4),homes:n,coarse:g.coarse};
+  if(reserve){
+   // Protect frontage on both sides while the street still has no parcels.
+   const side=[box(l+.3,r-.3,-2.9,5.6)[0].outer];
+   if(both)side.push(box(l+.3,r-.3,-14.4,-5.9)[0].outer);
+   d.connected=false;
+   for(let i=0;i<n;i++){
+    const x=l+4.5+9*(both?Math.floor(i/2):i),sign=both&&i%2?-1:1;
+    side.push([pos(x,-4.4+sign*1.2),pos(x,-4.4+sign*2.8)]);
+   }
+   if(!localOnly&&probes<limit){
+    probes++;
+    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side));
+    attempts+=net.attempts;
+    if(!d.connected){
+     world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];
+     deferred.push({g,f});
+     skipped.push({center:d.center,kind,height:g.height,reason:'No validated approach within search limits'});
+     return 0;
+    }
+    paths.push(...net.paths);
+    const map=new Map(world.entities.map(e=>[e.id,e]));
+    for(const path of net.paths)for(const leg of path.legs) corridors.push(nwRoadCentreline(map.get(leg.id),map));
+   }
+   guards.push(...side);
   }
-  districts.push({kind,height:g.height,support:g.id,region:region.id,road:road.id,center:pos((l+r)/2,-4.4),homes:n,coarse:g.coarse});
+  taken.push(rect);
+  const index=districts.length;
+  function populate(){
+   for(let i=0;i<n;i++){
+    const sign=both&&i%2?-1:1,x=l+4.5+9*(both?Math.floor(i/2):i);
+    const station={kind:'roadStation',distance:x-l-1.4,side:sign>0?'left':'right'};
+    const terminal=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
+    if(typeof terminal==='string')throw Error('No valid shelf entrance.');
+    const entry=pos(x,-4.4+sign*2.8);
+    // Use the exact native station projection for an axis-aligned doorway.
+    if(v===0)entry.x=terminal.point.x;
+    const parcel=box(x-4.2,x+4.2,sign>0?-2.9:-14.4,sign>0?5.6:-5.9);
+    const style=(seed+index*7+i)%3;
+    const w=3.1+style*.22,h=kind==='summit'?6.5:5.9;
+    const corners=[[-w,0],[w,0]];
+    if(style===1)corners.push([w,h-2],[w-2,h-2],[w-2,h]);
+    else if(style===2)corners.push([w,h],[1,h],[1,h-2],[-1,h-2],[-1,h]);
+    else corners.push([w,h]);
+    corners.push([-w,h]);
+    const design={outer:corners.map(([x,y])=>({x,y})),holes:[],wings:[],height:(kind==='summit'?7:4)+style};
+    placeHome(world,{r:road,station,entry,rotation:Math.atan2(v*sign,u*sign)||0,parcel,
+     path:[{...entry,z:0},{...terminal.point,z:0}]},region,style,null,false,design);
+   }
+  }
+  if(reserve)build.push(populate);else populate();
+  districts.push(d);
   return n;
  }
  const anchors=survey.sites.filter(s=>s.height>0&&s.approach);
@@ -375,12 +416,25 @@ export function nwSettleShelves(project,q,survey,request,seed){
   for(const g of scan.sites)if(g.height>0&&needs[g.type]){
    for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900});
   }
-  candidates.sort((a,b)=>b.score-a.score);
+  candidates.sort((a,b)=>reserve?Number(b.g.type==='summit')-Number(a.g.type==='summit')||b.score-a.score:b.score-a.score);
   for(const {g,f} of candidates){
    if(!needs[g.type])continue;
+   if(reserve&&probes<limit&&skipped.some(s=>s.height===g.height&&Math.hypot(s.center.x-f.x,s.center.y-f.y)<24))continue;
    needs[g.type]-=district(g,f,g.type,needs[g.type]);
   }
   candidates.length=0;
+ }
+ if(reserve){
+  // If the search exhausted its windows, allow previously rejected
+  // approaches to host local-only lots after rechecking all reservations.
+  for(const {g,f} of deferred)if(needs[g.type])needs[g.type]-=district(g,f,g.type,needs[g.type],true);
+  const legs=paths.flatMap(p=>p.legs);
+  const routes={paths,attempts,connected:districts.filter(d=>d.connected).length,homes:districts.reduce((n,d)=>n+(d.connected?d.homes:0),0),
+   passes:legs.filter(e=>e.pass).length,ramps:legs.filter(e=>e.grade).length,grade:Math.max(0,...legs.map(e=>e.grade)),
+   switchbacks:legs.filter(e=>e.switchback).length,bridges:legs.filter(e=>e.bridge).length};
+  Object.assign(reserve,{corridors,populate(){for(const fn of build)fn()}});
+  return {districts,unmet:needs,scans:scanned.length,routes,reservations:{skipped,probes,limit,blocked:0,
+   metres:legs.reduce((sum,l)=>sum+l.length,0),records:world.entities.length-reserve.base}};
  }
  return {districts,unmet:needs,scans:scanned.length};
 }

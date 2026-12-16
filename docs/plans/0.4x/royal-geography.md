@@ -125,7 +125,13 @@ Proposed engineering budgets for RGEO-02, subject to measurement. Start with at 
 | 06E | The Royal Microscope | Adaptive local surveys and rotated footprint feasibility |
 | 07 | The First Settlers | Geography-driven settlement placement and elevation allocations with unmet counts |
 | 08 | The Mountain Roads | Contour-following streets, passes, switchbacks, ramps, bridges and verified grades |
-| 09 | The Hanging Cities | One connected settlement across lowland, hillside and summit districts |
+| 09A | The Royal Reservations | Reserve full-width climbs, landings, turns and bridgeheads before assigning lots |
+| 09B | The Climbing City | Branch from the valley along contours using shared climbs and intermediate landings |
+| 09C | The Terraced Boroughs | Variable frontage, irregular properties and buildings along bends |
+| 09D | The Great Reconciliation | Repair gaps by retrying approaches and relocating provisional development |
+| 09E | The Waterfronts | Integrate riverfront streets, safe crossings, lakeside properties and terraces |
+| 09F | The Crown Districts | Civic destinations, markets, summit landmarks and estates responsive to geography |
+| 09G | The Hanging Cities | Technical and visual qualification of one connected town before regional expansion |
 | 10 | The United Kingdom | Organically connected towns, satellites, highways and wilderness |
 | 11 | The Civilized World | Geography-responsive architecture and districts with property and estate parity |
 | 12 | The Wild Kingdom | Vegetation, forests and farms respecting occupied land |
@@ -243,3 +249,9 @@ Use up to eight local estate surveys around the nearest raised approaches. A sum
 Approved December 16, 2026 Pacific. The v28 generator adds a maximum road grade of 5–25%, default 24%. Keep v27 local-only behavior available. Survey the occupied bands and their parents. Sample low gaps between facing sibling ridges, level approaches along contours, one-step inclines with opposing legs or switchbacks, and level bridge approaches to public junctions. Keep existing terrain, water, street layouts and buildings intact. Rank by distance with a penalty for bridges and extra road sections. Admit each proposed chain through native geometry and relationship checks.
 
 Count only streets linked by public road junction IDs to the original valley component. Expose the number of linked homes, maximum grade, ramps, switchbacks, passes and additional bridges. Limit search to two passes and 32 street attempts in total. An unsuccessful street retains local access. Final archive admission remains mandatory. Check grade from measured length and elevation, partial outcomes, replay and native editing. RGEO-09 owns coordinated placement and network repair to close remaining gaps. Merge and release remain separate.
+
+## RGEO-09A · The Royal Reservations
+
+Revised campaign ratified December 16, 2026 Pacific. G01–G26 remain in effect. The owner approved implementation of 09A. Target for 09G on the fixed 64 requests is at least 95% of requested elevated homes both on their requested ground type and connected, and at least 52 of 64 worlds with every quota met and all upper streets linked. Count partial outcomes, refusals and timeouts in the denominator. Check seed-matched and difficult cases including Juniper Heights, Snowcap, Fox Terrace, Wren Inlet and Slate Market. Evaluate visual quality separately, including empty space, proximity to water, repeated rows, reachability, elevation use and street curvature.
+
+v29 uses a detached valley street graph before frontage selection. Reserve upper streets, future lot envelopes, entrances and validated road chains. Give summit candidates priority within each survey window. Protect turns and bridge approaches, veto competing valley lots and regenerate reservations on expansion. Bind to the final junctions and verify parcel clearance, relationships, grades and archive replay. Count rejected approaches separately from unmet homes. Local-only fallback can use remaining clear ground when the search is exhausted. Keep v28 behavior available. No terrain alteration, schema migration, capacity increase or release.

@@ -6,7 +6,7 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 import {nwRoadDeck} from './kings-roads.js';
 
-export function nwMountainRoads(project,settlers,grade){
+export function nwMountainRoads(project,settlers,grade,guards=[]){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
  const ground=nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -53,6 +53,7 @@ export function nwMountainRoads(project,settlers,grade){
    for(const p of polygons)for(const ring of [p.outer,...p.holes])addPath([...ring,ring[0]],0,kind,e.id);
   }
  }
+ for(const ring of guards)if(ring.length===2)addPath(ring,.5,'path');else addPath([...ring,ring[0]],0,'lot');
  const first=world.entities.find(e=>e.kind==='road'&&!upper.has(e.id)&&e.payload.rights==='public');
  function reach(id){
   const stack=[id];
@@ -118,6 +119,7 @@ export function nwMountainRoads(project,settlers,grade){
     }
    }
    if(wet){
+    if(guards.length)return {deck:true};
     const deck=nwRoadDeck(a,b,width,ground.water,nwCreateStructureMeter());
     return deck?{deck}:false;
    }
@@ -192,6 +194,13 @@ export function nwMountainRoads(project,settlers,grade){
    if(goals.has(a)){
     const chain=[];
     while(previous.has(a)){const e=previous.get(a);chain.unshift(e);a=e.a}
+    // Only the last approach to an existing junction can bridge.
+    // Measure the exact deck only for shortlisted terminal edges.
+    const last=chain.at(-1);
+    if(last.deck===true){
+     last.deck=nwRoadDeck(last.a,last.b,width,ground.water,nwCreateStructureMeter());
+     if(!last.deck)continue;
+    }
     return chain;
    }
    const portal=portals.get(a);

@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09A · approved December 16, 2026 Pacific
+
+[The Royal Reservations](docs/plans/0.4x/royal-geography.md#rgeo-09a--the-royal-reservations) introduces v29 planning before lots. The owner ratified 09A–09G and the revised sequence through 15. Only 09A is authorized for implementation. Keep v28 replay and report placement separately from access. RGEO-09B, merge and release remain separate.
+
 ## Royal Geography · RGEO-08 · approved December 16, 2026 Pacific
 
 [The Mountain Roads](docs/plans/0.4x/royal-geography.md#rgeo-08--the-mountain-roads) introduces v28. Preserve native ramp grades, level bridge spans, explicit public reachability and local-only fallback. RGEO-09, merge and release remain separate.
