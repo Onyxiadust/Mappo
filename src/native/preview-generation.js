@@ -551,7 +551,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   inspectSite.disabled=overlay.disabled=!l;
   totals.textContent='Whole world · '+s.before.slots+' clear before streets · '+s.after.slots+' open now. '+s.pitch+' m grid · '+a.wet+' wet · '+a.cliff+' rim · '+a.occupied+' occupied.';
   reportSite.textContent=l?(siteNumber+1)+' of '+list.length+' · '+l.name+' ('+l.height+' m) · '+l.cells.length+' squares · '+l.cells.length*400+' m². '+
-   (b?'Dry grid distance from '+(phase.value==='after'?'roads':'valley')+' ≈ '+b.distance+' m. Minimum run at 12% grade for net rise · '+b.run+' m.':'No dry approach found.'):'No matching sites. Try fewer squares or different ground.';
+   (b?'Dry grid distance '+(phase.value==='after'?'from roads':'from valley')+' ≈ '+b.distance+' m. Minimum run at 12% grade for net rise · '+b.run+' m.':'No dry approach found.'):'No matching sites. Try fewer squares or different ground.';
  }
  function browseSite(step){
   siteNumber+=step;showSurvey(city.survey);
