@@ -383,7 +383,11 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('world-width').fill('20');await a('world-generate').click();await ready();
     const [worldFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const worldText=await readFile(await worldFile.path(),'utf8');
-    assert.equal(JSON.parse(worldText).formatVersion,19);
+    assert.equal(JSON.parse(worldText).formatVersion,20);
+    assert.equal(JSON.parse(worldText).landscape.spanX,1080);
+    await a('world-layout').selectOption('fit');await ready();
+    const [legacy]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+    assert.equal(JSON.parse(await readFile(await legacy.path(),'utf8')).formatVersion,19);
     await a('world-form').selectOption('flat');await ready();
     await a('preset').setInputFiles({name:'coast.generation.json',mimeType:'application/json',buffer:Buffer.from(worldText)});
     await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('world-form').value==='coast');

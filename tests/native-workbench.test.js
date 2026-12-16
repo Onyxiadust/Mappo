@@ -1667,3 +1667,49 @@ test('River towns | preview, consent, application and reset replay both landscap
  const norm=x=>JSON.stringify(x).replace(/[a-f0-9]{32}/g,'namespace');
  w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(first));
 });
+
+test('World Forge | geography precedes population, respects bounds and survives replay',async()=>{
+ const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwForgeDefaults}=await import('../src/native/river-town.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:20,townVersion:1,landscape:nwForgeDefaults()};
+ for(const change of [{spanX:239},{spanY:6001},{spanX:1.2},{spanY:null},{extra:true}])
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:19}));
+ assert.throws(()=>nwStudioTown({...base,landscape:{...base.landscape,spanY:240}}),/fixed valley/);
+ function run(target,seed=42,landscape=base.landscape){
+  const p={...base,seed,landscape,settings:{...base.settings,target}};
+  const a=nwStudioTown(p),host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document;
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  assert.equal(a.planning.counts.buildings,target);
+  assert.equal(a.planning.bounds.width,landscape.spanX);
+  const geometry=k=>project.world.entities.filter(e=>e.kind===k).map(e=>e.geometry);
+  const ground=nwPlanningGround(project.world);
+  const samples=[];
+  for(let x=-750;x<=750;x+=50)for(let y=-750;y<=750;y+=50){
+   const {kind,heightMm,wet}=ground.at({x,y});
+   samples.push([kind,heightMm,wet]);
+  }
+  assert(samples.some(([,height])=>height>0)&&samples.some(([,,wet])=>wet));
+  const next=nwMountainHost();next.open(host.save());assert.deepEqual(next.view().document.project,project);
+  return {land:[geometry('terrainBand'),geometry('waterBody'),samples],roads:geometry('road')};
+ }
+ const a=run(72);
+ for(const b of [run(96),run(160),run(72,17)]){
+  assert.deepEqual(b.land,a.land);assert.notDeepEqual(b.roads,a.roads);
+ }
+ assert.notDeepEqual(run(72,42,{...base.landscape,seed:43}).land,a.land);
+});
+
+test('World Forge | retained terrain cannot be edited under the same ID',async()=>{
+ const {nwStudioDefaults,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwForgeDefaults}=await import('../src/native/river-town.js');
+ const host=nwMountainHost();
+ host.open(nwStudioTown({...nwStudioDefaults(),formatVersion:20,townVersion:1,landscape:nwForgeDefaults()}).bytes);
+ const source=host.view(),plan=nwStartGeneration('existing',{},source),copy=structuredClone(source.document);
+ copy.project.world.entities.find(e=>e.kind==='terrainBand').payload.deltaMm+=1000;
+ assert.throws(()=>plan.admit(copy),/protected record/);
+ assert(!nwCurrentPlan(plan.admit(structuredClone(source.document)).planning,{...source}));
+});

@@ -24,7 +24,8 @@ export function nwStartGeneration(mode,p,source=null){
  const blocked=existing?nwPlanningBlocks(world):new Set();
  const protectedIds=Object.freeze([...blocked]);
  const reservedRegions=Object.freeze(world.entities.filter(e=>e.kind==='region'&&(e.id!==p.regionId||blocked.has(e.id))).map(e=>e.id));
- const intent=Object.freeze({mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
+ const bounds=mode==='world'&&p.formatVersion===20?Object.freeze({width:p.landscape.spanX,height:p.landscape.spanY}):null;
+ const intent=Object.freeze({...(bounds?{bounds}:{}),mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
  if(town)nwPlanCapacity(world,requested.mainBuildings*3,requested.mainBuildings*2,'Town');
  const indexed=town&&(p.formatVersion>=3||requested.mainBuildings>40);
  const initial=existing||town?nwPlanningGround(world):null;
@@ -41,8 +42,13 @@ export function nwStartGeneration(mode,p,source=null){
  function admit(doc){
   const after=nwPlanCapacity(doc.project.world);
   if(existing){
-   const retained=new Set([...doc.project.world.entities,...doc.project.world.relations].map(e=>e.id));
-   for(const id of [...protectedIds,...reservedRegions])if(!retained.has(id))throw Error('Plan would remove a protected record.');
+   const retained=new Map([...doc.project.world.entities,...doc.project.world.relations].map(e=>[e.id,e]));
+   const keep=new Set([...protectedIds,...reservedRegions]);
+   for(const e of world.entities)if(e.kind==='terrainBand'||e.kind==='waterBody'||e.origin==='authored')keep.add(e.id);
+   for(const e of [...world.entities,...world.relations]){
+    if(!keep.has(e.id)&&!keep.has(e.sourceId)&&!keep.has(e.targetId))continue;
+    if(JSON.stringify(retained.get(e.id))!==JSON.stringify(e))throw Error('Plan would change a protected record.');
+   }
   }
   const m=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(doc,m);
   const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();

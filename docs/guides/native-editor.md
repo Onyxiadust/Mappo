@@ -535,9 +535,12 @@ Farmsteads have a barn, granary and threshing yard. Hill keeps face a central ba
 
 Save a landscape preset to reproduce the site and layout. Specialized grounds use version 14. Classic retains the earlier recipe format. Estates count toward the requested properties and the report shows how many fit.
 
-## Generation Studio · The Royal Commission
+## Generation Studio · The World Forge
 
-Open **Generation Studio** for a complete river town. Choose River valley, Alpine lake district or Coastal estuary, then choose a town starting point or set the building count and streets. **Terrain and water** controls direction, river width, elevation steps and the land seed. **Generate world** builds with the displayed settings. **Reroll world** draws new seeds. **Use this world** opens the preview as a single editable project. Save preset records both halves. Changing town size can move the shore or hills even with the same land seed.
+Open **Generation Studio** for a complete river town. Choose River valley, Alpine lake district or Coastal estuary, then choose a town starting point or set the building count and streets. **Terrain and water** controls direction, river width, elevation steps and the land seed. **Generate world** builds with the displayed settings. **Reroll world** draws new seeds. **Use this world** opens the preview as a single editable project. Save preset records both halves.
+**Fixed valley · World Forge** is the default. Set the width and height under **Terrain and water**. The initial 1,080 × 1,080 m area reserves space for development. Ridges, headwaters and the outlet extend beyond it. Try 72, 96 and 160 buildings or **Reroll town only**. Roads, lots and crossings can change while the land and water stay in place. If a layout exceeds the valley, enlarge the affected dimension or reduce demand. Changing dimensions rebuilds the geography. This stage places buildings on the valley floor.
+
+Fixed worlds save as generation preset version 20. **Fit to streets · legacy** replays version 19. In that mode town size can move the shore or hills even with the same land seed. Switching to fixed geography creates a new layout.
 
 Choose **Flat town only** for a town without water or terrain. **Terrain planner** opens the earlier landscape tools for mountain passes and terrace estates. **Settle current map** previews a copy. **Load preset** accepts either town or landscape recipes. Use the editor’s Open command for a map. A town target counts buildings. Landscape planning squares measure land, and requested properties include civic sites and estates.
 

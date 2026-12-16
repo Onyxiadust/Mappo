@@ -131,3 +131,15 @@ Each functional batch must be usable in the offline build, with updated cumulati
 RGEO-01 changes documentation only. No user controls, saves, API, capacity or runtime changed. Reverting the charter and its AGENTS entry restores the prior documentation. Branch qualification is tracked on the exact batch commit. No merge or release.
 
 Next proposal for RGEO-02: fix the same world extent, seed and protected source, vary Hearthvale demand across 72, 96 and 160, and assert identical field samples and native band and water geometry in the new path. Repeat with different terrain seeds to prove variation. Keep the original v19 replay fixture unchanged. Add conflict, stale source, budget exhaustion, undo and round-trip cases.
+
+## RGEO-02 · The World Forge
+
+Owner approved December 16, 2026 Pacific. Source 55bb3c6d on the native development branch. The first functional increment adds a fixed development rectangle and an independently seeded geographic plan. The UI defaults to a square 1,080 m valley. The limits of 240 to 6,000 m on each dimension apply to development. Surrounding relief and source and outlet waters occupy additional space.
+
+Generation preset v20 extends v19 with required integer landscape.spanX and landscape.spanY in metres. Both wrap townVersion 1–18. The earlier v19 reader keeps the original street-relative layout. Existing Schema 12 maps and API entry points keep their formats.
+
+The land seed determines the river axis in automatic mode. Build native band and water geometry before routing. Align the street gap to the reserved river corridor, apply the same limits to the spacing retry and verify finished footprints. Reserve records for geography and crossings before optional wings. Refuse overflow with a sizing hint. Keep land unchanged on town reroll. Existing-map admission compares retained records and incident links by ID and content, including authored objects, water and terrain.
+
+Hearthvale at 72, 96 and 160 principal buildings is the regression fixture. Compare band and water geometry and a 31 × 31 native support survey. Check road variation, land-seed variation, bounds refusals, protected content, strict connectivity and reopen. Preserve version 19 replay in the browser and exercise version 20 through the public preview.
+
+This batch uses the existing valley, alpine and coastal formations. The town still occupies the valley floor. Continuous fields and new ridgelines begin in RGEO-03. Settlement elevation allocation, switchbacks and multi-level villages follow in RGEO-06 through 09. Reverting the batch restores v19 as the default and removes v20 preset import. Native maps remain independent of their recipe.

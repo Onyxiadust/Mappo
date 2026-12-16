@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-02 · approved December 16, 2026 Pacific
+
+[The World Forge](docs/plans/0.4x/royal-geography.md#rgeo-02--the-world-forge) defaults to fixed geography in generation preset v20. Preserve v19 replay, independent terrain and town seeds, exact terrain and water across population changes, and existing-map protections. RGEO-03, merge and release remain separate.
+
 ## Royal Geography · ratified December 16, 2026 Pacific
 
 The owner ratified [G01–G25 and RGEO-01](docs/plans/0.4x/royal-geography.md). Plan geography before settlements in one World Generator. Preserve preset replay, existing Schema 12 work and protected geometry. Deliver a fresh build, atlas update and UX report with each functional batch. RGEO-01 covers the charter and audit only. Later implementation, merge and release remain separate.

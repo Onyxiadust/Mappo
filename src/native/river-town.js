@@ -1,19 +1,31 @@
+import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
-import {nwRoadCentreline} from './engine/world-geometry.js';
+import {nwCreateStructureMeter} from './engine/world-structure.js';
+import {nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
 
 export const nwRiverDefaults=()=>({form:'valley',axis:'auto',width:14,levels:4,rise:12,seed:42});
 
+export const nwForgeDefaults=()=>({...nwRiverDefaults(),spanX:1080,spanY:1080});
+
 // A river reserves a corridor in the street graph before any sites are
 // allocated. The two banks share one network, ID space and access graph.
 export function nwRiverTownPlan(q){
- let axis,along,center;
+ const fixed=Object.hasOwn(q,'spanX');
+ const axisForLand=q.axis==='auto'?(q.seed%2?'x':'y'):q.axis;
+ let axis=axisForLand,along=axis==='x'?'y':'x',center=0;
+ const extent=k=>(k==='x'?q.spanX:q.spanY)/2;
+ const inside=p=>Math.abs(p.x)<=extent('x')&&Math.abs(p.y)<=extent('y');
+ const failSize=()=>{throw Error('Town exceeds the fixed valley. Increase the valley width or height, or request fewer buildings. Geography was preserved.');};
+ let routed=[],crossings=0;
+ function checkBounds(){if(fixed&&!routed.every(inside))failSize();}
  const half=q.width/2,margin=half+24;
  function route({nodes,edges},boundary,m){
   const points=[...nodes,...edges.flatMap(e=>e.interior)];
   const candidates=[];
   for(const k of ['x','y']){
+   if(fixed&&k!==axis)continue;
    const xs=points.map(v=>v[k]).sort((a,b)=>{m.spend();return a-b;});
    const lo=xs[0],hi=xs.at(-1),span=hi-lo;
    if(span<1)continue;
@@ -25,21 +37,23 @@ export function nwRiverTownPlan(q){
     candidates.push({k,c,score:Math.min(gap,2*margin)-Math.abs(c-ideal)*.65+(q.axis===k?100000:0)});
    }
   }
+  if(!candidates.length)throw Error('No street crosses the fixed river. Try another river direction.');
   const best=candidates.reduce((a,b)=>a.score>=b.score?a:b);
-  axis=best.k;along=axis==='x'?'y':'x';center=best.c;
+  if(!fixed){axis=best.k;along=axis==='x'?'y':'x';center=best.c;}
   // A monotone stretch opens both banks while preserving the graph.
-  const space=Math.min(...points.map(v=>Math.abs(v[axis]-center)));
+  const space=Math.min(...points.map(v=>Math.abs(v[axis]-best.c)));
   const shift=Math.max(0,margin-space);
-  for(const v of new Set([...points,...(boundary??[])])){
-   m.spend();v[axis]=(v[axis]+(v[axis]<center?-shift:shift))||0;
+  routed=[...new Set([...points,...(boundary??[])])];
+  for(const v of routed){
+   m.spend();v[axis]=(v[axis]+(v[axis]<best.c?-shift:shift)-(fixed?best.c:0))||0;
   }
+  checkBounds();
+  if(fixed)crossings=edges.filter(e=>{
+   const line=[e.a,...e.interior,e.b];
+   return line.some((p,i)=>i&&p[axis]*line[i-1][axis]<0);
+  }).length;
  }
- function finish(project){
-  const world=project.world,es=new Map(world.entities.map(e=>[e.id,e]));
-  const roads=world.entities.filter(e=>e.kind==='road').map(e=>({e,ps:nwRoadCentreline(e,es)}));
-  const pts=roads.flatMap(r=>r.ps);
-  const range=k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))];
-  const [l,r]=range(axis),[bottom,top]=range(along);
+ function geography([l,r],[bottom,top]){
   const rows=[],mm=x=>Math.round(x*1000)/1000||0;
   const point=(u,v)=>({[axis]:mm(u),[along]:mm(v)});
   const area=outer=>({kind:'area',z:0,polygons:[{outer,holes:[]}]});
@@ -50,6 +64,9 @@ export function nwRiverTownPlan(q){
   const water=(name,waterKind,geometry)=>add('waterBody',geometry,{name,waterKind});
   let state=q.seed;
   const draw=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  // Keep water draws independent of ridge construction in fixed worlds.
+  let ridgeState=(q.seed^0x9e3779b9)>>>0;
+  const ridgeSeed=()=>fixed?(ridgeState=(Math.imul(ridgeState,1664525)+1013904223)>>>0):Math.floor(draw()*4294967296);
   const spring=top+164;
   const rim=Array.from({length:28},(_,i)=>{
    const t=(axis==='x'?1:-1)*2*Math.PI*(i+.5)/28,a=.88+.12*draw();
@@ -76,7 +93,7 @@ export function nwRiverTownPlan(q){
   }else water('Lower lake','lake',area(oval(bottom-140,98,87)));
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
-   const bands=nwMountainBands({...NW_MOUNTAIN_DEFAULTS,seed:Math.floor(draw()*4294967296),form:q.form==='alpine'?'range':'ridge',
+   const bands=nwMountainBands({...NW_MOUNTAIN_DEFAULTS,seed:ridgeSeed(),form:q.form==='alpine'?'range':'ridge',
     levels:q.levels,rise:q.rise,bearing:0,roughness:74});
    const base=rows.length,outer=bands[0].outer,ys=outer.map(p=>p.y),xs=outer.map(p=>p.x);
    const y0=Math.min(...ys),y1=Math.max(...ys),x0=Math.min(...xs),x1=Math.max(...xs);
@@ -85,6 +102,25 @@ export function nwRiverTownPlan(q){
    for(const b of bands){
     const ring=b.outer.map(p=>point(start+width*(p.y-y0)/(y1-y0),bottom-18+(top-bottom+88)*(p.x-x0)/(x1-x0)));
     band((axis==='x'?(side===1?'East ':'West '):(side===1?'North ':'South '))+b.name,axis==='x'?ring.reverse():ring,b.parent===null?null:base+b.parent);
+   }
+  }
+  return rows;
+ }
+ // Materialize the land before the street planner requests any space.
+ const reserved=fixed?geography([-extent(axis),extent(axis)],[-extent(along),extent(along)]):null;
+ function finish(project){
+  const world=project.world,es=new Map(world.entities.map(e=>[e.id,e]));
+  const roads=world.entities.filter(e=>e.kind==='road').map(e=>({e,ps:nwRoadCentreline(e,es)}));
+  const pts=roads.flatMap(r=>r.ps);
+  const range=k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))];
+
+  const rows=reserved?reserved.slice():geography(range(axis),range(along));
+  if(fixed){
+   const meter=nwCreateStructureMeter();
+   for(const e of world.entities){
+    const g=e.geometry;
+    if((g.kind==='area'||g.kind==='localArea')&&nwGeometryWorldPolygons(e,meter).some(p=>!p.outer.every(inside)))failSize();
+    if(g.points&&!g.points.every(inside))failSize();
    }
   }
   let bridges=0;
@@ -99,18 +135,20 @@ export function nwRiverTownPlan(q){
     at+=len;
    }
    if(from===null)continue;
-   add('bridgeSpan',{kind:'carrierIntervals',intervals:[{carrierId:e.id,fromDistance:from,toDistance:to}]},
-    {name:'River crossing '+(++bridges),deckWidth:e.payload.width});
+   rows.push({kind:'bridgeSpan',geometry:{kind:'carrierIntervals',intervals:[{carrierId:e.id,fromDistance:from,toDistance:to}]},
+    payload:{name:'River crossing '+(++bridges),deckWidth:e.payload.width}});
   }
   if(!bridges)throw Error('No connected crossing. Try the other river direction.');
+  if(fixed)nwPlanCapacity(world,rows.length,0,'Geography and crossings');
   const reservation=nwPlanAddresses(world.allocation,world.allocation.namespaces[0].namespace,rows.map((_,i)=>'land:'+i));
   const ids=new Map(reservation.addresses.map(a=>[a.key,a.id]));
   world.allocation=reservation.allocation;
   for(const [i,{kind,geometry,payload,parent}] of rows.entries()){
-   if(kind==='terrainBand')payload.parentId=parent===null?null:ids.get('land:'+parent);
-   world.entities.push({id:ids.get('land:'+i),kind,origin:'generated',geometry,payload});
+   const data=kind==='terrainBand'?{...payload,parentId:parent===null?null:ids.get('land:'+parent)}:payload;
+   world.entities.push({id:ids.get('land:'+i),kind,origin:'generated',geometry,payload:data});
   }
   return bridges;
  }
- return {route,expand(){center*=1.5;},dry:s=>Math.abs(s[axis]-center)>margin,finish};
+ return {get reservedEntities(){return reserved?reserved.length+crossings:0;},
+  route,expand(){if(fixed)checkBounds();else center*=1.5;},dry:s=>(!fixed||inside(s))&&Math.abs(s[axis]-center)>margin,finish};
 }

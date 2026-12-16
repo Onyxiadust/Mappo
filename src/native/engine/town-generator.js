@@ -1677,10 +1677,11 @@ function nwRouteTown(input,field,m){
  const fixed=charter?1+2*civic.filter(c=>!c.custom).length+(spaces?1+3*spaces:0):0;
  // Leave room for physical edits. Older recipes keep their original
  // capacity decisions, including any default-roof fallback.
- const reserve=expanded?fixed+64:charter?fixed+Math.min(2*estates.length,Math.max(0,Math.floor((NW_LIMITS.entities-specs.length-fixed)*.7))):0;
+ const geography=land?.reservedEntities??0;
+ const reserve=expanded?fixed+64:charter?fixed+Math.min(2*estates.length,Math.max(0,Math.floor((NW_LIMITS.entities-specs.length-fixed-geography)*.7))):0;
  let capacityLimited=false;
  for(const row of candidates.sort((a,b)=>a.rank-b.rank)){
-  const room=count=>specs.length+reserve+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)+(expanded?64:0)<=NW_LIMITS.relations;
+  const room=count=>specs.length+geography+reserve+count*(routed?2:1)<=NW_LIMITS.entities&&links.length+count*(routed?3:1)+(expanded?64:0)<=NW_LIMITS.relations;
   if(!room(1)){capacityLimited=true;break;}
   if(household.guild){
    const trade=row.rule?.trade==='inherit'||!row.rule?household.guild:row.rule.trade;
@@ -1761,7 +1762,7 @@ function nwRouteTown(input,field,m){
    // Overlapping district hulls cannot identify the owner of a roof.
    // Assign styles by lot, including all its wings or none.
    const rows=[],roofs=[];
-   let remaining=expanded?Infinity:NW_LIMITS.entities-specs.length-fixed;
+   let remaining=expanded?Infinity:NW_LIMITS.entities-specs.length-fixed-geography;
    // Interleave districts so a late district still receives roofs when
    // only a fraction of the town fits the native appearance budget.
    const queues=new Map();

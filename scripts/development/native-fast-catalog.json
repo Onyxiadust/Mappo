@@ -577,7 +577,9 @@
         "RU-09 | estate planning on an existing map preserves the source and honors protected land",
         "RU-10 | a civilization reroll holds the estuary and roof edits preserve the entire physical world",
         "River towns | one world contains the complete town, descending water and editable crossings on both banks",
-        "River towns | preview, consent, application and reset replay both landscape and settlement"
+        "River towns | preview, consent, application and reset replay both landscape and settlement",
+        "World Forge | geography precedes population, respects bounds and survives replay",
+        "World Forge | retained terrain cannot be edited under the same ID"
       ],
       "deferred": []
     },
