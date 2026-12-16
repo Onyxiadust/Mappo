@@ -409,3 +409,13 @@ Roads are 3.6 m wide and default to an 18% grade limit. Foot routes are 1.6 m wi
 Red highlights mark ramps and dark teal marks flat sections. Toggle the highlight to see the ordinary map. Check distance and steepest grade below the preview. If no route fits, try less rise per level, a larger landscape or a different seed. The open project stays unchanged until you use the terrain.
 
 Save a terrain preset to repeat the route, or save the map to keep subsequent edits.
+
+### The High Ground
+
+In Generation Studio → Landscapes, choose a Settlement plan. Choosing one on bare terrain adds a road climb. Change Mountain route to use a foot route or cross a pass instead. Terrain only clears the plan.
+
+Lowland and highland favor lower and higher approaches. Valley rewards a broad floor. Defensive favors raised rims. Mountainside favors intermediate terraces. Summit seeks the highest reachable land, which may be a saddle. Waterfront requires water and warns when the central district is far from shore. Distributed spreads growth across elevations.
+
+Choose 1–200 planning squares of 100 m² each. Gold marks the central district and teal marks other districts. The numbers match the district list. Up to six districts can reserve forty squares each. If space runs short, try a different route, a wider formation or fewer squares. These squares measure land area only.
+
+Use this terrain replaces the open map with the preview, including the settlement and editable regions. Save the v5 terrain preset to recreate the planning markers and proposed roles. Existing map saves use their normal formats. Buildings and lots are a later step.

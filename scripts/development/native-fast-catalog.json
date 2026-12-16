@@ -526,7 +526,10 @@
         "RT-05 passes cross a saddle, preserve the mountain and lengthen under a lower grade limit",
         "RT-05 connected ramp chains alternate with level links, stay dry and support foot descent",
         "RT-05 no partial roads on refusal and no inferred routing in older terrain presets",
-        "RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling"
+        "RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling",
+        "RT-06 same route, different centers, distributed growth and reproducible editable regions",
+        "RT-06 district footprints reserve only clear grid cells on one level and report shortfalls",
+        "RT-06 rejects malformed plans and waterfront without water, preserves older terrain"
       ],
       "deferred": []
     },

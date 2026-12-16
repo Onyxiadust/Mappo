@@ -1,3 +1,7 @@
+## Royal Topography RT-06 · approved December 15, 2026 Pacific
+
+The High Ground adds terrain-aware settlement centers and editable districts. Include the cumulative atlas and retain prior presets. Parcels and buildings, merge and release await separate decisions.
+
 ## Royal Topography RT-05 · approved December 15, 2026 Pacific
 
 The Mountain Pass adds optional routes to landscape generation. Include the updated interactive atlas. Preserve exact v1–v3 presets, the native limits and editable ramp records. Further batches, merge and release await separate decisions.

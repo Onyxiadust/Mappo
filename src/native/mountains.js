@@ -1,3 +1,4 @@
+import {nwHighGround,NW_SITING,nwDrawDistricts} from './high-ground.js';
 import {nwMountainPass} from './mountain-pass.js';
 import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
 import {nwPrepareTerrainBands} from './engine/world-geometry.js';
@@ -81,6 +82,11 @@ function nwShatteredBands(p,noise,point){
 }
 
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===5){
+  const {siting,target,...base}=p;
+  if(!NW_SITING.includes(siting)||!Number.isInteger(target)||target<1||target>200)throw Error('Choose a settlement preference and 1–200 planning squares.');
+  return Object.freeze({...nwMountainRecipe({...base,formatVersion:4}),formatVersion:5,siting,target});
+ }
  if(p?.formatVersion===4){
   if(!['road','foot'].includes(p.travel)||!['climb','pass'].includes(p.journey))throw Error('Choose a route and travel mode for this terrain recipe.');
   const {travel,journey,grade,...base}=p;
@@ -214,7 +220,8 @@ export function nwMountainWorld(recipe){
   flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
  }
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
- if(p.formatVersion===4)nwMountainPass(project,p);
+ if(p.travel)nwMountainPass(project,p);
+ const settlement=p.siting?nwHighGround(project,p):null;
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -240,7 +247,7 @@ export function nwMountainWorld(recipe){
    for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
   }
  }
- return {bytes,plan,survey,bands,recipe:p,flow,route};
+ return {bytes,plan,survey,bands,recipe:p,flow,route,settlement};
 }
 
 export function nwTracePass(ctx,roads,camera,w,h){
@@ -256,8 +263,8 @@ export function nwTracePass(ctx,roads,camera,w,h){
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–05');
- make(title,'h2',null,'The Mountain Pass');
+ make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–06');
+ make(title,'h2',null,'The High Ground');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -294,6 +301,13 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const grade=make(make(side,'label',null,'Maximum grade (%)'),'input','mountain-grade');
  grade.type='number';grade.step=1;grade.min=5;
  const routeInfo=make(side,'p',null,'','hint');
+ const siting=select(side,'mountain-siting','Settlement plan',[
+  ['none','No settlement'],...NW_SITING.map(k=>[k,k[0].toUpperCase()+k.slice(1)])
+ ]);
+ const target=make(make(side,'label',null,'Planning squares · 1–200'),'input','mountain-target');
+ target.type='number';target.min=1;target.max=200;target.step=1;target.value=72;
+ const guide=make(side,'p',null,'','hint');
+ const details=make(side,'p','mountain-districts','','hint');
  const dimensions=row(side,'grid');
  input(dimensions,'span','Length · 240–2400 m',240,2400);
  input(dimensions,'bearing','Angle · 0–359°',0,359);
@@ -332,13 +346,16 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   const ctx=canvas.getContext('2d'),camera=nwFitCamera(plan.bounds,w,h);
   nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,null,null,null,false,mode.value);
   if(marked&&plan.roads.length)nwTracePass(ctx,plan.roads,camera,w,h);
+  if(candidate.settlement)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
  }
  function invalidate(){
   clearTimeout(timer);epoch++;candidate=null;use.disabled=save.disabled=true;
-  stats.textContent=legend.textContent='';canvas.width=1;
+  stats.textContent=legend.textContent=details.textContent='';canvas.width=1;
  }
  function schedule(delay=160){
   trace.hidden=route.value==='none';
+  target.parentNode.hidden=siting.value==='none';
+  guide.textContent=siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. No buildings or lots yet.';
   grade.parentNode.hidden=routeInfo.hidden=trace.hidden;grade.max=route.value.startsWith('road')?25:50;
   routeInfo.textContent=(route.value.startsWith('road')?'3.6 m road · 25% maximum grade. ':'1.6 m foot route · 50% maximum grade. ')+(route.value.endsWith('pass')?'Cross to the opposite side. Ranges use the saddle below the summits.':'Reach one summit, terrace or basin floor.')+' Routes avoid water.';
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
@@ -361,6 +378,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
     if(route.value!=='none'){
      p.formatVersion=4;p.grade=grade.valueAsNumber;[p.travel,p.journey]=route.value.split('-');
     }
+    if(siting.value!=='none'){
+     if(!p.travel)throw Error('Choose a road or foot route for the settlement.');
+     p.formatVersion=5;p.siting=siting.value;p.target=target.valueAsNumber;
+    }
     const next=nwMountainWorld(p),{survey,bands,flow}=next;
     candidate=next;paint();
     stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
@@ -371,13 +392,26 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      legend.textContent=Math.round(r.length)+' m route · '+r.ramps+' ramps · '+r.bends+' bends · steepest grade '+r.grade.toFixed(1)+'%. Red marks ramps and dark teal marks level roads.';
      report('Using this terrain replaces the open map with the previewed landscape and route.');
     }else report('Using this terrain replaces the open map. No roads or buildings are added.');
+    if(next.settlement){
+     const {districts,levels,sites,shortfall}=next.settlement,center=districts[0];
+     const warning=p.siting==='waterfront'&&(center.waterSteps===null||center.waterSteps>2)?' No near-shore center found.':'';
+     legend.textContent=sites+' of '+p.target+' squares · '+districts.length+' districts · '+levels+' elevations · center at '+center.height+' m · '+next.route.ramps+' ramps.'+warning;
+     details.textContent=districts.map((d,i)=>(i+1)+' '+d.role+' · '+d.height+' m · '+d.sites+' squares').join(' / ');
+     report((shortfall?'Short by '+shortfall+' squares. ':'')+'Using this plan replaces the open map with the landscape, route and editable districts.');
+    }
     use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
  }
- route.onchange=()=>{grade.value=route.value.startsWith('road')?18:30;schedule(0);};
+ siting.onchange=()=>{
+  if(siting.value!=='none'&&route.value==='none'){route.value='road-climb';grade.value=18;}
+  schedule(0);
+ };
+ target.oninput=()=>schedule();
+ route.onchange=()=>{if(route.value==='none')siting.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
+  siting.value=p.siting??'none';target.value=p.target??72;
   grade.value=p.grade??18;
   route.value=p.travel?p.travel+'-'+p.journey:'none';
   for(const [key,f] of Object.entries(fields))f.value=p[key]??waterDefaults[key]??'';

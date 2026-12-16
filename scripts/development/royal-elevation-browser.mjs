@@ -444,6 +444,28 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.equal(passMap.project.world.entities.filter(e=>e.kind==='road'&&e.payload.class==='ramp').length,4);
     await open(passMap);assert.deepEqual((await read()).project,passMap.project);
     console.log('MOUNTAIN_PASS_OK',engine);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-reset').click();
+    await a('mountain-siting').selectOption('distributed');
+    assert.equal(await a('mountain-route').inputValue(),'road-climb');
+    await a('mountain-target').fill('48');
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-survey').textContent.includes('of 48 squares'));
+    const [groundFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const groundText=await readFile(await groundFile.path(),'utf8'),groundRecipe=JSON.parse(groundText);
+    assert.equal(groundRecipe.formatVersion,5);assert.equal(groundRecipe.siting,'distributed');
+    await a('mountain-reset').click();assert.equal(await a('mountain-siting').inputValue(),'none');
+    await a('mountain-file').setInputFiles({name:'ground.mountain.json',mimeType:'application/json',buffer:Buffer.from(groundText)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-survey').textContent.includes('of 48 squares'));
+    assert.equal(await a('mountain-target').inputValue(),'48');
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    const groundMap=await read(),districtWorld=groundMap.project.world;
+    assert.equal(groundMap.formatVersion,10);
+    assert.equal(districtWorld.entities.filter(e=>e.kind==='settlement').length,1);
+    assert(districtWorld.entities.some(e=>e.kind==='region'));
+    assert(!districtWorld.entities.some(e=>e.kind==='parcel'||e.kind==='building'));
+    await open(groundMap);assert.deepEqual((await read()).project,groundMap.project);
+    console.log('HIGH_GROUND_OK',engine);
     await open(existing);
     console.log('MOUNTAIN_MAKERS_PASS',engine);
    }

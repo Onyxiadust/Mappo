@@ -821,3 +821,52 @@ test('RT-05 Cloudrest retries a longer traverse while respecting the selected gr
  assert.equal(recipe.grade,18);assert(route.grade<=17);assert.equal(route.ramps,12);
  assert.deepEqual(plan.roads.map(r=>r.points),nwMountainWorld({...p,grade:17}).plan.roads.map(r=>r.points));
 });
+
+const rtGround=(fields={})=>rtPassRecipe({formatVersion:5,target:72,siting:'distributed',...fields});
+test('RT-06 same route, different centers, distributed growth and reproducible editable regions',()=>{
+ const road=nwMountainWorld(rtPassRecipe()),low=nwMountainWorld(rtGround({siting:'lowland'}));
+ const high=nwMountainWorld(rtGround({siting:'summit'})),spread=nwMountainWorld(rtGround());
+ assert.equal(road.settlement,null);assert.equal(low.settlement.districts[0].height,0);
+ assert.equal(high.settlement.districts[0].height,40); // reachable saddle, not an isolated summit
+ assert(spread.settlement.levels>=2);
+ for(const s of [low,high,spread]){
+  assert.deepEqual(s.plan.roads.map(r=>r.points),road.plan.roads.map(r=>r.points));
+  const host=nwMountainHost();host.open(s.bytes);
+  const {entities,relations}=host.view().document.project.world;
+  const owner=entities.filter(e=>e.kind==='settlement'),regions=entities.filter(e=>e.kind==='region');
+  assert.equal(owner.length,1);assert.equal(regions.length,s.settlement.districts.length);
+  for(const d of regions)assert(relations.some(r=>r.kind==='admin-owner'&&r.sourceId===d.id&&r.targetId===owner[0].id));
+  assert(!entities.some(e=>['building','parcel'].includes(e.kind)));
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().plan,s.plan);
+  assert.deepEqual(nwMountainWorld(JSON.parse(JSON.stringify(s.recipe))).settlement,s.settlement);
+ }
+});
+
+test('RT-06 district footprints reserve only clear grid cells on one level and report shortfalls',async()=>{
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwSurveyTerrain}=await import('../src/native/topography.js');
+ const p=rtGround({seed:388,form:'estuary',span:2130,levels:6,rise:18,roughness:92,bearing:167,flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront'});
+ const result=nwMountainWorld(p),base=nwMountainHost();
+ const {siting,target,...plain}=p;base.open(nwMountainWorld({...plain,formatVersion:4}).bytes);
+ assert(result.settlement.districts[0].waterSteps<=2);
+ for(const d of result.settlement.districts){
+  const xs=d.polygon.outer.map(v=>v.x),ys=d.polygon.outer.map(v=>v.y),x=Math.min(...xs),y=Math.min(...ys);
+  const {cells}=nwSurveyTerrain(base.view().document.project,{x:x-10,y:y-10,size:10,cols:2+(Math.max(...xs)-x)/10,rows:2+(Math.max(...ys)-y)/10});
+  const m=nwCreateStructureMeter(),inside=cells.filter(c=>nwGeometryPointLocation({x:c.x+5,y:c.y+5},[d.polygon],m)==='inside');
+  assert.equal(inside.length,d.sites);assert(inside.every(c=>c.kind==='clear'&&c.heightMm===1000*d.height));
+  assert(inside.some(c=>c.roadSteps===1&&c.x+5===d.center.x&&c.y+5===d.center.y));
+ }
+ const small=nwMountainWorld(rtGround({span:360,rise:4,target:200,journey:'climb',travel:'foot'})).settlement;
+ assert(small.shortfall>0);assert.equal(small.sites+small.shortfall,200);
+});
+
+test('RT-06 rejects malformed plans and waterfront without water, preserves older terrain',()=>{
+ for(const bad of [{target:0},{target:201},{target:1.5},{siting:'hill'},{grade:26},{travel:'none'},{formatVersion:4},{mystery:1}])
+  assert.throws(()=>nwMountainRecipe(rtGround(bad)));
+ assert.throws(()=>nwMountainWorld(rtGround({siting:'waterfront'})),/needs a landscape with water/);
+ for(const siting of ['highland','defensive','mountainside','valley']){
+  const s=nwMountainWorld(rtGround({siting,travel:'foot',target:1})).settlement;
+  assert.equal(s.sites,1);assert.equal(s.districts[0].approach,1.6);
+ }
+});

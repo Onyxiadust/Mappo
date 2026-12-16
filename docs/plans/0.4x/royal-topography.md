@@ -48,3 +48,11 @@ Approved December 15, 2026. Optional v4 terrain presets extend each previous for
 A climb reaches one deepest terrace. A pass joins opposite flanks via a dry crossing on the top or floor. Mountain ranges use the shared saddle below the summit branches. The search samples normal crossings and contour traverses, connects adjacent ramps with flat roads, and ranks choices by length, bends, switchback direction and position. A bounded search may miss viable routes. Refuse the preview when no complete candidate qualifies. Never relax the selected grade or automatically flatten terrain.
 
 Run native full-width corridor checks and geometry validation, then encode and reopen the actual archive and survey the result. Roads, foot ramps and landing junctions are ordinary editable records in map format 10. Water remains an obstacle. This stage does not place bridges, settlements or buildings.
+
+## RT-06 · The High Ground
+
+Approved December 15, 2026. A v5 terrain recipe adds a siting preference and a requested area in 10 m squares to the RT-05 route. Rank road frontage, usable area, elevation, water and proximity to the center. Favor separate levels in distributed mode. Route and terrain generation remain independent of settlement scoring.
+
+Survey a 200 m window on the longest segment of each ordinary approach. Require the first clear square to share an edge with a dry, rim-free square touched by that approach. Grow connected, single-level districts without crossing water, roads or rims. Reserve up to six districts of at most forty squares, recording unmet demand. This bounded estimate does not establish building access or exhaustive capacity.
+
+Create one multipart native settlement and owned conceptual regions. The first component is the central district. Numbered points and suggested roles are derived preview information. Preserve the native archive gate and format 10. Defer individual lots and buildings to RT-07.
