@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-04 · approved December 16, 2026 Pacific
+
+[The Shaping of the Earth](docs/plans/0.4x/royal-geography.md#rgeo-04--the-shaping-of-the-earth) introduces generation preset v22, shaped terrain and summit space previews. Keep earlier preset replay, dry reserved mountain strips and the current-batch-only atlas. The summit check does not establish road access. RGEO-05, merge and release remain separate.
+
 ## Royal Geography · RGEO-03 · approved December 16, 2026 Pacific
 
 [The Mountain Gods](docs/plans/0.4x/royal-geography.md#rgeo-03--the-mountain-gods) defaults to editable mountain ranges in generation preset v21. Retain v19 and v20 replay. The owner now wants the Royal Atlas to cover the current batch only. This supersedes earlier cumulative atlas instructions. RGEO-04, merge and release remain separate.

@@ -1,7 +1,7 @@
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
+import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
 
@@ -10,6 +10,77 @@ export const nwRiverDefaults=()=>({form:'valley',axis:'auto',width:14,levels:4,r
 export const nwForgeDefaults=()=>({...nwRiverDefaults(),spanX:1080,spanY:1080});
 
 export const nwRangeDefaults=()=>({...nwForgeDefaults(),peaks:4,ruggedness:65,rangeWidth:300});
+
+export const nwEarthDefaults=()=>({...nwRangeDefaults(),formation:'mixed',breadth:60,rangeWidth:460});
+export const NW_EARTH_FORMS=Object.freeze({mixed:'Mixed highlands',plateau:'Broad plateaus',terraces:'Stepped terraces',hills:'Rolling foothills',pass:'Mountain pass',canyon:'Winding canyon',basin:'Sunken basins'});
+
+// Inspect leaf contours in the reserved dry ridge strips. Test the entire
+// buffered square against the native polygon, including concave boundaries.
+export function nwSummitSurvey(world){
+ const bands=world.entities.filter(e=>e.kind==='terrainBand');
+ const parents=new Set(bands.map(e=>e.payload.parentId));
+ const sites=[],meter=nwCreateStructureMeter();
+ for(const b of bands){
+  if(parents.has(b.id)||!b.payload.name.includes(' range '))continue;
+  const ring=b.geometry.polygons[0].outer;
+  let area=0;
+  for(const [i,p] of ring.entries()){
+   const v=ring[(i+1)%ring.length];area+=p.x*v.y-v.x*p.y;
+  }
+  // The two monotone flanks are stored at matching stations in reverse order.
+  const mid=ring.length/2;
+  let pad=null;
+  for(const k of [.5,.35,.65,.2,.8]){
+   const i=Math.round(k*(mid-1)),a=ring[i],c=ring[ring.length-1-i];
+   const x=(a.x+c.x)/2,y=(a.y+c.y)/2;
+   const square=[{outer:[{x:x-11,y:y-11},{x:x+11,y:y-11},{x:x+11,y:y+11},{x:x-11,y:y+11}],holes:[]}];
+   if(nwClassifyOccupiedArea(square,b.geometry.polygons,meter)==='contained'){pad={x,y};break;}
+  }
+  sites.push({id:b.id,area:Math.abs(area)/2,pad});
+ }
+ return sites;
+}
+
+// Independent low relief in the apron between the valley and the ridge.
+// Depressions use signed steps. Each contour stays inside its predecessor.
+function nwShapeApron(q,seed,direction,locate,emit){
+ let state=seed;
+ const draw=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+ function bowl(start,end,hill){
+  const n=22,phase=draw()*6,offset=.42+.16*draw();
+  const rim=Array.from({length:n},(_,i)=>{
+   const a=i*Math.PI*2/n,r=.88+.1*draw()+.02*Math.cos(3*a+phase);
+   return {x:.39*r*Math.cos(a),y:.46*r*Math.sin(a)};
+  });
+  const levels=hill?1+Math.floor(draw()*2):Math.min(3,q.levels);
+  const delta=hill?Math.max(1,Math.round(q.rise/3)):-q.rise;
+  let parent=null;
+  for(let i=0;i<levels;i++){
+   const f=1-i*.24;
+   const ring=rim.map(v=>locate(offset+v.x*f,(start+end)/2+(end-start)*v.y*f));
+   parent=emit(direction+(hill?' foothill ':' basin ')+Math.round(start*100)+' · '+(i+1)*delta+' m',ring,parent,delta);
+  }
+ }
+ function canyon(start,end){
+  const phase=draw()*6,stations=Array.from({length:25},(_,i)=>{
+   const t=i/24;
+   return {t:start+(end-start)*t,x:.5+.15*Math.sin(10*t+phase)+.04*Math.sin(19*t),w:.24+.055*draw()};
+  });
+  let parent=null;
+  for(let j=0;j<3;j++){
+   const span=stations.slice(j,stations.length-j);
+   const flank=sign=>span.map(s=>locate(s.x+sign*(s.w-.07*j),s.t));
+   parent=emit(direction+' canyon · −'+(j+1)*q.rise+' m',[...flank(1),...flank(-1).reverse()],parent,-q.rise);
+  }
+ }
+ if(q.formation==='canyon')canyon(.04,.96);
+ if(q.formation==='basin'){bowl(.01,.48,false);bowl(.5,.99,false);}
+ if(q.formation==='hills')for(let i=0;i<5;i++)bowl(i/5,(i+1)/5,true);
+ if(q.formation==='mixed'){
+  const gap=Math.floor(q.peaks/2)/q.peaks;
+  bowl(.01,gap*.45,true);bowl(gap*.45,gap-.05,false);canyon(gap+.05,.97);
+ }
+}
 
 // A continuous piecewise linear height field in local ridge coordinates.
 // Along each station interval the crest position and elevation interpolate
@@ -24,7 +95,11 @@ export function nwRangeField(q,seed){
  const summits=Array.from({length:q.peaks},(_,i)=>i===highest?q.levels:
   i===(highest+1)%q.peaks?q.levels-1:2+Math.floor(random()*(q.levels-1)));
  const steps=q.peaks*8,stations=[];
+ const shaped=!!q.formation;
+ const shelf=shaped?(.055+.19*q.breadth/100)*(q.formation==='plateau'?1.2:q.formation==='terraces'?.48:1):0;
  const left=(.30+.065*random())/(q.levels+.5),right=.66/(q.levels+.5)-left;
+ const slope=shaped?( (.34-shelf)/(q.levels+.5) ):0;
+ const westSlope=shaped?slope:left,eastSlope=shaped?slope:right;
  const anchors=[0];
  for(let i=0;i<summits.length;i++){
   const peak=summits[i];
@@ -35,15 +110,23 @@ export function nwRangeField(q,seed){
    anchors.push(1+Math.floor(random()*shared)+.2+.45*random());
   }
  }
+ const gap=q.formation==='mixed'||q.formation==='pass';
+ const saddle=Math.floor(q.peaks/2)*8;
+ if(gap)anchors[saddle/4]=.25;
  for(let i=0;i<=steps;i++){
   const j=Math.floor(i/4),u=(i%4)/4;
   const t=(i+(i===0||i===steps?0:(random()-.5)*.6))/steps;
   const center=.5+(.055+.04*rough)*Math.sin(t*10+phase)+rough*(.045*Math.sin(t*24-phase)+.055*(random()-.5));
   const f=u===0?0:u+rough*(random()-.5)*.19;
   let h=anchors[j]+((anchors[j+1]??0)-anchors[j])*f;
+  if(shaped){
+   // Extend the upper shelf and leave a dry, low crossing between ridges.
+   if(i%8===3||i%8===5)h=anchors[2*Math.floor(i/8)+1]-.10;
+   if(gap&&Math.abs(i-saddle)<=1)h=.25;
+  }
   // Keep tiny slivers away from the millimetre rounding threshold.
   if(h&&Math.abs(h-Math.round(h))<.08)h=Math.round(h)+(h<Math.round(h)?-.08:.08);
-  stations.push({t,center,h});
+  stations.push({t,center:shaped?.5+(center-.5)*.68:center,h});
  }
  const mix=(a,b,f)=>a+(b-a)*f;
  function height(x,t){
@@ -52,7 +135,7 @@ export function nwRangeField(q,seed){
   if(i<=0)return 0;
   const a=stations[i-1],b=stations[i],f=(t-a.t)/(b.t-a.t);
   const d=x-mix(a.center,b.center,f);
-  return Math.max(0,mix(a.h,b.h,f)-Math.abs(d)/(d<0?left:right))*q.rise;
+  return Math.max(0,mix(a.h,b.h,f)-Math.max(0,Math.abs(d)-shelf)/(d<0?westSlope:eastSlope))*q.rise;
  }
  const bands=[];
  let parents=[];
@@ -63,17 +146,19 @@ export function nwRangeField(q,seed){
    const a=stations[i-1],b=stations[i];
    if((a.h>level)!==(b.h>level)){
     const f=(level-a.h)/(b.h-a.h),tip={x:mix(a.center,b.center,f),t:mix(a.t,b.t,f)};
-    if(b.h>level){start=tip.t;east.push(tip);}
+    const rightTip={x:tip.x+shelf,t:tip.t},leftTip={x:tip.x-shelf,t:tip.t};
+    if(b.h>level){start=tip.t;east.push(rightTip);if(shaped)west.push(leftTip);}
     else{
      const parent=level===1?null:parents.find(p=>p.start<start&&p.end>tip.t).index;
      children.push({start,end:tip.t,index:bands.length});
-     bands.push({level,parent,outer:[...east,tip,...west.reverse()]});
+     if(shaped)west.push(leftTip);
+     bands.push({level,parent,outer:[...east,rightTip,...west.reverse()]});
      west=[];east=[];
     }
    }
    if(b.h>level){
-    east.push({x:b.center+right*(b.h-level),t:b.t});
-    west.push({x:b.center-left*(b.h-level),t:b.t});
+    east.push({x:b.center+shelf+eastSlope*(b.h-level),t:b.t});
+    west.push({x:b.center-shelf-westSlope*(b.h-level),t:b.t});
    }
   }
   parents=children;
@@ -166,13 +251,17 @@ export function nwRiverTownPlan(q){
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
    if(q.peaks){
-    const {bands}=nwRangeField(q,ridgeSeed()),base=rows.length;
+    const seed=ridgeSeed(),{bands}=nwRangeField(q,seed),base=rows.length;
     const direction=axis==='x'?(side===1?'East':'West'):(side===1?'North':'South');
     const edge=side===1?r+40:l-40-q.rangeWidth;
+    const apron=['mixed','hills','basin','canyon'].includes(q.formation)?.34:0;
+    const locate=(u,t)=>point(edge+q.rangeWidth*u,bottom-18+(top-bottom+88)*t);
     for(const [i,b] of bands.entries()){
-     const ring=b.outer.map(p=>point(edge+q.rangeWidth*p.x,bottom-18+(top-bottom+88)*p.t));
+     const ring=b.outer.map(p=>locate((side===1?apron:0)+(1-apron)*p.x,p.t));
      band(direction+' range · '+(b.level*q.rise)+' m · '+(i+1),axis==='x'?ring:ring.reverse(),b.parent===null?null:base+b.parent);
     }
+    if(apron)nwShapeApron(q,seed,direction,(x,t)=>locate((side===1?0:1-apron)+apron*x,t),
+     (name,ring,parent,delta)=>add('terrainBand',area(axis==='x'?ring:ring.reverse()),{name,deltaMm:delta*1000},parent));
     continue;
    }
    const bands=nwMountainBands({...NW_MOUNTAIN_DEFAULTS,seed:ridgeSeed(),form:q.form==='alpine'?'range':'ridge',

@@ -581,7 +581,9 @@
         "World Forge | geography precedes population, respects bounds and survives replay",
         "World Forge | retained terrain cannot be edited under the same ID",
         "Mountain Gods | continuous ridge contours enclose distinct summits on connected foothills",
-        "Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay"
+        "Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay",
+        "Shaping the Earth | broadened contours preserve the field and split at low passes",
+        "Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay"
       ],
       "deferred": []
     },

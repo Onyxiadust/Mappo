@@ -1767,3 +1767,57 @@ test('Mountain Gods | fixed land, separate native bands, strict connectivity and
  run(72,{form:'coast',peaks:5,width:20});
  run(72,{form:'alpine',axis:'x',levels:6,rise:60,rangeWidth:120,peaks:6});
 });
+
+test('Shaping the Earth | broadened contours preserve the field and split at low passes',async()=>{
+ const {nwEarthDefaults,nwRangeField,NW_EARTH_FORMS}=await import('../src/native/river-town.js');
+ for(const formation of Object.keys(NW_EARTH_FORMS))for(const breadth of [0,100]){
+  const q={...nwEarthDefaults(),peaks:6,levels:6,breadth,formation};
+  const {height,bands}=nwRangeField(q,42);
+  const roots=bands.filter(b=>b.parent===null);
+  assert.equal(roots.length,['pass','mixed'].includes(formation)?2:1);
+  if(roots.length===2)assert(Math.max(...roots[0].outer.map(p=>p.t))<Math.min(...roots[1].outer.map(p=>p.t)));
+  for(const b of bands){
+   assert(b.outer.length<=128);
+   for(const [i,v] of b.outer.entries()){
+    const w=b.outer[(i+1)%b.outer.length];
+    assert(Math.abs(height((v.x+w.x)/2,(v.t+w.t)/2)-b.level*q.rise)<1e-7);
+   }
+  }
+ }
+});
+
+test('Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay',async()=>{
+ const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwEarthDefaults,NW_EARTH_FORMS}=await import('../src/native/river-town.js');
+ const p={...nwStudioDefaults(),formatVersion:22,townVersion:1,landscape:nwEarthDefaults()};
+ for(const change of [{formation:'__proto__'},{formation:1},{breadth:-1},{breadth:1.1},{breadth:101},{breadth:null}]){
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:21}));
+ let water;
+ function run(formation,breadth=60,target=72){
+  const a=nwStudioTown({...p,settings:{...p.settings,target},landscape:{...p.landscape,formation,breadth}});
+  const host=nwMountainHost();host.open(a.bytes);
+  const world=host.view().document.project.world;
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project.world,world);
+  const ground=nwPlanningGround(world);
+  const wet=ground.water.map(w=>w.geometry);
+  water??=wet;assert.deepEqual(water,wet);
+  assert.equal(a.summits.length,8);assert.equal(a.planning.counts.buildings,target);
+  for(const {pad,id} of a.summits)if(pad){
+   for(const dx of [-10,0,10])for(const dy of [-10,0,10]){
+    const sample=ground.at({x:pad.x+dx,y:pad.y+dy});
+    assert.equal(sample.bandId,id);assert(!sample.wet&&sample.heightMm>0);
+   }
+  }
+  const names=ground.bands.map(e=>e.payload.name);
+  assert.equal(names.some(n=>n.includes('foothill')),['mixed','hills'].includes(formation));
+  assert.equal(names.some(n=>n.includes('basin')),['mixed','basin'].includes(formation));
+  assert.equal(names.some(n=>n.includes('canyon')),['mixed','canyon'].includes(formation));
+  assert.equal(ground.bands.some(e=>e.payload.deltaMm<0),['mixed','canyon','basin'].includes(formation));
+  return {geometry:ground.bands.map(e=>e.geometry),area:a.summits.reduce((s,b)=>s+b.area,0),fits:a.summits.filter(s=>s.pad).length};
+ }
+ const mixed=run('mixed');assert.equal(mixed.fits,8);assert.deepEqual(mixed,run('mixed',60,160));
+ for(const f of Object.keys(NW_EARTH_FORMS))if(f!=='mixed')run(f);
+ assert(run('plateau',100).area>run('plateau',0).area);
+});
