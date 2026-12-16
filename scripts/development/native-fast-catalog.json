@@ -592,7 +592,9 @@
         "Winding Waters | bank clearance follows the actual shoreline on both sides",
         "Living Landscape | dry raised shelves near the town and an open valley across seeds",
         "Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots",
-        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map"
+        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map",
+        "First Settlers | elevated homes keep local access and dry support under replay",
+        "First Settlers | validate shares and account for the valley core"
       ],
       "deferred": []
     },

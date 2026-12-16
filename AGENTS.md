@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-07 · approved December 16, 2026 Pacific
+
+[The First Settlers](docs/plans/0.4x/royal-geography.md#rgeo-07--the-first-settlers) adds v27 quotas and locally served elevated streets. Preserve explicit shortfalls and separate local access from valley connectivity. RGEO-08, merge and release remain separate.
+
 ## Royal Geography · RGEO-06E · approved December 16, 2026 Pacific
 
 [The Royal Microscope](docs/plans/0.4x/royal-geography.md#rgeo-06e--the-royal-microscope) adds local adaptive site discovery. Keep this survey ephemeral, with exact footprint checks, independent whole-world estimates and no implied access. RGEO-07, merge and release remain separate.

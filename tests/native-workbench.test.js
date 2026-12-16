@@ -2081,3 +2081,43 @@ test('Royal Microscope | excludes thin water, inside obstacles and occupied corr
  }
  assert.throws(()=>nwMicroSurvey(world,land,center,'after','unknown'));
 });
+
+test('First Settlers | elevated homes keep local access and dry support under replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwSettlerDefaults}=await import('../src/native/preview-generation.js');
+ const {nwGeometryWorldPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:27,townVersion:1,landscape:nwSettlerDefaults()};
+ function run(){
+  const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+  const w=h.view().document.project.world,g=nwPlanningGround(w);
+  assert.deepEqual(a.settlers.placed,{valley:50,terrace:15,summit:7});
+  assert.equal(w.relations.filter(e=>e.kind==='access-binding').length,72);
+  const raised=w.entities.filter(e=>e.kind==='building').filter(({geometry:{transform:{x,y}}})=>g.at({x,y}).heightMm>0);
+  assert.equal(raised.length,22);
+  for(const e of raised){
+   const {x,y}=e.geometry.transform,t=g.at({x,y});
+   for(const point of nwGeometryWorldPolygons(e,nwCreateStructureMeter())[0].outer){
+    const r=g.at(point);assert(!r.wet&&r.bandId===t.bandId);
+   }
+  }
+  for(const d of a.settlers.districts){
+   assert.equal(g.at(d.center).heightMm,d.height*1000);
+   assert(w.relations.some(r=>r.kind==='admin-owner'&&r.sourceId===d.region));
+  }
+  return raised.map(e=>e.geometry);
+ }
+ assert.deepEqual(run(),run());
+});
+
+test('First Settlers | validate shares and account for the valley core',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwSettlerDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:27,townVersion:1,landscape:nwSettlerDefaults()};
+ for(const hillside of [-1,91,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,hillside}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:26}));
+ const run=summit=>nwStudioTown({...p,landscape:{...p.landscape,hillside:0,summit}}).settlers;
+ assert.deepEqual(run(0).placed,{valley:72,terrace:0,summit:0});
+ const a=run(100);
+ assert.equal(a.coreExtra,6);
+ assert.equal(a.missing.summit,72-a.placed.summit);
+ assert.equal(a.total,a.placed.valley+a.placed.summit);
+});

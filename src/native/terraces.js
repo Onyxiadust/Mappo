@@ -1,5 +1,6 @@
 import {nwEstateSite,nwEstateGround,nwGreatEstate} from './great-estates.js';
 import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
+import {nwMicroSurvey} from './land-survey.js';
 import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
 import {nwApproachMiss} from './kings-roads.js';
@@ -277,4 +278,107 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
   satellites:settlement.districts.filter((d,i)=>d.satellite&&counts[i]).length,requestedSatellites:p.growth.satellites}:{};
  const styled=p.architecture?{architecture:nwArchitectureSummary(world,taken,settlement.districts,m)}:{};
  return {...styled,...surveyed,...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
+}
+
+// RGEO-07. Each street and all of its properties fit inside one checked
+// rectangle on one support. A local street is not a descent to the valley.
+export function nwSettleShelves(project,q,survey,request,seed){
+ const world=project.world,m=nwCreateStructureMeter(),owner=world.entities.find(e=>e.kind==='settlement');
+ const bands=world.entities.filter(e=>e.kind==='terrainBand'),water=world.entities.filter(e=>e.kind==='waterBody');
+ const taken=[],districts=[],candidates=[],scanned=[],allocation=world.allocation.namespaces[0];
+ const id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
+ const needs={...request};
+ function add(kind,geometry,payload){
+  const e={id:id(),kind,geometry,payload,origin:'generated'};
+  world.entities.push(e);return e;
+ }
+ const boundaries=bands.map(e=>{
+  const ring=e.geometry.polygons[0].outer;
+  return {ring:[...ring,ring[0]],x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
+ }).map(b=>({...b,l:Math.min(...b.x),r:Math.max(...b.x),b:Math.min(...b.y),t:Math.max(...b.y)}));
+ function district(g,f,kind,count){
+  // A local frame aligned to the rim. An 18 by 12 seed holds a short
+  // one-sided lane. Extend it only while the whole envelope stays clear.
+  const u=Math.cos(f.angle),v=Math.sin(f.angle);
+  const pos=(x,y)=>({x:f.x+u*x-v*y||0,y:f.y+v*x+u*y||0});
+  const box=(l,r,b,t)=>[{outer:[pos(l,b),pos(r,b),pos(r,t),pos(l,t)],holes:[]}];
+  function safe(rect){
+   if(taken.some(p=>nwGeometryPolygonsContact(p,rect,m)))return false;
+   const xs=rect[0].outer.map(p=>p.x),ys=rect[0].outer.map(p=>p.y);
+   const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
+   for(const e of boundaries){
+    if(e.l>r||e.r<l||e.b>t||e.t<b)continue;
+    if(nwGeometryPathHitsPolygons(e.ring,0,rect,m))return false;
+   }
+   return !water.some(e=>nwGeometryPolygonsContact(rect,e.geometry.polygons,m));
+  }
+  let l=-9,r=9;
+  if(!safe(box(l,r,-6,6)))return 0;
+  const both=count>=3&&safe(box(l,r,-15,6));
+  const bottom=both?-15:-6;
+  const slots=Math.min(7,Math.ceil(count/(both?2:1)));
+  for(let i=2;i<slots;i++){
+   if(safe(box(l,r+9,bottom,6)))r+=9;
+   else if(safe(box(l-9,r,bottom,6)))l-=9;
+   else break;
+  }
+  const cap=Math.min(count,(r-l)/9*(both?2:1));
+  const room=nwPlanCapacity(world);
+  const n=Math.min(cap,Math.floor((room.freeEntities-4)/3),Math.floor((room.freeRelations-1)/4));
+  if(n<1)return 0;
+  const rect=box(l,r,bottom,6);
+  taken.push(rect);
+  const region=add('region',{kind:'area',z:0,polygons:rect},{role:'conceptual'});
+  world.relations.push({id:id(),kind:'admin-owner',sourceId:region.id,targetId:owner.id,payload:{}});
+  const points=[l+1.4,r-1.4].map(x=>({...pos(x,-4.4),z:0}));
+  const [a,b]=points.map(position=>add('junction',{kind:'point',position},{}));
+  const road=add('road',{kind:'path',interior:[]},{class:'ordinary',rights:'public',width:2.4,startId:a.id,endId:b.id});
+  for(let i=0;i<n;i++){
+   const sign=both&&i%2?-1:1,x=l+4.5+9*(both?Math.floor(i/2):i);
+   const station={kind:'roadStation',distance:x-l-1.4,side:sign>0?'left':'right'};
+   const terminal=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
+   if(typeof terminal==='string')throw Error('No valid shelf entrance.');
+   const entry=pos(x,-4.4+sign*2.8);
+   const parcel=box(x-4.2,x+4.2,sign>0?-2.9:-14.4,sign>0?5.6:-5.9);
+   const style=(seed+districts.length*7+i)%3;
+   const w=3.1+style*.22,h=kind==='summit'?6.5:5.9;
+   const corners=[[-w,0],[w,0]];
+   if(style===1)corners.push([w,h-2],[w-2,h-2],[w-2,h]);
+   else if(style===2)corners.push([w,h],[1,h],[1,h-2],[-1,h-2],[-1,h]);
+   else corners.push([w,h]);
+   corners.push([-w,h]);
+   const design={outer:corners.map(([x,y])=>({x,y})),holes:[],wings:[],height:(kind==='summit'?7:4)+style};
+   placeHome(world,{r:road,station,entry,rotation:Math.atan2(v*sign,u*sign)||0,parcel,
+    path:[{...entry,z:0},{...terminal.point,z:0}]},region,style,null,false,design);
+  }
+  districts.push({kind,height:g.height,support:g.id,region:region.id,road:road.id,center:pos((l+r)/2,-4.4),homes:n,coarse:g.coarse});
+  return n;
+ }
+ const anchors=survey.sites.filter(s=>s.height>0&&s.approach);
+ // Target adjoining terraces and summits first. Each local survey can
+ // also recover neighboring ledges that had no coarse square.
+ const queue=[];
+ for(const type of ['terrace','summit']){
+  if(!needs[type])continue;
+  const ranked=anchors.filter(s=>s.type===type).sort((a,b)=>a.approach.distance-b.approach.distance||b.score-a.score);
+  for(const [i,s] of ranked.entries())queue.push({p:s.approach.to,rank:i});
+ }
+ for(const s of anchors)queue.push({p:s.approach.to,rank:1000+s.approach.distance});
+ queue.sort((a,b)=>a.rank-b.rank);
+ for(const {p} of queue){
+  if(scanned.length>=8||!needs.terrace&&!needs.summit)break;
+  if(scanned.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<75))continue;
+  scanned.push(p);
+  const scan=nwMicroSurvey(world,q,p,'after','estate',survey);
+  for(const g of scan.sites)if(g.height>0&&needs[g.type]){
+   for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  for(const {g,f} of candidates){
+   if(!needs[g.type])continue;
+   needs[g.type]-=district(g,f,g.type,needs[g.type]);
+  }
+  candidates.length=0;
+ }
+ return {districts,unmet:needs,scans:scanned.length};
 }
