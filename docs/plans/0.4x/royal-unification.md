@@ -93,3 +93,27 @@ The atlas includes the 95 ordinary worlds. The capacity fixture ships separately
 ## RU-02 proposal · The Common Foundation
 
 Start with a read-only description of each input, its source revision, tiered seed values, protected IDs, native geometry, requested counts and remaining capacity. Test identical flat replay, negative terrain, a wet edge, a user-edited region, a stale preview and the near-capacity town. Reject a request that cannot fit before changing any record. Keep the two original readers and generators callable throughout the transition. Proceed to suitability in RU-03 only after those comparisons pass. No later batch is authorized by this inventory.
+
+## RU-02 · The Common Foundation
+
+Approved December 15, 2026 Pacific. Studio now shares a planning boundary across flat towns, fresh landscapes and additions to the open map. The current town and terrain solvers retain their placement algorithms. Classic remains a separate compatibility path.
+
+### Inputs and dependencies
+
+- Resolve town seed overrides for settlement, roads, parcels, buildings, districts and landmarks, including zero. Preserve the legacy shared seed or independent landscape seeds. A fixed seed does not freeze a road or building. Actual locked records and reserved regions are separate from seed choices.
+- Keep main-building targets, planning squares, property counts and estate subsets distinct. Carry that intent through native admission without storing it in map files.
+- Prepare the ground before selecting a pass. Reuse its support index for frontage surveys and terrace placement. Keep source band order for route tie breaking. Treat wet boundaries as water and cliff rims as separate from either adjacent elevation.
+- On an existing map, account for protected policy targets and dependencies, unselected regions, new reserves and a starter street. Only credit actual removals after the selected district passes the existing rebuild checks. Bind the resulting preview to the original editor view, including across editors at the same numeric revision.
+- Check lower bounds before placement and exact records before admission. Check terrain property wings at placement. Reject over-budget candidates on detached data. Open the encoded archive in a fresh native host before exposing a preview. Leave native validation, work meters and normal replacement consent in force.
+
+### Capacity assessment
+
+Keep the 9,216 entity and 10,240 relationship ceilings. An ordinary terrace property consumes three entities and four links. Each decorative wing adds one of each. A new settlement with one region adds two entities and one link. The two junctions and one road of a starter street add three entities. Count reservations and further districts separately. This arithmetic gives an upper bound, never a placement guarantee.
+
+Crownreach Max still has 65 free entities and 120 free relationships. At most 21 simple properties fit those record counts with no extra infrastructure. With a new settlement and a starter street the upper bound becomes 20. In the collection test, default outside-region requests for 22 and 60 properties are refused before surveying roads. The source stays current. A lack of suitable land can cause a separate partial result or refusal.
+
+For a future capacity experiment, 10,240 entities and 12,288 relationships would leave 1,089 and 2,168 slots respectively on the unchanged fixture. These are comparison values only. Test elevated metropolitan archives, history, editor work, browser memory and rendering before adopting any increase. No change to structural, archive, computation or history limits in RU-02.
+
+### Qualification
+
+Run the original RU-01 verifier from the collection against this checkout. It compares 96 native worlds, including 86 reproducible generations, with the source baseline. Run the additional capacity script for both sides of the arithmetic boundary on every world. The browser checks exercise all three Studio capacity panels. The next proposed stage is RU-03 land suitability. Mixed town routing and new persistence remain deferred.

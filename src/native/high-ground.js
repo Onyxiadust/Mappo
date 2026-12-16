@@ -1,3 +1,4 @@
+import {nwReserveProperties} from './planning-ground.js';
 // RT-06. Reserve administrative land only on the fresh route's level approaches.
 import {nwSurveyTerrain} from './topography.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
@@ -56,7 +57,7 @@ function grow(seed,patch,m,shore){
  return cells;
 }
 
-export function nwHighGround(project,p,scope=null){
+export function nwHighGround(project,p,scope=null,ground=null){
  const world=project.world,entities=new Map(world.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter();
  const options=[],mode=p.siting;
  if(mode==='waterfront'&&!world.entities.some(e=>e.kind==='waterBody'))throw Error('Waterfront needs a landscape with water.');
@@ -66,7 +67,7 @@ export function nwHighGround(project,p,scope=null){
   let a=ps[0],b=ps[1];
   for(let i=2;i<ps.length;i++)if(Math.hypot(ps[i].x-ps[i-1].x,ps[i].y-ps[i-1].y)>Math.hypot(b.x-a.x,b.y-a.y)){a=ps[i-1];b=ps[i];}
   const x=scope?.anchor?.x??(a.x+b.x)/2,y=scope?.anchor?.y??(a.y+b.y)/2;
-  const {cells,patches}=nwSurveyTerrain(scope?.survey??project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m);
+  const {cells,patches}=nwSurveyTerrain(scope?.survey??project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m,ground);
   // A ramp may appear in the general reach survey. Require a shared side with
   // a dry, rim-free cell touched by this particular ordinary road instead.
   const access=new Set();
@@ -138,6 +139,7 @@ export function nwHighGround(project,p,scope=null){
  }
  if(!districts.length)throw Error(scope?'No clear level frontage here. Select an unlocked region or choose another site.':'No level approach has clear land. Try a longer landscape or a different route.');
  if(scope?.region)return {districts,levels:levels.size,sites:p.target-remaining,shortfall:remaining};
+ nwReserveProperties(world,p.homes??0,1+districts.length,districts.length);
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  const area=(kind,polygons,payload)=>{
   const e={id:id(),kind,origin:'generated',geometry:{kind:'area',z:0,polygons},payload};

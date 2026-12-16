@@ -1,21 +1,17 @@
+import {nwStartGeneration} from './generation-foundation.js';
+import {nwPlanningBlocks,nwReserveProperties} from './planning-ground.js';
 // RT-09. The input is a native editor view. All construction, including
 // district replacement, is confined to a detached document until import.
 import {nwSurveyTerrain} from './topography.js';
-import {nwHighGround,NW_SITING} from './high-ground.js';
-import {nwTerraces,nwTerraceRecipe} from './terraces.js';
+import {NW_SITING} from './high-ground.js';
+import {nwTerraceRecipe} from './terraces.js';
 import {nwHillRecipe} from './hill-lords.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwRoadCentreline,nwValidateGeometry} from './engine/world-geometry.js';
-import {nwEncodeNativeDocument} from './engine/world-archive.js';
-import {nwCreateEditorHost,nwSecureNamespace} from './engine/preview-host.js';
+import {nwSecureNamespace} from './engine/preview-host.js';
 
 export const NW_DOMAIN_DEFAULTS=Object.freeze({siting:'distributed',target:100,seed:42,homes:12,lots:'compact',estates:0,estate:'auto'});
 const nwDomainAreas=new Set(['building','parcel','waterBody']);
-function nwDomainFixed(world){
- const ids=new Set([...world.policies.locks,...world.policies.rules.filter(r=>r.decision==='deny')].map(r=>r.targetId));
- for(const r of world.relations)if(ids.has(r.id)){ids.add(r.sourceId);ids.add(r.targetId);}
- return ids;
-}
 function nwDomainIndex(world){return new Map(world.entities.map(e=>[e.id,e]));}
 function nwDomainStop(reason){throw Error(reason);}
 function nwDomainIsPoint(p){return p&&[p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=NW_LIMITS.coordinate-210);}
@@ -88,7 +84,7 @@ function nwDomainMasked(project,polygons){
 // Look for a level run with clear land beside it. A suggested centerline
 // still has to pass the same physical checks as a user-drawn street.
 export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
- const {project}=view.document,world=project.world,blocked=nwDomainFixed(world),b=view.plan.bounds;
+ const {project}=view.document,world=project.world,blocked=nwPlanningBlocks(world),b=view.plan.bounds;
  const masks=world.entities.filter(e=>e.kind==='region'&&e.id!==regionId||
   blocked.has(e.id)&&['terrainBand','region','settlement'].includes(e.kind)).map(e=>e.geometry.polygons);
  for(const [a,b] of reserves)masks.push([nwDomainBox(a,b)]);
@@ -127,8 +123,9 @@ export function nwDomainPlan(view,settings={}){
  if(!NW_SITING.includes(p.siting)||!Number.isSafeInteger(p.seed)||p.seed<0||p.seed>4294967295||
    !Number.isInteger(p.target)||p.target<1||p.target>200||p.anchor&&!nwDomainIsPoint(p.anchor))nwDomainStop('Check the location, seed and planning area.');
  if(p.reserves&&(!Array.isArray(p.reserves)||p.reserves.length>12))nwDomainStop('Use up to twelve reserves per plan.');
+ const pipeline=nwStartGeneration('existing',p,view);
  const source=view.document,project=structuredClone(source.project),world=project.world;
- const existing=nwDomainIndex(world),region=p.regionId?existing.get(p.regionId):null,blocked=nwDomainFixed(world);
+ const existing=nwDomainIndex(world),region=p.regionId?existing.get(p.regionId):null,blocked=new Set(pipeline.intent.protectedIds);
  if(p.regionId&&region?.kind!=='region')nwDomainStop('Select a region on the current map.');
  const owner=world.relations.find(r=>r.kind==='admin-owner'&&r.sourceId===region?.id);
  if(region&&(blocked.has(region.id)||owner&&(blocked.has(owner.id)||blocked.has(owner.targetId))))nwDomainStop('This region or its settlement is locked or prohibited.');
@@ -136,6 +133,8 @@ export function nwDomainPlan(view,settings={}){
  const protectedLand=world.entities.filter(e=>e.kind==='region'&&e!==region||
   blocked.has(e.id)&&['terrainBand','settlement'].includes(e.kind)).map(e=>e.geometry.polygons);
  const removed=p.rebuild?nwDomainRebuild(world,region,blocked,protectedLand,m):[];
+ // Rebuild credits only records actually removed from the detached copy.
+ nwReserveProperties(world,p.homes,(p.street?3:0)+(region?0:2),region?0:1);
  const newRoad=p.street?nwDomainStreet(project,p.street,protectedLand,m):null;
  const es=nwDomainIndex(world),paths=[],obstacles=[...protectedLand],eligible=[];
  let rise=1;
@@ -167,11 +166,9 @@ export function nwDomainPlan(view,settings={}){
    return true;
   }};
  const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};
- const settlement=nwHighGround(project,recipe,scope);
- const terraces=nwTerraces(project,settlement,recipe,scope);
+ const {settlement,terraces}=pipeline.settle(project,recipe,pipeline.ground(project),scope);
  const doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
- const bytes=nwEncodeNativeDocument(doc),host=nwCreateEditorHost();host.open(bytes);
- const next=host.view();
- return {bytes,plan:next.plan,document:next.document,settlement,terraces,newRoad,
+ const {bytes,planning,view:next}=pipeline.admit(doc);
+ return {bytes,planning,plan:next.plan,document:next.document,settlement,terraces,newRoad,
   removed:removed.map(e=>e.id),added:world.entities.filter(e=>!existing.has(e.id)).map(e=>e.id)};
 }

@@ -1,3 +1,4 @@
+import {nwPlanningPanel} from './generation-foundation.js';
 import {nwDomainPlan,nwDomainBox,nwSuggestStreet} from './domain.js';
 import {NW_SITING} from './high-ground.js';
 import {NW_HILL_LORDS} from './hill-lords.js';
@@ -19,6 +20,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  const info=make(viewer,'div','domain-report','','legend'),foot=row(frame,'bottom'),status=make(foot,'div','domain-status','','summary');
  status.setAttribute('role','status');
  make(side,'p',null,'Build a copy of the open map. Terrain, water and existing roads stay in place. Red regions are reserved.','hint');
+ const capacity=nwPlanningPanel(side,make,'domain-capacity');
  const region=select(side,'domain-region','Build area',[['','Outside existing regions']]);
  const rebuild=check(side,'domain-rebuild','Replan generated properties in this district',false);
  const warning=make(side,'p',null,'Replanning removes eligible generated buildings, parcels and their paths in this district, including edits to them.','hint');
@@ -55,7 +57,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  const agree=check(foot,'domain-agree','Replace the open map and reset history',false);
  const apply=button(foot,'domain-use','Open plan',()=>{
   if(!result||!agree.checked||before)return;
-  if(!accept(result.bytes))say('The map changed. Reopen Generation Studio.',true);
+  if(!accept(result.bytes,result.planning))say('The map changed. Reopen Generation Studio.',true);
  },'primary');
  let base,result,camera,drag,street,anchor,reserves=[],before=false,district=-1;
  function save(bytes,tag){
@@ -72,7 +74,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   canvas.style.cursor=tool.value==='pan'?'grab':'crosshair';
  }
  function invalidate(){
-  result=null;before=false;district=-1;agree.checked=false;
+  capacity(null);result=null;before=false;district=-1;agree.checked=false;
   info.textContent='Preview first. You can download a separate copy without changing the open map.';
   say('The original is unchanged.');controls();
  }
@@ -82,6 +84,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
    result=nwDomainPlan(base,{regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
     siting:siting.value,homes:homes.valueAsNumber,target:target.valueAsNumber,seed:seed.valueAsNumber,
     lots:lots.value,estates:estates.valueAsNumber,estate:estate.value});
+   capacity(result.planning);
    const {terraces:t,settlement:s,removed}=result;
    info.textContent=t.placed+' of '+homes.value+' properties · '+(t.estates?.length??0)+' of '+estates.value+' estates · '+s.sites+' of '+target.value+' squares · '+s.levels+' elevations';
    say(removed.length?'Replacing '+removed.length+' generated records in the selected district. Compare before opening.':'No existing records removed. Save a copy or open this plan.');

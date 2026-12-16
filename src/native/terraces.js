@@ -1,6 +1,7 @@
+import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 // RT-07. Work on generated districts before the native archive gate.
 // All distances below are metres. A lot's local Y points away from the road.
-import {nwRoadCentreline,nwRoadLocateStation,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwPrepareTerrainBands} from './engine/world-geometry.js';
+import {nwRoadCentreline,nwRoadLocateStation,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear} from './engine/world-geometry.js';
 import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
@@ -102,7 +103,6 @@ function placeHome(world,c,region,style,kind=null){
  function link(kind,sourceId,targetId,payload={}){
   world.relations.push({id:id(),kind,sourceId,targetId,payload});
  }
- const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
  function cottage(){
   const w=Math.min(6,(c.width-2)/2),h=Math.min(13,Math.floor(c.depth-2.2));
   const corners=[[-w,0],[w,0]];
@@ -114,6 +114,8 @@ function placeHome(world,c,region,style,kind=null){
   return {outer,holes:[],height:4+style%3,wings:[]};
  }
  const {outer,holes,height,wings}=kind?nwHillPlan(c,kind,style):cottage();
+ nwPlanCapacity(world,3+wings.length,4+wings.length,'Property with outbuildings');
+ const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
  const building=entity('building',{kind:'localArea',polygons:[{outer,holes}],transform:{...c.entry,z:0,rotation:c.rotation}},
   {functionalClass:'access-required',height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]});
  for(const wing of wings){
@@ -132,10 +134,10 @@ function placeHome(world,c,region,style,kind=null){
  if(kind)return {kind,plot:c.parcel[0].outer,auxiliaries:wings.map(w=>w.key),court:holes.length>0};
 }
 
-export function nwTerraces(project,settlement,p,scope=null){
+export function nwTerraces(project,settlement,p,scope=null,ground=null){
  const world=project.world,m=nwCreateStructureMeter(),es=new Map(world.entities.map(e=>[e.id,e]));
  const ofKind=k=>world.entities.filter(e=>e.kind===k);
- const bands=ofKind('terrainBand'),water=ofKind('waterBody'),terrain=nwPrepareTerrainBands(bands,m),regions=scope?.region?settlement.districts.map(()=>scope.region):ofKind('region').slice(-settlement.districts.length);
+ const {bands,water,terrain}=ground??nwPlanningGround(world,m),regions=scope?.region?settlement.districts.map(()=>scope.region):ofKind('region').slice(-settlement.districts.length);
  const roads=ofKind('road').map(e=>{
   const points=nwRoadCentreline(e,es),segments=[];
   let offset=0;

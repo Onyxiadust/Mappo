@@ -1,3 +1,7 @@
+## Royal Unification RU-02 · approved December 15, 2026 Pacific
+
+[The Common Foundation](docs/plans/0.4x/royal-unification.md#ru-02--the-common-foundation) shares planning, terrain queries, reservations, capacity checks and admission. Preserve Classic and all existing formats, replay baselines and limits. RU-03, limit increases, merge and release remain separate decisions.
+
 ## Royal Unification RU-01 · approved December 15, 2026 Pacific
 
 [The Royal Inventory](docs/plans/0.4x/royal-unification.md) records the existing town and landscape dependencies, comparison maps and compatibility boundaries. Inventory only. Defer RU-02 implementation, persistence changes, merge and release.

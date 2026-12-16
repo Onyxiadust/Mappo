@@ -4,14 +4,14 @@ import {nwBridgeDecks} from './engine/world-water.js';
 import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
 import {NwDiagnosticError} from './engine/world-diagnostic.js';
 
-export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m=nwCreateStructureMeter()){
+export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m=nwCreateStructureMeter(),ground=null){
  const n=cols*rows;
  if(![x,y,size,cols,rows,target].every(Number.isSafeInteger)||size<1||cols<1||rows<1||n>768||target<0||
     Math.max(-x,-y,x+cols*size,y+rows*size)>NW_LIMITS.coordinate)
   throw new NwDiagnosticError('INVALID_INPUT','Choose up to 768 whole sites inside the world',{},'editor');
  const entities=new Map(),bands=[];
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);if(e.kind==='terrainBand')bands.push(e);}
- const terrain=nwPrepareTerrainBands(bands,m);
+ const terrain=ground?.terrain??nwPrepareTerrainBands(bands,m);
  const cells=Array.from({length:n},(_,i)=>({x:x+i%cols*size,y:y+Math.floor(i/cols)*size}));
  // Rasterize into bounded buckets immediately. Include both sides of grid lines.
  function index(points,r,visit){

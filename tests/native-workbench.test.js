@@ -1091,3 +1091,61 @@ test('RT-10 | API landscape preview, consent, stale replacement, cancel and dete
  const norm=()=>JSON.stringify(w.getSnapshot().project).replace(/[a-f0-9]{32}/g,'id');
  const previous=norm();w.reset({replace:true});assert.equal(norm(),previous);
 });
+
+import {nwStartGeneration,nwCurrentPlan} from '../src/native/generation-foundation.js';
+import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
+import {NW_LIMITS as ruLimits} from '../src/native/engine/world-structure.js';
+test('RU-02 | flat source keeps zero seed overrides and separates counts from square targets',async()=>{
+ const {nwStudioContract,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const p=structuredClone(nwStudioContract().presets.village);
+ p.locks={roads:0,parcels:123};
+ const draft=nwStartGeneration('flat',p);
+ assert.deepEqual(draft.ground().at({x:0,y:0}),{kind:'surface',bandId:null,heightMm:0,wet:false});
+ const {planning:s,bytes}=nwStudioTown(p);
+ assert.equal(s.seeds.sections.roads,0);assert.equal(s.seeds.sections.parcels,123);
+ assert.equal(s.seeds.sections.buildings,p.seed);assert.equal(s.seeds.terrain,null);
+ assert.deepEqual(s.requested,{mainBuildings:18,squares:0,properties:0,estates:0});
+ assert(Object.isFrozen(s.seeds.sections)&&Object.isFrozen(s.before)&&Object.isFrozen(s.counts));
+ const d=JSON.parse(new TextDecoder().decode(bytes));
+ assert.equal(d.planning,undefined);assert.equal(d.project.planning,undefined);
+ assert.equal(s.after.entities,d.project.world.entities.length);
+ assert.equal(s.after.freeRelations,ruLimits.relations-d.project.world.relations.length);
+ assert.throws(()=>nwStartGeneration('existing',p),/source/);
+});
+test('RU-02 | a common ground query distinguishes cliffs, negative support and wet boundaries',()=>{
+ const land=rtWorld(rtBand(1,rtRect(-10,-10,40,40),-8000),
+  {id:rtId(2),kind:'waterBody',geometry:{polygons:[rtRect(2,2,8,8)]}});
+ const g=nwPlanningGround(land.world);
+ assert.equal(g.at({x:-10,y:0}).kind,'cliff');
+ assert.deepEqual(g.at({x:2,y:5}),{kind:'surface',bandId:rtId(1),heightMm:-8000,wet:true});
+ assert.equal(g.at({x:1,y:5}).wet,false);
+ const p=rtCharter(rtWaterPreset('alpine')),s=nwMountainWorld(p).planning;
+ assert.equal(s.seeds.water,p.waterSeed);assert.equal(s.seeds.civilization,null);
+ assert.equal(s.counts.waters,3);assert(s.counts.bands>0);assert.deepEqual(s.locked,['terrain']);
+});
+test('RU-02 | capacity checks both limits, exact fits and metropolitan reserve before writing',()=>{
+ const world={entities:Array(9151),relations:Array(10120)};
+ const before=nwPlanCapacity(world);
+ assert.equal(before.freeEntities,65);assert.equal(before.freeRelations,120);
+ nwReserveProperties(world,21,2,1);
+ assert.throws(()=>nwReserveProperties(world,22),/Remaining capacity is 65 entities and 120 relationships/);
+ const tight={entities:[],relations:Array(ruLimits.relations-4)};
+ nwReserveProperties(tight,1);
+ assert.throws(()=>nwReserveProperties(tight,1,0,1),/relationships/);
+ assert.throws(()=>nwPlanCapacity(world,-1,0));
+ assert.deepEqual(nwPlanCapacity(world),before);
+ assert.deepEqual([...nwPlanningBlocks({policies:{locks:[{targetId:'r'}],rules:[]},relations:[{id:'r',sourceId:'a',targetId:'b'}]})],['r','a','b']);
+});
+test('RU-02 | existing project preview preserves reservations and expires even on equal revision across editors',()=>{
+ const bytes=nwMountainWorld(rtGround()).bytes;
+ const host=nwMountainHost(),other=nwMountainHost();host.open(bytes);other.open(bytes);
+ const base=host.view(),regions=base.document.project.world.entities.filter(e=>e.kind==='region').map(e=>e.id);
+ const result=nwDomainPlan(base,{regionId:regions[0],homes:4});
+ const plan=result.planning;
+ assert.equal(plan.revision,base.revision);assert.equal(plan.before.entities,base.document.project.world.entities.length);
+ assert.deepEqual(plan.reservedRegions,regions.slice(1));
+ assert.equal(plan.after.entities-plan.before.entities,result.added.length);
+ assert.equal(plan.requested.mainBuildings,0);assert.equal(plan.requested.properties,4);assert.equal(plan.requested.squares,100);
+ assert(nwCurrentPlan(plan,host.view()));assert(!nwCurrentPlan(plan,other.view()));assert(!nwCurrentPlan(structuredClone(plan),base));
+ host.open(bytes);assert(!nwCurrentPlan(plan,host.view()));
+});

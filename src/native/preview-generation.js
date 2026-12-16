@@ -1,11 +1,12 @@
+import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwMountMountainMakers} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwValidateAreaShape} from './engine/world-geometry.js';
-import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwTownAdmission,nwGuildEngine,nwBaseTownEngine} from './engine/town-generator.js';
-import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
+import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwGuildEngine,nwBaseTownEngine} from './engine/town-generator.js';
+import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwEncodeNativeDocument,nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
+import {nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
 import {nwFitCamera,nwWorldToScreen,nwScreenToWorld} from './engine/preview-renderer.js';
 import {nwPngScene} from './preview-export.js';
 import {nwComposePresentation,nwRenderPresentation} from './preview-scene.js';
@@ -333,6 +334,7 @@ function nwStudioStampText(item){
 }
 function nwStudioTown(p){
  nwCheckStudioPreset(p);
+ const pipeline=nwStartGeneration('flat',p);
  const {form,mode}=p.settings;
  const section=layer=>Object.fromEntries(Object.keys(NW_TOWN_CONTROLS[layer]).map(k=>[k,p.settings[k]]));
  const input={seed:p.seed,name:p.name,preset:'large',worldNamespace:nwSecureNamespace(),allocationNamespace:nwSecureNamespace()};
@@ -343,7 +345,7 @@ function nwStudioTown(p){
  }
  const advanced=p.hearts?{...p.advanced}:p.advanced;
  for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter','expansion'])if(p[key])advanced[key]=p[key];
- const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),p.locks,advanced,p.hearts);
+ const town=nwGenerateCrownTown(input,section('settlement'),section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),pipeline.intent.seeds.sections,advanced,p.hearts);
  const {settlement,scatter,canvas}=town,points=settlement.landmarks??[];
  let project=town.project;
  if(p.labels||p.household?.labels){
@@ -357,10 +359,8 @@ function nwStudioTown(p){
  const time=new Date().toISOString();
  const document=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,documentId:'d:'+nwSecureNamespace(),appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
- const meter=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(document,meter);
- const bytes=p.formatVersion>=3||p.settings.target>40?nwTownAdmission(meter,encode):encode(),host=nwCreateEditorHost();
- host.open(bytes);
- return {bytes,plan:host.view().plan,scene:nwPngScene(host.view()),settlement,points,
+ const {bytes,view,planning}=pipeline.admit(document);
+ return {bytes,planning,plan:view.plan,scene:nwPngScene(view),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
 }
@@ -443,6 +443,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   if(type==='number'){input.min=0;input.max=max;input.step=1;}else input.maxLength=max;
   input.oninput=()=>{p[id]=type==='number'?input.valueAsNumber:input.value;schedule();};return input;
  };
+ const capacity=nwPlanningPanel(side,make,'town-capacity');
  const identity=row(side);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
  const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
@@ -465,8 +466,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const domain=nwMountDomain({root,make,button,select,row,check,source:()=>current,close:dismiss,
   enter(){++token;reading=false;invalidate();frame.hidden=true;},
   leave(){frame.hidden=false;schedule(0);$('domain').focus();},
-  accept(bytes){
-   if(view()!==current||busy())return false;
+  accept(bytes,planning){
+   if(!nwCurrentPlan(planning,view())||busy())return false;
    dismiss();install(bytes,null);return true;
   }
  });
@@ -1186,7 +1187,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
   p=next;if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();schedule(0);recipes.value=recipe;
  }
  function invalidate(){
-  clearTimeout(timer);ready=false;use.disabled=save.disabled=true;
+  clearTimeout(timer);capacity(null);ready=false;use.disabled=save.disabled=true;
  }
  function schedule(delay=240){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
@@ -1217,7 +1218,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
    if(!dialog.open)return;
    try{
     const next=nwStudioTown(p);
-    city=next;camera=null;highlight=null;drag=null;directory();paint();
+    city=next;capacity(next.planning);camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
     stats.textContent=(t.household?(s.target+t.household.properties.length)+' buildings ('+s.target+' main + '+t.household.properties.length+' detached)':s.target+' buildings')+'  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
     if(t.household)showHouseholds(t.household);

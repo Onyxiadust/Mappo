@@ -1,0 +1,92 @@
+// RU-02. One planning boundary for the existing solvers. Never persist
+// planning metadata in an archive or change a legacy recipe on admission.
+import {nwPlanningGround,nwPlanCapacity,nwPlanningBlocks} from './planning-ground.js';
+import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwEncodeNativeDocument} from './engine/world-archive.js';
+import {nwCreateEditorHost} from './engine/preview-host.js';
+import {nwTownAdmission,NW_TOWN_CONTROLS} from './engine/town-generator.js';
+import {nwHighGround} from './high-ground.js';
+import {nwTerraces} from './terraces.js';
+
+export function nwStartGeneration(mode,p,source=null){
+ const town=mode==='flat',existing=mode==='existing';
+ if(!['flat','landscape','existing'].includes(mode)||existing!==!!source)throw Error('Choose a valid map source.');
+ const world=source?.document.project.world??{entities:[],relations:[]};
+ const before=nwPlanCapacity(world);
+ const sections=Object.freeze(Object.fromEntries(Object.keys(NW_TOWN_CONTROLS).map(k=>[k,town?(p.locks[k]??p.seed):(p.civilizationSeed??p.seed)])));
+ const seeds=Object.freeze({terrain:town||existing?null:p.seed,water:p.flow?p.waterSeed??p.seed:null,
+  civilization:town||existing||p.siting?p.civilizationSeed??p.seed:null,sections});
+ const locked=Object.freeze(Object.keys(p.locks??{}).filter(k=>town||p.locks[k]===true));
+ const requested=Object.freeze({mainBuildings:town?p.settings.target:0,squares:town?0:p.target??0,
+  properties:p.homes??0,estates:p.estates??0});
+ const blocked=existing?nwPlanningBlocks(world):new Set();
+ const protectedIds=Object.freeze([...blocked]);
+ const reservedRegions=Object.freeze(world.entities.filter(e=>e.kind==='region'&&(e.id!==p.regionId||blocked.has(e.id))).map(e=>e.id));
+ const intent=Object.freeze({mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
+ if(town)nwPlanCapacity(world,requested.mainBuildings*3,requested.mainBuildings*2,'Town');
+ const indexed=town&&(p.formatVersion>=3||requested.mainBuildings>40);
+ const initial=existing||town?nwPlanningGround(world):null;
+ function ground(project){return initial??nwPlanningGround(project.world);}
+ function settle(project,recipe,land,scope=null){
+  const settlement=recipe.siting?nwHighGround(project,recipe,scope,land):null;
+  const terraces=recipe.homes?nwTerraces(project,settlement,{...recipe,seed:seeds.civilization},scope,land):null;
+  return {settlement,terraces};
+ }
+ function admit(doc){
+  const after=nwPlanCapacity(doc.project.world);
+  if(existing){
+   const retained=new Set([...doc.project.world.entities,...doc.project.world.relations].map(e=>e.id));
+   for(const id of [...protectedIds,...reservedRegions])if(!retained.has(id))throw Error('Plan would remove a protected record.');
+  }
+  const m=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(doc,m);
+  const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();
+  host.open(bytes);
+  const view=host.view(),counts={bands:0,waters:0,buildings:0,auxiliary:0,roads:0,parcels:0};
+  for(const e of view.document.project.world.entities){
+   if(e.kind==='terrainBand')counts.bands++;
+   if(e.kind==='waterBody')counts.waters++;
+   if(e.kind==='road')counts.roads++;
+   if(e.kind==='parcel')counts.parcels++;
+   if(e.kind==='building'){counts.buildings++;if(e.payload.functionalClass==='decorative')counts.auxiliary++;}
+  }
+  const planning=Object.freeze({...intent,after,counts:Object.freeze(counts)});
+  if(existing)nwPlanSources.set(planning,source);
+  return {bytes,view,planning};
+ }
+ return Object.freeze({intent,ground,settle,admit});
+}
+
+// Keep editor identity outside all serializable data. A reopened document
+// may share the same numeric revision with a different editor.
+const nwPlanSources=new WeakMap();
+export function nwCurrentPlan(plan,view){
+ return !!view&&nwPlanSources.get(plan)===view;
+}
+
+export function nwPlanningPanel(side,make,id){
+ const box=make(side,'details',id),label=make(box,'summary'),body=make(box,'div',null,null,'hint');
+ box.hidden=true;
+ return plan=>{
+  box.hidden=!plan;body.replaceChildren();
+  if(!plan)return;
+  const {mode,before,after,seeds,locked,counts:c,requested:q}=plan;
+  const tight=after.freeEntities<NW_LIMITS.entities*.05||after.freeRelations<NW_LIMITS.relations*.05;
+  label.textContent=(tight?'Low capacity':'Map capacity')+' · '+after.freeEntities+' entities left';
+  const line=s=>make(body,'p',null,s);
+  line(({flat:'Flat town',landscape:'New landscape',existing:'Open map · revision '+plan.revision})[mode]+' · '+c.bands+' terrain bands · '+c.waters+' water bodies');
+  line(after.entities+' / '+NW_LIMITS.entities+' entities · '+after.relations+' / '+NW_LIMITS.relations+' relationships');
+  line(after.freeEntities+' entities and '+after.freeRelations+' relationships remain. These counts do not guarantee usable land or editing capacity.');
+  const slots=Math.min(Math.floor(after.freeEntities/3),Math.floor(after.freeRelations/4));
+  line('At most '+slots+' more simple terrace properties by record count alone, before new roads, districts or wings.');
+  if(mode==='existing'){
+   line('Before planning · '+before.entities+' entities · '+before.relations+' relationships');
+   line(plan.reservedRegions.length+' reserved regions on the original map · '+plan.protectedIds.length+' records covered by locks or denials');
+  }
+  if(q.mainBuildings)line('Requested · '+q.mainBuildings+' main buildings');
+  if(q.squares)line('Requested · '+q.squares+' planning squares · '+q.properties+' properties including '+q.estates+' estates');
+  line('Whole map · '+c.buildings+' buildings including '+c.auxiliary+' decorative · '+c.parcels+' parcels · '+c.roads+' roads');
+  const entries=mode==='flat'?seeds.sections:{terrain:seeds.terrain,water:seeds.water,civilization:seeds.civilization};
+  const active=Object.entries(entries).filter(([,seed])=>seed!==null);
+  if(active.length)line('Seeds · '+active.map(([k,v])=>k+' '+v+(locked.includes(k)?' (locked)':'')).join(' · '));
+ };
+}

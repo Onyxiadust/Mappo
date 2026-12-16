@@ -540,7 +540,11 @@
         "RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records",
         "RT-10 | river seed moves the free channel without moving terrain or breaking downhill flow",
         "RT-10 | settlement changes beside unchanged roads, seed locks survive export, legacy recipes stay separate",
-        "RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset"
+        "RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset",
+        "RU-02 | flat source keeps zero seed overrides and separates counts from square targets",
+        "RU-02 | a common ground query distinguishes cliffs, negative support and wet boundaries",
+        "RU-02 | capacity checks both limits, exact fits and metropolitan reserve before writing",
+        "RU-02 | existing project preview preserves reservations and expires even on equal revision across editors"
       ],
       "deferred": []
     },

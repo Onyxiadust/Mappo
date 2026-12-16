@@ -1,21 +1,21 @@
+import {nwPlanningGround} from './planning-ground.js';
 // RT-05. Search only fresh terrain candidates. Every chosen network must
 // separately pass native admission before it can replace the open map.
-import {nwValidateGeometry,nwValidateRoadCorridorContact,nwRoadTerminalDegrees,nwGeometryPointLocation} from './engine/world-geometry.js';
+import {nwValidateGeometry,nwValidateRoadCorridorContact,nwRoadTerminalDegrees} from './engine/world-geometry.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
-export function nwMountainPass(project,p){
+export function nwMountainPass(project,p,ground=nwPlanningGround(project.world)){
  const m=nwCreateStructureMeter();
  // A longer traverse moves the turn away from a tight junction. Share
  // the same work budget and never exceed the player's grade ceiling.
- if(nwSearchMountainPass(project,p,p.grade,m))return;
- if(p.grade>5&&nwSearchMountainPass(project,p,p.grade-1,m))return;
+ if(nwSearchMountainPass(project,p,p.grade,m,ground))return;
+ if(p.grade>5&&nwSearchMountainPass(project,p,p.grade-1,m,ground))return;
  throw Error('No safe route found across every requested level. Try a smaller step, higher grade limit, larger landscape or another seed.');
 }
 
-function nwSearchMountainPass(project,p,grade,m){
+function nwSearchMountainPass(project,p,grade,m,ground){
  const foot=p.travel==='foot',width=foot?1.6:3.6,limit=grade/100;
- const through=p.journey==='pass',bands=project.world.entities.filter(e=>e.kind==='terrainBand');
- const water=project.world.entities.filter(e=>e.kind==='waterBody');
+ const through=p.journey==='pass',{bands,water}=ground;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const move=(a,v,d)=>({x:(a.x+v.x*d)||0,y:(a.y+v.y*d)||0});
  const direction=(a,b)=>({x:(b.x-a.x)/dist(a,b),y:(b.y-a.y)/dist(a,b)});
@@ -65,7 +65,7 @@ function nwSearchMountainPass(project,p,grade,m){
    }
   });
  }
- const dry=v=>water.every(e=>nwGeometryPointLocation(v,e.geometry.polygons,m)==='outside');
+ const dry=v=>!ground.wetAt(v,m);
  const cache=new Map();
  function options(e){
   if(cache.has(e))return cache.get(e);

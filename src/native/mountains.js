@@ -1,16 +1,15 @@
+import {nwStartGeneration,nwPlanningPanel} from './generation-foundation.js';
 import {nwHillRecipe,NW_HILL_LORDS} from './hill-lords.js';
 import {nwRoofOptions,nwDrawArchitecture} from './preview-architecture.js';
-import {nwTerraces,nwTerraceRecipe} from './terraces.js';
-import {nwHighGround,NW_SITING,nwDrawDistricts} from './high-ground.js';
+import {nwTerraceRecipe} from './terraces.js';
+import {NW_SITING,nwDrawDistricts} from './high-ground.js';
 import {nwMountainPass} from './mountain-pass.js';
 import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
-import {nwPrepareTerrainBands} from './engine/world-geometry.js';
 // Royal Topography RT-02. Geometry depends only on the portable recipe.
 // Fresh editor identities and timestamps are deliberately outside the seed.
 import {nwDrawNative,nwFitCamera} from './engine/preview-renderer.js';
 import {nwEmptyProject,nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
-import {nwEncodeNativeDocument} from './engine/world-archive.js';
+import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwSurveyTerrain} from './topography.js';
 import {NW_APP_VERSION} from './version.js';
 
@@ -243,7 +242,7 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),land=Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
  const bands=land?.bands??nwMountainBands(p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
@@ -252,25 +251,23 @@ export function nwMountainWorld(recipe){
   payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
  }));
  let flow=null;
+ if(land)for(const {name,waterKind,geometry} of land.waters)
+  project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
+ const ground=pipeline.ground(project);
  if(land){
-  const entities=project.world.entities,model=nwPrepareTerrainBands(entities);
-  const heights=land.path.map(v=>model.surface(v).heightMm);
+  const heights=land.path.map(v=>ground.terrain.surface(v).heightMm);
   if(!heights.every((h,i)=>Number.isFinite(h)&&(!i||h<=heights[i-1]))||heights[0]-heights.at(-1)!==p.rise*p.levels*1000)
    throw Error('River endpoints do not form a downhill path.');
-  for(const {name,waterKind,geometry} of land.waters)
-   entities.push({id:id(entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
   flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
  }
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
- if(p.travel)nwMountainPass(project,p);
- const settlement=p.siting?nwHighGround(project,p):null;
- const terraces=p.homes?nwTerraces(project,settlement,p.civilizationSeed===undefined?p:{...p,seed:p.civilizationSeed}):null;
+ if(p.travel)nwMountainPass(project,p,ground);
+ const {settlement,terraces}=pipeline.settle(project,p,ground);
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
- const bytes=nwEncodeNativeDocument(doc),host=nwCreateEditorHost();
- host.open(bytes);
- const {plan,document}=host.view(),b=plan.bounds;
+ const {bytes,view,planning}=pipeline.admit(doc);
+ const {plan,document}=view,b=plan.bounds;
  const size=Math.ceil(Math.max(b.maxX-b.minX,b.maxY-b.minY)/20);
  const survey=nwSurveyTerrain(document.project,{x:Math.floor((b.maxX+b.minX)/2)-10*size,
   y:Math.floor((b.maxY+b.minY)/2)-10*size,size,cols:20,rows:20});
@@ -294,7 +291,7 @@ export function nwMountainWorld(recipe){
   routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
   squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
   requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0};
- return {bytes,plan,survey,bands,recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
+ return {bytes,planning,plan,survey,bands,recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
 }
 
 export function nwTracePass(ctx,roads,camera,w,h){
@@ -327,6 +324,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
  make(side,'p',null,'Preview a new editable map. Blue shows water and teal marks lower terrain. Your town draft stays available.','hint');
+ const capacity=nwPlanningPanel(side,make,'mountain-capacity');
  const fields={};
  function input(parent,k,label,min,max){
   const item=make(make(parent,'label',null,label),'input','mountain-'+k);
@@ -460,7 +458,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   if(candidate.settlement&&!candidate.terraces)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
  }
  function invalidate(){
-  clearTimeout(timer);epoch++;candidate=null;visit=focus=-1;inspect.hidden=district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
+  clearTimeout(timer);capacity(null);epoch++;candidate=null;visit=focus=-1;inspect.hidden=district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
   stats.textContent=legend.textContent=details.textContent='';canvas.width=1;
  }
  function readRecipe(){
@@ -515,7 +513,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
    try{
     const p=readRecipe();
     const next=nwMountainWorld(p),{survey,bands,flow}=next;
-    candidate=next;
+    candidate=next;capacity(next.planning);
     seedReport.textContent=next.summary.bands+' bands · '+next.summary.clearSquares+' clear squares · '+Math.round(next.summary.routeMetres)+' m route · '+next.summary.districts+' districts · '+next.summary.properties+' properties';
     stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
     const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;

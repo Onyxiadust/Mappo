@@ -449,3 +449,11 @@ Red regions stay clear. Select an unlocked region to build inside it, or drag a 
 Open **Generation Studio → Landscapes** and turn on **Independent seeds and locks**. Choose a water formation for the water control and a settlement for the civilization control. Lock terrain and roll water to compare river bends on the same ground. Lock both to vary district placement and architecture. Reroll unlocked skips inactive seeds. Locks protect seed values during rerolls. Changing the formation, grade or supporting land can still change downstream results. Switching to independent generation can change the initial river and settlement.
 
 Use **Save terrain preset** to preserve all three seeds and locks in a v8 .mountain.json file. Load the preset to reproduce the plan. With independent seeds off, saves use v1–v7 as before. Save edited worlds separately as native maps. A generation reset rebuilds the original recipe and discards later edits after replacement consent.
+
+### Map capacity in Generation Studio
+
+Expand **Map capacity** in a successful town, landscape or **Settle current map** preview. The report shows effective seeds, requested units, whole-map counts and remaining entity and relationship slots. An entity is a map object such as a road or building. Relationships record connections, ownership and access. The heading changes to **Low capacity** when either pool has less than 5% free. This warning does not change the limits.
+
+The estimate for extra simple terrace properties assumes three objects and four links apiece. It excludes new districts, streets and outbuildings. Ground conditions and the editor’s work limits can lower the usable number. An existing-map request that cannot fit its minimum records is refused before placement. Reduce the requested count or choose a different source. The open map stays unchanged.
+
+Flat towns, Landscapes and Settle current map keep their existing controls and preset formats.
