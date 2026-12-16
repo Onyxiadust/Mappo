@@ -1255,3 +1255,77 @@ test('RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset',asy
  w.reset({replace:true});
  assert.deepEqual(JSON.parse(w.getGenerationPreset()).hearts,[ruAnchor('temple')]);
 });
+
+const ruRoads=(base,layout='organic',water='auto',exits=[])=>({...base,formatVersion:10,arteries:{layout,water,exits}});
+const ruTide=()=>ruRealm(['market','castle','temple'].map(k=>ruAnchor(k)),{...rtCharter(rtEstate()),
+ name:'Tideward',seed:388,form:'estuary',span:2130,levels:6,rise:18,peaks:3,roughness:92,bearing:167,
+ flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront',homes:8,estate:'merchant',estates:1,civilizationSeed:245});
+test('RU-05 | optional road charter rejects invalid policies, dry bridge demands and repeated exits',()=>{
+ const base=ruRealm([ruAnchor('market')]),p=ruRoads(base);
+ assert.deepEqual(nwMountainRecipe(p),p);assert(Object.isFrozen(nwMountainRecipe(p).arteries.exits));
+ for(const change of [{water:'ford'},{layout:'chaos'},{exits:['north','north']},{exits:['side']},{exits:'east'},{extra:0}])
+  assert.throws(()=>nwMountainRecipe({...p,arteries:{...p.arteries,...change}}));
+ assert.throws(()=>nwMountainRecipe({...base,arteries:p.arteries}));
+ assert.throws(()=>nwMountainWorld(ruRoads(base,'direct','bridge')),/bridge needs water/);
+});
+test('RU-05 | connected approaches serve every heart and keep distinct directional gates, slopes and editable decks',async()=>{
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwWaterCorridorOverlaps,nwBridgeDecks}=await import('../src/native/engine/world-water.js');
+ const dirs=['north','east','south','west'],p=ruRoads(ruTide(),'organic','bridge',dirs);
+ const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.route,b.route);assert.deepEqual(a.terraces,b.terraces);
+ assert.equal(a.route.ramps,6);assert(a.route.grade<=p.grade);assert.equal(a.route.bridges,3);
+ assert.deepEqual(a.route.branches.filter(q=>q.gate).map(q=>q.gate),dirs);
+ const h=nwMountainHost();h.open(a.bytes);
+ const project=h.view().document.project,w=project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+ const roads=w.entities.filter(e=>e.kind==='road'),visited=new Set([roads[0].payload.startId]);
+ for(const id of visited)for(const {payload:r} of roads){
+  if(id===r.startId)visited.add(r.endId);
+  if(id===r.endId)visited.add(r.startId);
+ }
+ assert.equal(visited.size,w.entities.filter(e=>e.kind==='junction').length);
+ for(const branch of a.route.branches){
+  const [x,z]=[branch.points[0],branch.points.at(-1)];
+  if(branch.gate){
+   const delta={north:z.y-x.y,east:z.x-x.x,south:x.y-z.y,west:x.x-z.x};
+   assert(delta[branch.gate]>0);continue;
+  }
+  const street=a.plan.roads.find(r=>JSON.stringify(r.points)===JSON.stringify(branch.street));
+  assert(street);assert(w.relations.some(r=>r.kind==='connection'&&r.targetId===street.id));
+ }
+ const spans=w.entities.filter(e=>e.kind==='bridgeSpan');assert.equal(spans.length,3);
+ for(const span of spans){
+  const [d]=nwBridgeDecks(span,es),water=w.entities.filter(e=>e.kind==='waterBody');
+  const wet=ps=>water.some(e=>nwWaterCorridorOverlaps(ps,d.width/2,e.geometry.polygons,nwCreateStructureMeter()));
+  assert(wet(d.points));for(const end of [d.points[0],d.points.at(-1)])assert(!wet([end,end]));
+  assert.equal(es.get(span.geometry.intervals[0].carrierId).payload.class,'ordinary');
+ }
+ const id=spans[0].id,r=h.previewLand({operation:'bridge-customize',targetId:id,appearance:'stone'});
+ h.applyMove(r,r.effects.map(e=>e.id));const copy=nwMountainHost();copy.open(h.save());
+ assert.equal(copy.view().document.project.world.entities.find(e=>e.id===id).payload.appearance,'stone');
+ h.undo();assert.deepEqual(h.view().document.project,project);
+});
+test('RU-05 | dry organic and direct networks preserve terrain, change with pins and retain original recipes',()=>{
+ const base=ruRealm([ruAnchor('hall',100,[0,50])]);
+ const old=nwMountainWorld(base),a=nwMountainWorld(ruRoads(base,'direct','dry')),b=nwMountainWorld(ruRoads(base,'organic','dry'));
+ const east=nwMountainWorld(ruRoads({...base,hearts:[ruAnchor('hall',100,[100,50])]},'direct','dry'));
+ for(const r of [a,b,east]){
+  assert.equal(r.route.bridges,0);assert.deepEqual(r.bands,old.bands);
+  assert.deepEqual(r.plan.roads.slice(0,old.plan.roads.length).map(s=>s.points),old.plan.roads.map(s=>s.points));
+ }
+ assert.equal(a.route.branches[0].points.length,2);assert.equal(b.route.branches[0].points.length,3);
+ assert(east.route.branches[0].points.at(-1).x>a.route.branches[0].points.at(-1).x);
+ assert.equal(old.route.branches,undefined);
+});
+test('RU-05 | additive streets join an existing route and respect reservations without mutating the source',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),settings={street,hearts:[ruAnchor('market')],arteries:{layout:'organic',water:'auto',exits:[]}};
+ const plan=nwDomainPlan(base,settings);
+ assert.equal(plan.branches.length,1);
+ assert.deepEqual(plan.document.project.world.entities.filter(e=>!plan.added.includes(e.id)),base.document.project.world.entities);
+ const denied={...settings,arteries:{...settings.arteries,water:'bridge'}};
+ assert.throws(()=>nwDomainPlan(base,denied),/bridge needs water/);
+ assert.throws(()=>nwDomainPlan(base,{...settings,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected/);
+ assert.equal(host.view(),base);
+});

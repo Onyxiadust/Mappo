@@ -482,3 +482,17 @@ Influence ranges from 25 to 200. Stronger hearts attract more planning squares a
 Numbered plots and matching district outlines show each area of influence in the preview. Use Inspect district for a closer look. Each civic building counts toward the property target. Requested estates count separately within that same target. A green uses a parcel without consuming a home. Small civic plots may omit outbuildings. Unsuitable layouts can return fewer homes or refuse a heart request. Try a larger planning area, a longer approach or fewer hearts.
 
 Landscapes with hearts use terrain preset v9. Save the terrain preset to reproduce the controls and district influences. Map saves keep the actual editable features. Influence colors and numbers appear only in the preview. Current-map plans use the existing map-copy workflow.
+
+### The King’s Roads
+
+In Generation Studio, open **Landscapes** or **Settle current map**. Under **The King’s Roads**, choose Direct or Organic approaches. Starting without hearts adds a market heart. Choose up to three hearts and adjust their strength and positions. Choose any combination of north, east, south and west exits. These are outgoing road directions within the landscape. They do not mark a fixed map border.
+
+The planner attaches each heart to a level approach and a local street. Stronger hearts get wider approaches and longer streets. Direct uses straight approaches. Organic tries a bend and variations in street angle. A requested crossing uses a straight approach between dry banks. Travel between levels still uses the existing climb or pass, including foot ramps if you chose a walking route. An existing map needs an eligible public junction or a starter street. A chosen site limits the search to nearby junctions.
+
+- **Automatic bridges** allows either dry ground or a supported crossing.
+- **Keep roads dry** rules out water crossings for new roads.
+- **Require a bridge** needs a supported crossing for the first heart. A narrow ledge or a broad lake can make this impossible. Try another water seed or Automatic bridges.
+
+On a landscape, look for orange approaches, teal streets, violet exits and gold bridge spans. Select **Inspect bridge** to cycle through the actual decks or hide the route highlight to see the map artwork. Use **Full map** to return. After opening a plan you can select and edit its native bridge spans. Check the property and estate counts for shortfalls.
+
+The planner may decline a request when it cannot connect every heart or exit safely. Reducing the number of exits, moving a pin or changing the layout can help. Existing approaches restores earlier placement. A network-enabled landscape uses preset v10. Earlier terrain presets and native map formats stay unchanged. Current-map plans still require explicit acceptance or a separate copy.

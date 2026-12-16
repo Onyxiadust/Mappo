@@ -1,3 +1,4 @@
+import {nwApproachMiss} from './kings-roads.js';
 import {nwSiteRatings,nwFrontageScore} from './land-survey.js';
 export const nwHeartTypes={
  market:['Market','Favors broad streets and nearby trade.'],
@@ -67,6 +68,7 @@ export function nwChooseHearts(fronts,p,m,grow,boundary,used){
   const ranked=[];
   for(const f of fronts){
    m.spend();
+   if(p.frontage&&p.frontage[index]!==f.road.id)continue;
    if(!used.has(key(f.seed)))ranked.push({f,score:score(f)});
   }
   ranked.sort((a,b)=>b.score-a.score);
@@ -76,7 +78,7 @@ export function nwChooseHearts(fronts,p,m,grow,boundary,used){
    if(!best||cells.length>best.cells.length)best={f,cells};
    if(cells.length>=Math.min(12,wanted))break;
   }
-  if(!best)throw Error('No separate dry frontage for heart '+(index+1)+'. Try fewer hearts or a longer route.');
+  if(!best)throw nwApproachMiss('No separate dry frontage for heart '+(index+1)+'. Try fewer hearts or a longer route.');
   const {cells,f:{site,seed,road}}=best;
   for(const c of cells)for(const x of [-10,0,10])for(const y of [-10,0,10])used.add((c.x+x)+','+(c.y+y));
   const water=Math.min(...cells.map(c=>c.waterSteps??Infinity));

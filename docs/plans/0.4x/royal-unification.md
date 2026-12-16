@@ -147,3 +147,17 @@ A green occupies an independent 8 m square parcel. Other civic plots use hill-es
 Only a heart-enabled landscape uses preset v9, wrapping v6, v7 or independent-seed v8 with heartBase and hearts. Keep previous recipes, 4 KiB import bound, seed locks, public API consent, history and map formats. Existing-world plans remain detached until explicit replacement.
 
 Verify typed input rejection, masks, influence, pinning, multiple elevations, access, open space, API reset and independent controls in the workbench. Exercise preview, reset, save, reload and district focus in both hosted browsers. Replay the previous collection and compare the physical terrain and roads within each new pair. Complete native qualification applies. Editor markers do not propagate through future manual edits. Route synthesis remains RU-05.
+
+## RU-05 · The King’s Roads
+
+Approved December 15, 2026 Pacific. Extend a grade-checked climb, pass or public network with heart-directed branches before district growth. Existing approaches retains earlier behavior. The new mode builds a branching network with legal dead ends. It does not rebuild authored roads or implement a complete urban alley network.
+
+### Network design
+
+Use an ordinary road approach for each heart and a separate 3.6 m local street with shared junction identity. Influence changes road width and street length. Survey each local street for dry, level frontage and require its own civic entrance there unless the heart is a green. Use one public connected component on current maps. Respect locks, denials, existing holdings, path widths, reserves and region containment. Directions name outgoing bearings, not fixed municipal boundary points.
+
+Screen 24 bearings at bounded distances using terrain and bank edges. Score height, role, pin preference, separation, seed variation and route length. Try up to 96 ranked choices per connection and up to three detached layouts on siting misses. Native resource or admission failures cannot trigger a retry. Every staged road passes corridor and geometry checks including the existing support and water law. No grade increase or ramp over water. Use a straight level carrier for a bridge. Locate the first and last full-width wet contact by interval subdivision and add two meters at each end. Require dry approaches and at most 120 m of deck per carrier. Automatic allows bridges, dry prohibits them, bridge requires one on the first routed heart. No new water records or authority exceptions.
+
+### Compatibility and qualification
+
+Version 10 wraps the landscape v9 contract with arteries containing layout, water and distinct cardinal exits. The former formats still replay. The map uses existing ordinary junctions, roads, ramp classes and bridgeSpan intervals. No map migration, new schema or limit change. Exercise strict access, public graph traversal, directional exits, physical deck overlap, deck customization and undo, region masks, stale source safety, dry layouts, seed and pin replay, browser save, reset and load. Complete native qualification applies. Further district growth is RU-06. No merge or publication in this stage.

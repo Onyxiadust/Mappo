@@ -1,3 +1,4 @@
+import {nwRoadCharter} from './kings-roads.js';
 import {nwKingdomRecipe} from './kingdom.js';
 import {nwStartGeneration} from './generation-foundation.js';
 import {nwPlanningBlocks,nwReserveProperties} from './planning-ground.js';
@@ -8,7 +9,7 @@ import {NW_SITING} from './high-ground.js';
 import {nwTerraceRecipe} from './terraces.js';
 import {nwHillRecipe} from './hill-lords.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
-import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwRoadCentreline,nwValidateGeometry} from './engine/world-geometry.js';
+import {nwClassifyOccupiedArea,nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwRoadCentreline,nwValidateGeometry} from './engine/world-geometry.js';
 import {nwSecureNamespace} from './engine/preview-host.js';
 
 export const NW_DOMAIN_DEFAULTS=Object.freeze({siting:'distributed',target:100,seed:42,homes:12,lots:'compact',estates:0,estate:'auto'});
@@ -120,6 +121,7 @@ export function nwDomainPlan(view,settings={}){
  const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
  nwTerraceRecipe(p);
  if(Object.hasOwn(p,'hearts'))p.hearts=nwKingdomRecipe(p.hearts,p);
+ if(Object.hasOwn(p,'arteries'))p.arteries=nwRoadCharter(p.arteries,p);
  if(p.rebuild!==undefined&&typeof p.rebuild!=='boolean')nwDomainStop('Choose Add or Replan.');
  if(p.estates!==0)nwHillRecipe(p);
  if(!NW_SITING.includes(p.siting)||!Number.isSafeInteger(p.seed)||p.seed<0||p.seed>4294967295||
@@ -159,7 +161,20 @@ export function nwDomainPlan(view,settings={}){
  // Treat excluded land as occupied for the survey without changing its
  // actual administrative meaning. Keep every existing road as an obstacle.
  const survey=nwDomainMasked(project,protectedLand);
- const scope={region,survey,anchor:p.anchor,roads:new Set(eligible.sort((a,b)=>a.distance-b.distance).slice(0,16).map(e=>e.id)),
+ const scope={region,survey,blocked,
+  clearRoad(ps,r,m){
+   for(const area of obstacles)if(nwGeometryPathHitsPolygons(ps,r,area,m))return false;
+   if(region&&nwGeometryPointLocation(ps[0],region.geometry.polygons,m)!=='inside')return false;
+   for(let i=1;i<ps.length;i++){
+    const touches=(a,b,d)=>nwGeometrySegmentsNear(ps[i-1],ps[i],a,b,d,m);
+    if(region)for(const poly of region.geometry.polygons)for(const ring of [poly.outer,...poly.holes])
+     if(ring.some((a,k)=>touches(a,ring[(k+1)%ring.length],r)))return false;
+    for(const e of paths)for(let j=1;j<e.geometry.points.length;j++)
+     if(touches(e.geometry.points[j-1],e.geometry.points[j],r+e.payload.width/2))return false;
+   }
+   return true;
+  },
+  anchor:p.anchor,roads:new Set(eligible.sort((a,b)=>a.distance-b.distance).slice(0,16).map(e=>e.id)),
   inside:region?(ps,m)=>nwClassifyOccupiedArea(ps,region.geometry.polygons,m)==='contained':null,
   clear(c,m){
    for(const ps of obstacles)if(nwGeometryPolygonsContact(c.parcel,ps,m)||nwGeometryPathHitsPolygons(c.path,.5,ps,m))return false;
@@ -168,9 +183,9 @@ export function nwDomainPlan(view,settings={}){
    return true;
   }};
  const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};
- const {settlement,terraces}=pipeline.settle(project,recipe,pipeline.ground(project),scope);
+ const {settlement,terraces,roads}=pipeline.settle(project,recipe,pipeline.ground(project),scope);
  const doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
  const {bytes,planning,view:next}=pipeline.admit(doc);
- return {bytes,planning,plan:next.plan,document:next.document,settlement,terraces,newRoad,
+ return {bytes,planning,plan:next.plan,document:next.document,settlement,terraces,newRoad,...(roads?{branches:roads.branches}:{}),
   removed:removed.map(e=>e.id),added:world.entities.filter(e=>!existing.has(e.id)).map(e=>e.id)};
 }

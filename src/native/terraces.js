@@ -1,3 +1,4 @@
+import {nwApproachMiss} from './kings-roads.js';
 import {nwHeartBuildings} from './kingdom.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 // RT-07. Work on generated districts before the native archive gate.
@@ -179,8 +180,8 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
    const near=c=>c.score-.5*Math.hypot(c.entry.x-d.center.x,c.entry.y-d.center.y);
    const candidates=[...terraceCandidates(d,roads,p,m,true),...terraceCandidates(d,roads,{...p,lots:'village'},m),...terraceCandidates(d,roads,{...p,lots:'compact'},m)];
    candidates.sort((a,b)=>near(b)-near(a));
-   const c=candidates.find(c=>clearApproach(c,taken,roads,bands,water,m)&&(!scope||scope.clear(c,m)));
-   if(!c)throw Error('No connected plot for '+d.role+'. Increase planning squares or try a different site.');
+   const c=candidates.find(c=>(!p.frontage||p.frontage[i]===c.r.id)&&clearApproach(c,taken,roads,bands,water,m)&&(!scope||scope.clear(c,m)));
+   if(!c)throw nwApproachMiss('No connected plot for '+d.role+'. Increase planning squares or try a different site.');
    const landmark=placeHome(world,c,regions[i],p.seed+i,kind,true);
    taken.push(c);counts[i]++;hearts.push({...record,plot:landmark.plot,landmark:kind,auxiliaries:landmark.auxiliaries});
   }
@@ -223,7 +224,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
    if(p.hearts&&changed)break;
   }
  }
- if(taken.length===greens)throw Error('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
+ if(taken.length===greens)throw nwApproachMiss('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
  return {counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }

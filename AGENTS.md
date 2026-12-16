@@ -1,3 +1,7 @@
+## Royal Unification RU-05 · approved December 15, 2026 Pacific
+
+[The King’s Roads](docs/plans/0.4x/royal-unification.md#ru-05--the-kings-roads) adds heart-directed approaches, local streets, directional exits and supported native crossings. Preserve the existing route and map laws, keep legacy presets reproducible and include the cumulative atlas. Defer RU-06, merge and release.
+
 ## Royal Unification RU-04 · approved December 15, 2026 Pacific
 
 [The Heart of the Kingdom](docs/plans/0.4x/royal-unification.md#ru-04--the-heart-of-the-kingdom) brings terrain-aware hearts to landscapes and current-map plans. Use terrain preset v9 only when enabled. Preserve compatibility, protections, map formats and the cumulative atlas. Defer RU-05, merge and release.

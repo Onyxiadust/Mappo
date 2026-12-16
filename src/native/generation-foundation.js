@@ -1,6 +1,7 @@
 import {nwSurveySuitability,nwSurveyWindow,nwShowSurvey} from './land-survey.js';
 // RU-02. One planning boundary for the existing solvers. Never persist
 // planning metadata in an archive or change a legacy recipe on admission.
+import {nwRouteHearts} from './kings-roads.js';
 import {nwPlanningGround,nwPlanCapacity,nwPlanningBlocks} from './planning-ground.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwEncodeNativeDocument} from './engine/world-archive.js';
@@ -29,6 +30,10 @@ export function nwStartGeneration(mode,p,source=null){
  const initial=existing||town?nwPlanningGround(world):null;
  function ground(project){return initial??nwPlanningGround(project.world);}
  function settle(project,recipe,land,scope=null){
+  if(recipe.arteries)return nwRouteHearts(project,recipe,land,scope,place);
+  return place(project,recipe,land,scope);
+ }
+ function place(project,recipe,land,scope){
   const settlement=recipe.siting?nwHighGround(project,recipe,scope,land):null;
   const terraces=recipe.homes?nwTerraces(project,settlement,{...recipe,seed:seeds.civilization},scope,land):null;
   return {settlement,terraces};

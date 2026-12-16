@@ -552,7 +552,11 @@
         "RU-04 | all civic roles, independent open green, working doors and reproducible ownership",
         "RU-04 | siting changes civic elevation and influence changes growth without moving roads or terrain",
         "RU-04 | current-map site and exceptions preserve authored records and the original view",
-        "RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset"
+        "RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset",
+        "RU-05 | optional road charter rejects invalid policies, dry bridge demands and repeated exits",
+        "RU-05 | connected approaches serve every heart and keep distinct directional gates, slopes and editable decks",
+        "RU-05 | dry organic and direct networks preserve terrain, change with pins and retain original recipes",
+        "RU-05 | additive streets join an existing route and respect reservations without mutating the source"
       ],
       "deferred": []
     },

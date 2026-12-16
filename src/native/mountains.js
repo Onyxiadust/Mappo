@@ -1,3 +1,4 @@
+import {nwRoadCharter,nwKingsPanel,nwKingsReport,nwKingsTrace,nwKingsSpan} from './kings-roads.js';
 import {nwHeartPanel,nwHeartReport,nwDrawHearts,nwKingdomRecipe} from './kingdom.js';
 import {nwStartGeneration,nwPlanningPanel} from './generation-foundation.js';
 import {nwHillRecipe,NW_HILL_LORDS} from './hill-lords.js';
@@ -88,6 +89,11 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===10){
+  const {arteries,...raw}=p;
+  const base=nwMountainRecipe({...raw,formatVersion:9});
+  return Object.freeze({...base,formatVersion:10,arteries:nwRoadCharter(arteries,base)});
+ }
  if(p?.formatVersion===9){
   const {hearts,heartBase,...recipe}=p;
   if(![6,7,8].includes(heartBase))throw Error('Hearts require a settlement with properties.');
@@ -269,7 +275,7 @@ export function nwMountainWorld(recipe){
  }
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
  if(p.travel)nwMountainPass(project,p,ground);
- const {settlement,terraces}=pipeline.settle(project,p,ground);
+ const {settlement,terraces,roads}=pipeline.settle(project,p,ground);
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -288,6 +294,10 @@ export function nwMountainWorld(recipe){
  if(p.travel){
   const ramps=plan.roads.filter(r=>r.incline);
   route={ramps:ramps.length,grade:Math.max(...ramps.map(r=>r.grade)),length:0,bends:0};
+  if(roads){
+   route.branches=roads.branches;
+   route.bridges=roads.branches.filter(b=>b.deck).length;
+  }
   if(route.grade>p.grade)throw Error('Route exceeds the selected grade limit.');
   for(const r of plan.roads){
    route.bends+=r.points.length-2;
@@ -297,7 +307,7 @@ export function nwMountainWorld(recipe){
  const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
   routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
   squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
-  requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
+  ...(roads?{bridges:route.bridges,approaches:p.hearts.length,exits:p.arteries.exits.length}:{}),requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
  return {bytes,planning,plan,survey,bands,recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
 }
 
@@ -398,7 +408,13 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const estates=make(make(side,'label',null,'Estates within total · 1–6'),'input','mountain-estates');
  estates.type='number';estates.min=1;estates.max=6;estates.step=1;estates.value=1;
  const hearts=nwHeartPanel(side,make,select,'mountain',n=>{
+  if(n===0)roads.load();
   if(n&&lots.value==='none'){lots.value='village';lots.onchange();}
+  else schedule();
+ });
+ const roads=nwKingsPanel(side,make,select,'mountain',enabled=>{
+  if(enabled&&!hearts.read().length)hearts.load([{kind:'market',strength:100,position:null}]);
+  if(enabled&&lots.value==='none'){lots.value='village';lots.onchange();}
   else schedule();
  });
  const guide=make(side,'p',null,'','hint');
@@ -430,16 +446,22 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const trace=button(tools,'mountain-trace','Hide route highlight',()=>{
   marked=!marked;trace.textContent=marked?'Hide route highlight':'Highlight route';paint();
  });
- let marked=true,focus=-1,visit=-1;
+ let marked=true,focus=-1,visit=-1,span=-1;
+ const crossing=button(tools,'mountain-bridge','Inspect bridge',()=>{
+  const spans=candidate?.route?.branches?.filter(b=>b.deck);
+  if(!spans?.length)return;
+  visit=focus=-1;span=(span+1)%spans.length;paint();
+ });
+ crossing.hidden=true;
  const inspect=button(tools,'mountain-visit','Inspect estate',()=>{
   if(!candidate?.terraces?.estates?.length)return;
-  focus=-1;visit=(visit+1)%candidate.terraces.estates.length;paint();
+  span=focus=-1;visit=(visit+1)%candidate.terraces.estates.length;paint();
  });
  const district=button(tools,'mountain-focus','Inspect district',()=>{
   if(!candidate?.terraces)return;
-  visit=-1;focus=(focus+1)%candidate.settlement.districts.length;paint();
+  span=visit=-1;focus=(focus+1)%candidate.settlement.districts.length;paint();
  });
- const fit=button(tools,'mountain-fit','Full map',()=>{visit=focus=-1;paint();});
+ const fit=button(tools,'mountain-fit','Full map',()=>{span=visit=focus=-1;paint();});
  button(tools,'mountain-reset','Restore defaults',()=>load(NW_MOUNTAIN_DEFAULTS));
  let timer,candidate=null,epoch=0;
  function report(text,error=false){message.textContent=text;message.classList.toggle('error',error);}
@@ -450,7 +472,13 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   const ctx=canvas.getContext('2d'),camera=nwFitCamera(plan.bounds,w,h);
   const properties=candidate.terraces?.estates,unit=properties||candidate.terraces?.hearts?' properties':' homes';
   inspect.textContent=visit<0?'Inspect estate':'Next estate';
-  if(properties&&visit>=0){
+  if(span>=0){
+   const b=candidate.route.branches.filter(x=>x.deck)[span],[a,z]=nwKingsSpan(b);
+   const length=b.deck.toDistance-b.deck.fromDistance;
+   camera.x=(a.x+z.x)/2;camera.y=(a.y+z.y)/2;
+   camera.zoom=Math.min(w/(Math.abs(z.x-a.x)+40),h/(Math.abs(z.y-a.y)+40));
+   stats.textContent='Bridge '+(span+1)+' of '+candidate.route.bridges+' · '+length.toFixed(1)+' m deck · '+b.width+' m wide';
+  }else if(properties&&visit>=0){
    const e=properties[visit],xs=e.plot.map(v=>v.x),ys=e.plot.map(v=>v.y);
    const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
    camera.x=x+dx/2;camera.y=y+dy/2;camera.zoom=Math.min(w/(dx+15),h/(dy+15));
@@ -465,12 +493,15 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
   const roofs=candidate.terraces?(target,areas,phase)=>nwDrawArchitecture(target,areas,view,candidate.worldId,phase):null;
   nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,roofs,null,null,false,mode.value);
-  if(marked&&plan.roads.length)nwTracePass(ctx,plan.roads,camera,w,h);
+  if(marked&&span<0&&plan.roads.length){
+   nwTracePass(ctx,plan.roads,camera,w,h);
+   nwKingsTrace(ctx,candidate.route?.branches,camera,w,h);
+  }
   nwDrawHearts(ctx,candidate.settlement,candidate.terraces,camera,w,h);
   if(candidate.settlement&&!candidate.terraces)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
  }
  function invalidate(){
-  clearTimeout(timer);capacity(null);epoch++;candidate=null;visit=focus=-1;inspect.hidden=district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
+  clearTimeout(timer);capacity(null);epoch++;candidate=null;span=visit=focus=-1;crossing.hidden=true;inspect.hidden=district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
   stats.textContent=legend.textContent=details.textContent='';canvas.width=1;
  }
  function readRecipe(){
@@ -494,10 +525,12 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      civilizationSeed:inputs.civilization.valueAsNumber,locks:Object.fromEntries(NW_LANDSCAPE_LAYERS.map(k=>[k,locks[k].checked]))});
     const anchors=hearts.read();
     if(anchors.length)Object.assign(p,{heartBase:p.formatVersion,formatVersion:9,hearts:anchors});
+    const network=roads.read();
+    if(network.arteries)Object.assign(p,network,{formatVersion:10});
     return p;
  }
  function schedule(delay=160){
-  if(lots.value==='none'&&hearts.read().length)hearts.load();
+  if(lots.value==='none'&&hearts.read().length){hearts.load();roads.load();}
   seeds.hidden=!split.checked;seedReport.textContent='';
   let unlocked=false;
   for(const k of NW_LANDSCAPE_LAYERS){
@@ -568,6 +601,11 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      if(greens)legend.textContent=legend.textContent.replace(t.placed+' lots',(t.placed+greens)+' lots including '+greens+' green plots');
      report('Placed '+t.placed+' of '+p.homes+' properties'+(p.estates?' and '+t.estates.length+' of '+p.estates+' requested estates within them':'')+'. Using this plan replaces the open map.');
     }
+    if(next.route?.branches){
+     crossing.hidden=!next.route.bridges;
+     legend.textContent=nwKingsReport(next.route.branches)+' · '+next.terraces.placed+' of '+p.homes+' properties · '+Math.round(next.route.length)+' m network · '+next.route.ramps+' ramps'+(p.estates?' · '+next.terraces.estates.length+' of '+p.estates+' estates':'');
+     details.textContent+=' · Orange approaches, teal streets, violet exits and gold bridge decks.';
+    }
     paint();use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
@@ -592,7 +630,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  route.onchange=()=>{if(route.value==='none')siting.value=lots.value=estate.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
-  hearts.load(p.hearts);
+  hearts.load(p.hearts);roads.load(p.arteries);
   split.checked=!!p.locks;
   for(const k of NW_LANDSCAPE_LAYERS){
    locks[k].checked=p.locks?.[k]??false;inputs[k].value=p[nwLandscapeKeys[k]]??p.seed;
