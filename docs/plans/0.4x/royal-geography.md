@@ -261,3 +261,9 @@ v29 uses a detached valley street graph before frontage selection. Reserve upper
 Approved December 16, 2026 Pacific. Grow a public network rooted at the valley. Connect contour streets to the reachable component and favor sites near new ramp landings. Offer junctions on long dry shelf traverses and allow unequal ramp runs on cramped ground. Maintain grade limits, clearances, protected frontage and native geometry checks. Search up to twelve windows and 32 sites in the climbing proposal. Compare a detached v29 proposal if incomplete or if several streets share no ramp. Prefer complete placement, then linked homes, then homes using shared ramps. Counts in the editor describe the selected proposal.
 
 Report shared ramp use by tracing real road endpoints. Count homes once even if their route uses multiple shared ramps. Distinguish local-only streets and verify the public graph again from reopened examples. Preserve v29 recipe behavior, native saves and the existing renderer. Irregular lots and frontage are scheduled for 09C.
+
+## RGEO-09C · The Contour Streets
+
+Approved December 16, 2026 Pacific. Fit variable parcels, entrances and home designs to upper street bends. Keep the chosen public junctions, bridge carriers and ramps fixed. Use the supporting rim and a seeded arc inside each cleared shelf. Fit tapered lots on both sides where available. Compute each entrance along the actual polyline with a perpendicular connection at a native road station. Reuse building silhouettes and preserve courtyard holes when fitting a house into its convex parcel. Keep the original row if a bend cannot safely fit.
+
+Check whole footprints and entrance bindings after reopening. Compare repeated rows, setbacks, parcel areas, ground type and valley access against the same 64 requests. New recipes use v31. Replay earlier presets without changing their streets. The save schema, limits and approval boundaries stay unchanged.

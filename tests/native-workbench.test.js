@@ -2220,3 +2220,44 @@ test('Climbing City | shared ramps serve reopened public streets',async()=>{
  const b=nwStudioTown(JSON.parse(JSON.stringify(p)));
  assert.deepEqual(b.plan.roads.map(e=>e.points),a.plan.roads.map(e=>e.points));
 });
+
+test('Contour Streets | fitted lots retain access and valley junctions',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwFrontageDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwGeometryWorldPolygons,nwGeometryPointLocation,nwRoadLocateStation,nwRoadCentreline}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:31,townVersion:1,landscape:{...nwFrontageDefaults(),seed:42,form:'valley'}};
+ for(const fittedFrontage of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,fittedFrontage}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:30}));
+ const a=nwStudioTown(p),ds=a.settlers.districts;
+ const before=structuredClone(p);before.formatVersion=30;delete before.landscape.fittedFrontage;
+ const old=nwStudioTown(before);
+ assert.equal(a.settlers.routes.homes,old.settlers.routes.homes);
+ assert.deepEqual(a.settlers.placed,old.settlers.placed);
+ const ends=t=>t.plan.roads.map(r=>[r.points[0],r.points.at(-1)]);
+ assert.deepEqual(ends(a),ends(old));
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter();
+ const lots=ds.flatMap(d=>d.frontage);
+ assert.equal(lots.length,22);
+ assert(new Set(lots.map(l=>l.form)).size>=6);
+ assert(Math.max(...lots.map(l=>l.width))-Math.min(...lots.map(l=>l.width))>2);
+ const target=(id,k)=>w.relations.find(r=>r.sourceId===id&&r.kind===k);
+ for(const d of ds){
+  const line=nwRoadCentreline(es.get(d.road),es);
+  assert(line.length>2);
+  const group=w.entities.filter(e=>target(e.id,'admin-owner')?.targetId===d.region);
+  const parcels=group.filter(e=>e.kind==='parcel');
+  assert.equal(parcels.length,d.homes);
+  for(const h of group.filter(e=>e.kind==='building')){
+   const path=es.get(target(h.id,'access-binding').targetId),link=target(path.id,'connection');
+   assert.equal(link.targetId,d.road);
+   const {distance,side}=link.payload.targetPort;
+   const dock=nwRoadLocateStation(line,distance,side,2.4,1e-6,m);
+   const [a,b]=path.geometry.points;
+   assert(Math.hypot(b.x-dock.point.x,b.y-dock.point.y)<1e-6);
+   assert(Math.abs((a.x-b.x)*dock.normal.y-(a.y-b.y)*dock.normal.x)<1e-6);
+   const ring=nwGeometryWorldPolygons(h,m)[0].outer;
+   assert.equal(parcels.filter(e=>ring.every(v=>nwGeometryPointLocation(v,e.geometry.polygons,m)==='inside')).length,1);
+  }
+ }
+});

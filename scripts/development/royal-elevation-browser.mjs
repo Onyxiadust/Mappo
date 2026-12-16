@@ -398,7 +398,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
-    assert.equal(await a('world-layout').inputValue(),'climb');
+    assert.equal(await a('world-layout').inputValue(),'frontage');
+    await a('world-property').click();
+    assert.match(await a('world-quarter-info').innerText(),/frontage .*road edge to door/);
     assert.match(await a('world-climb-info').innerText(),/Shared ramps/);
     assert.match(await a('world-reserve-info').innerText(),/Reserved .* sites tried/);
     await a('world-reserve-show').click();
@@ -421,8 +423,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const riverText=await readFile(await riverFile.path(),'utf8');
     const riverRecipe=JSON.parse(riverText);
-    assert.equal(riverRecipe.formatVersion,30);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
+    assert.equal(riverRecipe.formatVersion,31);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
     assert.equal(riverRecipe.landscape.sources,1);
+    await a('world-layout').selectOption('climb');await ready();
+    assert.equal(await a('world-property').isVisible(),false);
     await a('world-layout').selectOption('reserve');await ready();
     assert.equal(await a('world-shared').isVisible(),false);
     await a('world-layout').selectOption('roads');await ready();

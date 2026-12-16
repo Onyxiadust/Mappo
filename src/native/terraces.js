@@ -1,3 +1,4 @@
+import {nwShelfFrontage} from './shelf-frontage.js';
 import {nwEstateSite,nwEstateGround,nwGreatEstate} from './great-estates.js';
 import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
 import {nwMountainRoads} from './mountain-roads.js';
@@ -377,6 +378,17 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   taken.push(rect);
   const index=districts.length;
   function populate(){
+   if(q.fittedFrontage){
+    const row=nwShelfFrontage({l,r,n,both,pos,kind,seed:seed+Math.imul(index+1,2654435761),
+     ring:bands.find(b=>b.id===g.id).geometry.polygons[0].outer,m});
+    if(row){
+     road.geometry.interior=row.points.slice(1,-1);
+     d.frontage=row.lots.map(({form,frontage,setback,entry})=>({form,width:frontage,setback,entry}));
+     d.bends=road.geometry.interior.length;
+     for(const c of row.lots)placeHome(world,{...c,r:road},region,0,null,false,c.design);
+     return;
+    }
+   }
    for(let i=0;i<n;i++){
     const sign=both&&i%2?-1:1,x=l+4.5+9*(both?Math.floor(i/2):i);
     const station={kind:'roadStation',distance:x-l-1.4,side:sign>0?'left':'right'};

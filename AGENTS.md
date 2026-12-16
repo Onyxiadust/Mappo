@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09C · approved December 16, 2026 Pacific
+
+[The Contour Streets](docs/plans/0.4x/royal-geography.md#rgeo-09c--the-contour-streets) adds v31 elevated frontage fitting. Preserve v30 replay and show reachability separately from property shape. RGEO-09D, merge and release remain separate.
+
 ## Royal Geography · RGEO-09B · approved December 16, 2026 Pacific
 
 [The Climbing City](docs/plans/0.4x/royal-geography.md#rgeo-09b--the-climbing-city) adds v30 shared mountain approaches. Retain v29 replay and distinguish local streets from public valley routes. RGEO-09C, merge and release remain separate.
