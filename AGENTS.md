@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-06C · approved December 16, 2026 Pacific
+
+[The Winding Waters](docs/plans/0.4x/royal-geography.md#rgeo-06c--the-winding-waters) introduces v25. Keep downhill fork validation, projected bridge clearance, earlier replay and the current-batch atlas. RGEO-06D, merge and release remain separate.
+
 ## Royal Geography · RGEO-06B · approved December 16, 2026 Pacific
 
 G26 and the revised [Royal Geography campaign](docs/plans/0.4x/royal-geography.md) are ratified. The Untamed Earth introduces v24, seeded relief and explicit valley sizing. Preserve earlier replay and visual qualification. Keep the atlas current-batch only. RGEO-06C, merge and release remain separate.

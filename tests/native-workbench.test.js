@@ -1936,3 +1936,43 @@ test('Untamed Earth | seeded contours, fixed geography, independent streams and 
  assert.equal(p.landscape.spanX,960);
  run(fit);
 });
+
+test('Winding Waters | native mountain forks meet the valley river above real crossings and an outlet',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwWindingDefaults}=await import('../src/native/river-town.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape:nwWindingDefaults()};
+ for(const change of [{winding:101},{sources:0},{sources:1.5},{lakeSize:-1},{waterSeed:1.5},{extra:true}]){
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:24}));
+ function run(change){
+  const landscape={...base.landscape,...change},a=nwStudioTown({...base,landscape});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document,g=nwPlanningGround(project.world),[trunk,...forks]=a.watershed.rivers;
+  assert.equal(forks.length,landscape.sources);
+  assert.equal(a.crossings,project.world.entities.filter(e=>e.kind==='bridgeSpan').length);
+  assert(a.crossings>0&&g.bands.every(b=>b.payload.name.startsWith('Wild range ')));
+  const inside=(p,e)=>nwGeometryPointLocation(p,e.geometry.polygons,nwCreateStructureMeter())==='inside';
+  const main=g.water.find(e=>e.id===trunk.id);
+  assert(g.water.some(e=>e.payload.waterKind===(landscape.form==='coast'?'ocean':'lake')&&inside(trunk.mouth,e)));
+  for(const f of forks){
+   assert(inside(f.mouth,main));assert.equal(g.at(f.mouth).heightMm,0);
+   let z=g.at(f.source).heightMm;assert(z>0);
+   for(const fall of f.falls){assert.equal(fall.heightMm,z);z-=fall.riseMm;}
+   assert.equal(z,0);
+  }
+  const bank=main.geometry.polygons[0].outer;
+  assert(bank.length<=128);
+  return {land:g.bands.map(b=>b.geometry),water:g.water.map(b=>b.geometry),bank};
+ }
+ const first=run({});
+ assert.deepEqual(run({}),first);
+ const changed=run({waterSeed:817});
+ assert.deepEqual(changed.land,first.land);assert.notDeepEqual(changed.bank,first.bank);
+ assert.notDeepEqual(run({winding:0}).bank,first.bank);
+ assert.notDeepEqual(run({seed:44}).bank,first.bank);
+ run({form:'coast',sources:1,winding:90});
+ run(nwFitWildValley(base));
+});

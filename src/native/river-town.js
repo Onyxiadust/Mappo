@@ -18,6 +18,153 @@ export const NW_EARTH_FORMS=Object.freeze({mixed:'Mixed highlands',plateau:'Broa
 
 export const nwWatershedDefaults=()=>({...nwEarthDefaults(),waterSeed:73,streams:2,fill:68});
 
+// Clip each bank edge to the strip swept by the road and its shoulders.
+// Project the surviving endpoints onto the carrier for dry abutments.
+function nwWetStations(bank,a,b,len,width){
+ const x=(b.x-a.x)/len,y=(b.y-a.y)/len,pad=width/2+2;
+ const dist=p=>x*(p.y-a.y)-y*(p.x-a.x);
+ const station=p=>x*(p.x-a.x)+y*(p.y-a.y);
+ let lo=Infinity,hi=-Infinity;
+ for(let i=0;i<bank.length;i++){
+  const p=bank[i],q=bank[(i+1)%bank.length],d=dist(p),e=dist(q);
+  if(Math.min(d,e)>pad||Math.max(d,e)<-pad)continue;
+  const u=station(p),v=station(q);
+  const clip=s=>u+(v-u)*Math.min(1,Math.max(0,(s-d)/(e-d)));
+  const left=d===e?u:clip(-pad),right=d===e?v:clip(pad);
+  if(Math.max(left,right)<0||Math.min(left,right)>len)continue;
+  lo=Math.min(lo,left,right);hi=Math.max(hi,left,right);
+ }
+ return lo<=hi?[lo-pad,hi+pad]:null;
+}
+
+export const nwWindingDefaults=()=>({...nwWildDefaults(),spanX:460,spanY:840,winding:80,sources:2,lakeSize:75});
+
+// Compute a downhill path in the sampled terrain. Sweep upstream rays
+// through real contour edges, stopping at the first exit. Probe the widest
+// shelves first, preferring a higher source and a short, clear approach.
+function nwCatchment(q,axis,along,rows,point,area,water,top,bottom,side){
+ const terrain=rows.slice(),roots=terrain.filter(e=>e.parent===null);
+ const unit=Math.max(1,Math.max(q.spanX,q.spanY)/1100);
+ let seed=(q.waterSeed^0x817f7c45)>>>0;
+ const draw=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const phase=draw()*Math.PI*2;
+ const rim=b=>b.geometry.polygons[0].outer;
+ const gate=top+12;
+ function spring(sign){
+  const options=[];
+  for(let i=0;i<24;i++){
+   const a=.09+i*.059,dx=sign*Math.sin(a),dy=Math.cos(a),hits=[];
+   for(const [id,b] of terrain.entries()){
+    const r=rim(b);
+    for(let j=0;j<r.length;j++){
+     const p=r[j],t=r[(j+1)%r.length],x=p[axis],y=p[along]-gate;
+     const u=t[axis]-x,v=t[along]-p[along],den=dx*v-dy*u;
+     if(!den)continue;
+     const k=(x*dy-y*dx)/den,d=(x*v-y*u)/den;
+     if(k>=0&&k<1&&d>0)hits.push({d,id});
+    }
+   }
+   hits.sort((a,b)=>a.d-b.d);
+   for(let j=0;j<hits.length-1;j++){
+    const {id,d}=hits[j],width=hits[j+1].d-d;
+    if(terrain[id].parent!==(j?hits[j-1].id:null))break;
+    if(width<9)continue;
+    const length=d+Math.min(60*unit,width*.48);
+    options.push({dx,dy,length,depth:j+1,score:(j+1)*110+Math.min(65,width)-length/unit*.14+draw()*23});
+   }
+  }
+  options.sort((a,b)=>b.score-a.score);
+  for(const {dx,dy,length,depth} of options.slice(0,32)){
+   const at=t=>point(dx*t,gate+dy*t);
+   const source=at(length);
+   for(const bend of [1,0]){
+    const path=[source];
+    for(const f of [.76,.5,.24]){
+     const offset=bend*sign*Math.min(14*unit,length*.07)*Math.sin(f*5.5+phase)*Math.sin(Math.PI*f);
+     path.push(point(dx*length*f+dy*offset,gate+dy*length*f-dx*offset));
+    }
+    path.push(point(0,gate));
+    try{
+     const river=nwConstructRiverBanks(path,Math.min(7,q.width*.47));
+     const crossed=terrain.filter(b=>nwRiverLip(river.polygons,rim(b),nwCreateStructureMeter()));
+     if(crossed.length!==depth||crossed.some((b,i)=>b.parent!==(i?terrain.indexOf(crossed[i-1]):null)||
+      nwGeometryPointLocation(source,b.geometry.polygons,nwCreateStructureMeter())!=='inside'))continue;
+     return {river,source,score:depth*100-length/unit*.1};
+    }catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;}
+   }
+  }
+  return null;
+ }
+ const feeders=[spring(-1),spring(1)].filter(Boolean).sort((a,b)=>b.score-a.score);
+ if(feeders.length<q.sources)throw Error('No safe mountain descent for every source. Reduce sources or change the land seed.');
+
+ // A local pressure gradient from the two foothills steers bends away
+ // from nearby ridges. The travel axis strictly decreases to the outlet.
+ const banks=roots.flatMap(rim);
+ function bias(v){
+  let left=Infinity,right=Infinity;
+  for(const p of banks){
+   const d=Math.hypot(p[axis],(p[along]-v)*1.6);
+   if(p[axis]<0)left=Math.min(left,d);else right=Math.min(right,d);
+  }
+  return Math.tanh((right-left)/(side*.7));
+ }
+ const mouth=bottom-120;
+ const outlet=point(36*bias(bottom)+18*Math.cos(phase),mouth);
+ const path=[point(0,gate+12),point(0,top)];
+ const steps=Math.min(52,Math.max(6,Math.floor((top-bottom)/34)));
+ for(let i=1;i<steps;i++){
+  const t=i/steps,v=top+(bottom-top)*t;
+  const slope=bias(v);
+  const bend=.67*Math.sin(i*.89+phase+slope*1.4)+.13*Math.sin(i*1.42-phase)+.20*slope;
+  path.push(point(q.winding*.20*bend*Math.min(1,i*.5,(steps-i)*.5),v));
+ }
+ path.push(point(0,bottom),point(outlet[axis]*.46+Math.sin(phase)*12,bottom-56),outlet);
+ water('Valley river','river',nwConstructRiverBanks(path,q.width));
+ for(let i=0;i<q.sources;i++)water('Mountain fork '+(i+1),'river',feeders[i].river);
+ // A tarn can occupy only the source shelf. Limit its radius by the
+ // nearest rim in any direction, including neighbouring child bands.
+ for(const [i,{source}] of feeders.slice(0,q.sources).entries()){
+  let radius=24;
+  for(const b of terrain){
+   const r=rim(b);
+   for(const [j,a] of r.entries()){
+    const p=r[(j+1)%r.length],x=p.x-a.x,y=p.y-a.y;
+    const t=Math.max(0,Math.min(1,((source.x-a.x)*x+(source.y-a.y)*y)/(x*x+y*y)));
+    radius=Math.min(radius,Math.hypot(source.x-a.x-t*x,source.y-a.y-t*y)-1);
+   }
+  }
+  if(radius<6)continue;
+  const shore=Array.from({length:24},(_,j)=>{
+   const a=j*Math.PI/12,r=radius*(.82+.10*Math.sin(3*a+phase)+.06*Math.cos(5*a-i));
+   return {x:source.x+r*Math.cos(a),y:source.y+.8*r*Math.sin(a)};
+  });
+  water('Spring tarn '+(i+1),'lake',area(shore));
+ }
+ if(q.form==='coast'){
+  const coast=Array.from({length:43},(_,i)=>{
+   const u=(side+210)*(i/21-1);
+   return point(u,bottom-85+17*Math.cos(u/46+phase)+9*Math.sin(u/19-phase)+6*draw());
+  });
+  coast.push(point(side+210,bottom-290),point(-side-210,bottom-290));
+  water('Tidal reach','ocean',area(axis==='x'?coast.reverse():coast));
+ }else{
+  // Fit a lobed shoreline to the low ground. Contract only the lake
+  // when a lobe would overlap a cliff, keeping its outlet submerged.
+  const ring=Array.from({length:48},(_,i)=>{
+   const a=(axis==='x'?1:-1)*i*Math.PI/24;
+   const r=(.84+.12*Math.cos(3*a+phase)+.11*Math.sin(5*a-phase)+.05*draw());
+   return {u:Math.cos(a)*r*(44+q.lakeSize*.91),v:Math.sin(a)*r*(39+q.lakeSize*.55)};
+  });
+  for(const scale of [1,.84,.67,.5,.34,.20,.1]){
+   const lake=area(ring.map(p=>point(outlet[axis]+p.u*scale,mouth+p.v*scale)));
+   if(roots.some(b=>nwGeometryPolygonsContact(lake.polygons,b.geometry.polygons,nwCreateStructureMeter())))continue;
+   water('Bendwater Lake','lake',lake);return;
+  }
+  throw Error('No dry basin for the outlet. Try another land seed.');
+ }
+}
+
 // RGEO-06B. Walk a shared field in world coordinates. Each tip can bend,
 // branch or die. An isolated dome is simply a walk of length zero.
 export const nwWildDefaults=()=>({...nwRiverDefaults(),spanX:410,spanY:790,waterSeed:73,
@@ -57,6 +204,11 @@ function nwWildField(q,axis,attempt){
   }
   walk(x,y,draw()*2*Math.PI,draw()<.24?1:3+Math.floor(draw()*5),false);
  }
+ const drainage=q.winding!==undefined;
+ if(drainage)for(const sign of [-1,1]){
+  const u=sign*(64+draw()*132),v=(axis==='x'?vy:vx)/unit+116+draw()*96;
+  peaks.push({x:axis==='x'?u:v,y:axis==='x'?v:u,size:116+draw()*54,tall:1});
+ }
  const phase=draw()*6.28,field=new Float64Array(w*h);
  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
   const x=(i-nx)*14,y=(j-ny)*14,u=axis==='x'?x:y,v=axis==='x'?y:x;
@@ -67,8 +219,8 @@ function nwWildField(q,axis,attempt){
   const corner=Math.min(74,side*.45,end*.45);
   const gap=Math.hypot(Math.max(0,Math.abs(u)-side+corner),Math.max(0,Math.abs(v)-end+corner))-corner;
   const margin=Math.min(gap-17-12*Math.sin(fjord)-6*Math.sin(y/37-x/26),
-   Math.hypot(u,Math.max(0,Math.abs(v)-end-168/unit))-Math.max(20,42/unit),
-   Math.hypot(u,v-(end+164/unit))-Math.max(24,145/unit+18*Math.sin(fjord)),
+   drainage?Math.hypot(u,Math.max(0,Math.abs(v)-end-26/unit))-Math.max(24,40/unit):Math.hypot(u,Math.max(0,Math.abs(v)-end-168/unit))-Math.max(20,42/unit),
+   drainage?Infinity:Math.hypot(u,v-(end+164/unit))-Math.max(24,145/unit+18*Math.sin(fjord)),
    Math.hypot(u,v+end+140/unit)-Math.max(24,138/unit+22*Math.cos(fjord)),
    q.form==='coast'?v+end+43/unit:Infinity,14*Math.min(i,j,w-1-i,h-1-j));
   if(margin<=0)continue;
@@ -241,7 +393,7 @@ function nwBasinLakes(rows,fill,water,area){
 export function nwSummitSurvey(world){
  const bands=world.entities.filter(e=>e.kind==='terrainBand');
  const parents=new Set(bands.map(e=>e.payload.parentId));
- const channels=world.entities.filter(e=>e.kind==='waterBody'&&e.payload.waterKind==='river');
+ const channels=world.entities.filter(e=>e.kind==='waterBody'&&(e.payload.waterKind==='river'||e.payload.name.startsWith('Spring tarn ')));
  const sites=[],meter=nwCreateStructureMeter();
  for(const b of bands){
   if(parents.has(b.id)||!b.payload.name.includes(' range '))continue;
@@ -400,7 +552,7 @@ export function nwRiverTownPlan(q){
  const failSize=()=>{throw Error('Town exceeds the fixed valley. Increase the valley width or height, or request fewer buildings. Geography was preserved.');};
  let routed=[],crossings=0;
  function checkBounds(){if(fixed&&!routed.every(inside))failSize();}
- const half=q.width/2,margin=half+24;
+ const half=q.width/2,drift=(q.winding??0)*.20,margin=half+24+Math.max(0,drift-9);
  function route({nodes,edges},boundary,m){
   const points=[...nodes,...edges.flatMap(e=>e.interior)];
   const candidates=[];
@@ -442,6 +594,11 @@ export function nwRiverTownPlan(q){
   }
   const band=(name,outer,parent)=>add('terrainBand',area(outer),{name,deltaMm:q.rise*1000},parent);
   const water=(name,waterKind,geometry)=>add('waterBody',geometry,{name,waterKind});
+  if(q.winding!==undefined){
+   nwWildBands(q,axis,band);
+   nwCatchment(q,axis,along,rows,point,area,water,top,bottom,r);
+   return rows;
+  }
   let state=q.seed;
   const draw=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   // Keep water draws independent of ridge construction in fixed worlds.
@@ -522,14 +679,16 @@ export function nwRiverTownPlan(q){
     if(g.points&&!g.points.every(inside))failSize();
    }
   }
+  const banks=q.winding===undefined?null:rows.find(e=>e.payload.waterKind==='river').geometry.polygons[0].outer;
   let bridges=0;
   for(const {e,ps} of roads){
    let at=0,from=null,to;
    for(let i=1;i<ps.length;i++){
     const a=ps[i-1],b=ps[i],len=Math.hypot(b.x-a.x,b.y-a.y),d=b[axis]-a[axis];
     if((a[axis]-center)*(b[axis]-center)<0){
-     const station=at+len*(center-a[axis])/d,reach=(half+7+e.payload.width/2)*len/Math.abs(d);
-     from??=station-reach;to=station+reach;
+     const station=at+len*(center-a[axis])/d,reach=(half+drift+7+e.payload.width/2)*len/Math.abs(d);
+     const wet=banks?nwWetStations(banks,a,b,len,e.payload.width):null;
+     from??=wet?at+wet[0]:station-reach;to=wet?at+wet[1]:station+reach;
     }
     at+=len;
    }
