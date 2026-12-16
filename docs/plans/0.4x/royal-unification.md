@@ -216,3 +216,11 @@ Approved December 16, 2026 Pacific. The shared entry dispatches by format, then 
 | Preview only | Survey, overlays, camera, inspection, original comparison and navigation | No recipe fields. Export a copy to retain an uncommitted plan. |
 
 No arbitrary geometry freeze or district-only reroll on a generated map. The existing district replan may remove edited generated properties. Use the detached preview and preserve the original.
+
+## RU-10B · River towns
+
+December 16, 2026 Pacific. Jeremy clarified that a shared launcher did not meet the goal. Generation Studio must generate a town and landscape together.
+
+The default world plan reserves a corridor in the full town graph before the site search. It considers gaps between junctions and bends and separates the banks before stations, parcel frames, driveways and architecture are resolved. The frontage retries carry the same corridor. Terrain and water fit the resulting network. Carrier intervals refer to the final road IDs, including changes to roads from town options. The archive gate rechecks the entire project together. No reduced building target or flat fallback.
+
+Town preset 19 stores townVersion (1–18), the normal town fields and landscape (form, axis, width, levels, rise and seed). Dispatch on format and version, then validate the underlying town independently. The existing terrain planner and earlier presets remain available. No new map format. The world is coupled. Section locks hold town draws, and edits to town extent can move terrain even for a fixed land seed. The three settings currently build on the valley floor between ridges. Mountain routes, elevation-specific terrace estates and planning on existing terrain still use the specialist tools.

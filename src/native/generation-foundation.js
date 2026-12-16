@@ -11,12 +11,12 @@ import {nwHighGround} from './high-ground.js';
 import {nwTerraces} from './terraces.js';
 
 export function nwStartGeneration(mode,p,source=null){
- const town=mode==='flat',existing=mode==='existing';
- if(!['flat','landscape','existing'].includes(mode)||existing!==!!source)throw Error('Choose a valid map source.');
+ const town=mode==='flat'||mode==='world',existing=mode==='existing';
+ if(!['flat','world','landscape','existing'].includes(mode)||existing!==!!source)throw Error('Choose a valid map source.');
  const world=source?.document.project.world??{entities:[],relations:[]};
  const before=nwPlanCapacity(world);
  const sections=Object.freeze(Object.fromEntries(Object.keys(NW_TOWN_CONTROLS).map(k=>[k,town?(p.locks[k]??p.seed):(p.civilizationSeed??p.seed)])));
- const seeds=Object.freeze({terrain:town||existing?null:p.seed,water:p.flow?p.waterSeed??p.seed:null,
+ const seeds=Object.freeze({terrain:mode==='world'?p.landscape.seed:town||existing?null:p.seed,water:mode==='world'?p.landscape.seed:p.flow?p.waterSeed??p.seed:null,
   civilization:town||existing||p.siting?p.civilizationSeed??p.seed:null,sections});
  const locked=Object.freeze(Object.keys(p.locks??{}).filter(k=>town||p.locks[k]===true));
  const requested=Object.freeze({mainBuildings:town?p.settings.target:0,squares:town?0:p.target??0,
@@ -94,7 +94,7 @@ export function nwPlanningPanel(side,make,id){
   const tight=after.freeEntities<NW_LIMITS.entities*.05||after.freeRelations<NW_LIMITS.relations*.05;
   label.textContent=(tight?'Low capacity':'Map capacity')+' · '+after.freeEntities+' entities left';
   const line=s=>make(body,'p',null,s);
-  line(({flat:'Flat town',landscape:'New landscape',existing:'Open map · revision '+plan.revision})[mode]+' · '+c.bands+' terrain bands · '+c.waters+' water bodies');
+  line(({flat:'Flat town',world:'Town and landscape',landscape:'New landscape',existing:'Open map · revision '+plan.revision})[mode]+' · '+c.bands+' terrain bands · '+c.waters+' water bodies');
   line(after.entities+' / '+NW_LIMITS.entities+' entities · '+after.relations+' / '+NW_LIMITS.relations+' relationships');
   line(after.freeEntities+' entities and '+after.freeRelations+' relationships remain. These counts do not guarantee usable land or editing capacity.');
   const slots=Math.min(Math.floor(after.freeEntities/3),Math.floor(after.freeRelations/4));
@@ -106,7 +106,7 @@ export function nwPlanningPanel(side,make,id){
   if(q.mainBuildings)line('Requested · '+q.mainBuildings+' main buildings');
   if(q.squares)line('Requested · '+q.squares+' planning squares · '+q.properties+' properties including '+q.estates+' estates');
   line('Whole map · '+c.buildings+' buildings including '+c.auxiliary+' decorative · '+c.parcels+' parcels · '+c.roads+' roads');
-  const entries=mode==='flat'?seeds.sections:{terrain:seeds.terrain,water:seeds.water,civilization:seeds.civilization};
+  const entries=mode==='world'?{land:seeds.terrain,...seeds.sections}:mode==='flat'?seeds.sections:{terrain:seeds.terrain,water:seeds.water,civilization:seeds.civilization};
   const active=Object.entries(entries).filter(([,seed])=>seed!==null);
   if(active.length)line('Seeds · '+active.map(([k,v])=>k+' '+v+(locked.includes(k)?' (locked)':'')).join(' · '));
  };

@@ -1618,3 +1618,52 @@ test('RU-10 | a civilization reroll holds the estuary and roof edits preserve th
  assert.equal(norm(first.project),norm(styled.project));
  assert.notEqual(norm(first.canvas),norm(styled.canvas));
 });
+
+test('River towns | one world contains the complete town, descending water and editable crossings on both banks',async()=>{
+ const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwRiverDefaults}=await import('../src/native/river-town.js');
+ const base=nwStudioDefaults(),landscape=nwRiverDefaults();
+ const q={...base,formatVersion:19,townVersion:1,landscape};
+ for(const bad of [{townVersion:19},{landscape:null},{landscape:{...landscape,width:33}},
+  {landscape:{...landscape,seed:-1}},{landscape:{...landscape,extra:true}},{landscape:{...landscape,axis:'z'}}])
+  assert.throws(()=>nwCheckStudioPreset({...q,...bad}));
+ const flat=nwStudioTown(base);
+ for(const [form,axis] of [['valley','auto'],['alpine','x'],['coast','y']]){
+  const p={...q,landscape:{...landscape,form,axis}},host=nwMountainHost();
+  const a=nwStudioTown(p);host.open(a.bytes);
+  const {project}=host.view().document,records=project.world.entities,of=k=>records.filter(e=>e.kind===k);
+  assert.equal(a.planning.mode,'world');assert.equal(a.planning.counts.buildings,72);
+  assert.equal(of('bridgeSpan').length,a.crossings);assert(a.crossings>0);
+  assert.equal(of('waterBody').length,3);assert(of('terrainBand').length>=8);
+  assert.equal(a.plan.areas.find(x=>x.waterKind==='river').falls.length,4);
+  assert.equal(of('waterBody').some(e=>e.payload.waterKind==='ocean'),form==='coast');
+  assert.notDeepEqual(a.lots,flat.lots);
+  const river=of('waterBody').find(e=>e.payload.waterKind==='river').geometry.polygons[0].outer;
+  const k=axis==='auto'?(Math.abs(river[0].x-river[1].x)<1?'x':'y'):axis;
+  const banks=river.map(v=>v[k]),homes=of('building').map(e=>e.geometry.transform[k]);
+  assert(Math.min(...homes)<Math.min(...banks)&&Math.max(...homes)>Math.max(...banks));
+  assert.equal(project.world.relations.filter(r=>r.kind==='access-binding').length,72);
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const again=nwMountainHost();again.open(host.save());assert.deepEqual(again.view().document.project,project);
+ }
+});
+
+test('River towns | preview, consent, application and reset replay both landscape and settlement',async()=>{
+ const {nwStudioContract}=await import('../src/native/preview-generation.js');
+ const {nwRiverDefaults}=await import('../src/native/river-town.js');
+ const p={...nwStudioContract().presets.village,formatVersion:19,townVersion:1,landscape:nwRiverDefaults()};
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,text=JSON.stringify(p);
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const original=w.getSnapshot().project,proposal=w.previewGeneration({text});
+ assert.deepEqual(w.getSnapshot().project,original);
+ assert.equal(proposal.summary.buildings,18);
+ w.applyGeneration({previewId:proposal.previewId,replace:true});
+ const first=w.getSnapshot().project;
+ assert.deepEqual(first,JSON.parse(proposal.archive).project);
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+ const norm=x=>JSON.stringify(x).replace(/[a-f0-9]{32}/g,'namespace');
+ w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(first));
+});

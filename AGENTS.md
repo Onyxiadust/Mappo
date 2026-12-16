@@ -1,3 +1,7 @@
+## RU-10B · River towns · December 16, 2026 Pacific
+
+The owner requires town and landscape generation together. Keep the integrated world preview as the default, native access and bridge checks, version 19 joint preset replay and the cumulative atlas. No merge or release.
+
 ## Royal Unification RU-10 · approved December 16, 2026 Pacific
 
 [The Royal Commission](docs/plans/0.4x/royal-unification.md#ru-10--the-royal-commission) shares the generator entry and lock summaries. Preserve both preset families, detached planning and cumulative examples. Merge and release remain separate.
