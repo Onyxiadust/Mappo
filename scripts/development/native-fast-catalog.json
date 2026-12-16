@@ -532,7 +532,10 @@
         "RT-06 rejects malformed plans and waterfront without water, preserves older terrain",
         "RT-07 lots, entrances and pitched roofs fit the assigned dry terrace, including a foot trail and shoreline",
         "RT-07 uses usable frontage, preserves previous recipes and replays smaller or larger homes",
-        "RT-07 malformed requests and unusable land cannot replace an accepted map"
+        "RT-07 malformed requests and unusable land cannot replace an accepted map",
+        "RT-08 dry estates contain one connected main structure, detached wings and pitched roofs",
+        "RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes",
+        "RT-08 narrow ridge reports zero estates separately from ordinary properties"
       ],
       "deferred": []
     },

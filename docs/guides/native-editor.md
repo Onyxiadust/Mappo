@@ -427,3 +427,11 @@ Open Generation Studio → Landscapes and choose Terrace homes. Compact, Village
 Request 1–60 homes. Each home has a separate editable parcel, an entrance and a path to a level stretch of road or trail. The builder adapts lot depth to the available terrace and reserves space along its edges. Some districts may stay empty. The preview reports the number placed and any shortage. Try a smaller lot size, a longer route or a different district plan if space runs out.
 
 Choose Inspect district, then Next district to examine pitched roofs and entrances before accepting. Full map returns to the landscape. Save terrain preset records these choices in v6. Use this terrain replaces the open map. Save the map itself to retain subsequent edits.
+
+### The Hill Lords
+
+In Generation Studio → Landscapes, choose Estates and landmarks. Terrain mix draws from the landscape and seed. You can instead request hill keeps, cloisters, manors, courtyard inns, chapels, farmsteads, trading halls or smithies. A keep prefers a high, reachable terrace. Trading halls favor the water.
+
+Request up to six estates within the property total. Each uses one parcel for the main building and its detached outbuildings. Only the main building needs a path. The ordinary lot selection applies to the remaining homes. If an estate needs more room than the available frontage offers, the preview reports the shortage and may fill the space with ordinary homes.
+
+Inspect estate cycles through the compounds. Inspect district shows the neighborhood. Full map restores the landscape. Save terrain preset records the selection in v7. Save the map to preserve edits to individual buildings. No estates restores the previous terrace controls.

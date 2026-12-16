@@ -1,3 +1,7 @@
+## Royal Topography RT-08 · approved December 15, 2026 Pacific
+
+The Hill Lords adds terrace estates, courtyards and strategic landmarks. Require access for main buildings only. Keep outbuildings decorative and independently editable. Include the cumulative atlas, preserve older presets and defer later batches, merge and release.
+
 ## Royal Topography RT-07 · approved December 15, 2026 Pacific
 
 The Terraces places editable parcels and functional homes on served ground. Include the cumulative atlas, maintain native access and geometry checks and retain older recipes. Estates, merge and release remain separate decisions.

@@ -4,6 +4,9 @@ import {nwRoadCentreline,nwRoadLocateStation,nwGeometryPointLocation,nwGeometryP
 import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
+import {nwPosePoint} from './engine/world-pose.js';
+import {nwHillKind,nwHillPlan,nwHillScore} from './hill-lords.js';
+
 const terraceSizes={compact:[9,12,7],village:[13,17,10],spacious:[18,23,13]};
 export function nwTerraceRecipe(p){
  if(!Number.isInteger(p.homes)||p.homes<1||p.homes>60||typeof p.lots!=='string'||!Object.hasOwn(terraceSizes,p.lots))
@@ -33,8 +36,8 @@ function spans(ring,left,right,m){
  return ranges;
 }
 
-function terraceCandidates(d,roads,p,m){
- const [preferred,depth,minWidth]=terraceSizes[p.lots],options=[];
+function terraceCandidates(d,roads,p,m,estate=false){
+ const [preferred,depth,minWidth]=estate?[28,34,16]:terraceSizes[p.lots],options=[];
  const ring=d.polygon.outer;
  for(const r of roads){
   if(r.height!==d.height)continue;
@@ -51,11 +54,11 @@ function terraceCandidates(d,roads,p,m){
    const steps=Math.max(1,Math.ceil((to-from)/2));
    for(let j=0;j<=steps&&from<=to;j++){
     const x=from+(to-from)*j/steps;
-    for(const width of [preferred,minWidth]){
+    for(const width of estate?[preferred,22,minWidth]:[preferred,minWidth]){
      const half=width/2;
      if(x-half<left||x+half>right)continue;
      for(const [near,far] of spans(local,x-half-.5,x+half+.5,m)){
-      if(near>32||far-near<6.8||nwGeometryPointLocation(point(x,(near+far)/2),[d.polygon],m)!=='inside')continue;
+      if(near>32||far-near<(estate?18:6.8)||nwGeometryPointLocation(point(x,(near+far)/2),[d.polygon],m)!=='inside')continue;
       const back=Math.min(far,near+depth);
       const outer=[point(x-half*sign,near),point(x+half*sign,near),point(x+half*sign,back),point(x-half*sign,back)];
       const station={kind:'roadStation',distance:offset+x,side:sign===1?'left':'right'};
@@ -63,7 +66,7 @@ function terraceCandidates(d,roads,p,m){
       if(typeof terminal==='string')continue;
       const entry=point(x,near+1.2),path=[{...entry,z:0},{...terminal.point,z:0}];
       const score=width*.95+Math.min(depth,back-near)*.35-near*.65-Math.hypot(entry.x-d.center.x,entry.y-d.center.y)*.055;
-      options.push({score,width,depth:back-near,parcel:[{outer,holes:[]}],entry,rotation,path,station,r,index:terminal.segment});
+      options.push({score,pathLength:near+1.2,width,depth:back-near,parcel:[{outer,holes:[]}],entry,rotation,path,station,r,index:terminal.segment});
       break;
      }
     }
@@ -91,7 +94,7 @@ function clearApproach(c,taken,roads,bands,water,m){
  return true;
 }
 
-function placeHome(world,c,region,style){
+function placeHome(world,c,region,style,kind=null){
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  function entity(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};world.entities.push(e);return e.id;
@@ -100,19 +103,33 @@ function placeHome(world,c,region,style){
   world.relations.push({id:id(),kind,sourceId,targetId,payload});
  }
  const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
- const w=Math.min(6,(c.width-2)/2),h=Math.min(13,Math.floor(c.depth-2.2));
- const corners=[[-w,0],[w,0]];
- if(w>=3.5&&h>=7&&style%3===1)corners.push([w,h-3],[w-3,h-3],[w-3,h]);
- else if(w>=3.5&&h>=7&&style%3===2)corners.push([w,h-3],[w-2,h-3],[w-2,h],[2-w,h],[2-w,h-3],[-w,h-3]);
- else corners.push([w,h]);
- if(corners.at(-1)[0]!==-w)corners.push([-w,h]);
- const outer=corners.map(([x,y])=>({x,y}));
- const building=entity('building',{kind:'localArea',polygons:[{outer,holes:[]}],transform:{...c.entry,z:0,rotation:c.rotation}},
-  {functionalClass:'access-required',height:4+style%3,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]});
+ function cottage(){
+  const w=Math.min(6,(c.width-2)/2),h=Math.min(13,Math.floor(c.depth-2.2));
+  const corners=[[-w,0],[w,0]];
+  if(w>=3.5&&h>=7&&style%3===1)corners.push([w,h-3],[w-3,h-3],[w-3,h]);
+  else if(w>=3.5&&h>=7&&style%3===2)corners.push([w,h-3],[w-2,h-3],[w-2,h],[2-w,h],[2-w,h-3],[-w,h-3]);
+  else corners.push([w,h]);
+  if(corners.at(-1)[0]!==-w)corners.push([-w,h]);
+  const outer=corners.map(([x,y])=>({x,y}));
+  return {outer,holes:[],height:4+style%3,wings:[]};
+ }
+ const {outer,holes,height,wings}=kind?nwHillPlan(c,kind,style):cottage();
+ const building=entity('building',{kind:'localArea',polygons:[{outer,holes}],transform:{...c.entry,z:0,rotation:c.rotation}},
+  {functionalClass:'access-required',height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]});
+ for(const wing of wings){
+  // Each wing has its own pose so editing it does not pivot around the main door.
+  const x=(wing.outer[0].x+wing.outer[2].x)/2,y=(wing.outer[0].y+wing.outer[2].y)/2;
+  const center=nwPosePoint({x,y},{...c.entry,rotation:c.rotation});
+  const local=wing.outer.map(v=>({x:v.x-x,y:v.y-y}));
+  const auxiliary=entity('building',{kind:'localArea',polygons:[{outer:local,holes:[]}],transform:{...center,z:0,rotation:c.rotation}},
+   {functionalClass:'decorative',height:wing.height,ports:[]});
+  link('admin-owner',auxiliary,region.id);
+ }
  const path=entity('accessPath',{kind:'freePath',points:c.path},{width:1,rights:'public'});
  for(const source of [parcel,building])link('admin-owner',source,region.id);
  link('access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{kind:'endpoint',end:'start'},mode:'pedestrian'});
  link('connection',path,c.r.id,{sourcePort:{kind:'endpoint',end:'end'},targetPort:c.station,mode:'pedestrian'});
+ if(kind)return {kind,plot:c.parcel[0].outer,auxiliaries:wings.map(w=>w.key),court:holes.length>0};
 }
 
 export function nwTerraces(project,settlement,p){
@@ -130,6 +147,24 @@ export function nwTerraces(project,settlement,p){
   return {id:e.id,width:e.payload.width,points,segments,height};
  });
  const lists=settlement.districts.map(d=>terraceCandidates(d,roads,p,m)),taken=[],counts=lists.map(()=>0);
+ const estates=[];
+ if(p.estates){
+  const options=settlement.districts.flatMap((d,i)=>terraceCandidates(d,roads,p,m,true).map(c=>({c,i,score:nwHillScore(c,p,d,i)})));
+  options.sort((a,b)=>b.score-a.score);
+  // Spread the first round across elevations, then share districts.
+  for(const spread of [true,false]){
+   const levels=new Set();
+   for(const {c,i} of options){
+    if(estates.length>=p.estates)break;
+    const d=settlement.districts[i];
+    if(spread&&levels.has(d.height)||!clearApproach(c,taken,roads,bands,water,m))continue;
+    const kind=nwHillKind(p,d,estates.length);
+    const estate=placeHome(world,c,regions[i],p.seed+estates.length,kind);
+    estates.push({...estate,district:i,height:d.height});
+    counts[i]++;taken.push(c);levels.add(d.height);
+   }
+  }
+ }
  // Give each served district a first opportunity before filling the next row.
  const cursor=lists.map(()=>0);
  let changed=true;
@@ -146,5 +181,5 @@ export function nwTerraces(project,settlement,p){
  }
  if(!taken.length)throw Error('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
- return {counts,placed:taken.length,shortfall:p.homes-taken.length};
+ return {counts,placed:taken.length,shortfall:p.homes-taken.length,...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }

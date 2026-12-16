@@ -64,3 +64,9 @@ Approved December 15, 2026. Optional terrain preset v6 extends v5 with a lot pre
 Clip frontage strips to the entire contour of one dry district, including concave edges. Reserve space between each lot and the district edge. Align buildings with ordinary level segments, including foot approaches. Keep entrances perpendicular to their connected segment. Reject ramps, crossed rims, water, obstructed approaches and overlap. Allocate across districts in rounds. District ownership uses native administrative relations. Building containment in a parcel is spatial.
 
 Run strict native connectivity and physical validation and reopen the archive before offering replacement. Explain a shortfall and refuse an empty result. The bounded search does not guarantee maximum packing or add new roads. Densities and the 60-home target are local generator controls, independent of city limits.
+
+## RT-08 · The Hill Lords
+
+Approved December 15, 2026. Terrain preset v7 extends v6 with estate type and count. Reserve 1–6 of the total requested properties for estate attempts. Keep the original terrain, route, districts and native format 10. Rank dry frontage by area, access distance and suitability. Favor elevation for keeps and proximity to water for trading halls. Try distinct levels before sharing them.
+
+One road-facing main structure and two or three detached wings occupy a single parcel. Main buildings require their own connected entrance. Auxiliary buildings remain decorative with no ports, driveways or generated labels. Each has its own transform. Enclosed courts use native holes. Preserve strict connectivity and native admission, report shortages separately and leave the existing home-only path unchanged.

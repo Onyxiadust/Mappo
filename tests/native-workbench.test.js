@@ -929,3 +929,70 @@ test('RT-07 malformed requests and unusable land cannot replace an accepted map'
  assert.throws(()=>nwMountainWorld(rtTerrace({target:1,lots:'spacious'})),/No terrace home/);
  assert.equal(initial,host.view());assert.deepEqual(history,host.history());
 });
+
+const rtEstate=(fields={})=>rtTerrace({formatVersion:7,estate:'keep',estates:3,...fields});
+test('RT-08 dry estates contain one connected main structure, detached wings and pitched roofs',async()=>{
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwGeometryWorldPolygons,nwGeometryPointLocation,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const outlines=new Set();
+ for(const estate of ['keep','abbey','manor','temple','farm','inn','smithy','merchant']){
+  const s=nwMountainWorld(rtEstate({estate})),host=nwMountainHost();host.open(s.bytes);
+  const reopened=nwMountainHost();reopened.open(host.save());
+  assert.deepEqual(reopened.view().plan,s.plan);
+  const project=reopened.view().document.project,m=nwCreateStructureMeter();
+  nwValidateRelationships(project,m,{strictConnectivity:true});
+  const {entities,relations}=project.world,kind=k=>entities.filter(e=>e.kind===k);
+  const terrain=nwPrepareTerrainBands(kind('terrainBand'),m);
+  const wings=kind('building').filter(b=>b.payload.functionalClass==='decorative');
+  assert.equal(s.terraces.estates.length,3);
+  assert.equal(kind('accessPath').length,s.terraces.placed);
+  assert.equal(kind('parcel').length,s.terraces.placed);
+  assert.equal(wings.length,s.terraces.estates.reduce((n,row)=>n+row.auxiliaries.length,0));
+  for(const b of wings){
+   assert.deepEqual(b.payload.ports,[]);assert(!b.payload.label);
+   assert(!relations.some(r=>r.kind==='access-binding'&&r.sourceId===b.id));
+  }
+  for(const d of s.terraces.estates){
+   assert.equal(d.kind,estate);assert(d.auxiliaries.length>=2);
+   const plot=[{outer:d.plot,holes:[]}];
+   const members=kind('building').filter(b=>nwGeometryWorldPolygons(b,m)[0].outer.every(v=>nwGeometryPointLocation(v,plot,m)==='inside'));
+   assert.equal(members.length,1+d.auxiliaries.length);
+   const principals=members.filter(b=>b.payload.functionalClass==='access-required');
+   assert.equal(principals.length,1);
+   assert(relations.some(r=>r.kind==='access-binding'&&r.sourceId===principals[0].id));
+   const polygon=principals[0].geometry.polygons[0];
+   assert.equal(polygon.holes.length,['keep','abbey'].includes(estate)?1:0);
+   outlines.add(JSON.stringify(polygon));
+   for(const b of members){
+    const area=s.plan.areas.find(a=>a.id===b.id);
+    assert(nwPitchedRoof(area).every(part=>!part.fallback&&part.groups.length>=2));
+    for(const v of area.polygons[0].outer)assert.equal(terrain.surface({x:v.x,y:v.y},m).heightMm,d.height*1000);
+   }
+  }
+ }
+ assert(outlines.size>=8);
+});
+
+test('RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes',()=>{
+ const s=nwMountainWorld(rtEstate()),prior=nwMountainWorld(rtTerrace());
+ assert.deepEqual(s.settlement,prior.settlement);
+ assert.equal(prior.terraces.estates,undefined);
+ assert.equal(s.terraces.estates[0].height,40);
+ assert.equal(new Set(s.terraces.estates.map(d=>d.height)).size,3);
+ const p=rtEstate({estate:'auto',travel:'foot',grade:30,journey:'climb',estates:6});
+ const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert(a.terraces.estateShortfall>0);assert.equal(a.terraces.estates.length+a.terraces.estateShortfall,6);
+ assert.deepEqual(a.terraces,b.terraces);
+ assert.deepEqual(a.plan.areas.map(v=>v.polygons),b.plan.areas.map(v=>v.polygons));
+ for(const bad of [{estate:'castle'},{estate:'constructor'},{estates:0},{estates:7},{estates:1.5},{homes:2},{formatVersion:6},{extra:1}])
+  assert.throws(()=>nwMountainRecipe(rtEstate(bad)));
+});
+
+test('RT-08 narrow ridge reports zero estates separately from ordinary properties',()=>{
+ const s=nwMountainWorld(rtEstate({seed:152,form:'ridge',span:1240,levels:3,rise:16,roughness:62,
+  siting:'mountainside',target:120,travel:'foot',grade:30,lots:'spacious',estate:'smithy'}));
+ assert(s.terraces.placed>0);assert.equal(s.terraces.estates.length,0);assert.equal(s.terraces.estateShortfall,3);
+ assert.equal(s.plan.areas.filter(a=>a.kind==='building').length,s.terraces.placed);
+});
