@@ -1,4 +1,5 @@
 // RU-03. Local estimates on admitted plans. No writes, RNG or save fields.
+import {nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwSurveyTerrain} from './topography.js';
 import {nwPlanningBlocks} from './planning-ground.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
@@ -141,4 +142,129 @@ export function nwShowSurvey(root,make,id,load){
  make(root,'p',null,'Darker green ranks higher. Blue marks water, rust marks edges, mauve marks reserves, gold marks roads and gray marks occupation. Cream falls outside the selected criteria. Select a square for details.');
  make(root,'p',null,'Screening only. Steps follow grid axes. Centers favor open ground near water and roads. Expansion requires same-level reach to a public road. High ground favors elevated sites. Regions are reserved. Check actual access and fit before building.');
  refresh(null);
+}
+
+// Fixed world drafts only. Reserved polygons are single simple shells,
+// parents first. Work in metres, keep support identity even at equal heights.
+export function nwRoyalSurvey(q,rows){
+ const vx=q.spanX/2,vy=q.spanY/2;
+ let x=vx,y=vy;
+ for(const e of rows)for(const p of e.geometry.polygons[0].outer){
+  x=Math.max(x,Math.abs(p.x));y=Math.max(y,Math.abs(p.y));
+ }
+ let pitch=24;
+ const span=v=>2*(Math.ceil(v/pitch)+1);
+ while(span(x)*span(y)>65536)pitch+=2;
+ const w=span(x),h=span(y),n=w*h,r=pitch/2;
+ const xy=i=>({x:(i%w-w/2)*pitch+r,y:(Math.floor(i/w)-h/2)*pitch+r});
+ const support=new Int32Array(n),flags=new Uint8Array(n);
+ const rim=1,water=2,built=4,road=8,outside=16;
+ const levels=[{name:'Valley floor',height:0,type:'valley'}],ids=[];
+ const parents=new Set(rows.map(e=>e.parent));
+ // Mark every tile touched, including tangencies. Clip to each row's
+ // expanded strip before taking horizontal bounds for a thick segment.
+ function line(a,b,bit,pad=0){
+  if(a.y>b.y)[a,b]=[b,a];
+  const at=t=>a.x+(b.x-a.x)*Math.max(0,Math.min(1,(t-a.y)/(b.y-a.y)));
+  for(let j=Math.max(0,Math.ceil((a.y-pad)/pitch)+h/2-1);j<h&&j<=Math.floor((b.y+pad)/pitch)+h/2;j++){
+   const top=(j-h/2)*pitch;
+   const l=a.y===b.y?a.x:at(top-pad),u=a.y===b.y?b.x:at(top+pitch+pad);
+   const last=Math.min(w-1,Math.floor((Math.max(l,u)+pad)/pitch)+w/2);
+   for(let k=Math.max(0,Math.ceil((Math.min(l,u)-pad)/pitch)+w/2-1);k<=last;k++)flags[j*w+k]|=bit;
+  }
+ }
+ function fill(ring,bit,id){
+  const cuts=new Map();
+  for(let k=0;k<ring.length;k++){
+   let a=ring[k],b=ring[(k+1)%ring.length];
+   line(a,b,bit);
+   if(a.y>b.y)[a,b]=[b,a];
+   for(let j=Math.ceil((a.y-r)/pitch)+h/2;j<h&&(j-h/2)*pitch+r<b.y;j++){
+    if(j<0)continue;
+    if(!cuts.has(j))cuts.set(j,[]);
+    cuts.get(j).push(a.x+(b.x-a.x)*((j-h/2)*pitch+r-a.y)/(b.y-a.y));
+   }
+  }
+  for(const [j,list] of cuts){
+   list.sort((a,b)=>a-b);
+   for(let t=0;t<list.length;t+=2){
+    for(let k=Math.max(0,Math.ceil((list[t]-r)/pitch)+w/2);k<w&&(k-w/2)*pitch+r<list[t+1];k++){
+     if(bit===rim)support[j*w+k]=id;
+     else flags[j*w+k]|=bit;
+    }
+   }
+  }
+ }
+ for(const [i,e] of rows.entries()){
+  const band=e.kind==='terrainBand';
+  if(band){
+   const height=(e.parent==null?0:levels[ids[e.parent]].height)+e.payload.deltaMm/1000;
+   ids[i]=levels.push({name:e.payload.name,height,type:height<0?'depression':parents.has(i)?'terrace':'summit'})-1;
+  }
+  fill(e.geometry.polygons[0].outer,band?rim:water,ids[i]);
+ }
+ for(let i=0;i<n;i++){
+  const p=xy(i);
+  if(!support[i]&&(Math.abs(p.x)+r>vx||Math.abs(p.y)+r>vy))flags[i]|=outside;
+ }
+ const neighbours=i=>[i-w,i+w,i%w?i-1:-1,(i+1)%w?i+1:-1];
+ function rank(mask,after){
+  const sites=[],counts=levels.map(l=>({...l,slots:0})),seen=new Uint8Array(n);
+  const distance=new Int32Array(n).fill(-1),origin=new Int32Array(n),queue=[];
+  let wet=0,cliff=0,occupied=0,slots=0;
+  for(let i=0;i<n;i++){
+   const f=mask[i];
+   if(!(f&outside)){
+    if(f&water)wet++;
+    else if(f&rim)cliff++;
+    else if(f&(built|road))occupied++;
+   }
+   if(f){seen[i]=1;}
+   if(after?(f&road)&&!(f&water):!f&&!support[i]){
+    distance[i]=0;origin[i]=i;queue.push(i);
+   }
+  }
+  // A dry approach can cross a contour or the apron outside the valley.
+  // This is a distance screen. Ramps and turns still require route proof.
+  for(let j=0;j<queue.length;j++){
+   const i=queue[j];
+   for(const k of neighbours(i))if(distance[k]===-1&&!(mask[k]&(water|built))){
+    distance[k]=distance[i]+pitch;origin[k]=origin[i];queue.push(k);
+   }
+  }
+  for(let start=0;start<n;start++){
+   if(seen[start])continue;
+   const id=support[start],level=levels[id],cells=[start];
+   let entry=-1,minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+   seen[start]=1;
+   for(let j=0;j<cells.length;j++){
+    const i=cells[j],p=xy(i);
+    minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);
+    if(distance[i]>=0&&(entry<0||distance[i]<distance[entry]))entry=i;
+    for(const k of neighbours(i))if(!seen[k]&&support[k]===id){seen[k]=1;cells.push(k);}
+   }
+   const count=cells.length,dx=maxX-minX+pitch,dy=maxY-minY+pitch;
+   slots+=count;counts[id].slots+=count;
+   const approach=entry<0?null:{from:xy(origin[entry]),to:xy(entry),distance:distance[entry],run:Math.ceil(Math.abs(level.height)/.12)};
+   const cost=approach?Math.max(approach.distance,approach.run):Infinity;
+   const score=count*(.5+.5*count*pitch*pitch/(dx*dy))/(1+cost/500);
+   sites.push({...level,id,score,approach,center:{x:(minX+maxX)/2,y:(minY+maxY)/2},span:Math.max(dx,dy),cells:cells.map(xy)});
+  }
+  sites.sort((a,b)=>b.score-a.score||b.cells.length-a.cells.length);
+  return {slots,wet,cliff,occupied,levels:counts,sites};
+ }
+ const before=rank(flags,false);
+ return {before,finish(world){
+  const map=new Map(world.entities.map(e=>[e.id,e]));
+  for(const e of world.entities){
+   if(e.kind==='building'||e.kind==='parcel'){
+    for(const p of nwGeometryWorldPolygons(e,nwCreateStructureMeter()))fill(p.outer,built);
+   }else if(e.kind==='junction')line(e.geometry.position,e.geometry.position,built);
+   else if(e.kind==='road'||e.kind==='accessPath'){
+    const path=e.kind==='road'?nwRoadCentreline(e,map):e.geometry.points;
+    for(let i=1;i<path.length;i++)line(path[i-1],path[i],e.kind==='road'?road:built,e.payload.width/2);
+   }
+  }
+  return {pitch,samples:n,before,after:rank(flags,true)};
+ }};
 }

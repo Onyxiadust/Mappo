@@ -337,7 +337,7 @@ function nwStudioTown(p){
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const {bytes,view,planning}=pipeline.admit(document);
  const watershed=p.formatVersion===23?nwWatershedReport(project.world,view.plan):null;
- return {bytes,planning,...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
+ return {bytes,planning,...(land?.survey?{survey:land.survey.finish(project.world)}:{}),...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
 }
@@ -525,6 +525,44 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const paths=row(side);
  const impact=make(side,'p','town-impact','','hint');
  const capacity=nwPlanningPanel(side,make,'town-capacity');
+ const surveyBox=make(side,'details','royal-survey');
+ make(surveyBox,'summary',null,'Royal Land Survey');
+ const stages=row(surveyBox);
+ const phase=select(stages,'survey-phase','Survey',[['after','Open now'],['before','Before streets']]);
+ const terrain=select(stages,'survey-type','Ground',[['all','All ground'],['summit','Summits'],['terrace','Terraces'],['depression','Depressions'],['valley','Valley']]);
+ const minimum=select(stages,'survey-min','Contiguous squares',[1,4,12,24,48,96].map(n=>[String(n),n+'+']));
+ const totals=make(surveyBox,'p','survey-count');
+ const reportSite=make(surveyBox,'p','survey-site');
+ const browse=row(surveyBox);
+ let selectedSite=null,siteNumber=0;
+ const overlay=check(browse,'survey-show','Show gold 20 m squares');
+ const previous=button(browse,'survey-prev','Previous',()=>browseSite(-1));
+ const nextSite=button(browse,'survey-next','Next',()=>browseSite(1));
+ const inspectSite=button(browse,'survey-visit','Inspect site',()=>browseSite(0));
+ make(surveyBox,'p',null,'One square per clear tile. Ranked by size, compactness and estimated approach cost. The blue ring marks a possible entry. Streets, turns and lots need space. Access and building counts are unverified.','hint');
+ function showSurvey(s){
+  surveyBox.hidden=!s;selectedSite=null;
+  if(!s)return;
+  const a=s[phase.value],list=a.sites.filter(l=>(terrain.value==='all'||l.type===terrain.value)&&l.cells.length>=Number(minimum.value));
+  siteNumber=(siteNumber+list.length)%list.length||0;
+  selectedSite=list[siteNumber];
+  const l=selectedSite,b=l?.approach;
+  previous.disabled=nextSite.disabled=list.length<2;
+  inspectSite.disabled=overlay.disabled=!l;
+  totals.textContent='Whole world · '+s.before.slots+' clear before streets · '+s.after.slots+' open now. '+s.pitch+' m grid · '+a.wet+' wet · '+a.cliff+' rim · '+a.occupied+' occupied.';
+  reportSite.textContent=l?(siteNumber+1)+' of '+list.length+' · '+l.name+' ('+l.height+' m) · '+l.cells.length+' squares · '+l.cells.length*400+' m². '+
+   (b?'Dry grid distance from '+(phase.value==='after'?'roads':'valley')+' ≈ '+b.distance+' m. Minimum run at 12% grade for net rise · '+b.run+' m.':'No dry approach found.'):'No matching sites. Try fewer squares or different ground.';
+ }
+ function browseSite(step){
+  siteNumber+=step;showSurvey(city.survey);
+  if(selectedSite){overlay.checked=true;focus(selectedSite.center,selectedSite.span*1.8);}
+ }
+ overlay.onchange=paint;
+ surveyBox.ontoggle=()=>{if(!surveyBox.open){overlay.checked=false;paint();}};
+ for(const field of [phase,terrain,minimum])field.onchange=()=>{
+  siteNumber=0;showSurvey(city?.survey);
+  if(overlay.checked&&selectedSite)browseSite(0);else paint();
+ };
  const identity=row(side);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
  const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
@@ -1290,7 +1328,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  function invalidate(){
   inspectFlow.disabled=true;flowStep=0;flowReadout.textContent='';
   visitPad.disabled=true;summitIndex=0;
-  clearTimeout(timer);capacity(null);ready=false;use.disabled=save.disabled=true;
+  clearTimeout(timer);capacity(null);overlay.checked=false;siteNumber=0;showSurvey(null);ready=false;use.disabled=save.disabled=true;
  }
  function schedule(delay=240){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
@@ -1328,7 +1366,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(!dialog.open)return;
    try{
     const next=nwStudioTown(p);
-    city=next;capacity(next.planning);camera=null;highlight=null;drag=null;directory();paint();
+    city=next;capacity(next.planning);showSurvey(next.survey);camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
     stats.textContent=(t.household?(s.target+t.household.properties.length)+' buildings ('+s.target+' main + '+t.household.properties.length+' detached)':s.target+' buildings')+'  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
     if(p.formatVersion>=20)stats.textContent+=' · Fixed valley '+p.landscape.spanX+' × '+p.landscape.spanY+' m';
@@ -1405,6 +1443,18 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   nwRenderPresentation(g,nwComposePresentation(city.scene,{camera:c,width:w,height:h,quality:'maximum',architecture:{roofDetail:true,roofShadows:true}}));
   camera=c;
   const xy=p=>nwWorldToScreen(p,c,w,h);
+  if(overlay.checked&&selectedSite){
+   g.save();g.fillStyle='#ffc43788';g.strokeStyle='#77470b';g.lineWidth=1.5;
+   for(const cell of selectedSite.cells){
+    const p=xy(cell),r=10*c.zoom;
+    g.fillRect(p.x-r,p.y-r,2*r,2*r);g.strokeRect(p.x-r,p.y-r,2*r,2*r);
+   }
+   if(selectedSite.approach){
+    const v=xy(selectedSite.approach.to);
+    g.strokeStyle='#0051b4';g.lineWidth=4;g.beginPath();g.arc(v.x,v.y,Math.max(8,8*c.zoom),0,2*Math.PI);g.stroke();
+   }
+   g.restore();
+  }
   if(showPads.checked&&city.summits){
    g.save();g.fillStyle='#78f1cf80';g.strokeStyle='#004c46';g.lineWidth=3;
    for(const {pad} of city.summits)if(pad){

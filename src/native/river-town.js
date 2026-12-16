@@ -1,3 +1,4 @@
+import {nwRoyalSurvey} from './land-survey.js';
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
@@ -386,6 +387,6 @@ export function nwRiverTownPlan(q){
   }
   return bridges;
  }
- return {get reservedEntities(){return reserved?reserved.length+crossings:0;},
+ return {survey:reserved?nwRoyalSurvey(q,reserved):null,get reservedEntities(){return reserved?reserved.length+crossings:0;},
   route,expand(){if(fixed)checkBounds();else center*=1.5;},dry:s=>(!fixed||inside(s))&&Math.abs(s[axis]-center)>margin,finish};
 }

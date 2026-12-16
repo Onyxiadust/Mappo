@@ -378,6 +378,15 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     };
     assert.equal(await a('world-form').inputValue(),'valley');
     assert.match(await a('stats').innerText(),/72 buildings.*terrain bands.*bridge/);
+    const surveyTitle=a('royal-survey').locator('summary');
+    await surveyTitle.click();
+    assert.equal(await a('survey-show').isChecked(),false);
+    await a('survey-type').selectOption('summit');
+    await a('survey-phase').selectOption('before');
+    assert.match(await a('survey-site').innerText(),/squares/);
+    await a('survey-visit').click();
+    assert.equal(await a('survey-show').isChecked(),true);
+    await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
     assert.equal(await a('world-layout').inputValue(),'drain');

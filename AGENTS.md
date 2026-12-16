@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-06 · approved December 16, 2026 Pacific
+
+[The Royal Land Survey](docs/plans/0.4x/royal-geography.md#rgeo-06--the-royal-land-survey) compares pre-road land with remaining clear groups on fixed worlds. Keep markers optional and approaches advisory. Preserve preset replay and the current-batch-only atlas. Seeded range placement, RGEO-07, merge and release remain separate.
+
 ## Royal Geography · RGEO-05 · approved December 16, 2026 Pacific
 
 [The Watershed](docs/plans/0.4x/royal-geography.md#rgeo-05--the-watershed) introduces generation preset v23 with fixed terrain, separately seeded water and native tributaries. Preserve v19–22 replay, dry summit surveys and the current-batch-only atlas. RGEO-06, merge and release remain separate.

@@ -1869,3 +1869,40 @@ test('Watershed | native mountain springs descend to real confluences and a lake
  run({form:'alpine',axis:'x',formation:'basin',fill:90,streams:1});
  run({streams:0,fill:0});
 });
+
+test('Royal Land Survey | dry connected sites precede streets and exclude occupied tiles',async()=>{
+ const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwWatershedDefaults}=await import('../src/native/river-town.js');
+ const {nwRoyalSurvey}=await import('../src/native/land-survey.js');
+ const base={...nwStudioDefaults(),formatVersion:23,townVersion:1,landscape:nwWatershedDefaults()};
+ const a=nwStudioTown(base),s=a.survey;
+ assert.deepEqual(s.before,nwStudioTown({...base,settings:{...base.settings,target:160}}).survey.before);
+ assert(s.samples<=65536&&s.after.occupied>0);
+ assert.equal(s.before.slots,s.after.slots+s.after.occupied);
+ const ground=nwPlanningGround(JSON.parse(new TextDecoder().decode(a.bytes)).project.world);
+ assert.equal(s.before.levels.length,ground.bands.length+1);
+ for(const stage of [s.before,s.after]){
+  const keys=new Set();
+  let last=Infinity;
+  for(const site of stage.sites){
+   assert(site.score<=last);last=site.score;
+   for(const {x,y} of site.cells){
+    assert(!keys.has(x+','+y));keys.add(x+','+y);
+   }
+   for(const {x,y} of site.cells.slice(0,2))for(const dx of [-10,10])for(const dy of [-10,10]){
+    const point=ground.at({x:x+dx,y:y+dy});
+    assert(!point.wet);assert.equal(point.heightMm,site.height*1000);
+   }
+  }
+  assert.equal(keys.size,stage.slots);
+  assert(stage.sites.some(l=>l.type==='summit'&&l.approach?.run>0));
+ }
+ const rect=(lo,hi,deltaMm,parent=null)=>({kind:deltaMm?'terrainBand':'waterBody',parent,payload:{deltaMm,name:'Test'},
+  geometry:{polygons:[{outer:[{x:lo,y:lo},{x:hi,y:lo},{x:hi,y:hi},{x:lo,y:hi}]}]}});
+ const scan=nwRoyalSurvey({spanX:480,spanY:480},[rect(-140,140,-10000),rect(-90,90,-12000,0),rect(3,5,0)]);
+ const bowl=scan.before.sites.find(l=>l.height===-22);
+ assert.equal(bowl.type,'depression');assert.equal(bowl.cells.length,35);
+ assert(!bowl.cells.some(p=>p.x===12&&p.y===12));
+ assert(scan.finish({entities:[]}).after.sites.every(l=>!l.approach));
+ assert(nwRoyalSurvey({spanX:14000,spanY:14000},[]).finish({entities:[]}).samples<=65536);
+});
