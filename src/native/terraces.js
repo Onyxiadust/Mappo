@@ -1,3 +1,4 @@
+import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
 import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
 import {nwApproachMiss} from './kings-roads.js';
@@ -117,7 +118,7 @@ function civicPlan(c,kind,style){
  return plan;
 }
 
-function placeHome(world,c,region,style,kind=null,civic=false){
+function placeHome(world,c,region,style,kind=null,civic=false,design=null){
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  function entity(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};world.entities.push(e);return e.id;
@@ -135,8 +136,8 @@ function placeHome(world,c,region,style,kind=null,civic=false){
   const outer=corners.map(([x,y])=>({x,y}));
   return {outer,holes:[],height:4+style%3,wings:[]};
  }
- const {outer,holes,height,wings}=kind?(civic?civicPlan:nwHillPlan)(c,kind,style):cottage();
- if(c.survey)nwFitSurveyHome(c,outer,holes);
+ const {outer,holes,height,wings}=design??(kind?(civic?civicPlan:nwHillPlan)(c,kind,style):cottage());
+ if(c.survey&&!design)nwFitSurveyHome(c,outer,holes);
  nwPlanCapacity(world,3+wings.length,4+wings.length,'Property with outbuildings');
  const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
  const building=entity('building',{kind:'localArea',polygons:[{outer,holes}],transform:{...c.entry,z:0,rotation:c.rotation}},
@@ -154,6 +155,10 @@ function placeHome(world,c,region,style,kind=null,civic=false){
  for(const source of [parcel,building])link('admin-owner',source,region.id);
  link('access-binding',building,path,{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{kind:'endpoint',end:'start'},mode:'pedestrian'});
  link('connection',path,c.r.id,{sourcePort:{kind:'endpoint',end:'end'},targetPort:c.station,mode:'pedestrian'});
+ if(c.architect){
+  const {p,d}=c.architect;
+  nwRecordProperty(c,d,p,kind,wings,building,world);c.zone=d;
+ }
  if(kind)return {kind,plot:c.parcel[0].outer,auxiliaries:wings.map(w=>w.key),court:holes.length>0};
 }
 
@@ -195,6 +200,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
    candidates.sort((a,b)=>near(b)-near(a));
    const c=candidates.find(c=>(!p.frontage||p.frontage[i]===c.r.id)&&clearApproach(c,taken,roads,bands,water,m)&&(!scope||scope.clear(c,m)));
    if(!c)throw nwApproachMiss('No connected plot for '+d.role+'. Increase planning squares or try a different site.');
+   if(p.architecture)c.architect={p,d};
    const landmark=placeHome(world,c,regions[i],p.seed+i,kind,true);
    taken.push(c);counts[i]++;hearts.push({...record,plot:landmark.plot,landmark:kind,auxiliaries:landmark.auxiliaries});
   }
@@ -211,6 +217,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
     const d=settlement.districts[i];
     if(spread&&levels.has(d.height)||!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
     const kind=nwHillKind(p,d,estates.length);
+    if(p.architecture)c.architect={p,d};
     const estate=placeHome(world,c,regions[i],p.seed+estates.length,kind);
     estates.push({...estate,district:i,height:d.height});
     counts[i]++;taken.push(c);levels.add(d.height);
@@ -248,7 +255,9 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
     if(p.growth&&!nwGrowthRoom(c,taken,p.growth,d))continue;
     if(!clearApproach(c,vacant.length?[...taken,...vacant]:taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
     const kind=p.growth?nwQuarterBuilding(d,c,regular[i]):null;
-    placeHome(world,c,regions[i],p.seed+taken.length,kind,!!kind);
+    if(p.architecture)c.architect={p,d};
+    const design=p.architecture?nwArchitectHouse(c,d,p,taken.length,m):null;
+    placeHome(world,c,regions[i],p.seed+taken.length,kind,!!kind,design);
     counts[i]++;taken.push(c);regular[i]++;leaveGap(i,list);changed=true;break;
    }
    if(p.hearts&&changed)break;
@@ -259,5 +268,6 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
  const growth=p.growth?{gaps,plannedSatellites:settlement.districts.filter(d=>d.satellite).length,
   satellites:settlement.districts.filter((d,i)=>d.satellite&&counts[i]).length,requestedSatellites:p.growth.satellites}:{};
- return {...surveyed,...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
+ const styled=p.architecture?{architecture:nwArchitectureSummary(world,taken,settlement.districts,m)}:{};
+ return {...styled,...surveyed,...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }

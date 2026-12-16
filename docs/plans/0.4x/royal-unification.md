@@ -181,3 +181,11 @@ Divide usable frontage into seeded widths in each road segment’s local frame. 
 After occupancy, test each rear corner independently for extra room. Require containment in the district, applicable region and clearance from other plots, access routes, protected land and roads. Preserve the original envelope if there is no room. Report widths at the original front line, realized setbacks, area and footprint coverage. Net area compares completed polygons against their initial rectangular envelopes.
 
 Witness recipe rejection and replay, strict access, exact containment and clearance, projected entrances, partial capacity, protected maps, API reset, editor inspection, download and reload. Full native qualification applies. RU-08 owns the wider architectural catalogue and compound choices. No merge or release.
+
+## RU-08 · The Grand Architects
+
+Approved December 15, 2026 Pacific. Offer the same optional architecture controls in landscape creation and planning on open maps. Add landscape recipe 13 over home recipes 6–12. Keep the existing map archive and Town recipes. Landscape files can hold up to 144 KiB including the optional generation pack.
+
+Fit the 18 masonry families or pack outlines in the local entrance frame. Keep civic and estate footprints first. Assign styles by district character or explicit controls. Reserve the mature yard before growing up to six decorative wings. On cramped plots allow a small store or omit the compound. Reject contact or escape from the parcel. Preserve one access binding per property. Bind pitched styles through the existing Canvas records and remove obsolete records when replacing generated buildings.
+
+Verify all families on real terrain, stages, charter and pack replay, a bridged town, native reopen and browser inspection of both workflows. Preserve previous atlas entries and compare paired designs on identical terrain. No merge or release.

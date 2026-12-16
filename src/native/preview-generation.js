@@ -1,10 +1,11 @@
+import {nwReadGenerationPack,nwDefaultCharter,nwValidateCharter} from './architecture-rules.js';
 import {nwHeartTypes} from './kingdom.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwMountMountainMakers} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwValidateAreaShape} from './engine/world-geometry.js';
-import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwGuildEngine,nwBaseTownEngine} from './engine/town-generator.js';
+import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
@@ -13,35 +14,9 @@ import {nwPngScene} from './preview-export.js';
 import {nwComposePresentation,nwRenderPresentation} from './preview-scene.js';
 import {NW_APP_VERSION} from './version.js';
 
-// Parse data only. A pack can select existing strategies, never supply code.
 export function nwGuildStudio(pack){
- const keys=['format','formatVersion','name','roads','forms','districts','places','presets'];
- const record=(v,allowed)=>!!v&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).every(k=>allowed.includes(k));
- const name=s=>typeof s==='string'&&s.trim()&&s.length<=48&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(s);
- if(!record(pack,keys)||pack.format!=='mappo-generation-pack'||pack.formatVersion!==1||!name(pack.name))
-  throw Error('Choose a version 1 Mappo generation pack.');
- if(!Array.isArray(pack.presets)||!pack.presets.length||pack.presets.length>8)
-  throw Error('Include one to eight starting presets.');
- const pending=[[pack,0]];
- let count=0;
- while(pending.length){
-  const [v,level]=pending.pop();
-  if(++count>8192||level>8)throw Error('Generation pack is too complex.');
-  if(v&&typeof v==='object'){
-   const values=Object.values(v);
-   if(values.length>128)throw Error('Too many entries in generation pack.');
-   for(const item of values)pending.push([item,level+1]);
-  }
- }
- if(new TextEncoder().encode(JSON.stringify(pack)).length>131072)throw Error('Generation packs must fit in 128 KiB.');
- const recipes={};
- for(const [i,r] of pack.presets.entries()){
-  if(!record(r,['name','settings','places','labels','seed'])||!name(r.name)||!record(r.settings,Object.keys(nwStudioDefaults().settings))||
-     !Array.isArray(r.places)||Object.hasOwn(r,'labels')&&typeof r.labels!=='boolean'||Object.hasOwn(r,'seed')&&!Number.isInteger(r.seed))
-   throw Error('Check generation pack preset '+(i+1)+'.');
-  recipes['guild'+i]=r;
- }
- const studio=nwCreateStudio(nwGuildEngine(pack),pack,recipes);
+ const {engine,recipes}=nwReadGenerationPack(pack);
+ const studio=nwCreateStudio(engine,pack,recipes);
  for(const key of Object.keys(recipes))studio.check(studio.start(key));
  return studio;
 }
@@ -177,32 +152,8 @@ function nwRandomizeStudio(p,action,layer){
  else for(const k of keys)vary(k);
  return nwSetStudioVersion(p,p.advanced??nwNewTownOptions());
 }
-function newCharter(){
- const defaults={
-  merchant:['corner',65,70,65,'tile','gabled'],artisan:['annex',55,45,80,'stone','gabled'],
-  noble:['hall',90,95,90,'slate','hipped'],outskirts:['rectangle',25,20,70,'thatch','gabled'],
-  residential:['ell',45,50,45,'tile','hipped']
- };
- return Object.fromEntries(NW_DISTRICTS.map(key=>{
-  const [family,complexity,wealth,share,material,profile]=Object.hasOwn(defaults,key)?defaults[key]:defaults.residential;
-  return [key,{family,weight:60,complexity,wealth,share,material,profile,trade:'inherit'}];
- }));
-}
-function checkCharter(rules){
- const exact=(row,keys)=>row&&Object.getPrototypeOf(row)===Object.prototype&&
-  Object.keys(row).length===keys.length&&keys.every(k=>Object.hasOwn(row,k));
- if(!exact(rules,NW_DISTRICTS))throw Error('Choose a charter for these districts.');
- for(const rule of Object.values(rules)){
-  if(!exact(rule,['family','weight','complexity','wealth','share','material','profile','trade'])||
-   typeof rule.family!=='string'||!Object.hasOwn(NW_MASON_NAMES,rule.family)||
-   !['auto','tile','slate','stone','thatch'].includes(rule.material)||
-   !['auto','hipped','gabled'].includes(rule.profile)||
-   typeof rule.trade!=='string'||!['inherit','auto'].includes(rule.trade)&&!Object.hasOwn(NW_ESTATE_GUILDS,rule.trade)||
-   ![rule.weight,rule.complexity,rule.wealth,rule.share].every(n=>Number.isInteger(n)&&n>=0&&n<=100&&!Object.is(n,-0)))
-   throw Error('Check charter families, percentages, trades and roof settings.');
- }
- return rules;
-}
+const newCharter=()=>nwDefaultCharter(NW_DISTRICTS);
+const checkCharter=rules=>nwValidateCharter(rules,NW_DISTRICTS);
 function nwCheckStudioPreset(p){
  const fail=msg=>{throw Error(msg||'Invalid generation preset.');};
  const record=(v,keys,optional=false)=>{

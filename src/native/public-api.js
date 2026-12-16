@@ -1,3 +1,4 @@
+import {NW_LANDSCAPE_BYTES} from './architecture-rules.js';
 import {nwMountainRecipe,nwMountainWorld,nwLandscapeSeeds,nwRollLandscape,NW_LANDSCAPE_LAYERS,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwPropertySurvey} from './property-survey.js';
 import {nwStudioContract,nwStudioLayers,nwCheckStudioPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
@@ -135,7 +136,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   if(value!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');
  }
  function landscapeRequest(text,fn){
-  if(typeof text!=='string'||text.length>4096||new TextEncoder().encode(text).length>4096)nwPublicFail('expected landscape JSON up to 4 KiB');
+  if(typeof text!=='string'||text.length>NW_LANDSCAPE_BYTES||new TextEncoder().encode(text).length>NW_LANDSCAPE_BYTES)nwPublicFail('expected landscape JSON up to 144 KiB');
   try{return fn(nwMountainRecipe(JSON.parse(text)));}
   catch(error){
    if(nwGetDiagnostic(error))throw error;
@@ -290,7 +291,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    ...(NW_TERRAIN_ADMISSION?{
     getLandscapeContract(){
-     return nwPublicCopy({format:NW_MOUNTAIN_DEFAULTS.format,versions:[1,2,3,4,5,6,7,8,9,10,11,12],maxBytes:4096,layers:NW_LANDSCAPE_LAYERS,
+     return nwPublicCopy({format:NW_MOUNTAIN_DEFAULTS.format,versions:[1,2,3,4,5,6,7,8,9,10,11,12,13],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
       example:{...NW_MOUNTAIN_DEFAULTS,formatVersion:8,baseVersion:3,form:'alpine',flow:16,pool:60,
        waterSeed:1204,civilizationSeed:23,locks:{terrain:true,water:false,civilization:false}}});
     },

@@ -1480,3 +1480,61 @@ test('RU-07 | landscape API preserves the survey plan through apply and reset',a
  assert(a.summary.surveyed>0);w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
  assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
 });
+
+import {NW_ARCHITECT_DEFAULTS,nwDefaultCharter} from '../src/native/architecture-rules.js';
+const ruArchitecture=(base,options={})=>({...base,architectureBase:base.formatVersion,formatVersion:13,
+ architecture:{...NW_ARCHITECT_DEFAULTS,...options}});
+test('RU-08 | architecture is optional and closed across the seven prior home recipes',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtTerrace()),ruTide(),ruRoads(ruTide()),ruGardens(),ruSurvey(ruGardens())]){
+  const p=ruArchitecture(base,{charter:nwDefaultCharter()});
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).architecture.charter.merchant));
+  assert.deepEqual(nwMountainRecipe(base),base);
+  assert.throws(()=>nwMountainRecipe({...base,architecture:p.architecture}));
+ }
+ for(const q of [{family:'pack:unknown'},{trade:'constructor'},{stage:4},{share:101},{complexity:-1},{labels:1},
+  {layout:'grid'},{profile:'flat'},{other:1},{charter:{}},{pack:{}}])
+  assert.throws(()=>nwMountainRecipe(ruArchitecture(rtTerrace(),q)));
+});
+test('RU-08 | each masonry family fits at least one real plot and every building gets a pitched roof',async()=>{
+ const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ assert.equal(Object.keys(NW_MASON_NAMES).length,18);
+ for(const family of Object.keys(NW_MASON_NAMES)){
+  const a=nwMountainWorld(ruArchitecture(rtTerrace({lots:'spacious',target:90}),{family,share:0}));
+  assert(a.terraces.architecture.families.includes(family),family);
+  const buildings=a.plan.areas.filter(e=>e.kind==='building');
+  assert.equal(buildings.length,a.summary.properties);
+  for(const e of buildings){
+   const roof=a.canvas.objects.find(o=>o.targetId===e.id).settings.roof;
+   assert(nwPitchedRoof(e,roof.profile).every(p=>p.faces.length>=2&&p.seams.length>0));
+  }
+ }
+});
+test('RU-08 | staged courtyards keep their entrances, detached wings and saved roof styles on a bridged survey',()=>{
+ const base=ruSurvey(ruGardens()),opts={share:100,layout:'enclosed',trade:'merchant',material:'slate',profile:'gabled',labels:true};
+ const a=nwMountainWorld(ruArchitecture(base,opts)),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.terraces,b.terraces);assert.equal(a.summary.bridges,3);
+ assert(a.terraces.architecture.compounds>0);
+ const first=nwMountainWorld(ruArchitecture(base,{...opts,stage:1}));
+ for(const [i,r] of a.terraces.architecture.properties.entries()){
+  const start=first.terraces.architecture.properties[i];
+  assert.deepEqual(start.plot,r.plot);assert.deepEqual(start.auxiliaries,r.auxiliaries.slice(0,start.auxiliaries.length));
+ }
+ const host=nwMountainHost();host.open(a.bytes);
+ const doc=host.view().document,w=doc.project.world;
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ assert.equal(w.entities.filter(e=>e.kind==='building').length,a.summary.properties+a.terraces.architecture.wings);
+ assert.equal(doc.canvas.objects.length,a.summary.properties+a.terraces.architecture.wings);
+ assert(doc.canvas.objects.every(o=>o.settings.roof.material==='slate'&&o.settings.roof.profile==='gabled'));
+});
+test('RU-08 | portable custom outlines and five district rules survive replay',()=>{
+ const pack={format:'mappo-generation-pack',formatVersion:1,name:'Harbor Guild',forms:[{id:'harbor-house',title:'Harbor house',hint:'Two rear wings.',fit:'outline',outline:[[0,0],[1,0],[1,.64],[.7,.64],[.7,1],[.22,1],[.22,.76],[0,.76]]}],presets:[{name:'Harbor',settings:{},places:[]}]};
+ const a=nwMountainWorld(ruArchitecture(rtTerrace(),{family:'pack:harbor-house',pack}));
+ assert(a.terraces.architecture.families.includes('pack:harbor-house'));
+ assert.deepEqual(nwMountainWorld(a.recipe).terraces,a.terraces);
+ const charter=nwDefaultCharter();
+ for(const rule of Object.values(charter))Object.assign(rule,{family:'ell',weight:100,material:'stone',share:0});
+ const t=nwMountainWorld(ruArchitecture(rtTerrace(),{charter})).terraces.architecture;
+ assert(t.properties.every(p=>p.material==='stone'&&p.family==='ell'&&!p.auxiliaries.length));
+});

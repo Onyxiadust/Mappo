@@ -518,3 +518,11 @@ In Generation Studio, open **Landscapes** or **Settle current map**. Choose **Ba
 * **Favor and clip corners** gives sites near junctions and bends priority and cuts back the exposed front corner. The survey can also widen the back of a lot where there is dry land clear of boundaries, neighbors and driveways.
 
 Choose **Inspect lot** and **Next lot** for individual widths, setbacks, areas and coverage. Teal lines show ordinary boundaries, rust marks lots near road turns or junctions and gold traces paths. Save a landscape preset to retain the controls. Open a map save to edit the actual buildings, paths and parcels.
+
+### The Grand Architects
+
+In a new landscape or a plan on your open map, choose **The Grand Architects → Design properties**. Try spacious lots, broad subdivision and an enclosed court with compound chance at 100. Switch growth stages to see the first wing, service yard and mature property. Inspect property steps through the results. A small lot may get only a store or a single house. The report counts successful compounds and simplified footprints. Only the main building needs public access. Trade labels start off and auxiliary buildings remain unlabeled.
+
+Choose **District charter** to set family preference, weight, complexity, wealth, compound chance, trade and roof style by district character. Save or load the same charter in Town Studio. Load a generation pack for custom building forms and district mixes. Town-specific routes, places and starting presets stay in Town Studio. Load the matching pack before importing a charter that uses extra districts.
+
+Save the landscape preset to reproduce your design, including imported rules. Architecture uses version 13. Existing architecture keeps the previous preset format. A saved map keeps editable buildings with their individual roof settings.

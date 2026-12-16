@@ -1,3 +1,7 @@
+## Royal Unification RU-08 · approved December 15, 2026 Pacific
+
+[The Grand Architects](docs/plans/0.4x/royal-unification.md#ru-08--the-grand-architects) integrates the masonry catalogue, trades, staged compounds, charter and roof styles with terrain property lots. Keep auxiliary buildings decorative, preserve legacy recipes and refresh the cumulative atlas. Defer RU-09, merge and release.
+
 ## Royal Unification RU-07 · approved December 15, 2026 Pacific
 
 [The Royal Surveyors](docs/plans/0.4x/royal-unification.md#ru-07--the-royal-surveyors) adds variable subdivision, fitted yards, setbacks, alignment and fill. Preserve older presets and civic priority, verify access and keep the atlas cumulative. Defer RU-08, merge and release.

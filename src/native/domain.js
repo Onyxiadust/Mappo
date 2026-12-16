@@ -1,3 +1,5 @@
+import {nwArchitectRecipe} from './architecture-rules.js';
+import {nwArchitectCanvas} from './grand-architects.js';
 import {nwPlotRecipe} from './surveyors.js';
 import {nwGrowthRecipe} from './living-kingdom.js';
 import {nwRoadCharter} from './kings-roads.js';
@@ -12,7 +14,7 @@ import {nwTerraceRecipe} from './terraces.js';
 import {nwHillRecipe} from './hill-lords.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwClassifyOccupiedArea,nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwRoadCentreline,nwValidateGeometry} from './engine/world-geometry.js';
-import {nwSecureNamespace} from './engine/preview-host.js';
+import {nwAppearanceDocumentCapabilities,nwSecureNamespace} from './engine/preview-host.js';
 
 export const NW_DOMAIN_DEFAULTS=Object.freeze({siting:'distributed',target:100,seed:42,homes:12,lots:'compact',estates:0,estate:'auto'});
 const nwDomainAreas=new Set(['building','parcel','waterBody']);
@@ -122,6 +124,7 @@ export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
 export function nwDomainPlan(view,settings={}){
  const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
  nwTerraceRecipe(p);
+ if(Object.hasOwn(p,'architecture'))p.architecture=nwArchitectRecipe(p.architecture,p);
  if(Object.hasOwn(p,'plots'))p.plots=nwPlotRecipe(p.plots,p);
  if(Object.hasOwn(p,'growth'))p.growth=nwGrowthRecipe(p.growth,p);
  if(Object.hasOwn(p,'hearts'))p.hearts=nwKingdomRecipe(p.hearts,p);
@@ -189,7 +192,10 @@ export function nwDomainPlan(view,settings={}){
   }};
  const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};
  const {settlement,terraces,roads}=pipeline.settle(project,recipe,pipeline.ground(project),scope);
- const doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
+ let doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
+ if(p.architecture||removed.length&&source.canvas){
+  doc=nwAppearanceDocumentCapabilities({...doc,canvas:nwArchitectCanvas(project,terraces.architecture,source.canvas)},m);
+ }
  const {bytes,planning,view:next}=pipeline.admit(doc);
  return {bytes,planning,plan:next.plan,document:next.document,settlement,terraces,newRoad,...(roads?{branches:roads.branches}:{}),
   removed:removed.map(e=>e.id),added:world.entities.filter(e=>!existing.has(e.id)).map(e=>e.id)};

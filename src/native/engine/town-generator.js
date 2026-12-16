@@ -261,7 +261,7 @@ export const NW_MASON_NAMES=Object.freeze({
  pavilion:'Octagonal pavilion',splayed:'Angled rear bays'
 });
 
-function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
+export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  const width=r-l,area=width*d,{complexity,variety,family}=options;
  const theme={L:'ell',T:'tee',U:'yard',courtyard:'court',irregular:'stair'}[kind]??'rectangle';
  const usable=name=>{

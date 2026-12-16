@@ -566,7 +566,11 @@
         "RU-07 | fitted yards stay inside districts and clear all other parcels, gaps and routes",
         "RU-07 | subdivision, frontage, alignment, setback and building fill are independent of terrain",
         "RU-07 | surveying a current map respects denied ground and keeps the original project intact",
-        "RU-07 | landscape API preserves the survey plan through apply and reset"
+        "RU-07 | landscape API preserves the survey plan through apply and reset",
+        "RU-08 | architecture is optional and closed across the seven prior home recipes",
+        "RU-08 | each masonry family fits at least one real plot and every building gets a pitched roof",
+        "RU-08 | staged courtyards keep their entrances, detached wings and saved roof styles on a bridged survey",
+        "RU-08 | portable custom outlines and five district rules survive replay"
       ],
       "deferred": []
     },

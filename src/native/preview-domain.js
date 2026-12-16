@@ -1,3 +1,4 @@
+import {nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
 import {nwPlotLabel,nwPlotPanel,nwPlotReport,nwDrawPlots} from './surveyors.js';
 import {nwGrowthPanel,nwDrawGrowth,nwGrowthReport} from './living-kingdom.js';
 import {nwKingsPanel,nwKingsReport,nwKingsTrace} from './kings-roads.js';
@@ -8,7 +9,7 @@ import {NW_SITING} from './high-ground.js';
 import {NW_HILL_LORDS} from './hill-lords.js';
 import {nwEncodeNativeDocument} from './engine/world-archive.js';
 import {nwDrawNative,nwFitCamera,nwScreenToWorld,nwWorldToScreen} from './engine/preview-renderer.js';
-import {nwDrawArchitecture,nwRoofOptions} from './preview-architecture.js';
+import {nwRoofOptions} from './preview-architecture.js';
 
 export function nwMountDomain({root,make,button,select,row,check,source,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
@@ -46,6 +47,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  });
  const growth=nwGrowthPanel(side,make,select,'domain',()=>{invalidate();paint();});
  const plots=nwPlotPanel(side,make,select,'domain',()=>{invalidate();paint();});
+ const architects=nwArchitecturePanel(side,make,button,select,'domain',()=>{invalidate();paint();});
  const grid=row(side,'grid');
  function number(id,label,max,value,min=1){
   const e=make(make(grid,'label',null,label),'input','domain-'+id);
@@ -56,7 +58,12 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  const lots=select(side,'domain-lots','Home lots',[['compact','Compact'],['village','Village'],['spacious','Spacious']]);
  const estate=select(side,'domain-estate','Estate type',Object.entries(NW_HILL_LORDS));
  const build=button(tools,'domain-preview','Preview plan',preview,'primary');
- let lotIndex=-1;
+ let lotIndex=-1,property=-1;
+ const tour=button(tools,'domain-property','Inspect property',()=>{
+  const a=result?.terraces?.architecture;if(!a)return;
+  property=(property+1)%a.properties.length;before=false;fitPoints(a.properties[property].plot);paint();
+  say(nwArchitectureLabel(a,property));
+ });
  const inspectPlot=button(tools,'domain-plot','Inspect lot',()=>{
   const list=result?.terraces?.lots;
   if(!list?.length)return;
@@ -86,6 +93,8 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  }
  function say(message,error=false){status.textContent=message;status.classList.toggle('error',error);}
  function controls(){
+  tour.hidden=!result?.terraces?.architecture;
+  tour.textContent=property<0?'Inspect property':'Next property';
   inspectPlot.hidden=!result?.terraces?.lots?.length;
   inspectPlot.textContent=lotIndex<0?'Inspect lot':'Next lot';
   rebuild.disabled=!region.value;if(!region.value)rebuild.checked=false;
@@ -96,7 +105,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   canvas.style.cursor=tool.value==='pan'?'grab':'crosshair';
  }
  function invalidate(){
-  capacity(null);result=null;lotIndex=-1;before=false;district=-1;agree.checked=false;
+  capacity(null);result=null;property=lotIndex=-1;before=false;district=-1;agree.checked=false;
   info.textContent='Preview first. You can download a separate copy without changing the open map.';
   say('The original is unchanged.');controls();
  }
@@ -104,13 +113,14 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   invalidate();
   try{
    const anchors=hearts.read();
-   result=nwDomainPlan(base,{...plots.read(),...growth.read(),...roads.read(),...(anchors.length?{hearts:anchors}:{}),regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
+   result=nwDomainPlan(base,{...architects.read(),...plots.read(),...growth.read(),...roads.read(),...(anchors.length?{hearts:anchors}:{}),regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
     siting:siting.value,homes:homes.valueAsNumber,target:target.valueAsNumber,seed:seed.valueAsNumber,
     lots:lots.value,estates:estates.valueAsNumber,estate:estate.value});
    capacity(result.planning);
    const {terraces:t,settlement:s,removed}=result;
    info.textContent=t.placed+' of '+homes.value+' properties · '+(t.estates?.length??0)+' of '+estates.value+' estates · '+s.sites+' of '+target.value+' squares · '+s.levels+' elevations';
    if(result.branches)info.textContent+=' · '+nwKingsReport(result.branches);
+   if(t.architecture)info.textContent+=' · '+nwArchitectureReport(t.architecture);
    if(t.lots)info.textContent+=' · '+nwPlotReport(t.lots);
    if(t.gaps)info.textContent+=' · '+nwGrowthReport(s,t);
    if(t.hearts)info.textContent+=' · '+nwHeartReport(s,t);
@@ -129,7 +139,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   const ctx=canvas.getContext('2d'),plan=result&&!before?result.plan:base.plan;
   camera??=nwFitCamera(result?.plan.bounds??base.plan.bounds,w,h);
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
-  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,(c,a,phase)=>nwDrawArchitecture(c,a,view,base.document.project.world.id,phase));
+  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,nwTerrainRoofs((result&&!before?result:base).document.canvas,view,base.document.project.world.id));
   if(result&&!before)nwKingsTrace(ctx,result.branches,camera,w,h);
   if(result&&!before)nwDrawGrowth(ctx,result.settlement,result.terraces,camera,w,h);
   if(result&&!before)nwDrawHearts(ctx,result.settlement,result.terraces,camera,w,h);
@@ -198,6 +208,6 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   enter();base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
   region.replaceChildren(new Option('Outside existing regions',''));
   for(const a of base.plan.areas)if(a.kind==='region')region.add(new Option('Region '+a.id.split(':').at(-1),a.id));
-  hearts.load();roads.load();growth.load();plots.load();tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
+  hearts.load();roads.load();growth.load();plots.load();architects.load();tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
  }};
 }
