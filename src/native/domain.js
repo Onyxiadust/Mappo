@@ -1,0 +1,177 @@
+// RT-09. The input is a native editor view. All construction, including
+// district replacement, is confined to a detached document until import.
+import {nwSurveyTerrain} from './topography.js';
+import {nwHighGround,NW_SITING} from './high-ground.js';
+import {nwTerraces,nwTerraceRecipe} from './terraces.js';
+import {nwHillRecipe} from './hill-lords.js';
+import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear,nwRoadCentreline,nwValidateGeometry} from './engine/world-geometry.js';
+import {nwEncodeNativeDocument} from './engine/world-archive.js';
+import {nwCreateEditorHost,nwSecureNamespace} from './engine/preview-host.js';
+
+export const NW_DOMAIN_DEFAULTS=Object.freeze({siting:'distributed',target:100,seed:42,homes:12,lots:'compact',estates:0,estate:'auto'});
+const areas=new Set(['building','parcel','waterBody']);
+function fixed(world){
+ const ids=new Set([...world.policies.locks,...world.policies.rules.filter(r=>r.decision==='deny')].map(r=>r.targetId));
+ for(const r of world.relations)if(ids.has(r.id)){ids.add(r.sourceId);ids.add(r.targetId);}
+ return ids;
+}
+function index(world){return new Map(world.entities.map(e=>[e.id,e]));}
+function stop(reason){throw Error(reason);}
+function isPoint(p){return p&&[p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=NW_LIMITS.coordinate-210);}
+export function nwDomainBox(a,b){
+ if(!isPoint(a)||!isPoint(b)||Math.abs(a.x-b.x)<1||Math.abs(a.y-b.y)<1)stop('Draw a reserve at least one metre wide and deep.');
+ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),r=Math.max(a.x,b.x),t=Math.max(a.y,b.y);
+ return {outer:[{x,y},{x:r,y},{x:r,y:t},{x,y:t}],holes:[]};
+}
+
+// Remove only complete generated holdings directly owned by the chosen
+// region. A shared dependency, custom record or policy veto cancels the plan.
+function rebuild(world,region,blocked,protectedLand,m){
+ if(!region||region.origin!=='generated')stop('Choose a generated district to replan.');
+ const es=index(world),remove=new Set(),links=new Set();
+ const fail=()=>stop('This district contains protected, edited or shared records. Keep it and build elsewhere.');
+ for(const r of world.relations)if(r.kind==='admin-owner'&&r.targetId===region.id){
+  const e=es.get(r.sourceId);
+  if(!['building','parcel'].includes(e.kind)||e.origin!=='generated'||e.payload.label||e.payload.imagery||e.payload.imageResourceId||e.payload.assetDefinitionId)fail();
+  const area=nwGeometryWorldPolygons(e,m);
+  if(nwClassifyOccupiedArea(area,region.geometry.polygons,m)!=='contained'||protectedLand.some(ps=>nwGeometryPolygonsContact(area,ps,m)))fail();
+  remove.add(e.id);
+ }
+ for(const r of world.relations)if(r.kind==='access-binding'&&remove.has(r.sourceId)){
+  const e=es.get(r.targetId);
+  if(e.kind!=='accessPath'||e.origin!=='generated'||protectedLand.some(ps=>nwGeometryPathHitsPolygons(e.geometry.points,e.payload.width/2,ps,m)))fail();
+  remove.add(e.id);
+ }
+ for(const r of world.relations)if(remove.has(r.sourceId)||remove.has(r.targetId)){
+  const valid=remove.has(r.sourceId)&&(r.kind==='admin-owner'&&r.targetId===region.id||
+   r.kind==='access-binding'&&remove.has(r.targetId)||r.kind==='connection'&&es.get(r.sourceId).kind==='accessPath'&&es.get(r.targetId).kind==='road'&&!blocked.has(r.targetId));
+  if(!valid)fail();
+  links.add(r.id);
+ }
+ if(!remove.size)stop('This district is empty. Choose Add to place properties.');
+ for(const id of [...remove,...links])if(blocked.has(id)||world.policies.rules.some(r=>r.targetId===id))fail();
+ const removed=world.entities.filter(e=>remove.has(e.id));
+ world.entities=world.entities.filter(e=>!remove.has(e.id));
+ world.relations=world.relations.filter(r=>!links.has(r.id));
+ return removed;
+}
+
+function add(world,kind,geometry,payload,origin='generated'){
+ const a=world.allocation.namespaces[0],id='e:'+a.namespace+':'+(++a.highWater);
+ world.entities.push({id,kind,origin,geometry,payload});return id;
+}
+function street(project,points,protectedLand,m){
+ if(!Array.isArray(points)||points.length!==2||!points.every(isPoint)||Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)<24)
+  stop('Draw a street at least 24 m long inside the map limits.');
+ const world=project.world,es=index(world),[a,b]=points;
+ const fail=()=>stop('Move the street clear of protected land, parcels, paths, roads, rims and water.');
+ for(const ps of protectedLand)if(nwGeometryPathHitsPolygons(points,1.8,ps,m))fail();
+ for(const e of world.entities){
+  if(areas.has(e.kind)&&nwGeometryPathHitsPolygons(points,1.8,nwGeometryWorldPolygons(e,m),m))fail();
+  if(e.kind==='accessPath'||e.kind==='road'){
+   const line=e.kind==='road'?nwRoadCentreline(e,es):e.geometry.points;
+   for(let i=1;i<line.length;i++)if(nwGeometrySegmentsNear(a,b,line[i-1],line[i],1.8+e.payload.width/2,m))fail();
+  }
+ }
+ const [startId,endId]=points.map(({x,y})=>add(world,'junction',{kind:'point',position:{x:x||0,y:y||0,z:0}},{}));
+ const id=add(world,'road',{kind:'path',interior:[]},{class:'ordinary',rights:'public',width:3.6,startId,endId});
+ nwValidateGeometry(project,m);
+ return id;
+}
+
+function masked(project,polygons){
+ const extra=polygons.map((ps,i)=>({kind:'parcel',id:'mask-'+i,geometry:{kind:'area',polygons:ps}}));
+ return {...project,world:{...project.world,entities:project.world.entities.concat(extra)}};
+}
+
+// Look for a level run with clear land beside it. A suggested centerline
+// still has to pass the same physical checks as a user-drawn street.
+export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
+ const {project}=view.document,world=project.world,blocked=fixed(world),b=view.plan.bounds;
+ const masks=world.entities.filter(e=>e.kind==='region'&&e.id!==regionId||
+  blocked.has(e.id)&&['terrainBand','region','settlement'].includes(e.kind)).map(e=>e.geometry.polygons);
+ for(const [a,b] of reserves)masks.push([nwDomainBox(a,b)]);
+ const model=masked(project,masks),point=anchor??{x:(b.minX+b.maxX)/2,y:(b.minY+b.maxY)/2};
+ if(!isPoint(point))stop('Choose a central site inside the map limits.');
+ const {cells}=nwSurveyTerrain(model,{x:Math.round(point.x)-120,y:Math.round(point.y)-120,size:10,cols:24,rows:24});
+ let best=null,score=-Infinity;
+ const center=c=>({x:c.x+5,y:c.y+5});
+ for(const [i,c] of cells.entries()){
+  if(c.kind!=='clear')continue;
+  for(const stride of [1,24]){
+   let room=0;
+   for(let n=0;n<16;n++){
+    const j=i+n*stride,t=cells[j];
+    if(!t||stride===1&&j%24<i%24||t.kind!=='clear'||t.bandId!==c.bandId)break;
+    for(const k of [-1,1]){
+     const u=cells[j+k*(stride===1?24:1)];
+     if(u?.kind==='clear'&&u.bandId===c.bandId)room++;
+    }
+    if(n<4||room<6)continue;
+    const a=center(c),b=center(t),distance=Math.hypot((a.x+b.x)/2-point.x,(a.y+b.y)/2-point.y);
+    const value=2*n+room-distance*.45;
+    if(value>score){best=[a,b];score=value;}
+   }
+  }
+ }
+ if(!best)stop('No clear street near that site. Choose another point on dry ground.');
+ return best;
+}
+
+export function nwDomainPlan(view,settings={}){
+ const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
+ nwTerraceRecipe(p);
+ if(p.rebuild!==undefined&&typeof p.rebuild!=='boolean')stop('Choose Add or Replan.');
+ if(p.estates!==0)nwHillRecipe(p);
+ if(!NW_SITING.includes(p.siting)||!Number.isSafeInteger(p.seed)||p.seed<0||p.seed>4294967295||
+   !Number.isInteger(p.target)||p.target<1||p.target>200||p.anchor&&!isPoint(p.anchor))stop('Check the location, seed and planning area.');
+ if(p.reserves&&(!Array.isArray(p.reserves)||p.reserves.length>12))stop('Use up to twelve reserves per plan.');
+ const source=view.document,project=structuredClone(source.project),world=project.world;
+ const existing=index(world),region=p.regionId?existing.get(p.regionId):null,blocked=fixed(world);
+ if(p.regionId&&region?.kind!=='region')stop('Select a region on the current map.');
+ const owner=world.relations.find(r=>r.kind==='admin-owner'&&r.sourceId===region?.id);
+ if(region&&(blocked.has(region.id)||owner&&(blocked.has(owner.id)||blocked.has(owner.targetId))))stop('This region or its settlement is locked or prohibited.');
+ for(const [a,b] of p.reserves??[])add(world,'region',{kind:'area',z:0,polygons:[nwDomainBox(a,b)]},{role:'conceptual'},'authored');
+ const protectedLand=world.entities.filter(e=>e.kind==='region'&&e!==region||
+  blocked.has(e.id)&&['terrainBand','settlement'].includes(e.kind)).map(e=>e.geometry.polygons);
+ const removed=p.rebuild?rebuild(world,region,blocked,protectedLand,m):[];
+ const newRoad=p.street?street(project,p.street,protectedLand,m):null;
+ const es=index(world),paths=[],obstacles=[...protectedLand],eligible=[];
+ let rise=1;
+ for(const e of world.entities){
+  m.spend();
+  if(e.kind==='terrainBand')rise=Math.max(rise,Math.abs(e.payload.deltaMm)/1000);
+  if(e.kind==='building'||e.kind==='parcel')obstacles.push(nwGeometryWorldPolygons(e,m));
+  if(e.kind==='accessPath')paths.push(e);
+  if(e.kind!=='road'||e.payload.class!=='ordinary'||e.payload.rights!=='public'||blocked.has(e.id)||newRoad&&e.id!==newRoad)continue;
+  const line=nwRoadCentreline(e,es);
+  let distance=Infinity;
+  if(p.anchor)for(let j=1;j<line.length;j++){
+   const a=line[j-1],dx=line[j].x-a.x,dy=line[j].y-a.y;
+   const k=Math.max(0,Math.min(1,((p.anchor.x-a.x)*dx+(p.anchor.y-a.y)*dy)/(dx*dx+dy*dy)));
+   distance=Math.min(distance,Math.hypot(p.anchor.x-a.x-k*dx,p.anchor.y-a.y-k*dy));
+  }
+  if(!p.anchor||distance<90)eligible.push({id:e.id,distance});
+ }
+ if(!eligible.length)stop('Choose a site near a public level road, or draw a starter street on dry ground.');
+ // Treat excluded land as occupied for the survey without changing its
+ // actual administrative meaning. Keep every existing road as an obstacle.
+ const survey=masked(project,protectedLand);
+ const scope={region,survey,anchor:p.anchor,roads:new Set(eligible.sort((a,b)=>a.distance-b.distance).slice(0,16).map(e=>e.id)),
+  inside:region?(ps,m)=>nwClassifyOccupiedArea(ps,region.geometry.polygons,m)==='contained':null,
+  clear(c,m){
+   for(const ps of obstacles)if(nwGeometryPolygonsContact(c.parcel,ps,m)||nwGeometryPathHitsPolygons(c.path,.5,ps,m))return false;
+   for(const e of paths)for(let j=1;j<e.geometry.points.length;j++)
+    if(nwGeometrySegmentsNear(...c.path,e.geometry.points[j-1],e.geometry.points[j],.5+e.payload.width/2,m))return false;
+   return true;
+  }};
+ const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};
+ const settlement=nwHighGround(project,recipe,scope);
+ const terraces=nwTerraces(project,settlement,recipe,scope);
+ const doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
+ const bytes=nwEncodeNativeDocument(doc),host=nwCreateEditorHost();host.open(bytes);
+ const next=host.view();
+ return {bytes,plan:next.plan,document:next.document,settlement,terraces,newRoad,
+  removed:removed.map(e=>e.id),added:world.entities.filter(e=>!existing.has(e.id)).map(e=>e.id)};
+}

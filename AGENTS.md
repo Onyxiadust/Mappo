@@ -1,3 +1,7 @@
+## Royal Topography RT-09 · approved December 15, 2026 Pacific
+
+The King’s Domain settles open native maps with protected regions and explicit consent for district replanning and replacement. Include the cumulative atlas. Defer RT-10, merge and release.
+
 ## Royal Topography RT-08 · approved December 15, 2026 Pacific
 
 The Hill Lords adds terrace estates, courtyards and strategic landmarks. Require access for main buildings only. Keep outbuildings decorative and independently editable. Include the cumulative atlas, preserve older presets and defer later batches, merge and release.

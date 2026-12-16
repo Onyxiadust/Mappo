@@ -70,3 +70,7 @@ Run strict native connectivity and physical validation and reopen the archive be
 Approved December 15, 2026. Terrain preset v7 extends v6 with estate type and count. Reserve 1–6 of the total requested properties for estate attempts. Keep the original terrain, route, districts and native format 10. Rank dry frontage by area, access distance and suitability. Favor elevation for keeps and proximity to water for trading halls. Try distinct levels before sharing them.
 
 One road-facing main structure and two or three detached wings occupy a single parcel. Main buildings require their own connected entrance. Auxiliary buildings remain decorative with no ports, driveways or generated labels. Each has its own transform. Enclosed courts use native holes. Preserve strict connectivity and native admission, report shortages separately and leave the existing home-only path unchanged.
+
+### RT-09 · The King’s Domain
+
+Use the open native project as the source. Plan in a detached copy, keep existing geography and roads, and validate by encoding and opening the complete result. Survey up to 16 ordinary public roads per plan, optionally within 90 m of a site. Treat unselected regions and up to twelve additional rectangular reserves as occupied. Allow one separate dry starter street. Refuse locked or denied regions and refuse selective demolition of authored, protected or shared holdings. Keep comparison, copy download and replacement consent separate. Native map format and mountain recipes are unchanged. Independent recipe controls remain deferred to RT-10.

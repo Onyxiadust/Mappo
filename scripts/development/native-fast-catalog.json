@@ -535,7 +535,9 @@
         "RT-07 malformed requests and unusable land cannot replace an accepted map",
         "RT-08 dry estates contain one connected main structure, detached wings and pitched roofs",
         "RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes",
-        "RT-08 narrow ridge reports zero estates separately from ordinary properties"
+        "RT-08 narrow ridge reports zero estates separately from ordinary properties",
+        "RT-09 | authored heights, street proposal, protected reserve and independent copy",
+        "RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records"
       ],
       "deferred": []
     },

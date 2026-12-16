@@ -132,10 +132,10 @@ function placeHome(world,c,region,style,kind=null){
  if(kind)return {kind,plot:c.parcel[0].outer,auxiliaries:wings.map(w=>w.key),court:holes.length>0};
 }
 
-export function nwTerraces(project,settlement,p){
+export function nwTerraces(project,settlement,p,scope=null){
  const world=project.world,m=nwCreateStructureMeter(),es=new Map(world.entities.map(e=>[e.id,e]));
  const ofKind=k=>world.entities.filter(e=>e.kind===k);
- const bands=ofKind('terrainBand'),water=ofKind('waterBody'),terrain=nwPrepareTerrainBands(bands,m),regions=ofKind('region');
+ const bands=ofKind('terrainBand'),water=ofKind('waterBody'),terrain=nwPrepareTerrainBands(bands,m),regions=scope?.region?settlement.districts.map(()=>scope.region):ofKind('region').slice(-settlement.districts.length);
  const roads=ofKind('road').map(e=>{
   const points=nwRoadCentreline(e,es),segments=[];
   let offset=0;
@@ -143,7 +143,7 @@ export function nwTerraces(project,settlement,p){
    const a=points[i-1],b=points[i],len=Math.hypot(b.x-a.x,b.y-a.y);
    segments.push({a,b,len,offset,ux:(b.x-a.x)/len,uy:(b.y-a.y)/len});offset+=len;
   }
-  const height=e.payload.class==='ordinary'?terrain.surface({x:points[0].x,y:points[0].y},m).heightMm/1000:null;
+  const height=e.payload.class==='ordinary'&&(!scope||scope.roads.has(e.id))?terrain.surface({x:points[0].x,y:points[0].y},m).heightMm/1000:null;
   return {id:e.id,width:e.payload.width,points,segments,height};
  });
  const lists=settlement.districts.map(d=>terraceCandidates(d,roads,p,m)),taken=[],counts=lists.map(()=>0);
@@ -157,7 +157,7 @@ export function nwTerraces(project,settlement,p){
    for(const {c,i} of options){
     if(estates.length>=p.estates)break;
     const d=settlement.districts[i];
-    if(spread&&levels.has(d.height)||!clearApproach(c,taken,roads,bands,water,m))continue;
+    if(spread&&levels.has(d.height)||!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
     const kind=nwHillKind(p,d,estates.length);
     const estate=placeHome(world,c,regions[i],p.seed+estates.length,kind);
     estates.push({...estate,district:i,height:d.height});
@@ -174,7 +174,7 @@ export function nwTerraces(project,settlement,p){
    if(taken.length===p.homes)break;
    while(cursor[i]<list.length){
     const c=list[cursor[i]++];
-    if(!clearApproach(c,taken,roads,bands,water,m))continue;
+    if(!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
     placeHome(world,c,regions[i],p.seed+taken.length);counts[i]++;taken.push(c);changed=true;break;
    }
   }

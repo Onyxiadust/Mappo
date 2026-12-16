@@ -435,3 +435,11 @@ In Generation Studio → Landscapes, choose Estates and landmarks. Terrain mix d
 Request up to six estates within the property total. Each uses one parcel for the main building and its detached outbuildings. Only the main building needs a path. The ordinary lot selection applies to the remaining homes. If an estate needs more room than the available frontage offers, the preview reports the shortage and may fill the space with ordinary homes.
 
 Inspect estate cycles through the compounds. Inspect district shows the neighborhood. Full map restores the landscape. Save terrain preset records the selection in v7. Save the map to preserve edits to individual buildings. No estates restores the previous terrace controls.
+
+### The King’s Domain (RT-09)
+
+Choose **Generation Studio → Settle current map**. Save the original first. The planner uses nearby public roads on level ground. On empty terrain, try **Suggest street** or drag a starter street at least 24 m long. This creates a separate road. It does not join the existing network automatically.
+
+Red regions stay clear. Select an unlocked region to build inside it, or drag a reserve to protect another rectangle. New reserves become editable regions in the copy. Choose a site near the desired road to narrow the survey. Preview, inspect districts and switch between original and plan. Placement totals can fall short when land is scarce.
+
+**Replan** can remove generated properties and their access paths in a selected generated district, including manual edits to records still marked generated. Lock important holdings first. **Save plan as copy** leaves your open project intact. Opening the plan requires explicit confirmation and resets history.

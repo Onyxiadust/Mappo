@@ -56,25 +56,26 @@ function grow(seed,patch,m,shore){
  return cells;
 }
 
-export function nwHighGround(project,p){
+export function nwHighGround(project,p,scope=null){
  const world=project.world,entities=new Map(world.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter();
  const options=[],mode=p.siting;
  if(mode==='waterfront'&&!world.entities.some(e=>e.kind==='waterBody'))throw Error('Waterfront needs a landscape with water.');
  for(const road of world.entities){
-  if(road.kind!=='road'||road.payload.class!=='ordinary')continue;
+  if(road.kind!=='road'||road.payload.class!=='ordinary'||scope&&!scope.roads.has(road.id))continue;
   const ps=nwRoadCentreline(road,entities);
   let a=ps[0],b=ps[1];
   for(let i=2;i<ps.length;i++)if(Math.hypot(ps[i].x-ps[i-1].x,ps[i].y-ps[i-1].y)>Math.hypot(b.x-a.x,b.y-a.y)){a=ps[i-1];b=ps[i];}
-  const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
-  const {cells,patches}=nwSurveyTerrain(project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m);
+  const x=scope?.anchor?.x??(a.x+b.x)/2,y=scope?.anchor?.y??(a.y+b.y)/2;
+  const {cells,patches}=nwSurveyTerrain(scope?.survey??project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m);
   // A ramp may appear in the general reach survey. Require a shared side with
   // a dry, rim-free cell touched by this particular ordinary road instead.
   const access=new Set();
+  const allowed=scope?.inside?new Set(cells.filter(c=>c.kind==='clear'&&scope.inside([{outer:square(c),holes:[]}],m))):null;
   cells.forEach((c,i)=>{
    if(!c.road||c.rim||c.water||!nwGeometryPathHitsPolygons(ps,road.payload.width/2,[{outer:square(c),holes:[]}],m))return;
    for(const j of [i-1,i+1,i-20,i+20]){
     const d=cells[j];
-    if(d?.kind==='clear'&&d.bandId===c.bandId&&Math.abs(c.x-d.x)<=step)access.add(d);
+    if((!allowed||allowed.has(d))&&d?.kind==='clear'&&d.bandId===c.bandId&&Math.abs(c.x-d.x)<=step)access.add(d);
    }
   });
   for(const patch of patches){
@@ -93,7 +94,7 @@ export function nwHighGround(project,p){
    // patch. Consider the far frontage too, leaving room for a second district.
    const first=seeds[0],far=seeds.find(c=>Math.hypot(c.x-first.x,c.y-first.y)>=70);
    for(const seed of far&&p.target>40?[first,far]:[first]){
-    const land=grow(seed,cells.filter(c=>c.patch===patch.id),m,mode==='waterfront');
+    const land=grow(seed,cells.filter(c=>c.patch===patch.id&&(!allowed||allowed.has(c))),m,mode==='waterfront');
     const shore=mode==='waterfront'?Math.min(...land.map(c=>c.waterSteps??30)):30;
     const frontage=Math.min(12,seeds.length)*(p.travel==='road'?1:.5);
     options.push({seed,land,score:score(seed)+.5*Math.min(p.target,land.length)+frontage+150/shore,road});
@@ -128,7 +129,8 @@ export function nwHighGround(project,p){
    approach:road.payload.width,waterSteps:Number.isFinite(water)?water:null,
    role:!districts.length?'Center':water<=2?'Waterside':seed.defensive?'Lookout':p.travel==='road'?'Market':'Trailhead'});
  }
- if(!districts.length)throw Error('No level approach has clear land. Try a longer landscape or a different route.');
+ if(!districts.length)throw Error(scope?'No clear level frontage here. Select an unlocked region or choose another site.':'No level approach has clear land. Try a longer landscape or a different route.');
+ if(scope?.region)return {districts,levels:levels.size,sites:p.target-remaining,shortfall:remaining};
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  const area=(kind,polygons,payload)=>{
   const e={id:id(),kind,origin:'generated',geometry:{kind:'area',z:0,polygons},payload};

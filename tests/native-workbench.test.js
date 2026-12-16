@@ -996,3 +996,44 @@ test('RT-08 narrow ridge reports zero estates separately from ordinary propertie
  assert(s.terraces.placed>0);assert.equal(s.terraces.estates.length,0);assert.equal(s.terraces.estateShortfall,3);
  assert.equal(s.plan.areas.filter(a=>a.kind==='building').length,s.terraces.placed);
 });
+
+import {nwDomainPlan,nwSuggestStreet} from '../src/native/domain.js';
+import {nwEncodeNativeDocument as domainBytes} from '../src/native/engine/world-archive.js';
+function domainHost(d){
+ const host=nwMountainHost();host.open(domainBytes(d));return host;
+}
+test('RT-09 | authored heights, street proposal, protected reserve and independent copy',()=>{
+ const d=JSON.parse(new TextDecoder().decode(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes));
+ for(const e of d.project.world.entities)e.origin='authored';
+ const host=domainHost(d),base=host.view(),history=host.history(),street=nwSuggestStreet(base);
+ const reserves=[[{x:210,y:210},{x:250,y:250}]];
+ const s=nwDomainPlan(base,{street,reserves}),copy=nwMountainHost();copy.open(s.bytes);
+ assert.deepEqual(copy.view().document.project,s.document.project);
+ assert.notEqual(s.document.documentId,d.documentId);
+ const entities=s.document.project.world.entities;
+ assert.deepEqual(entities.filter(e=>!s.added.includes(e.id)),base.document.project.world.entities);
+ assert(entities.some(e=>e.kind==='region'&&e.origin==='authored'));
+ assert(s.newRoad&&s.terraces.placed>0);
+ assert.throws(()=>nwDomainPlan(base,{street,reserves:[[{x:-5000,y:-5000},{x:5000,y:5000}]]}),/protected land/);
+ assert.throws(()=>nwDomainPlan(base,{street,rebuild:'false'}),/Replan/);
+ assert.equal(host.view(),base);assert.deepEqual(host.history(),history);
+});
+test('RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtEstate()).bytes);
+ const base=host.view(),world=base.document.project.world;
+ const regionId=world.entities.find(e=>e.kind==='region').id;
+ const opts={regionId,rebuild:true},s=nwDomainPlan(base,opts),after=s.document.project.world;
+ assert(s.removed.length&&s.terraces.placed);
+ assert.deepEqual(after.entities.filter(e=>!s.added.includes(e.id)),world.entities.filter(e=>!s.removed.includes(e.id)));
+ assert.deepEqual(after.relations.filter(r=>!s.added.includes(r.sourceId)&&!s.added.includes(r.targetId)),
+  world.relations.filter(r=>!s.removed.includes(r.sourceId)&&!s.removed.includes(r.targetId)));
+ const targetId=s.removed[0];
+ for(const mutate of [w=>w.policies.locks.push({targetId,aspect:'geometry'}),
+  w=>w.policies.rules.push({targetId:regionId,actor:'manual',action:'retire',decision:'deny'}),
+  w=>w.entities.find(e=>e.id===targetId).origin='authored']){
+  const d=structuredClone(base.document);mutate(d.project.world);
+  const guarded=domainHost(d),v=guarded.view();
+  assert.throws(()=>nwDomainPlan(v,opts),/protected|locked/);assert.equal(guarded.view(),v);
+ }
+ assert.equal(host.view(),base);
+});
