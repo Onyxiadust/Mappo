@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-06B · approved December 16, 2026 Pacific
+
+G26 and the revised [Royal Geography campaign](docs/plans/0.4x/royal-geography.md) are ratified. The Untamed Earth introduces v24, seeded relief and explicit valley sizing. Preserve earlier replay and visual qualification. Keep the atlas current-batch only. RGEO-06C, merge and release remain separate.
+
 ## Royal Geography · RGEO-06 · approved December 16, 2026 Pacific
 
 [The Royal Land Survey](docs/plans/0.4x/royal-geography.md#rgeo-06--the-royal-land-survey) compares pre-road land with remaining clear groups on fixed worlds. Keep markers optional and approaches advisory. Preserve preset replay and the current-batch-only atlas. Seeded range placement, RGEO-07, merge and release remain separate.

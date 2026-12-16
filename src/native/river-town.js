@@ -2,7 +2,8 @@ import {nwRoyalSurvey} from './land-survey.js';
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
+import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+import {nwPrepareTerrainBands,nwGeometryPointLocation,nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
 
@@ -16,6 +17,165 @@ export const nwEarthDefaults=()=>({...nwRangeDefaults(),formation:'mixed',breadt
 export const NW_EARTH_FORMS=Object.freeze({mixed:'Mixed highlands',plateau:'Broad plateaus',terraces:'Stepped terraces',hills:'Rolling foothills',pass:'Mountain pass',canyon:'Winding canyon',basin:'Sunken basins'});
 
 export const nwWatershedDefaults=()=>({...nwEarthDefaults(),waterSeed:73,streams:2,fill:68});
+
+// RGEO-06B. Walk a shared field in world coordinates. Each tip can bend,
+// branch or die. An isolated dome is simply a walk of length zero.
+export const nwWildDefaults=()=>({...nwRiverDefaults(),spanX:410,spanY:790,waterSeed:73,
+ density:62,branching:60,breadth:60,ruggedness:55});
+
+function nwWildField(q,axis,attempt){
+ const vx=q.spanX/2,vy=q.spanY/2,unit=Math.max(1,Math.max(vx,vy)/550);
+ const pitch=14*unit,nx=Math.ceil(vx/pitch)+38,ny=Math.ceil(vy/pitch)+38;
+ const w=2*nx+1,h=2*ny+1;
+ let state=(q.seed^Math.imul(attempt,0x517cc1b7)^0x534141d9^({valley:1,coast:2,alpine:3}[q.form]*0x361f))>>>0;
+ const draw=()=>{
+  state=(state+0x9e3779b9)>>>0;
+  let z=Math.imul(state^(state>>>16),0x21f0aaad);
+  z=Math.imul(z^(z>>>15),0x735a2d97);
+  return ((z^(z>>>15))>>>0)/4294967296;
+ };
+ const peaks=[],rough=q.ruggedness/100;
+ const origins=3+Math.floor(q.density*.105+draw()*3);
+ for(let i=0;i<origins;i++){
+  let x,y;
+  for(let j=0;j<32;j++){
+   x=(draw()*2-1)*(vx/unit+265);y=(draw()*2-1)*(vy/unit+265);
+   const gap=Math.hypot(Math.max(0,Math.abs(x)-vx/unit),Math.max(0,Math.abs(y)-vy/unit));
+   if(gap>55&&gap<290&&Math.abs(axis==='x'?x:y)>55&&peaks.every(p=>Math.hypot(p.x-x,p.y-y)>125))break;
+  }
+  function walk(x,y,a,count,fork){
+   let size=76+draw()*72;
+   for(let j=0;j<count;j++){
+    if(Math.abs(x)>vx/unit+325||Math.abs(y)>vy/unit+325)break;
+    peaks.push({x,y,size,tall:!i&&!j?1:.44+.56*draw()});
+    if(!fork&&j>0&&j<count-1&&draw()<q.branching/175)
+     walk(x,y,a+(draw()<.5?-1:1)*(1+draw()*.7),2+Math.floor(draw()*3),true);
+    a+=(draw()-.5)*(1+rough);
+    const d=65+draw()*70;
+    x+=Math.cos(a)*d;y+=Math.sin(a)*d;size=size*.7+24+draw()*30;
+   }
+  }
+  walk(x,y,draw()*2*Math.PI,draw()<.24?1:3+Math.floor(draw()*5),false);
+ }
+ const phase=draw()*6.28,field=new Float64Array(w*h);
+ for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
+  const x=(i-nx)*14,y=(j-ny)*14,u=axis==='x'?x:y,v=axis==='x'?y:x;
+  const side=(axis==='x'?vx:vy)/unit,end=(axis==='x'?vy:vx)/unit;
+  // Protect the current town, headwater, mouth and ocean. Let foothills
+  // approach different parts of the clearing at different gradients.
+  const fjord=phase+x/52+y/74;
+  const corner=Math.min(74,side*.45,end*.45);
+  const gap=Math.hypot(Math.max(0,Math.abs(u)-side+corner),Math.max(0,Math.abs(v)-end+corner))-corner;
+  const margin=Math.min(gap-17-12*Math.sin(fjord)-6*Math.sin(y/37-x/26),
+   Math.hypot(u,Math.max(0,Math.abs(v)-end-168/unit))-Math.max(20,42/unit),
+   Math.hypot(u,v-(end+164/unit))-Math.max(24,145/unit+18*Math.sin(fjord)),
+   Math.hypot(u,v+end+140/unit)-Math.max(24,138/unit+22*Math.cos(fjord)),
+   q.form==='coast'?v+end+43/unit:Infinity,14*Math.min(i,j,w-1-i,h-1-j));
+  if(margin<=0)continue;
+  const px=x+rough*(18*Math.sin(y/64+phase)+8*Math.sin(x/33-y/21));
+  const py=y+rough*(20*Math.sin(x/56-phase)+8*Math.cos(y/36+x/19));
+  let z=0;
+  for(const p of peaks){
+   const d=((px-p.x)**2+(py-p.y)**2)/(p.size*p.size);
+   if(d<1.8)z=Math.max(z,p.tall*(1-Math.pow(d,.58+q.breadth/100)));
+  }
+  field[j*w+i]=Math.min(z*(q.levels+.8),margin/(14+6*Math.cos(phase+x/57+y/93)));
+ }
+ return {field,w,h,pitch};
+}
+
+// Triangulate each sample quad consistently. Directed crossings put
+// high ground on the left. Only external loops become native bands.
+function nwWildLoops({field,w,h,pitch},level){
+ const next=new Map(),pts=new Map(),n=w*h;
+ function triangle(a,b,c){
+  const ids=[a,b,c];
+  let start,end;
+  for(let t=0;t<3;t++){
+   const i=ids[t],j=ids[(t+1)%3];
+   if((field[i]>=level)===(field[j]>=level))continue;
+   const k=Math.min(i,j)*n+Math.max(i,j);
+   if(field[i]>=level)start=k;else end=k;
+   if(!pts.has(k)){
+    const f=Math.min(.98,Math.max(.02,(level-field[i])/(field[j]-field[i])));
+    const lerp=(l,r,m)=>Math.round((l+(r-l)*f-(m-1)/2)*pitch*1000)/1000||0;
+    pts.set(k,{x:lerp(i%w,j%w,w),y:lerp(Math.floor(i/w),Math.floor(j/w),h)});
+   }
+  }
+  if(start!==undefined)next.set(start,end);
+ }
+ for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
+  const k=j*w+i;triangle(k,k+1,k+w+1);triangle(k,k+w+1,k+w);
+ }
+ const loops=[];
+ for(const first of next.keys()){
+  const ring=[];let k=first,area=0;
+  do{
+   const a=pts.get(k),b=pts.get(next.get(k));area+=a.x*b.y-a.y*b.x;
+   ring.push(a);const v=next.get(k);next.delete(k);k=v;
+  }while(k!==first);
+  if(area>5*pitch*pitch)loops.push(ring);
+ }
+ return loops;
+}
+
+// Remove the least significant bend first. Recompute both neighbours
+// after each removal. Stay within the native 128 vertex ring limit.
+function nwWildSimplify(ring,pitch){
+ const a=ring.slice();
+ while(a.length>6){
+  let best=Infinity,index=0;
+  for(let i=0;i<a.length;i++){
+   const p=a[(i+a.length-1)%a.length],v=a[i],r=a[(i+1)%a.length];
+   const size=Math.abs((v.x-p.x)*(r.y-p.y)-(v.y-p.y)*(r.x-p.x));
+   if(size<best){best=size;index=i;}
+  }
+  if(a.length<=128&&best>pitch*pitch*.23)break;
+  a.splice(index,1);
+ }
+ return a;
+}
+
+export function nwWildBands(q,axis,band){
+ // A narrow saddle can close during vertex reduction. Validate the whole
+ // tree on temporary native IDs before reserving any records. A retry
+ // consumes only the land stream and shares the same validation budget.
+ const meter=nwCreateStructureMeter();
+ for(let attempt=0;attempt<6;attempt++){
+  const rows=[],ids=new Map();
+  nwWildTrace(q,axis,attempt,(name,outer,parentId)=>{
+   const id='e:00000000000000000000000000000001:'+(rows.length+1);
+   rows.push({id,kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
+    payload:{name,deltaMm:q.rise*1000,parentId}});
+   return id;
+  });
+  if(!rows.length)continue;
+  try{nwPrepareTerrainBands(rows,meter);}
+  catch(error){
+   if(nwDiagnosticCodeIs(error,'GEOMETRIC_CONFLICT'))continue;
+   throw error;
+  }
+  for(const e of rows)ids.set(e.id,band(e.payload.name,e.geometry.polygons[0].outer,ids.get(e.payload.parentId)??null));
+  return attempt;
+ }
+ throw Error('No valid ridge contours after six attempts. Change the land seed or lower ruggedness.');
+}
+
+function nwWildTrace(q,axis,attempt,band){
+ const grid=nwWildField(q,axis,attempt);
+ let previous=[];
+ for(let z=1;z<=q.levels;z++){
+  const current=[];
+  for(const loop of nwWildLoops(grid,z)){
+   const ring=nwWildSimplify(loop,grid.pitch);
+   const parent=previous.find(p=>nwGeometryPointLocation(ring[0],p.shape,nwCreateStructureMeter())==='inside');
+   if(z>1&&!parent)continue;
+   const id=band('Wild range '+z+' · '+(current.length+1),ring,parent?.id??null);
+   current.push({shape:[{outer:ring,holes:[]}],id});
+  }
+  previous=current;
+ }
+}
 
 // Trace the terminal ridge crests downhill. The two outlets lie in reserved
 // strips beyond the development rectangle, upstream and downstream of town.
@@ -94,7 +254,7 @@ export function nwSummitSurvey(world){
   const mid=ring.length/2;
   let pad=null;
   for(const k of [.5,.35,.65,.2,.8]){
-   const i=Math.round(k*(mid-1)),a=ring[i],c=ring[ring.length-1-i];
+   const i=Math.round(k*(mid-1)),a=ring[i],c=b.payload.name.startsWith('Wild range ')?ring[i+Math.floor(mid)]:ring[ring.length-1-i];
    const x=(a.x+c.x)/2,y=(a.y+c.y)/2;
    const square=[{outer:[{x:x-11,y:y-11},{x:x+11,y:y-11},{x:x+11,y:y+11},{x:x-11,y:y+11}],holes:[]}];
    if(nwClassifyOccupiedArea(square,b.geometry.polygons,meter)==='contained'&&!channels.some(e=>nwGeometryPolygonsContact(square,e.geometry.polygons,meter))){pad={x,y};break;}
@@ -312,6 +472,7 @@ export function nwRiverTownPlan(q){
    coast.push(point(r+165,bottom-245),point(l-165,bottom-245));
    water('Outer bay','ocean',area(axis==='x'?coast.reverse():coast));
   }else water('Lower lake','lake',area(oval(bottom-140,98,87)));
+  if(q.density!==undefined){nwWildBands(q,axis,band);return rows;}
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
    if(q.peaks){

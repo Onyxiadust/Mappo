@@ -389,6 +389,14 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
+    assert.equal(await a('world-layout').inputValue(),'wild');
+    await a('world-branching').fill('85');await ready();
+    await a('wild-fit').click();await ready();
+    const [wildFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+    const wild=JSON.parse(await readFile(await wildFile.path(),'utf8'));
+    assert.equal(wild.formatVersion,24);assert.equal(wild.landscape.branching,85);
+    assert(wild.landscape.spanX<410);
+    await a('world-layout').selectOption('drain');await ready();
     assert.equal(await a('world-layout').inputValue(),'drain');
     assert.match(await a('flow-readout').innerText(),/2 tributaries/);
     await a('world-inspect').click();assert.match(await a('flow-readout').innerText(),/source/);

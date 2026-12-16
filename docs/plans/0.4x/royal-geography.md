@@ -1,6 +1,6 @@
 # Royal Geography · RGEO-01 · The Great Cartographic Charter
 
-Owner ratification, December 16, 2026 Pacific. All 25 decisions passed. The first batch establishes the engineering contract and baseline. Subsequent batches describe planned work.
+Owner ratification, December 16, 2026 Pacific. All 25 original decisions passed. The owner subsequently ratified G26 and the revised delivery order on December 16, 2026. The first batch establishes the engineering contract and baseline. Subsequent batches describe planned work.
 
 ## Ratified decisions
 
@@ -31,6 +31,11 @@ Owner ratification, December 16, 2026 Pacific. All 25 decisions passed. The firs
 | G23 | Retire redundant generator interfaces once capability parity is established. | 14 |
 | G24 | Require a fresh downloadable MappoStudio build, updated atlas and user-experience report after every functional batch. | 02 |
 | G25 | Require the Great Geographical Census before declaring the campaign complete. | 15 |
+| G26 | The Doctrine of Organic Unity. All procedurally generated geographical, environmental and civil features shall be developed as interdependent components of a continuous world. Settlement morphology shall emerge from the geography, and geographical features shall actively influence the location, character, connectivity and development of civilization. | 06B onward |
+
+### Visual qualification
+
+Keep the owner's December 16 mountain-town reference as a benchmark for integration. Look for streets following contours, inhabited terraces linked to lowlands, water near properties, a distinct summit center and vegetation filling interstitial space. Do not impose concentric rings. Review varied seeds at landscape and neighborhood scales. Record repetitive layouts, unexplained gaps, water and cliff proximity, elevated principal shares, route readability and visual failures alongside technical results. A pass in geometry alone cannot qualify organic unity.
 
 ## Baseline and reproducible findings
 
@@ -114,15 +119,18 @@ Proposed engineering budgets for RGEO-02, subject to measurement. Start with at 
 | 04 | The Shaping of the Earth | Buildable folds, plateaus, terraces, hills, valleys, canyons and basins |
 | 05 | The Watershed | Drainage, tributaries, lakes and seas |
 | 06 | The Royal Land Survey | Dry capacity, elevation suitability and potential access before roads |
-| 07 | The First Settlers | Site preferences and elevation allocations with unmet counts |
-| 08 | The Mountain Roads | Passes, switchbacks, ramps, bridges and verified grades |
+| 06B | The Untamed Earth | Seeded origins, branching ridges, isolated relief and irregular clearings |
+| 06C | The Winding Waters | Terrain-driven rivers, lakes and drainage |
+| 06D | The Living Landscape | Natural valleys, habitable shelves and geographical proximity |
+| 07 | The First Settlers | Geography-driven settlement placement and elevation allocations with unmet counts |
+| 08 | The Mountain Roads | Contour-following streets, passes, switchbacks, ramps, bridges and verified grades |
 | 09 | The Hanging Cities | One connected settlement across lowland, hillside and summit districts |
-| 10 | The United Kingdom | Independent towns, satellites, highways and wilderness |
-| 11 | The Civilized World | Architectural, district, property and estate parity |
-| 12 | The Wildlands | Vegetation, forests and farms respecting occupied land |
-| 13 | The Sovereign World | Protected edits, bounded reshaping and selective regeneration |
-| 14 | The World Generator | One interface, replay and parity proof before retirement |
-| 15 | The Great Geographical Census | 1,000 worlds with published results and failures |
+| 10 | The United Kingdom | Organically connected towns, satellites, highways and wilderness |
+| 11 | The Civilized World | Geography-responsive architecture and districts with property and estate parity |
+| 12 | The Wild Kingdom | Vegetation, forests and farms respecting occupied land |
+| 13 | The Sculptors | Protected edits, bounded reshaping and selective regeneration |
+| 14 | The Great Unification | One interface, replay and parity proof before retirement |
+| 15 | The Great Geographical Census | Technical and visual qualification of 1,000 worlds with published results and failures |
 
 Each functional batch must be usable in the offline build, with a current-batch atlas, editable examples, UX changes and limitations. Census strata each contain 100 worlds covering flat, hills, mountain valleys, summit, multi-level mountain cities, river, coastal, canyon/basin, multiple settlements and extreme/adversarial inputs. Report complete, partial, refused, invalid and timed-out outcomes separately. Publish coverage gaps, placement ratios, connectivity, preservation, replay, timings and capacity by stratum. Never count missing evidence as success.
 
@@ -181,3 +189,12 @@ Approved December 16, 2026 Pacific. Source 75dcd3be. For fixed worlds v20–23, 
 Start at 24 m pitch and widen in 2 m increments to cap work at 65,536 cells. Mark inclusive edge contacts and fill scan lines. Count one 20 m square per wholly clear tile inside the fixed valley or a band. Exclude water, contour edges, then occupied space in that order. Count zero-capacity supports too. Group by shared side and support. Rank by count times (1 + bounding rectangle fill) / 2, divided by (1 + estimated cost / 500 m). Break ties by larger group then scan order. A dry grid search from valley tiles or later road tiles may cross cliffs and undeveloped aprons. Cost is the larger of grid distance and net elevation change divided by an assumed 12% grade. A missing approach scores zero. Internal rises, turns, landing space, legal access and route geometry are unresolved. Group size is a planning estimate. The overlay does not write to the world.
 
 Verify narrow water exclusions, signed parent heights, unchanged pre-road capacity across demand, support corners, earlier recipes, browser inspection and strict connectivity. Rollback removes preview calculations and controls only. Owner feedback on empty space exposes the fixed ridge strips. Before First Settlers, propose a separate seeded layout revision with variable range origins, branching, bends and valley widths, preserving fixed-world replay. Placement, quotas and road construction remain pending.
+
+
+## RGEO-06B · The Untamed Earth
+
+Approved December 16, 2026 Pacific alongside G26. Baseline 84f97650. Generation preset v24 adds an independent seeded terrain field. Earlier fixed and legacy worlds retain their readers. The terrain seed, form and dimensions determine irregular ridge origins, termination, spurs and summit extent. Sweep variable-height peaks over a warped field. Trace directed triangle crossings, retain external contours, simplify to at most 128 vertices and validate native nesting before allocating the map. Tiny loops are omitted and enclosed hollows are filled. Retry at most six deterministic land candidates with a shared native validation meter. The water seed and population leave a fixed land request intact.
+
+The current planner needs a protected central clearing. Fit valley to town sizes a new request using a detached fixed-valley measurement. Reroll world also requests that fit. Ordinary edits keep dimensions and may report insufficient space. Preserve the default trunk, lake or estuary and bridges. Tributaries and closed basin controls remain available in Watershed. The spring terraces and stream corridor remain constrained until the drainage work. Elevated neighborhoods and connected roads remain outstanding.
+
+Verify strict geometry, crossover seeds, world replay, earlier formats, user-controlled fitting, v24 import and export, and visual silhouettes. The atlas contains this batch alone. Reverting the feature removes the v24 reader while leaving native saves editable. Next is RGEO-06C, The Winding Waters.

@@ -1906,3 +1906,33 @@ test('Royal Land Survey | dry connected sites precede streets and exclude occupi
  assert(scan.finish({entities:[]}).after.sites.every(l=>!l.approach));
  assert(nwRoyalSurvey({spanX:14000,spanY:14000},[]).finish({entities:[]}).samples<=65536);
 });
+
+test('Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing',async()=>{
+ const {nwWildDefaults}=await import('../src/native/river-town.js');
+ const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:24,townVersion:1,landscape:{...nwWildDefaults(),spanX:960,spanY:1080}};
+ for(const change of [{density:-1},{density:101},{branching:1.1},{ruggedness:101},{breadth:null},{waterSeed:-1},{streams:2}]){
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:23}));
+ function run(change={},target=72){
+  const a=nwStudioTown({...p,landscape:{...p.landscape,...change},settings:{...p.settings,target}});
+  const h=nwMountainHost();h.open(a.bytes);
+  const {project}=h.view().document,ground=nwPlanningGround(project.world);
+  assert.equal(a.planning.counts.buildings,target);
+  assert(a.crossings&&a.summits.length&&a.survey.before.slots);
+  const ranges=ground.bands.filter(e=>e.payload.name.startsWith('Wild range '));
+  assert(ranges.length&&ranges.every(e=>e.geometry.polygons[0].outer.length<=128));
+  return {land:ranges.map(e=>e.geometry),water:ground.water.map(e=>e.geometry),survey:a.survey.before};
+ }
+ const base=run();
+ assert.deepEqual(base,run({},96));
+ const wet=run({waterSeed:812});
+ assert.deepEqual(wet.land,base.land);assert.notDeepEqual(wet.water,base.water);
+ assert.notDeepEqual(run({seed:48}).land,base.land);
+ assert.notDeepEqual(run({branching:0}).land,base.land);
+ const fit=nwFitWildValley(p);
+ assert(fit.spanX<500&&fit.spanY<800);
+ assert.equal(p.landscape.spanX,960);
+ run(fit);
+});

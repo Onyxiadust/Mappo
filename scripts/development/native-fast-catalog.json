@@ -585,7 +585,8 @@
         "Shaping the Earth | broadened contours preserve the field and split at low passes",
         "Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay",
         "Watershed | native mountain springs descend to real confluences and a lake or coastal outlet",
-        "Royal Land Survey | dry connected sites precede streets and exclude occupied tiles"
+        "Royal Land Survey | dry connected sites precede streets and exclude occupied tiles",
+        "Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing"
       ],
       "deferred": []
     },
