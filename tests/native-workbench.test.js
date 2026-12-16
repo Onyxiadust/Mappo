@@ -1987,3 +1987,21 @@ test('Winding Waters | six-level headwater edits fit the normal review and histo
  h.applyMove(op,op.effects.map(e=>e.id));h.undo();
  assert.deepEqual(h.view().document.project.world.entities.find(e=>e.id===water.id),water);
 });
+
+test('Winding Waters | bank clearance follows the actual shoreline on both sides',async()=>{
+ const {nwWindingDefaults,nwRiverTownPlan}=await import('../src/native/river-town.js');
+ const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const landscape={...nwWindingDefaults(),seed:43};
+ const {dry}=nwRiverTownPlan(landscape);
+ const a=nwStudioTown({...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape});
+ const {project}=JSON.parse(new TextDecoder().decode(a.bytes));
+ const ring=project.world.entities.find(e=>e.payload.name==='Valley river').geometry.polygons[0].outer;
+ let usable=0;
+ for(const [i,p] of ring.entries()){
+  const q=ring.at(-1-i),x=(p.x+q.x)/2,y=(p.y+q.y)/2;
+  if(Math.abs(y)>350)continue;
+  assert(!dry({x,y})&&!dry(p)&&!dry({x:p.x+10,y:p.y}));
+  if(dry({x:x<0?22:-22,y}))usable++;
+ }
+ assert(usable>0);
+});

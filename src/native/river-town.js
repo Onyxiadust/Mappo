@@ -555,7 +555,7 @@ export function nwRiverTownPlan(q){
  const failSize=()=>{throw Error('Town exceeds the fixed valley. Increase the valley width or height, or request fewer buildings. Geography was preserved.');};
  let routed=[],crossings=0;
  function checkBounds(){if(fixed&&!routed.every(inside))failSize();}
- const half=q.width/2,drift=(q.winding??0)*.20,margin=half+24+Math.max(0,drift-9);
+ const half=q.width/2,drift=(q.winding??0)*.20,margin=half+(q.winding===undefined?24:Math.max(22,drift+8));
  function route({nodes,edges},boundary,m){
   const points=[...nodes,...edges.flatMap(e=>e.interior)];
   const candidates=[];
@@ -667,6 +667,28 @@ export function nwRiverTownPlan(q){
  }
  // Materialize the land before the street planner requests any space.
  const reserved=fixed?geography([-extent(axis),extent(axis)],[-extent(along),extent(along)]):null;
+ // A lot has a 5.6 by 7.6 m half-envelope and an approach of 9 m.
+ // Test its centre against the actual bank with a 12 m buffer. A point
+ // deep within a wide body can be far from the edge and still be wet.
+ const bodies=q.winding===undefined?null:reserved.filter(e=>e.kind==='waterBody').map(e=>{
+  const ring=e.geometry.polygons[0].outer;
+  return {ring,polygons:e.geometry.polygons,x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
+ }).map(({ring,polygons,x,y})=>({ring,polygons,minX:Math.min(...x)-12,maxX:Math.max(...x)+12,minY:Math.min(...y)-12,maxY:Math.max(...y)+12}));
+ function dry(s){
+  if(fixed&&!inside(s))return false;
+  if(!bodies)return Math.abs(s[axis]-center)>margin;
+  for(const b of bodies){
+   if(s.x<b.minX||s.x>b.maxX||s.y<b.minY||s.y>b.maxY)continue;
+   const ring=b.ring;
+   for(let i=0;i<ring.length;i++){
+    const a=ring[i],p=ring[(i+1)%ring.length],x=p.x-a.x,y=p.y-a.y;
+    const t=Math.min(1,Math.max(0,((s.x-a.x)*x+(s.y-a.y)*y)/(x*x+y*y)));
+    if((s.x-a.x-t*x)**2+(s.y-a.y-t*y)**2<=144)return false;
+   }
+   if(nwGeometryPointLocation(s,b.polygons,nwCreateStructureMeter())!=='outside')return false;
+  }
+  return true;
+ }
  function finish(project){
   const world=project.world,es=new Map(world.entities.map(e=>[e.id,e]));
   const roads=world.entities.filter(e=>e.kind==='road').map(e=>({e,ps:nwRoadCentreline(e,es)}));
@@ -711,5 +733,5 @@ export function nwRiverTownPlan(q){
   return bridges;
  }
  return {survey:reserved?nwRoyalSurvey(q,reserved):null,get reservedEntities(){return reserved?reserved.length+crossings:0;},
-  route,expand(){if(fixed)checkBounds();else center*=1.5;},dry:s=>(!fixed||inside(s))&&Math.abs(s[axis]-center)>margin,finish};
+  route,expand(){if(fixed)checkBounds();else center*=1.5;},dry,finish};
 }

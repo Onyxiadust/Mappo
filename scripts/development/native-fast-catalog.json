@@ -588,7 +588,8 @@
         "Royal Land Survey | dry connected sites precede streets and exclude occupied tiles",
         "Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing",
         "Winding Waters | native mountain forks meet the valley river above real crossings and an outlet",
-        "Winding Waters | six-level headwater edits fit the normal review and history budgets"
+        "Winding Waters | six-level headwater edits fit the normal review and history budgets",
+        "Winding Waters | bank clearance follows the actual shoreline on both sides"
       ],
       "deferred": []
     },
