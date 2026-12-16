@@ -421,6 +421,13 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.match(await a('domain-report').innerText(),/satellites settled.*Workshop/);
     assert.deepEqual((await read()).project,landscape.project);
     await a('domain-growth').selectOption('off');
+    await a('domain-division').selectOption('narrow');
+    await a('domain-preview').click();
+    assert.match(await a('domain-report').innerText(),/surveyed/);
+    await a('domain-plot').click();
+    assert.match(await a('domain-status').innerText(),/Lot 1 of .*setback/);
+    assert.deepEqual((await read()).project,landscape.project);
+    await a('domain-division').selectOption('off');
     await a('domain-hearts').selectOption('1');
     assert(await a('domain-copy').isDisabled());
     await a('domain-preview').click();
@@ -592,6 +599,20 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('mountain-file').setInputFiles({name:'living.mountain.json',mimeType:'application/json',buffer:Buffer.from(growthText)});
     await livingReady();assert(await a('mountain-gaps').isChecked());await linkedRoads();
     console.log('LIVING_KINGDOM_OK',engine);
+    await a('mountain-division').selectOption('balanced');
+    await a('mountain-plot-setback').fill('3');
+    const plotsReady=()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-districts').textContent.includes('surveyed'));
+    await plotsReady();
+    await a('mountain-plot').click();assert.match(await a('mountain-stats').innerText(),/Lot 1 of .*setback/);
+    await a('mountain-fit').click();
+    const [plotFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const plotText=await readFile(await plotFile.path(),'utf8');
+    assert.deepEqual(JSON.parse(plotText),{...JSON.parse(growthText),formatVersion:12,plotBase:11,
+     plots:{division:'balanced',contrast:70,street:60,alignment:90,setback:3,corners:true,fill:80}});
+    await a('mountain-reset').click();assert.equal(await a('mountain-division').inputValue(),'off');
+    await a('mountain-file').setInputFiles({name:'plots.mountain.json',mimeType:'application/json',buffer:Buffer.from(plotText)});
+    await plotsReady();await linkedRoads();assert.equal(await a('mountain-plot-setback').inputValue(),'3');
+    console.log('ROYAL_SURVEYORS_OK',engine);
     await a('mountain-reset').click();
     console.log('KINGS_ROADS_OK',engine);
     await a('mountain-estate').selectOption('keep');

@@ -507,3 +507,14 @@ In Generation Studio, choose **Landscapes** or **Settle current map**, then sele
 * **Leave open lots where possible** holds a free frontage plot after the first ordinary property in each district. Green outlines indicate gaps. They stay empty for this plan and remain available for later editing or development.
 
 A smaller or steeper site can fall short of the property or satellite target. Try a longer street, more planning squares or smaller lots. Landscape preset v11 stores the growth settings. Saving a map keeps its editable geometry. District colors and gap markers are preview aids.
+
+### The Royal Surveyors
+
+In Generation Studio, open **Landscapes** or **Settle current map**. Choose **Balanced frontage**, **Narrow rows** or **Broad plots** under **The Royal Surveyors**. Existing parcels preserves older behavior. The survey applies to ordinary properties, including shop and workshop lots. Hearts, greens and dedicated estates keep their own layout rules.
+
+* Raise **Lot contrast** for more variation in frontage. Raise **Street influence** to prefer shorter paths to wider roads. Narrow rows can fit more buildings. Broad plots favor larger holdings.
+* **Front setback** measures from the front parcel line to the door. A shallow lot can reduce the requested 1–5 m depth. **Road alignment** at 100 keeps the facade parallel to the local road segment. Lower values allow small turns, with a bend in the entrance path when needed.
+* **Building fill** adjusts the building inside the available envelope. It is a relative setting. Inspect lot reports the actual footprint percentage.
+* **Favor and clip corners** gives sites near junctions and bends priority and cuts back the exposed front corner. The survey can also widen the back of a lot where there is dry land clear of boundaries, neighbors and driveways.
+
+Choose **Inspect lot** and **Next lot** for individual widths, setbacks, areas and coverage. Teal lines show ordinary boundaries, rust marks lots near road turns or junctions and gold traces paths. Save a landscape preset to retain the controls. Open a map save to edit the actual buildings, paths and parcels.

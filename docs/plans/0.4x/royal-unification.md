@@ -171,3 +171,13 @@ Offer up to three satellite requests. Reserve up to 40 percent of the requested 
 Quarter character influences candidate order and native footprints. Commercial frontage favors short approaches, workshops favor yard depth, and outer plots transition to houses. Preserve functional entrances, civic roles, estates and decorative access exemptions. A voluntary gap excludes a vacant plot and crossing access paths for this preview only. It creates no archive records. Adjacent frontage spacing tapers with distance. A low density can reduce placement.
 
 Wrap property-bearing landscape versions 6 through 10 in version 11 only with explicit growth controls. Validate closed settings, nested recipe replay, locked layers, admission, geometry, independent reopening, current-map protection, API reset and editor controls in both browsers. Retain prior preset and native save formats. Full native qualification applies. No merge or release.
+
+## RU-07 · The Royal Surveyors
+
+Approved December 15, 2026 Pacific. Survey ordinary properties on new terrain or a detached current map. Preserve civic and estate priority, green plots, protected records, open gaps and street eligibility. Keep previous recipes on the original candidate sequence. Version 12 landscape presets wrap property-bearing versions 6–11 only with plot controls enabled. Native map format and limits stay unchanged.
+
+Divide usable frontage into seeded widths in each road segment’s local frame. Test additional offsets and narrower cuts for irregular strips. Rank frontage by access, street width, lot preference and proximity to actual bends and shared junctions. Preserve the existing full-strip district test. Choose a door setback subject to remaining lot depth. Fit the footprint around the entry port and rotate up to 0.15 radians from the street tangent. Provide an elbow for angled doors so both terminals are perpendicular. Check all access segments. Outbuildings retain their existing exemption.
+
+After occupancy, test each rear corner independently for extra room. Require containment in the district, applicable region and clearance from other plots, access routes, protected land and roads. Preserve the original envelope if there is no room. Report widths at the original front line, realized setbacks, area and footprint coverage. Net area compares completed polygons against their initial rectangular envelopes.
+
+Witness recipe rejection and replay, strict access, exact containment and clearance, projected entrances, partial capacity, protected maps, API reset, editor inspection, download and reload. Full native qualification applies. RU-08 owns the wider architectural catalogue and compound choices. No merge or release.

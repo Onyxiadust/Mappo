@@ -1,3 +1,4 @@
+import {nwPlotRecipe} from './surveyors.js';
 import {nwGrowthRecipe} from './living-kingdom.js';
 import {nwRoadCharter} from './kings-roads.js';
 import {nwKingdomRecipe} from './kingdom.js';
@@ -121,6 +122,7 @@ export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
 export function nwDomainPlan(view,settings={}){
  const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
  nwTerraceRecipe(p);
+ if(Object.hasOwn(p,'plots'))p.plots=nwPlotRecipe(p.plots,p);
  if(Object.hasOwn(p,'growth'))p.growth=nwGrowthRecipe(p.growth,p);
  if(Object.hasOwn(p,'hearts'))p.hearts=nwKingdomRecipe(p.hearts,p);
  if(Object.hasOwn(p,'arteries'))p.arteries=nwRoadCharter(p.arteries,p);
@@ -179,9 +181,10 @@ export function nwDomainPlan(view,settings={}){
   anchor:p.anchor,roads:new Set(eligible.sort((a,b)=>a.distance-b.distance).slice(0,16).map(e=>e.id)),
   inside:region?(ps,m)=>nwClassifyOccupiedArea(ps,region.geometry.polygons,m)==='contained':null,
   clear(c,m){
+   if(c.survey)for(const e of paths)if(nwGeometryPathHitsPolygons(e.geometry.points,e.payload.width/2,c.parcel,m))return false;
    for(const ps of obstacles)if(nwGeometryPolygonsContact(c.parcel,ps,m)||nwGeometryPathHitsPolygons(c.path,.5,ps,m))return false;
    for(const e of paths)for(let j=1;j<e.geometry.points.length;j++)
-    if(nwGeometrySegmentsNear(...c.path,e.geometry.points[j-1],e.geometry.points[j],.5+e.payload.width/2,m))return false;
+    for(let k=1;k<c.path.length;k++)if(nwGeometrySegmentsNear(c.path[k-1],c.path[k],e.geometry.points[j-1],e.geometry.points[j],.5+e.payload.width/2,m))return false;
    return true;
   }};
  const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};

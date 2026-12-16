@@ -1401,3 +1401,82 @@ test('RU-06 | landscape API keeps the selected growth controls through apply and
  w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
  assert.deepEqual(JSON.parse(w.getGenerationPreset()).growth,p.growth);
 });
+
+const ruSurvey=(base,plots={})=>({...base,formatVersion:12,plotBase:base.formatVersion,plots:{
+ division:'balanced',contrast:70,street:60,setback:2,corners:true,alignment:90,fill:80,...plots}});
+const ruGardens=()=>ruLiving(ruRoads({...ruTide(),homes:20,target:110},'organic','bridge',['north','east','south','west']),
+ {shape:'long',density:100,satellites:2,gaps:true});
+test('RU-07 | optional plot controls reject invalid nested recipes and preserve previous versions',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtTerrace()),ruTide(),ruRoads(ruTide()),ruGardens()]){
+  const p=ruSurvey(base);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).plots));
+  assert.throws(()=>nwMountainRecipe({...base,plots:p.plots}));
+  assert.deepEqual(nwMountainRecipe(base),base);
+ }
+ for(const q of [{division:'grid'},{contrast:-1},{fill:101},{street:3.5},{setback:0},{setback:6},{alignment:-0},{corners:1},{other:1}])
+  assert.throws(()=>nwMountainRecipe(ruSurvey(rtTerrace(),q)));
+ assert.throws(()=>nwMountainRecipe(ruSurvey(rtGround())));
+ assert.throws(()=>nwMountainRecipe(ruSurvey(rtCharter(rtGround()))));
+});
+test('RU-07 | fitted yards stay inside districts and clear all other parcels, gaps and routes',async()=>{
+ const {nwClassifyOccupiedArea,nwGeometryPolygonsContact,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const a=nwMountainWorld(ruSurvey(ruGardens())),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.terraces,b.terraces);assert.deepEqual(a.route,b.route);
+ const {lots,gaps}=a.terraces;
+ assert.equal(a.summary.properties,20);assert.equal(a.summary.surveyed,16);assert.equal(a.summary.bridges,3);
+ assert(lots.some(v=>v.corner==='junction')&&lots.some(v=>v.corner==='bend'));
+ assert(new Set(lots.map(v=>v.width)).size>5&&a.summary.yardGain>0&&gaps.length);
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world,kind=k=>w.entities.filter(e=>e.kind===k);
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ for(const l of lots){
+  const m=nwCreateStructureMeter(),area=[{outer:l.plot,holes:[]}];
+  const own=kind('parcel').find(e=>JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(l.plot));
+  assert(own);assert.equal(l.plot.length,l.corner?5:4);
+  assert.equal(nwClassifyOccupiedArea(area,[a.settlement.districts[l.district].polygon],m),'contained');
+  const house=kind('building').find(e=>e.geometry.transform.x===l.entry.x&&e.geometry.transform.y===l.entry.y);
+  assert.equal(nwClassifyOccupiedArea(nwGeometryWorldPolygons(house,m),area,m),'contained');
+  for(const other of kind('parcel'))if(other!==own)assert(!nwGeometryPolygonsContact(area,other.geometry.polygons,m));
+  for(const g of gaps)assert(!nwGeometryPolygonsContact(area,[{outer:g.plot,holes:[]}],m));
+  for(const e of kind('accessPath'))if(e.geometry.points[0].x!==l.entry.x||e.geometry.points[0].y!==l.entry.y)
+   assert(!nwGeometryPathHitsPolygons(e.geometry.points,.5,area,m));
+  for(const r of a.plan.roads)assert(!nwGeometryPathHitsPolygons(r.points,r.width/2,area,m));
+  assert.equal(l.path.length,3);assert(l.area>l.footprint);
+ }
+ const reopened=nwMountainHost();reopened.open(host.save());assert.deepEqual(reopened.view().document.project.world,w);
+});
+test('RU-07 | subdivision, frontage, alignment, setback and building fill are independent of terrain',()=>{
+ const base=rtTerrace({siting:'defensive',lots:'village',target:56});
+ const run=q=>nwMountainWorld(ruSurvey(base,q));
+ const small=run({fill:0}),large=run({fill:100}),aligned=run({alignment:100}),rear=run({setback:5});
+ assert.deepEqual(small.route,large.route);assert.deepEqual(small.settlement,rear.settlement);
+ assert.deepEqual(small.terraces.lots.map(v=>v.plot),large.terraces.lots.map(v=>v.plot));
+ assert(large.terraces.lots.every((v,i)=>v.footprint>small.terraces.lots[i].footprint));
+ assert(aligned.terraces.lots.every(v=>v.angle===0&&v.path.length===2));
+ assert(rear.terraces.lots.some(v=>v.setback===5));
+ const width=a=>a.terraces.lots.reduce((n,l)=>n+l.width,0)/a.terraces.lots.length;
+ assert(width(run({division:'narrow'}))<width(run({division:'broad'})));
+ assert.notDeepEqual(run({street:0}).terraces.lots,run({street:100}).terraces.lots);
+ assert.notDeepEqual(run({contrast:0}).terraces.lots,run({contrast:100}).terraces.lots);
+});
+test('RU-07 | surveying a current map respects denied ground and keeps the original project intact',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),plots=ruSurvey(rtTerrace()).plots;
+ const a=nwDomainPlan(base,{street,plots});
+ assert(a.terraces.lots.length>0);
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{street,plots,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.throws(()=>nwDomainPlan(base,{street,plots:{...plots,corners:0}}));
+ assert.equal(host.view(),base);
+});
+test('RU-07 | landscape API preserves the survey plan through apply and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,p=ruSurvey(ruLiving(rtTerrace()));
+ assert(w.getLandscapeContract().versions.includes(12));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const a=w.previewLandscape({text:JSON.stringify(p)});
+ assert(a.summary.surveyed>0);w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+});

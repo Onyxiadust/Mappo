@@ -1,3 +1,7 @@
+## Royal Unification RU-07 · approved December 15, 2026 Pacific
+
+[The Royal Surveyors](docs/plans/0.4x/royal-unification.md#ru-07--the-royal-surveyors) adds variable subdivision, fitted yards, setbacks, alignment and fill. Preserve older presets and civic priority, verify access and keep the atlas cumulative. Defer RU-08, merge and release.
+
 ## Royal Unification RU-06 · approved December 15, 2026 Pacific
 
 [The Living Kingdom](docs/plans/0.4x/royal-unification.md#ru-06--the-living-kingdom) shares town silhouettes, quarter character, density, open frontage and satellite planning with landscapes and current maps. Preserve existing presets and native access, report partial placement and keep the atlas cumulative. Defer RU-07, merge and release.

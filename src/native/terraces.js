@@ -1,3 +1,4 @@
+import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
 import {nwApproachMiss} from './kings-roads.js';
 import {nwHeartBuildings} from './kingdom.js';
@@ -42,23 +43,25 @@ function spans(ring,left,right,m){
 
 function terraceCandidates(d,roads,p,m,estate=false){
  const [preferred,depth,minWidth]=estate?[28,34,16]:terraceSizes[p.lots],options=[];
- const ring=d.polygon.outer;
+ const ring=d.polygon.outer,q=p.plots&&!estate?p.plots:null;
+ const minimum=q?Math.max(6.4,minWidth*.84):minWidth;
  for(const r of roads){
   if(r.height!==d.height)continue;
   for(const segment of r.segments)for(const sign of [1,-1]){
    const {a,ux,uy,len,offset}=segment,radius=r.width/2;
    const local=ring.map(v=>({x:(v.x-a.x)*ux+(v.y-a.y)*uy,y:sign*((v.y-a.y)*ux-(v.x-a.x)*uy)-radius}));
    const left=Math.min(...local.map(v=>v.x)),right=Math.max(...local.map(v=>v.x));
-   if(right-left<minWidth||Math.max(...local.map(v=>v.y))<8||Math.min(...local.map(v=>v.y))>32)continue;
+   if(right-left<minimum||Math.max(...local.map(v=>v.y))<8||Math.min(...local.map(v=>v.y))>32)continue;
    const point=(x,y)=>({x:a.x+ux*x-uy*sign*(y+radius)||0,y:a.y+uy*x+ux*sign*(y+radius)||0});
    const rotation=Math.atan2(uy*sign,ux*sign)||0;
    // Only the driveway cap must fit between the two bends. Both edges
    // of the actual lot are independently clipped against the dry district.
-   const from=Math.max(.8,left+minWidth/2),to=Math.min(len-.8,right-minWidth/2);
+   const from=Math.max(.8,left+minimum/2),to=Math.min(len-.8,right-minimum/2);
    const steps=Math.max(1,Math.ceil((to-from)/2));
-   for(let j=0;j<=steps&&from<=to;j++){
-    const x=from+(to-from)*j/steps;
-    for(const width of estate?[preferred,22,minWidth]:[preferred,minWidth]){
+   const cuts=q?nwFrontageCuts(q,p.seed,segment,sign,from,to,preferred,minWidth,m):null;
+   for(let j=0;j<(cuts?cuts.length:steps+1)&&from<=to;j++){
+    const x=cuts?cuts[j].x:from+(to-from)*j/steps;
+    for(const width of cuts?[cuts[j].width]:estate?[preferred,22,minWidth]:[preferred,minWidth]){
      const half=width/2;
      if(x-half<left||x+half>right)continue;
      for(const [near,far] of spans(local,x-half-.5,x+half+.5,m)){
@@ -70,7 +73,9 @@ function terraceCandidates(d,roads,p,m,estate=false){
       if(typeof terminal==='string')continue;
       const entry=point(x,near+1.2),path=[{...entry,z:0},{...terminal.point,z:0}];
       const score=width*.95+Math.min(depth,back-near)*.35-near*.65-Math.hypot(entry.x-d.center.x,entry.y-d.center.y)*.055;
-      options.push({score,pathLength:near+1.2,width,depth:back-near,parcel:[{outer,holes:[]}],entry,rotation,path,station,r,index:terminal.segment});
+      const c={score,pathLength:near+1.2,width,depth:back-near,parcel:[{outer,holes:[]}],entry,rotation,path,station,r,index:terminal.segment};
+      if(q)nwSurveyCandidate(c,q,d,sign,nwPlotCorner(r,segment,x,width),cuts[j].rank,p.seed);
+      options.push(c);
       break;
      }
     }
@@ -81,19 +86,22 @@ function terraceCandidates(d,roads,p,m,estate=false){
 }
 
 function clearApproach(c,taken,roads,bands,water,m){
- const [a,b]=c.path;
+ const near=(v,w,r)=>{
+  for(let k=1;k<c.path.length;k++)if(nwGeometrySegmentsNear(c.path[k-1],c.path[k],v,w,r,m))return true;
+  return false;
+ };
  for(const t of taken){
   if(nwGeometryPolygonsContact(c.parcel,t.parcel,m)||t.path&&nwGeometryPathHitsPolygons(t.path,.5,c.parcel,m)||
-    nwGeometryPathHitsPolygons(c.path,.5,t.parcel,m)||t.path&&nwGeometrySegmentsNear(a,b,...t.path,1,m))return false;
+    nwGeometryPathHitsPolygons(c.path,.5,t.parcel,m)||t.path&&t.path.some((v,k)=>k&&near(t.path[k-1],v,1)))return false;
  }
  for(const r of roads)for(const [i,s] of r.segments.entries()){
   if(c.r===r&&c.index===i)continue;
-  if(nwGeometrySegmentsNear(a,b,s.a,s.b,r.width/2+.5,m))return false;
+  if(near(s.a,s.b,r.width/2+.5))return false;
  }
  for(const w of water)if(nwGeometryPathHitsPolygons(c.path,.6,w.geometry.polygons,m))return false;
  for(const band of bands){
   const ring=band.geometry.polygons[0].outer;
-  for(let i=0;i<ring.length;i++)if(nwGeometrySegmentsNear(a,b,ring[i],ring[(i+1)%ring.length],.6,m))return false;
+  for(let i=0;i<ring.length;i++)if(near(ring[i],ring[(i+1)%ring.length],.6))return false;
  }
  return true;
 }
@@ -101,7 +109,7 @@ function clearApproach(c,taken,roads,bands,water,m){
 // A small lot keeps the civic silhouette but drops the service wings.
 // Scale in the local door frame so the native entrance remains on its edge.
 function civicPlan(c,kind,style){
- if(c.width>=16&&c.depth>=18)return nwHillPlan(c,kind,style);
+ if(!c.survey&&c.width>=16&&c.depth>=18)return nwHillPlan(c,kind,style);
  const plan=nwHillPlan({width:24,depth:28},kind,style);
  const scale=Math.min(1,(c.width-1.6)/21.2,(c.depth-2)/19);
  for(const loop of [plan.outer,...plan.holes])for(const v of loop){v.x*=scale;v.y*=scale;}
@@ -128,6 +136,7 @@ function placeHome(world,c,region,style,kind=null,civic=false){
   return {outer,holes:[],height:4+style%3,wings:[]};
  }
  const {outer,holes,height,wings}=kind?(civic?civicPlan:nwHillPlan)(c,kind,style):cottage();
+ if(c.survey)nwFitSurveyHome(c,outer,holes);
  nwPlanCapacity(world,3+wings.length,4+wings.length,'Property with outbuildings');
  const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
  const building=entity('building',{kind:'localArea',polygons:[{outer,holes}],transform:{...c.entry,z:0,rotation:c.rotation}},
@@ -152,6 +161,8 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
  const world=project.world,m=nwCreateStructureMeter(),es=new Map(world.entities.map(e=>[e.id,e]));
  const ofKind=k=>world.entities.filter(e=>e.kind===k);
  const {bands,water,terrain}=ground??nwPlanningGround(world,m),regions=scope?.region?settlement.districts.map(()=>scope.region):ofKind('region').slice(-settlement.districts.length);
+ const degree=new Map();
+ if(p.plots)for(const r of ofKind('road'))for(const id of [r.payload.startId,r.payload.endId])degree.set(id,1+(degree.get(id)??0));
  const roads=ofKind('road').map(e=>{
   const points=nwRoadCentreline(e,es),segments=[];
   let offset=0;
@@ -160,7 +171,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
    segments.push({a,b,len,offset,ux:(b.x-a.x)/len,uy:(b.y-a.y)/len});offset+=len;
   }
   const height=e.payload.class==='ordinary'&&(!scope||scope.roads.has(e.id))?terrain.surface({x:points[0].x,y:points[0].y},m).heightMm/1000:null;
-  return {id:e.id,width:e.payload.width,points,segments,height};
+  return {id:e.id,width:e.payload.width,points,segments,height,startCorner:degree.get(e.payload.startId)>1,endCorner:degree.get(e.payload.endId)>1};
  });
  const lists=settlement.districts.map(d=>terraceCandidates(d,roads,p,m)),taken=[],counts=lists.map(()=>0);
  const estates=[],hearts=[],gaps=[],regular=lists.map(()=>0);
@@ -180,7 +191,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
     taken.push({parcel});hearts.push({...record,plot,landmark:null});continue;
    }
    const near=c=>c.score-.5*Math.hypot(c.entry.x-d.center.x,c.entry.y-d.center.y);
-   const candidates=[...terraceCandidates(d,roads,p,m,true),...terraceCandidates(d,roads,{...p,lots:'village'},m),...terraceCandidates(d,roads,{...p,lots:'compact'},m)];
+   const candidates=[...terraceCandidates(d,roads,p,m,true),...terraceCandidates(d,roads,{...p,plots:null,lots:'village'},m),...terraceCandidates(d,roads,{...p,plots:null,lots:'compact'},m)];
    candidates.sort((a,b)=>near(b)-near(a));
    const c=candidates.find(c=>(!p.frontage||p.frontage[i]===c.r.id)&&clearApproach(c,taken,roads,bands,water,m)&&(!scope||scope.clear(c,m)));
    if(!c)throw nwApproachMiss('No connected plot for '+d.role+'. Increase planning squares or try a different site.');
@@ -244,8 +255,9 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
   }
  }
  if(taken.length===greens)throw nwApproachMiss('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
+ const surveyed=p.plots?{lots:nwFinishPlots(taken,vacant,settlement.districts,scope,roads,m)}:{};
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
  const growth=p.growth?{gaps,plannedSatellites:settlement.districts.filter(d=>d.satellite).length,
   satellites:settlement.districts.filter((d,i)=>d.satellite&&counts[i]).length,requestedSatellites:p.growth.satellites}:{};
- return {...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
+ return {...surveyed,...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }

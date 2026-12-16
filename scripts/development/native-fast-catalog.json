@@ -561,7 +561,12 @@
         "RU-06 | shared outlines and density affect frontage while leaving the terrain and route intact",
         "RU-06 | populated satellites, bridge access and open frontage survive independent regeneration",
         "RU-06 | quarter choices change native buildings and respect current map reserves",
-        "RU-06 | landscape API keeps the selected growth controls through apply and reset"
+        "RU-06 | landscape API keeps the selected growth controls through apply and reset",
+        "RU-07 | optional plot controls reject invalid nested recipes and preserve previous versions",
+        "RU-07 | fitted yards stay inside districts and clear all other parcels, gaps and routes",
+        "RU-07 | subdivision, frontage, alignment, setback and building fill are independent of terrain",
+        "RU-07 | surveying a current map respects denied ground and keeps the original project intact",
+        "RU-07 | landscape API preserves the survey plan through apply and reset"
       ],
       "deferred": []
     },
