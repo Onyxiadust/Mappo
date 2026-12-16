@@ -547,7 +547,12 @@
         "RU-02 | existing project preview preserves reservations and expires even on equal revision across editors",
         "RU-03 | stable center ranks, separation, edge clamping and work budget",
         "RU-03 | public level reach respects masks, road rights, locks and denials",
-        "RU-03 | water, cliff runs and negative ground retain distinct support"
+        "RU-03 | water, cliff runs and negative ground retain distinct support",
+        "RU-04 | strict optional v9, immutable hearts, independent seed locks and bounded requests",
+        "RU-04 | all civic roles, independent open green, working doors and reproducible ownership",
+        "RU-04 | siting changes civic elevation and influence changes growth without moving roads or terrain",
+        "RU-04 | current-map site and exceptions preserve authored records and the original view",
+        "RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset"
       ],
       "deferred": []
     },

@@ -1,3 +1,4 @@
+import {nwKingdomFrontage,nwChooseHearts} from './kingdom.js';
 import {nwFrontageScore} from './land-survey.js';
 import {nwReserveProperties} from './planning-ground.js';
 // RT-06. Reserve administrative land only on the fresh route's level approaches.
@@ -60,7 +61,7 @@ function grow(seed,patch,m,shore){
 
 export function nwHighGround(project,p,scope=null,ground=null){
  const world=project.world,entities=new Map(world.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter();
- const options=[],mode=p.siting;
+ const options=[],fronts=[],mode=p.siting;
  if(mode==='waterfront'&&!world.entities.some(e=>e.kind==='waterBody'))throw Error('Waterfront needs a landscape with water.');
  for(const road of world.entities){
   if(road.kind!=='road'||road.payload.class!=='ordinary'||scope&&!scope.roads.has(road.id))continue;
@@ -68,7 +69,8 @@ export function nwHighGround(project,p,scope=null,ground=null){
   let a=ps[0],b=ps[1];
   for(let i=2;i<ps.length;i++)if(Math.hypot(ps[i].x-ps[i-1].x,ps[i].y-ps[i-1].y)>Math.hypot(b.x-a.x,b.y-a.y)){a=ps[i-1];b=ps[i];}
   const x=scope?.anchor?.x??(a.x+b.x)/2,y=scope?.anchor?.y??(a.y+b.y)/2;
-  const {cells,patches}=nwSurveyTerrain(scope?.survey??project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m,ground);
+  const survey=nwSurveyTerrain(scope?.survey??project,{x:Math.round(x/step)*step-100,y:Math.round(y/step)*step-100,size:step,cols:20,rows:20},m,ground);
+  const {cells,patches}=survey;
   // A ramp may appear in the general reach survey. Require a shared side with
   // a dry, rim-free cell touched by this particular ordinary road instead.
   const access=new Set();
@@ -80,6 +82,7 @@ export function nwHighGround(project,p,scope=null,ground=null){
     if((!allowed||allowed.has(d))&&d?.kind==='clear'&&d.bandId===c.bandId&&Math.abs(c.x-d.x)<=step)access.add(d);
    }
   });
+  if(p.hearts)nwKingdomFrontage(fronts,survey,access,allowed,road,p,x,y,m);
   for(const patch of patches){
    const seeds=[...access].filter(c=>c.patch===patch.id);
    if(!seeds.length)continue;
@@ -98,9 +101,18 @@ export function nwHighGround(project,p,scope=null,ground=null){
  }
  const districts=[],used=new Set(),levels=new Set();
  let remaining=p.target;
+ if(p.hearts){
+  for(const d of nwChooseHearts(fronts,p,m,grow,boundary,used)){
+   districts.push(d);levels.add(d.height*1000);remaining-=d.sites;
+  }
+ }
  while(remaining&&options.length&&districts.length<6){
   const rank=o=>{
    const center=districts[0]?.center;
+   if(p.hearts){
+    const influence=Math.max(...districts.filter(d=>d.heart).map(d=>d.heart.strength/(1+Math.hypot(d.center.x-o.seed.x,d.center.y-o.seed.y)/70)));
+    return o.score+influence;
+   }
    const need=Math.ceil(remaining/(6-districts.length));
    const pressure=districts.length?Math.max(0,need-o.land.length)*5:0;
    return o.score-pressure+(mode==='distributed'&&!levels.has(o.seed.heightMm)?150:0)-
@@ -123,6 +135,10 @@ export function nwHighGround(project,p,scope=null,ground=null){
   districts.push({center:{x:seed.x+5,y:seed.y+5},height,sites:accepted.length,polygon:boundary(accepted),
    approach:road.payload.width,waterSteps:Number.isFinite(water)?water:null,
    role:!districts.length?'Center':water<=2?'Waterside':seed.defensive?'Lookout':p.travel==='road'?'Market':'Trailhead'});
+ }
+ if(p.hearts)for(const d of districts){
+  const pull=a=>a.heart.strength/(1+Math.hypot(d.center.x-a.center.x,d.center.y-a.center.y)/70);
+  d.influence=d.heart?.index??districts.filter(a=>a.heart).sort((a,b)=>pull(b)-pull(a))[0].heart.index;
  }
  if(!districts.length)throw Error(scope?'No clear level frontage here. Select an unlocked region or choose another site.':'No level approach has clear land. Try a longer landscape or a different route.');
  if(scope?.region)return {districts,levels:levels.size,sites:p.target-remaining,shortfall:remaining};

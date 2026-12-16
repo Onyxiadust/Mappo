@@ -13,6 +13,10 @@ export function nwSurveyWindow(bounds,center=null,size=null){
 export function nwSurveySuitability(project,window,m=nwCreateStructureMeter()){
  const blocked=nwPlanningBlocks(project.world);
  const s=nwSurveyTerrain(project,window,m,null,blocked);
+ return nwSiteRatings(s,m);
+}
+
+export function nwSiteRatings(s,m){
  const {cols,rows,size,cells,patches}=s;
  // Local room within two steps along each axis. Only count connected,
  // equal-support land. A narrow pass is worth preserving as a corridor.

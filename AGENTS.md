@@ -1,3 +1,7 @@
+## Royal Unification RU-04 · approved December 15, 2026 Pacific
+
+[The Heart of the Kingdom](docs/plans/0.4x/royal-unification.md#ru-04--the-heart-of-the-kingdom) brings terrain-aware hearts to landscapes and current-map plans. Use terrain preset v9 only when enabled. Preserve compatibility, protections, map formats and the cumulative atlas. Defer RU-05, merge and release.
+
 ## Royal Unification RU-03 · approved December 15, 2026 Pacific
 
 [The Surveyor’s Compass](docs/plans/0.4x/royal-unification.md#ru-03--the-surveyors-compass) adds shared, advisory land surveys to all Generation Studio previews. Preserve old placement and replay, include the cumulative atlas, and defer RU-04, merge and release.

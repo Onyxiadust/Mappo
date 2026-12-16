@@ -1188,3 +1188,70 @@ test('RU-03 | water, cliff runs and negative ground retain distinct support',()=
  assert.equal(run().upland.length,0);assert.equal(run().cells[2].heightMm,-5000);
  p.world.policies.locks.push({targetId:rtId(1)});assert.equal(run().sites[2],null);
 });
+
+const ruAnchor=(kind,strength=100,position=null)=>({kind,strength,position});
+const ruRealm=(hearts,base=rtTerrace({journey:'climb',lots:'village'}))=>({...base,formatVersion:9,heartBase:base.formatVersion,hearts});
+test('RU-04 | strict optional v9, immutable hearts, independent seed locks and bounded requests',()=>{
+ const p=ruRealm([ruAnchor('castle',25,[0,100]),ruAnchor('market',200)],rtCharter(rtEstate()));
+ const restored=nwMountainRecipe(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(restored,p);assert(Object.isFrozen(restored.hearts[0].position));
+ const next=nwRollLandscape(restored,'civilization');
+ assert.deepEqual(next.hearts,p.hearts);assert.notEqual(next.civilizationSeed,p.civilizationSeed);assert.equal(next.seed,p.seed);
+ for(const hearts of [[],Array(4).fill(ruAnchor('hall')),[null],[ruAnchor('tower')],[ruAnchor('temple',24)],[ruAnchor('green',201)],
+  [ruAnchor('green',100,[0,101])],[ruAnchor('market',100,[.5,0])],[{...ruAnchor('green'),extra:true}]]){
+  assert.throws(()=>nwMountainRecipe({...p,hearts}));
+ }
+ assert.throws(()=>nwMountainRecipe({...p,heartBase:9}));
+ assert.throws(()=>nwMountainRecipe({...p,homes:3}));
+ assert.throws(()=>nwMountainRecipe({...rtTerrace(),hearts:p.hearts}));
+});
+test('RU-04 | all civic roles, independent open green, working doors and reproducible ownership',()=>{
+ for(const [kinds,expected] of [[['castle','market','temple'],['keep','merchant','temple']],[['hall','green','crossroads'],['manor',null,'inn']]]){
+  const p=ruRealm(kinds.map(k=>ruAnchor(k)));
+  const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+  assert.deepEqual(a.terraces,b.terraces);assert.deepEqual(a.settlement,b.settlement);
+  assert.deepEqual(a.terraces.hearts.map(h=>h.landmark),expected);
+  assert(a.settlement.districts.every(d=>kinds[d.influence]));
+  const host=nwMountainHost();host.open(a.bytes);
+  const w=host.view().document.project.world;
+  assert.equal(w.entities.filter(e=>e.kind==='parcel').length,a.terraces.placed+Number(kinds.includes('green')));
+  assert.equal(w.relations.filter(e=>e.kind==='access-binding').length,a.terraces.placed);
+  for(const h of a.terraces.hearts){
+   assert(w.entities.some(e=>e.kind==='parcel'&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(h.plot)));
+  }
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project,host.view().document.project);
+ }
+});
+test('RU-04 | siting changes civic elevation and influence changes growth without moving roads or terrain',()=>{
+ const run=(...hearts)=>nwMountainWorld(ruRealm(hearts));
+ const low=run(ruAnchor('market')),high=run(ruAnchor('castle'));
+ assert(high.terraces.hearts[0].height>low.terraces.hearts[0].height);
+ const fixed=s=>JSON.stringify(JSON.parse(new TextDecoder().decode(s.bytes)).project.world.entities.filter(e=>['road','terrainBand','junction'].includes(e.kind))).replace(/[a-f0-9]{32}/g,'id');
+ assert.equal(fixed(low),fixed(high));
+ const west=run(ruAnchor('hall',100,[0,50])),east=run(ruAnchor('hall',100,[100,50]));
+ assert(west.settlement.districts[0].center.x<east.settlement.districts[0].center.x);
+ const a=run(ruAnchor('market',50),ruAnchor('castle',150)),b=run(ruAnchor('market',150),ruAnchor('castle',50));
+ assert(a.settlement.districts[0].sites<b.settlement.districts[0].sites);
+ assert.equal(fixed(a),fixed(b));
+});
+test('RU-04 | current-map site and exceptions preserve authored records and the original view',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),hearts=[ruAnchor('market')];
+ const a=nwDomainPlan(base,{street,hearts});
+ assert.equal(a.terraces.hearts[0].landmark,'merchant');
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{street,hearts,reserves:[[{x:-5000,y:-5000},{x:5000,y:5000}]]}),/protected/);
+ assert.equal(host.view(),base);
+});
+test('RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {api}=nwCreatePlaygroundSession(),w=api.world;
+ assert(w.getLandscapeContract().versions.includes(9));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const text=JSON.stringify(ruRealm([ruAnchor('temple')]));
+ const a=w.previewLandscape({text});
+ assert.equal(a.summary.hearts,1);
+ w.applyGeneration({previewId:a.previewId,replace:true});
+ w.reset({replace:true});
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()).hearts,[ruAnchor('temple')]);
+});

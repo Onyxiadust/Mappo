@@ -1,3 +1,4 @@
+import {nwHeartBuildings} from './kingdom.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 // RT-07. Work on generated districts before the native archive gate.
 // All distances below are metres. A lot's local Y points away from the road.
@@ -80,8 +81,8 @@ function terraceCandidates(d,roads,p,m,estate=false){
 function clearApproach(c,taken,roads,bands,water,m){
  const [a,b]=c.path;
  for(const t of taken){
-  if(nwGeometryPolygonsContact(c.parcel,t.parcel,m)||nwGeometryPathHitsPolygons(t.path,.5,c.parcel,m)||
-    nwGeometryPathHitsPolygons(c.path,.5,t.parcel,m)||nwGeometrySegmentsNear(a,b,...t.path,1,m))return false;
+  if(nwGeometryPolygonsContact(c.parcel,t.parcel,m)||t.path&&nwGeometryPathHitsPolygons(t.path,.5,c.parcel,m)||
+    nwGeometryPathHitsPolygons(c.path,.5,t.parcel,m)||t.path&&nwGeometrySegmentsNear(a,b,...t.path,1,m))return false;
  }
  for(const r of roads)for(const [i,s] of r.segments.entries()){
   if(c.r===r&&c.index===i)continue;
@@ -95,7 +96,18 @@ function clearApproach(c,taken,roads,bands,water,m){
  return true;
 }
 
-function placeHome(world,c,region,style,kind=null){
+// A small lot keeps the civic silhouette but drops the service wings.
+// Scale in the local door frame so the native entrance remains on its edge.
+function civicPlan(c,kind,style){
+ if(c.width>=16&&c.depth>=18)return nwHillPlan(c,kind,style);
+ const plan=nwHillPlan({width:24,depth:28},kind,style);
+ const scale=Math.min(1,(c.width-1.6)/21.2,(c.depth-2)/19);
+ for(const loop of [plan.outer,...plan.holes])for(const v of loop){v.x*=scale;v.y*=scale;}
+ plan.wings=[];
+ return plan;
+}
+
+function placeHome(world,c,region,style,kind=null,civic=false){
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);
  function entity(kind,geometry,payload){
   const e={id:id(),kind,geometry,payload,origin:'generated'};world.entities.push(e);return e.id;
@@ -113,7 +125,7 @@ function placeHome(world,c,region,style,kind=null){
   const outer=corners.map(([x,y])=>({x,y}));
   return {outer,holes:[],height:4+style%3,wings:[]};
  }
- const {outer,holes,height,wings}=kind?nwHillPlan(c,kind,style):cottage();
+ const {outer,holes,height,wings}=kind?(civic?civicPlan:nwHillPlan)(c,kind,style):cottage();
  nwPlanCapacity(world,3+wings.length,4+wings.length,'Property with outbuildings');
  const parcel=entity('parcel',{kind:'area',z:0,polygons:c.parcel},{role:'independent'});
  const building=entity('building',{kind:'localArea',polygons:[{outer,holes}],transform:{...c.entry,z:0,rotation:c.rotation}},
@@ -149,7 +161,31 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
   return {id:e.id,width:e.payload.width,points,segments,height};
  });
  const lists=settlement.districts.map(d=>terraceCandidates(d,roads,p,m)),taken=[],counts=lists.map(()=>0);
- const estates=[];
+ const estates=[],hearts=[];
+ if(p.hearts){
+  for(const [i,d] of settlement.districts.entries()){
+   if(!d.heart)continue;
+   const kind=nwHeartBuildings[d.heart.kind];
+   const record={...d.heart,district:i,height:d.height};
+   if(!kind){
+    const {x,y}=d.center,plot=[{x:x-4,y:y-4},{x:x+4,y:y-4},{x:x+4,y:y+4},{x:x-4,y:y+4}];
+    const parcel=[{outer:plot,holes:[]}];
+    nwPlanCapacity(world,1,1,'Village green');
+    const a=world.allocation.namespaces[0],id=()=>'e:'+a.namespace+':'+(++a.highWater),sourceId=id();
+    world.entities.push({id:sourceId,kind:'parcel',geometry:{kind:'area',z:0,polygons:parcel},payload:{role:'independent'},origin:'generated'});
+    world.relations.push({id:id(),kind:'admin-owner',sourceId,targetId:regions[i].id,payload:{}});
+    taken.push({parcel});hearts.push({...record,plot,landmark:null});continue;
+   }
+   const near=c=>c.score-.5*Math.hypot(c.entry.x-d.center.x,c.entry.y-d.center.y);
+   const candidates=[...terraceCandidates(d,roads,p,m,true),...terraceCandidates(d,roads,{...p,lots:'village'},m),...terraceCandidates(d,roads,{...p,lots:'compact'},m)];
+   candidates.sort((a,b)=>near(b)-near(a));
+   const c=candidates.find(c=>clearApproach(c,taken,roads,bands,water,m)&&(!scope||scope.clear(c,m)));
+   if(!c)throw Error('No connected plot for '+d.role+'. Increase planning squares or try a different site.');
+   const landmark=placeHome(world,c,regions[i],p.seed+i,kind,true);
+   taken.push(c);counts[i]++;hearts.push({...record,plot:landmark.plot,landmark:kind,auxiliaries:landmark.auxiliaries});
+  }
+ }
+ const greens=hearts.filter(h=>!h.landmark).length;
  if(p.estates){
   const options=settlement.districts.flatMap((d,i)=>terraceCandidates(d,roads,p,m,true).map(c=>({c,i,score:nwHillScore(c,p,d,i)})));
   options.sort((a,b)=>b.score-a.score);
@@ -170,18 +206,24 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
  // Give each served district a first opportunity before filling the next row.
  const cursor=lists.map(()=>0);
  let changed=true;
- while(changed&&taken.length<p.homes){
+ while(changed&&taken.length-greens<p.homes){
   changed=false;
-  for(const [i,list] of lists.entries()){
-   if(taken.length===p.homes)break;
+  const order=[...lists.entries()];
+  if(p.hearts){
+   const pressure=i=>(counts[i]+1)/p.hearts[settlement.districts[i].influence].strength;
+   order.sort(([i],[j])=>pressure(i)-pressure(j));
+  }
+  for(const [i,list] of order){
+   if(taken.length-greens===p.homes)break;
    while(cursor[i]<list.length){
     const c=list[cursor[i]++];
     if(!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
     placeHome(world,c,regions[i],p.seed+taken.length);counts[i]++;taken.push(c);changed=true;break;
    }
+   if(p.hearts&&changed)break;
   }
  }
- if(!taken.length)throw Error('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
+ if(taken.length===greens)throw Error('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
- return {counts,placed:taken.length,shortfall:p.homes-taken.length,...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
+ return {counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }

@@ -1,3 +1,4 @@
+import {nwHeartTypes} from './kingdom.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwMountMountainMakers} from './mountains.js';
@@ -50,14 +51,6 @@ const nwStreetMixDefaults={main:8,local:5,alley:3,intersections:55,deadEnds:40};
 function nwNewTownOptions(){
  return {shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null};
 }
-const nwHeartTypes={
- market:['Market','Favors broad streets and nearby trade.'],
- crossroads:['Crossroads','Draws development toward busy junctions.'],
- green:['Village green','Leaves room around a central gathering place.'],
- temple:['Religious center','Groups homes around a small inner precinct.'],
- hall:['Administrative center','Favors a compact public core.'],
- castle:['Castle','Reserves a broader inner precinct where space allows.']
-};
 function nwSetStudioVersion(p,a){
  if(p.hearts){p.formatVersion=p.expansion?18:p.charter?17:p.household?(p.household.growth?16:p.household.guild?15:p.household.layout?14:p.household.driveway===false?13:12):p.masons?11:p.quarters?10:p.builders?9:p.landholders?8:p.frontier?7:p.forgotten?6:p.highways?5:4;p.generator=3;p.advanced=a;return p;}
  p.generator=2;

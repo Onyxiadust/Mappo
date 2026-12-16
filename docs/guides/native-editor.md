@@ -463,3 +463,22 @@ Flat towns, Landscapes and Settle current map keep their existing controls and p
 After a successful town, landscape or current-map preview, open **Survey land** below Map capacity. The grid shows the proposed world with north at the top. Choose **Centers** for room to grow, **High ground** for elevated sites, or **Expansion** for ground reachable from an unlocked public road on the same level. Numbered squares mark up to three alternatives.
 
 Select a site or another square to read its coordinates, elevation and local distances or see what blocks it. **Inspect 240 m** surveys the neighborhood in 10 m squares. Use **Overview** to return. The grid can include open land beyond the current development. Estimates reserve all regions, including the proposed districts. A missing road or water distance refers only to the displayed window. A promising square still needs a legal footprint and access. Surveying leaves the open map unchanged.
+
+### Settlement hearts on terrain
+
+In Generation Studio, choose **Landscapes → Settlement hearts**. Select one to three hearts. Starting from terrain alone enables a climbing road, distributed districts and village lots. Switch back to terrain only or districts only to clear hearts. **Settle current map** offers the same controls for an additive plan. It needs a public approach or a starter street. Use Preview plan after changing settings.
+
+| Heart | Site preference | Civic plot |
+|---|---|---|
+| Market | Broad frontage and water nearby | Trading hall |
+| Castle | Elevated land and defensible edges | Keep |
+| Religious center | Elevated ground with room away from edges | Temple |
+| Administrative center | Broad approach and open core | Civic hall |
+| Crossroads | Nearby road coverage | Courtyard inn |
+| Village green | Open ground away from edges | Empty 8 × 8 m parcel |
+
+Influence ranges from 25 to 200. Stronger hearts attract more planning squares and nearby growth when space allows. Automatic siting scores surveyed approaches. For a manual preference, enter percentages measured from the west and north edges of eligible frontage. A pin can move to a suitable site. It cannot force a building onto water, a cliff or a protected holding. A crossroads can use a busy stretch without a junction.
+
+Numbered plots and matching district outlines show each area of influence in the preview. Use Inspect district for a closer look. Each civic building counts toward the property target. Requested estates count separately within that same target. A green uses a parcel without consuming a home. Small civic plots may omit outbuildings. Unsuitable layouts can return fewer homes or refuse a heart request. Try a larger planning area, a longer approach or fewer hearts.
+
+Landscapes with hearts use terrain preset v9. Save the terrain preset to reproduce the controls and district influences. Map saves keep the actual editable features. Influence colors and numbers appear only in the preview. Current-map plans use the existing map-copy workflow.

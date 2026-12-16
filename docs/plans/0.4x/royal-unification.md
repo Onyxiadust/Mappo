@@ -131,3 +131,19 @@ Center score adds twice the matching patch count in a 5 × 5 neighborhood, up to
 ### Evidence and boundaries
 
 The workbench exercises budgets, deterministic separation, masks, negative support, grade and private, locked or denied roads. The elevation browser lane opens and drills into all three preview surveys. Run complete native qualification and the 96-source replay plus four expansion samples. The atlas includes 100 overview surveys and the collection records the local sample counts. Survey results never authorize a placement or override polygon checks, authored boundaries, rights, capacity, history or access validation. Coarse windows may miss narrow buildable areas. No new preset, archive, API, schema or limit. RU-04 will address settlement hearts.
+
+## RU-04 · The Heart of the Kingdom
+
+Approved December 15, 2026 Pacific. Bring the six town heart choices, 25–200 influence and optional percentage preferences to landscape generation and current-map planning. Preserve flat town placement and replay. No road regeneration, new map schema, deployment or release.
+
+### Selection and growth
+
+Use the RU-03 rating kernel on the existing 10 m road surveys. Retain only cells on the matching level sharing a side with a dry approach. Existing plans use the original masks, road selection, region containment and access guards. Resolve pinned choices first against the bounding box of eligible frontages. Score room, reach, bank and edge proximity, local relief, type preference, prior siting bias and separation. Try up to twelve leading candidates per heart. Grow connected polygons with the original boundary rules. Leave a one-cell buffer. Divide planning squares by remaining strength and apply the existing 40-square district and six-district limits. Assign additional districts by distance-weighted pull. Fill available home plots by influence relative to properties already served.
+
+A green occupies an independent 8 m square parcel. Other civic plots use hill-estate silhouettes with individual access, including compact variants without wings. Reserve these plots before separate estate requests and ordinary properties. Accept only after native relationship checks and reopen. No new labels or access obligation for decorative wings. Influence and role are preview information. Future routing can use the selected centers.
+
+### Persistence and coverage
+
+Only a heart-enabled landscape uses preset v9, wrapping v6, v7 or independent-seed v8 with heartBase and hearts. Keep previous recipes, 4 KiB import bound, seed locks, public API consent, history and map formats. Existing-world plans remain detached until explicit replacement.
+
+Verify typed input rejection, masks, influence, pinning, multiple elevations, access, open space, API reset and independent controls in the workbench. Exercise preview, reset, save, reload and district focus in both hosted browsers. Replay the previous collection and compare the physical terrain and roads within each new pair. Complete native qualification applies. Editor markers do not propagate through future manual edits. Route synthesis remains RU-05.

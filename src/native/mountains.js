@@ -1,3 +1,4 @@
+import {nwHeartPanel,nwHeartReport,nwDrawHearts,nwKingdomRecipe} from './kingdom.js';
 import {nwStartGeneration,nwPlanningPanel} from './generation-foundation.js';
 import {nwHillRecipe,NW_HILL_LORDS} from './hill-lords.js';
 import {nwRoofOptions,nwDrawArchitecture} from './preview-architecture.js';
@@ -87,6 +88,12 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===9){
+  const {hearts,heartBase,...recipe}=p;
+  if(![6,7,8].includes(heartBase))throw Error('Hearts require a settlement with properties.');
+  const base=nwMountainRecipe({...recipe,formatVersion:heartBase});
+  return Object.freeze({...base,formatVersion:9,heartBase,hearts:nwKingdomRecipe(hearts,base)});
+ }
  if(p?.formatVersion===8){
   const {baseVersion,waterSeed,civilizationSeed,locks,...base}=p;
   if(!Number.isInteger(baseVersion)||baseVersion<1||baseVersion>7||
@@ -145,7 +152,7 @@ export function nwLandscapeSeeds(p){
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
- if(p.formatVersion!==8||layer!=='all'&&!NW_LANDSCAPE_LAYERS.includes(layer))throw Error('Choose a charter and seed layer.');
+ if(!p.locks||layer!=='all'&&!NW_LANDSCAPE_LAYERS.includes(layer))throw Error('Choose a charter and seed layer.');
  const next={...p};
  let changed=false;
  for(const k of NW_LANDSCAPE_LAYERS){
@@ -290,7 +297,7 @@ export function nwMountainWorld(recipe){
  const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
   routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
   squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
-  requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0};
+  requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
  return {bytes,planning,plan,survey,bands,recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
 }
 
@@ -390,6 +397,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  ]);
  const estates=make(make(side,'label',null,'Estates within total · 1–6'),'input','mountain-estates');
  estates.type='number';estates.min=1;estates.max=6;estates.step=1;estates.value=1;
+ const hearts=nwHeartPanel(side,make,select,'mountain',n=>{
+  if(n&&lots.value==='none'){lots.value='village';lots.onchange();}
+  else schedule();
+ });
  const guide=make(side,'p',null,'','hint');
  const details=make(side,'p','mountain-districts','','hint');
  const dimensions=row(side,'grid');
@@ -437,7 +448,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2;
   const {plan}=candidate;
   const ctx=canvas.getContext('2d'),camera=nwFitCamera(plan.bounds,w,h);
-  const properties=candidate.terraces?.estates,unit=properties?' properties':' homes';
+  const properties=candidate.terraces?.estates,unit=properties||candidate.terraces?.hearts?' properties':' homes';
   inspect.textContent=visit<0?'Inspect estate':'Next estate';
   if(properties&&visit>=0){
    const e=properties[visit],xs=e.plot.map(v=>v.x),ys=e.plot.map(v=>v.y);
@@ -448,13 +459,14 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
    const d=candidate.settlement.districts[focus],xs=d.polygon.outer.map(v=>v.x),ys=d.polygon.outer.map(v=>v.y);
    const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
    camera.x=x+dx/2;camera.y=y+dy/2;camera.zoom=Math.min(w/(dx+50),h/(dy+50));
-   stats.textContent='District '+(focus+1)+' · '+d.height+' m · '+candidate.terraces.counts[focus]+unit;
+   stats.textContent=(d.heart?d.role+' · ':'')+'District '+(focus+1)+' · '+d.height+' m · '+candidate.terraces.counts[focus]+unit;
   }else if(candidate.terraces)stats.textContent=candidate.terraces.placed+' of '+candidate.recipe.homes+unit+' · '+candidate.recipe.lots+' lots';
   district.textContent=focus<0?'Inspect district':'Next district';
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
   const roofs=candidate.terraces?(target,areas,phase)=>nwDrawArchitecture(target,areas,view,candidate.worldId,phase):null;
   nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,roofs,null,null,false,mode.value);
   if(marked&&plan.roads.length)nwTracePass(ctx,plan.roads,camera,w,h);
+  nwDrawHearts(ctx,candidate.settlement,candidate.terraces,camera,w,h);
   if(candidate.settlement&&!candidate.terraces)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
  }
  function invalidate(){
@@ -480,9 +492,12 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
     if(estate.value!=='none'){p.formatVersion=7;p.estate=estate.value;p.estates=estates.valueAsNumber;}
     if(split.checked)Object.assign(p,{baseVersion:p.formatVersion,formatVersion:8,waterSeed:inputs.water.valueAsNumber,
      civilizationSeed:inputs.civilization.valueAsNumber,locks:Object.fromEntries(NW_LANDSCAPE_LAYERS.map(k=>[k,locks[k].checked]))});
+    const anchors=hearts.read();
+    if(anchors.length)Object.assign(p,{heartBase:p.formatVersion,formatVersion:9,hearts:anchors});
     return p;
  }
  function schedule(delay=160){
+  if(lots.value==='none'&&hearts.read().length)hearts.load();
   seeds.hidden=!split.checked;seedReport.textContent='';
   let unlocked=false;
   for(const k of NW_LANDSCAPE_LAYERS){
@@ -496,8 +511,8 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   target.parentNode.hidden=siting.value==='none';
   homes.parentNode.hidden=lots.value==='none';
   estates.parentNode.hidden=estate.value==='none';
-  homes.parentNode.firstChild.textContent=estate.value==='none'?'Requested homes · 1–60':'Requested properties · 1–60';
-  guide.textContent=estate.value!=='none'?'Estates get first choice of dry frontage. Each uses one property, including its outbuildings. Ordinary homes fill remaining space. Only the main building needs an entrance.':lots.value!=='none'?'Each home needs its own dry lot and a clear path to a level road or trail. Inspect districts to see roofs and entrances.':siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. Choose a lot size to add homes.';
+  homes.parentNode.firstChild.textContent=estate.value==='none'&&!hearts.read().length?'Requested homes · 1–60':'Requested properties · 1–60';
+  guide.textContent=hearts.read().length?'Civic plots take first choice, followed by estates and homes. District outlines show each heart’s influence.':estate.value!=='none'?'Estates get first choice of dry frontage. Each uses one property, including its outbuildings. Ordinary homes fill remaining space. Only the main building needs an entrance.':lots.value!=='none'?'Each home needs its own dry lot and a clear path to a level road or trail. Inspect districts to see roofs and entrances.':siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. Choose a lot size to add homes.';
   grade.parentNode.hidden=routeInfo.hidden=trace.hidden;grade.max=route.value.startsWith('road')?25:50;
   routeInfo.textContent=(route.value.startsWith('road')?'3.6 m road · 25% maximum grade. ':'1.6 m foot route · 50% maximum grade. ')+(route.value.endsWith('pass')?'Cross to the opposite side. Ranges use the saddle below the summits.':'Reach one summit, terrace or basin floor.')+' Routes avoid water.';
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
@@ -545,6 +560,14 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      legend.textContent=placed.length+' of '+p.estates+' estates · '+wings+' outbuildings · '+legend.textContent;
      report((!placed.length?'No estate fits. Only ordinary homes are shown. ':estateShortfall?'Short by '+estateShortfall+' estates. ':'')+(shortfall?'Short by '+shortfall+' properties overall. ':'')+'Using this plan replaces the open map.');
     }
+    if(next.terraces?.hearts){
+     details.textContent=nwHeartReport(next.settlement,next.terraces);
+     legend.textContent=p.hearts.length+(p.hearts.length===1?' heart':' hearts')+' · '+legend.textContent.replace(' homes',' properties');
+     const t=next.terraces;
+     const greens=t.hearts.filter(h=>h.kind==='green').length;
+     if(greens)legend.textContent=legend.textContent.replace(t.placed+' lots',(t.placed+greens)+' lots including '+greens+' green plots');
+     report('Placed '+t.placed+' of '+p.homes+' properties'+(p.estates?' and '+t.estates.length+' of '+p.estates+' requested estates within them':'')+'. Using this plan replaces the open map.');
+    }
     paint();use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
@@ -569,7 +592,8 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  route.onchange=()=>{if(route.value==='none')siting.value=lots.value=estate.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
-  split.checked=p.formatVersion===8;
+  hearts.load(p.hearts);
+  split.checked=!!p.locks;
   for(const k of NW_LANDSCAPE_LAYERS){
    locks[k].checked=p.locks?.[k]??false;inputs[k].value=p[nwLandscapeKeys[k]]??p.seed;
   }

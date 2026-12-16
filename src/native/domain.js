@@ -1,3 +1,4 @@
+import {nwKingdomRecipe} from './kingdom.js';
 import {nwStartGeneration} from './generation-foundation.js';
 import {nwPlanningBlocks,nwReserveProperties} from './planning-ground.js';
 // RT-09. The input is a native editor view. All construction, including
@@ -118,6 +119,7 @@ export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
 export function nwDomainPlan(view,settings={}){
  const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
  nwTerraceRecipe(p);
+ if(Object.hasOwn(p,'hearts'))p.hearts=nwKingdomRecipe(p.hearts,p);
  if(p.rebuild!==undefined&&typeof p.rebuild!=='boolean')nwDomainStop('Choose Add or Replan.');
  if(p.estates!==0)nwHillRecipe(p);
  if(!NW_SITING.includes(p.siting)||!Number.isSafeInteger(p.seed)||p.seed<0||p.seed>4294967295||
