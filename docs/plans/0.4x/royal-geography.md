@@ -1,0 +1,133 @@
+# Royal Geography · RGEO-01 · The Great Cartographic Charter
+
+Owner ratification, December 16, 2026 Pacific. All 25 decisions passed. The first batch establishes the engineering contract and baseline. Subsequent batches describe planned work.
+
+## Ratified decisions
+
+| ID | Decision | First applicable batch |
+|---|---|---|
+| G01 | Establish one primary World Generator incorporating terrain and civilization. | 02 |
+| G02 | Authorize replacement or substantial rewriting of either existing generator. | 02 |
+| G03 | Retain earlier preset replay through compatibility readers. | 02 |
+| G04 | Generate geographical constraints before final settlement placement. | 02 |
+| G05 | Generate continuous elevation fields internally and convert them into native editable elevation bands. | 03 |
+| G06 | Support interconnected mountain ranges, irregular peaks and multiple terrain formations. | 03 |
+| G07 | Permit settlements on any physically suitable elevation. | 06 |
+| G08 | Permit individual settlements to occupy multiple elevation levels. | 07 |
+| G09 | Allow the player to control desired elevated building distribution. | 07 |
+| G10 | Support multiple independent settlements within one world. | 10 |
+| G11 | Generate terrain-aware roads, ramps, bridges and switchbacks automatically. | 08 |
+| G12 | Allow geographic features to influence settlement character and architecture. | 07 |
+| G13 | Introduce genuine geometry preservation alongside existing seed locks. | 02 |
+| G14 | Allow generation around manually constructed and protected geography. | 02 |
+| G15 | Allow the generator to modify its own unprotected terrain to accommodate development within configurable limits. | 13 |
+| G16 | Allow the player to prohibit all automatic terrain modification. | 02 |
+| G17 | Preserve every existing architectural, property and district customization capability where applicable. | 11 |
+| G18 | Introduce automatic environmental generation and vegetation. | 12 |
+| G19 | Authorize necessary preset and save format updates while preserving existing Schema 12 work. | 02 |
+| G20 | Permit evidence-based capacity increases after performance qualification. | 02 |
+| G21 | Require explicit reporting of partial placement and unsatisfied requests. | 02 |
+| G22 | Require all generated physical objects to remain independently editable. | 02 |
+| G23 | Retire redundant generator interfaces once capability parity is established. | 14 |
+| G24 | Require a fresh downloadable MappoStudio build, updated atlas and user-experience report after every functional batch. | 02 |
+| G25 | Require the Great Geographical Census before declaring the campaign complete. | 15 |
+
+## Baseline and reproducible findings
+
+Audited RU-10B at e5751c59ee6a439d8cb941761b893801eb8c8bfe on feature/new-world-native-foundation, draft PR #165. The [Royal Unification inventory](royal-unification.md) remains the version-by-version capability checklist. Runtime stays MappoStudio 0.4.0-dev, Schema 12, API 0.75.0, one offline HTML.
+
+River-Towns.zip contains 212 maps and 196 recipes. For each access-required building, check for an access-binding source and sample the native terrain at its transform origin. Multi-level counts maps with at least two distinct occupied heights, including negative heights. These are descriptive samples. Footprint support, paths and settlement membership require separate proof.
+
+| Corpus | Maps | All buildings | Access required | Above zero among required | Multi-level maps | Bridge spans |
+|---|---:|---:|---:|---:|---:|---:|
+| Cumulative | 212 | 12,527 | 7,827 | 1,185 | 113 | 113 |
+| RU-09 | 26 | 561 | 306 | 195 | 20 | 12 |
+| RU-10B | 8 | 1,677 | 1,114 | 0 | 0 | 38 |
+
+All 1,114 required buildings in River Towns occupy zero elevation. Change only Hearthvale's target to 72, 96 and 160 while keeping seeds fixed. Each produces distinct ordered geometry digests for bands, water and roads. This motivates a stable geographic boundary and independent terrain streams.
+
+## Dependency audit
+
+Paths are relative to src/native. Preserve usable components behind a single planning sequence.
+
+| Path | Current order and constraint | Integration responsibility |
+|---|---|---|
+| preview-generation.js, engine/town-generator.js, river-town.js | nwStudioTown → nwRouteTown → nwRiverTownPlan.route fits river banks into a street gap. Dry sites feed lots. land.finish fits relief, water and crossings to the resulting network. | Keep street morphology, lots and architectural choices. Supply terrain, flood exclusions and reserved approaches before routing. Remove dependence of terrain extent on final streets in the new path. |
+| mountains.js, natural-order.js, mountain-pass.js | nwMountainBands and water precede a grade-limited spine. Current recipes expose 3–6 levels, road grades 5–25% and foot grades 5–50%. | Feed native support surfaces from an independent field. Reuse grade and descent checks for each approach. |
+| generation-foundation.js, kings-roads.js, high-ground.js, terraces.js, hill-lords.js | Settlement uses roads first. nwHighGround samples a 20 × 20 grid of 10 m squares near ordinary roads. | Split intrinsic suitability from final frontage. Keep property, estate and access checks after routing. |
+| planning-ground.js, land-survey.js, topography.js | Height and wetness queries, a 24 × 24 overview and bounded topographic queries (768 samples per call). | Use indexed coarse surveys to rank cells. Check actual polygons and route segments on the materialized surface. |
+| preview-domain.js, domain.js | Existing-map planning uses detached source, masks, consent and revision checks. | Carry authored objects, protected regions and incident relationships into every planning stage. |
+| generation-foundation.js, engine/world-terrain.js, engine/world-relationships.js, engine/world-archive.js | nwStartGeneration handles flat, world, landscape and existing sources. Native validation, encoding and reopen guard admission. | Share reservations and admission across all stages. Validate again after serialization. |
+
+### Compatibility boundary
+
+Dispatch by format and version before reading settings. Replay classic starts, roads-only, mappo-generation-preset v1–3 (generator 2), v4–18 (generator 3), v19 (nested townVersion 1–18 plus landscape) and mappo-mountain-preset v1–14. Preserve legacy seeds, missing options, locks, pack and stamp data, labels, drawn bounds and import limits including the 144 KiB mountain reader. Keep v19 valley, alpine and coast forms, axis, width 6–32, levels 3–6, rise 1–60 and landscape seed. Unknown or malformed recipes must fail before mutation.
+
+Town targets count 1–2,048 principal buildings. Mountain targets count 1–200 planning squares. Homes count 1–60 properties including estates. Keep these units distinct from wings, parcels and bindings. Existing-map replay needs its source. Preserve API feature detection, consent, history and reset. Introduce a new version only with reader, writer, round-trip and rejection fixtures. Keep Schema 12 documents editable. No migration of Schema 11 or older. Retain both interfaces until control-by-control parity, replay and editor tests pass.
+
+## Shared world contract
+
+Plan on a detached revision. Intermediate records below belong to the planner. Native objects remain the editable output.
+
+| Record | Contents | Consumers |
+|---|---|---|
+| Request | Version, source revision, fixed boundary in metres, world seed, section seeds, user constraints, settlement IDs and quotas, protection and modification policy | All stages |
+| Ground | Continuous field sampled at world x,y in metres, absolute heights in mm, parent-relative band deltas, water coverage, support IDs and slope | Survey, routes, environmental placement |
+| Survey | Indexed cells with dry area, slope, headroom, support, feasible approach costs and exclusion reasons | Settlement and route selection |
+| Settlement | Stable ID, preferred sites, character, total principal target, desired elevation shares, reserved corridors and reachable levels | Street graph, districts, lots |
+| Reservation | Owner, footprint or corridor, support, conflicts, dependency IDs, entity and relationship cost | Every writer |
+| Result | Native candidate, source revision, changes by ID, per-settlement counts, unmet requests, refusal reasons, work and capacity ledger | Preview, apply, replay and tests |
+
+1. Freeze boundary and protected geometry. Derive stable random streams by seed, subsystem, feature ID and attempt. Resolve ties by stable ID. Population edits invalidate settlements and downstream dependents. They leave the base field, bands and drainage unchanged under fixed geography.
+2. Build ridges, valleys and drainage. Convert the sampled field to valid nested contours. Check parent containment, relative heights and water against native surfaces. Report unrepresentable relief. Never silently flatten a mountain.
+3. Survey dry buildable polygons before roads. Estimate approach feasibility and reserve corridors before committing lots. Allocate requested shares by largest remainder with stable ties. Report principal counts by support level and absolute height, including lowland, hillside and summit. Count auxiliary structures separately.
+4. Connect candidate sites with grade-aware routes. Reserve switchback turns, ramp landings and bridge approaches. Verify actual frontage, whole footprint support, water clearance, parcel ownership, access and descent to the relevant network. Permit independent settlements with their own networks. Check requested inter-town connections explicitly.
+5. If access fails, try another approach or site within the work budget. Only explicit permission permits reshaping generator-owned, unprotected ground within area and height limits. Invalidate intersecting water, survey, routes and properties, then revalidate all dependencies. With modification disabled, skip this branch entirely. Unknown provenance defaults to protected.
+6. Fill remaining permitted areas with environmental features. Compare retained geometry and relationships by ID. Reject stale revisions, conflicts and invalid candidates. Encode, reopen, check strict connectivity and expose requested, placed and missing counts by reason. Offer partial previews only when valid and clearly identified. Apply with consent as one undoable operation. Cancel or failure leaves the source untouched.
+
+## Capacity and performance
+
+Keep engine/world-primitives.js limits of ±100,000 world coordinates, 9,216 entities, 10,240 relationships and 6,000,000 work units. Respect 128 vertices, 16 rings, 8 polygons and 128 path points, archive 20 MiB, depth 64 and 1.2 million values. Native terrain permits 16 nested levels including the root. Independent ranges can share depth. Qualify any increase against adversarial nesting, save/load, undo and both browsers first.
+
+Reserve source counts plus mandatory terrain, water, route nodes, spans and links before housing. A simple terrace property reserves three entities and four relationships via nwReserveProperties. Add actual wings and links separately. Crownreach Max leaves 65 entities and 120 relationships. Even before roads that allows at most 21 such additional properties. Keep capacity refusals visible.
+
+Local Node 24.24.0 medians in milliseconds, three sequential trials per recipe. Generation includes preview work. Reopen measures fresh host creation and open separately. All 18 replays matched saved project, canvas and scatter after normalizing 32-hex strings and passed strict relationship validation. These timings exclude interactive browser drawing.
+
+| Example | Generate | Reopen |
+|---|---:|---:|
+| Orchard Falls | 172 | 56 |
+| Hearthvale | 205 | 127 |
+| Guild Harbor | 494 | 152 |
+| Kestrel Watch | 507 | 54 |
+| Cloudrest Citadel | 676 | 83 |
+| Tideward West | 1,156 | 93 |
+
+Proposed engineering budgets for RGEO-02, subject to measurement. Start with at most 65,536 coarse field samples per plan, 768 per topography query, three approach candidates per site and two local repair passes per region. Charge retries to the same total work ledger. Stop deterministically on exhaustion and report the stage. Track time separately from seed decisions. Compare each legacy case to a same-machine baseline over at least ten paired trials. Investigate median regressions above 20% for generation or reopen. Target p95 below 2 s preview and 500 ms reopen for comparable small worlds over at least 30 trials per browser. Record peak memory, archive bytes and stage work separately for 2K and extreme worlds. These targets have yet to be qualified.
+
+## Delivery order
+
+| RGEO | Milestone | Exit evidence |
+|---|---|---|
+| 01 | The Great Cartographic Charter | Ratification, audit, model, budgets and baseline |
+| 02 | The World Forge | Shared dimensions, boundary, streams and reservations. Same geography across population changes |
+| 03 | The Mountain Gods | Irregular connected ridges, peaks and editable contours |
+| 04 | The Shaping of the Earth | Buildable folds, plateaus, terraces, hills, valleys, canyons and basins |
+| 05 | The Watershed | Drainage, tributaries, lakes and seas |
+| 06 | The Royal Land Survey | Dry capacity, elevation suitability and potential access before roads |
+| 07 | The First Settlers | Site preferences and elevation allocations with unmet counts |
+| 08 | The Mountain Roads | Passes, switchbacks, ramps, bridges and verified grades |
+| 09 | The Hanging Cities | One connected settlement across lowland, hillside and summit districts |
+| 10 | The United Kingdom | Independent towns, satellites, highways and wilderness |
+| 11 | The Civilized World | Architectural, district, property and estate parity |
+| 12 | The Wildlands | Vegetation, forests and farms respecting occupied land |
+| 13 | The Sovereign World | Protected edits, bounded reshaping and selective regeneration |
+| 14 | The World Generator | One interface, replay and parity proof before retirement |
+| 15 | The Great Geographical Census | 1,000 worlds with published results and failures |
+
+Each functional batch must be usable in the offline build, with updated cumulative atlas, editable examples, UX changes and limitations. Census strata each contain 100 worlds covering flat, hills, mountain valleys, summit, multi-level mountain cities, river, coastal, canyon/basin, multiple settlements and extreme/adversarial inputs. Report complete, partial, refused, invalid and timed-out outcomes separately. Publish coverage gaps, placement ratios, connectivity, preservation, replay, timings and capacity by stratum. Never count missing evidence as success.
+
+## Checkpoint
+
+RGEO-01 changes documentation only. No user controls, saves, API, capacity or runtime changed. Reverting the charter and its AGENTS entry restores the prior documentation. Branch qualification is tracked on the exact batch commit. No merge or release.
+
+Next proposal for RGEO-02: fix the same world extent, seed and protected source, vary Hearthvale demand across 72, 96 and 160, and assert identical field samples and native band and water geometry in the new path. Repeat with different terrain seeds to prove variation. Keep the original v19 replay fixture unchanged. Add conflict, stale source, budget exhaustion, undo and round-trip cases.

@@ -1,3 +1,7 @@
+## Royal Geography · ratified December 16, 2026 Pacific
+
+The owner ratified [G01–G25 and RGEO-01](docs/plans/0.4x/royal-geography.md). Plan geography before settlements in one World Generator. Preserve preset replay, existing Schema 12 work and protected geometry. Deliver a fresh build, atlas update and UX report with each functional batch. RGEO-01 covers the charter and audit only. Later implementation, merge and release remain separate.
+
 ## RU-10B · River towns · December 16, 2026 Pacific
 
 The owner requires town and landscape generation together. Keep the integrated world preview as the default, native access and bridge checks, version 19 joint preset replay and the cumulative atlas. No merge or release.
