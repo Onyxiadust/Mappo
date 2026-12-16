@@ -4,7 +4,7 @@ import {nwBridgeDecks} from './engine/world-water.js';
 import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
 import {NwDiagnosticError} from './engine/world-diagnostic.js';
 
-export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m=nwCreateStructureMeter(),ground=null){
+export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m=nwCreateStructureMeter(),ground=null,blocked=null){
  const n=cols*rows;
  if(![x,y,size,cols,rows,target].every(Number.isSafeInteger)||size<1||cols<1||rows<1||n>768||target<0||
     Math.max(-x,-y,x+cols*size,y+rows*size)>NW_LIMITS.coordinate)
@@ -44,12 +44,21 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
    });
   });
  }
- function corridor(points,width,road=false){
+ function corridor(points,width,road=false,eligible=false){
   const key=road?'road':'occupied';
-  index(points,width/2,c=>{if(!c[key]&&nwGeometryPathHitsPolygons(points,width/2,box(c),m))c[key]=true;});
+  index(points,width/2,c=>{if((!c[key]||eligible&&!c.frontage)&&nwGeometryPathHitsPolygons(points,width/2,box(c),m)){
+   c[key]=true;if(eligible)c.frontage=true;
+  }});
  }
  for(const e of entities.values()){
   m.spend();
+  // In expansion mode every region is reserved by default. Masks also
+  // stop the access flood from starting inside a protected holding.
+  if(blocked&&(e.kind==='region'||blocked.has(e.id)&&['terrainBand','settlement'].includes(e.kind))){
+   for(const p of e.geometry.polygons)index(p.outer,0,c=>{
+    if(!c.reserved&&nwGeometryPolygonsContact([p],box(c),m))c.reserved=c.occupied=true;
+   });
+  }
   switch(e.kind){
    case 'terrainBand':case 'region':case 'settlement':case 'assetDefinition':case 'imageResource':break;
    case 'junction':index([e.geometry.position],0,c=>{if(contains(c,e.geometry.position))c.occupied=true;});break;
@@ -58,7 +67,7 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
     for(const p of polygons)index(p.outer,0,c=>{if(!c[key]&&nwGeometryPolygonsContact([p],box(c),m))c[key]=true;});
     break;
    }
-   case 'road':corridor(nwRoadCentreline(e,entities),e.payload.width,true);break;
+   case 'road':corridor(nwRoadCentreline(e,entities),e.payload.width,true,blocked&&e.payload.class==='ordinary'&&e.payload.rights==='public'&&!blocked.has(e.id));break;
    case 'accessPath':corridor(e.geometry.points,e.payload.width);break;
    case 'bridgeSpan':for(const d of nwBridgeDecks(e,entities,m))corridor(d.points,d.width);break;
    default:throw new NwDiagnosticError('UNSUPPORTED_CAPABILITY','Unknown survey obstacle',{},'editor');
@@ -91,7 +100,7 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
  }
  distances('rimSteps',c=>c.rim,false);
  distances('waterSteps',c=>c.water,false);
- distances('roadSteps',c=>c.road&&!c.rim&&!c.water,true);
+ distances('roadSteps',c=>(blocked?c.frontage&&!c.reserved:c.road)&&!c.rim&&!c.water,true);
  const patches=[],ramps=[];
  let served=0,passes=0;
  cells.forEach((start,i)=>{

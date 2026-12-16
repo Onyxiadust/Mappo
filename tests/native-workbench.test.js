@@ -1149,3 +1149,42 @@ test('RU-02 | existing project preview preserves reservations and expires even o
  assert(nwCurrentPlan(plan,host.view()));assert(!nwCurrentPlan(plan,other.view()));assert(!nwCurrentPlan(structuredClone(plan),base));
  host.open(bytes);assert(!nwCurrentPlan(plan,host.view()));
 });
+
+import {nwSurveySuitability,nwSurveyWindow} from '../src/native/land-survey.js';
+function ruSurveyMap(...entities){
+ return {world:{entities,relations:[],policies:{locks:[],rules:[]}}};
+}
+test('RU-03 | stable center ranks, separation, edge clamping and work budget',()=>{
+ const p=ruSurveyMap(),b={minX:-10,minY:-10,maxX:10,maxY:10};
+ const w=nwSurveyWindow(b),s=nwSurveySuitability(p,w);
+ assert.deepEqual(s.centers.map(a=>a.i).slice(0,1),[275]);
+ assert.equal(s.centers.length,3);
+ for(const a of s.centers)for(const b of s.centers)if(a!==b)assert(Math.hypot(a.x-b.x,a.y-b.y)>=40);
+ assert(Object.isFrozen(s.sites[0]));assert.deepEqual(s,nwSurveySuitability(p,w));
+ assert.deepEqual(s.expansion,[]);assert.deepEqual(s.upland,[]);
+ assert.equal(nwSurveySuitability(p,nwSurveyWindow(b,{x:100000,y:-100000},10)).x,99760);
+ assert.throws(()=>nwSurveySuitability(p,w,nwCreateStructureMeter(4)));
+});
+test('RU-03 | public level reach respects masks, road rights, locks and denials',()=>{
+ const point=id=>({id,kind:'junction',geometry:{position:{x:4,y:id==='a'?-1:11}}});
+ const road={kind:'road',id:'r',geometry:{interior:[]},payload:{startId:'a',endId:'b',width:2,class:'ordinary',rights:'public'}};
+ const p=ruSurveyMap(point('a'),point('b'),road,{kind:'region',id:'z',geometry:{polygons:[rtRect(22,2,4,4)]}});
+ const run=()=>nwSurveySuitability(p,{x:0,y:0,size:10,cols:5,rows:1});
+ const before=structuredClone(p),s=run();
+ assert.deepEqual(s.expansion.map(a=>a.i),[1]);assert(s.cells[2].reserved);assert.equal(s.sites[2],null);
+ assert.equal(s.sites[3].growth,null);assert.deepEqual(p,before);
+ road.payload.rights='private';assert.equal(run().served,0);
+ road.payload.rights='public';road.payload.class='ramp';assert.equal(run().served,0);
+ road.payload.class='ordinary';p.world.policies.locks.push({targetId:'r'});assert.equal(run().served,0);
+ p.world.policies.locks=[];p.world.policies.rules.push({targetId:'r',decision:'deny'});assert.equal(run().served,0);
+});
+test('RU-03 | water, cliff runs and negative ground retain distinct support',()=>{
+ const water={kind:'waterBody',id:'water',geometry:{kind:'area',polygons:[rtRect(42,2,3,3)]}};
+ const p=ruSurveyMap(rtBand(1,rtRect(15,-5,20,20),5000),water);
+ const run=()=>nwSurveySuitability(p,{x:0,y:0,size:10,cols:5,rows:1});
+ const s=run();assert.equal(s.upland[0].i,2);assert.equal(s.ramps[0].grade,.25);
+ assert.equal(s.sites[1],null);assert.equal(s.sites[4],null);assert.equal(s.sites[2].water,7);
+ p.world.entities[0].payload.deltaMm=-5000;
+ assert.equal(run().upland.length,0);assert.equal(run().cells[2].heightMm,-5000);
+ p.world.policies.locks.push({targetId:rtId(1)});assert.equal(run().sites[2],null);
+});

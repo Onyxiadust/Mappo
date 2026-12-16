@@ -457,3 +457,9 @@ Expand **Map capacity** in a successful town, landscape or **Settle current map*
 The estimate for extra simple terrace properties assumes three objects and four links apiece. It excludes new districts, streets and outbuildings. Ground conditions and the editor’s work limits can lower the usable number. An existing-map request that cannot fit its minimum records is refused before placement. Reduce the requested count or choose a different source. The open map stays unchanged.
 
 Flat towns, Landscapes and Settle current map keep their existing controls and preset formats.
+
+### Survey land in Generation Studio
+
+After a successful town, landscape or current-map preview, open **Survey land** below Map capacity. The grid shows the proposed world with north at the top. Choose **Centers** for room to grow, **High ground** for elevated sites, or **Expansion** for ground reachable from an unlocked public road on the same level. Numbered squares mark up to three alternatives.
+
+Select a site or another square to read its coordinates, elevation and local distances or see what blocks it. **Inspect 240 m** surveys the neighborhood in 10 m squares. Use **Overview** to return. The grid can include open land beyond the current development. Estimates reserve all regions, including the proposed districts. A missing road or water distance refers only to the displayed window. A promising square still needs a legal footprint and access. Surveying leaves the open map unchanged.

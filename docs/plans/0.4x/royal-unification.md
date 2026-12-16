@@ -117,3 +117,17 @@ For a future capacity experiment, 10,240 entities and 12,288 relationships would
 ### Qualification
 
 Run the original RU-01 verifier from the collection against this checkout. It compares 96 native worlds, including 86 reproducible generations, with the source baseline. Run the additional capacity script for both sides of the arithmetic boundary on every world. The browser checks exercise all three Studio capacity panels. The next proposed stage is RU-03 land suitability. Mixed town routing and new persistence remain deferred.
+
+## RU-03 · The Surveyor’s Compass
+
+Approved December 15, 2026 Pacific. All three Generation Studio previews use the same on-demand suitability function on an admitted, reopened project. Reports live outside archive state. A new preview clears the previous survey. The original landscape and current-map district planners now consume their existing frontage score from the shared survey module, preserving preference weights, seed ordering and all prior replay. Town placement and future center selection remain separate work.
+
+### Survey contract
+
+The overview samples 24 × 24 squares around the plan bounds, each at least 10 m across. The detail window centers on the selected point at 10 m resolution, clamped to the world. Both use RT-01 polygon contact, closed rims, full road widths, connected patches and graded crossing estimates. All regions and protected settlement or terrain polygons are reserved for these default expansion estimates. Only eligible ordinary public roads seed reach. The flood stays on the same support and crosses free cells by shared sides. Distance to water and rims counts grid steps irrespective of obstacles. An absent distance is local to this window.
+
+Center score adds twice the matching patch count in a 5 × 5 neighborhood, up to 15 connected squares, up to 12 points of rim setback, up to 7 for nearby water with a penalty at the bank, and up to 14 for nearby access. Narrow passes lose 18 points. High ground requires positive elevation and adds up to 40 points relative to the greatest absolute clear height. Expansion requires road reach and adds 60 divided by road steps, rounded. Break ties by distance to the window center and then row order. Keep at most three suggestions at least four squares apart. Scores compare sites within one mode and window only.
+
+### Evidence and boundaries
+
+The workbench exercises budgets, deterministic separation, masks, negative support, grade and private, locked or denied roads. The elevation browser lane opens and drills into all three preview surveys. Run complete native qualification and the 96-source replay plus four expansion samples. The atlas includes 100 overview surveys and the collection records the local sample counts. Survey results never authorize a placement or override polygon checks, authored boundaries, rights, capacity, history or access validation. Coarse windows may miss narrow buildable areas. No new preset, archive, API, schema or limit. RU-04 will address settlement hearts.

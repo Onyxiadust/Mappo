@@ -1,3 +1,4 @@
+import {nwSurveySuitability,nwSurveyWindow,nwShowSurvey} from './land-survey.js';
 // RU-02. One planning boundary for the existing solvers. Never persist
 // planning metadata in an archive or change a legacy recipe on admission.
 import {nwPlanningGround,nwPlanCapacity,nwPlanningBlocks} from './planning-ground.js';
@@ -50,6 +51,7 @@ export function nwStartGeneration(mode,p,source=null){
    if(e.kind==='building'){counts.buildings++;if(e.payload.functionalClass==='decorative')counts.auxiliary++;}
   }
   const planning=Object.freeze({...intent,after,counts:Object.freeze(counts)});
+  nwSurveyViews.set(planning,view);
   if(existing)nwPlanSources.set(planning,source);
   return {bytes,view,planning};
  }
@@ -58,6 +60,7 @@ export function nwStartGeneration(mode,p,source=null){
 
 // Keep editor identity outside all serializable data. A reopened document
 // may share the same numeric revision with a different editor.
+const nwSurveyViews=new WeakMap();
 const nwPlanSources=new WeakMap();
 export function nwCurrentPlan(plan,view){
  return !!view&&nwPlanSources.get(plan)===view;
@@ -66,7 +69,20 @@ export function nwCurrentPlan(plan,view){
 export function nwPlanningPanel(side,make,id){
  const box=make(side,'details',id),label=make(box,'summary'),body=make(box,'div',null,null,'hint');
  box.hidden=true;
+ const survey=make(side,'details',id+'-survey');
+ make(survey,'summary',null,'Survey land');
+ const report=make(survey,'div',null,null,'hint');
+ survey.hidden=true;
  return plan=>{
+  survey.hidden=!plan;survey.open=false;report.replaceChildren();
+  survey.ontoggle=()=>{
+   if(!survey.open||!plan||report.childElementCount)return;
+   const view=nwSurveyViews.get(plan);
+   const load=point=>nwSurveySuitability(view.document.project,nwSurveyWindow(view.plan.bounds,point,point?10:null));
+   load.detail=true;
+   try{nwShowSurvey(report,make,id,load);}
+   catch{report.replaceChildren();make(report,'p',null,'Survey unavailable for this preview.');}
+  };
   box.hidden=!plan;body.replaceChildren();
   if(!plan)return;
   const {mode,before,after,seeds,locked,counts:c,requested:q}=plan;

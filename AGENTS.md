@@ -1,3 +1,7 @@
+## Royal Unification RU-03 · approved December 15, 2026 Pacific
+
+[The Surveyor’s Compass](docs/plans/0.4x/royal-unification.md#ru-03--the-surveyors-compass) adds shared, advisory land surveys to all Generation Studio previews. Preserve old placement and replay, include the cumulative atlas, and defer RU-04, merge and release.
+
 ## Royal Unification RU-02 · approved December 15, 2026 Pacific
 
 [The Common Foundation](docs/plans/0.4x/royal-unification.md#ru-02--the-common-foundation) shares planning, terrain queries, reservations, capacity checks and admission. Preserve Classic and all existing formats, replay baselines and limits. RU-03, limit increases, merge and release remain separate decisions.

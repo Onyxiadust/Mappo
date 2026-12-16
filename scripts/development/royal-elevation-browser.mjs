@@ -361,10 +361,26 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    {
     const existing=await read();
     await get('generation-studio').click();await ready();
+    const inspectLand=async id=>{
+     await a(id+'-survey').locator('summary').click();
+     await a(id+'-growth').click();
+     assert.match(await a(id+'-summary').innerText(),/Expansion · .*clear/);
+     await a(id+'-grid').click();
+     assert.match(await a(id+'-site').innerText(),/^\(/);
+     await a(id+'-high').click();
+     assert.match(await a(id+'-summary').innerText(),/High ground/);
+     await a(id+'-local').click();
+     assert.match(await a(id+'-summary').innerText(),/10 m squares/);
+     await a(id+'-reset').click();
+     await a(id+'-centers').click();
+     assert.match(await a(id+'-summary').innerText(),/Centers/);
+     await a(id+'-survey').locator('summary').click();
+    };
     await a('town-capacity').locator('summary').click();
     assert.match(await a('town-capacity').innerText(),/Flat town/);
     assert.match(await a('town-capacity').innerText(),/9216 entities/);
     await a('town-capacity').locator('summary').click();
+    await inspectLand('town-capacity');
     await a('mountains').click();
     await a('mountain-form').selectOption('plateau');
     await a('mountain-levels').fill('4');
@@ -375,6 +391,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('mountain-capacity').locator('summary').click();
     assert.match(await a('mountain-capacity').innerText(),/New landscape · 4 terrain bands/);
     await a('mountain-capacity').locator('summary').click();
+    await inspectLand('mountain-capacity');
     await a('mountain-cancel').click();
     assert.deepEqual((await read()).project,existing.project);
     await get('generation-studio').click();await ready();await a('mountains').click();
@@ -396,6 +413,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('domain-capacity').locator('summary').click();
     assert.match(await a('domain-capacity').innerText(),/Before planning · 4 entities/);
     await a('domain-capacity').locator('summary').click();
+    await inspectLand('domain-capacity');
     console.log('COMMON_FOUNDATION_OK',engine);
     await a('domain-compare').click();assert.match(await a('domain-badge').textContent(),/Original/);
     await a('domain-compare').click();
