@@ -1,5 +1,6 @@
 import {NW_LANDSCAPE_BYTES,nwReadGenerationPack,nwDefaultCharter,nwValidateCharter} from './architecture-rules.js';
 import {nwHeartTypes} from './kingdom.js';
+import {nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwMountainRecipe,nwMountMountainMakers} from './mountains.js';
@@ -77,6 +78,7 @@ export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
 export const nwStudioContract=nwOriginalStudio.contract;
 export function nwCheckStudioPreset(p){return nwStudioFor(p).check(p);}
+const nwSurveyWorlds=new WeakMap();
 export function nwStudioTown(p){return nwStudioFor(p).town(p);}
 
 // Explicit resizing only. Measure a detached valley trial with the same
@@ -375,7 +377,9 @@ function nwStudioTown(p){
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const {bytes,view,planning}=pipeline.admit(document);
  const watershed=p.formatVersion>=23?nwWatershedReport(project.world,view.plan):null;
- return {bytes,planning,...(land?.survey?{survey:land.survey.finish(project.world)}:{}),...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
+ const survey=land?.survey?.finish(project.world);
+ if(survey)nwSurveyWorlds.set(survey,{world:project.world,land:{...p.landscape}});
+ return {bytes,planning,...(survey?{survey}:{}),...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
 }
@@ -595,8 +599,71 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const nextSite=button(browse,'survey-next','Next',()=>browseSite(1));
  const inspectSite=button(browse,'survey-visit','Inspect site',()=>browseSite(0));
  make(surveyBox,'p',null,'One square per clear tile. Ranked by size, compactness and estimated approach cost. The blue ring marks a possible entry. Streets, turns and lots need space. Access and building counts are unverified.','hint');
+ make(surveyBox,'h3',null,'The Royal Microscope');
+ make(surveyBox,'p',null,'Pan to a shelf or inspect a site above. Scan 160 m around the camera center. The Survey phase applies here. Ground and square filters apply only to the large grid.','hint');
+ const lens=row(surveyBox);
+ const lot=select(lens,'micro-kind','Test footprint',Object.entries(NW_MICRO_LOTS).map(([k,[a,b]])=>[k,pretty(k)+' · '+a+' × '+b+' m']));
+ button(lens,'micro-scan','Scan here',()=>scanHere(camera));
+ button(lens,'micro-rim','Nearest cliff',()=>{
+  const source=nwSurveyWorlds.get(city?.survey);
+  if(!source||!camera)return;
+  let nearest=null,best=Infinity;
+  for(const e of source.world.entities)if(e.kind==='terrainBand'){
+   const ring=e.geometry.polygons[0].outer;
+   for(const [i,a] of ring.entries()){
+    const b=ring[(i+1)%ring.length],u=b.x-a.x,v=b.y-a.y;
+    const t=Math.max(0,Math.min(1,((camera.x-a.x)*u+(camera.y-a.y)*v)/(u*u+v*v)));
+    const x=a.x+t*u,y=a.y+t*v,d=(x-camera.x)**2+(y-camera.y)**2;
+    if(d<best){best=d;nearest={x,y};}
+   }
+  }
+  if(nearest)scanHere(nearest);
+  else{clearMicro();microReport.textContent='No cliffs in this world.';paint();}
+ });
+ const lensOptions=row(surveyBox);
+ const resolution=check(lensOptions,'micro-grid','Show cell sizes',true);
+ const footprints=check(lensOptions,'micro-boxes','Show footprints',true);
+ const microReport=make(surveyBox,'p','micro-count','','hint');
+ microReport.setAttribute('aria-live','polite');
+ const details=make(surveyBox,'p','micro-site');
+ const lensTools=row(surveyBox);
+ const backPatch=button(lensTools,'micro-prev','Previous patch',()=>jumpPatch(-1));
+ const nextPatch=button(lensTools,'micro-next','Next patch',()=>jumpPatch(1));
+ const clearPatch=button(lensTools,'micro-clear','Clear scan',()=>{clearMicro();paint();});
+ make(surveyBox,'p',null,'Green · 20 m, blue · 10 m, violet · 5 m, amber · 2 m. White outlines are sample fits. Up to eight per patch. Road-facing estimates do not prove access.','hint');
+ let micro=null,patch=0;
+ function clearMicro(){
+  micro=null;patch=0;details.textContent=microReport.textContent='';
+  backPatch.disabled=nextPatch.disabled=clearPatch.disabled=true;
+ }
+ clearMicro();
+ function jumpPatch(step){
+  if(!micro?.sites.length)return;
+  patch=(patch+step+micro.sites.length)%micro.sites.length;
+  const a=micro.sites[patch],f=a.fits[0];
+  const dist=d=>d<=80?Math.round(d)+' m':'>80 m';
+  details.textContent='Patch '+(patch+1)+' / '+micro.sites.length+' · '+a.name+' at '+a.height+' m · '+a.area+' m² sampled · '+a.fits.length+' fits · '+
+   (a.coarse?'includes a coarse sample':'no coarse center in this patch')+'. Top fit · '+Math.round((f.angle*180/Math.PI+360)%180)+'° · clear diameter ≥ '+(Math.floor(f.radius*20)/10)+' m · water '+dist(f.water)+' · cliff '+dist(f.cliff)+
+   (micro.phase==='after'?' · road '+dist(f.road)+(f.frontage===null?'':' · '+f.frontage.toFixed(1)+' m projected along road'):'')+'.';
+  if(step)focus(f,155);else paint();
+ }
+ function scanHere(point){
+  const source=nwSurveyWorlds.get(city?.survey);
+  if(!source||!point)return;
+  clearMicro();overlay.checked=false;
+  try{
+   micro=nwMicroSurvey(source.world,source.land,point,phase.value,lot.value,city.survey[phase.value]);
+   const n=micro.sites.length;
+   backPatch.disabled=nextPatch.disabled=n<2;clearPatch.disabled=false;
+   microReport.textContent=n+' patches with fits · '+micro.samples+' samples'+(micro.limited?' · search limit reached':'')+
+    (n?'':' · Try another location or smaller footprint.');
+   focus(micro,Math.max(200,200*canvas.width/canvas.height));jumpPatch(0);
+  }catch(error){clearMicro();microReport.textContent='Scan stopped. '+error.message;paint();}
+ }
+ lot.onchange=()=>{if(micro)scanHere(micro);};
+ resolution.onchange=footprints.onchange=paint;
  function showSurvey(s){
-  surveyBox.hidden=!s;selectedSite=null;
+  clearMicro();surveyBox.hidden=!s;selectedSite=null;
   if(!s)return;
   const a=s[phase.value],list=a.sites.filter(l=>(terrain.value==='all'||l.type===terrain.value)&&l.cells.length>=Number(minimum.value));
   siteNumber=(siteNumber+list.length)%list.length||0;
@@ -612,8 +679,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   siteNumber+=step;showSurvey(city.survey);
   if(selectedSite){overlay.checked=true;focus(selectedSite.center,selectedSite.span*1.8);}
  }
- overlay.onchange=paint;
- surveyBox.ontoggle=()=>{if(!surveyBox.open){overlay.checked=false;paint();}};
+ overlay.onchange=()=>{clearMicro();paint();};
+ surveyBox.ontoggle=()=>{if(!surveyBox.open){clearMicro();overlay.checked=false;paint();}};
  for(const field of [phase,terrain,minimum])field.onchange=()=>{
   siteNumber=0;showSurvey(city?.survey);
   if(overlay.checked&&selectedSite)browseSite(0);else paint();
@@ -1503,6 +1570,25 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   nwRenderPresentation(g,nwComposePresentation(city.scene,{camera:c,width:w,height:h,quality:'maximum',architecture:{roofDetail:true,roofShadows:true}}));
   camera=c;
   const xy=p=>nwWorldToScreen(p,c,w,h);
+  if(micro&&surveyBox.open){
+   g.save();
+   const origin=xy({x:micro.x-80,y:micro.y+80});
+   g.strokeStyle='#163947';g.lineWidth=2;g.strokeRect(origin.x,origin.y,160*c.zoom,160*c.zoom);
+   const colors={20:'#239a75',10:'#1583cd',5:'#8c58db',2:'#ffae26'};
+   for(const [i,site] of micro.sites.entries()){
+    if(resolution.checked)for(const v of site.cells){
+     const p=xy(v),r=v.n*c.zoom/2;
+     g.globalAlpha=i===patch?.62:.27;g.fillStyle=colors[v.n];g.fillRect(p.x-r,p.y-r,2*r,2*r);
+     g.strokeStyle='#1d3944';g.lineWidth=1;g.strokeRect(p.x-r,p.y-r,2*r,2*r);
+    }
+    if(footprints.checked)for(const f of site.fits){
+     g.globalAlpha=i===patch?1:.55;g.beginPath();
+     for(const v of f.ring){const p=xy(v);g.lineTo(p.x,p.y);}
+     g.closePath();if(i===patch&&f===site.fits[0]){g.fillStyle='#153d4d';g.fill();}g.lineWidth=5;g.strokeStyle='#163947';g.stroke();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();
+    }
+   }
+   g.restore();
+  }
   if(overlay.checked&&selectedSite){
    g.save();g.fillStyle='#ffc43788';g.strokeStyle='#77470b';g.lineWidth=1.5;
    for(const cell of selectedSite.cells){

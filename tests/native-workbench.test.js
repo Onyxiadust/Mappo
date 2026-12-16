@@ -2034,3 +2034,50 @@ test('Living Landscape | dry raised shelves near the town and an open valley acr
  run(nwFitWildValley(base));
  for(const seed of [53,59])assert(nwRiverTownPlan({...base.landscape,seed}).survey.before.levels[0].slots>0);
 });
+
+test('Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots',async()=>{
+ const {nwMicroSurvey,nwRoyalSurvey}=await import('../src/native/land-survey.js');
+ const {nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const land={spanX:400,spanY:400},center={x:0,y:0};
+ for(const angle of [0,.51,.9]){
+  const c=Math.cos(angle),s=Math.sin(angle),xy=(x,y)=>({x:x*c-y*s,y:x*s+y*c});
+  const outer=[xy(-50,-7),xy(50,-7),xy(50,7),xy(-50,7)];
+  const ledge={id:'shelf',kind:'terrainBand',parent:null,payload:{parentId:null,deltaMm:10000,name:'Ledge'},geometry:{kind:'area',polygons:[{outer,holes:[]}]}};
+  const world={entities:[ledge]},coarse=nwRoyalSurvey(land,[ledge]).finish(world).after;
+  assert.equal(coarse.levels[1].slots,0);
+  for(const kind of ['cottage','house','estate']){
+   const a=nwMicroSurvey(world,land,center,'after',kind,coarse);
+   assert(a.samples<=6720&&a.attempts<=512&&a.counts[2]>0);
+   const sites=a.sites.filter(g=>g.height===10);
+   assert.equal(sites.length,1);assert.equal(sites[0].coarse,false);
+   assert(sites[0].fits.length>=2);
+   const placed=[];
+   for(const f of sites[0].fits){
+    const shape=[{outer:f.ring,holes:[]}];
+    for(const v of f.ring)assert(Math.abs(v.x*c+v.y*s)<50&&Math.abs(v.y*c-v.x*s)<7);
+    for(const p of placed)assert(!nwGeometryPolygonsContact(shape,p,nwCreateStructureMeter()));
+    placed.push(shape);
+   }
+  }
+ }
+});
+
+test('Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map',async()=>{
+ const {nwMicroSurvey}=await import('../src/native/land-survey.js');
+ const {nwGeometryPolygonsContact,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const area=(kind,l,r,b,t)=>({kind,geometry:{kind:'area',polygons:[{holes:[],outer:[{x:l,y:b},{x:r,y:b},{x:r,y:t},{x:l,y:t}]}]}});
+ const water=area('waterBody',1.1,1.2,-110,110),lot=area('parcel',-26,-25,-26,-25);
+ const path={kind:'accessPath',geometry:{points:[{x:-100,y:1},{x:100,y:1}]},payload:{width:3}};
+ const world={entities:[water,lot,path]},copy=structuredClone(world),land={spanX:240,spanY:240},center={x:0,y:0};
+ const before=nwMicroSurvey(world,land,center,'before'),after=nwMicroSurvey(world,land,center);
+ assert.equal(before.sites.length,2);assert.equal(after.sites.length,4);
+ assert.deepEqual(after,nwMicroSurvey(world,land,center));assert.deepEqual(world,copy);
+ for(const site of after.sites)for(const f of site.fits){
+  const shape=[{outer:f.ring,holes:[]}];
+  for(const e of [water,lot])assert(!nwGeometryPolygonsContact(shape,e.geometry.polygons,nwCreateStructureMeter()));
+  assert(!nwGeometryPathHitsPolygons(path.geometry.points,1.5,shape,nwCreateStructureMeter()));
+ }
+ assert.throws(()=>nwMicroSurvey(world,land,center,'after','unknown'));
+});

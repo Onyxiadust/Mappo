@@ -122,6 +122,7 @@ Proposed engineering budgets for RGEO-02, subject to measurement. Start with at 
 | 06B | The Untamed Earth | Seeded origins, branching ridges, isolated relief and irregular clearings |
 | 06C | The Winding Waters | Terrain-driven rivers, lakes and drainage |
 | 06D | The Living Landscape | Natural valleys, habitable shelves and geographical proximity |
+| 06E | The Royal Microscope | Adaptive local surveys and rotated footprint feasibility |
 | 07 | The First Settlers | Geography-driven settlement placement and elevation allocations with unmet counts |
 | 08 | The Mountain Roads | Contour-following streets, passes, switchbacks, ramps, bridges and verified grades |
 | 09 | The Hanging Cities | One connected settlement across lowland, hillside and summit districts |
@@ -222,3 +223,11 @@ Sample seeded spurs along the banks and on either side of the valley ends. Vary 
 Auto orients the river along the longer dimension. Recenter streets longitudinally and favor central crossings. Reject candidate centers within 15 m of actual shorelines and root cliffs. Fit measures the same axis with enclosure allowance. Town seed, population and water rerolls preserve the fixed terrain. Unsuitable streets may still require an explicit refit. No terrain moves to accommodate a failed plan.
 
 Count remaining dry groups above valley height with at least four contiguous 20 m survey squares and a grid approach up to 120 m from roads. This is a proximity estimate. Grade, access and residence are unresolved. Compare matched seeds for cliff and water distances. Check both axes, retained land, earlier recipes, preview, save, reset and edits. The visual benchmark remains open. Next is RGEO-07, The First Settlers.
+
+## RGEO-06E · The Royal Microscope
+
+Approved December 16, 2026 Pacific. Baseline 01d6e9fd. Preserve the coarse world survey, preset 26, Schema 12 and API 0.75.0. Keep local results in the preview. Rollback removes the optional inspection and associated tests only.
+
+Scan 160 m around the camera or nearest cliff projection. Start with 20 m tiles, split near edges at 10 m, then use 5 m cells near clear boundaries and 2 m cells at intersected tiles. At most 6,720 cell visits. Reject rim and water contacts, undeveloped floor outside the valley, and after building also occupied footprints and swept corridors. Connect shared edges on one support. Sample 8 × 6, 12 × 9 or 18 × 12 m rectangles oriented along nearby edges and cardinal axes. Centers score proximity to water and cliffs, nearby roads and available clearance. Verify whole rings against native geometry. Stop at eight disjoint examples or 32 probes per patch and 512 probes per scan. Keep native work budgets. Missing fits may reflect sampling limits. Local area is conservative. Counts establish neither capacity nor a right of access.
+
+Test a 14 m rotated ledge, thin water, roads and small occupied polygons. Compare occupied and pre-street phases, repeated scans, actual maps, before and after archive bytes, performance, editor controls and preset replay. Retain current-update-only Atlas evidence. RGEO-07 will address settlement placement.

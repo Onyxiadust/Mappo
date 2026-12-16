@@ -386,6 +386,15 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.match(await a('survey-site').innerText(),/squares/);
     await a('survey-visit').click();
     assert.equal(await a('survey-show').isChecked(),true);
+    await a('micro-scan').click();
+    assert.match(await a('micro-count').innerText(),/patches with fits .* samples/);
+    assert.equal(await a('survey-show').isChecked(),false);
+    await a('micro-kind').selectOption('house');
+    await a('micro-rim').click();
+    assert.match(await a('micro-site').innerText(),/Top fit/);
+    await a('micro-grid').click();await a('micro-boxes').click();
+    await a('micro-clear').click();
+    assert.equal(await a('micro-site').innerText(),'');
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
