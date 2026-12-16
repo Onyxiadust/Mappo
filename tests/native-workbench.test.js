@@ -2114,6 +2114,8 @@ test('First Settlers | validate shares and account for the valley core',async()=
  const p={...nwStudioDefaults(),formatVersion:27,townVersion:1,landscape:nwSettlerDefaults()};
  for(const hillside of [-1,91,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,hillside}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:26}));
+ const high=nwStudioTown({...p,landscape:{...p.landscape,seed:42,form:"valley",hillside:40,summit:20}});
+ assert.equal(high.settlers.total,72);
  const run=summit=>nwStudioTown({...p,landscape:{...p.landscape,hillside:0,summit}}).settlers;
  assert.deepEqual(run(0).placed,{valley:72,terrace:0,summit:0});
  const a=run(100);

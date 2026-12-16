@@ -339,6 +339,8 @@ export function nwSettleShelves(project,q,survey,request,seed){
    const terminal=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
    if(typeof terminal==='string')throw Error('No valid shelf entrance.');
    const entry=pos(x,-4.4+sign*2.8);
+   // Use the exact native station projection for an axis-aligned doorway.
+   if(v===0)entry.x=terminal.point.x;
    const parcel=box(x-4.2,x+4.2,sign>0?-2.9:-14.4,sign>0?5.6:-5.9);
    const style=(seed+districts.length*7+i)%3;
    const w=3.1+style*.22,h=kind==='summit'?6.5:5.9;
