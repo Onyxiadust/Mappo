@@ -212,3 +212,13 @@ The central clearing and a common confluence are still reserved. This is directe
 During local post-generation review, moving water on the six-step Cloudrush map and the 320-building Thousand Steps exhausted the two-million-unit review allowance. Keep that allowance. Reduce v25 shoreline vertices and simplify the least significant terrain bends more aggressively, particularly when the field pitch exceeds 14 m. Retain the v24 contour tolerance. Recheck containment, actual water edits, undo, redo, save and reopen.
 
 A paired study of 32 land seeds showed a universal corridor reducing the buildings within 50 m of water from 585 to 459. Use a street allowance for the maximum bend and a separate 12 m clearance from every actual shoreline at prospective lot centres. Reject points inside wet polygons too. Apply normal native verification to the chosen sites. V25 water changes can move buildings and lots as well as bridge spans. The corrected run produced 722 of 2,304 buildings within 50 m and 296 within 25 m. All towns still occupy low ground.
+
+## RGEO-06D · The Living Landscape
+
+Approved December 16, 2026 Pacific. Baseline 55f0de09. Preset 26 adds integer valleyInset (0–100, default 90). Keep the earlier readers, API 0.75.0 and Schema 12. Reverting v26 leaves native maps editable but removes this recipe reader.
+
+Sample seeded spurs along the banks and on either side of the valley ends. Vary clearance by position and delay the second contour according to shelf breadth. Leave a channel to the map edge so the exterior loop tracer cannot fill the valley. The last two of six land attempts reduce warp for dense contours. Retain native containment, drop checks and the shared validation limit. Reserve lower source candidates within the existing 32-descent shortlist.
+
+Auto orients the river along the longer dimension. Recenter streets longitudinally and favor central crossings. Reject candidate centers within 15 m of actual shorelines and root cliffs. Fit measures the same axis with enclosure allowance. Town seed, population and water rerolls preserve the fixed terrain. Unsuitable streets may still require an explicit refit. No terrain moves to accommodate a failed plan.
+
+Count remaining dry groups above valley height with at least four contiguous 20 m survey squares and a grid approach up to 120 m from roads. This is a proximity estimate. Grade, access and residence are unresolved. Compare matched seeds for cliff and water distances. Check both axes, retained land, earlier recipes, preview, save, reset and edits. The visual benchmark remains open. Next is RGEO-07, The First Settlers.

@@ -37,6 +37,7 @@ function nwWetStations(bank,a,b,len,width){
  return lo<=hi?[lo-pad,hi+pad]:null;
 }
 
+export const nwLivingDefaults=()=>({...nwWindingDefaults(),valleyInset:90});
 export const nwWindingDefaults=()=>({...nwWildDefaults(),spanX:460,spanY:840,winding:80,sources:2,lakeSize:75});
 
 // Compute a downhill path in the sampled terrain. Sweep upstream rays
@@ -74,7 +75,14 @@ function nwCatchment(q,axis,along,rows,point,area,water,top,bottom,side){
    }
   }
   options.sort((a,b)=>b.score-a.score);
-  for(const {dx,dy,length,depth} of options.slice(0,32)){
+  // A densely folded ridge can fill the shortlist with one inaccessible
+  // summit. Keep the best descent from each lower shelf in contention.
+  const shortlist=options.slice(0,32);
+  if(q.valleyInset!==undefined&&options.length>32){
+   const reserve=Array.from({length:q.levels},(_,i)=>options.find(o=>o.depth===i+1)).filter(Boolean);
+   shortlist.splice(32-reserve.length,reserve.length,...reserve);
+  }
+  for(const {dx,dy,length,depth} of shortlist){
    const at=t=>point(dx*t,gate+dy*t);
    const source=at(length);
    for(const bend of [1,0]){
@@ -181,7 +189,7 @@ function nwWildField(q,axis,attempt){
   z=Math.imul(z^(z>>>15),0x735a2d97);
   return ((z^(z>>>15))>>>0)/4294967296;
  };
- const peaks=[],rough=q.ruggedness/100;
+ const peaks=[],rough=q.ruggedness/100*(q.valleyInset!==undefined&&attempt>=4?.45:1);
  const origins=3+Math.floor(q.density*.105+draw()*3);
  for(let i=0;i<origins;i++){
   let x,y;
@@ -210,6 +218,22 @@ function nwWildField(q,axis,attempt){
   peaks.push({x:axis==='x'?u:v,y:axis==='x'?v:u,size:116+draw()*54,tall:1});
  }
  const phase=draw()*6.28,field=new Float64Array(w*h);
+ // Independent stretches of foothill along each bank. Width and height
+ // vary separately, leaving broad benches where the ridge recedes.
+ const enclosure=(q.valleyInset??0)/100;
+ const spurs=[];
+ if(q.valleyInset!==undefined)for(const sign of [-1,1]){
+  const side=(axis==='x'?vx:vy)/unit,end=(axis==='x'?vy:vx)/unit;
+  // Hooks flanking the river entrance and exit reach into the valley.
+  for(const pole of [-1,1]){
+   spurs.push({u:sign*(57+draw()*58),v:pole*(end*(1-.33*enclosure)+38+draw()*38),
+    reach:70+draw()*50,length:90+draw()*40,height:1.55+draw()*.74});
+  }
+  for(let v=-end+draw()*80;v<end+60;v+=96+draw()*132){
+   const u=sign*(side*(1-.33*enclosure)+58+draw()*64);
+   spurs.push({u,v,reach:92+draw()*54,length:95+draw()*94,height:1.52+draw()*1.22});
+  }
+ }
  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
   const x=(i-nx)*14,y=(j-ny)*14,u=axis==='x'?x:y,v=axis==='x'?y:x;
   const side=(axis==='x'?vx:vy)/unit,end=(axis==='x'?vy:vx)/unit;
@@ -218,9 +242,20 @@ function nwWildField(q,axis,attempt){
   const fjord=phase+x/52+y/74;
   const corner=Math.min(74,side*.45,end*.45);
   const gap=Math.hypot(Math.max(0,Math.abs(u)-side+corner),Math.max(0,Math.abs(v)-end+corner))-corner;
-  const margin=Math.min(gap-17-12*Math.sin(fjord)-6*Math.sin(y/37-x/26),
+  let floor=gap-17-12*Math.sin(fjord)-6*Math.sin(y/37-x/26);
+  if(q.valleyInset!==undefined){
+   const a=side*(1-(side>end?.24:.33)*enclosure),b=end*(1-.33*enclosure);
+   const sway=phase+v/63+Math.sin(u/64);
+   const bank=Math.abs(u)-a-Math.max(-2,12*Math.sin(sway)+8*Math.cos(u/48+v/37));
+   const head=Math.abs(v)-b-10*Math.sin(fjord);
+   floor=Math.max(bank,head)+Math.max(0,46-Math.abs(bank-head))*.28;
+  }
+  const margin=Math.min(floor,
+   // Keep the outlet open to the map edge. The contour tracer fills
+   // enclosed hollows, which would otherwise bury the entire town.
+   q.valleyInset!==undefined&&v< -end?Math.abs(u)-60:Infinity,
    drainage?Math.hypot(u,Math.max(0,Math.abs(v)-end-26/unit))-Math.max(24,40/unit):Math.hypot(u,Math.max(0,Math.abs(v)-end-168/unit))-Math.max(20,42/unit),
-   drainage?Infinity:Math.hypot(u,v-(end+164/unit))-Math.max(24,145/unit+18*Math.sin(fjord)),
+   q.valleyInset!==undefined?Math.hypot(u,v-end-10/unit)-69:drainage?Infinity:Math.hypot(u,v-(end+164/unit))-Math.max(24,145/unit+18*Math.sin(fjord)),
    Math.hypot(u,v+end+140/unit)-Math.max(24,138/unit+22*Math.cos(fjord)),
    q.form==='coast'?v+end+43/unit:Infinity,14*Math.min(i,j,w-1-i,h-1-j));
   if(margin<=0)continue;
@@ -231,7 +266,16 @@ function nwWildField(q,axis,attempt){
    const d=((px-p.x)**2+(py-p.y)**2)/(p.size*p.size);
    if(d<1.8)z=Math.max(z,p.tall*(1-Math.pow(d,.58+q.breadth/100)));
   }
-  field[j*w+i]=Math.min(z*(q.levels+.8),margin/(14+6*Math.cos(phase+x/57+y/93)));
+  let height=z*(q.levels+.8);
+  for(const s of spurs){
+   const du=(axis==='x'?px:py)-s.u,dv=(axis==='x'?py:px)-s.v;
+   height=Math.max(height,s.height*(1-(du/s.reach)**2-(dv/s.length)**2));
+  }
+  const slope=14+6*Math.cos(phase+x/57+y/93);
+  // Delay the second contour to leave a dry, usable first terrace.
+  const bench=q.valleyInset===undefined?0:18+q.breadth*.32;
+  const cap=margin<=slope?margin/slope:Math.max(1+(margin-slope)/(slope+bench),(margin-bench)/slope);
+  field[j*w+i]=Math.min(height,bench?cap:margin/slope);
  }
  return {field,w,h,pitch};
 }
@@ -546,9 +590,14 @@ export function nwRangeField(q,seed){
 
 // A river reserves a corridor in the street graph before any sites are
 // allocated. The two banks share one network, ID space and access graph.
+export function nwValleyAxis(q){
+ const automatic=q.valleyInset!==undefined&&q.spanX!==q.spanY?(q.spanX<q.spanY?'x':'y'):(q.seed%2?'x':'y');
+ return q.axis==='auto'?automatic:q.axis;
+}
+
 export function nwRiverTownPlan(q){
  const fixed=Object.hasOwn(q,'spanX');
- const axisForLand=q.axis==='auto'?(q.seed%2?'x':'y'):q.axis;
+ const axisForLand=nwValleyAxis(q);
  let axis=axisForLand,along=axis==='x'?'y':'x',center=0;
  const extent=k=>(k==='x'?q.spanX:q.spanY)/2;
  const inside=p=>Math.abs(p.x)<=extent('x')&&Math.abs(p.y)<=extent('y');
@@ -558,18 +607,24 @@ export function nwRiverTownPlan(q){
  const half=q.width/2,drift=(q.winding??0)*.20,margin=half+(q.winding===undefined?24:Math.max(22,drift+8));
  function route({nodes,edges},boundary,m){
   const points=[...nodes,...edges.flatMap(e=>e.interior)];
+  if(q.valleyInset!==undefined){
+   const vs=points.map(p=>p[along]),mid=(Math.min(...vs)+Math.max(...vs))/2;
+   for(const p of new Set([...points,...(boundary??[])])){
+    m.spend();p[along]=(p[along]-mid)||0;
+   }
+  }
   const candidates=[];
   for(const k of ['x','y']){
    if(fixed&&k!==axis)continue;
    const xs=points.map(v=>v[k]).sort((a,b)=>{m.spend();return a-b;});
    const lo=xs[0],hi=xs.at(-1),span=hi-lo;
    if(span<1)continue;
-   const ideal=lo+span*(.38+((Math.imul(q.seed,2654435761)>>>0)%25)/100);
+   const ideal=q.valleyInset!==undefined?(lo+hi)/2:lo+span*(.38+((Math.imul(q.seed,2654435761)>>>0)%25)/100);
    for(let i=1;i<xs.length;i++){
     m.spend();
     const gap=xs[i]-xs[i-1],c=xs[i]-gap/2;
     if(!gap)continue;
-    candidates.push({k,c,score:Math.min(gap,2*margin)-Math.abs(c-ideal)*.65+(q.axis===k?100000:0)});
+    candidates.push({k,c,score:Math.min(gap,2*margin)-Math.abs(c-ideal)*(q.valleyInset!==undefined?2:.65)+(q.axis===k?100000:0)});
    }
   }
   if(!candidates.length)throw Error('No street crosses the fixed river. Try another river direction.');
@@ -668,12 +723,13 @@ export function nwRiverTownPlan(q){
  // Materialize the land before the street planner requests any space.
  const reserved=fixed?geography([-extent(axis),extent(axis)],[-extent(along),extent(along)]):null;
  // A lot has a 5.6 by 7.6 m half-envelope and an approach of 9 m.
- // Test its centre against the actual bank with a 12 m buffer. A point
+ // Allow 12 m at banks in v25 and 15 m at banks and rims in v26. A point
  // deep within a wide body can be far from the edge and still be wet.
- const bodies=q.winding===undefined?null:reserved.filter(e=>e.kind==='waterBody').map(e=>{
+ const buffer=q.valleyInset===undefined?12:15;
+ const bodies=q.winding===undefined?null:reserved.filter(e=>e.kind==='waterBody'||q.valleyInset!==undefined&&e.kind==='terrainBand'&&e.parent===null).map(e=>{
   const ring=e.geometry.polygons[0].outer;
   return {ring,polygons:e.geometry.polygons,x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
- }).map(({ring,polygons,x,y})=>({ring,polygons,minX:Math.min(...x)-12,maxX:Math.max(...x)+12,minY:Math.min(...y)-12,maxY:Math.max(...y)+12}));
+ }).map(({ring,polygons,x,y})=>({ring,polygons,minX:Math.min(...x)-buffer,maxX:Math.max(...x)+buffer,minY:Math.min(...y)-buffer,maxY:Math.max(...y)+buffer}));
  function dry(s){
   if(fixed&&!inside(s))return false;
   if(!bodies)return Math.abs(s[axis]-center)>margin;
@@ -683,7 +739,7 @@ export function nwRiverTownPlan(q){
    for(let i=0;i<ring.length;i++){
     const a=ring[i],p=ring[(i+1)%ring.length],x=p.x-a.x,y=p.y-a.y;
     const t=Math.min(1,Math.max(0,((s.x-a.x)*x+(s.y-a.y)*y)/(x*x+y*y)));
-    if((s.x-a.x-t*x)**2+(s.y-a.y-t*y)**2<=144)return false;
+    if((s.x-a.x-t*x)**2+(s.y-a.y-t*y)**2<=buffer*buffer)return false;
    }
    if(nwGeometryPointLocation(s,b.polygons,nwCreateStructureMeter())!=='outside')return false;
   }

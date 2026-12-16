@@ -389,7 +389,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
-    assert.equal(await a('world-layout').inputValue(),'winding');
+    assert.equal(await a('world-layout').inputValue(),'living');
+    assert.match(await a('stats').innerText(),/dry high-ground groups/);
+    await a('world-valleyInset').fill('80');await ready();
     assert.match(await a('flow-readout').innerText(),/2 tributaries/);
     await a('world-inspect').click();assert.match(await a('flow-readout').innerText(),/Mountain fork 1.*source/);
     await a('world-winding').fill('90');await ready();
@@ -397,8 +399,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const riverText=await readFile(await riverFile.path(),'utf8');
     const riverRecipe=JSON.parse(riverText);
-    assert.equal(riverRecipe.formatVersion,25);assert.equal(riverRecipe.landscape.winding,90);
+    assert.equal(riverRecipe.formatVersion,26);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
     assert.equal(riverRecipe.landscape.sources,1);
+    await a('world-layout').selectOption('winding');await ready();
+    assert.equal(await a('world-valleyInset').isVisible(),false);
     await a('world-layout').selectOption('wild');await ready();
     assert.equal(await a('world-layout').inputValue(),'wild');
     await a('world-branching').fill('85');await ready();

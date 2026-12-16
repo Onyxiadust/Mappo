@@ -2005,3 +2005,32 @@ test('Winding Waters | bank clearance follows the actual shoreline on both sides
  }
  assert(usable>0);
 });
+
+test('Living Landscape | dry raised shelves near the town and an open valley across seeds',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwLivingDefaults,nwValleyAxis,nwRiverTownPlan}=await import('../src/native/river-town.js');
+ const base={...nwStudioDefaults(),formatVersion:26,townVersion:1,landscape:nwLivingDefaults()};
+ for(const valleyInset of [-1,100.01,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,valleyInset}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:25}));
+ assert.equal(nwValleyAxis(base.landscape),'x');
+ assert.equal(nwValleyAxis({...base.landscape,spanX:900}),'y');
+ function run(changes,target=72){
+  const p={...base,settings:{...base.settings,target},landscape:{...base.landscape,...changes}};
+  const city=nwStudioTown(p),host=nwMountainHost();host.open(city.bytes);
+  const world=host.view().document.project.world,g=nwPlanningGround(world);
+  assert.equal(world.relations.filter(r=>r.kind==='access-binding').length,target);
+  assert(city.survey.before.levels[0].slots>0);
+  assert(city.crossings>0);
+  assert.equal(g.at(city.watershed.rivers[0].mouth).heightMm,0);
+  const near=city.survey.after.sites.filter(s=>s.height>0&&s.cells.length>=4&&s.approach?.distance<=120);
+  assert(near.length>0);
+  for(const site of near)assert.equal(g.at(site.cells[0]).heightMm,site.height*1000);
+  return g.bands.map(e=>e.geometry);
+ }
+ const first=run({});
+ assert.deepEqual(first,run({waterSeed:82},48));
+ assert.notDeepEqual(first,run({valleyInset:55}));
+ run({axis:'y'});
+ run(nwFitWildValley(base));
+ for(const seed of [53,59])assert(nwRiverTownPlan({...base.landscape,seed}).survey.before.levels[0].slots>0);
+});
