@@ -2631,13 +2631,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  el('nw-generate').addEventListener('click',generate);
  if(NW_TERRAIN_ADMISSION)nwMountGenerationStudio(doc,{
   classic:el('nw-generate'),view:()=>host.view(),busy:()=>pendingWork()||terrainPanel?.drawing(),blocked,
-  install(bytes,text){
+  install(bytes,text,landscape=false){
    if(text===null){
     const archive=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
     replacement.begin().offer('Use generated terrain',()=>integration.api.world.importArchive({text:archive,replace:true}),bytes);
     return;
    }
-   replacement.begin().offer('Use generated town',()=>integration.acceptTown(bytes,text),bytes);
+   replacement.begin().offer(landscape?'Use generated terrain':'Use generated town',()=>integration.acceptTown(bytes,text,landscape),bytes);
   }
  });
  el('nw-playground').addEventListener('change',syncGenerationMode);

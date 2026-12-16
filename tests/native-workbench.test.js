@@ -1037,3 +1037,57 @@ test('RT-09 | selective replanning preserves neighbors and refuses locked, denie
  }
  assert.equal(host.view(),base);
 });
+
+import {nwRollLandscape} from '../src/native/mountains.js';
+const rtCharter=p=>({...p,baseVersion:p.formatVersion,formatVersion:8,waterSeed:245,civilizationSeed:1713,
+ locks:{terrain:true,water:false,civilization:false}});
+test('RT-10 | river seed moves the free channel without moving terrain or breaking downhill flow',()=>{
+ for(const form of ['alpine','catchment','estuary','fjord']){
+  const p=rtCharter(rtWaterPreset(form)),a=nwMountainWorld(p),b=nwMountainWorld({...p,waterSeed:1713});
+  assert.deepEqual(a.bands,b.bands);assert.deepEqual(a.bands,nwMountainBands(rtWaterPreset(form)));
+  const water=s=>s.plan.areas.find(e=>e.waterKind==='river').polygons;
+  assert.notDeepEqual(water(a),water(b));assert.equal(a.flow.falls,p.levels);assert.equal(b.flow.falls,p.levels);
+  assert.deepEqual(water(nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)))),water(a));
+ }
+});
+test('RT-10 | settlement changes beside unchanged roads, seed locks survive export, legacy recipes stay separate',()=>{
+ const p=rtCharter(rtEstate()),a=nwMountainWorld(p),b=nwMountainWorld({...p,civilizationSeed:245});
+ assert.deepEqual(a.bands,b.bands);
+ assert.deepEqual(a.plan.roads.map(r=>r.points),b.plan.roads.map(r=>r.points));
+ assert.notDeepEqual(a.plan.areas.filter(e=>e.kind==='building').map(e=>e.polygons),b.plan.areas.filter(e=>e.kind==='building').map(e=>e.polygons));
+ assert.equal(a.summary.properties,a.terraces.placed);assert.equal(a.summary.estates,a.terraces.estates.length);
+ const q=nwRollLandscape(p,'all');
+ assert.equal(q.waterSeed,p.waterSeed);assert.equal(q.seed,p.seed);assert.notEqual(q.civilizationSeed,p.civilizationSeed);
+ assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(q))),q);assert(Object.isFrozen(q.locks));
+ for(const layer of ['water','terrain','missing'])assert.throws(()=>nwRollLandscape(p,layer));
+ assert.throws(()=>nwRollLandscape({...p,locks:{...p.locks,civilization:true}},'all'));
+ for(const bad of [{locks:null},{locks:{...p.locks,terrain:1}},{locks:{...p.locks,extra:true}},{baseVersion:8},{baseVersion:3},
+  {waterSeed:-0},{waterSeed:2**32},{civilizationSeed:1.5},{civilizationSeed:-1},{unknown:true}]){
+  assert.throws(()=>nwMountainRecipe({...p,...bad}));
+ }
+ assert.equal(nwMountainRecipe(rtEstate()).formatVersion,7);
+});
+test('RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {api}=nwCreatePlaygroundSession(),w=api.world;
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const base=w.getSnapshot(),text=JSON.stringify(w.getLandscapeContract().example);
+ assert(api.capabilities.includes('world.landscapeCharter'));
+ assert.throws(()=>w.inspectLandscapePreset({text:' '.repeat(4097)}));
+ assert.throws(()=>w.rerollLandscapePreset({text,layer:'terrain'}));
+ const next=w.rerollLandscapePreset({text,layer:'all'}),info=w.inspectLandscapePreset({text});
+ assert.equal(next.effectiveSeeds.terrain,info.effectiveSeeds.terrain);
+ assert.notEqual(next.effectiveSeeds.water,info.effectiveSeeds.water);
+ const a=w.previewLandscape({text}),b=w.previewLandscape({text:next.text});
+ assert(Object.isFrozen(a.summary.seeds));assert.equal(a.summary.flow.falls,info.preset.levels);
+ assert.throws(()=>w.applyGeneration({previewId:a.previewId,replace:true}),/expired/);
+ assert.throws(()=>w.applyGeneration({previewId:b.previewId,replace:false}),/replacement/);
+ w.cancelGeneration({previewId:b.previewId});
+ assert.throws(()=>w.applyGeneration({previewId:b.previewId,replace:true}),/expired/);
+ assert.deepEqual(w.getSnapshot(),base);
+ const c=w.previewLandscape({text});
+ w.applyGeneration({previewId:c.previewId,replace:true});
+ assert.deepEqual(w.getSnapshot().project,JSON.parse(c.archive).project);assert.equal(w.getGenerationPreset(),c.text);
+ const norm=()=>JSON.stringify(w.getSnapshot().project).replace(/[a-f0-9]{32}/g,'id');
+ const previous=norm();w.reset({replace:true});assert.equal(norm(),previous);
+});

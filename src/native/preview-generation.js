@@ -457,9 +457,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe){
  const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
   enter(){++token;reading=false;invalidate();frame.hidden=true;},
   leave(){frame.hidden=false;schedule(0);$('mountains').focus();},
-  accept(bytes){
+  accept(bytes,text){
    if(view()!==current||busy())return false;
-   dismiss();install(bytes,null);return true;
+   dismiss();install(bytes,text,true);return true;
   }
  });
  const domain=nwMountDomain({root,make,button,select,row,check,source:()=>current,close:dismiss,

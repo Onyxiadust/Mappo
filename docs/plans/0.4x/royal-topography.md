@@ -74,3 +74,7 @@ One road-facing main structure and two or three detached wings occupy a single p
 ### RT-09 · The King’s Domain
 
 Use the open native project as the source. Plan in a detached copy, keep existing geography and roads, and validate by encoding and opening the complete result. Survey up to 16 ordinary public roads per plan, optionally within 90 m of a site. Treat unselected regions and up to twelve additional rectangular reserves as occupied. Allow one separate dry starter street. Refuse locked or denied regions and refuse selective demolition of authored, protected or shared holdings. Keep comparison, copy download and replacement consent separate. Native map format and mountain recipes are unchanged. Independent recipe controls remain deferred to RT-10.
+
+### RT-10 · The Landscape Charter
+
+Mountain preset 8 wraps the existing baseVersion 1–7 fields with waterSeed, civilizationSeed and three boolean locks. The original seed controls terrain, including coastlines shared with cliffs. Water varies the free channel while keeping its supported ends. Civilization varies frontage scores, estate selection and building details. Route geometry depends on elevation and water. A failed reroll may require another seed or less demanding settings. Keep locks as seed controls, separate from RT-09 land protections. Reproduce geometry with fresh archive identities. Use the native preview and consent path for the editor and API. No schema, map format or town preset changes.

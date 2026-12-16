@@ -87,7 +87,14 @@ export function nwHighGround(project,p,scope=null){
     const bias={lowland:-ratio,highland:ratio,defensive:ratio+.7/rim,waterfront:4/(1+water),
      valley:-ratio+.04*Math.min(6,rim),mountainside:1-2*Math.abs(Math.abs(ratio)-.5),
      summit:3*ratio,distributed:0}[mode];
-    return 100*bias+Math.min(patch.sites,p.target,40)*.7+Math.min(4,rim)+8/(1+water)-Math.hypot(c.x+5-x,c.y+5-y)/8;
+    // Vary nearby frontage choices without overriding the siting preference.
+    let variety=0;
+    if(p.civilizationSeed!==undefined){
+     let h=p.civilizationSeed^Math.imul(c.x,73856093)^Math.imul(c.y,19349663);
+     h=Math.imul(h^(h>>>16),0x45d9f3b);
+     variety=((h^(h>>>16))>>>0)/4294967296*5;
+    }
+    return variety+100*bias+Math.min(patch.sites,p.target,40)*.7+Math.min(4,rim)+8/(1+water)-Math.hypot(c.x+5-x,c.y+5-y)/8;
    };
    seeds.sort((a,b)=>score(b)-score(a));
    // A level road can bisect a large shelf without splitting its connected

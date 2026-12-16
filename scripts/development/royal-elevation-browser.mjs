@@ -526,6 +526,29 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.equal(hillRecords.filter(e=>e.kind==='accessPath').length,hillRecords.filter(e=>e.kind==='parcel').length);
     await open(estateMap);assert.deepEqual((await read()).project,estateMap.project);
     console.log('HILL_LORDS_OK',engine);
+    await get('generation-studio').click();await ready();await a('mountains').click();
+    await a('mountain-reset').click();await a('mountain-form').selectOption('alpine');
+    await a('mountain-split').check();await a('mountain-lock-terrain').check();
+    assert(await a('mountain-seed').isDisabled());assert(await a('mountain-civilization-seed').isDisabled());
+    await a('mountain-roll').click();
+    assert.equal(await a('mountain-seed').inputValue(),'42');
+    assert.notEqual(await a('mountain-water-seed').inputValue(),'42');
+    await a('mountain-water-seed').fill('1204');
+    const [charterDownload]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const charterText=await readFile(await charterDownload.path(),'utf8');
+    assert.equal(JSON.parse(charterText).formatVersion,8);
+    await a('mountain-reset').click();
+    await a('mountain-file').setInputFiles({name:'river.mountain.json',mimeType:'application/json',buffer:Buffer.from(charterText)});
+    await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-lock-terrain').checked);
+    assert.equal(await a('mountain-water-seed').inputValue(),'1204');
+    const forecast=await page.evaluate(text=>Mappo.world.previewLandscape({text}),charterText);
+    assert.equal(forecast.summary.flow.falls,5);
+    await a('mountain-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    assert.equal(norm((await read()).project),norm(JSON.parse(forecast.archive).project));
+    await page.evaluate(()=>Mappo.world.reset({replace:true}));
+    assert.equal(norm((await read()).project),norm(JSON.parse(forecast.archive).project));
+    console.log('LANDSCAPE_CHARTER_OK',engine);
     await open(existing);
     console.log('MOUNTAIN_MAKERS_PASS',engine);
    }
@@ -534,6 +557,8 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    await get('api-example').selectOption('studio');await get('api-run').click();
    const reply=JSON.parse(await get('api-response').textContent());
    assert.equal(reply.summary.buildings,18);
+   await get('api-example').selectOption('landscape');await get('api-run').click();
+   assert.equal(JSON.parse(await get('api-response').textContent()).summary.flow.falls,5);
    await get('api-close').click();assert.deepEqual((await read()).project,before.project);
    await get('generation-studio').click();await ready();
    await a('recipe').selectOption('trade');await ready();await a('lock-roads').check();await ready();

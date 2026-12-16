@@ -64,7 +64,16 @@ export function nwNaturalOrder(p,makeBands){
   }
  }
  const phase=random()*Math.PI*2;
- const meander=x=>axis+(26+24*rough)*Math.sin(x/73+phase)+11*noise();
+ // The coastal phase belongs to the land. Only the free channel bends
+ // use the independent water stream. Legacy recipes retain their draws.
+ let stream=Math.imul(p.waterSeed,0x9e3779b1);
+ function waterRandom(){
+  stream=(Math.imul(stream,1664525)+1013904223)>>>0;
+  return stream/4294967296;
+ }
+ const independent=p.waterSeed!==undefined;
+ const bend=independent?waterRandom()*Math.PI*2:phase;
+ const meander=x=>axis+(26+24*rough)*Math.sin(x/73+bend)+11*(independent?rough*(2*waterRandom()-1):noise());
  let route;
  if(!coast){
   const left=sink?-490:-88,right=sink?88:490;
@@ -107,7 +116,7 @@ export function nwNaturalOrder(p,makeBands){
     base=band((side<0?'South':'North')+' headland '+(k+1),edge.concat(inland.reverse()),base,p.rise*1000,k+1);
    }
   }
-  route=inlet?[[center,axis],[-30,axis],[30,axis/2],[160,0]]:
+  route=inlet?[[center,axis],[-30,axis],[30,axis/2+(independent?12*Math.sin(bend):0)],[160,0]]:
    [[center,axis],[-26,axis],[45,meander(45)*.55],[109,meander(109)*.55],[179,meander(179)*.55],[344,axis]];
  }
  // Round only the free reach. Keep the cliff crossing straight and both

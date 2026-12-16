@@ -537,7 +537,10 @@
         "RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes",
         "RT-08 narrow ridge reports zero estates separately from ordinary properties",
         "RT-09 | authored heights, street proposal, protected reserve and independent copy",
-        "RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records"
+        "RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records",
+        "RT-10 | river seed moves the free channel without moving terrain or breaking downhill flow",
+        "RT-10 | settlement changes beside unchanged roads, seed locks survive export, legacy recipes stay separate",
+        "RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset"
       ],
       "deferred": []
     },

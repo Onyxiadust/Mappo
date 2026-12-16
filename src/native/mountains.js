@@ -84,7 +84,19 @@ function nwShatteredBands(p,noise,point){
  return bands;
 }
 
+// RT-10 keeps the original recipe grammar as the base of a charter.
+export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
+const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===8){
+  const {baseVersion,waterSeed,civilizationSeed,locks,...base}=p;
+  if(!Number.isInteger(baseVersion)||baseVersion<1||baseVersion>7||
+   ![waterSeed,civilizationSeed].every(v=>Number.isInteger(v)&&v>=0&&v<=4294967295&&!Object.is(v,-0))||
+   !locks||Object.keys(locks).length!==3||!NW_LANDSCAPE_LAYERS.every(k=>Object.hasOwn(locks,k)&&typeof locks[k]==='boolean'))
+   throw Error('Check the base recipe, three seed locks and unsigned 32-bit seeds.');
+  return Object.freeze({...nwMountainRecipe({...base,formatVersion:baseVersion}),formatVersion:8,baseVersion,
+   waterSeed,civilizationSeed,locks:Object.freeze(Object.fromEntries(NW_LANDSCAPE_LAYERS.map(k=>[k,locks[k]])))});
+ }
  if(p?.formatVersion===7){
   nwHillRecipe(p);
   const {estate,estates,...base}=p;
@@ -127,6 +139,23 @@ export function nwMountainRecipe(p){
     !integer('peaks',2,4)||!integer('roughness',0,100)||!integer('bearing',0,359))
   throw Error('Check the mountain recipe and enter whole numbers within the displayed limits.');
  return Object.freeze(Object.fromEntries(keys.map(k=>[k,p[k]])));
+}
+
+export function nwLandscapeSeeds(p){
+ return {terrain:p.seed,water:p.waterSeed??p.seed,civilization:p.civilizationSeed??p.seed};
+}
+export function nwRollLandscape(recipe,layer='all'){
+ const p=nwMountainRecipe(recipe);
+ if(p.formatVersion!==8||layer!=='all'&&!NW_LANDSCAPE_LAYERS.includes(layer))throw Error('Choose a charter and seed layer.');
+ const next={...p};
+ let changed=false;
+ for(const k of NW_LANDSCAPE_LAYERS){
+  if(layer!=='all'&&layer!==k||p.locks[k]||k==='water'&&!p.flow||k==='civilization'&&!p.siting)continue;
+  const key=nwLandscapeKeys[k],v=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
+  next[key]=v===p[key]?(v+1)>>>0:v;changed=true;
+ }
+ if(!changed)throw Error('Unlock an active seed before rerolling.');
+ return nwMountainRecipe(next);
 }
 
 export function nwMountainBands(recipe){
@@ -235,7 +264,7 @@ export function nwMountainWorld(recipe){
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
  if(p.travel)nwMountainPass(project,p);
  const settlement=p.siting?nwHighGround(project,p):null;
- const terraces=p.homes?nwTerraces(project,settlement,p):null;
+ const terraces=p.homes?nwTerraces(project,settlement,p.civilizationSeed===undefined?p:{...p,seed:p.civilizationSeed}):null;
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -261,7 +290,11 @@ export function nwMountainWorld(recipe){
    for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
   }
  }
- return {bytes,plan,survey,bands,recipe:p,flow,route,settlement,terraces,worldId:document.project.world.id};
+ const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
+  routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
+  squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
+  requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0};
+ return {bytes,plan,survey,bands,recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
 }
 
 export function nwTracePass(ctx,roads,camera,w,h){
@@ -291,7 +324,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  message.setAttribute('role','status');
  button(bottom,'mountain-cancel','Cancel',close);
  const use=button(bottom,'mountain-use','Use this terrain',()=>{
-  if(candidate&&!accept(candidate.bytes))report('The open map changed. Reopen Generation Studio.',true);
+  if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
  make(side,'p',null,'Preview a new editable map. Blue shows water and teal marks lower terrain. Your town draft stays available.','hint');
  const fields={};
@@ -303,10 +336,39 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  }
  input(side,'name','Map name');
  const seedRow=row(side);
- input(seedRow,'seed','Seed',0,4294967295);
- button(seedRow,'mountain-roll','Reroll seed',()=>{
+ input(seedRow,'seed','Terrain seed',0,4294967295);
+ const roll=button(seedRow,'mountain-roll','Reroll seed',()=>{
+  if(split.checked)return reroll('all');
   fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
  });
+ function checkbox(parent,id,title){
+  const l=make(parent,'label',null,null,'check'),e=make(l,'input','mountain-'+id);e.type='checkbox';l.append(title);return e;
+ }
+ const split=checkbox(side,'split','Independent seeds and locks');
+ const seeds=make(side,'div','mountain-seeds'),locks={},inputs={terrain:fields.seed},buttons={};
+ for(const k of NW_LANDSCAPE_LAYERS){
+  const line=row(seeds),name=k[0].toUpperCase()+k.slice(1);
+  if(k!=='terrain'){
+   const e=make(make(line,'label',null,name+' seed'),'input','mountain-'+k+'-seed');
+   e.type='number';e.min=0;e.max=4294967295;e.step=1;e.value=42;e.oninput=()=>schedule();inputs[k]=e;
+  }
+  locks[k]=checkbox(line,'lock-'+k,'Lock '+k);
+  locks[k].onchange=()=>schedule(0);
+  buttons[k]=button(line,'reroll-'+k,'Roll '+k,()=>reroll(k));
+ }
+ const seedReport=make(seeds,'p','mountain-seed-report','','hint');
+ make(seeds,'p',null,'Locks hold seed values. Rivers follow the ground. Roads and properties adapt to changes upstream. Choose a water formation or settlement to activate its seed.','hint');
+ split.onchange=()=>{
+  if(split.checked)for(const k of ['water','civilization'])if(!locks[k].checked)inputs[k].value=fields.seed.value;
+  schedule(0);
+ };
+ function reroll(layer){
+  try{
+   const next=nwRollLandscape(readRecipe(),layer);
+   for(const k of NW_LANDSCAPE_LAYERS)inputs[k].value=next[nwLandscapeKeys[k]];
+   schedule(0);
+  }catch(error){report(error.message,true);}
+ }
  fields.form=select(side,'mountain-form','Formation',[['range','Mountain range'],['ridge','Continuous ridge'],['plateau','Broad plateau'],...Object.entries({...NW_SHATTERED_FORMS,...NW_NATURAL_FORMS}).map(([key,[title]])=>[key,title])]);
  const route=select(side,'mountain-route','Mountain route',[
   ['none','Terrain only'],['road-climb','Road · reach the top or floor'],['road-pass','Road · cross the pass'],
@@ -401,7 +463,37 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   clearTimeout(timer);epoch++;candidate=null;visit=focus=-1;inspect.hidden=district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
   stats.textContent=legend.textContent=details.textContent='';canvas.width=1;
  }
+ function readRecipe(){
+    const form=fields.form.value,profile=NW_SHATTERED_FORMS[form],wet=NW_NATURAL_FORMS[form],coast=['fjord','estuary'].includes(form);
+    const p={...NW_MOUNTAIN_DEFAULTS};
+    for(const [key,f] of Object.entries(fields))p[key]=f.type==='number'?f.valueAsNumber:f.value;
+    if(profile)p.formatVersion=2;else delete p.interior;
+    if(wet){p.formatVersion=3;if(!coast)delete p.beach;}
+    else{delete p.flow;delete p.pool;delete p.beach;}
+    if(p.form!=='range')p.peaks=NW_MOUNTAIN_DEFAULTS.peaks;
+    if(route.value!=='none'){
+     p.formatVersion=4;p.grade=grade.valueAsNumber;[p.travel,p.journey]=route.value.split('-');
+    }
+    if(siting.value!=='none'){
+     if(!p.travel)throw Error('Choose a road or foot route for the settlement.');
+     p.formatVersion=5;p.siting=siting.value;p.target=target.valueAsNumber;
+    }
+    if(lots.value!=='none'){p.formatVersion=6;p.lots=lots.value;p.homes=homes.valueAsNumber;}
+    if(estate.value!=='none'){p.formatVersion=7;p.estate=estate.value;p.estates=estates.valueAsNumber;}
+    if(split.checked)Object.assign(p,{baseVersion:p.formatVersion,formatVersion:8,waterSeed:inputs.water.valueAsNumber,
+     civilizationSeed:inputs.civilization.valueAsNumber,locks:Object.fromEntries(NW_LANDSCAPE_LAYERS.map(k=>[k,locks[k].checked]))});
+    return p;
+ }
  function schedule(delay=160){
+  seeds.hidden=!split.checked;seedReport.textContent='';
+  let unlocked=false;
+  for(const k of NW_LANDSCAPE_LAYERS){
+   const inactive=k==='water'&&!NW_NATURAL_FORMS[fields.form.value]||k==='civilization'&&siting.value==='none';
+   locks[k].disabled=inactive;
+   buttons[k].disabled=inputs[k].disabled=split.checked&&(inactive||locks[k].checked);
+   if(!buttons[k].disabled)unlocked=true;
+  }
+  roll.disabled=!unlocked;roll.textContent=split.checked?'Reroll unlocked':'Reroll seed';
   trace.hidden=route.value==='none';
   target.parentNode.hidden=siting.value==='none';
   homes.parentNode.hidden=lots.value==='none';
@@ -421,23 +513,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   report('Surveying terrain…');
   timer=setTimeout(()=>{
    try{
-    const p={...NW_MOUNTAIN_DEFAULTS};
-    for(const [key,f] of Object.entries(fields))p[key]=f.type==='number'?f.valueAsNumber:f.value;
-    if(profile)p.formatVersion=2;else delete p.interior;
-    if(wet){p.formatVersion=3;if(!coast)delete p.beach;}
-    else{delete p.flow;delete p.pool;delete p.beach;}
-    if(p.form!=='range')p.peaks=NW_MOUNTAIN_DEFAULTS.peaks;
-    if(route.value!=='none'){
-     p.formatVersion=4;p.grade=grade.valueAsNumber;[p.travel,p.journey]=route.value.split('-');
-    }
-    if(siting.value!=='none'){
-     if(!p.travel)throw Error('Choose a road or foot route for the settlement.');
-     p.formatVersion=5;p.siting=siting.value;p.target=target.valueAsNumber;
-    }
-    if(lots.value!=='none'){p.formatVersion=6;p.lots=lots.value;p.homes=homes.valueAsNumber;}
-    if(estate.value!=='none'){p.formatVersion=7;p.estate=estate.value;p.estates=estates.valueAsNumber;}
+    const p=readRecipe();
     const next=nwMountainWorld(p),{survey,bands,flow}=next;
     candidate=next;
+    seedReport.textContent=next.summary.bands+' bands · '+next.summary.clearSquares+' clear squares · '+Math.round(next.summary.routeMetres)+' m route · '+next.summary.districts+' districts · '+next.summary.properties+' properties';
     stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
     const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;
     legend.textContent=flow?'Survey · '+survey.counts.clear+' clear squares of '+survey.size+' m across all levels. Check access and ledges in Terrain.':'Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
@@ -492,6 +571,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  route.onchange=()=>{if(route.value==='none')siting.value=lots.value=estate.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
+  split.checked=p.formatVersion===8;
+  for(const k of NW_LANDSCAPE_LAYERS){
+   locks[k].checked=p.locks?.[k]??false;inputs[k].value=p[nwLandscapeKeys[k]]??p.seed;
+  }
   estate.value=p.estate??'none';estates.value=p.estates??1;
   lots.value=p.lots??'none';homes.value=p.homes??12;
   siting.value=p.siting??'none';target.value=p.target??72;

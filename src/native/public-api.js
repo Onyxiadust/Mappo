@@ -1,3 +1,4 @@
+import {nwMountainRecipe,nwMountainWorld,nwLandscapeSeeds,nwRollLandscape,NW_LANDSCAPE_LAYERS,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwPropertySurvey} from './property-survey.js';
 import {nwStudioContract,nwStudioLayers,nwCheckStudioPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
 import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
@@ -133,9 +134,28 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
  function replacementRequired(value){
   if(value!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');
  }
- function acceptTown(bytes,text){
+ function landscapeRequest(text,fn){
+  if(typeof text!=='string'||text.length>4096||new TextEncoder().encode(text).length>4096)nwPublicFail('expected landscape JSON up to 4 KiB');
+  try{return fn(nwMountainRecipe(JSON.parse(text)));}
+  catch(error){
+   if(nwGetDiagnostic(error))throw error;
+   nwPublicFail(error instanceof SyntaxError?'invalid landscape JSON':String(error.message).slice(0,250));
+  }
+ }
+ function landscapeInfo(p){
+  return nwPublicCopy({text:JSON.stringify(p),preset:p,effectiveSeeds:nwLandscapeSeeds(p)});
+ }
+ function previewLandscape(q){
+  const {text}=nwPublicExactFields(q,['text']),base=current();
+  const {bytes,summary,recipe}=landscapeRequest(text,nwMountainWorld),previewId=nwSecureNamespace();
+  const result=nwPublicCopy({previewId,baseRevision:base.revision,requiresConsent:true,text:JSON.stringify(recipe),
+   archive:new TextDecoder('utf-8',{fatal:true}).decode(bytes),summary});
+  stagedTown={previewId,base,bytes,text:result.text,landscape:true};
+  return result;
+ }
+ function acceptTown(bytes,text,landscape=false){
   const base=view(),result=requestOpen(bytes,'generate');
-  active=null;lastAttempt=null;stagedTown=null;generation=Object.freeze({text});
+  active=null;lastAttempt=null;stagedTown=null;generation=Object.freeze({text,landscape});
   return receipt(result,base?.revision??0,'generate');
  }
  function previewTown(q){
@@ -172,6 +192,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    return acceptTown(nwStudioTown(p).bytes,JSON.stringify(p));
   }
   const spec=generationInput(q,reset);
+  if(reset&&spec.landscape)return acceptTown(landscapeRequest(spec.text,nwMountainWorld).bytes,spec.text,true);
   if(reset&&spec.text)return acceptTown(nwStudioTown(readPreset(spec.text)).bytes,spec.text);
   const base=view(),result=requestGenerate(spec);
   active=null;lastAttempt=null;generation=Object.freeze({...spec});
@@ -241,7 +262,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
   schemaVersion:NW_SCHEMA_VERSION,
   diagnosticVersion:NW_DIAGNOSTIC_VERSION,
   diagnosticCodes:NW_DIAGNOSTIC_CODES,
-  capabilities:Object.freeze([...(NW_TERRAIN_ADMISSION?['world.surface','edit.terrain','edit.ramps']:[]),'world.propertySurvey','world.generationStudio','world.generationPresets','world.generationPreview','world.themeUpdateContract','world.themeUpdateInspection','edit.themeUpdate','world.scatterPresetContract','world.scatterPresetInspection','world.themeContract','world.themeInspection','edit.themeImport','world.artworkUpdateContract','world.artworkUpdateInspection','edit.artworkUpdate','edit.artworkTracking','world.canvasPresetUpdateContract','world.canvasPresetUpdateInspection','edit.canvasPresetUpdate','edit.canvasPresetTracking','world.artworkMatchingContract','world.artworkMatchingInspection','world.artworkMatchExplanation','edit.artworkMatching','world.artworkCatalogueContract','world.artworkCatalogueInspection','edit.artworkCatalogue','world.canvasAppearanceContract','world.canvasAppearanceInspection','edit.canvasAppearance','world.read','world.scatterContract','world.scatterInspection','edit.scatter','edit.scatterConversion','world.paletteContracts','world.paletteInspection','world.paletteResolution','edit.buildingImagery','world.portableImagery','edit.imageAlignment','edit.illustratedStamps','world.sharedImagery','edit.imageResourceRetire','world.illustratedAssetExport','edit.illustratedAssetImport','world.assetDefinitions','world.assetExport','world.functionalAssetExport','edit.assetImport','edit.functionalAssetImport','edit.assetCapture','edit.functionalAssetCapture','edit.assetFunctionalize','edit.functionalAssetInstantiate','edit.assetInstantiate','edit.assetScale','edit.assetFrontage','edit.assetDetach','edit.assetRetireDefinition','edit.assetRemovePreserve','edit.assetRename','edit.buildingHeight','world.landCensus','world.authorityAudit','world.administrativeImpact','edit.law','edit.recoveryPresets','world.generate','world.reset','world.archiveExport','world.archiveImport','world.archiveWorkspace','world.initialGenerate','edit.land','edit.waterMove','edit.bridges','edit.atomicCrossings','edit.automaticBridges','edit.bridgeAppearance','edit.buildingCreate','edit.containers','edit.landPolygons','edit.administration','edit.landConsolidation','edit.retire','edit.policy','edit.translationModes','edit.requestReview','edit.roadLifecycle','edit.junctionLifecycle','edit.roadDraw','edit.roadSplit','edit.roadCrossroads','edit.dynamicCrossroads','edit.roadMerge','edit.junctionWeld','edit.roadReshape','edit.roadWidth','edit.groupTranslate','edit.formation','edit.replication','edit.groupDirectOnly','edit.attemptEvidence','edit.structuredDiagnostics','edit.rotate','edit.rotationClearance','edit.scale','edit.nonuniformScale','edit.localAxisScale','edit.resize','edit.groupScale','edit.spacingScale','edit.customPivot','edit.frontage','edit.accessService','edit.connectivityPolicy','edit.vertices','edit.vertexTopology','edit.vertexFrontage','edit.pathPoints','edit.revisionBoundReferences','edit.presentationFaults','edit.diagnosticJournal','edit.preciseDiagnosticRefs','edit.applyReviewed','edit.cancelReview','edit.history','events.worldChanged']),
+  capabilities:Object.freeze([...(NW_TERRAIN_ADMISSION?['world.landscapeCharter','world.surface','edit.terrain','edit.ramps']:[]),'world.propertySurvey','world.generationStudio','world.generationPresets','world.generationPreview','world.themeUpdateContract','world.themeUpdateInspection','edit.themeUpdate','world.scatterPresetContract','world.scatterPresetInspection','world.themeContract','world.themeInspection','edit.themeImport','world.artworkUpdateContract','world.artworkUpdateInspection','edit.artworkUpdate','edit.artworkTracking','world.canvasPresetUpdateContract','world.canvasPresetUpdateInspection','edit.canvasPresetUpdate','edit.canvasPresetTracking','world.artworkMatchingContract','world.artworkMatchingInspection','world.artworkMatchExplanation','edit.artworkMatching','world.artworkCatalogueContract','world.artworkCatalogueInspection','edit.artworkCatalogue','world.canvasAppearanceContract','world.canvasAppearanceInspection','edit.canvasAppearance','world.read','world.scatterContract','world.scatterInspection','edit.scatter','edit.scatterConversion','world.paletteContracts','world.paletteInspection','world.paletteResolution','edit.buildingImagery','world.portableImagery','edit.imageAlignment','edit.illustratedStamps','world.sharedImagery','edit.imageResourceRetire','world.illustratedAssetExport','edit.illustratedAssetImport','world.assetDefinitions','world.assetExport','world.functionalAssetExport','edit.assetImport','edit.functionalAssetImport','edit.assetCapture','edit.functionalAssetCapture','edit.assetFunctionalize','edit.functionalAssetInstantiate','edit.assetInstantiate','edit.assetScale','edit.assetFrontage','edit.assetDetach','edit.assetRetireDefinition','edit.assetRemovePreserve','edit.assetRename','edit.buildingHeight','world.landCensus','world.authorityAudit','world.administrativeImpact','edit.law','edit.recoveryPresets','world.generate','world.reset','world.archiveExport','world.archiveImport','world.archiveWorkspace','world.initialGenerate','edit.land','edit.waterMove','edit.bridges','edit.atomicCrossings','edit.automaticBridges','edit.bridgeAppearance','edit.buildingCreate','edit.containers','edit.landPolygons','edit.administration','edit.landConsolidation','edit.retire','edit.policy','edit.translationModes','edit.requestReview','edit.roadLifecycle','edit.junctionLifecycle','edit.roadDraw','edit.roadSplit','edit.roadCrossroads','edit.dynamicCrossroads','edit.roadMerge','edit.junctionWeld','edit.roadReshape','edit.roadWidth','edit.groupTranslate','edit.formation','edit.replication','edit.groupDirectOnly','edit.attemptEvidence','edit.structuredDiagnostics','edit.rotate','edit.rotationClearance','edit.scale','edit.nonuniformScale','edit.localAxisScale','edit.resize','edit.groupScale','edit.spacingScale','edit.customPivot','edit.frontage','edit.accessService','edit.connectivityPolicy','edit.vertices','edit.vertexTopology','edit.vertexFrontage','edit.pathPoints','edit.revisionBoundReferences','edit.presentationFaults','edit.diagnosticJournal','edit.preciseDiagnosticRefs','edit.applyReviewed','edit.cancelReview','edit.history','events.worldChanged']),
   world:guard({
    getScatterPresetContract(){return nwPublicCopy(NW_SCATTER_PRESET_CONTRACT);},
    inspectScatterPreset(q){const {text}=nwPublicExactFields(q,['text']),v=current(),m=nwCreatePaletteReadMeter(),preset=nwReadScatterPreset(text,m);return nwPublicCopy({kind:'scatter-preset-inspection',inspectionOnly:true,physical:false,revision:v.revision,preset,eligibleDefinitions:nwScatterPresetEligible(v.document,m),fileBytes:new TextEncoder().encode(text).length,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
@@ -267,6 +288,20 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    inspectPaletteState(q){const {text}=nwPublicExactFields(q,['text']),m=nwCreatePaletteReadMeter(),r=nwDecodePaletteStateText(text,current().document.project,m);return nwPublicCopy({kind:'palette-state-inspection',inspectionOnly:true,...r.summary,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    resolvePaletteStyle(q){const {text,...query}=nwPublicExactFields(q,['text','slot','point','targetId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteStyle(nwPaletteParseText(text,m),current().document.project,query,m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
+   ...(NW_TERRAIN_ADMISSION?{
+    getLandscapeContract(){
+     return nwPublicCopy({format:NW_MOUNTAIN_DEFAULTS.format,versions:[1,2,3,4,5,6,7,8],maxBytes:4096,layers:NW_LANDSCAPE_LAYERS,
+      example:{...NW_MOUNTAIN_DEFAULTS,formatVersion:8,baseVersion:3,form:'alpine',flow:16,pool:60,
+       waterSeed:1204,civilizationSeed:23,locks:{terrain:true,water:false,civilization:false}}});
+    },
+    inspectLandscapePreset(q){return landscapeRequest(nwPublicExactFields(q,['text']).text,landscapeInfo);},
+    rerollLandscapePreset(q){
+     const {text,layer}=nwPublicExactFields(q,['text','layer']);
+     if(typeof layer!=='string')nwPublicFail('expected landscape layer');
+     return landscapeRequest(text,p=>landscapeInfo(nwRollLandscape(p,layer)));
+    },
+    previewLandscape(q){return previewLandscape(q);}
+   }:{}),
    getGenerationContract(){return nwPublicCopy(nwStudioContract());},
    inspectGenerationPreset(q){return presetInfo(readPreset(nwPublicExactFields(q,['text']).text));},
    getGenerationPreset(){return generation?.text??null;},
@@ -282,7 +317,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
     const {previewId,replace}=nwPublicExactFields(q,['previewId','replace']);
     replacementRequired(replace);
     const t=findTown(previewId);
-    return acceptTown(t.bytes,t.text);
+    return acceptTown(t.bytes,t.text,t.landscape);
    },
    cancelGeneration(q){
     findTown(nwPublicExactFields(q,['previewId']).previewId);

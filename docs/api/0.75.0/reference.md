@@ -819,3 +819,26 @@ Palette Keep retains actual local customizations/required removed recipes under 
 ### Expanded charters
 
 Generation preset v18 requires the v17 charter fields and `expansion: true`. The standalone charter stays at version 1. Expanded enclosed courts support up to six auxiliary members. Native map envelopes are unchanged. The combined record count excludes one binding and one roof per uniquely targeted building with a roof. Lighting and shared styles still count. Older builds may reject larger appearance collections.
+
+### Landscape Charter
+
+Feature-detect `world.landscapeCharter` in Mappo.capabilities. The following synchronous methods on Mappo.world accept mountain presets as JSON text up to 4096 UTF-8 bytes.
+
+| Method | Input | Returns |
+|---|---|---|
+| getLandscapeContract | none | Format, versions, maximum bytes, layers and example |
+| inspectLandscapePreset | {text} | Canonical text, preset and effectiveSeeds |
+| rerollLandscapePreset | {text, layer} | Updated preset info for v8. Use terrain, water, civilization or all. Locked and inactive layers are skipped. At least one eligible seed is required. |
+| previewLandscape | {text} | previewId, baseRevision, requiresConsent, canonical text, archive and summary with seeds, water, route, districts and placement counts |
+
+```js
+const w = Mappo.world;
+const text = JSON.stringify(w.getLandscapeContract().example);
+const proposal = w.previewLandscape({text});
+console.log(proposal.summary);
+w.cancelGeneration({previewId: proposal.previewId});
+```
+
+A successful town or landscape preview supersedes the previous preview. After explicit user consent, apply a current preview with `applyGeneration({previewId, replace:true})`. The API retains the accepted text for getGenerationPreset and reset({replace:true}) during the session. Inspect the format before choosing the town or landscape preset reader. Native archives do not embed the recipe.
+
+Version 8 uses the original terrain seed, baseVersion (1–7), waterSeed and civilizationSeed (unsigned 32-bit integers), and locks with boolean terrain, water and civilization fields. Older versions share the original seed. A lock holds a seed during randomization. Changes to the terrain may require changes to dependent water, roads and properties.

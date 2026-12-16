@@ -52,8 +52,8 @@ export function nwCreateApiPlayground(doc,win){
  const inputs=make('section'),outputs=make('section');layout.append(inputs,outputs);
  const label=(title,e)=>{const l=make('label',null,title);l.append(e);return l;};
  const examples=make('select','nw-api-example');
- for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['studio','Preview a Studio town'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
- const method=make('select','nw-api-method');for(const name of ['edit.preview','world.getEntities','world.getSnapshot','world.getEntity','edit.history','edit.lastAttempt','edit.diagnosticJournal','world.exportArchive','world.previewGeneration','world.getGenerationContract']){const o=make('option',null,name);o.value=name;method.append(o);}
+ for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['studio','Preview a Studio town'],['landscape','Preview an alpine river'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
+ const method=make('select','nw-api-method');for(const name of ['edit.preview','world.getEntities','world.getSnapshot','world.getEntity','edit.history','edit.lastAttempt','edit.diagnosticJournal','world.exportArchive','world.previewGeneration','world.previewLandscape','world.getGenerationContract']){const o=make('option',null,name);o.value=name;method.append(o);}
  const request=make('textarea','nw-api-request');request.rows=12;request.spellcheck=false;request.maxLength=65536;
  const reference=make('input','nw-api-reference');reference.type='checkbox';
  const referenceLabel=label('Attach current sandbox vertex reference',reference);
@@ -101,6 +101,7 @@ export function nwCreateApiPlayground(doc,win){
    vertex:['edit.preview',{operation:'vertex-insert',edge:{targetId:parcel,polygonIndex:0,ringIndex:0,vertexIndex:0},fraction:.5}],
    land:['edit.preview',{operation:'land-create',minX:300,minY:300,maxX:320,maxY:320}],
    policy:['edit.preview',{operation:'policy',targetId:parcel,kind:'lock',aspect:'pose',enabled:true}],
+   landscape:['world.previewLandscape',{text:JSON.stringify(api.world.getLandscapeContract?.().example)}],
    studio:['world.previewGeneration',{text:JSON.stringify(api.world.getGenerationContract().presets.village)}],
    invalid:['edit.preview',{operation:'not-supported'}]
   };
@@ -115,8 +116,9 @@ export function nwCreateApiPlayground(doc,win){
    case 'world.getEntities':write(api.world.getEntities(q===null?undefined:q));say('Read complete');break;
    case 'world.getEntity':write(api.world.getEntity(q));say('Read complete');break;
    case 'world.getGenerationContract':write(api.world.getGenerationContract());say('Generation options loaded');break;
+   case 'world.previewLandscape':
    case 'world.previewGeneration':{
-    const {archive,...preview}=api.world.previewGeneration(q);
+    const {archive,...preview}=method.value==='world.previewLandscape'?api.world.previewLandscape(q):api.world.previewGeneration(q);
     const h=nwCreateEditorHost();h.open(new TextEncoder().encode(archive));
     studioPlan=h.view().plan;
     write(preview);say('Generation preview only');break;

@@ -443,3 +443,9 @@ Choose **Generation Studio → Settle current map**. Save the original first. Th
 Red regions stay clear. Select an unlocked region to build inside it, or drag a reserve to protect another rectangle. New reserves become editable regions in the copy. Choose a site near the desired road to narrow the survey. Preview, inspect districts and switch between original and plan. Placement totals can fall short when land is scarce.
 
 **Replan** can remove generated properties and their access paths in a selected generated district, including manual edits to records still marked generated. Lock important holdings first. **Save plan as copy** leaves your open project intact. Opening the plan requires explicit confirmation and resets history.
+
+### The Landscape Charter (RT-10)
+
+Open **Generation Studio → Landscapes** and turn on **Independent seeds and locks**. Choose a water formation for the water control and a settlement for the civilization control. Lock terrain and roll water to compare river bends on the same ground. Lock both to vary district placement and architecture. Reroll unlocked skips inactive seeds. Locks protect seed values during rerolls. Changing the formation, grade or supporting land can still change downstream results. Switching to independent generation can change the initial river and settlement.
+
+Use **Save terrain preset** to preserve all three seeds and locks in a v8 .mountain.json file. Load the preset to reproduce the plan. With independent seeds off, saves use v1–v7 as before. Save edited worlds separately as native maps. A generation reset rebuilds the original recipe and discards later edits after replacement consent.

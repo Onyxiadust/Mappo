@@ -1,3 +1,7 @@
+## Royal Topography RT-10 · approved December 15, 2026 Pacific
+
+The Landscape Charter adds independent seeds, locks, portable landscape presets, reports and public API previews. Preserve earlier presets and map formats. Include the cumulative atlas. Defer later batches, merge and release.
+
 ## Royal Topography RT-09 · approved December 15, 2026 Pacific
 
 The King’s Domain settles open native maps with protected regions and explicit consent for district replanning and replacement. Include the cumulative atlas. Defer RT-10, merge and release.
