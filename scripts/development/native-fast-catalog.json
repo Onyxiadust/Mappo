@@ -556,7 +556,12 @@
         "RU-05 | optional road charter rejects invalid policies, dry bridge demands and repeated exits",
         "RU-05 | connected approaches serve every heart and keep distinct directional gates, slopes and editable decks",
         "RU-05 | dry organic and direct networks preserve terrain, change with pins and retain original recipes",
-        "RU-05 | additive streets join an existing route and respect reservations without mutating the source"
+        "RU-05 | additive streets join an existing route and respect reservations without mutating the source",
+        "RU-06 | growth requires a property plan and preserves every nested recipe",
+        "RU-06 | shared outlines and density affect frontage while leaving the terrain and route intact",
+        "RU-06 | populated satellites, bridge access and open frontage survive independent regeneration",
+        "RU-06 | quarter choices change native buildings and respect current map reserves",
+        "RU-06 | landscape API keeps the selected growth controls through apply and reset"
       ],
       "deferred": []
     },

@@ -1329,3 +1329,75 @@ test('RU-05 | additive streets join an existing route and respect reservations w
  assert.throws(()=>nwDomainPlan(base,{...settings,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected/);
  assert.equal(host.view(),base);
 });
+
+const ruLiving=(base,g={})=>({...base,growthBase:base.formatVersion,formatVersion:11,
+ growth:{shape:'natural',density:75,compactness:50,quarter:'mixed',satellites:1,gaps:false,...g}});
+test('RU-06 | growth requires a property plan and preserves every nested recipe',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtEstate()),ruTide(),ruRoads(ruTide())]){
+  const p=ruLiving(base);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).growth));
+  assert.throws(()=>nwMountainRecipe({...base,growth:p.growth}));
+ }
+ for(const g of [{density:101},{density:-1},{compactness:3.5},{satellites:4},{gaps:0},{shape:'drawn'},{quarter:'constructor'},{extra:true}])
+  assert.throws(()=>nwMountainRecipe(ruLiving(rtTerrace(),g)));
+ assert.throws(()=>nwMountainRecipe(ruLiving(rtGround())));
+ assert.throws(()=>nwMountainRecipe(ruLiving(rtCharter(rtGround()))));
+});
+test('RU-06 | shared outlines and density affect frontage while leaving the terrain and route intact',()=>{
+ const base=rtTerrace({journey:'climb',target:110,homes:24});
+ const run=g=>nwMountainWorld(ruLiving(base,g));
+ const plans=['natural','long','circle','clusters','crescent','sprawl'].map(shape=>run({shape}));
+ assert.equal(new Set(plans.map(a=>JSON.stringify(a.settlement.districts))).size,6);
+ for(const a of plans){
+  assert.deepEqual(a.route,plans[0].route);assert.deepEqual(a.bands,plans[0].bands);
+  assert(a.settlement.sites<=110&&a.settlement.districts.length<=6);
+ }
+ const sparse=run({density:0}),dense=run({density:100});
+ assert(dense.summary.properties>sparse.summary.properties);
+ assert.notDeepEqual(run({compactness:0}).settlement,run({compactness:100}).settlement);
+});
+test('RU-06 | populated satellites, bridge access and open frontage survive independent regeneration',async()=>{
+ const {nwGeometryPolygonsContact,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base=ruRoads({...ruTide(),homes:20,target:110},'organic','bridge',['north','east','south','west']);
+ const a=nwMountainWorld(ruLiving(base,{shape:'crescent',density:95,quarter:'workshop',satellites:2,gaps:true}));
+ const b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.settlement,b.settlement);assert.deepEqual(a.terraces,b.terraces);
+ assert.equal(a.summary.bridges,3);assert.equal(a.summary.satellites,2);assert(a.summary.openLots>0);
+ const host=nwMountainHost();host.open(a.bytes);
+ const world=host.view().document.project.world,m=nwCreateStructureMeter();
+ assert.equal(world.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ for(const [i,d] of a.settlement.districts.entries()){
+  assert.equal(d.quarter,'workshop');
+  if(!d.satellite)continue;
+  assert(d.sites>=6&&a.terraces.counts[i]>0);
+  for(const q of a.settlement.districts.slice(0,i))assert(Math.hypot(d.center.x-q.center.x,d.center.y-q.center.y)>=80);
+ }
+ for(const g of a.terraces.gaps){
+  const plot=[{outer:g.plot,holes:[]}];
+  for(const e of world.entities){
+   if(e.kind==='parcel')assert(!nwGeometryPolygonsContact(plot,e.geometry.polygons,m));
+   if(e.kind==='accessPath')assert(!nwGeometryPathHitsPolygons(e.geometry.points,.5,plot,m));
+  }
+ }
+ const reopened=nwMountainHost();reopened.open(host.save());assert.deepEqual(reopened.view().document.project.world,world);
+});
+test('RU-06 | quarter choices change native buildings and respect current map reserves',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),growth=ruLiving(rtTerrace(),{satellites:0}).growth;
+ const plans=['residential','commercial','workshop'].map(quarter=>nwDomainPlan(base,{street,growth:{...growth,quarter}}));
+ const shapes=plans.map(a=>a.document.project.world.entities.find(e=>e.kind==='building').geometry.polygons);
+ assert.equal(new Set(shapes.map(v=>JSON.stringify(v))).size,3);
+ assert.throws(()=>nwDomainPlan(base,{street,growth,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.equal(host.view(),base);
+});
+test('RU-06 | landscape API keeps the selected growth controls through apply and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,p=ruLiving(rtTerrace(),{quarter:'commercial'});
+ assert(w.getLandscapeContract().versions.includes(11));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const a=w.previewLandscape({text:JSON.stringify(p)});
+ w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()).growth,p.growth);
+});

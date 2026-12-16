@@ -1,3 +1,4 @@
+import {nwGrowthField,nwAssignQuarters} from './living-kingdom.js';
 import {nwKingdomFrontage,nwChooseHearts} from './kingdom.js';
 import {nwFrontageScore} from './land-survey.js';
 import {nwReserveProperties} from './planning-ground.js';
@@ -32,7 +33,8 @@ function boundary(cells){
  return {outer,holes:[]};
 }
 
-function grow(seed,patch,m,shore){
+function grow(seed,patch,m,shore,p){
+ const field=p.growth?nwGrowthField(seed,patch,p):null;
  const key=(x,y)=>x+','+y;
  const land=new Map(patch.map(c=>[key(c.x,c.y),c])),taken=new Set(),front=new Set(),cells=[];
  const around=[1,1,0,-1,-1,-1,0,1];
@@ -50,7 +52,9 @@ function grow(seed,patch,m,shore){
    m.spend();
    const near=neighbors(c).map(n=>taken.has(n));
    if(near.filter((v,i)=>v&&!near[(i+1)%8]).length!==1)continue;
-   const value=near.filter(Boolean).length-Math.hypot(c.x-seed.x,c.y-seed.y)/step-.25*c.roadSteps-(shore?2*(c.waterSteps??30):0);
+   const neighborsTaken=near.filter(Boolean).length;
+   const value=field?field(c,neighborsTaken)-(shore ? .7*(c.waterSteps??30):0):
+    neighborsTaken-Math.hypot(c.x-seed.x,c.y-seed.y)/step-.25*c.roadSteps-(shore?2*(c.waterSteps??30):0);
    if(value>score){best=c;score=value;}
   }
   if(!best)break;
@@ -91,8 +95,8 @@ export function nwHighGround(project,p,scope=null,ground=null){
    // A level road can bisect a large shelf without splitting its connected
    // patch. Consider the far frontage too, leaving room for a second district.
    const first=seeds[0],far=seeds.find(c=>Math.hypot(c.x-first.x,c.y-first.y)>=70);
-   for(const seed of far&&p.target>40?[first,far]:[first]){
-    const land=grow(seed,cells.filter(c=>c.patch===patch.id&&(!allowed||allowed.has(c))),m,mode==='waterfront');
+   for(const seed of far&&(p.target>40||p.growth?.satellites)?[first,far]:[first]){
+    const land=grow(seed,cells.filter(c=>c.patch===patch.id&&(!allowed||allowed.has(c))),m,mode==='waterfront',p);
     const shore=mode==='waterfront'?Math.min(...land.map(c=>c.waterSteps??30)):30;
     const frontage=Math.min(12,seeds.length)*(p.travel==='road'?1:.5);
     options.push({seed,land,score:score(seed)+.5*Math.min(p.target,land.length)+frontage+150/shore,road});
@@ -100,14 +104,23 @@ export function nwHighGround(project,p,scope=null,ground=null){
   }
  }
  const districts=[],used=new Set(),levels=new Set();
- let remaining=p.target;
+ const requested=p.growth?.satellites??0;
+ // Give founding districts at least twelve squares each before reserving
+ // outlying frontage. Reuse any unspent allowance on the next legal site.
+ const coreCount=p.hearts?.length??1;
+ const allowance=Math.min(requested*14,Math.max(0,p.target-12*coreCount),Math.floor(p.target*.4));
+ let remaining=p.target,outlying=0;
  if(p.hearts){
-  for(const d of nwChooseHearts(fronts,p,m,grow,boundary,used)){
+  for(const d of nwChooseHearts(fronts,allowance?{...p,target:p.target-allowance}:p,m,(...args)=>grow(...args,p),boundary,used)){
    districts.push(d);levels.add(d.height*1000);remaining-=d.sites;
   }
  }
  while(remaining&&options.length&&districts.length<6){
+  const seeking=districts.length>=coreCount&&outlying<requested&&remaining>=6;
+  const distance=o=>Math.min(...districts.map(d=>Math.hypot(d.center.x-o.seed.x-5,d.center.y-o.seed.y-5)));
+  const remote=o=>seeking&&distance(o)>=80&&o.land.length>=6;
   const rank=o=>{
+   if(remote(o))return 10000+o.score+Math.min(180,distance(o));
    const center=districts[0]?.center;
    if(p.hearts){
     const influence=Math.max(...districts.filter(d=>d.heart).map(d=>d.heart.strength/(1+Math.hypot(d.center.x-o.seed.x,d.center.y-o.seed.y)/70)));
@@ -119,20 +132,23 @@ export function nwHighGround(project,p,scope=null,ground=null){
     (center&&mode!=='distributed'?Math.hypot(o.seed.x-center.x,o.seed.y-center.y)/12:0);
   };
   options.sort((a,b)=>rank(b)-rank(a));
-  const {land,seed,road}=options.shift();
-  const limit=mode==='distributed'?Math.ceil(p.target/3):remaining;
+  const choice=options.shift(),{land,seed,road}=choice;
+  const satellite=remote(choice);
+  const limit=satellite?Math.min(24,Math.ceil(remaining/(requested-outlying))):
+   !districts.length&&allowance?Math.min(40,p.target-allowance):mode==='distributed'?Math.ceil(p.target/3):remaining;
   const accepted=[];
   for(const c of land.slice(0,Math.min(limit,remaining))){
    if(used.has(c.x+','+c.y))break;
    accepted.push(c);
   }
-  if(!accepted.length)continue;
+  if(!accepted.length||satellite&&accepted.length<6)continue;
+  if(satellite)outlying++;
   if(accepted.length<Math.min(4,remaining)&&options.some(o=>o.land.length>=4&&!used.has(o.seed.x+','+o.seed.y)))continue;
   for(const c of accepted)for(const dx of [-10,0,10])for(const dy of [-10,0,10])used.add((c.x+dx)+','+(c.y+dy));
   const water=Math.min(...accepted.map(c=>c.waterSteps??Infinity));
   const height=seed.heightMm/1000;
   levels.add(seed.heightMm);remaining-=accepted.length;
-  districts.push({center:{x:seed.x+5,y:seed.y+5},height,sites:accepted.length,polygon:boundary(accepted),
+  districts.push({...(satellite?{satellite:true}:{}),center:{x:seed.x+5,y:seed.y+5},height,sites:accepted.length,polygon:boundary(accepted),
    approach:road.payload.width,waterSteps:Number.isFinite(water)?water:null,
    role:!districts.length?'Center':water<=2?'Waterside':seed.defensive?'Lookout':p.travel==='road'?'Market':'Trailhead'});
  }
@@ -141,6 +157,7 @@ export function nwHighGround(project,p,scope=null,ground=null){
   d.influence=d.heart?.index??districts.filter(a=>a.heart).sort((a,b)=>pull(b)-pull(a))[0].heart.index;
  }
  if(!districts.length)throw Error(scope?'No clear level frontage here. Select an unlocked region or choose another site.':'No level approach has clear land. Try a longer landscape or a different route.');
+ if(p.growth)nwAssignQuarters(districts,p);
  if(scope?.region)return {districts,levels:levels.size,sites:p.target-remaining,shortfall:remaining};
  nwReserveProperties(world,p.homes??0,1+districts.length,districts.length);
  const allocation=world.allocation.namespaces[0],id=()=>'e:'+allocation.namespace+':'+(++allocation.highWater);

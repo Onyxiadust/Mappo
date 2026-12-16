@@ -1,3 +1,4 @@
+import {nwGrowthPanel,nwDrawGrowth,nwGrowthReport} from './living-kingdom.js';
 import {nwKingsPanel,nwKingsReport,nwKingsTrace} from './kings-roads.js';
 import {nwHeartPanel,nwHeartReport,nwDrawHearts} from './kingdom.js';
 import {nwPlanningPanel} from './generation-foundation.js';
@@ -42,6 +43,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   if(enabled&&!hearts.read().length)hearts.load([{kind:'market',strength:100,position:null}]);
   invalidate();paint();
  });
+ const growth=nwGrowthPanel(side,make,select,'domain',()=>{invalidate();paint();});
  const grid=row(side,'grid');
  function number(id,label,max,value,min=1){
   const e=make(make(grid,'label',null,label),'input','domain-'+id);
@@ -89,13 +91,14 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   invalidate();
   try{
    const anchors=hearts.read();
-   result=nwDomainPlan(base,{...roads.read(),...(anchors.length?{hearts:anchors}:{}),regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
+   result=nwDomainPlan(base,{...growth.read(),...roads.read(),...(anchors.length?{hearts:anchors}:{}),regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
     siting:siting.value,homes:homes.valueAsNumber,target:target.valueAsNumber,seed:seed.valueAsNumber,
     lots:lots.value,estates:estates.valueAsNumber,estate:estate.value});
    capacity(result.planning);
    const {terraces:t,settlement:s,removed}=result;
    info.textContent=t.placed+' of '+homes.value+' properties · '+(t.estates?.length??0)+' of '+estates.value+' estates · '+s.sites+' of '+target.value+' squares · '+s.levels+' elevations';
    if(result.branches)info.textContent+=' · '+nwKingsReport(result.branches);
+   if(t.gaps)info.textContent+=' · '+nwGrowthReport(s,t);
    if(t.hearts)info.textContent+=' · '+nwHeartReport(s,t);
    say(removed.length?'Replacing '+removed.length+' generated records in the selected district. Compare before opening.':'No existing records removed. Save a copy or open this plan.');
    camera=null;controls();
@@ -114,6 +117,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
   nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,(c,a,phase)=>nwDrawArchitecture(c,a,view,base.document.project.world.id,phase));
   if(result&&!before)nwKingsTrace(ctx,result.branches,camera,w,h);
+  if(result&&!before)nwDrawGrowth(ctx,result.settlement,result.terraces,camera,w,h);
   if(result&&!before)nwDrawHearts(ctx,result.settlement,result.terraces,camera,w,h);
   const xy=p=>nwWorldToScreen(p,camera,w,h);
   function draw(points,color,fill=false){
@@ -179,6 +183,6 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   enter();base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
   region.replaceChildren(new Option('Outside existing regions',''));
   for(const a of base.plan.areas)if(a.kind==='region')region.add(new Option('Region '+a.id.split(':').at(-1),a.id));
-  hearts.load();roads.load();tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
+  hearts.load();roads.load();growth.load();tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
  }};
 }

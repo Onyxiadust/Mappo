@@ -1,3 +1,7 @@
+## Royal Unification RU-06 · approved December 15, 2026 Pacific
+
+[The Living Kingdom](docs/plans/0.4x/royal-unification.md#ru-06--the-living-kingdom) shares town silhouettes, quarter character, density, open frontage and satellite planning with landscapes and current maps. Preserve existing presets and native access, report partial placement and keep the atlas cumulative. Defer RU-07, merge and release.
+
 ## Royal Unification RU-05 · approved December 15, 2026 Pacific
 
 [The King’s Roads](docs/plans/0.4x/royal-unification.md#ru-05--the-kings-roads) adds heart-directed approaches, local streets, directional exits and supported native crossings. Preserve the existing route and map laws, keep legacy presets reproducible and include the cumulative atlas. Defer RU-06, merge and release.

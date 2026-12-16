@@ -1,3 +1,4 @@
+import {nwGrowthRecipe} from './living-kingdom.js';
 import {nwRoadCharter} from './kings-roads.js';
 import {nwKingdomRecipe} from './kingdom.js';
 import {nwStartGeneration} from './generation-foundation.js';
@@ -120,6 +121,7 @@ export function nwSuggestStreet(view,anchor=null,reserves=[],regionId=null){
 export function nwDomainPlan(view,settings={}){
  const p={...NW_DOMAIN_DEFAULTS,...settings},m=nwCreateStructureMeter();
  nwTerraceRecipe(p);
+ if(Object.hasOwn(p,'growth'))p.growth=nwGrowthRecipe(p.growth,p);
  if(Object.hasOwn(p,'hearts'))p.hearts=nwKingdomRecipe(p.hearts,p);
  if(Object.hasOwn(p,'arteries'))p.arteries=nwRoadCharter(p.arteries,p);
  if(p.rebuild!==undefined&&typeof p.rebuild!=='boolean')nwDomainStop('Choose Add or Replan.');

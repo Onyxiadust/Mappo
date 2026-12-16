@@ -415,6 +415,12 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('domain-capacity').locator('summary').click();
     await inspectLand('domain-capacity');
     console.log('COMMON_FOUNDATION_OK',engine);
+    await a('domain-growth').selectOption('natural');
+    await a('domain-quarter').selectOption('workshop');
+    await a('domain-preview').click();
+    assert.match(await a('domain-report').innerText(),/satellites settled.*Workshop/);
+    assert.deepEqual((await read()).project,landscape.project);
+    await a('domain-growth').selectOption('off');
     await a('domain-hearts').selectOption('1');
     assert(await a('domain-copy').isDisabled());
     await a('domain-preview').click();
@@ -573,6 +579,19 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('mountain-reset').click();assert.equal(await a('mountain-arteries').inputValue(),'off');
     await a('mountain-file').setInputFiles({name:'roads.mountain.json',mimeType:'application/json',buffer:Buffer.from(networkText)});
     await linkedRoads();assert(await a('mountain-exit-west').isChecked());
+    await a('mountain-growth').selectOption('crescent');
+    await a('mountain-quarter').selectOption('commercial');
+    await a('mountain-gaps').check();
+    const livingReady=()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-districts').textContent.includes('Commercial'));
+    await livingReady();
+    const [growthFile]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
+    const growthText=await readFile(await growthFile.path(),'utf8');
+    assert.deepEqual(JSON.parse(growthText),{...JSON.parse(networkText),growthBase:10,formatVersion:11,
+     growth:{shape:'crescent',quarter:'commercial',compactness:50,density:75,satellites:1,gaps:true}});
+    await a('mountain-reset').click();assert.equal(await a('mountain-growth').inputValue(),'off');
+    await a('mountain-file').setInputFiles({name:'living.mountain.json',mimeType:'application/json',buffer:Buffer.from(growthText)});
+    await livingReady();assert(await a('mountain-gaps').isChecked());await linkedRoads();
+    console.log('LIVING_KINGDOM_OK',engine);
     await a('mountain-reset').click();
     console.log('KINGS_ROADS_OK',engine);
     await a('mountain-estate').selectOption('keep');

@@ -15,6 +15,19 @@ import { NwDiagnosticError,nwRequireIndependentVerification } from './world-diag
 import { NW_LIMITS,nwEmptyProject,nwPlanAddresses,nwCreateStructureMeter } from './world-structure.js';
 import { nwValidateRelationships } from './world-relationships.js';
 
+// The silhouette is sampled on a square lattice. Keep the whole road corridor
+// and both frontages inside the outline, including along concave edges.
+export function nwTownSilhouette(a){
+ if(a.shape==='drawn')return a.outline;
+ if(a.shape==='clusters')return [[0,12],[35,12],[35,38],[65,38],[65,12],[100,12],[100,88],[65,88],[65,62],[35,62],[35,88],[0,88]];
+ if(a.shape==='crescent')return [[88,4],[68,20],[48,30],[39,50],[48,70],[68,80],[88,96],[48,100],[22,90],[6,73],[0,50],[6,27],[22,10],[48,0]];
+ if(a.shape==='sprawl')return [[7,4],[43,14],[73,0],[71,23],[100,38],[83,60],[98,91],[57,81],[39,100],[30,72],[0,81],[14,51],[0,34],[17,27]];
+ return Array.from({length:32},(_,i)=>{
+  const t=i*Math.PI/16;
+  return [50+Math.round(50*Math.cos(t)),50+Math.round((a.shape==='long'?17:50)*Math.sin(t))];
+ });
+}
+
 export const NW_GENERATOR_VERSION=1;
 export const NW_TOWN_PRESETS=Object.freeze({
  small:Object.freeze({rows:1,columns:2}),
@@ -606,18 +619,6 @@ function nwStreetOptions(roads){
  return {pattern:NW_TOWN_REGISTRY.roads[pattern].strategy,loops,curvature};
 }
 
-// The silhouette is sampled on a square lattice. Keep the whole road corridor
-// and both frontages inside the outline, including along concave edges.
-function nwTownSilhouette(a){
- if(a.shape==='drawn')return a.outline;
- if(a.shape==='clusters')return [[0,12],[35,12],[35,38],[65,38],[65,12],[100,12],[100,88],[65,88],[65,62],[35,62],[35,88],[0,88]];
- if(a.shape==='crescent')return [[88,4],[68,20],[48,30],[39,50],[48,70],[68,80],[88,96],[48,100],[22,90],[6,73],[0,50],[6,27],[22,10],[48,0]];
- if(a.shape==='sprawl')return [[7,4],[43,14],[73,0],[71,23],[100,38],[83,60],[98,91],[57,81],[39,100],[30,72],[0,81],[14,51],[0,34],[17,27]];
- return Array.from({length:32},(_,i)=>{
-  const t=i*Math.PI/16;
-  return [50+Math.round(50*Math.cos(t)),50+Math.round((a.shape==='long'?17:50)*Math.sin(t))];
- });
-}
 function nwTownMask(a,budget,m){
  const ring=nwTownSilhouette(a);
  const avg=k=>ring.reduce((v,p)=>v+p[k],0)/ring.length;

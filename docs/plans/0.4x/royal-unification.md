@@ -161,3 +161,13 @@ Screen 24 bearings at bounded distances using terrain and bank edges. Score heig
 ### Compatibility and qualification
 
 Version 10 wraps the landscape v9 contract with arteries containing layout, water and distinct cardinal exits. The former formats still replay. The map uses existing ordinary junctions, roads, ramp classes and bridgeSpan intervals. No map migration, new schema or limit change. Exercise strict access, public graph traversal, directional exits, physical deck overlap, deck customization and undo, region masks, stale source safety, dry layouts, seed and pin replay, browser save, reset and load. Complete native qualification applies. Further district growth is RU-06. No merge or publication in this stage.
+
+## RU-06 · The Living Kingdom
+
+Approved December 15, 2026 Pacific. Share the flat town silhouette function with connected high-ground growth. Sample in the local frontage frame with a seeded edge preference, compactness, density and shore pressure. Allow a district to depart from its guide to follow support and remain connected. Preserve native region geometry, one clear square of separation, ordinary accessible roads, the six-district limit, and the current 200-square and 60-property budgets. Custom drawn town outlines remain a flat-town control.
+
+Offer up to three satellite requests. Reserve up to 40 percent of the requested area, leaving founding hearts priority. Prefer dry sites at least 80 m from all earlier centers with six or more squares. Give satellites an early turn for property placement. Count an occupied satellite only when it has a property. Failed requests do not authorize road changes or clearance.
+
+Quarter character influences candidate order and native footprints. Commercial frontage favors short approaches, workshops favor yard depth, and outer plots transition to houses. Preserve functional entrances, civic roles, estates and decorative access exemptions. A voluntary gap excludes a vacant plot and crossing access paths for this preview only. It creates no archive records. Adjacent frontage spacing tapers with distance. A low density can reduce placement.
+
+Wrap property-bearing landscape versions 6 through 10 in version 11 only with explicit growth controls. Validate closed settings, nested recipe replay, locked layers, admission, geometry, independent reopening, current-map protection, API reset and editor controls in both browsers. Retain prior preset and native save formats. Full native qualification applies. No merge or release.

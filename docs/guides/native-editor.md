@@ -496,3 +496,14 @@ The planner attaches each heart to a level approach and a local street. Stronger
 On a landscape, look for orange approaches, teal streets, violet exits and gold bridge spans. Select **Inspect bridge** to cycle through the actual decks or hide the route highlight to see the map artwork. Use **Full map** to return. After opening a plan you can select and edit its native bridge spans. Check the property and estate counts for shortfalls.
 
 The planner may decline a request when it cannot connect every heart or exit safely. Reducing the number of exits, moving a pin or changing the layout can help. Existing approaches restores earlier placement. A network-enabled landscape uses preset v10. Earlier terrain presets and native map formats stay unchanged. Current-map plans still require explicit acceptance or a separate copy.
+
+### The Living Kingdom
+
+In Generation Studio, choose **Landscapes** or **Settle current map**, then select a shape under **The Living Kingdom**. Existing growth keeps the earlier generator. Natural, Circular, Elongated, Crescent, Clustered and Sprawling guide each district along its road. Terrain, dry frontage and protected areas can interrupt the outline.
+
+* Raise **Compactness** to pull the district boundary inward. Raise **Frontage density** to favor road access and narrow the space between neighboring properties. Your lot size still applies.
+* **Mixed quarters** favors trade by markets and crossroads, homes around other hearts, and workshops in outlying districts. Choose a single character to emphasize it throughout the plan. Civic plots and requested estates keep their own designs. Teal outlines mark residential districts, orange marks commercial districts and purple marks workshop districts.
+* Request up to three **Outlying districts**. Their centers need at least 80 m of separation from earlier centers. The report distinguishes land set aside from satellites that received a property.
+* **Leave open lots where possible** holds a free frontage plot after the first ordinary property in each district. Green outlines indicate gaps. They stay empty for this plan and remain available for later editing or development.
+
+A smaller or steeper site can fall short of the property or satellite target. Try a longer street, more planning squares or smaller lots. Landscape preset v11 stores the growth settings. Saving a map keeps its editable geometry. District colors and gap markers are preview aids.

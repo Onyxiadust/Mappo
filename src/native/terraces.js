@@ -1,3 +1,4 @@
+import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
 import {nwApproachMiss} from './kings-roads.js';
 import {nwHeartBuildings} from './kingdom.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
@@ -162,7 +163,8 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
   return {id:e.id,width:e.payload.width,points,segments,height};
  });
  const lists=settlement.districts.map(d=>terraceCandidates(d,roads,p,m)),taken=[],counts=lists.map(()=>0);
- const estates=[],hearts=[];
+ const estates=[],hearts=[],gaps=[],regular=lists.map(()=>0);
+ if(p.growth)lists.forEach((list,i)=>nwQuarterOrder(list,settlement.districts[i]));
  if(p.hearts){
   for(const [i,d] of settlement.districts.entries()){
    if(!d.heart)continue;
@@ -206,6 +208,15 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
  }
  // Give each served district a first opportunity before filling the next row.
  const cursor=lists.map(()=>0);
+ // An open lot is a planning exclusion, never a phantom owner, house or
+ // driveway. Count it separately from actual plots and protect its interior.
+ const vacant=[];
+ function leaveGap(i,list){
+  if(!p.growth?.gaps||regular[i]!==1||vacant.some(v=>v.district===i))return;
+  const c=list.slice(cursor[i]).find(c=>clearApproach(c,[...taken,...vacant],roads,bands,water,m)&&(!scope||scope.clear(c,m)));
+  if(!c)return;
+  vacant.push({parcel:c.parcel,district:i});gaps.push({district:i,plot:c.parcel[0].outer});
+ }
  let changed=true;
  while(changed&&taken.length-greens<p.homes){
   changed=false;
@@ -214,17 +225,27 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
    const pressure=i=>(counts[i]+1)/p.hearts[settlement.districts[i].influence].strength;
    order.sort(([i],[j])=>pressure(i)-pressure(j));
   }
+  if(p.growth){
+   const first=i=>Number(settlement.districts[i].satellite===true&&!counts[i]);
+   order.sort(([i],[j])=>first(j)-first(i));
+  }
   for(const [i,list] of order){
    if(taken.length-greens===p.homes)break;
    while(cursor[i]<list.length){
     const c=list[cursor[i]++];
-    if(!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
-    placeHome(world,c,regions[i],p.seed+taken.length);counts[i]++;taken.push(c);changed=true;break;
+    const d=settlement.districts[i];
+    if(p.growth&&!nwGrowthRoom(c,taken,p.growth,d))continue;
+    if(!clearApproach(c,vacant.length?[...taken,...vacant]:taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
+    const kind=p.growth?nwQuarterBuilding(d,c,regular[i]):null;
+    placeHome(world,c,regions[i],p.seed+taken.length,kind,!!kind);
+    counts[i]++;taken.push(c);regular[i]++;leaveGap(i,list);changed=true;break;
    }
    if(p.hearts&&changed)break;
   }
  }
  if(taken.length===greens)throw nwApproachMiss('No terrace home fits with a clear entrance. Try compact lots, a different route or more planning squares.');
  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
- return {counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
+ const growth=p.growth?{gaps,plannedSatellites:settlement.districts.filter(d=>d.satellite).length,
+  satellites:settlement.districts.filter((d,i)=>d.satellite&&counts[i]).length,requestedSatellites:p.growth.satellites}:{};
+ return {...growth,counts,placed:taken.length-greens,shortfall:p.homes-taken.length+greens,...(p.hearts?{hearts}:{}),...(p.estates?{estates,estateShortfall:p.estates-estates.length}: {})};
 }
