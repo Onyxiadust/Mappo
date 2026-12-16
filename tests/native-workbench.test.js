@@ -2123,3 +2123,41 @@ test('First Settlers | validate shares and account for the valley core',async()=
  assert.equal(a.missing.summit,72-a.placed.summit);
  assert.equal(a.total,a.placed.valley+a.placed.summit);
 });
+
+test('Mountain Roads | native valley reachability and measured switchback grades',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:28,townVersion:1,landscape:nwMountainRoadDefaults()};
+ const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+ const w=h.view().document.project.world,g=nwPlanningGround(w);
+ const roads=w.entities.filter(e=>e.kind==='road'&&e.payload.rights==='public');
+ const js=new Map(w.entities.filter(e=>e.kind==='junction').map(e=>[e.id,e.geometry.position]));
+ const {districts,routes}=a.settlers;
+ const reachable=new Set([roads[0].payload.startId]);
+ for(let n=0;n!==reachable.size;){
+  n=reachable.size;
+  for(const {payload:{startId:u,endId:v}} of roads)if(reachable.has(u)||reachable.has(v)){reachable.add(u);reachable.add(v)}
+ }
+ assert.equal(routes.homes,22);assert.equal(routes.connected,4);assert(routes.switchbacks>0);
+ for(const d of districts)assert(reachable.has(roads.find(e=>e.id===d.road).payload.startId));
+ const grades=roads.filter(e=>e.payload.class==='ramp').map(e=>{
+  const u=js.get(e.payload.startId),v=js.get(e.payload.endId),points=[u,...e.geometry.interior,v];
+  const run=points.slice(1).reduce((t,b,i)=>t+Math.hypot(b.x-points[i].x,b.y-points[i].y),0);
+  const z=({x,y})=>g.at({x,y}).heightMm;
+  return Math.abs(z(u)-z(v))/(10*run);
+ });
+ assert.equal(grades.length,routes.ramps);
+ assert(Math.abs(Math.max(...grades)-routes.grade)<1e-8&&routes.grade<=24);
+});
+
+test('Mountain Roads | grade limits and partial links survive preset replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:28,townVersion:1,landscape:{...nwMountainRoadDefaults(),form:'coast',roadGrade:18}};
+ for(const roadGrade of [4,26,15.1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,roadGrade}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:27}));
+ const a=nwStudioTown(p),r=a.settlers.routes;
+ assert(r.grade>0&&r.grade<=18);
+ assert.deepEqual(nwStudioTown(JSON.parse(JSON.stringify(p))).settlers.routes.paths.map(p=>p.legs.map(l=>l.length)),r.paths.map(p=>p.legs.map(l=>l.length)));
+ const s=nwStudioTown({...p,landscape:{...p.landscape,form:'alpine',seed:44,hillside:0,summit:100,roadGrade:24}}).settlers;
+ assert(s.routes.connected<s.districts.length&&s.routes.homes<s.placed.summit);
+ assert.equal(s.routes.homes,s.districts.filter(d=>d.connected).reduce((n,d)=>n+d.homes,0));
+});

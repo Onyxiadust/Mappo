@@ -1,0 +1,247 @@
+// RGEO-08. Search on the true rims of each occupied band's ancestors.
+// Only native roads with shared junction IDs extend the reachable network.
+import {nwRoadCentreline,nwSegmentRelation,nwGeometryWorldPolygons} from './engine/world-geometry.js';
+import {nwCreateStructureMeter} from './engine/world-structure.js';
+import {nwValidateRelationships} from './engine/world-relationships.js';
+import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
+import {nwRoadDeck} from './kings-roads.js';
+
+export function nwMountainRoads(project,settlers,grade){
+ const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
+ const ground=nwPlanningGround(world),width=2.4,r=width/2;
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const point=(x,y)=>({x:x||0,y:y||0,z:0});
+ const districts=settlers.districts,upper=new Set(districts.map(d=>d.road));
+ // Cheap conservative filter for candidate corridors. Every accepted
+ // chain is separately checked by native exact geometry and relationships.
+ function close(a,b,c,d,pad){
+  const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  if(cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0)return true;
+  function touch(p,u,v){
+   const x=v.x-u.x,y=v.y-u.y;
+   const t=Math.max(0,Math.min(1,((p.x-u.x)*x+(p.y-u.y)*y)/(x*x+y*y)));
+   return (p.x-u.x-t*x)**2+(p.y-u.y-t*y)**2<=pad*pad;
+  }
+  return touch(a,c,d)||touch(b,c,d)||touch(c,a,b)||touch(d,a,b);
+ }
+ const paths=[],network=new Map(),links=new Map(),segments=[],rims=[];
+ const pos=id=>entities.get(id).geometry.position;
+ function addPath(ps,radius,kind,band=null,ends=[]){
+  for(let i=1;i<ps.length;i++){
+   const a=ps[i-1],b=ps[i],pad=r+radius+.12;
+   const edge={a,b,kind,band,pad,first:i===1?ends[0]:null,last:i===ps.length-1?ends[1]:null,
+    l:Math.min(a.x,b.x)-pad,h:Math.max(a.x,b.x)+pad,bottom:Math.min(a.y,b.y)-pad,top:Math.max(a.y,b.y)+pad};
+   segments.push(edge);if(kind==='rim')rims.push(edge);
+  }
+ }
+ const ends=e=>[e.payload.startId,e.payload.endId];
+ function road(e){
+  const [a,b]=ends(e);
+  addPath(nwRoadCentreline(e,entities),e.payload.width/2,'road',null,[a,b]);
+  if(e.payload.rights!=='public')return;
+  for(const [u,v] of [[a,b],[b,a]]){
+   if(!links.has(u))links.set(u,[]);
+   links.get(u).push(v);
+  }
+ }
+ for(const e of world.entities){
+  if(e.kind==='road')road(e);
+  if(e.kind==='accessPath')addPath(e.geometry.points,e.payload.width/2,'path');
+  if(['waterBody','building','terrainBand','parcel'].includes(e.kind)){
+   const kind=e.kind==='terrainBand'?'rim':e.kind==='waterBody'?'water':'lot';
+   const polygons=e.kind==='building'?nwGeometryWorldPolygons(e,nwCreateStructureMeter()):e.geometry.polygons;
+   for(const p of polygons)for(const ring of [p.outer,...p.holes])addPath([...ring,ring[0]],0,kind,e.id);
+  }
+ }
+ const first=world.entities.find(e=>e.kind==='road'&&!upper.has(e.id)&&e.payload.rights==='public');
+ function reach(id){
+  const stack=[id];
+  while(stack.length){
+   const j=stack.pop();if(network.has(j))continue;
+   network.set(j,{...pos(j),id:j});stack.push(...links.get(j)??[]);
+  }
+ }
+ if(first)reach(first.payload.startId);
+ // Look for low passes between positive sibling ridges. Their facing
+ // edges share a parent shelf. Confirm the gap is dry and on that shelf.
+ const saddles=[];
+ const middle=e=>point((e.a.x+e.b.x)/2,(e.a.y+e.b.y)/2);
+ const candidates=rims.filter(e=>entities.get(e.band).payload.deltaMm>0&&dist(e.a,e.b)>5);
+ for(let i=0;i<candidates.length&&saddles.length<96;i+=2){
+  const a=candidates[i],u=middle(a),parent=entities.get(a.band).payload.parentId;
+  let best=null,gap=90;
+  for(let j=i+1;j<candidates.length;j++){
+   const b=candidates[j];
+   if(b.band===a.band||b.l>u.x+gap||b.h<u.x-gap||b.bottom>u.y+gap||b.top<u.y-gap||entities.get(b.band).payload.parentId!==parent)continue;
+   const v=middle(b),len=dist(u,v);
+   if(len<10||len>=gap)continue;
+   const facing=(e,x,y)=>((e.b.y-e.a.y)*(y.x-x.x)-(e.b.x-e.a.x)*(y.y-x.y))>.72*len*dist(e.a,e.b);
+   if(facing(a,u,v)&&facing(b,v,u)){best=point((u.x+v.x)/2,(u.y+v.y)/2);gap=len}
+  }
+  if(!best||saddles.some(s=>dist(s,best)<20)||!districts.some(d=>dist(d.center,best)<330))continue;
+  const support=ground.at({x:best.x,y:best.y});
+  if(!support.wet&&support.kind==='surface'&&support.bandId===parent)saddles.push(best);
+ }
+ const initial=network.size;
+ function search(d,pass){
+  const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=pass?355:255;
+  const targets=[...network.values()].sort((a,b)=>near(a)-near(b)).slice(0,36);
+  const start=ends(entities.get(d.road)).map(id=>({...pos(id),id}));
+  const lineage=new Set();
+  for(let id=d.support;id;id=entities.get(id).payload.parentId)lineage.add(id);
+  const obstacles=segments.filter(e=>e.l<d.center.x+range+200&&e.h>d.center.x-range-200&&e.bottom<d.center.y+range+200&&e.top>d.center.y-range-200);
+  const cells=new Map(),cell=n=>Math.floor(n/34);
+  for(const e of obstacles){
+   for(let i=cell(e.l);i<=cell(e.h);i++)for(let j=cell(e.bottom);j<=cell(e.top);j++){
+    const k=i*100000+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(e);
+   }
+  }
+  for(const e of obstacles)e.seen=0;
+  let stamp=0;
+  // A dry approach cannot enter a wet polygon without crossing its bank.
+  function clear(a,b,rim=null,bridge=false){
+   const l=Math.min(a.x,b.x),h=Math.max(a.x,b.x),lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y);
+   let wet=false;
+   stamp++;
+   for(let i=cell(l);i<=cell(h);i++)for(let j=cell(lo);j<=cell(hi);j++)for(const e of cells.get(i*100000+j)??[]){
+    if(e.seen===stamp)continue;
+    e.seen=stamp;
+    if(e.l>h||e.h<l||e.bottom>hi||e.top<lo)continue;
+    if(e===rim){
+     if(nwSegmentRelation(a,b,e.a,e.b,m)!=='cross')return false;
+     continue;
+    }
+    if(a.id&&(a.id===e.first||a.id===e.last)||b.id&&(b.id===e.first||b.id===e.last))continue;
+    if(close(a,b,e.a,e.b,e.pad)){
+     if(bridge&&e.kind==='water')wet=true;
+     else return false;
+    }
+   }
+   if(wet){
+    const deck=nwRoadDeck(a,b,width,ground.water,nwCreateStructureMeter());
+    return deck?{deck}:false;
+   }
+   return {};
+  }
+  const nodes=saddles.filter(s=>near(s)<range),portals=new Map();
+  // Additional dry approaches outside the town let a road traverse
+  // long valley floors without cutting through the closest houses.
+  for(const t of targets.slice(0,6))for(const offset of [-55,0,55]){
+   const x=t.x-d.center.x,y=t.y-d.center.y,l=Math.hypot(x,y);
+   if(l>85)nodes.push(point(t.x-.32*x-offset*y/l,t.y-.32*y+offset*x/l));
+  }
+  const contour=rims.filter(e=>lineage.has(e.band)&&e.l<d.center.x+range&&e.h>d.center.x-range&&e.bottom<d.center.y+range&&e.top>d.center.y-range)
+   .sort((a,b)=>near(a.a)-near(b.a));
+  for(const edge of contour){
+   if(nodes.length>=480)break;
+   const {a,b,band}=edge,len=dist(a,b);
+   if(len<3)continue;
+   const ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
+   const rise=Math.abs(entities.get(band).payload.deltaMm)/1000;
+   const steps=Math.min(12,Math.ceil(len/(pass?12:20)));
+   for(let i=0;i<steps;i++){
+    const offset=len*(i+(pass?.38:.5))/steps;
+    const p=(x,y)=>point(a.x+ux*(x+offset)-uy*y,a.y+uy*(x+offset)+ux*y);
+    if(near(p(0,0))>range)continue;
+    const gap=pass?3.4:5;
+    const u=p(0,gap),v=p(0,-gap);
+    if(!clear(u,v,edge))continue;
+    // Native outer rings run counterclockwise. Follow both sides of the contour.
+    nodes.push(u,v);
+    const run=Math.max(6,(rise*100/grade-2*gap)/2+.4);
+    for(const sign of [-1,1]){
+     const top=p(sign*run,gap+1.6);
+     if(!clear(top,u))continue;
+     for(const turn of [-1,1]){
+      const foot=p(turn*sign*run,-gap-1.6);
+      if(!clear(v,foot))continue;
+      const length=dist(top,u)+dist(u,v)+dist(v,foot);
+      const entry={...top};
+      nodes.push(entry,foot);
+      portals.set(entry,{to:foot,bends:[u,v],rise,length,switchback:turn===1});
+     }
+    }
+   }
+  }
+  // A bounded shortest path search. Edges along a shelf can join a
+  // landing on either side. Only downward ramp arcs are traversable.
+  const costs=new Map(),previous=new Map(),open=new Set(),done=new Set();
+  function offer(a,b,c,edge){
+   if(done.has(b)||c>1000||c>=(costs.get(b)??Infinity))return;
+   // Avoid crossing the route we are constructing, including either
+   // leg of a hairpin. Exempt only the immediately shared vertex.
+   const next=[a,...edge.bends??[],b];
+   for(let it=a;previous.has(it);){
+    const back=previous.get(it),line=[back.a,...back.bends??[],it];
+    for(let i=1;i<next.length;i++)for(let j=1;j<line.length;j++){
+     if(i===1&&line[j]===a){
+      const q=line[j-1],p=next[i];
+      if((p.x-a.x)*(q.x-a.x)+(p.y-a.y)*(q.y-a.y)>.89*dist(a,p)*dist(a,q))return;
+     }else if(close(next[i-1],next[i],line[j-1],line[j],width))return;
+    }
+    it=back.a;
+   }
+   costs.set(b,c);previous.set(b,{a,b,...edge});open.add(b);
+  }
+  for(const a of start){costs.set(a,0);open.add(a)}
+  const goals=new Set(targets),options=[...targets,...nodes];
+  while(open.size&&done.size<360){
+   let a,best=Infinity;
+   for(const n of open)if(costs.get(n)<best){a=n;best=costs.get(n)}
+   open.delete(a);done.add(a);
+   if(goals.has(a)){
+    const chain=[];
+    while(previous.has(a)){const e=previous.get(a);chain.unshift(e);a=e.a}
+    return chain;
+   }
+   const portal=portals.get(a);
+   if(portal)offer(a,portal.to,best+portal.length+10,portal);
+   for(const b of options){
+    if(done.has(b))continue;
+    const length=dist(a,b),cost=best+length+(saddles.includes(b)?0:5);
+    if(length<3||length>(b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
+    const edge=clear(a,b,null,!!b.id);
+    if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
+   }
+  }
+ }
+ function commit(d,chain){
+  const ns=world.allocation.namespaces[0],added=[],legs=[];
+  function add(kind,geometry,payload){
+   const id='e:'+ns.namespace+':'+(ns.highWater+added.length+1);
+   added.push({id,kind,geometry,payload,origin:'generated'});return id;
+  }
+  let startId=chain[0].a.id;
+  for(const e of chain){
+   const endId=e.b.id??add('junction',{kind:'point',position:point(e.b.x,e.b.y)},{});
+   const id=add('road',{kind:'path',interior:e.bends??[]},{startId,endId,class:e.rise?'ramp':'ordinary',rights:'public',width});
+   if(e.deck)add('bridgeSpan',{kind:'carrierIntervals',intervals:[{carrierId:id,...e.deck}]},{name:'Mountain crossing',deckWidth:width});
+   legs.push({id,pass:saddles.includes(e.b),length:e.length,grade:e.rise?100*e.rise/e.length:0,switchback:!!e.switchback,bridge:!!e.deck});
+   startId=endId;
+  }
+  if(nwPlanCapacity(world).freeEntities<added.length)return false;
+  const trial={...world,entities:world.entities.concat(added),allocation:{...world.allocation,namespaces:[{...ns,highWater:ns.highWater+added.length}]}};
+  nwValidateRelationships({...project,world:trial},nwCreateStructureMeter(),{strictConnectivity:true});
+  world.entities=trial.entities;ns.highWater+=added.length;
+  for(const e of added)entities.set(e.id,e);
+  for(const e of added)if(e.kind==='road')road(e);
+  reach(chain[0].a.id);
+  paths.push({street:d.road,legs});return true;
+ }
+ let attempts=0;
+ for(const pass of [0,1])for(const d of [...districts].sort((a,b)=>a.height-b.height)){
+  if(!initial||network.has(entities.get(d.road).payload.startId)||attempts>=32)continue;
+  attempts++;
+  try{
+   const path=search(d,pass);
+   if(path)commit(d,path);
+  }catch(e){
+   if(!e.diagnostic)throw e;
+  }
+ }
+ const legs=paths.flatMap(p=>p.legs);
+ for(const d of districts)d.connected=network.has(entities.get(d.road).payload.startId);
+ return {paths,attempts,connected:districts.filter(d=>d.connected).length,homes:districts.reduce((n,d)=>n+(d.connected?d.homes:0),0),
+  passes:legs.filter(e=>e.pass).length,ramps:legs.filter(e=>e.grade).length,grade:Math.max(0,...legs.map(e=>e.grade)),
+  switchbacks:legs.filter(e=>e.switchback).length,bridges:legs.filter(e=>e.bridge).length};
+}

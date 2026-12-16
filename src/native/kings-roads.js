@@ -46,7 +46,7 @@ function nwRoadCut(a,b,edges,m){
 
 // Prefix and suffix overlap are monotone even on a meandering channel.
 // Locate the first and last full-width contact, then keep both ends dry.
-function nwRoadDeck(a,b,width,water,m){
+export function nwRoadDeck(a,b,width,water,m){
  const wet=(p,q)=>water.some(e=>nwWaterCorridorOverlaps([p,q],width/2,e.geometry.polygons,m));
  if(!wet(a,b))return null;
  const length=nwRoadReach(a,b);

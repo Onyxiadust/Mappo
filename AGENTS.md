@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-08 · approved December 16, 2026 Pacific
+
+[The Mountain Roads](docs/plans/0.4x/royal-geography.md#rgeo-08--the-mountain-roads) introduces v28. Preserve native ramp grades, level bridge spans, explicit public reachability and local-only fallback. RGEO-09, merge and release remain separate.
+
 ## Royal Geography · RGEO-07 · approved December 16, 2026 Pacific
 
 [The First Settlers](docs/plans/0.4x/royal-geography.md#rgeo-07--the-first-settlers) adds v27 quotas and locally served elevated streets. Preserve explicit shortfalls and separate local access from valley connectivity. RGEO-08, merge and release remain separate.
