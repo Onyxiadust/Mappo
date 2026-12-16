@@ -1538,3 +1538,63 @@ test('RU-08 | portable custom outlines and five district rules survive replay',(
  const t=nwMountainWorld(ruArchitecture(rtTerrace(),{charter})).terraces.architecture;
  assert(t.properties.every(p=>p.material==='stone'&&p.family==='ell'&&!p.auxiliaries.length));
 });
+
+const ruGreat=base=>({...base,estateBase:base.formatVersion,formatVersion:14,grounds:true});
+const ruVale=estate=>rtEstate({name:'Kestrel Vale',form:'ridge',seed:2111,span:1500,levels:6,rise:16,peaks:3,roughness:85,
+ bearing:345,travel:'road',journey:'pass',grade:15,siting:'distributed',target:72,homes:12,lots:'spacious',estate,estates:1});
+test('RU-09 | grounds require an estate and replay on every supported recipe layer',()=>{
+ for(const p of [rtEstate(),rtCharter(rtEstate()),ruTide(),ruRoads(ruTide()),ruGardens(),ruSurvey(ruGardens()),ruArchitecture(ruSurvey(ruGardens()))]){
+  const q=ruGreat(p);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(q))),q);
+  assert.deepEqual(nwMountainRecipe(p),p);
+  assert.throws(()=>nwMountainRecipe({...q,grounds:1}));
+  assert.throws(()=>nwMountainRecipe({...q,estateBase:14}));
+  assert.throws(()=>nwMountainRecipe({...q,other:true}));
+ }
+ assert.throws(()=>nwMountainRecipe(ruGreat(rtTerrace())));
+ assert.throws(()=>nwMountainRecipe(ruGreat(ruArchitecture(rtTerrace()))));
+});
+test('RU-09 | Kestrel estates choose different elevations, preserve one entrance and save distinctive grounds',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const results={},colors=new Set();
+ for(const [kind,required] of Object.entries({farm:'barn',keep:'donjon',abbey:'chapel',merchant:'warehouse',smithy:'forge'})){
+  const a=nwMountainWorld(ruGreat(ruVale(kind))),host=nwMountainHost();
+  const [e]=a.terraces.estates;results[kind]=e;
+  assert.equal(e.kind,kind);assert(e.auxiliaries.includes(required));assert.equal(e.plot.length,6);
+  assert.deepEqual(nwMountainWorld(a.recipe).terraces,a.terraces);
+  host.open(a.bytes);
+  const doc=host.view().document,w=doc.project.world;
+  const painted=doc.canvas.objects.filter(o=>o.settings.surfaces);
+  assert.equal(painted.length,1);colors.add(painted[0].settings.surfaces['ground.parcel'].color);
+  assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+  const wings=w.entities.filter(v=>v.kind==='building'&&v.payload.functionalClass==='decorative');
+  assert.equal(wings.length,e.auxiliaries.length);assert(wings.every(v=>!v.payload.ports.length&&!v.payload.label));
+  const roofs=doc.canvas.objects.filter(o=>o.settings.roof);
+  assert.equal(roofs.length,wings.length+1);
+  for(const r of roofs){
+   const area=a.plan.areas.find(v=>v.id===r.targetId);
+   assert(nwPitchedRoof(area,r.settings.roof.profile).every(p=>p.faces.length>1&&p.seams.length));
+  }
+ }
+ assert.equal(colors.size,5);
+ assert(results.keep.height>results.farm.height&&results.keep.grounds.drop>0);
+ assert.equal(results.farm.grounds.level,3);assert.equal(results.abbey.court,true);
+});
+test('RU-09 | imported roof choices survive specialized estate placement on a three-bridge map',()=>{
+ const b=ruArchitecture(ruSurvey(ruGardens()),{profile:'gabled',material:'slate'});
+ const a=nwMountainWorld(ruGreat(b)),e=a.terraces.estates[0];
+ assert.equal(a.summary.bridges,3);
+ assert(Number.isFinite(e.grounds.bank)&&e.grounds.bank>0);
+ assert(a.canvas.objects.filter(o=>o.settings.roof).every(o=>o.settings.roof.material==='slate'));
+ assert.equal(a.canvas.objects.length,a.summary.roofCount+1);
+});
+test('RU-09 | estate planning on an existing map preserves the source and honors protected land',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),settings={street,estates:1,estate:'farm',grounds:true};
+ const a=nwDomainPlan(base,settings);
+ assert.equal(a.terraces.estates[0].grounds.title,'Threshing yard');
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{...settings,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.throws(()=>nwDomainPlan(base,{...settings,estates:0}));
+ assert.deepEqual(host.view().document,base.document);
+});

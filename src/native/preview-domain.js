@@ -1,4 +1,5 @@
-import {nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
+import {nwEstateDescription} from './great-estates.js';
+import {nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
 import {nwPlotLabel,nwPlotPanel,nwPlotReport,nwDrawPlots} from './surveyors.js';
 import {nwGrowthPanel,nwDrawGrowth,nwGrowthReport} from './living-kingdom.js';
 import {nwKingsPanel,nwKingsReport,nwKingsTrace} from './kings-roads.js';
@@ -57,6 +58,14 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  const seed=number('seed','Seed',4294967295,42,0),estates=number('estates','Estates · 0–6',6,0,0);
  const lots=select(side,'domain-lots','Home lots',[['compact','Compact'],['village','Village'],['spacious','Spacious']]);
  const estate=select(side,'domain-estate','Estate type',Object.entries(NW_HILL_LORDS));
+ const grounds=select(side,'domain-grounds','Estate grounds',[['classic','Classic'],['great','The Great Estates']]);
+ const estateHint=make(side,'p',null,'Farmsteads favor level land, hill keeps favor drops and cloisters seek quiet approaches. Smithies and trading halls favor access to roads and water. Only the main door needs a path.','hint');
+ let visit=-1;
+ const estateTour=button(tools,'domain-visit','Inspect estate',()=>{
+  const es=result?.terraces?.estates;if(!es?.length)return;
+  visit=(visit+1)%es.length;before=false;const e=es[visit];fitPoints(e.plot);paint();
+  say(NW_HILL_LORDS[e.kind]+' · '+e.height+' m · '+e.auxiliaries.length+' outbuildings'+nwEstateDescription(e));
+ });
  const build=button(tools,'domain-preview','Preview plan',preview,'primary');
  let lotIndex=-1,property=-1;
  const tour=button(tools,'domain-property','Inspect property',()=>{
@@ -93,19 +102,21 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  }
  function say(message,error=false){status.textContent=message;status.classList.toggle('error',error);}
  function controls(){
+  estateTour.hidden=!result?.terraces?.estates?.length;estateTour.textContent=visit<0?'Inspect estate':'Next estate';
   tour.hidden=!result?.terraces?.architecture;
   tour.textContent=property<0?'Inspect property':'Next property';
   inspectPlot.hidden=!result?.terraces?.lots?.length;
   inspectPlot.textContent=lotIndex<0?'Inspect lot':'Next lot';
   rebuild.disabled=!region.value;if(!region.value)rebuild.checked=false;
-  warning.hidden=!rebuild.checked;estate.parentNode.hidden=!Number(estates.value);
+  warning.hidden=!rebuild.checked;grounds.parentNode.hidden=estate.parentNode.hidden=!Number(estates.value);
+  estateHint.hidden=grounds.parentNode.hidden||grounds.value!=='great';
   copy.disabled=inspect.disabled=compare.disabled=agree.disabled=!result;
   apply.disabled=!result||!agree.checked||before;
   compare.textContent=before?'Show plan':'Show original';
   canvas.style.cursor=tool.value==='pan'?'grab':'crosshair';
  }
  function invalidate(){
-  capacity(null);result=null;property=lotIndex=-1;before=false;district=-1;agree.checked=false;
+  capacity(null);result=null;visit=property=lotIndex=-1;before=false;district=-1;agree.checked=false;
   info.textContent='Preview first. You can download a separate copy without changing the open map.';
   say('The original is unchanged.');controls();
  }
@@ -115,7 +126,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
    const anchors=hearts.read();
    result=nwDomainPlan(base,{...architects.read(),...plots.read(),...growth.read(),...roads.read(),...(anchors.length?{hearts:anchors}:{}),regionId:region.value,rebuild:rebuild.checked,anchor,street,reserves,
     siting:siting.value,homes:homes.valueAsNumber,target:target.valueAsNumber,seed:seed.valueAsNumber,
-    lots:lots.value,estates:estates.valueAsNumber,estate:estate.value});
+    lots:lots.value,estates:estates.valueAsNumber,estate:estate.value,grounds:!!estates.valueAsNumber&&grounds.value==='great'});
    capacity(result.planning);
    const {terraces:t,settlement:s,removed}=result;
    info.textContent=t.placed+' of '+homes.value+' properties · '+(t.estates?.length??0)+' of '+estates.value+' estates · '+s.sites+' of '+target.value+' squares · '+s.levels+' elevations';
@@ -139,7 +150,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   const ctx=canvas.getContext('2d'),plan=result&&!before?result.plan:base.plan;
   camera??=nwFitCamera(result?.plan.bounds??base.plan.bounds,w,h);
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
-  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,nwTerrainRoofs((result&&!before?result:base).document.canvas,view,base.document.project.world.id));
+  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],nwEstateSurface((result&&!before?result:base).document.canvas),null,nwTerrainRoofs((result&&!before?result:base).document.canvas,view,base.document.project.world.id));
   if(result&&!before)nwKingsTrace(ctx,result.branches,camera,w,h);
   if(result&&!before)nwDrawGrowth(ctx,result.settlement,result.terraces,camera,w,h);
   if(result&&!before)nwDrawHearts(ctx,result.settlement,result.terraces,camera,w,h);
@@ -161,7 +172,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   badge.textContent=(result&&!before?'Plan':'Original')+' · '+reserves.length+' new reserves'+(street?' · starter street':'');
   controls();
  }
- for(const e of [siting,homes,target,seed,estates,lots,estate,rebuild,region])e.oninput=()=>{
+ for(const e of [siting,homes,target,seed,estates,lots,estate,grounds,rebuild,region])e.oninput=()=>{
   if(e===region){
    rebuild.checked=false;anchor=street=null;
    const r=base.plan.areas.find(a=>a.id===region.value);
@@ -208,6 +219,6 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
   enter();base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
   region.replaceChildren(new Option('Outside existing regions',''));
   for(const a of base.plan.areas)if(a.kind==='region')region.add(new Option('Region '+a.id.split(':').at(-1),a.id));
-  hearts.load();roads.load();growth.load();plots.load();architects.load();tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
+  hearts.load();roads.load();growth.load();plots.load();architects.load();grounds.value='classic';tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
  }};
 }

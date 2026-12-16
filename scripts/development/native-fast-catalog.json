@@ -570,7 +570,11 @@
         "RU-08 | architecture is optional and closed across the seven prior home recipes",
         "RU-08 | each masonry family fits at least one real plot and every building gets a pitched roof",
         "RU-08 | staged courtyards keep their entrances, detached wings and saved roof styles on a bridged survey",
-        "RU-08 | portable custom outlines and five district rules survive replay"
+        "RU-08 | portable custom outlines and five district rules survive replay",
+        "RU-09 | grounds require an estate and replay on every supported recipe layer",
+        "RU-09 | Kestrel estates choose different elevations, preserve one entrance and save distinctive grounds",
+        "RU-09 | imported roof choices survive specialized estate placement on a three-bridge map",
+        "RU-09 | estate planning on an existing map preserves the source and honors protected land"
       ],
       "deferred": []
     },

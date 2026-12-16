@@ -1,4 +1,5 @@
-import {nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
+import {nwEstateDescription} from './great-estates.js';
+import {nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
 import {nwArchitectRecipe,NW_LANDSCAPE_BYTES} from './architecture-rules.js';
 import {nwArchitectCanvas} from './grand-architects.js';
 import {nwPlotLabel,nwPlotPanel,nwDrawPlots,nwPlotRecipe,nwPlotReport} from './surveyors.js';
@@ -94,6 +95,13 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===14){
+  const {estateBase,grounds,...raw}=p;
+  if(![7,8,9,10,11,12,13].includes(estateBase)||grounds!==true)throw Error('Choose specialized estate grounds.');
+  const base=nwMountainRecipe({...raw,formatVersion:estateBase});
+  if(!base.estates)throw Error('Specialized grounds require estates.');
+  return Object.freeze({...base,formatVersion:14,estateBase,grounds});
+ }
  if(p?.formatVersion===13){
   const {architecture,architectureBase,...raw}=p;
   if(![6,7,8,9,10,11,12].includes(architectureBase))throw Error('Architecture requires property lots.');
@@ -301,7 +309,7 @@ export function nwMountainWorld(recipe){
  const {settlement,terraces,roads}=pipeline.settle(project,p,ground);
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
-  createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project,...(p.architecture?{canvas:nwArchitectCanvas(project,terraces.architecture)}:{})},nwCreateStructureMeter());
+  createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project,...(p.architecture||p.grounds&&terraces.estates.length?{canvas:nwArchitectCanvas(project,terraces.architecture,null,terraces.estates)}:{})},nwCreateStructureMeter());
  const {bytes,view,planning}=pipeline.admit(doc);
  const {plan,document}=view,b=plan.bounds;
  const size=Math.ceil(Math.max(b.maxX-b.minX,b.maxY-b.minY)/20);
@@ -335,7 +343,7 @@ export function nwMountainWorld(recipe){
   ...(p.plots?{surveyed:terraces.lots.length,corners:terraces.lots.filter(l=>l.corner).length,yardGain:terraces.lots.reduce((n,l)=>n+l.gain,0)}:{}),
   ...(p.growth?{satellites:terraces.satellites,plannedSatellites:terraces.plannedSatellites,requestedSatellites:p.growth.satellites,openLots:terraces.gaps.length}:{}),
   ...(roads?{bridges:route.bridges,approaches:p.hearts.length,exits:p.arteries.exits.length}:{}),requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
- return {bytes,planning,plan,survey,bands,...(p.architecture?{canvas:document.canvas}:{}),recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
+ return {bytes,planning,plan,survey,bands,...(document.canvas?{canvas:document.canvas}:{}),recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
 }
 
 export function nwTracePass(ctx,roads,camera,w,h){
@@ -432,6 +440,8 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const estate=select(side,'mountain-estate','Estates and landmarks',[
   ['none','No estates'],...Object.entries(NW_HILL_LORDS)
  ]);
+ const grounds=select(side,'mountain-grounds','Estate grounds',[['classic','Classic'],['great','The Great Estates']]);
+ const estateHint=make(side,'p',null,'Farmsteads favor level land, hill keeps favor drops and cloisters seek quiet approaches. Smithies and trading halls favor access to roads and water. Only the main door needs a path.','hint');
  const estates=make(make(side,'label',null,'Estates within total · 1–6'),'input','mountain-estates');
  estates.type='number';estates.min=1;estates.max=6;estates.step=1;estates.value=1;
  const hearts=nwHeartPanel(side,make,select,'mountain',n=>{
@@ -547,7 +557,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
    const e=properties[visit],xs=e.plot.map(v=>v.x),ys=e.plot.map(v=>v.y);
    const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
    camera.x=x+dx/2;camera.y=y+dy/2;camera.zoom=Math.min(w/(dx+15),h/(dy+15));
-   stats.textContent=NW_HILL_LORDS[e.kind]+' · '+e.height+' m · '+e.auxiliaries.length+' outbuildings';
+   stats.textContent=NW_HILL_LORDS[e.kind]+' · '+e.height+' m · '+e.auxiliaries.length+' outbuildings'+nwEstateDescription(e);
   }else if(candidate.terraces&&focus>=0){
    const d=candidate.settlement.districts[focus],xs=d.polygon.outer.map(v=>v.x),ys=d.polygon.outer.map(v=>v.y);
    const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
@@ -557,7 +567,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   district.textContent=focus<0?'Inspect district':'Next district';
   const view={camera,width:w,height:h,architecture:nwRoofOptions()};
   const roofs=candidate.terraces?nwTerrainRoofs(candidate.canvas,view,candidate.worldId):null;
-  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,roofs,null,null,false,mode.value);
+  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],nwEstateSurface(candidate.canvas),null,roofs,null,null,false,mode.value);
   if(marked&&span<0&&lotIndex<0&&property<0&&plan.roads.length){
    nwTracePass(ctx,plan.roads,camera,w,h);
    nwKingsTrace(ctx,candidate.route?.branches,camera,w,h);
@@ -600,6 +610,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
     if(surveyed.plots)Object.assign(p,surveyed,{plotBase:p.formatVersion,formatVersion:12});
     const designs=architects.read();
     if(designs.architecture)Object.assign(p,designs,{architectureBase:p.formatVersion,formatVersion:13});
+    if(p.estates&&grounds.value==='great')Object.assign(p,{estateBase:p.formatVersion,formatVersion:14,grounds:true});
     return p;
  }
  function schedule(delay=160){
@@ -617,7 +628,8 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   trace.hidden=route.value==='none';
   target.parentNode.hidden=siting.value==='none';
   homes.parentNode.hidden=lots.value==='none';
-  estates.parentNode.hidden=estate.value==='none';
+  grounds.parentNode.hidden=estates.parentNode.hidden=estate.value==='none';
+  estateHint.hidden=grounds.parentNode.hidden||grounds.value!=='great';
   homes.parentNode.firstChild.textContent=estate.value==='none'&&!hearts.read().length?'Requested homes · 1–60':'Requested properties · 1–60';
   guide.textContent=hearts.read().length?'Civic plots take first choice, followed by estates and homes. District outlines show each heart’s influence.':estate.value!=='none'?'Estates get first choice of dry frontage. Each uses one property, including its outbuildings. Ordinary homes fill remaining space. Only the main building needs an entrance.':lots.value!=='none'?'Each home needs its own dry lot and a clear path to a level road or trail. Inspect districts to see roofs and entrances.':siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. Choose a lot size to add homes.';
   grade.parentNode.hidden=routeInfo.hidden=trace.hidden;grade.max=route.value.startsWith('road')?25:50;
@@ -693,6 +705,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   if(estate.value!=='none'&&lots.value==='none')lots.value='village';
   lots.onchange();
  };
+ grounds.onchange=()=>schedule();
  estates.oninput=()=>schedule();
  lots.onchange=()=>{
   if(lots.value==='none')estate.value='none';
@@ -714,7 +727,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   for(const k of NW_LANDSCAPE_LAYERS){
    locks[k].checked=p.locks?.[k]??false;inputs[k].value=p[nwLandscapeKeys[k]]??p.seed;
   }
-  estate.value=p.estate??'none';estates.value=p.estates??1;
+  grounds.value=p.grounds?'great':'classic';estate.value=p.estate??'none';estates.value=p.estates??1;
   lots.value=p.lots??'none';homes.value=p.homes??12;
   siting.value=p.siting??'none';target.value=p.target??72;
   grade.value=p.grade??18;

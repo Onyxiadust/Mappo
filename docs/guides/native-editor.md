@@ -526,3 +526,11 @@ In a new landscape or a plan on your open map, choose **The Grand Architects →
 Choose **District charter** to set family preference, weight, complexity, wealth, compound chance, trade and roof style by district character. Save or load the same charter in Town Studio. Load a generation pack for custom building forms and district mixes. Town-specific routes, places and starting presets stay in Town Studio. Load the matching pack before importing a charter that uses extra districts.
 
 Save the landscape preset to reproduce your design, including imported rules. Architecture uses version 13. Existing architecture keeps the previous preset format. A saved map keeps editable buildings with their individual roof settings.
+
+### The Great Estates
+
+Choose an estate and set **Estate grounds → The Great Estates**. On an existing map set Estates to at least one first. Choose **Terrain mix** to let each site suggest its use. Inspect estate steps through the properties and reports the level sides, nearby drops, road width and straight-line distance from the entrance to the nearest bank when water exists.
+
+Farmsteads have a barn, granary and threshing yard. Hill keeps face a central bailey with towers and a rear donjon. Cloisters enclose a garden beside a chapel and vestry. Smithies separate the forge and charcoal store. Trading halls flank a loading court with warehouses. Service buildings can be edited separately without adding driveways. Ground colors and roofs are saved with the map. Grand Architects roof settings take priority when enabled.
+
+Save a landscape preset to reproduce the site and layout. Specialized grounds use version 14. Classic retains the earlier recipe format. Estates count toward the requested properties and the report shows how many fit.

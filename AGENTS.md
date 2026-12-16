@@ -1,3 +1,7 @@
+## Royal Unification RU-09 · approved December 15, 2026 Pacific
+
+[The Great Estates](docs/plans/0.4x/royal-unification.md#ru-09--the-great-estates) adds terrain-aware specialized grounds. Retain classic replay and decorative wing access exemptions. Verify on new and existing maps and update the cumulative atlas. Defer RU-10, merge and release.
+
 ## Royal Unification RU-08 · approved December 15, 2026 Pacific
 
 [The Grand Architects](docs/plans/0.4x/royal-unification.md#ru-08--the-grand-architects) integrates the masonry catalogue, trades, staged compounds, charter and roof styles with terrain property lots. Keep auxiliary buildings decorative, preserve legacy recipes and refresh the cumulative atlas. Defer RU-09, merge and release.

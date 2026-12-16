@@ -131,6 +131,7 @@ export function nwDomainPlan(view,settings={}){
  if(Object.hasOwn(p,'arteries'))p.arteries=nwRoadCharter(p.arteries,p);
  if(p.rebuild!==undefined&&typeof p.rebuild!=='boolean')nwDomainStop('Choose Add or Replan.');
  if(p.estates!==0)nwHillRecipe(p);
+ if(p.grounds!==undefined&&(typeof p.grounds!=='boolean'||p.grounds&&!p.estates))nwDomainStop('Select at least one estate for specialized grounds.');
  if(!NW_SITING.includes(p.siting)||!Number.isSafeInteger(p.seed)||p.seed<0||p.seed>4294967295||
    !Number.isInteger(p.target)||p.target<1||p.target>200||p.anchor&&!nwDomainIsPoint(p.anchor))nwDomainStop('Check the location, seed and planning area.');
  if(p.reserves&&(!Array.isArray(p.reserves)||p.reserves.length>12))nwDomainStop('Use up to twelve reserves per plan.');
@@ -184,7 +185,7 @@ export function nwDomainPlan(view,settings={}){
   anchor:p.anchor,roads:new Set(eligible.sort((a,b)=>a.distance-b.distance).slice(0,16).map(e=>e.id)),
   inside:region?(ps,m)=>nwClassifyOccupiedArea(ps,region.geometry.polygons,m)==='contained':null,
   clear(c,m){
-   if(c.survey)for(const e of paths)if(nwGeometryPathHitsPolygons(e.geometry.points,e.payload.width/2,c.parcel,m))return false;
+   if(c.survey||c.site)for(const e of paths)if(nwGeometryPathHitsPolygons(e.geometry.points,e.payload.width/2,c.parcel,m))return false;
    for(const ps of obstacles)if(nwGeometryPolygonsContact(c.parcel,ps,m)||nwGeometryPathHitsPolygons(c.path,.5,ps,m))return false;
    for(const e of paths)for(let j=1;j<e.geometry.points.length;j++)
     for(let k=1;k<c.path.length;k++)if(nwGeometrySegmentsNear(c.path[k-1],c.path[k],e.geometry.points[j-1],e.geometry.points[j],.5+e.payload.width/2,m))return false;
@@ -193,8 +194,8 @@ export function nwDomainPlan(view,settings={}){
  const recipe={...p,travel:'road',rise,levels:Math.max(1,world.entities.filter(e=>e.kind==='terrainBand').length)};
  const {settlement,terraces,roads}=pipeline.settle(project,recipe,pipeline.ground(project),scope);
  let doc={...source,project,documentId:'d:'+nwSecureNamespace(),savedAt:new Date().toISOString()};
- if(p.architecture||removed.length&&source.canvas){
-  doc=nwAppearanceDocumentCapabilities({...doc,canvas:nwArchitectCanvas(project,terraces.architecture,source.canvas)},m);
+ if(p.architecture||p.grounds&&terraces.estates.length||removed.length&&source.canvas){
+  doc=nwAppearanceDocumentCapabilities({...doc,canvas:nwArchitectCanvas(project,terraces.architecture,source.canvas,terraces.estates)},m);
  }
  const {bytes,planning,view:next}=pipeline.admit(doc);
  return {bytes,planning,plan:next.plan,document:next.document,settlement,terraces,newRoad,...(roads?{branches:roads.branches}:{}),

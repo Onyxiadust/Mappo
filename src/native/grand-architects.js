@@ -152,7 +152,7 @@ export function nwArchitectureSummary(world,taken,districts,m){
   wings:properties.reduce((n,r)=>n+r.auxiliaries.length,0)};
 }
 
-export function nwArchitectCanvas(project,architecture,existing){
+export function nwArchitectCanvas(project,architecture,existing,estates){
  const ids=new Set(project.world.entities.map(e=>e.id));
  const canvas=existing?structuredClone(existing):nwEmptyCanvas();
  canvas.objects=canvas.objects.filter(r=>ids.has(r.targetId));
@@ -162,6 +162,15 @@ export function nwArchitectCanvas(project,architecture,existing){
   for(const r of rows)for(let j=0;j<=r.auxiliaries.length;j++){
    const e=buildings[i++];
    canvas.objects.push({targetId:e.id,settings:{roof:{profile:r.profile,material:r.material,visualHeightMetres:Math.min(30,e.payload.height)}}});
+  }
+ }
+ for(const e of estates??[]){
+  if(!e.grounds)continue;
+  const {start,color,profile,material}=e.grounds,entities=project.world.entities;
+  canvas.objects.push({targetId:entities[start].id,settings:{surfaces:{'ground.parcel':{color,variation:1}}}});
+  if(!architecture)for(let j=1;j<=1+e.auxiliaries.length;j++){
+   const b=entities[start+j];
+   canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:b.payload.height}}});
   }
  }
  return canvas;

@@ -2,6 +2,17 @@ import {NW_MASON_NAMES,NW_ESTATE_GUILDS,NW_DISTRICTS} from './engine/town-genera
 import {nwDefaultCharter,nwValidateCharter,nwReadGenerationPack,NW_ARCHITECT_DEFAULTS} from './architecture-rules.js';
 import {nwDrawArchitecture,nwRoofOptions} from './preview-architecture.js';
 
+export function nwEstateSurface(canvas){
+ const colors=new Map();
+ for(const o of canvas?.objects??[]){
+  const color=o.settings.surfaces?.['ground.parcel']?.color;
+  if(color)colors.set(o.targetId,color);
+ }
+ if(!colors.size)return null;
+ const paint=()=>false;
+ paint.parcelFill=(ctx,a)=>colors.get(a.id);
+ return paint;
+}
 export function nwTerrainRoofs(canvas,view,worldId){
  const styles=new Map();
  for(const o of canvas?.objects??[]){

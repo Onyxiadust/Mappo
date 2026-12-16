@@ -189,3 +189,9 @@ Approved December 15, 2026 Pacific. Offer the same optional architecture control
 Fit the 18 masonry families or pack outlines in the local entrance frame. Keep civic and estate footprints first. Assign styles by district character or explicit controls. Reserve the mature yard before growing up to six decorative wings. On cramped plots allow a small store or omit the compound. Reject contact or escape from the parcel. Preserve one access binding per property. Bind pitched styles through the existing Canvas records and remove obsolete records when replacing generated buildings.
 
 Verify all families on real terrain, stages, charter and pack replay, a bridged town, native reopen and browser inspection of both workflows. Preserve previous atlas entries and compare paired designs on identical terrain. No merge or release.
+
+## RU-09 · The Great Estates
+
+Approved December 15, 2026 Pacific. Offer landscape v14 over estate-bearing bases 7–13 and an opt-in on current maps. Keep classic estate designs unchanged. Give farms, hill keeps, cloisters, smithies and trading halls different plans, clipped forecourts, ground colors and roof defaults. Preserve explicit RU-08 roof choices. Manors, inns and chapels retain their existing plans with ground treatments. Keep civic plots first and use the specialized designs for requested estates.
+
+Rank existing legal frontage by elevation, sampled drops and level ground, width of the street, approach length, proximity to a bank and workshop district. Measure bank distance from the door to the nearest edge, including islands. Probe ground ten metres beyond each flank and approximately ten metres past the rear. Report what was found. A preferred site may be unavailable. Verify containment, clearance, native reload and strict access. Preserve one path per property and no required doors or labels on service buildings. Reuse native parcel, building and Canvas records.

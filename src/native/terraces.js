@@ -1,3 +1,4 @@
+import {nwEstateSite,nwEstateGround,nwGreatEstate} from './great-estates.js';
 import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
 import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
@@ -144,7 +145,11 @@ function placeHome(world,c,region,style,kind=null,civic=false,design=null){
   {functionalClass:'access-required',height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]});
  for(const wing of wings){
   // Each wing has its own pose so editing it does not pivot around the main door.
-  const x=(wing.outer[0].x+wing.outer[2].x)/2,y=(wing.outer[0].y+wing.outer[2].y)/2;
+  const mid=key=>{
+   const vs=wing.outer.map(p=>p[key]);
+   return (Math.min(...vs)+Math.max(...vs))/2;
+  };
+  const x=mid('x'),y=mid('y');
   const center=nwPosePoint({x,y},{...c.entry,rotation:c.rotation});
   const local=wing.outer.map(v=>({x:v.x-x,y:v.y-y}));
   const auxiliary=entity('building',{kind:'localArea',polygons:[{outer:local,holes:[]}],transform:{...center,z:0,rotation:c.rotation}},
@@ -207,7 +212,7 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
  }
  const greens=hearts.filter(h=>!h.landmark).length;
  if(p.estates){
-  const options=settlement.districts.flatMap((d,i)=>terraceCandidates(d,roads,p,m,true).map(c=>({c,i,score:nwHillScore(c,p,d,i)})));
+  const options=settlement.districts.flatMap((d,i)=>terraceCandidates(d,roads,p,m,true).map(c=>({c,i,score:p.grounds?nwEstateSite(c,p,d,terrain,water,m):nwHillScore(c,p,d,i)})));
   options.sort((a,b)=>b.score-a.score);
   // Spread the first round across elevations, then share districts.
   for(const spread of [true,false]){
@@ -216,9 +221,11 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
     if(estates.length>=p.estates)break;
     const d=settlement.districts[i];
     if(spread&&levels.has(d.height)||!clearApproach(c,taken,roads,bands,water,m)||scope&&!scope.clear(c,m))continue;
-    const kind=nwHillKind(p,d,estates.length);
+    const kind=c.site?.kind??nwHillKind(p,d,estates.length);
     if(p.architecture)c.architect={p,d};
-    const estate=placeHome(world,c,regions[i],p.seed+estates.length,kind);
+    const start=world.entities.length,seed=p.seed+estates.length;
+    const estate=placeHome(world,c,regions[i],seed,kind,false,p.grounds?nwGreatEstate(c,kind,seed):null);
+    if(p.grounds)estate.grounds=nwEstateGround(world,start,c,m);
     estates.push({...estate,district:i,height:d.height});
     counts[i]++;taken.push(c);levels.add(d.height);
    }
