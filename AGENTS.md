@@ -1,3 +1,7 @@
+## Royal Topography RT-07 · approved December 15, 2026 Pacific
+
+The Terraces places editable parcels and functional homes on served ground. Include the cumulative atlas, maintain native access and geometry checks and retain older recipes. Estates, merge and release remain separate decisions.
+
 ## Royal Topography RT-06 · approved December 15, 2026 Pacific
 
 The High Ground adds terrain-aware settlement centers and editable districts. Include the cumulative atlas and retain prior presets. Parcels and buildings, merge and release await separate decisions.

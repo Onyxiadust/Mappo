@@ -1,3 +1,5 @@
+import {nwRoofOptions,nwDrawArchitecture} from './preview-architecture.js';
+import {nwTerraces,nwTerraceRecipe} from './terraces.js';
 import {nwHighGround,NW_SITING,nwDrawDistricts} from './high-ground.js';
 import {nwMountainPass} from './mountain-pass.js';
 import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
@@ -82,6 +84,11 @@ function nwShatteredBands(p,noise,point){
 }
 
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===6){
+  nwTerraceRecipe(p);
+  const {homes,lots,...base}=p;
+  return Object.freeze({...nwMountainRecipe({...base,formatVersion:5}),formatVersion:6,homes,lots});
+ }
  if(p?.formatVersion===5){
   const {siting,target,...base}=p;
   if(!NW_SITING.includes(siting)||!Number.isInteger(target)||target<1||target>200)throw Error('Choose a settlement preference and 1–200 planning squares.');
@@ -222,6 +229,7 @@ export function nwMountainWorld(recipe){
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
  if(p.travel)nwMountainPass(project,p);
  const settlement=p.siting?nwHighGround(project,p):null;
+ const terraces=p.homes?nwTerraces(project,settlement,p):null;
  const time=new Date().toISOString();
  const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project},nwCreateStructureMeter());
@@ -247,7 +255,7 @@ export function nwMountainWorld(recipe){
    for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
   }
  }
- return {bytes,plan,survey,bands,recipe:p,flow,route,settlement};
+ return {bytes,plan,survey,bands,recipe:p,flow,route,settlement,terraces,worldId:document.project.world.id};
 }
 
 export function nwTracePass(ctx,roads,camera,w,h){
@@ -263,8 +271,8 @@ export function nwTracePass(ctx,roads,camera,w,h){
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–06');
- make(title,'h2',null,'The High Ground');
+ make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–07');
+ make(title,'h2',null,'The Terraces');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -306,6 +314,11 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  ]);
  const target=make(make(side,'label',null,'Planning squares · 1–200'),'input','mountain-target');
  target.type='number';target.min=1;target.max=200;target.step=1;target.value=72;
+ const lots=select(side,'mountain-lots','Terrace homes',[
+  ['none','Districts only'],['compact','Compact lots'],['village','Village lots'],['spacious','Spacious lots']
+ ]);
+ const homes=make(make(side,'label',null,'Requested homes · 1–60'),'input','mountain-homes');
+ homes.type='number';homes.min=1;homes.max=60;homes.step=1;homes.value=12;
  const guide=make(side,'p',null,'','hint');
  const details=make(side,'p','mountain-districts','','hint');
  const dimensions=row(side,'grid');
@@ -335,7 +348,12 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const trace=button(tools,'mountain-trace','Hide route highlight',()=>{
   marked=!marked;trace.textContent=marked?'Hide route highlight':'Highlight route';paint();
  });
- let marked=true;
+ let marked=true,focus=-1;
+ const district=button(tools,'mountain-focus','Inspect district',()=>{
+  if(!candidate?.terraces)return;
+  focus=(focus+1)%candidate.settlement.districts.length;paint();
+ });
+ const fit=button(tools,'mountain-fit','Full map',()=>{focus=-1;paint();});
  button(tools,'mountain-reset','Restore defaults',()=>load(NW_MOUNTAIN_DEFAULTS));
  let timer,candidate=null,epoch=0;
  function report(text,error=false){message.textContent=text;message.classList.toggle('error',error);}
@@ -344,18 +362,28 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2;
   const {plan}=candidate;
   const ctx=canvas.getContext('2d'),camera=nwFitCamera(plan.bounds,w,h);
-  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,null,null,null,false,mode.value);
+  if(candidate.terraces&&focus>=0){
+   const d=candidate.settlement.districts[focus],xs=d.polygon.outer.map(v=>v.x),ys=d.polygon.outer.map(v=>v.y);
+   const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
+   camera.x=x+dx/2;camera.y=y+dy/2;camera.zoom=Math.min(w/(dx+50),h/(dy+50));
+   stats.textContent='District '+(focus+1)+' · '+d.height+' m · '+candidate.terraces.counts[focus]+' homes';
+  }else if(candidate.terraces)stats.textContent=candidate.terraces.placed+' of '+candidate.recipe.homes+' homes · '+candidate.recipe.lots+' lots';
+  district.textContent=focus<0?'Inspect district':'Next district';
+  const view={camera,width:w,height:h,architecture:nwRoofOptions()};
+  const roofs=candidate.terraces?(target,areas,phase)=>nwDrawArchitecture(target,areas,view,candidate.worldId,phase):null;
+  nwDrawNative(ctx,plan,camera,w,h,null,null,null,null,null,[],null,null,roofs,null,null,false,mode.value);
   if(marked&&plan.roads.length)nwTracePass(ctx,plan.roads,camera,w,h);
-  if(candidate.settlement)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
+  if(candidate.settlement&&!candidate.terraces)nwDrawDistricts(ctx,candidate.settlement,camera,w,h);
  }
  function invalidate(){
-  clearTimeout(timer);epoch++;candidate=null;use.disabled=save.disabled=true;
+  clearTimeout(timer);epoch++;candidate=null;focus=-1;district.hidden=fit.hidden=true;use.disabled=save.disabled=true;
   stats.textContent=legend.textContent=details.textContent='';canvas.width=1;
  }
  function schedule(delay=160){
   trace.hidden=route.value==='none';
   target.parentNode.hidden=siting.value==='none';
-  guide.textContent=siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. No buildings or lots yet.';
+  homes.parentNode.hidden=lots.value==='none';
+  guide.textContent=lots.value!=='none'?'Each home needs its own dry lot and a clear path to a level road or trail. Inspect districts to see roofs and entrances.':siting.value==='none'?'Choose a settlement to plan districts beside a route.':'Up to six districts of 40 squares each. One square reserves 10 × 10 m. Gold marks the center. Districts favor your preference where level approaches allow. Choose a lot size to add homes.';
   grade.parentNode.hidden=routeInfo.hidden=trace.hidden;grade.max=route.value.startsWith('road')?25:50;
   routeInfo.textContent=(route.value.startsWith('road')?'3.6 m road · 25% maximum grade. ':'1.6 m foot route · 50% maximum grade. ')+(route.value.endsWith('pass')?'Cross to the opposite side. Ranges use the saddle below the summits.':'Reach one summit, terrace or basin floor.')+' Routes avoid water.';
   invalidate();fields.peaks.parentNode.hidden=fields.form.value!=='range';
@@ -382,8 +410,9 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      if(!p.travel)throw Error('Choose a road or foot route for the settlement.');
      p.formatVersion=5;p.siting=siting.value;p.target=target.valueAsNumber;
     }
+    if(lots.value!=='none'){p.formatVersion=6;p.lots=lots.value;p.homes=homes.valueAsNumber;}
     const next=nwMountainWorld(p),{survey,bands,flow}=next;
-    candidate=next;paint();
+    candidate=next;
     stats.textContent=flow?flow.source+' m → '+flow.outlet+' m · '+flow.falls+' waterfalls · '+Number(flow.width.toFixed(2))+' m wide':bands.length+' bands · '+p.levels+' levels · '+p.rise*p.levels+(cut?' m deep':' m high');
     const sites=survey.cells.filter(c=>c.kind==='clear'&&(cut?c.heightMm<0:c.heightMm>0)).length;
     legend.textContent=flow?'Survey · '+survey.counts.clear+' clear squares of '+survey.size+' m across all levels. Check access and ledges in Terrain.':'Survey · '+sites+' whole '+survey.size+' m squares '+(cut?'below':'above')+' ground on a 20 × 20 grid. Use Terrain after opening for a finer survey.';
@@ -399,18 +428,32 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
      details.textContent=districts.map((d,i)=>(i+1)+' '+d.role+' · '+d.height+' m · '+d.sites+' squares').join(' / ');
      report((shortfall?'Short by '+shortfall+' squares. ':'')+'Using this plan replaces the open map with the landscape, route and editable districts.');
     }
-    use.disabled=save.disabled=false;
+    if(next.terraces){
+     const {counts,shortfall,placed}=next.terraces;
+     district.hidden=fit.hidden=false;
+     details.textContent=next.settlement.districts.map((d,i)=>(i+1)+' · '+d.height+' m · '+counts[i]+' homes').join(' / ');
+     legend.textContent=placed+' of '+p.homes+' homes · '+placed+' lots · '+placed+' connected entrances. '+legend.textContent;
+     report((shortfall?'Short by '+shortfall+' homes. Try smaller lots or a longer route. ':'')+'Using this terrain replaces the open map.');
+    }
+    paint();use.disabled=save.disabled=false;
    }catch(error){invalidate();report(error.message,true);}
   },delay);
  }
+ lots.onchange=()=>{
+  if(lots.value!=='none'&&siting.value==='none')siting.value='distributed';
+  siting.onchange();
+ };
+ homes.oninput=()=>schedule();
  siting.onchange=()=>{
+  if(siting.value==='none')lots.value='none';
   if(siting.value!=='none'&&route.value==='none'){route.value='road-climb';grade.value=18;}
   schedule(0);
  };
  target.oninput=()=>schedule();
- route.onchange=()=>{if(route.value==='none')siting.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
+ route.onchange=()=>{if(route.value==='none')siting.value=lots.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
+  lots.value=p.lots??'none';homes.value=p.homes??12;
   siting.value=p.siting??'none';target.value=p.target??72;
   grade.value=p.grade??18;
   route.value=p.travel?p.travel+'-'+p.journey:'none';

@@ -870,3 +870,62 @@ test('RT-06 rejects malformed plans and waterfront without water, preserves olde
   assert.equal(s.sites,1);assert.equal(s.districts[0].approach,1.6);
  }
 });
+
+const rtTerrace=(fields={})=>rtGround({formatVersion:6,homes:12,lots:'compact',...fields});
+test('RT-07 lots, entrances and pitched roofs fit the assigned dry terrace, including a foot trail and shoreline',async()=>{
+ const {nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPolygonsContact,nwSegmentRelation,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ for(const p of [rtTerrace(),rtTerrace({seed:388,form:'estuary',span:2130,levels:6,rise:18,roughness:92,bearing:167,flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront'}),
+  rtTerrace({form:'canyon',interior:39,seed:523,span:1770,rise:19,roughness:78,bearing:352,travel:'foot',grade:30,siting:'valley'})]){
+  const s=nwMountainWorld(p),host=nwMountainHost();host.open(s.bytes);
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().plan,s.plan);
+  const project=fresh.view().document.project,{entities,relations}=project.world,m=nwCreateStructureMeter();
+  nwValidateRelationships(project,m,{strictConnectivity:true});
+  const byKind=k=>entities.filter(e=>e.kind===k),area=e=>nwGeometryWorldPolygons(e,m);
+  const terrain=nwPrepareTerrainBands(byKind('terrainBand'),m);
+  const next=(e,k)=>entities.find(v=>v.id===relations.find(r=>r.sourceId===e.id&&r.kind===k)?.targetId);
+  for(const k of ['parcel','building','accessPath'])assert.equal(byKind(k).length,s.terraces.placed);
+  assert(s.terraces.placed>0);assert.equal(s.terraces.shortfall+s.terraces.placed,p.homes);
+  for(const b of byKind('building')){
+   const path=next(b,'access-binding'),road=next(path,'connection'),district=next(b,'admin-owner');
+   assert.equal(road.payload.class,'ordinary');assert.equal(b.payload.functionalClass,'access-required');
+   const lots=byKind('parcel').filter(l=>area(b)[0].outer.every(v=>nwGeometryPointLocation(v,area(l),m)==='inside'));
+   assert.equal(lots.length,1);const lot=lots[0];assert.equal(next(lot,'admin-owner'),district);
+   const ring=area(lot)[0].outer,border=area(district)[0].outer;
+   const support=terrain.surface(ring[0],m).bandId;
+   for(const [i,v] of ring.entries()){
+    assert.equal(nwGeometryPointLocation(v,area(district),m),'inside');
+    for(const [j,a] of border.entries())assert.equal(nwSegmentRelation(v,ring[(i+1)%4],a,border[(j+1)%border.length],m),'disjoint');
+   }
+   for(const v of [...ring,...area(b)[0].outer,...path.geometry.points])
+    assert.equal(terrain.surface({x:v.x,y:v.y},m).bandId,support);
+   for(const e of [...byKind('waterBody'),...byKind('parcel')])if(e!==lot)assert(!nwGeometryPolygonsContact(area(lot),area(e),m));
+   const roof=nwPitchedRoof(s.plan.areas.find(e=>e.id===b.id));
+   assert(roof.every(part=>part.groups.length>=2&&!part.fallback));
+  }
+ }
+});
+
+test('RT-07 uses usable frontage, preserves previous recipes and replays smaller or larger homes',()=>{
+ const small=nwMountainWorld(rtTerrace()),large=nwMountainWorld(rtTerrace({lots:'spacious'}));
+ assert.equal(small.terraces.placed,12);assert(large.terraces.placed<small.terraces.placed);
+ assert(small.terraces.counts.every(n=>n>0));
+ const prior=nwMountainWorld(rtGround());assert(!prior.plan.areas.some(a=>a.kind==='building'));
+ assert.deepEqual(small.settlement,prior.settlement);
+ const shapes=s=>s.plan.areas.filter(e=>['building','parcel'].includes(e.kind)).map(e=>e.polygons);
+ assert.deepEqual(shapes(nwMountainWorld(JSON.parse(JSON.stringify(small.recipe)))),shapes(small));
+ assert.deepEqual(new Set(small.plan.areas.filter(a=>a.kind==='building').map(a=>a.polygons[0].outer.length)),new Set([4,6,8]));
+ const basin=nwMountainWorld(rtTerrace({form:'basin',span:940,seed:3,levels:6,rise:6,roughness:69,target:120,siting:'lowland',journey:'climb',interior:45}));
+ assert(basin.terraces.placed>0&&basin.terraces.shortfall>0);
+});
+
+test('RT-07 malformed requests and unusable land cannot replace an accepted map',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtGround()).bytes);
+ const initial=host.view(),history=host.history();
+ for(const bad of [{homes:0},{homes:61},{homes:1.5},{lots:'none'},{lots:'constructor'},{formatVersion:5},{siting:'town'},{extra:true}])
+  assert.throws(()=>nwMountainRecipe(rtTerrace(bad)));
+ assert.throws(()=>nwMountainWorld(rtTerrace({target:1,lots:'spacious'})),/No terrace home/);
+ assert.equal(initial,host.view());assert.deepEqual(history,host.history());
+});

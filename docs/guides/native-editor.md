@@ -419,3 +419,11 @@ Lowland and highland favor lower and higher approaches. Valley rewards a broad f
 Choose 1–200 planning squares of 100 m² each. Gold marks the central district and teal marks other districts. The numbers match the district list. Up to six districts can reserve forty squares each. If space runs short, try a different route, a wider formation or fewer squares. These squares measure land area only.
 
 Use this terrain replaces the open map with the preview, including the settlement and editable regions. Save the v5 terrain preset to recreate the planning markers and proposed roles. Existing map saves use their normal formats. Buildings and lots are a later step.
+
+### The Terraces
+
+Open Generation Studio → Landscapes and choose Terrace homes. Compact, Village and Spacious set the preferred lot size. Choosing homes on bare terrain selects a distributed settlement and a road climb. You can change the settlement preference and use a pass or foot route. Select Districts only to return to planning.
+
+Request 1–60 homes. Each home has a separate editable parcel, an entrance and a path to a level stretch of road or trail. The builder adapts lot depth to the available terrace and reserves space along its edges. Some districts may stay empty. The preview reports the number placed and any shortage. Try a smaller lot size, a longer route or a different district plan if space runs out.
+
+Choose Inspect district, then Next district to examine pitched roofs and entrances before accepting. Full map returns to the landscape. Save terrain preset records these choices in v6. Use this terrain replaces the open map. Save the map itself to retain subsequent edits.

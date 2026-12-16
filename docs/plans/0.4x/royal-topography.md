@@ -56,3 +56,11 @@ Approved December 15, 2026. A v5 terrain recipe adds a siting preference and a r
 Survey a 200 m window on the longest segment of each ordinary approach. Require the first clear square to share an edge with a dry, rim-free square touched by that approach. Grow connected, single-level districts without crossing water, roads or rims. Reserve up to six districts of at most forty squares, recording unmet demand. This bounded estimate does not establish building access or exhaustive capacity.
 
 Create one multipart native settlement and owned conceptual regions. The first component is the central district. Numbered points and suggested roles are derived preview information. Preserve the native archive gate and format 10. Defer individual lots and buildings to RT-07.
+
+## RT-07 · The Terraces
+
+Approved December 15, 2026. Optional terrain preset v6 extends v5 with a lot preference and requested home count. Keep all previous recipes, routes, district boundaries and the native map format unchanged. Generate inside fresh previews only.
+
+Clip frontage strips to the entire contour of one dry district, including concave edges. Reserve space between each lot and the district edge. Align buildings with ordinary level segments, including foot approaches. Keep entrances perpendicular to their connected segment. Reject ramps, crossed rims, water, obstructed approaches and overlap. Allocate across districts in rounds. District ownership uses native administrative relations. Building containment in a parcel is spatial.
+
+Run strict native connectivity and physical validation and reopen the archive before offering replacement. Explain a shortfall and refuse an empty result. The bounded search does not guarantee maximum packing or add new roads. Densities and the 60-home target are local generator controls, independent of city limits.
