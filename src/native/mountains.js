@@ -359,8 +359,8 @@ export function nwTracePass(ctx,roads,camera,w,h){
 export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–08');
- make(title,'h2',null,'The Hill Lords');
+ make(title,'small',null,'GENERATION STUDIO   /   NEW WORLD');
+ make(title,'h2',null,'Landscapes');
  const actions=row(top);
  button(actions,'mountain-back','Town generator',()=>{stop();leave();});
  button(actions,'mountain-close','Close',close);
@@ -376,6 +376,17 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
  make(side,'p',null,'Preview a new editable map. Blue shows water and teal marks lower terrain. Your town draft stays available.','hint');
+ const jump=select(side,'mountain-jump','Go to',[
+  ['','Choose settings…'],['seed','Seeds and locks'],['form','Terrain and water'],['span','Dimensions and water size'],
+  ['route','Roads and settlement'],['lots','Properties'],['estate','Estates'],['arch-mode','Architecture and districts']
+ ]);
+ jump.onchange=()=>{
+  const e=root.getElementById('mountain-'+jump.value);
+  if(!e)return;
+  const target=e.disabled?split:e;
+  target.focus();target.scrollIntoView({block:'center'});jump.value='';
+ };
+ const impact=make(side,'p','mountain-impact','','hint');
  const capacity=nwPlanningPanel(side,make,'mountain-capacity');
  const fields={};
  function input(parent,k,label,min,max){
@@ -387,9 +398,15 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  input(side,'name','Map name');
  const seedRow=row(side);
  input(seedRow,'seed','Terrain seed',0,4294967295);
+ let priorSeeds;
+ const undoRoll=button(side,'mountain-undo-roll','Restore previous seeds',()=>{
+  for(const k of NW_LANDSCAPE_LAYERS)inputs[k].value=priorSeeds[k];
+  priorSeeds=null;schedule(0);
+ });
+ const remember=()=>{priorSeeds=Object.fromEntries(NW_LANDSCAPE_LAYERS.map(k=>[k,inputs[k].value]));};
  const roll=button(seedRow,'mountain-roll','Reroll seed',()=>{
   if(split.checked)return reroll('all');
-  fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
+  remember();fields.seed.value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];schedule(0);
  });
  function checkbox(parent,id,title){
   const l=make(parent,'label',null,null,'check'),e=make(l,'input','mountain-'+id);e.type='checkbox';l.append(title);return e;
@@ -406,15 +423,20 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   locks[k].onchange=()=>schedule(0);
   buttons[k]=button(line,'reroll-'+k,'Roll '+k,()=>reroll(k));
  }
+ const hold=button(seeds,'mountain-hold','Keep land and water',()=>{
+  locks.terrain.checked=locks.water.checked=true;
+  schedule(0);
+ });
  const seedReport=make(seeds,'p','mountain-seed-report','','hint');
  make(seeds,'p',null,'Locks hold seed values. Rivers follow the ground. Roads and properties adapt to changes upstream. Choose a water formation or settlement to activate its seed.','hint');
  split.onchange=()=>{
+  priorSeeds=null;
   if(split.checked)for(const k of ['water','civilization'])if(!locks[k].checked)inputs[k].value=fields.seed.value;
   schedule(0);
  };
  function reroll(layer){
   try{
-   const next=nwRollLandscape(readRecipe(),layer);
+   const next=nwRollLandscape(readRecipe(),layer);remember();
    for(const k of NW_LANDSCAPE_LAYERS)inputs[k].value=next[nwLandscapeKeys[k]];
    schedule(0);
   }catch(error){report(error.message,true);}
@@ -616,6 +638,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  function schedule(delay=160){
   if(lots.value==='none'){growth.load();plots.load();architects.load();}
   if(lots.value==='none'&&hearts.read().length){hearts.load();roads.load();}
+  undoRoll.hidden=!priorSeeds;
   seeds.hidden=!split.checked;seedReport.textContent='';
   let unlocked=false;
   for(const k of NW_LANDSCAPE_LAYERS){
@@ -624,6 +647,15 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
    buttons[k].disabled=inputs[k].disabled=split.checked&&(inactive||locks[k].checked);
    if(!buttons[k].disabled)unlocked=true;
   }
+  const active=NW_LANDSCAPE_LAYERS.filter(k=>!locks[k].disabled);
+  const changing=active.filter(k=>!split.checked||!locks[k].checked);
+  const states=NW_LANDSCAPE_LAYERS.map(k=>k+' · '+(!active.includes(k)?'off':!split.checked?'shared':locks[k].checked?'locked':'open'));
+  hold.hidden=!active.includes('civilization')||!active.includes('water');
+  hold.disabled=locks.terrain.checked&&locks.water.checked;
+  impact.textContent=states.join('  /  ')+'. '+(!split.checked?'Switching to independent streams can change water and settlement. Preview first.':
+   changing.includes('terrain')?'Reroll rebuilds land. Water, routes and lots adapt even with locked seeds.':
+   changing.includes('water')?'Reroll preserves terrain. Routes and lots adapt to new water.':
+   changing.length?'Reroll changes civilization only. Terrain and water stay in place.':'All active seeds locked. Direct edits still rebuild dependent layers.');
   roll.disabled=!unlocked;roll.textContent=split.checked?'Reroll unlocked':'Reroll seed';
   trace.hidden=route.value==='none';
   target.parentNode.hidden=siting.value==='none';
@@ -722,6 +754,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  route.onchange=()=>{if(route.value==='none')siting.value=lots.value=estate.value='none';grade.value=route.value.startsWith('road')?18:30;schedule(0);};
  grade.oninput=()=>schedule();
  function load(p){
+  priorSeeds=null;
   hearts.load(p.hearts);roads.load(p.arteries);growth.load(p.growth);plots.load(p.plots);architects.load(p.architecture);
   split.checked=!!p.locks;
   for(const k of NW_LANDSCAPE_LAYERS){
@@ -752,7 +785,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const observer=new ResizeObserver(paint);
  function stop(){observer.disconnect();invalidate();frame.hidden=true;}
  for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key]??waterDefaults[key]??'';
- return {stop,open(){
-  enter();frame.hidden=false;observer.observe(canvas);schedule(0);fields.form.focus();side.scrollTop=0;
+ return {stop,
+  snapshot(){try{return nwMountainRecipe(readRecipe());}catch{return null;}},
+  restore(p){load(p);invalidate();},
+  open(p){
+  enter();frame.hidden=false;observer.observe(canvas);if(p)load(p);else schedule(0);fields.form.focus();side.scrollTop=0;
  }};
 }

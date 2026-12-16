@@ -195,3 +195,24 @@ Verify all families on real terrain, stages, charter and pack replay, a bridged 
 Approved December 15, 2026 Pacific. Offer landscape v14 over estate-bearing bases 7–13 and an opt-in on current maps. Keep classic estate designs unchanged. Give farms, hill keeps, cloisters, smithies and trading halls different plans, clipped forecourts, ground colors and roof defaults. Preserve explicit RU-08 roof choices. Manors, inns and chapels retain their existing plans with ground treatments. Keep civic plots first and use the specialized designs for requested estates.
 
 Rank existing legal frontage by elevation, sampled drops and level ground, width of the street, approach length, proximity to a bank and workshop district. Measure bank distance from the door to the nearest edge, including islands. Probe ground ten metres beyond each flank and approximately ten metres past the rear. Report what was found. A preferred site may be unavailable. Verify containment, clearance, native reload and strict access. Preserve one path per property and no required doors or labels on service buildings. Reuse native parcel, building and Canvas records.
+
+## RU-10 · The Royal Commission
+
+Approved December 16, 2026 Pacific. The shared entry dispatches by format, then delegates version validation to the original reader. The two ledgers above remain the version inventory. No archive, API or version change.
+
+| Workspace and control | Recipe fields and dependencies | Reset or preservation |
+|---|---|---|
+| Town identity and starters | name, seed, labels, pack and stamps by target | Choosing a named start replaces the town, including locks. Loading a validated landscape leaves it alone. |
+| Settlement | settings.target, centers, density, openPercent, direction. advanced shape, outline, scale and compactness. hearts and frontier govern civic sites and edge growth | Reroll changes the common seed. Locks store the section seed, including zero. Shuffle changes unlocked basic controls. Direct edits remain possible. |
+| Roads | settings.pattern, loops and curvature where supported, advanced.streets, highways and forgotten with hearts | Street edits can reposition all served properties. |
+| Parcels | settings.frontage, depth, variation and landholders | Fitted on the new street network even if the section seed stays fixed. |
+| Buildings | settings.form, advanced.forms, builders, masons, household, expansion, stamps | Keep explicit shapes and weights. Household options depend on a suitable principal lot. |
+| Districts and landmarks | settings.mode, advanced.districts, quarters, charter and places | Weighted mixes override the basic selector. Landmark buildings consume target. Charter imports require the same district keys. |
+| Landscape land and water | name, seed, form, span, levels, rise, peaks, roughness, bearing, interior for cuts or mesas, flow and pool for wet forms, beach on coasts | Restore defaults clears optional groups. Independent streams use waterSeed, civilizationSeed and boolean locks. Switching streams can change results. Restore previous seeds reverses one roll. |
+| Route and settlement | travel, journey, grade then siting and target in survey squares | Route follows ground. Turning off the route removes dependent settlement controls. |
+| Properties and estates | lots, homes, estate, estates, grounds. hearts require lots, arteries require hearts. growth and plots use the RU-06 and RU-07 fields | Removing lots clears dependent designs. Civic and estate plots consume property count. |
+| Landscape and open-map architecture | architecture family, complexity, variety, share, layout, trade, stage, material, profile, labels, pack and charter | Reset designs clears imported rules. Pack load replaces charter. District material and profile take precedence. Great Estates keep specialized roofs. |
+| Open map only | Source revision, region, rebuild consent, site anchor, reserves, starter street, seed and planning inputs. No portable source substitute | Clear marks removes drawings. Back retains marks within this visit and revokes consent. Close discards marks. Replacement requires a fresh preview, confirmation and unchanged source. |
+| Preview only | Survey, overlays, camera, inspection, original comparison and navigation | No recipe fields. Export a copy to retain an uncommitted plan. |
+
+No arbitrary geometry freeze or district-only reroll on a generated map. The existing district replan may remove edited generated properties. Use the detached preview and preserve the original.

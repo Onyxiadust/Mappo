@@ -18,14 +18,14 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–09');
  make(title,'h2',null,'The King’s Domain');
  const actions=row(top);
- button(actions,'domain-back','Town generator',()=>{stop();leave();});
+ button(actions,'domain-back','Town generator',()=>{observer.disconnect();frame.hidden=true;drag=null;invalidate();leave();});
  button(actions,'domain-close','Close',close);
  const main=row(frame,'main'),side=row(main,'side'),viewer=row(main,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','domain-map'),badge=make(stage,'div','domain-badge','','stats');
  canvas.setAttribute('aria-label','Current landscape. Drag to pan or draw with the selected tool. Scroll to zoom.');
  const info=make(viewer,'div','domain-report','','legend'),foot=row(frame,'bottom'),status=make(foot,'div','domain-status','','summary');
  status.setAttribute('role','status');
- make(side,'p',null,'Build a copy of the open map. Terrain, water and existing roads stay in place. Red regions are reserved.','hint');
+ make(side,'p',null,'Build a copy of the open map. Terrain, water and existing roads stay in place. Red regions are reserved. Returning to town keeps marks until you close Studio. Preview again to approve replacement.','hint');
  const capacity=nwPlanningPanel(side,make,'domain-capacity');
  const region=select(side,'domain-region','Build area',[['','Outside existing regions']]);
  const rebuild=check(side,'domain-rebuild','Replan generated properties in this district',false);
@@ -216,7 +216,11 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  const observer=new ResizeObserver(()=>{camera=null;paint();});
  function stop(){observer.disconnect();frame.hidden=true;drag=result=base=null;}
  return {stop,open(){
-  enter();base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
+  enter();
+  if(base&&base===source()){
+   frame.hidden=false;rebuild.checked=false;tool.value='pan';invalidate();observer.observe(canvas);paint();build.focus();return;
+  }
+  base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
   region.replaceChildren(new Option('Outside existing regions',''));
   for(const a of base.plan.areas)if(a.kind==='region')region.add(new Option('Region '+a.id.split(':').at(-1),a.id));
   hearts.load();roads.load();growth.load();plots.load();architects.load();grounds.value='classic';tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();

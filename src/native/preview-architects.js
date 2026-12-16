@@ -39,6 +39,7 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
  const box=make(side,'div',id('controls'));
  const pretty=k=>k[0].toUpperCase()+k.slice(1);
  const tabs=make(box,'div'),groups=make(box,'div'),tools=make(box,'div','',null,'row');
+ const precedence=make(box,'p',id('rules'),'','hint');
  const notice=make(box,'p',id('notice'),'','hint');
  let pack=null,rules=null,keys=NW_DISTRICTS,ticket=0;
  const group=select(tabs,id('district'),'District character',keys.map(k=>[k,pretty(k)]));
@@ -82,6 +83,9 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
   for(const k of ['layout','stage','variety'])inputs[k].value=q[k];
   labels.checked=q.labels;
   save.hidden=copy.hidden=!charter;
+  precedence.textContent=(charter?'District roof rules override global choices. Automatic uses local defaults. Layout, stage and variation remain global.':
+   'Roof material and pitch style ordinary properties. Great Estates use their own roofs.')+
+   ' Loading a pack replaces the current charter. Load a matching charter after the pack. Imported district outlines take priority where they fit.';
   notice.textContent=pack?'Loaded '+pack.name:'';
  }
  let global={...NW_ARCHITECT_DEFAULTS};

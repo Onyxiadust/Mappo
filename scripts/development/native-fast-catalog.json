@@ -574,7 +574,8 @@
         "RU-09 | grounds require an estate and replay on every supported recipe layer",
         "RU-09 | Kestrel estates choose different elevations, preserve one entrance and save distinctive grounds",
         "RU-09 | imported roof choices survive specialized estate placement on a three-bridge map",
-        "RU-09 | estate planning on an existing map preserves the source and honors protected land"
+        "RU-09 | estate planning on an existing map preserves the source and honors protected land",
+        "RU-10 | a civilization reroll holds the estuary and roof edits preserve the entire physical world"
       ],
       "deferred": []
     },

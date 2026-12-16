@@ -534,3 +534,11 @@ Choose an estate and set **Estate grounds → The Great Estates**. On an existin
 Farmsteads have a barn, granary and threshing yard. Hill keeps face a central bailey with towers and a rear donjon. Cloisters enclose a garden beside a chapel and vestry. Smithies separate the forge and charcoal store. Trading halls flank a loading court with warehouses. Service buildings can be edited separately without adding driveways. Ground colors and roofs are saved with the map. Grand Architects roof settings take priority when enabled.
 
 Save a landscape preset to reproduce the site and layout. Specialized grounds use version 14. Classic retains the earlier recipe format. Estates count toward the requested properties and the report shows how many fit.
+
+## Generation Studio · The Royal Commission
+
+Choose **New town** for the flat town settings, **Landscapes** for a new world, or **Settle current map** to preview a copy. **Load preset** accepts either town or landscape recipes. Use the editor’s Open command for a map. A town target counts buildings. Landscape planning squares measure land, and requested properties include civic sites and estates.
+
+For a river town, choose a wet formation, route, settlement and lots. Enable independent seeds before deciding on the river. Choose **Keep land and water**, leave civilization unlocked and reroll. If a new road cannot reach a civic site, use **Restore previous seeds**. Locked seeds still respond to edits upstream. A town lock keeps section settings during shuffle and the section seed during reroll. It cannot keep a particular street in place.
+
+For a roof comparison, keep seeds and lot controls unchanged. In **Architecture and districts**, select Design properties to change global roof material or pitch. In charter mode edit the district rule instead. Load a generation pack before its matching charter. Great Estates have separate roof treatments. On the open map, check **Show original** and save a copy before choosing any destructive replan.

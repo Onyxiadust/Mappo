@@ -1598,3 +1598,23 @@ test('RU-09 | estate planning on an existing map preserves the source and honors
  assert.throws(()=>nwDomainPlan(base,{...settings,estates:0}));
  assert.deepEqual(host.view().document,base.document);
 });
+
+test('RU-10 | a civilization reroll holds the estuary and roof edits preserve the entire physical world',()=>{
+ const base=ruArchitecture(ruSurvey(ruGardens()),{profile:'gabled',material:'tile'});
+ const recipe={...base,locks:{terrain:true,water:true,civilization:false}};
+ const rolled=nwRollLandscape(recipe);
+ assert.notEqual(rolled.civilizationSeed,recipe.civilizationSeed);
+ assert.deepEqual({...rolled,civilizationSeed:recipe.civilizationSeed},recipe);
+ const open=p=>{
+  const host=nwMountainHost();host.open(nwMountainWorld(p).bytes);
+  return host.view().document;
+ };
+ const norm=x=>JSON.stringify(x).replace(/[a-f0-9]{32}/g,'namespace');
+ const first=open(recipe),second=open({...recipe,civilizationSeed:247});
+ const ground=d=>norm(d.project.world.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)));
+ assert.equal(ground(first),ground(second));
+ assert.notEqual(norm(first.project.world.entities),norm(second.project.world.entities));
+ const styled=open({...recipe,architecture:{...recipe.architecture,profile:'hipped',material:'slate'}});
+ assert.equal(norm(first.project),norm(styled.project));
+ assert.notEqual(norm(first.canvas),norm(styled.canvas));
+});

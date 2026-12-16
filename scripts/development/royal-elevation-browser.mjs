@@ -396,7 +396,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.deepEqual((await read()).project,existing.project);
     await get('generation-studio').click();await ready();await a('mountains').click();
     await a('mountain-reset').click();
-    await a('mountain-file').setInputFiles({name:'test.mountain.json',mimeType:'application/json',buffer:Buffer.from(recipe)});
+    await a('mountain-back').click();await ready();
+    assert.match(await a('town-impact').innerText(),/Locked sections/);
+    await a('preset').setInputFiles({name:'test.mountain.json',mimeType:'application/json',buffer:Buffer.from(recipe)});
     await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('mountain-stats').textContent.includes('4 bands'));
     await a('mountain-use').click();
     if(await get('replace').isVisible())await get('replace-discard').click();
@@ -410,6 +412,13 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('domain-suggest').click();await a('domain-preview').click();
     assert(!(await a('domain-copy').isDisabled()),await a('domain-status').textContent());
     assert(await a('domain-use').isDisabled());
+    await a('domain-agree').check();await a('domain-back').click();await ready();
+    await a('domain').click();assert(!(await a('domain-agree').isChecked()));
+    await a('domain-preview').click();assert(!(await a('domain-copy').isDisabled()));
+    await a('domain-close').click();assert.deepEqual((await read()).project,landscape.project);
+    await get('generation-studio').click();await ready();await a('domain').click();
+    await a('domain-suggest').click();await a('domain-preview').click();
+    console.log('ROYAL_COMMISSION_OK',engine);
     await a('domain-capacity').locator('summary').click();
     assert.match(await a('domain-capacity').innerText(),/Before planning · 4 entities/);
     await a('domain-capacity').locator('summary').click();
@@ -695,6 +704,8 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('mountain-roll').click();
     assert.equal(await a('mountain-seed').inputValue(),'42');
     assert.notEqual(await a('mountain-water-seed').inputValue(),'42');
+    await a('mountain-undo-roll').click();
+    assert.equal(await a('mountain-water-seed').inputValue(),'42');
     await a('mountain-water-seed').fill('1204');
     const [charterDownload]=await Promise.all([page.waitForEvent('download'),a('mountain-save').click()]);
     const charterText=await readFile(await charterDownload.path(),'utf8');
