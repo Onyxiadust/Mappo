@@ -826,10 +826,10 @@ Feature-detect `world.landscapeCharter` in Mappo.capabilities. The following syn
 
 | Method | Input | Returns |
 |---|---|---|
-| getLandscapeContract | none | Format, versions, maximum bytes, layers and example |
-| inspectLandscapePreset | {text} | Canonical text, preset and effectiveSeeds |
-| rerollLandscapePreset | {text, layer} | Updated preset info for v8. Use terrain, water, civilization or all. Locked and inactive layers are skipped. At least one eligible seed is required. |
-| previewLandscape | {text} | previewId, baseRevision, requiresConsent, canonical text, archive and summary with seeds, water, route, districts and placement counts |
+| `world.getLandscapeContract` | none | Format, versions, maximum bytes, layers and example |
+| `world.inspectLandscapePreset` | {text} | Canonical text, preset and effectiveSeeds |
+| `world.rerollLandscapePreset` | {text, layer} | Updated preset info for v8. Use terrain, water, civilization or all. Locked and inactive layers are skipped. At least one eligible seed is required. |
+| `world.previewLandscape` | {text} | previewId, baseRevision, requiresConsent, canonical text, archive and summary with seeds, water, route, districts and placement counts |
 
 ```js
 const w = Mappo.world;

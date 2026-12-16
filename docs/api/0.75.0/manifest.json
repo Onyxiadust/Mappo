@@ -8,6 +8,7 @@
   "transport": "trusted same-page synchronous JavaScript; asynchronous worldChanged notices",
   "schemaNote": "Schema12: format1 plain; format2 water and bridge domains as required. Appearance-bearing bridges additionally require mappo.bridge-appearance/1. No older-schema migration. Assets require format2 and mappo.assets/1; definitions are non-spatial and count toward the same entity cap. Image-bearing buildings additionally require mappo.imagery/1. Inline canonical RGBA8 chunks are bounded portable pixels, not source files or URLs. Explicit imagePlacement requires mappo.image-placement/1. Centre and full right/up axes use building-local metres. Nondegenerate affine frames preserve shear during nonuniform scaling. Opacity is 0..1, clipping follows all physical rings and holes. imageResource is a nonspatial entity counted in the unchanged 9216 entity cap. Its immutable normalized imagery is referenced by buildings and stamp definitions through imageResourceId. Shared resources count once toward the unchanged decoded pixel allowance; inline imagery retains its original accounting. Shared references require mappo.shared-imagery/1. Illustrated stamp pack export/import is supported by RI-04. Illustrated standalone packs use formatVersion2, pack-local resources and imageKey references. Fresh destination IDs preserve only artwork, physical templates, entrances and settings. Plain packs remain byte-compatible formatVersion1. Final image-bearing actual2K qualification is RI-05. RP-01 adds detached mappo-style-pack/1 and mappo-palette-state/1 inspection, not city-envelope admission. Existing city saves and unsupported-feature refusals remain unchanged. Boundary-linked imagePlacement.warp uses source UV polygon/ring controls and requires mappo.image-warp/1 in city saves and illustrated stamp packs. Earlier readers refuse the domain. Current physical boundaries supply target controls; pixels and physical authority remain unchanged. Explicit realignment/Fit resets the mapping. API methods, request fields and Schema12 remain unchanged. RCV-07 adds portable envelope3 and mappo.canvas-scatter/1 only when persistent scatter is present. Schema12 and Palette1 stay unchanged. Earlier builds refuse3 atomically. RCV08B adds envelope4/canvas1 with mappo.canvas-appearance/1 for saved procedural customization. Envelopes1/2/3, Palette1, scatter1 and Schema12 remain supported unchanged. Older builds refuse4 atomically. RCV08C adds nonempty artwork catalogue1 with mappo.canvas-artwork/1 in envelope5 only. Existing envelopes1/2/3/4, canvas1 and other subordinate grammars remain supported. Older builds refuse5 atomically. RCV08D adds matching1/root matching/envelope6 requiring existing catalogue1; mappo.canvas-matching/1 is paired with nonempty matching and follows the catalogue domain. Envelopes1-5 and every subordinate existing grammar remain unchanged. Earlier readers refuse6 atomically. Scatter-preset1 is a detached64KiB settings-only exchange file, never a city root or required saved domain. Temporary explicit prop bindings produce fresh unpainted ordinary scatter1 sources through existing Review/Apply; envelopes1–8 unchanged. Format 9 requires terrainBand entities and mappo.terrain/1 together. A flat project retains formats 1–8. Ramps require terrain, format 10 and mappo.ramps/1. Labeled maps use format 11 and mappo.building-labels/1 alongside any applicable terrain and ramp domains. Unlabeled maps retain formats 1–10.",
   "capabilities": [
+    "world.landscapeCharter",
     "world.surface",
     "edit.terrain",
     "edit.ramps",
@@ -11093,7 +11094,7 @@
     "world.getGenerationPreset": {
       "parameters": [],
       "returns": "string|null",
-      "description": "Read the last accepted Studio recipe for this session, or null after Classic generation or ordinary import."
+      "description": "Read the last accepted Studio town or landscape recipe, or null after Classic generation or ordinary import."
     },
     "world.inspectGenerationPreset": {
       "parameters": [
@@ -11235,6 +11236,92 @@
       ],
       "returns": "boolean",
       "description": "Forget the named preview."
+    },
+    "world.getLandscapeContract": {
+      "parameters": [],
+      "returns": "LandscapeContract",
+      "description": "Read supported landscape recipes, seed layers and an alpine example."
+    },
+    "world.inspectLandscapePreset": {
+      "parameters": [
+        {
+          "name": "request",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "optional": false
+        }
+      ],
+      "returns": "LandscapePreset",
+      "description": "Validate a portable landscape recipe without generating."
+    },
+    "world.rerollLandscapePreset": {
+      "parameters": [
+        {
+          "name": "request",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "layer": {
+                "enum": [
+                  "all",
+                  "terrain",
+                  "water",
+                  "civilization"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "layer"
+            ],
+            "additionalProperties": false
+          },
+          "optional": false
+        }
+      ],
+      "returns": "LandscapePreset",
+      "description": "Change an unlocked active seed or all eligible seeds in a version 8 landscape."
+    },
+    "world.previewLandscape": {
+      "parameters": [
+        {
+          "name": "request",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "optional": false
+        }
+      ],
+      "returns": "LandscapePreview",
+      "description": "Preview a detached landscape for applyGeneration or cancelGeneration."
     }
   },
   "operations": [
@@ -19365,6 +19452,15 @@
     },
     "GenerationPreview": {
       "description": "previewId, baseRevision, requiresConsent, text, archive and summary of buildings, streets, openSites, centers, districts and landmarks."
+    },
+    "LandscapeContract": {
+      "description": "Format, versions, maxBytes, layers and example."
+    },
+    "LandscapePreset": {
+      "description": "Canonical text, validated preset and effectiveSeeds for terrain, water and civilization."
+    },
+    "LandscapePreview": {
+      "description": "previewId, baseRevision, requiresConsent, text, archive and summary with seeds, bands, flow, clearSquares, routeMetres, ramps, districts, squares, properties, estates and requested counts."
     }
   },
   "examples": [
