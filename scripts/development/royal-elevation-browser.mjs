@@ -380,7 +380,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.match(await a('stats').innerText(),/72 buildings.*terrain bands.*bridge/);
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
-    assert.equal(await a('world-layout').inputValue(),'earth');
+    assert.equal(await a('world-layout').inputValue(),'drain');
+    assert.match(await a('flow-readout').innerText(),/2 tributaries/);
+    await a('world-inspect').click();assert.match(await a('flow-readout').innerText(),/source/);
+    await a('world-waterSeed').fill('84');await ready();
     assert.equal(await a('world-formation').inputValue(),'mixed');
     await a('world-formation').selectOption('plateau');await ready();
     await a('world-breadth').fill('85');await ready();
@@ -390,7 +393,11 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('world-width').fill('20');await a('world-generate').click();await ready();
     const [worldFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const worldText=await readFile(await worldFile.path(),'utf8');
-    assert.equal(JSON.parse(worldText).formatVersion,22);
+    assert.equal(JSON.parse(worldText).formatVersion,23);
+    assert.equal(JSON.parse(worldText).landscape.waterSeed,84);
+    await a('world-layout').selectOption('earth');await ready();
+    const [earthWorld]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+    assert.equal(JSON.parse(await readFile(await earthWorld.path(),'utf8')).formatVersion,22);
     assert.equal(JSON.parse(worldText).landscape.breadth,85);
     assert.equal(JSON.parse(worldText).landscape.formation,'plateau');
     assert.equal(JSON.parse(worldText).landscape.peaks,5);
@@ -411,6 +418,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await ready();assert.equal(await a('world-width').inputValue(),'20');assert.equal(await a('world-peaks').inputValue(),'5');
     assert.equal(await a('world-formation').inputValue(),'plateau');
     assert.equal(await a('world-breadth').inputValue(),'85');
+    assert.equal(await a('world-waterSeed').inputValue(),'84');
     const entire=await page.evaluate(text=>Mappo.world.previewGeneration({text}),worldText);
     const entities=JSON.parse(entire.archive).project.world.entities;
     for(const kind of ['terrainBand','waterBody','bridgeSpan','road','parcel','accessPath','building'])assert(entities.some(e=>e.kind===kind));

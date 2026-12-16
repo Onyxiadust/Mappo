@@ -16,7 +16,7 @@ export function nwStartGeneration(mode,p,source=null){
  const world=source?.document.project.world??{entities:[],relations:[]};
  const before=nwPlanCapacity(world);
  const sections=Object.freeze(Object.fromEntries(Object.keys(NW_TOWN_CONTROLS).map(k=>[k,town?(p.locks[k]??p.seed):(p.civilizationSeed??p.seed)])));
- const seeds=Object.freeze({terrain:mode==='world'?p.landscape.seed:town||existing?null:p.seed,water:mode==='world'?p.landscape.seed:p.flow?p.waterSeed??p.seed:null,
+ const seeds=Object.freeze({terrain:mode==='world'?p.landscape.seed:town||existing?null:p.seed,water:mode==='world'?p.landscape.waterSeed??p.landscape.seed:p.flow?p.waterSeed??p.seed:null,
   civilization:town||existing||p.siting?p.civilizationSeed??p.seed:null,sections});
  const locked=Object.freeze(Object.keys(p.locks??{}).filter(k=>town||p.locks[k]===true));
  const requested=Object.freeze({mainBuildings:town?p.settings.target:0,squares:town?0:p.target??0,

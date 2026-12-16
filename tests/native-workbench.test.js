@@ -1821,3 +1821,51 @@ test('Shaping the Earth | dry buffered summit sites, signed formations, fixed wa
  for(const f of Object.keys(NW_EARTH_FORMS))if(f!=='mixed')run(f);
  assert(run('plateau',100).area>run('plateau',0).area);
 });
+
+test('Watershed | native mountain springs descend to real confluences and a lake or coastal outlet',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwWatershedDefaults}=await import('../src/native/river-town.js');
+ const {nwGeometryPointLocation,nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:23,townVersion:1,landscape:nwWatershedDefaults()};
+ for(const change of [{streams:-1},{streams:3},{streams:.5},{fill:91},{waterSeed:-1},{waterSeed:4294967296},{extra:1}])
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:22}));
+ function run(change={},target=72){
+  const landscape={...base.landscape,...change};
+  const a=nwStudioTown({...base,landscape,settings:{...base.settings,target}});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document,ground=nwPlanningGround(project.world);
+  const {rivers,lakes}=a.watershed,coast=landscape.form==='coast';
+  const body=id=>ground.water.find(e=>e.id===id);
+  const inside=(p,b)=>nwGeometryPointLocation(p,b.geometry.polygons,nwCreateStructureMeter())==='inside';
+  assert.equal(a.planning.seeds.water,landscape.waterSeed);
+  assert.equal(rivers.length,1+(coast?1:2)*landscape.streams);
+  assert.equal(a.planning.counts.buildings,target);
+  assert.equal(lakes.length,(coast?1:2)+(landscape.fill?(coast?1:2)*({basin:2,mixed:1}[landscape.formation]??0):0));
+  for(const r of rivers){
+   let z=ground.at(r.source).heightMm;assert(z>0);
+   for(const fall of r.falls){assert.equal(fall.heightMm,z);assert(fall.riseMm>0);z-=fall.riseMm;}
+   assert.equal(z,0);
+   assert.equal(ground.at(r.mouth).heightMm,0);
+   if(r!==rivers[0])assert(inside(r.mouth,body(rivers[0].id)));
+   else assert(ground.water.some(e=>e.payload.waterKind===(coast?'ocean':'lake')&&inside(r.mouth,e)));
+  }
+  for(const l of lakes)if(l.name.includes(' basin ')){
+   const s=ground.at(l.center);assert(s.wet&&s.heightMm===-3000*landscape.rise);
+  }
+  for(const {pad} of a.summits)if(pad){
+   const {x,y}=pad,rect=[{outer:[{x:x-10,y:y-10},{x:x+10,y:y-10},{x:x+10,y:y+10},{x:x-10,y:y+10}],holes:[]}];
+   for(const e of ground.water)assert(!nwGeometryPolygonsContact(rect,e.geometry.polygons,nwCreateStructureMeter()));
+  }
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().document.project,project);
+  return {land:ground.bands.map(b=>b.geometry),water:ground.water.map(b=>b.geometry)};
+ }
+ const a=run();assert.deepEqual(a,run({},160));
+ const b=run({waterSeed:0});assert.deepEqual(b.land,a.land);assert.notDeepEqual(b.water,a.water);
+ run({form:'coast',formation:'hills',spanX:1440,spanY:1440,seed:0,rangeWidth:900,peaks:2,levels:3,breadth:100});
+ run({form:'alpine',axis:'x',formation:'basin',fill:90,streams:1});
+ run({streams:0,fill:0});
+});

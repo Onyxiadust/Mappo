@@ -1,7 +1,7 @@
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
+import {nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
 
@@ -14,11 +14,73 @@ export const nwRangeDefaults=()=>({...nwForgeDefaults(),peaks:4,ruggedness:65,ra
 export const nwEarthDefaults=()=>({...nwRangeDefaults(),formation:'mixed',breadth:60,rangeWidth:460});
 export const NW_EARTH_FORMS=Object.freeze({mixed:'Mixed highlands',plateau:'Broad plateaus',terraces:'Stepped terraces',hills:'Rolling foothills',pass:'Mountain pass',canyon:'Winding canyon',basin:'Sunken basins'});
 
+export const nwWatershedDefaults=()=>({...nwEarthDefaults(),waterSeed:73,streams:2,fill:68});
+
+// Trace the terminal ridge crests downhill. The two outlets lie in reserved
+// strips beyond the development rectangle, upstream and downstream of town.
+function nwDrainRange(q,seed,stations,locate,axis,point,top,bottom,side,direction,rows,base,water){
+ let state=(seed^q.waterSeed)>>>0;
+ const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+ const rims=rows.slice(base);
+ const meter=nwCreateStructureMeter();
+ for(let branch=0;branch<q.streams;branch++){
+  const upper=branch===0;
+  const samples=upper?stations.slice(-5):stations.slice(0,5).reverse();
+  const source=samples[0],depth=Math.floor(source.h);
+  const descent=samples.map(s=>locate(s.center,s.t));
+  const foot=descent.at(-1),u=foot[axis],bank=upper?top:bottom;
+  // Keep the stream beyond every apron until it clears the hills.
+  // Bend around the headwater shelves before joining the trunk.
+  const path=[...descent];
+  const end=upper?130:36,span=Math.abs(u)-end;
+  const count=Math.max(1,Math.min(24,Math.floor(span/52)));
+  for(let i=0;i<=count;i++){
+   const t=i/count;
+   const v=upper?bank+91+(random()-.5)*17:bank-36+(random()-.5)*12;
+   path.push(point(side*(end+span*(1-t)),v));
+  }
+  if(upper)path.push(point(side*92,bank+50),point(side*48,bank+29));
+  path.push(point(0,upper?bank+31:bank-34));
+  const name=direction+(upper?' high brook':' low brook');
+  let channel;
+  // A sharp crest can need narrower banks. Only accept the complete
+  // descent and never omit a requested branch on an invalid route.
+  for(const scale of [1,.55,.25,.1,.04]){
+   try{
+    const candidate=nwConstructRiverBanks(path,Math.min(6,q.width*.33)*scale,meter);
+    const crossed=rims.filter(b=>nwRiverLip(candidate.polygons,b.geometry.polygons[0].outer,meter));
+    if(crossed.length!==depth||crossed.some((b,i)=>b.parent!==(i?rows.indexOf(crossed[i-1]):null)))continue;
+    channel=candidate;break;
+   }catch(error){
+    if(error?.diagnostic?.code!=='GEOMETRIC_CONFLICT')throw error;
+   }
+  }
+  if(!channel)throw Error(name+' cannot descend this ridge safely. Increase range width or reduce ruggedness.');
+  water(name,'river',channel);
+ }
+}
+
+// Closed depressions retain water on their lowest shelf. Contract its
+// actual polygon toward the radial center so no lake straddles a cliff.
+function nwBasinLakes(rows,fill,water,area){
+ if(!fill)return;
+ const parents=new Set(rows.map(row=>row.parent));
+ for(const [i,b] of rows.slice().entries()){
+  if(b.kind!=='terrainBand'||!b.payload.name.includes(' basin ')||parents.has(i))continue;
+  const rim=b.geometry.polygons[0].outer;
+  const x=rim.reduce((s,v)=>s+v.x,0)/rim.length,y=rim.reduce((s,v)=>s+v.y,0)/rim.length;
+  const shape=area(rim.map(v=>({x:x+(v.x-x)*fill/100,y:y+(v.y-y)*fill/100})));
+  if(nwClassifyOccupiedArea(shape.polygons,b.geometry.polygons)!=='contained')throw Error('Lake exceeds its basin floor.');
+  water(b.payload.name.split(' · ')[0]+' lake','lake',shape);
+ }
+}
+
 // Inspect leaf contours in the reserved dry ridge strips. Test the entire
 // buffered square against the native polygon, including concave boundaries.
 export function nwSummitSurvey(world){
  const bands=world.entities.filter(e=>e.kind==='terrainBand');
  const parents=new Set(bands.map(e=>e.payload.parentId));
+ const channels=world.entities.filter(e=>e.kind==='waterBody'&&e.payload.waterKind==='river');
  const sites=[],meter=nwCreateStructureMeter();
  for(const b of bands){
   if(parents.has(b.id)||!b.payload.name.includes(' range '))continue;
@@ -34,7 +96,7 @@ export function nwSummitSurvey(world){
    const i=Math.round(k*(mid-1)),a=ring[i],c=ring[ring.length-1-i];
    const x=(a.x+c.x)/2,y=(a.y+c.y)/2;
    const square=[{outer:[{x:x-11,y:y-11},{x:x+11,y:y-11},{x:x+11,y:y+11},{x:x-11,y:y+11}],holes:[]}];
-   if(nwClassifyOccupiedArea(square,b.geometry.polygons,meter)==='contained'){pad={x,y};break;}
+   if(nwClassifyOccupiedArea(square,b.geometry.polygons,meter)==='contained'&&!channels.some(e=>nwGeometryPolygonsContact(square,e.geometry.polygons,meter))){pad={x,y};break;}
   }
   sites.push({id:b.id,area:Math.abs(area)/2,pad});
  }
@@ -163,7 +225,7 @@ export function nwRangeField(q,seed){
   }
   parents=children;
  }
- return {height,bands};
+ return {height,bands,stations};
 }
 
 // A river reserves a corridor in the street graph before any sites are
@@ -239,6 +301,7 @@ export function nwRiverTownPlan(q){
   // The stream flows down the terraces, through the reserved corridor
   // and out to the low lake or coast. The banks never approach a lot.
   const path=[point(center,spring),point(center,top+35)];
+  if(q.waterSeed!==undefined)state=q.waterSeed;
   const steps=Math.max(2,Math.min(16,Math.floor((top-bottom)/60)));
   for(let i=1;i<steps;i++)path.push(point(center+(draw()-.5)*8,top+35-i*(top-bottom+70)/steps));
   path.push(point(center,bottom-35),point(center,bottom-135));
@@ -251,7 +314,7 @@ export function nwRiverTownPlan(q){
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
    if(q.peaks){
-    const seed=ridgeSeed(),{bands}=nwRangeField(q,seed),base=rows.length;
+    const seed=ridgeSeed(),{bands,stations}=nwRangeField(q,seed),base=rows.length;
     const direction=axis==='x'?(side===1?'East':'West'):(side===1?'North':'South');
     const edge=side===1?r+40:l-40-q.rangeWidth;
     const apron=['mixed','hills','basin','canyon'].includes(q.formation)?.34:0;
@@ -260,6 +323,8 @@ export function nwRiverTownPlan(q){
      const ring=b.outer.map(p=>locate((side===1?apron:0)+(1-apron)*p.x,p.t));
      band(direction+' range · '+(b.level*q.rise)+' m · '+(i+1),axis==='x'?ring:ring.reverse(),b.parent===null?null:base+b.parent);
     }
+    if(q.streams)nwDrainRange(q,seed,stations,(x,t)=>locate((side===1?apron:0)+(1-apron)*x,t),
+     axis,point,top,bottom,side,direction,rows,base,water);
     if(apron)nwShapeApron(q,seed,direction,(x,t)=>locate((side===1?0:1-apron)+apron*x,t),
      (name,ring,parent,delta)=>add('terrainBand',area(axis==='x'?ring:ring.reverse()),{name,deltaMm:delta*1000},parent));
     continue;
@@ -275,6 +340,7 @@ export function nwRiverTownPlan(q){
     band((axis==='x'?(side===1?'East ':'West '):(side===1?'North ':'South '))+b.name,axis==='x'?ring.reverse():ring,b.parent===null?null:base+b.parent);
    }
   }
+  if(q.fill)nwBasinLakes(rows,q.fill,water,area);
   return rows;
  }
  // Materialize the land before the street planner requests any space.

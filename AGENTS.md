@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-05 · approved December 16, 2026 Pacific
+
+[The Watershed](docs/plans/0.4x/royal-geography.md#rgeo-05--the-watershed) introduces generation preset v23 with fixed terrain, separately seeded water and native tributaries. Preserve v19–22 replay, dry summit surveys and the current-batch-only atlas. RGEO-06, merge and release remain separate.
+
 ## Royal Geography · RGEO-04 · approved December 16, 2026 Pacific
 
 [The Shaping of the Earth](docs/plans/0.4x/royal-geography.md#rgeo-04--the-shaping-of-the-earth) introduces generation preset v22, shaped terrain and summit space previews. Keep earlier preset replay, dry reserved mountain strips and the current-batch-only atlas. The summit check does not establish road access. RGEO-05, merge and release remain separate.

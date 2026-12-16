@@ -7,7 +7,7 @@ import {nwMountainRecipe,nwMountMountainMakers} from './mountains.js';
 import {nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
-import {nwRiverTownPlan,nwForgeDefaults,nwRangeDefaults,nwEarthDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
+import {nwRiverTownPlan,nwForgeDefaults,nwRangeDefaults,nwEarthDefaults,nwWatershedDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
 import {nwFitCamera,nwWorldToScreen,nwScreenToWorld} from './engine/preview-renderer.js';
@@ -29,7 +29,7 @@ function nwNewTownOptions(){
 }
 function nwSetStudioVersion(p,a){
  nwStudioBaseVersion(p,a);
- if(p.landscape){p.townVersion=p.formatVersion;p.formatVersion=Object.hasOwn(p.landscape,'formation')?22:Object.hasOwn(p.landscape,'peaks')?21:Object.hasOwn(p.landscape,'spanX')?20:19;}
+ if(p.landscape){p.townVersion=p.formatVersion;p.formatVersion=Object.hasOwn(p.landscape,'streams')?23:Object.hasOwn(p.landscape,'formation')?22:Object.hasOwn(p.landscape,'peaks')?21:Object.hasOwn(p.landscape,'spanX')?20:19;}
  else delete p.townVersion;
  return p;
 }
@@ -71,7 +71,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -97,7 +97,7 @@ export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install})
  }
  launch.onclick=()=>{
   if(busy()){blocked();return;}
-  if(panel)panel.open();else change(nwOriginalStudio,{...nwStudioDefaults(),landscape:nwEarthDefaults()},'hearth');
+  if(panel)panel.open();else change(nwOriginalStudio,{...nwStudioDefaults(),landscape:nwWatershedDefaults()},'hearth');
  };
 }
 
@@ -167,11 +167,13 @@ function nwCheckStudioPreset(p){
   if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).some(k=>!keys.includes(k))||(!optional&&Object.keys(v).length!==keys.length))fail();
  };
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
- if([19,20,21,22].includes(p?.formatVersion)){
-  const fixed=p.formatVersion>=20,ranges=p.formatVersion>=21,earth=p.formatVersion===22;
+ if([19,20,21,22,23].includes(p?.formatVersion)){
+  const fixed=p.formatVersion>=20,ranges=p.formatVersion>=21,earth=p.formatVersion>=22,drain=p.formatVersion===23;
   const {townVersion,landscape,...base}=p;
   if(!Number.isInteger(townVersion)||townVersion<1||townVersion>18)fail('Choose a supported town recipe.');
-  record(landscape,['form','axis','width','levels','rise','seed',...(fixed?['spanX','spanY']:[]),...(ranges?['peaks','ruggedness','rangeWidth']:[]),...(earth?['formation','breadth']:[])]);
+  record(landscape,['form','axis','width','levels','rise','seed',...(fixed?['spanX','spanY']:[]),...(ranges?['peaks','ruggedness','rangeWidth']:[]),...(earth?['formation','breadth']:[]),...(drain?['waterSeed','streams','fill']:[])]);
+  if(drain&&(!uint(landscape.waterSeed)||!uint(landscape.streams)||landscape.streams>2||!uint(landscape.fill)||landscape.fill>90))
+   fail('Choose 0–2 brooks per range, basin fill of 0–90% and a valid water seed.');
   if(earth&&(typeof landscape.formation!=='string'||!Object.hasOwn(NW_EARTH_FORMS,landscape.formation)||!uint(landscape.breadth)||landscape.breadth>100))
    fail('Choose a landform and a summit breadth from 0 to 100%.');
   if(ranges){
@@ -334,9 +336,29 @@ function nwStudioTown(p){
  const document=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,documentId:'d:'+nwSecureNamespace(),appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const {bytes,view,planning}=pipeline.admit(document);
- return {bytes,planning,...(p.formatVersion===22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
+ const watershed=p.formatVersion===23?nwWatershedReport(project.world,view.plan):null;
+ return {bytes,planning,...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
+}
+
+function nwWatershedReport(world,plan){
+ const rendered=new Map(plan.areas.map(a=>[a.id,a]));
+ const rivers=[],lakes=[];
+ for(const e of world.entities){
+  if(e.kind!=='waterBody')continue;
+  const ring=e.geometry.polygons[0].outer,name=e.payload.name;
+  if(e.payload.waterKind==='river'){
+   const mid=(v,w)=>({x:(v.x+w.x)/2,y:(v.y+w.y)/2});
+   const n=ring.length/2;
+   const falls=(rendered.get(e.id).falls??[]).slice().sort((a,b)=>b.heightMm-a.heightMm);
+   rivers.push({id:e.id,name,source:mid(ring[0],ring.at(-1)),mouth:mid(ring[n-1],ring[n]),falls});
+  }else if(e.payload.waterKind==='lake'){
+   const center={x:ring.reduce((s,v)=>s+v.x,0)/ring.length,y:ring.reduce((s,v)=>s+v.y,0)/ring.length};
+   lakes.push({id:e.id,name,center});
+  }
+ }
+ return {rivers,lakes};
 }
 
 const nwHouseholdNames={shed:'Storage shed',workshop:'Workshop',stable:'Stable',cottage:'Secondary cottage'};
@@ -427,15 +449,36 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const landSettings=make(start,'details','world-settings');
  make(landSettings,'summary',null,'Terrain and water');
  const course=select(landSettings,'world-axis','River direction',[['auto','Automatic'],['x','North to south'],['y','East to west']]);
- const layout=select(landSettings,'world-layout','Geography',[['earth','Shaped terrain'],['ranges','Mountain ranges'],['fixed','Fixed valley · World Forge'],['fit','Fit to streets · legacy']]);
+ const layout=select(landSettings,'world-layout','Geography',[['drain','Watershed'],['earth','Shaped terrain'],['ranges','Mountain ranges'],['fixed','Fixed valley · World Forge'],['fit','Fit to streets · legacy']]);
  const formation=select(landSettings,'world-formation','Landform',Object.entries(NW_EARTH_FORMS));
  formation.onchange=()=>{p.landscape.formation=formation.value;schedule();};
  const dimensions=row(landSettings,'grid'),landInputs={};
- for(const [key,title,min,max] of [['breadth','Summit breadth (%)',0,100],['peaks','Peaks per range',2,6],['rangeWidth','Range width (m)',120,900],['ruggedness','Ruggedness (%)',0,100],['spanX','Valley width (m)',240,6000],['spanY','Valley height (m)',240,6000],['width','River width (m)',6,32],['levels','Levels',3,6],['rise','Step (m)',1,60],['seed','Land seed',0,4294967295]]){
+ for(const [key,title,min,max] of [['streams','Brooks per range',0,2],['fill','Basin fill (%)',0,90],['waterSeed','Water seed',0,4294967295],['breadth','Summit breadth (%)',0,100],['peaks','Peaks per range',2,6],['rangeWidth','Range width (m)',120,900],['ruggedness','Ruggedness (%)',0,100],['spanX','Valley width (m)',240,6000],['spanY','Valley height (m)',240,6000],['width','River width (m)',6,32],['levels','Levels',3,6],['rise','Step (m)',1,60],['seed','Land seed',0,4294967295]]){
   const e=landInputs[key]=make(make(dimensions,'label',null,title),'input','world-'+key);
   e.type='number';e.min=min;e.max=max;e.step=1;
   e.oninput=()=>{p.landscape[key]=e.valueAsNumber;schedule();};
  }
+ const flowTools=make(landSettings,'div','world-flow');
+ const flowActions=row(flowTools);
+ const flowReadout=make(flowTools,'p','flow-readout','','hint');
+ flowReadout.setAttribute('aria-live','polite');
+ let flowStep=0;
+ const inspectFlow=button(flowActions,'world-inspect','Next water feature',()=>{
+  const water=city?.watershed;
+  if(!water)return;
+  const stops=[];
+  for(const r of water.rivers){
+   stops.push([r.source,r.name+' · source']);
+   for(const fall of r.falls)stops.push([fall.lip[0],r.name+' · '+fall.riseMm/1000+' m waterfall']);
+   stops.push([r.mouth,r.name+(r===water.rivers[0]?' · outlet':' · confluence')]);
+  }
+  for(const l of water.lakes)stops.push([l.center,l.name]);
+  const [point,label]=stops[flowStep++%stops.length];
+  focus(point,180);flowReadout.textContent=label;
+ });
+ button(flowActions,'world-water-roll','Reroll water only',()=>{
+  p.landscape.waterSeed=crypto.getRandomValues(new Uint32Array(1))[0];syncLand();schedule();
+ });
  const summitTools=row(landSettings);
  const showPads=check(summitTools,'world-pads','Show 20 m squares',false);
  showPads.onchange=paint;
@@ -447,9 +490,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  const landHint=make(landSettings,'p',null,'','hint');
  layout.onchange=()=>{
-  delete p.landscape.formation;delete p.landscape.breadth;
-  delete p.landscape.peaks;delete p.landscape.rangeWidth;delete p.landscape.ruggedness;
-  if(layout.value==='earth')p.landscape={...nwEarthDefaults(),...p.landscape};
+  delete p.landscape.streams;delete p.landscape.fill;delete p.landscape.waterSeed;
+  if(!['earth','drain'].includes(layout.value)){delete p.landscape.formation;delete p.landscape.breadth;}
+  if(['fixed','fit'].includes(layout.value)){delete p.landscape.peaks;delete p.landscape.rangeWidth;delete p.landscape.ruggedness;}
+  if(layout.value==='drain')p.landscape={...nwWatershedDefaults(),...p.landscape};
+  else if(layout.value==='earth')p.landscape={...nwEarthDefaults(),...p.landscape};
   else if(layout.value==='ranges')p.landscape={...nwRangeDefaults(),...p.landscape};
   else if(layout.value==='fixed')p.landscape={...nwForgeDefaults(),...p.landscape};
   else{delete p.landscape.spanX;delete p.landscape.spanY;}
@@ -458,7 +503,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  course.onchange=()=>{p.landscape.axis=course.value;schedule();};
  biome.onchange=()=>{
   if(biome.value==='flat')delete p.landscape;
-  else p.landscape={...(p.landscape??nwEarthDefaults()),form:biome.value};
+  else p.landscape={...(p.landscape??nwWatershedDefaults()),form:biome.value};
   syncLand();schedule();
  };
  function syncLand(){
@@ -468,8 +513,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    const fixed=Object.hasOwn(p.landscape,'spanX');
    summitTools.hidden=formation.parentNode.hidden=!p.landscape.formation;
    formation.value=p.landscape.formation??'mixed';
-   layout.value=p.landscape.formation?'earth':Object.hasOwn(p.landscape,'peaks')?'ranges':fixed?'fixed':'fit';
-   landHint.textContent=layout.value==='earth'?'Broader summits leave more level ground. The preview checks five possible 20 × 20 m squares per summit with a 1 m margin. Access is not assessed. Towns remain on the valley floor.':layout.value==='ranges'?'Each range shares a foothill and splits into peaks above its saddles. Levels × Step sets the tallest summit. The town stays on the valley floor.':fixed?'Valley dimensions reserve space for the town. Ridges and lakes extend beyond it. Changing the building count or town seed keeps the land fixed.':'Legacy preset. Terrain follows the street plan.';
+   flowTools.hidden=!Object.hasOwn(p.landscape,'streams');
+   layout.value=!flowTools.hidden?'drain':p.landscape.formation?'earth':Object.hasOwn(p.landscape,'peaks')?'ranges':fixed?'fixed':'fit';
+   landHint.textContent=layout.value==='drain'?'Brooks descend from mountain springs. Basin fill scales closed lakes in mixed highlands or sunken basins. Set it to zero to drain them. Summit checks exclude wet sites.':layout.value==='earth'?'Broader summits leave more level ground. The preview checks five possible 20 × 20 m squares per summit with a 1 m margin. Access is not assessed. Towns remain on the valley floor.':layout.value==='ranges'?'Each range shares a foothill and splits into peaks above its saddles. Levels × Step sets the tallest summit. The town stays on the valley floor.':fixed?'Valley dimensions reserve space for the town. Ridges and lakes extend beyond it. Changing the building count or town seed keeps the land fixed.':'Legacy preset. Terrain follows the street plan.';
    for(const [k,e] of Object.entries(landInputs)){
     e.parentNode.hidden=!Object.hasOwn(p.landscape,k);e.value=p.landscape[k]??'';
    }
@@ -516,6 +562,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  const roll=button(actions,'roll','Reroll seed',()=>{
   nwRandomizeStudio(p,'reroll','all');
+  if(p.formatVersion===23)p.landscape.waterSeed=crypto.getRandomValues(new Uint32Array(1))[0];
   if(p.landscape)p.landscape.seed=crypto.getRandomValues(new Uint32Array(1))[0];
   $('seed').value=p.seed;syncLand();schedule();
  });
@@ -1210,7 +1257,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    mountains.open(checked);return;
   }
   if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Load charters in architecture and packs in Community packs.');
-  if(!pack&&(next?.formatVersion===1||[19,20,21,22].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
+  if(!pack&&(next?.formatVersion===1||[19,20,21,22,23].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
   else loadDraft(nwStudioFor(next),next,'custom');
  });
  const guild=make(side,'div','guild-panel');
@@ -1241,6 +1288,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   p=next;if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();schedule(0);recipes.value=recipe;
  }
  function invalidate(){
+  inspectFlow.disabled=true;flowStep=0;flowReadout.textContent='';
   visitPad.disabled=true;summitIndex=0;
   clearTimeout(timer);capacity(null);ready=false;use.disabled=save.disabled=true;
  }
@@ -1264,7 +1312,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   impact.textContent='Locked sections · '+(fixed.join(', ')||'none')+'. '+(loose.length?'Reroll or shuffle · '+loose.join(', ')+'.':'All six sections held.')+' Street changes can move lots, buildings and landmarks even with locked seeds.';
   generate.hidden=!p.landscape;
   varyTown.hidden=p.formatVersion<20;varyTown.disabled=!loose.length;
-  if(p.landscape)impact.textContent+=' Reroll world also changes the land seed.';
+  if(p.landscape)impact.textContent+=p.formatVersion===23?' Reroll world changes the land and water seeds.':' Reroll world also changes the land seed.';
   roll.textContent=p.landscape?'Reroll world':'Reroll seed';
   shuffle.disabled=!loose.length;roll.disabled=!loose.length&&!p.landscape;
   for(const [k,out] of Object.entries(outputs))out.textContent=s[k]+'%';
@@ -1285,6 +1333,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
     stats.textContent=(t.household?(s.target+t.household.properties.length)+' buildings ('+s.target+' main + '+t.household.properties.length+' detached)':s.target+' buildings')+'  ·  '+t.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
     if(p.formatVersion>=20)stats.textContent+=' · Fixed valley '+p.landscape.spanX+' × '+p.landscape.spanY+' m';
     if(p.formatVersion>=21)stats.textContent+=' · '+(p.landscape.peaks*(p.landscape.form==='coast'?1:2))+' peaks up to '+(p.landscape.rise*p.landscape.levels)+' m';
+    if(city.watershed){
+     inspectFlow.disabled=false;
+     const {rivers,lakes}=city.watershed;
+     flowReadout.textContent=(rivers.length-1)+' tributaries · '+rivers.reduce((n,r)=>n+r.falls.length,0)+' waterfalls · '+lakes.length+' lakes';
+    }
     visitPad.disabled=!city.summits?.some(s=>s.pad);
     if(city.summits)stats.textContent+=' · '+city.summits.filter(s=>s.pad).length+'/'+city.summits.length+' summits fit a 20 m square';
     if(p.landscape)stats.textContent+=' · '+city.planning.counts.bands+' terrain bands · '+city.planning.counts.waters+' water bodies · '+city.crossings+(city.crossings===1?' bridge':' bridges');

@@ -163,3 +163,13 @@ A flat crest extends each cross section while the slopes interpolate to the next
 The preview checks up to five pairs of matching flank vertices per summit in the reserved dry strips. At each midpoint it tests full containment of a 22 m square before displaying a 20 m square. A single successful example is sufficient. This bounded search can miss other positions. The overlay is transient. No road, access, district or housing capacity is inferred. RGEO-06 is the broader land survey.
 
 The local matrix crosses seven profiles with three land settings and demands of 72, 96 and 160 on a 1,440 m square valley. Compare geometry per population trio, strict connectivity, archive reopening, signed heights and older recipe replay. Browser witnesses check preview selection, site inspection, earlier versions and v22 import. Rolling back removes the new preset reader while maps remain native. RGEO-05 proposes watershed generation.
+
+## RGEO-05 · The Watershed
+
+Approved December 16, 2026 Pacific. Source 6ba478f9. Default v23 wraps town versions 1–18 and extends v22 with unsigned waterSeed, integer streams (0–2 per range) and fill (0–90% linear basin scale). Keep earlier generation and mountain readers. No map schema, API version or capacity changes.
+
+Use the terminal peaks of the actual sampled ridge as springs. Follow descending stations to the dry valley floor. Reserve collector channels beyond the development rectangle and join the main channel above and below town. The trunk reaches the low lake or coastal bay. Each channel is a native river polygon. Confluences are wet overlaps. Confirm that both banks cross each rim once, through a consecutive chain, using the native waterfall predicate. Try five bounded widths for narrow crests, then refuse an invalid route. Retain natural closed basin lakes on negative shelves. Exclude wet summit squares from preview. Count the new geometry before allocating optional wings.
+
+This is directed procedural drainage. It does not simulate rainfall, flow volume or erosion. Basin fill contracts the floor footprint. Springs and outlet locations depend on geography. Water seed changes channel bends without moving the terrain. Tributaries avoid town lots by construction. The town remains on the valley floor.
+
+Check the full elevation drop at each mouth, containment of each water join, basin depth, negative and missing presets, overlay exclusions, independent seeds, native strict connectivity and replay. A prior coastal trial exposed a collector passing through an unrelated hill. Keep the upper collector beyond the apron until clear. Atlas evidence covers this batch only. Reverting would remove v23 preset support while native maps remain editable. RGEO-06 proposes the land survey.
