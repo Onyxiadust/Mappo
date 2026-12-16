@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-03 · approved December 16, 2026 Pacific
+
+[The Mountain Gods](docs/plans/0.4x/royal-geography.md#rgeo-03--the-mountain-gods) defaults to editable mountain ranges in generation preset v21. Retain v19 and v20 replay. The owner now wants the Royal Atlas to cover the current batch only. This supersedes earlier cumulative atlas instructions. RGEO-04, merge and release remain separate.
+
 ## Royal Geography · RGEO-02 · approved December 16, 2026 Pacific
 
 [The World Forge](docs/plans/0.4x/royal-geography.md#rgeo-02--the-world-forge) defaults to fixed geography in generation preset v20. Preserve v19 replay, independent terrain and town seeds, exact terrain and water across population changes, and existing-map protections. RGEO-03, merge and release remain separate.

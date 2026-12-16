@@ -380,10 +380,17 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.match(await a('stats').innerText(),/72 buildings.*terrain bands.*bridge/);
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
+    assert.equal(await a('world-layout').inputValue(),'ranges');
+    await a('world-peaks').fill('5');
     await a('world-width').fill('20');await a('world-generate').click();await ready();
     const [worldFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const worldText=await readFile(await worldFile.path(),'utf8');
-    assert.equal(JSON.parse(worldText).formatVersion,20);
+    assert.equal(JSON.parse(worldText).formatVersion,21);
+    assert.equal(JSON.parse(worldText).landscape.peaks,5);
+    assert.match(await a('stats').innerText(),/5 peaks up to 48 m/);
+    await a('world-layout').selectOption('fixed');await ready();
+    const [fixedWorld]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+    assert.equal(JSON.parse(await readFile(await fixedWorld.path(),'utf8')).formatVersion,20);
     assert.equal(JSON.parse(worldText).landscape.spanX,1080);
     await a('world-layout').selectOption('fit');await ready();
     const [legacy]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
@@ -391,7 +398,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('world-form').selectOption('flat');await ready();
     await a('preset').setInputFiles({name:'coast.generation.json',mimeType:'application/json',buffer:Buffer.from(worldText)});
     await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('world-form').value==='coast');
-    await ready();assert.equal(await a('world-width').inputValue(),'20');
+    await ready();assert.equal(await a('world-width').inputValue(),'20');assert.equal(await a('world-peaks').inputValue(),'5');
     const entire=await page.evaluate(text=>Mappo.world.previewGeneration({text}),worldText);
     const entities=JSON.parse(entire.archive).project.world.entities;
     for(const kind of ['terrainBand','waterBody','bridgeSpan','road','parcel','accessPath','building'])assert(entities.some(e=>e.kind===kind));

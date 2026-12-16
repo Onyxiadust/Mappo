@@ -124,7 +124,7 @@ Proposed engineering budgets for RGEO-02, subject to measurement. Start with at 
 | 14 | The World Generator | One interface, replay and parity proof before retirement |
 | 15 | The Great Geographical Census | 1,000 worlds with published results and failures |
 
-Each functional batch must be usable in the offline build, with updated cumulative atlas, editable examples, UX changes and limitations. Census strata each contain 100 worlds covering flat, hills, mountain valleys, summit, multi-level mountain cities, river, coastal, canyon/basin, multiple settlements and extreme/adversarial inputs. Report complete, partial, refused, invalid and timed-out outcomes separately. Publish coverage gaps, placement ratios, connectivity, preservation, replay, timings and capacity by stratum. Never count missing evidence as success.
+Each functional batch must be usable in the offline build, with a current-batch atlas, editable examples, UX changes and limitations. Census strata each contain 100 worlds covering flat, hills, mountain valleys, summit, multi-level mountain cities, river, coastal, canyon/basin, multiple settlements and extreme/adversarial inputs. Report complete, partial, refused, invalid and timed-out outcomes separately. Publish coverage gaps, placement ratios, connectivity, preservation, replay, timings and capacity by stratum. Never count missing evidence as success.
 
 ## Checkpoint
 
@@ -143,3 +143,13 @@ The land seed determines the river axis in automatic mode. Build native band and
 Hearthvale at 72, 96 and 160 principal buildings is the regression fixture. Compare band and water geometry and a 31 × 31 native support survey. Check road variation, land-seed variation, bounds refusals, protected content, strict connectivity and reopen. Preserve version 19 replay in the browser and exercise version 20 through the public preview.
 
 This batch uses the existing valley, alpine and coastal formations. The town still occupies the valley floor. Continuous fields and new ridgelines begin in RGEO-03. Settlement elevation allocation, switchbacks and multi-level villages follow in RGEO-06 through 09. Reverting the batch restores v19 as the default and removes v20 preset import. Native maps remain independent of their recipe.
+
+## RGEO-03 · The Mountain Gods
+
+Approved December 16, 2026 Pacific, starting from 8d267395. The Royal Atlas now covers only the current batch per owner direction. Keep old downloads independent.
+
+Version 21 extends the v20 landscape with required integer peaks (2–6 per side), rangeWidth (120–900 m envelope) and ruggedness (0–100). The offline generator defaults to four peaks, 300 m width and 65% ruggedness. Earlier recipes use their original planners. Schema 12 and API 0.75.0 are unchanged.
+
+Build a continuous piecewise planar height field in normalized range coordinates from seeded crest positions, asymmetric flank slopes, variable summits and intervening saddles. Intersect each flank with integer level planes. Split contours at saddles and link each resulting ring to the enclosing band one step below. Native coordinates are rounded to millimetres. At most 49 stations per range keep a contour below 128 vertices. Levels times step gives the highest editable summit. A station field is ephemeral. Only the resulting editable bands persist.
+
+Check heights at contour vertices and edge midpoints, tree topology, seed independence, formation variants, capacity, strict connectivity, save and reopen, version dispatch and browser preset round trips. Preserve the v20 valley rectangle and drainage. This increment reshapes the flanking ranges. The headwater shelves and valley-floor placement remain as before. Reverting removes v21 preset support while native maps remain editable. RGEO-04 proposes shaping buildable landforms.

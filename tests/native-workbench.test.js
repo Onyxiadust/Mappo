@@ -1713,3 +1713,57 @@ test('World Forge | retained terrain cannot be edited under the same ID',async()
  assert.throws(()=>plan.admit(copy),/protected record/);
  assert(!nwCurrentPlan(plan.admit(structuredClone(source.document)).planning,{...source}));
 });
+
+test('Mountain Gods | continuous ridge contours enclose distinct summits on connected foothills',async()=>{
+ const {nwRangeField,nwRangeDefaults}=await import('../src/native/river-town.js');
+ for(const peaks of [2,4,6])for(const levels of [3,4,6])for(const seed of [0,42,4294967295]){
+  const q={...nwRangeDefaults(),peaks,levels,ruggedness:seed%101};
+  const {bands,height}=nwRangeField(q,seed);
+  const parents=new Set(bands.map(b=>b.parent));
+  assert.equal(bands.filter(b=>b.parent===null).length,1);
+  assert.equal(bands.filter((b,i)=>!parents.has(i)).length,peaks);
+  assert.equal(Math.max(...bands.map(b=>b.level)),levels);
+  assert(Math.min(...bands.filter((b,i)=>!parents.has(i)).map(b=>b.level))<levels);
+  for(const b of bands){
+   if(b.parent!==null)assert.equal(bands[b.parent].level,b.level-1);
+   assert(b.outer.length<=128);
+   for(const [i,p] of b.outer.entries()){
+    const r=b.outer[(i+1)%b.outer.length];
+    assert(Math.abs(height(p.x,p.t)-b.level*q.rise)<1e-7);
+    assert(Math.abs(height((p.x+r.x)/2,(p.t+r.t)/2)-b.level*q.rise)<1e-7);
+   }
+  }
+ }
+});
+
+test('Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwRangeDefaults}=await import('../src/native/river-town.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:21,townVersion:1,landscape:nwRangeDefaults()};
+ for(const delta of [{peaks:1},{peaks:7},{peaks:3.5},{ruggedness:-1},{ruggedness:101},{rangeWidth:119},{rangeWidth:901}])
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...delta}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:20}));
+ function run(target,change={}){
+  const landscape={...p.landscape,...change};
+  const a=nwStudioTown({...p,settings:{...p.settings,target},landscape});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document;
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const es=project.world.entities,bands=es.filter(e=>e.kind==='terrainBand'&&e.payload.name.includes(' range '));
+  const parents=new Set(bands.map(e=>e.payload.parentId));
+  const ranges=landscape.form==='coast'?1:2;
+  assert.equal(bands.filter(b=>!parents.has(b.id)).length,ranges*landscape.peaks);
+  assert.equal(bands.filter(b=>b.payload.parentId===null).length,ranges);
+  assert.equal(a.planning.counts.buildings,target);
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project,project);
+  return [bands.map(e=>e.geometry),es.filter(e=>e.kind==='waterBody').map(e=>e.geometry)];
+ }
+ const first=run(72);
+ assert.deepEqual(first,run(96));assert.deepEqual(first,run(160));
+ const other=run(72,{peaks:6,ruggedness:100,rangeWidth:900});
+ assert.notDeepEqual(other[0],first[0]);assert.deepEqual(other[1],first[1]);
+ run(72,{form:'coast',peaks:5,width:20});
+ run(72,{form:'alpine',axis:'x',levels:6,rise:60,rangeWidth:120,peaks:6});
+});

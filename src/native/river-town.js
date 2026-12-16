@@ -9,6 +9,78 @@ export const nwRiverDefaults=()=>({form:'valley',axis:'auto',width:14,levels:4,r
 
 export const nwForgeDefaults=()=>({...nwRiverDefaults(),spanX:1080,spanY:1080});
 
+export const nwRangeDefaults=()=>({...nwForgeDefaults(),peaks:4,ruggedness:65,rangeWidth:300});
+
+// A continuous piecewise linear height field in local ridge coordinates.
+// Along each station interval the crest position and elevation interpolate
+// linearly. Across it the two flanks descend with different constant slopes.
+// Thus the intersection of a height plane with each flank is a straight
+// segment. Trace the exact contour, splitting it at submerged saddles.
+export function nwRangeField(q,seed){
+ let state=(seed^(q.form==='alpine'?0x7f4a7c15:q.form==='coast'?0x85ebca6b:0))>>>0;
+ const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+ const rough=q.ruggedness/100,phase=random()*Math.PI*2;
+ const highest=Math.floor(random()*q.peaks);
+ const summits=Array.from({length:q.peaks},(_,i)=>i===highest?q.levels:
+  i===(highest+1)%q.peaks?q.levels-1:2+Math.floor(random()*(q.levels-1)));
+ const steps=q.peaks*8,stations=[];
+ const left=(.30+.065*random())/(q.levels+.5),right=.66/(q.levels+.5)-left;
+ const anchors=[0];
+ for(let i=0;i<summits.length;i++){
+  const peak=summits[i];
+  anchors.push(peak+.22+.23*random());
+  if(i+1===summits.length)anchors.push(0);
+  else{
+   const shared=Math.min(peak,summits[i+1])-1;
+   anchors.push(1+Math.floor(random()*shared)+.2+.45*random());
+  }
+ }
+ for(let i=0;i<=steps;i++){
+  const j=Math.floor(i/4),u=(i%4)/4;
+  const t=(i+(i===0||i===steps?0:(random()-.5)*.6))/steps;
+  const center=.5+(.055+.04*rough)*Math.sin(t*10+phase)+rough*(.045*Math.sin(t*24-phase)+.055*(random()-.5));
+  const f=u===0?0:u+rough*(random()-.5)*.19;
+  let h=anchors[j]+((anchors[j+1]??0)-anchors[j])*f;
+  // Keep tiny slivers away from the millimetre rounding threshold.
+  if(h&&Math.abs(h-Math.round(h))<.08)h=Math.round(h)+(h<Math.round(h)?-.08:.08);
+  stations.push({t,center,h});
+ }
+ const mix=(a,b,f)=>a+(b-a)*f;
+ function height(x,t){
+  if(t<0||t>1)return 0;
+  const i=stations.findIndex(s=>s.t>=t);
+  if(i<=0)return 0;
+  const a=stations[i-1],b=stations[i],f=(t-a.t)/(b.t-a.t);
+  const d=x-mix(a.center,b.center,f);
+  return Math.max(0,mix(a.h,b.h,f)-Math.abs(d)/(d<0?left:right))*q.rise;
+ }
+ const bands=[];
+ let parents=[];
+ for(let level=1;level<=q.levels;level++){
+  const children=[];
+  let west=[],east=[],start;
+  for(let i=1;i<stations.length;i++){
+   const a=stations[i-1],b=stations[i];
+   if((a.h>level)!==(b.h>level)){
+    const f=(level-a.h)/(b.h-a.h),tip={x:mix(a.center,b.center,f),t:mix(a.t,b.t,f)};
+    if(b.h>level){start=tip.t;east.push(tip);}
+    else{
+     const parent=level===1?null:parents.find(p=>p.start<start&&p.end>tip.t).index;
+     children.push({start,end:tip.t,index:bands.length});
+     bands.push({level,parent,outer:[...east,tip,...west.reverse()]});
+     west=[];east=[];
+    }
+   }
+   if(b.h>level){
+    east.push({x:b.center+right*(b.h-level),t:b.t});
+    west.push({x:b.center-left*(b.h-level),t:b.t});
+   }
+  }
+  parents=children;
+ }
+ return {height,bands};
+}
+
 // A river reserves a corridor in the street graph before any sites are
 // allocated. The two banks share one network, ID space and access graph.
 export function nwRiverTownPlan(q){
@@ -93,6 +165,16 @@ export function nwRiverTownPlan(q){
   }else water('Lower lake','lake',area(oval(bottom-140,98,87)));
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
+   if(q.peaks){
+    const {bands}=nwRangeField(q,ridgeSeed()),base=rows.length;
+    const direction=axis==='x'?(side===1?'East':'West'):(side===1?'North':'South');
+    const edge=side===1?r+40:l-40-q.rangeWidth;
+    for(const [i,b] of bands.entries()){
+     const ring=b.outer.map(p=>point(edge+q.rangeWidth*p.x,bottom-18+(top-bottom+88)*p.t));
+     band(direction+' range · '+(b.level*q.rise)+' m · '+(i+1),axis==='x'?ring:ring.reverse(),b.parent===null?null:base+b.parent);
+    }
+    continue;
+   }
    const bands=nwMountainBands({...NW_MOUNTAIN_DEFAULTS,seed:ridgeSeed(),form:q.form==='alpine'?'range':'ridge',
     levels:q.levels,rise:q.rise,bearing:0,roughness:74});
    const base=rows.length,outer=bands[0].outer,ys=outer.map(p=>p.y),xs=outer.map(p=>p.x);

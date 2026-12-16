@@ -24,7 +24,7 @@ export function nwStartGeneration(mode,p,source=null){
  const blocked=existing?nwPlanningBlocks(world):new Set();
  const protectedIds=Object.freeze([...blocked]);
  const reservedRegions=Object.freeze(world.entities.filter(e=>e.kind==='region'&&(e.id!==p.regionId||blocked.has(e.id))).map(e=>e.id));
- const bounds=mode==='world'&&p.formatVersion===20?Object.freeze({width:p.landscape.spanX,height:p.landscape.spanY}):null;
+ const bounds=mode==='world'&&p.formatVersion>=20?Object.freeze({width:p.landscape.spanX,height:p.landscape.spanY}):null;
  const intent=Object.freeze({...(bounds?{bounds}:{}),mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
  if(town)nwPlanCapacity(world,requested.mainBuildings*3,requested.mainBuildings*2,'Town');
  const indexed=town&&(p.formatVersion>=3||requested.mainBuildings>40);

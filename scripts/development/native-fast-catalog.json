@@ -579,7 +579,9 @@
         "River towns | one world contains the complete town, descending water and editable crossings on both banks",
         "River towns | preview, consent, application and reset replay both landscape and settlement",
         "World Forge | geography precedes population, respects bounds and survives replay",
-        "World Forge | retained terrain cannot be edited under the same ID"
+        "World Forge | retained terrain cannot be edited under the same ID",
+        "Mountain Gods | continuous ridge contours enclose distinct summits on connected foothills",
+        "Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay"
       ],
       "deferred": []
     },
