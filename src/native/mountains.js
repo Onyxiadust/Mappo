@@ -1,3 +1,4 @@
+import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
 import {nwEstateDescription} from './great-estates.js';
 import {nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
 import {nwArchitectRecipe,NW_LANDSCAPE_BYTES} from './architecture-rules.js';
@@ -95,6 +96,7 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===15)return nwReadEarth(p);
  if(p?.formatVersion===14){
   const {estateBase,grounds,...raw}=p;
   if(![7,8,9,10,11,12,13].includes(estateBase)||grounds!==true)throw Error('Choose specialized estate grounds.');
@@ -185,10 +187,16 @@ export function nwMountainRecipe(p){
 }
 
 export function nwLandscapeSeeds(p){
+ if(p.formatVersion===15)return {terrain:p.seed,water:null,civilization:null};
  return {terrain:p.seed,water:p.waterSeed??p.seed,civilization:p.civilizationSeed??p.seed};
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
+ if(p.formatVersion===15){
+  if(p.locked||!["all","terrain"].includes(layer))throw Error("Unlock the terrain seed to reroll land.");
+  const seed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
+  return nwReadEarth({...p,seed:seed===p.seed?(seed+1)>>>0:seed});
+ }
  if(!p.locks||layer!=='all'&&!NW_LANDSCAPE_LAYERS.includes(layer))throw Error('Choose a charter and seed layer.');
  const next={...p};
  let changed=false;
@@ -202,6 +210,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe){
+ if(recipe?.formatVersion===15)return nwIndependentBands(recipe);
  const p=nwMountainRecipe(recipe),plateau=p.form==='plateau',range=p.form==='range';
  if(Object.hasOwn(NW_NATURAL_FORMS,p.form))return nwNaturalOrder(p,nwMountainBands).bands;
  let state=p.seed;
@@ -286,7 +295,7 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=p.formatVersion!==15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
  const bands=land?.bands??nwMountainBands(p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
@@ -356,7 +365,7 @@ export function nwTracePass(ctx,roads,camera,w,h){
  ctx.restore();
 }
 
-export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close}){
+export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close,openEarth}){
  const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
  frame.hidden=true;
  make(title,'small',null,'GENERATION STUDIO   /   NEW WORLD');
@@ -779,7 +788,10 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   try{
    if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const text=await file.text();
-   if(ticket===epoch)load(nwMountainRecipe(JSON.parse(text)));
+   if(ticket===epoch){
+    const recipe=nwMountainRecipe(JSON.parse(text));
+    if(recipe.formatVersion===15)openEarth(recipe);else load(recipe);
+   }
   }catch(error){if(ticket===epoch)report('Cannot load preset. '+error.message,true);}
  };
  const observer=new ResizeObserver(paint);
@@ -791,4 +803,116 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   open(p){
   enter();frame.hidden=false;observer.observe(canvas);if(p)load(p);else schedule(0);fields.form.focus();side.scrollTop=0;
  }};
+}
+
+// This draft has a separate lifetime from the town. Only the portable
+// terrain recipe crosses the generation boundary, even after a town edit.
+export function nwMountEarth({root,make,button,select,row,check,enter,leave,accept,close}){
+ const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title'),actions=row(top);
+ frame.hidden=true;
+ make(title,'small',null,'GENERATION STUDIO');
+ make(title,'h2',null,'Terrain only');
+ button(actions,'earth-back','Back to town',()=>{stop();leave();});
+ button(actions,'earth-close','Close',close);
+ const body=row(frame,'main'),side=row(body,'side'),view=row(body,'view');
+ const tools=row(view,'tools'),stage=row(view,'stage'),canvas=make(stage,'canvas','earth-map');
+ canvas.style.cursor='default';canvas.setAttribute('aria-label','Uninhabited terrain preview');
+ const stats=make(stage,'div','earth-stats','','stats'),legend=make(view,'div','earth-legend','','legend');
+ const bottom=row(frame,'bottom'),message=make(bottom,'div','earth-message','','summary');
+ message.setAttribute('role','status');
+ const display=select(tools,'earth-display','Preview',[['relief','Relief'],['elevation','Elevation'],['cartographic','Cartographic']]);
+ display.onchange=paint;
+ let draft=nwEarthPreset(),candidate=null,epoch=0,timer;
+ const ranges={Small:[720,560],Medium:[1200,960],Large:[2000,1600]};
+ const shape=select(side,'earth-form','Terrain',Object.entries(nwEarthTypes));
+ const size=select(side,'earth-size','World size',[...Object.keys(ranges).map(k=>[k,k]),['Custom','Custom']]);
+ const dimensions=row(side,'grid');
+ function number(parent,key,title,min,max){
+  const input=make(make(parent,'label',null,title),'input','earth-'+key);
+  input.type='number';input.min=min;input.max=max;input.step=1;input.oninput=()=>update(180);
+  return input;
+ }
+ const width=number(dimensions,'width','Width (m)',240,6000),height=number(dimensions,'height','Height (m)',240,6000);
+ const intensity=select(side,'earth-intensity','Elevation intensity',[['low','Low'],['medium','Medium'],['high','High']]);
+ const roughLabel=make(side,'label',null,'Ruggedness'),percent=make(roughLabel,'output');
+ const rough=make(roughLabel,'input','earth-roughness');rough.type='range';rough.min=0;rough.max=100;
+ const seed=number(side,'seed','Land seed',0,4294967295),line=row(side);
+ const lock=check(line,'earth-lock','Lock seed');
+ const roll=button(line,'earth-roll','Reroll land',()=>{
+  seed.value=nwRollLandscape(read(),'terrain').seed;update();
+ },'primary');
+ make(side,'p',null,'Generate land without water or buildings. Back to town restores your separate town draft.','hint');
+ const files=row(side);
+ const save=button(files,'earth-save','Save terrain preset',()=>{
+  if(!candidate)return;
+  const link=make(root,'a');link.download='Terrain-'+candidate.recipe.seed+'.mountain.json';
+  const url=link.href=URL.createObjectURL(new Blob([JSON.stringify(candidate.recipe)],{type:'application/json'}));
+  link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ });
+ const picker=make(files,'input','earth-file');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;
+ button(files,'earth-load','Load terrain preset',()=>picker.click());
+ button(bottom,'earth-cancel','Cancel',close);
+ const use=button(bottom,'earth-use','Use this terrain',()=>{
+  if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))message.textContent='The open map changed. Reopen Generation Studio.';
+ },'primary');
+ function read(){
+  return nwReadEarth({...draft,form:shape.value,width:width.valueAsNumber,height:height.valueAsNumber,intensity:intensity.value,
+   roughness:rough.valueAsNumber,seed:seed.valueAsNumber,locked:lock.checked});
+ }
+ function load(p){
+  draft=nwReadEarth(p);
+  shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
+  width.value=p.width;height.value=p.height;
+  size.value=Object.keys(ranges).find(k=>ranges[k][0]===p.width&&ranges[k][1]===p.height)??'Custom';
+  update();
+ }
+ size.onchange=()=>{
+  const dims=ranges[size.value];
+  if(dims)[width.value,height.value]=dims;
+  update();
+ };
+ shape.onchange=intensity.onchange=lock.onchange=()=>update();
+ rough.oninput=()=>update(160);
+ function invalidate(){
+  ++epoch;clearTimeout(timer);candidate=null;save.disabled=use.disabled=roll.disabled=true;
+  stats.textContent='Updating terrain…';legend.textContent='';message.textContent='';
+ }
+ function fail(e){stats.textContent='Preview out of date';message.textContent=e.message;}
+ function update(delay=0){
+  invalidate();
+  dimensions.hidden=size.value!=='Custom';percent.textContent=rough.value+'%';
+  rough.disabled=intensity.disabled=shape.value==='flat';
+  seed.disabled=lock.checked;
+  timer=setTimeout(()=>{
+   try{
+    draft=read();roll.disabled=draft.locked||draft.form==='flat';
+    candidate=nwMountainWorld(draft);
+    const levels=[0,...candidate.plan.areas.map(a=>a.heightMm/1000)];
+    stats.textContent=nwEarthTypes[nwEarthKind(draft)]+' · '+candidate.bands.length+' bands · '+Math.min(...levels)+' to '+Math.max(...levels)+' m';
+    legend.textContent=draft.width+' × '+draft.height+' m · Land seed '+draft.seed+' · 0 buildings';
+    message.textContent=candidate.bands.length?'Every elevation band can be edited after placement.':'Flat ground. This will open an empty map.';
+    paint();use.disabled=save.disabled=false;
+   }catch(e){fail(e);}
+  },delay);
+ }
+ function paint(){
+  if(!candidate||frame.hidden||!canvas.clientWidth||!canvas.clientHeight)return;
+  const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2,ctx=canvas.getContext('2d');
+  const x=draft.width/2,y=draft.height/2,camera=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
+  nwDrawNative(ctx,candidate.plan,camera,w,h,null,null,null,null,null,[],null,null,null,null,null,false,display.value);
+  ctx.save();ctx.strokeStyle='#28463c88';ctx.lineWidth=2;ctx.setLineDash([10,8]);
+  ctx.strokeRect(w/2-x*camera.zoom,h/2-y*camera.zoom,2*x*camera.zoom,2*y*camera.zoom);ctx.restore();
+ }
+ picker.onchange=async()=>{
+  const file=picker.files[0];picker.value='';if(!file)return;
+  invalidate();const ticket=epoch;
+  try{
+   if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
+   const text=await file.text();
+   if(ticket===epoch)load(nwReadEarth(JSON.parse(text)));
+  }catch(e){if(ticket===epoch)fail(e);}
+ };
+ const observer=new ResizeObserver(paint);
+ function stop(){observer.disconnect();invalidate();frame.hidden=true;}
+ return {stop,open(p=draft){enter();frame.hidden=false;observer.observe(canvas);load(p);shape.focus();side.scrollTop=0;}};
 }

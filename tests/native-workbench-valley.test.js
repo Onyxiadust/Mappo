@@ -198,3 +198,38 @@ test('Reformation | geography rolls, held seeds and earlier portable recipes',as
   nwCheckStudioPreset(p);
  }
 });
+
+test('Formation of Earth | land-only profiles, bounds, replay and editable height history',async()=>{
+ const {nwEarthPreset,nwEarthTypes}=await import('../src/native/earth.js');
+ const {nwMountainWorld,nwMountainBands,nwMountainRecipe,nwRollLandscape}=await import('../src/native/mountains.js');
+ const base=nwEarthPreset();
+ for(const form of Object.keys(nwEarthTypes)){
+  const p={...base,form},a=nwMountainWorld(p);
+  assert.deepEqual(nwMountainBands(JSON.parse(JSON.stringify(p))),a.bands);
+  assert.equal(a.bands.length===0,form==='flat');
+  assert.equal(a.summary.seeds.water,null);assert.equal(a.summary.seeds.civilization,null);
+  assert.equal(a.planning.counts.buildings+a.planning.counts.roads+a.planning.counts.waters,0);
+  assert(a.bands.every(b=>b.outer.every(v=>Math.abs(v.x)<=p.width/2&&Math.abs(v.y)<=p.height/2)));
+  const host=nwMountainHost();host.open(a.bytes);
+  const w=host.view().document.project.world;
+  assert(w.entities.every(e=>e.kind==='terrainBand'));
+  if(form==='mountains'){
+   assert(a.bands.filter(b=>b.parent===null).length>=2);
+   const leaf=a.plan.areas.at(-1),height=h=>h.view().plan.areas.find(e=>e.id===leaf.id).heightMm;
+   const edit=host.previewLand({operation:'terrain-height',targetId:leaf.id,deltaMm:13000});
+   host.applyMove(edit,edit.effects.map(e=>e.id));
+   assert.equal(height(host),leaf.heightMm+3000);
+   host.undo();assert.equal(height(host),leaf.heightMm);host.redo();
+   const fresh=nwMountainHost();fresh.open(host.save());assert.equal(height(fresh),leaf.heightMm+3000);
+  }
+ }
+ const p={...base,form:'mixed',seed:17,roughness:100,width:6000,height:240};
+ const a=nwMountainBands(p),b=nwMountainBands({...p,intensity:'high'});
+ assert(a.some(v=>v.deltaMm<0));assert.deepEqual(a.map(v=>v.outer),b.map(v=>v.outer));
+ assert(a.every((v,i)=>b[i].deltaMm===2*v.deltaMm));
+ assert.throws(()=>nwRollLandscape({...base,locked:true}));
+ assert.notEqual(nwRollLandscape(base).seed,base.seed);
+ for(const bad of [{width:1},{height:6001},{roughness:101},{seed:-1},{form:'river'},{intensity:3},{target:20},{locked:1}]){
+  assert.throws(()=>nwMountainRecipe({...base,...bad}));
+ }
+});

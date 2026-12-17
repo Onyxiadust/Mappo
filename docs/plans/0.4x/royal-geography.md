@@ -443,3 +443,9 @@ Use shortest public routes from the core as main streets. Widen eligible generat
 The owner approved Batch I. Keep the combined native world preview. Hide historical recipe selection and test earlier versions through the real preset importer. Show one-click generation, landscape type, size, terrain, water, settlement, building count and street pattern. Move inspections, planning and detailed controls under Advanced settings.
 
 Use existing land, water and town seeds. Choose a landscape type and draw each unlocked seed once per random attempt. Respect per-section town locks. Fit only when land is unlocked. A failed initial candidate may try two more combinations. Explicit rerolls affect one seed only. Preserve the existing portable recipe and archive formats. Land and water still interact with placement. Independent terrain and drainage generation remain later batches.
+
+### Royal Reformation II · The Formation of Earth
+
+The owner approved independent terrain. Use landscape preset 15 to store only terrain settings. The town draft stays separate. Trace signed elevation contours across the full generation area without a reserved centerline. Build editable native bands, test strict containment and separation, and retain whole-map admission. No map format changes. The existing integrated town recipes keep their original layout rules until later stages can settle arbitrary land.
+
+Compare the terrain recipe and normalized project with no settlement and alongside 20 and 500 building drafts. Verify history, archive reopening, seed locks and custom dimensions. Keep an atlas of representative outcomes. Water and settlement generation are separate future work.

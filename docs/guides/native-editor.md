@@ -546,6 +546,14 @@ Choose **Generate Random World** to preview a new river valley, alpine lake dist
 - **Advanced settings** contains terrain and water details, survey, terrain planner, current-map settlement, community packs, stamps, section locks and detailed town controls.
 - **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, including its original generator version. Loading clears the three session locks.
 
+### Terrain only
+
+Choose **Generation Studio → Terrain only** for a new uninhabited map. This opens a separate draft. **Back to town** restores the town settings. It does not place the town on the new terrain.
+
+Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
+
+**Save terrain preset** records the settings in a version 15 landscape recipe. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
+
 ### Earlier generator versions
 
 The following notes describe the historical recipes. Load a saved preset to replay its version. Earlier instructions referring to named Geography options describe the old interface. Generation Studio now shows landscape types in Geography.

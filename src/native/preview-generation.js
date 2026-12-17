@@ -10,7 +10,7 @@ import {nwSettleShelves} from './terraces.js';
 import {nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
-import {nwMountainRecipe,nwMountMountainMakers} from './mountains.js';
+import {nwMountainRecipe,nwMountMountainMakers,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
@@ -1226,7 +1226,17 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(p.landscape)base.landscape={...p.landscape};
   adopt(base,recipes.value);
  };
+ const earth=nwMountEarth({root,make,button,select,row,check,close:dismiss,
+  enter(){++token;reading=false;invalidate();frame.hidden=true;},
+  leave(){frame.hidden=false;schedule(0);$('terrain-only').focus();},
+  accept(bytes,text){
+   if(view()!==current||busy())return false;
+   dismiss();install(bytes,text,true);return true;
+  }
+ });
+ button(start,'terrain-only','Terrain only',()=>earth.open());
  const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
+  openEarth(p){mountains.stop();earth.open(p);},
   enter(){++token;reading=false;invalidate();frame.hidden=true;},
   leave(){frame.hidden=false;schedule(0);$('mountains').focus();},
   accept(bytes,text){
@@ -1944,7 +1954,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(data.byteLength>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const checked=nwMountainRecipe(next);
    if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
-   mountains.open(checked);return;
+   if(checked.formatVersion===15)earth.open(checked);else mountains.open(checked);return;
   }
   if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Load charters in architecture and packs in Community packs.');
   if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
@@ -2529,12 +2539,12 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const observer=new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}});observer.observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
- dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();earth.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
   open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
   advancedOpen:()=>more.open,
   landscape:mountains.snapshot,
-  dispose(){domain.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
+  dispose(){domain.stop();earth.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
 }
 

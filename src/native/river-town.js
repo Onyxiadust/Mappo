@@ -1,3 +1,4 @@
+import {nwWildLoops,nwWildSimplify} from './earth.js';
 import {nwRoyalSurvey} from './land-survey.js';
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
@@ -290,58 +291,6 @@ function nwWildField(q,axis,attempt){
   field[j*w+i]=Math.min(height,bench?cap:margin/slope);
  }
  return {field,w,h,pitch};
-}
-
-// Triangulate each sample quad consistently. Directed crossings put
-// high ground on the left. Only external loops become native bands.
-function nwWildLoops({field,w,h,pitch},level){
- const next=new Map(),pts=new Map(),n=w*h;
- function triangle(a,b,c){
-  const ids=[a,b,c];
-  let start,end;
-  for(let t=0;t<3;t++){
-   const i=ids[t],j=ids[(t+1)%3];
-   if((field[i]>=level)===(field[j]>=level))continue;
-   const k=Math.min(i,j)*n+Math.max(i,j);
-   if(field[i]>=level)start=k;else end=k;
-   if(!pts.has(k)){
-    const f=Math.min(.98,Math.max(.02,(level-field[i])/(field[j]-field[i])));
-    const lerp=(l,r,m)=>Math.round((l+(r-l)*f-(m-1)/2)*pitch*1000)/1000||0;
-    pts.set(k,{x:lerp(i%w,j%w,w),y:lerp(Math.floor(i/w),Math.floor(j/w),h)});
-   }
-  }
-  if(start!==undefined)next.set(start,end);
- }
- for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
-  const k=j*w+i;triangle(k,k+1,k+w+1);triangle(k,k+w+1,k+w);
- }
- const loops=[];
- for(const first of next.keys()){
-  const ring=[];let k=first,area=0;
-  do{
-   const a=pts.get(k),b=pts.get(next.get(k));area+=a.x*b.y-a.y*b.x;
-   ring.push(a);const v=next.get(k);next.delete(k);k=v;
-  }while(k!==first);
-  if(area>5*pitch*pitch)loops.push(ring);
- }
- return loops;
-}
-
-// Remove the least significant bend first. Recompute both neighbours
-// after each removal. Stay within the native 128 vertex ring limit.
-function nwWildSimplify(ring,pitch){
- const a=ring.slice();
- while(a.length>6){
-  let best=Infinity,index=0;
-  for(let i=0;i<a.length;i++){
-   const p=a[(i+a.length-1)%a.length],v=a[i],r=a[(i+1)%a.length];
-   const size=Math.abs((v.x-p.x)*(r.y-p.y)-(v.y-p.y)*(r.x-p.x));
-   if(size<best){best=size;index=i;}
-  }
-  if(a.length<=128&&best>pitch*pitch*.23)break;
-  a.splice(index,1);
- }
- return a;
 }
 
 export function nwWildBands(q,axis,band){

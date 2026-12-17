@@ -1,3 +1,7 @@
+## Royal Reformation · Batch II · approved December 17, 2026 Pacific
+
+The Formation of Earth adds an independent uninhabited draft in Generation Studio. Preserve editable native bands, previous terrain and town recipes, and map formats. No reserved settlement corridor, water or civilization in this stage. Use a small local sample and GitHub qualification. No merge or release.
+
 ## Royal Reformation · Batch I · approved December 17, 2026 Pacific
 
 Simplify Generation Studio and separate land, water and settlement seed controls. Keep historical versions in recipe replay. Leave RGEO-09W through 09Z paused. Preserve native validation and use small local samples with GitHub qualification. No merge or release.

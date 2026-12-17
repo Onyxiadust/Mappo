@@ -599,6 +599,56 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     assert.match(await a('town-capacity').innerText(),/9216 entities/);
     await a('town-capacity').locator('summary').click();
     await inspectLand('town-capacity');
+    // The same terrain can be opened with no settlement or alongside
+    // prospective town drafts. Never generate the 500 buildings here.
+    let earthProject,earthText;
+    const earthReady=async()=>page.waitForFunction(()=>{
+     const root=document.querySelector('#nw-studio>div').shadowRoot;
+     return !root.getElementById('earth-use').disabled;
+    });
+    for(const count of [0,20,500]){
+     if(!count)await a('terrain-only').click();
+     else await a('target').evaluate((field,n)=>{
+      field.value=String(n);field.dispatchEvent(new Event('input'));
+      field.getRootNode().getElementById('terrain-only').click();
+     },count);
+     await earthReady();
+     assert.match(await a('earth-legend').innerText(),/0 buildings/);
+     if(!count){
+      await a('earth-form').selectOption('mountains');await earthReady();
+      await a('earth-lock').check();await earthReady();assert(await a('earth-roll').isDisabled());
+      await page.screenshot({path:resolve(directory,'terrain-only-'+engine+'.png')});
+     }
+     const [download]=await Promise.all([page.waitForEvent('download'),a('earth-save').click()]);
+     const text=await readFile(await download.path(),'utf8');
+     const trial=await page.evaluate(text=>Mappo.world.previewLandscape({text}),text);
+     const project=JSON.parse(trial.archive).project;
+     assert(project.world.entities.length>0&&project.world.entities.every(e=>e.kind==='terrainBand'));
+     if(!count){earthProject=norm(project);earthText=text;}
+     else{assert.equal(norm(project),earthProject);assert.equal(text,earthText);}
+     if(count!==500){await a('earth-back').click();await ready();}
+    }
+    await a('earth-back').evaluate(button=>{
+     const root=button.getRootNode();button.click();
+     const field=root.getElementById('target');
+     field.value='72';field.dispatchEvent(new Event('input'));
+    });
+    await ready();
+    await a('terrain-only').click();await earthReady();
+    await a('earth-form').selectOption('flat');await earthReady();
+    assert.match(await a('earth-stats').innerText(),/0 bands/);
+    await a('earth-file').setInputFiles({name:'ridge.mountain.json',mimeType:'application/json',buffer:Buffer.from(earthText)});
+    await earthReady();assert.equal(await a('earth-form').inputValue(),'mountains');
+    assert.deepEqual((await read()).project,existing.project);
+    await a('earth-use').click();
+    if(await get('replace').isVisible())await get('replace-discard').click();
+    assert.equal(norm((await read()).project),earthProject);
+    await page.evaluate(()=>Mappo.world.reset({replace:true}));
+    assert.equal(norm((await read()).project),earthProject);
+    await open(existing);
+    await get('generation-studio').click();await ready();
+    console.log('INDEPENDENT_EARTH_OK',engine);
+
     await a('mountains').click();
     await a('mountain-form').selectOption('plateau');
     await a('mountain-levels').fill('4');
