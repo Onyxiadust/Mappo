@@ -377,7 +377,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
      await a(id+'-survey').locator('summary').click();
     };
     assert.equal(await a('world-form').inputValue(),'valley');
-    assert.match(await a('stats').innerText(),/72 buildings.*terrain bands.*bridge/);
+    assert.match(await a('stats').innerText(),/91 buildings \(72 main \+ 19 detached\).*terrain bands.*bridge/);
     const surveyTitle=a('royal-survey').locator('summary');
     await surveyTitle.click();
     assert.equal(await a('survey-show').isChecked(),false);
