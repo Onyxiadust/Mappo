@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09G-B · approved December 16, 2026 Pacific
+
+The Organic City uses recipe v41. Preserve v40 replay, drawn boundaries, public access and reserved climbs. Keep bends tied to real banks and mountain feet. Local-only upper routes remain for separate review. No release or merge.
+
 ## Royal Geography · RGEO-09G-A · approved December 16, 2026 Pacific
 
 The Living Neighborhood uses recipe v40. Keep v39 replay. Compare real street neighbors by road, side and station. Preserve explicit layouts, stamps, landmark roles, access and main building counts. Later 09G work, merge and release remain separate.

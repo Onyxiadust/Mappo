@@ -544,7 +544,9 @@ Open **Royal Land Survey** in Generation Studio with a fixed landscape. Compare 
 
 Green, blue, violet and amber indicate clear 20, 10, 5 and 2 m cells in patches with fits. White outlines show tested rectangles. The dark rectangle is the top fit in the selected patch. Browse patches to zoom. A patch without a coarse center contains no earlier sample center on the same elevation inside this local group. The street length estimate projects the footprint parallel to a nearby road. A fit leaves ownership, frontage, access, ramps and final placement unresolved. Clear scan, close the survey or regenerate to dismiss. No survey overlay is saved.
 
-**The Living Neighborhood** is the default under **Terrain and water → Geography**. Use **Compare neighbors** to frame adjacent properties along one street. The summary distinguishes one-wing pairs, courts and open yards. An open yard is space left around a smaller house. No vegetation or extra object is added.
+**The Organic City** is the default under **Terrain and water → Geography**. Generate a town, then choose **Visit contour street** to cycle through streets following riverbanks, lake shores or mountain feet. The readout counts principal buildings along that street. Some streets serve only a public space. The button stays disabled when no safe bend fits. User-drawn perimeters keep their street layout. Choose **The Living Neighborhood** for the previous geography.
+
+Use **Compare neighbors** to frame adjacent properties along one street. The summary distinguishes one-wing pairs, courts and open yards. An open yard is space left around a smaller house. No vegetation or extra object is added.
 
 Automatic generation keeps each district’s number of candidates within each elevation group and favors wider streets and civic destinations. Neighboring homes can share a trade while using different layouts. Single homes can turn, step back or leave room for a garden. Set **Household candidates (%)** to 100 to try wings everywhere, or lower it for more single homes. Explicit layouts override automatic layout choices. Older recipes and saved maps keep their original behavior.
 

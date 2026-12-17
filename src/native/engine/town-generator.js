@@ -1258,6 +1258,7 @@ function nwStreetSites(network,field,m){
    if(d<nearest){s.center=i;nearest=d;}
   }
   s.score=nearest===0?-1e9:Math.round(nearest)-Math.round((dx*s.x+dy*s.y)*45)+draw(s.key,'scatter',3000+80*(100-density));
+  if(field.options.land?.quay?.attract&&!centers.includes(s))s.score-=field.options.land.quay.attract(s);
   groups[s.center].push(s);
  }
  for(const g of groups)g.sort(order);
@@ -1536,6 +1537,7 @@ function nwRouteTown(input,field,m){
   sites=nwStreetSites(network,field,m);
   if(!sites)nwGenFail('insufficient safe frontage for this plan');
  }
+ land?.quay?.trim?.(sites,NW_CROWN_SPACES);
  if(field.options.advanced?.highways)nwTownHighways(field,network,sites,m);
  nwTownMix(sites.homes,field,m);
  if(field.options.advanced?.forgotten)nwForgottenStreets(field,network,sites,m);
@@ -1566,7 +1568,8 @@ function nwRouteTown(input,field,m){
   }
   h.pop();return h;
  }
- const outer=field.boundary??(field.frontierPlan?nwFrontierEnvelope(edges,m):[...half(cloud),...half(cloud.reverse())]);
+ const border=!field.boundary&&land?.quay?.outline?nwFrontierEnvelope(edges,m):null;
+ const outer=field.boundary??(field.frontierPlan?nwFrontierEnvelope(edges,m):border?.every(land?.quay?.outline)?border:[...half(cloud),...half(cloud.reverse())]);
  if(field.options.lots)nwSurveySites(sites,field,m,outer);
  add('settlement','settlement',area(outer));
  if(field.options.districts)for(const name of NW_DISTRICTS){

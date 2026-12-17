@@ -2561,3 +2561,23 @@ test('Living neighborhood | mixed street layouts, access and replay',async()=>{
  assert(new Set(first.map(b=>b[0])).size>=4);
  assert.deepEqual(first,run(p));
 });
+
+test('Organic city | occupied contour streets and replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwOrganicCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:41,townVersion:1,landscape:{...nwOrganicCityDefaults(),seed:42,form:'valley'}};
+ for(const organicCity of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,organicCity}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:40}));
+ const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+ const w=h.view().document.project.world,curves=a.settlers.waterfront.contours;
+ const access=new Map(w.relations.filter(r=>['access-binding','connection'].includes(r.kind)).map(r=>[r.sourceId,r.targetId]));
+ assert(curves.some(c=>c.kind==='foothill')&&curves.some(c=>c.kind==='river'));
+ for(const {line,homes,commons,turn} of curves){
+  const [u,v,t]=line;
+  const road=w.entities.find(e=>e.kind==='road'&&e.geometry.interior.some(q=>Math.hypot(q.x-v.x,q.y-v.y)<1e-6));
+  assert(road&&homes+commons>0);
+  assert.equal(a.settlement.charter.filter(s=>access.get(access.get(s.principalId))===road.id).length,homes);
+  const dot=(v.x-u.x)*(t.x-v.x)+(v.y-u.y)*(t.y-v.y);
+  assert.equal(Math.round(Math.acos(dot/(41*41))*180/Math.PI),turn);
+ }
+ assert.deepEqual(nwStudioTown(p).settlers.waterfront.contours,curves);
+});

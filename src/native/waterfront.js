@@ -48,7 +48,8 @@ export function nwWaterfront({w,plan},network,q,extend){
  // Probe short streets from existing junctions. Stay on the same side
  // of the channel and away from every reserved mountain corridor.
  const {nodes,edges}=network;
- if(extend){
+ const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}):null;
+ if(extend&&!organic){
   const axis=nwValleyAxis(q),along=axis==='x'?'y':'x';
   const options=[];
   for(const a of nodes.filter(p=>nearest(p).distance<68).slice(0,24)){
@@ -76,10 +77,12 @@ export function nwWaterfront({w,plan},network,q,extend){
   }
  }
  return {
+  ...organic,
   rank(s){
    const {distance:d,kind}=nearest(s);
    s.head=near(s,heads);
    s.bankScore=d>42?0:Math.round((43-d)*880+Math.max(0,55-s.head)*140+Math.max(0,80-near(s,roots))*80+(kind==='lake'?6500:0));
+   if(organic)s.bankScore+=organic.attract(s);
   },
   record(sites){
    data.plazas=sites.filter(s=>s.crown==='plaza'&&s.head<=45).map(({x,y,head})=>({x,y,head}));
@@ -97,4 +100,114 @@ export function nwWaterfront({w,plan},network,q,extend){
    return {...data,doors:doors.sort((a,b)=>a.distance-b.distance),streets:streets.size};
   }
  };
+}
+
+// V41. Build short dry streets along an actual shore or basal contour.
+// Each bend is chosen in the local tangent frame, with hard exclusions
+// for the river crossing axis, other streets and reserved climbs.
+function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
+ const {nodes,edges}=network,axis=nwValleyAxis(q);
+ const contours=[],added=new Map(),bounds=p=>Math.abs(p.x)<=q.spanX/2&&Math.abs(p.y)<=q.spanY/2;
+ data.contours=[];
+ for(const e of entities.values()){
+  const kind=e.kind==='terrainBand'&&!e.payload.parentId?'foothill':e.kind==='waterBody'?e.payload.waterKind:null;
+  if(!kind)continue;
+  const ring=e.geometry.polygons[0].outer;
+  const x=ring.map(p=>p.x),y=ring.map(p=>p.y);
+  contours.push({kind,ring,l:Math.min(...x),r:Math.max(...x),b:Math.min(...y),t:Math.max(...y)});
+ }
+ function trace(p,c){
+  let d=Infinity,angle=0;
+  for(let i=0;i<c.ring.length;i++){
+   const a=c.ring[i],b=c.ring[(i+1)%c.ring.length],k=distance(p,a,b);
+   if(k<d){d=k;angle=Math.atan2(b.y-a.y,b.x-a.x);}
+  }
+  return {d,angle};
+ }
+ function nearby(p,limit){
+  const out=[];
+  for(const c of contours){
+   if(p.x<c.l-limit||p.x>c.r+limit||p.y<c.b-limit||p.y>c.t+limit)continue;
+   const {d,angle}=trace(p,c);
+   if(d<=limit)out.push({c,d,angle});
+  }
+  return out;
+ }
+ const step=(a,angle,n)=>({x:a.x+Math.cos(angle)*n||0,y:a.y+Math.sin(angle)*n||0,z:0});
+ const deg=Math.PI/180;
+ function clear(line){
+  for(let i=1;i<line.length;i++){
+   const a=line[i-1],b=line[i];
+   for(let j=0;j<=10;j++){
+    const p={x:a.x+(b.x-a.x)*j/10,y:a.y+(b.y-a.y)*j/10};
+    if(!bounds({x:Math.abs(p.x)+23,y:Math.abs(p.y)+23})||p[axis]*line[0][axis]<=0)return false;
+    for(const ps of plan.corridors)for(let k=1;k<ps.length;k++)if(distance(p,ps[k-1],ps[k])<16)return false;
+    if(i===1&&j<4)continue;
+    for(const ps of lines)for(let k=1;k<ps.length;k++)if(distance(p,ps[k-1],ps[k])<14)return false;
+   }
+  }
+  return !blocks.some(ps=>nwGeometryPathHitsPolygons(line,7,ps,nwCreateStructureMeter()));
+ }
+ if(extend){
+  const starts=[];
+  for(const a of nodes)for(const t of nearby(a,63)){
+   const priority=t.c.kind==='lake'?18:t.c.kind==='foothill'?6:0;
+   starts.push({...t,a,score:Math.abs(t.d-30)-priority});
+  }
+  const candidates=[];
+  for(const {a,c,angle,score} of starts.sort((a,b)=>a.score-b.score).slice(0,42)){
+   for(const sign of [0,Math.PI])for(const offset of [0,-22,22,-43,43]){
+    const heading=angle+sign+offset*deg;
+    const mid=step(a,heading,41),first=trace(mid,c).d;
+    if(first<12||first>52||!clear([a,mid]))continue;
+    let best=null;
+    for(const turn of [-28,-18,-9,9,18,28]){
+     const end=step(mid,heading+turn*deg,41),last=trace(end,c).d;
+     if(last<12||last>46)continue;
+     const d=trace(step(mid,heading+turn*deg,20),c).d;
+     const cost=Math.abs(first-30)+Math.abs(last-30)+Math.abs(d-30)*.6+score*.36;
+     if(best&&cost>=best.cost)continue;
+     const line=[a,mid,end];
+     if(clear(line))best={a,c,line,cost,turn:Math.abs(turn)};
+    }
+    if(best)candidates.push(best);
+   }
+  }
+  // Prefer several different features before adding a second street
+  // along the same one. Recheck against previously accepted bends.
+  const used=new Set(),sources=new Set();
+  for(const repeat of [false,true])for(const v of candidates.sort((a,b)=>a.cost-b.cost)){
+   const {line,a,c,turn}=v;
+   if(added.size>=Math.min(5,2+Math.ceil(nodes.length/20)))break;
+   if(sources.has(a)||(!repeat&&used.has(c))||!clear(line))continue;
+   const b=line[2];b.key='j:bend:'+added.size;
+   const edge={key:'r:'+b.key,a,b,width:5,interior:[line[1]]};
+   nodes.push(b);edges.push(edge);lines.push(line);
+   added.set(edge,{kind:c.kind,turn,line:line.map(({x,y})=>({x,y})),homes:0});
+   sources.add(a);used.add(c);
+  }
+ }
+ function attract(s){
+  if(s.contourScore!==undefined)return s.contourScore;
+  let water=0,hill=0;
+  for(const {c,d} of nearby(s,47)){
+   if(c.kind==='foothill')hill=Math.max(hill,(47-d)*590);
+   else water=Math.max(water,(47-d)*(c.kind==='lake'?860:370));
+  }
+  return s.contourScore=Math.round(water+hill+(added.has(s.e)?22500:0));
+ }
+ function trim(sites,spaces){
+  const homes=sites.homes,occupied=new Set(homes.map(s=>s.e));
+  for(const [e,row] of added){
+   if(!occupied.has(e)){
+    edges.splice(edges.indexOf(e),1);nodes.splice(nodes.indexOf(e.b),1);
+    sites.open=sites.open.filter(s=>s.e!==e);
+    continue;
+   }
+   row.homes=homes.filter(s=>s.e===e&&!spaces.includes(s.crown)).length;
+   row.commons=homes.filter(s=>s.e===e&&spaces.includes(s.crown)).length;
+   data.extensions.push(row.line);data.contours.push(row);
+  }
+ }
+ return {attract,trim,outline:bounds};
 }

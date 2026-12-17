@@ -327,3 +327,7 @@ Approved December 16, 2026. Geography v39 requires universal=true. Main plans us
 ## RGEO-09G-A · The Living Neighborhood
 
 Approved December 16, 2026. Recipe v40 requires neighborhood=true. Plan ordinary households after civic placement, grouping actual road connections by side and ordering by station. Use neighbors under 36 m apart to discourage repetition. Mix single homes, domestic and trade wings, open, L-shaped and enclosed courts. Automatic candidate ranking uses civic proximity and street width, with district and wealth influences. Try variations in setbacks, entrance angles and building mass within surveyed lots. Retain the same public street endpoint. Open yards are unbuilt space. No new decoration layer or road edits. Preserve v39 replay, explicit layouts, authored stamps and civic landmarks. Validate across the fixed seeds, inspect matched streets, and report repetitions and remaining access limits. This batch does not qualify 09G as a whole.
+
+### RGEO-09G-B · The Organic City
+
+Version 41 samples the nearest segments of actual water and basal elevation polygons, ranks short connected bends, rejects blocked corridors and removes unused branches after lot selection. Existing public spaces can retain a branch. The planner also rewards dry sites near these features. Where bounds permit, the settlement perimeter follows the network. Drawn limits remain authoritative. Keep v40 selectable and retain the existing map format. This pass does not rebuild high routes or guarantee a lake street on every map.
