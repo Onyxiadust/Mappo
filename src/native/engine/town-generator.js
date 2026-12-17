@@ -2295,6 +2295,21 @@ function nwHouseholdFit(row,options,m){
  }
 }
 
+// Use the active registry and the same form quotas and seeded dimensions
+// as valley parcels. Civic sites are already assigned and cannot compete.
+function nwFitUpperLots(rows,form,advanced,seed,m){
+ const a={districts:{},forms:advanced?.forms??{},scale:advanced?.scale??100};
+ nwTownMix(rows,{seed,options:{advanced:a}},m);
+ for(const s of rows){
+  const size=(key,n)=>{m.spend();return nwDiversityWord(seed,'buildings',s.key,key)%n};
+  s.form??=form;
+  if(s.form==='mixed'){
+   if(s.localForm&&size('regional',5)<2){s.form=s.localForm;s.localPlan=s.original;}
+   else s.form=NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)];
+  }
+  s.shape=nwFitHouse(s,s.entry,nwStreetNormal(s.rotation),s.form,size,m,null);
+ }
+}
 function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  // Express each inward-offset boundary in entrance coordinates. The
  // surveyed core contains the door and the first 6.5 m of both wings.
@@ -2302,7 +2317,7 @@ function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  const planes=s.ring.map((p,i)=>{
   m.spend();
   const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
-  const limit=dy*(p.x-entry.x)-dx*(p.y-entry.y)-.6*Math.sqrt(dx*dx+dy*dy);
+  const limit=dy*(p.x-entry.x)-dx*(p.y-entry.y)-(s.elevated ? .16 : .6)*Math.sqrt(dx*dx+dy*dy);
   if(!(limit>0))nwGenFail('entrance clearance');
   return {a:dy*n.y+dx*n.x,b:dy*n.x-dx*n.y,limit};
  });
@@ -2316,7 +2331,10 @@ function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
   return distance;
  }
  const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(s.mass??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
- const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',6.5,sign));
+ // The 6.5 m valley core can extend past a shallow shelf. Measure
+ // both sides of the door before projecting the side walls.
+ const core=s.elevated?Math.min(6.5,.90*reach('y',-1.5),.90*reach('y',1.5)):6.5;
+ const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',core,sign));
  const span=sign=>reserve?.sign===sign?Math.min(reserve.limit,side(sign)):side(sign);
  const l=-span(-1),r=span(1),w=r-l;
  const rear=(a,b)=>Math.min(reach('y',a),reach('y',b));
@@ -2326,6 +2344,18 @@ function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  const west=wing(l,left),east=wing(right,r);
  const kind=form==='mixed'?NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)]:form;
  const ring=points=>points.map(([x,y])=>nwGenXY(Math.round(x*1e5)/1e5||0,Math.round(y*1e5)/1e5||0));
+ // Preserve regional silhouettes in Mixed, including recessed fronts
+ // and interior courts. Scale about the existing entrance within every plane.
+ if(s.localPlan){
+  const {outer,holes}=s.localPlan;
+  let scale=s.scale;
+  for(const p of outer)for(const {a,b,limit} of planes){
+   m.spend();const k=a*p.x+b*p.y;
+   if(k>0)scale=Math.min(scale,(limit-.0001)/k);
+  }
+  const fitLoop=loop=>ring(loop.map(p=>[p.x*scale,p.y*scale]));
+  return {outer:fitLoop(outer),holes:holes.map(fitLoop)};
+ }
  if(s.crown)return nwTownOutline(NW_CROWN_STYLE[s.crown],l,r,d,ring);
  const design=NW_TOWN_REGISTRY.forms[kind];
  if(design.fit==='outline')return nwTownOutline(design,l,r,d,ring);
@@ -2760,7 +2790,7 @@ function nwCrownScatter(project,places,seed,m){
  return {format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources};
 }
 
- return Object.freeze({NW_TOWN_REGISTRY,nwGenerateDiverseTown,nwGenerateTown,nwGenerateSettlement,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,NW_TOWN_CONTROLS,nwTownFieldValid,nwGenerateRoadTown,nwGenerateParcelTown,nwGenerateArchitectTown,nwGenerateStampedTown,nwGenerateDistrictTown,nwGenerateCrownTown});
+ return Object.freeze({NW_TOWN_REGISTRY,nwFitUpperLots,nwGenerateDiverseTown,nwGenerateTown,nwGenerateSettlement,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,NW_TOWN_CONTROLS,nwTownFieldValid,nwGenerateRoadTown,nwGenerateParcelTown,nwGenerateArchitectTown,nwGenerateStampedTown,nwGenerateDistrictTown,nwGenerateCrownTown});
 }
 export const nwBaseTownEngine=nwCreateTownEngine(NW_TOWN_REGISTRY);
 export const nwGenerateDiverseTown=nwBaseTownEngine.nwGenerateDiverseTown;

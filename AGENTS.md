@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F-B · approved December 16, 2026 Pacific
+
+Architecture on the Heights uses v35 for shared footprint fitting. Preserve v34 civic replay. The remaining architecture work, merge and release are separate.
+
 ## Royal Geography · RGEO-09F · approved December 16, 2026 Pacific
 
 [The Heart of the Kingdom](docs/plans/0.4x/royal-geography.md#rgeo-09f--the-heart-of-the-kingdom) adds v34 civic placement. Keep v33 replay. RGEO-09G, merge and release remain separate.

@@ -293,3 +293,9 @@ Trace public junctions from the valley. Auto selects a connected pass when prese
 Fit the selected hall, castle and temple to the chosen street. Keep the market on a valley public site near the main approach, the church near the market and the manor near the foot of the climb. Reassign only stock properties whose shapes fit both receiving parcels. Preserve the door, road station, parcel, ownership and public approaches at each location. Transfer the civic roof, height and optional label with its function. Retain explicit hearts, packs and stamp assignments. Public spaces use their existing parcel and decoration model. They have no building entrance.
 
 Check matched geography and roads, reopening, access chains, saved landmark identity, edit history and real pass evidence. Count elevated buildings by occupied site, including civic buildings. Keep full campaign judgment in RGEO-09G.
+
+## RGEO-09F-B · Architecture on the Heights
+
+The default v35 recipe extends v34 with upperArchitecture set to true. After civic assignments, group occupied upper parcels by region and match each door to its parcel. Reserve every civic site. Use the active town registry, form weights and scale for the remaining fronts. Unweighted Mixed gives each eligible lot a seeded two-in-five chance to retain its local silhouette. Upper streets use their existing 0.16 m clearance and measure the available core depth. Reject any footprint that extends outside its lot. Keep access, elevation and street geometry intact.
+
+Reopen U and courtyard recipes with river and summit centers. Compare infrastructure and civic geometry between forms and check upper polygons against the reported counts. Older recipes retain their original fitting path. Archive format stays unchanged. Master Masons, household compounds and estate placement remain separate work.

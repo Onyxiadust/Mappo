@@ -1,0 +1,37 @@
+// RGEO-09F-B. Civic placement runs first. Only the remaining upper
+// footprints can change. Match the actual parcel by owner and entry.
+import {nwCreateStructureMeter} from './engine/world-structure.js';
+import {nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea} from './engine/world-geometry.js';
+
+export function nwUpperArchitecture(world,s,engine,form,advanced,seed){
+ const districts=new Map(s.districts.map((d,i)=>[d.region,{d,i,lots:[],next:0}]));
+ const owner=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+ const civic=new Set(s.civic.places.map(v=>v.id));
+ const rows=[],forms={},m=nwCreateStructureMeter();
+ let landmarks=0;
+ for(const e of world.entities)if(e.kind==='parcel'){
+  districts.get(owner.get(e.id))?.lots.push(e.geometry.polygons);
+ }
+ for(const e of world.entities)if(e.kind==='building'){
+  const group=districts.get(owner.get(e.id));
+  if(!group)continue;
+  const {d,i,lots}=group,index=group.next++;
+  const {x,y,rotation}=e.geometry.transform,entry={x,y};
+  const lot=lots.find(l=>nwGeometryPointLocation(entry,l,m)==='inside');
+  if(!lot)throw Error('Missing upper parcel at a building entrance.');
+  const detail=d.frontage?.find(f=>Math.hypot(f.entry.x-x,f.entry.y-y)<1e-6);
+  if(civic.has(e.id)){landmarks++;continue;}
+  rows.push({e,entry,rotation,lot,ring:lot[0].outer,index:rows.length,key:'upper:'+i+':'+index,
+   elevated:true,detail,localForm:detail?.form,original:e.geometry.polygons[0]});
+ }
+ engine.nwFitUpperLots(rows,form,advanced,seed,m);
+ for(const {e,shape,lot,detail,form:chosen} of rows){
+  const geometry={...e.geometry,polygons:[shape]};
+  const footprint=nwGeometryWorldPolygons({...e,geometry},m);
+  if(nwClassifyOccupiedArea(footprint,lot,m)!=='contained')throw Error('Upper footprint exceeds the surveyed parcel.');
+  e.geometry=geometry;
+  if(detail)detail.form=chosen;
+  forms[chosen]=(forms[chosen]??0)+1;
+ }
+ return {count:rows.length,landmarks,forms};
+}

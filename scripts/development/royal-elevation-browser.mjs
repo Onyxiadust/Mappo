@@ -398,10 +398,11 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('fit').click();await surveyTitle.click();
     await a('world-form').selectOption('coast');await ready();
     await a('world-settings').locator('summary').click();
-    assert.equal(await a('world-layout').inputValue(),'civic');
+    assert.equal(await a('world-layout').inputValue(),'upper');
     assert.equal(await a('world-center').inputValue(),'auto');
     await a('world-center').selectOption('river');await ready();
     assert.match(await a('world-civic-info').innerText(),/center/);
+    assert.match(await a('world-upper-info').innerText(),/upper properties/);
     await a('world-civic').click();
     assert.match(await a('world-quarter-info').innerText(),/Valley floor/);
     assert.match(await a('world-shore-info').innerText(),/valley doors/);
@@ -434,8 +435,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const riverText=await readFile(await riverFile.path(),'utf8');
     const riverRecipe=JSON.parse(riverText);
-    assert.equal(riverRecipe.formatVersion,34);assert.equal(riverRecipe.landscape.civicCenter,'river');assert.equal(riverRecipe.landscape.waterfront,true);assert.equal(riverRecipe.landscape.repairGaps,true);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
+    assert.equal(riverRecipe.formatVersion,35);assert.equal(riverRecipe.landscape.upperArchitecture,true);assert.equal(riverRecipe.landscape.civicCenter,'river');assert.equal(riverRecipe.landscape.waterfront,true);assert.equal(riverRecipe.landscape.repairGaps,true);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
     assert.equal(riverRecipe.landscape.sources,1);
+    await a('world-layout').selectOption('civic');await ready();assert.equal(await a('world-upper-info').isVisible(),false);
     await a('world-layout').selectOption('shore');await ready();
     assert.equal(await a('world-civic').isVisible(),false);
     await a('world-layout').selectOption('repair');await ready();

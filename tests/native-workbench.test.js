@@ -2347,3 +2347,34 @@ test('Civic centers | summit, river and pass assignments survive reopening',asyn
  assert(pass.a.settlers.routes.paths.some(p=>p.legs.some(l=>l.pass&&pass.c.roads.includes(l.id))));
  assert.equal(run('pass').c.mode,'river');
 });
+
+test('Upper architecture | selected footprints reach terraces and preserve civic sites',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwUpperDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:35,townVersion:1,landscape:{...nwUpperDefaults(),seed:42,form:'valley',civicCenter:'river'}};
+ for(const upperArchitecture of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,upperArchitecture}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:34}));
+ function run(form,civicCenter='river'){
+  const a=nwStudioTown({...p,settings:{...p.settings,form},landscape:{...p.landscape,civicCenter}});
+  const h=nwMountainHost();h.open(a.bytes);
+  const {entities}=h.view().document.project.world;
+  const {architecture:r,civic,districts}=a.settlers;
+  const keys=new Set(districts.flatMap(d=>d.frontage.map(f=>[f.entry.x,f.entry.y].join(','))));
+  const fixed=[],upper=[];
+  for(const e of entities){
+   if(e.kind!=='building'||civic.places.some(v=>v.id===e.id)){fixed.push(e.geometry);continue;}
+   const {x,y}=e.geometry.transform;
+   if(keys.has([x,y].join(',')))upper.push(e.geometry.polygons[0]);
+  }
+  assert.equal(upper.length,r.count);
+  assert.ok(r.count>0);
+  assert.equal(r.forms[form],r.count);
+  assert.equal(r.landmarks,civic.places.filter(v=>v.height).length);
+  for(const poly of upper){
+   assert.equal(poly.holes.length,+(form==='courtyard'));
+   assert.equal(poly.outer.length,form==='U'?8:4);
+  }
+  return JSON.parse(JSON.stringify(fixed).replace(/e:[0-9a-f]{32}:/g,"e:"));
+ }
+ assert.deepEqual(run('U'),run('courtyard'));
+ assert.deepEqual(run('U','summit'),run('courtyard','summit'));
+});
