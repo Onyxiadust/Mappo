@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09J · approved December 17, 2026 Pacific
+
+G27 applies to disposable generated worlds only. Living Mountains uses generation preset v46. Protect player work and previous recipe replay. Compare alternate terrain at the same seeds, retain native validation, main quotas, access and decorative accessory semantics. Report 64 survey towns and five additional cases. No merge or release.
+
 ## Royal Geography · RGEO-09I · approved December 17, 2026 Pacific
 
 Living Streets uses recipe v45. Keep earlier recipes replayable and all accessory wings decorative. Preserve frontage eligibility, district counts, designated green space, civic sites, user boundaries and descent junctions. Compare the 64 inspection controls and five additional cases with v44. No release or merge.

@@ -2723,3 +2723,29 @@ test('Living streets | river infill, high street contours and driveway-free cour
  assert.deepEqual(current.land,old.land);assert.notDeepEqual(current.bends,old.bends);
  assert(current.upperWings>old.upperWings);assert(current.near>old.near);
 });
+
+test('Living mountains | rebuild detached terrain, protect access and retain constrained worlds',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReconstructionDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:46,townVersion:1,landscape:nwReconstructionDefaults()};
+ for(const reconstruct of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reconstruct}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:45}));
+ const snapshot=JSON.stringify(p);
+ const a=nwStudioTown(p),r=a.settlers.reconstruction;
+ assert.equal(JSON.stringify(p),snapshot);
+ assert.equal(r.choice,'Rebuilt slopes');
+ assert(r.alternative.both>r.initial.both&&r.alternative.score>r.initial.score);
+ assert.equal(a.settlers.routes.homes,22);
+ assert.deepEqual(a.settlers.placed,{valley:50,terrace:15,summit:7});
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world;
+ const waters=w.entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Terrace lake '));
+ assert.equal(waters.length,a.settlers.shore);assert(waters.length>0);
+ const served=new Set(w.relations.filter(e=>e.kind==='access-binding').map(e=>e.sourceId));
+ for(const e of w.entities)if(e.kind==='building')assert.equal(served.has(e.id),e.payload.functionalClass==='access-required');
+ const locked=nwStudioTown({...p,locks:{buildings:p.seed}});
+ assert.equal(locked.settlers.reconstruction.attempted,false);
+ const other=nwMountainHost();other.open(locked.bytes);
+ const bands=world=>world.entities.filter(e=>e.kind==='terrainBand').map(e=>e.geometry);
+ assert.notDeepEqual(bands(other.view().document.project.world),bands(w));
+ other.open(host.save());assert.deepEqual(other.view().document.project.world,w);
+});

@@ -250,6 +250,16 @@ function nwWildField(q,axis,attempt){
    const head=Math.abs(v)-b-10*Math.sin(fjord);
    floor=Math.max(bank,head)+Math.max(0,46-Math.abs(bank-head))*.28;
   }
+  // Resculpt only the inner valley. The old road corridor protects
+  // through traffic while new land can replace previously occupied lots.
+  let shoulder=0;
+  if(q.guide&&Math.abs(v)<end+80&&Math.abs(u)<side+120){
+   const inset=enclosure*Math.min(125,side*.62);
+   const reach=inset*(.76+.24*Math.cos(v/48+phase+Math.sign(u)*1.8));
+   const depth=Math.min(floor+reach,q.guide.clear(x*unit,y*unit)/unit,Math.abs(u)-38);
+   floor=Math.max(floor,depth);
+   shoulder=Math.min(1,inset/50)*Math.max(0,Math.min(1,(side+120-Math.abs(u))/85,(end+80-Math.abs(v))/80));
+  }
   const margin=Math.min(floor,
    // Keep the outlet open to the map edge. The contour tracer fills
    // enclosed hollows, which would otherwise bury the entire town.
@@ -271,9 +281,11 @@ function nwWildField(q,axis,attempt){
    const du=(axis==='x'?px:py)-s.u,dv=(axis==='x'?py:px)-s.v;
    height=Math.max(height,s.height*(1-(du/s.reach)**2-(dv/s.length)**2));
   }
+  // Build a substantial first bench and an irregular upper crown.
+  height=Math.max(height,shoulder*(2.8+.55*Math.sin(v/60+phase)+.4*Math.cos(u/51)));
   const slope=14+6*Math.cos(phase+x/57+y/93);
   // Delay the second contour to leave a dry, usable first terrace.
-  const bench=q.valleyInset===undefined?0:18+q.breadth*.32;
+  const bench=q.valleyInset===undefined?0:18+q.breadth*.32+shoulder*9;
   const cap=margin<=slope?margin/slope:Math.max(1+(margin-slope)/(slope+bench),(margin-bench)/slope);
   field[j*w+i]=Math.min(height,bench?cap:margin/slope);
  }
@@ -595,7 +607,7 @@ export function nwValleyAxis(q){
  return q.axis==='auto'?automatic:q.axis;
 }
 
-export function nwRiverTownPlan(q){
+export function nwRiverTownPlan(q,guide=null){
  const fixed=Object.hasOwn(q,'spanX');
  const axisForLand=nwValleyAxis(q);
  let axis=axisForLand,along=axis==='x'?'y':'x',center=0;
@@ -653,7 +665,7 @@ export function nwRiverTownPlan(q){
   const band=(name,outer,parent)=>add('terrainBand',area(outer),{name,deltaMm:q.rise*1000},parent);
   const water=(name,waterKind,geometry)=>add('waterBody',geometry,{name,waterKind});
   if(q.winding!==undefined){
-   nwWildBands(q,axis,band);
+   nwWildBands(guide?{...q,guide}:q,axis,band);
    nwCatchment(q,axis,along,rows,point,area,water,top,bottom,r);
    if(q.inhabitedValley)nwShelfLakes(rows,q,area,water);
    return rows;
@@ -688,7 +700,7 @@ export function nwRiverTownPlan(q){
    coast.push(point(r+165,bottom-245),point(l-165,bottom-245));
    water('Outer bay','ocean',area(axis==='x'?coast.reverse():coast));
   }else water('Lower lake','lake',area(oval(bottom-140,98,87)));
-  if(q.density!==undefined){nwWildBands(q,axis,band);return rows;}
+  if(q.density!==undefined){nwWildBands(guide?{...q,guide}:q,axis,band);return rows;}
   for(const side of [-1,1]){
    if(q.form==='coast'&&side===1)continue;
    if(q.peaks){
@@ -822,4 +834,143 @@ function nwShelfLakes(rows,q,area,water){
   }
   if(used.length===2)break;
  }
+}
+
+// G27. Everything below works on disposable generation drafts. No API for
+// opening or changing an existing map enters the reconstruction search.
+function nwRidgeSegments(points,closed=false){
+ const segments=[];
+ for(let i=closed?0:1;i<points.length;i++){
+  const a=points[i?i-1:points.length-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
+  segments.push({x:a.x,y:a.y,dx,dy,len:dx*dx+dy*dy||1});
+ }
+ return segments;
+}
+function nwRidgeDistance(x,y,segments){
+ let d=Infinity;
+ for(const a of segments){
+  const u=x-a.x,v=y-a.y,t=Math.max(0,Math.min(1,(u*a.dx+v*a.dy)/a.len));
+  d=Math.min(d,(u-t*a.dx)**2+(v-t*a.dy)**2);
+ }
+ return Math.sqrt(d);
+}
+function nwRidgeSurvey(w){
+ const land=[],water=[],river=[],doors=[],roads=[],parcels=[];
+ const es=new Map(w.entities.map(e=>[e.id,e]));
+ for(const e of w.entities){
+  if(e.kind==='building'&&e.payload.functionalClass==='access-required')doors.push(e.geometry.transform);
+  if(e.kind==='road'||e.kind==='accessPath'){
+   const points=e.kind==='road'?nwRoadCentreline(e,es):e.geometry.points;
+   roads.push({points,id:e.id,width:e.payload.width,segments:nwRidgeSegments(points)});
+  }
+  if(['terrainBand','waterBody','parcel'].includes(e.kind)){
+   const segments=nwRidgeSegments(e.geometry.polygons[0].outer,true);
+   if(e.kind==='terrainBand')land.push(...segments);
+   if(e.kind==='waterBody'){
+    water.push(...segments);
+    if(e.payload.waterKind==='river')river.push(...segments);
+   }
+   if(e.kind==='parcel')parcels.push(...segments);
+  }
+ }
+ return {land,water,river,doors,roads,parcels};
+}
+
+function nwRidgeScore(s,a){
+ // Prim's longest link is the threshold at which all groups meet.
+ const near=s.doors.map(()=>Infinity);near[0]=0;
+ let gap=0,groups=1,both=0,bank=0,rim=0,bends=0;
+ for(const {x,y} of s.doors){
+  const edge=nwRidgeDistance(x,y,s.land)<=35;
+  if(edge)rim++;
+  if(edge&&nwRidgeDistance(x,y,s.water)<=35)both++;
+  if(nwRidgeDistance(x,y,s.river)<=35)bank++;
+  let best=-1;
+  for(let i=0;i<near.length;i++)if(near[i]>=0&&(best<0||near[i]<near[best]))best=i;
+  gap=Math.max(gap,near[best]);if(near[best]>60)groups++;
+  near[best]=-1;
+  const b=s.doors[best];
+  for(let i=0;i<near.length;i++)if(near[i]>0){
+   const p=s.doors[i];near[i]=Math.min(near[i],Math.hypot(p.x-b.x,p.y-b.y));
+  }
+ }
+ for(const d of a.districts){
+  const line=s.roads.find(r=>r.id===d.road).points,chord=nwRidgeSegments([line[0],line.at(-1)]);
+  if(line.some(p=>nwRidgeDistance(p.x,p.y,chord)>=2))bends++;
+ }
+ gap=Math.round(gap*10)/10;
+ return {gap,groups,both,bank,rim,bends,score:both*12+rim*2+bank*3+bends*2-groups*9-Math.round(gap*.65)};
+}
+
+export function nwRebuildTown(p,build,world){
+ const base=build(null),a=base.settlers;
+ const log=a.reconstruction={choice:'Original terrain',attempted:false};
+ if(p.hearts||p.advanced?.outline?.length||Object.keys(p.locks).length||!p.landscape.valleyInset||
+  p.settings.target>192||p.pack||Object.keys(p.stamps).length){log.choice='Fixed layout';return base;}
+ const s=nwRidgeSurvey(world(base)),initial=nwRidgeScore(s,a);
+ const exclude=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
+ const publicIds=new Set(world(base).entities.filter(e=>e.kind==='road'&&e.payload.class==='ordinary'&&!exclude.has(e.id)).map(e=>e.id));
+ const streets=s.roads.filter(e=>publicIds.has(e.id)).flatMap(e=>e.segments);
+ log.initial=initial;log.attempted=true;
+ let next;
+ try{
+  next=build({clear:(x,y)=>nwRidgeDistance(x,y,streets)-6});
+ }catch(error){
+  // Admission failures invalidate only this speculative world.
+  if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
+  log.rejected=String(error.message).slice(0,180);return base;
+ }
+ const b=next.settlers,r=nwRidgeScore(nwRidgeSurvey(world(next)),b);
+ log.alternative=r;
+ if(b.routes.homes<b.placed.terrace+b.placed.summit||
+  Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||b.total<a.total||
+  b.civic.places.length<a.civic.places.length||r.gap>initial.gap+20||r.groups>initial.groups+1||r.score<=initial.score)return base;
+ log.choice='Rebuilt slopes';b.reconstruction=log;
+ return next;
+}
+
+// Search along occupied contour lines for room for elongated glacial
+// basins. Require a dry collar around the entire footprint and a single
+// support level. Final native admission still checks the complete draft.
+export function nwFitShore(w,q){
+ const s=nwRidgeSurvey(w),chosen=[],options=[];
+ const paths=s.roads.flatMap(r=>r.segments);
+ const land=w.entities.filter(e=>e.kind==='terrainBand');
+ const meter=nwCreateStructureMeter(),phase=((q.waterSeed^q.seed)>>>0)%360*Math.PI/180;
+ const scale=.7+q.lakeSize*.004;
+ for(const d of s.doors){
+  if(nwRidgeDistance(d.x,d.y,s.land)>35||nwRidgeDistance(d.x,d.y,s.water)<30)continue;
+  for(let j=0;j<10;j++){
+   const angle=phase+j*Math.PI/5,x=d.x+36*Math.cos(angle),y=d.y+36*Math.sin(angle);
+   if(nwRidgeDistance(x,y,s.land)<13||nwRidgeDistance(x,y,s.water)<42||
+    nwRidgeDistance(x,y,paths)<16||nwRidgeDistance(x,y,s.parcels)<12)continue;
+   if(!land.some(e=>nwGeometryPointLocation({x,y},e.geometry.polygons,meter)==='inside'))continue;
+   const close=s.doors.filter(p=>Math.hypot(p.x-x,p.y-y)<54&&nwRidgeDistance(p.x,p.y,s.water)>35);
+   if(close.length>=3)options.push({x,y,angle,close});
+  }
+ }
+ const parcels=w.entities.filter(e=>e.kind==='parcel'||e.kind==='waterBody');
+ for(const {x,y,angle,close} of options.sort((a,b)=>b.close.length-a.close.length).slice(0,80)){
+  if(chosen.some(c=>Math.hypot(c.x-x,c.y-y)<145))continue;
+  for(const turn of [0,.48,-.48]){
+   const a=angle+turn;
+   const outer=Array.from({length:22},(_,i)=>{
+    const t=i*Math.PI/11,r=scale*(1+.14*Math.sin(3*t+phase)+.08*Math.cos(5*t+angle));
+    const u=r*11*Math.cos(t),v=r*23*Math.sin(t);
+    return {x:x+u*Math.cos(a)-v*Math.sin(a),y:y+u*Math.sin(a)+v*Math.cos(a)};
+   });
+   if(outer.some(p=>nwRidgeDistance(p.x,p.y,s.land)<3||nwRidgeDistance(p.x,p.y,s.parcels)<4||nwRidgeDistance(p.x,p.y,paths)<9))continue;
+   const polygons=[{outer,holes:[]}],edges=nwRidgeSegments(outer,true);
+   if(close.filter(d=>nwRidgeDistance(d.x,d.y,edges)<=35).length<3)continue;
+   if(land.some(e=>!['contained','disjoint'].includes(nwClassifyOccupiedArea(polygons,e.geometry.polygons,meter))))continue;
+   if(parcels.some(e=>nwGeometryPolygonsContact(polygons,e.geometry.polygons,meter)))continue;
+   const plan=nwPlanAddresses(w.allocation,w.allocation.namespaces[0].namespace,['basin']);
+   w.allocation=plan.allocation;
+   w.entities.push({kind:'waterBody',origin:'generated',id:plan.addresses[0].id,geometry:{kind:'area',z:0,polygons},
+    payload:{waterKind:'lake',name:'Terrace lake '+(chosen.length+1)}});
+   chosen.push({x,y});break;
+  }
+  if(chosen.length===2)break;
+ }
+ return chosen.length;
 }
