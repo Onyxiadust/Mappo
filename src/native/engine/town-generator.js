@@ -264,13 +264,16 @@ export const NW_MASON_NAMES=Object.freeze({
 export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  const width=r-l,area=width*d,{complexity,variety,family}=options;
  const theme={L:'ell',T:'tee',U:'yard',courtyard:'court',irregular:'stair'}[kind]??'rectangle';
+ // Upper streets have shallower building envelopes. Keep the door at
+ // full size and allow compact bays, with an absolute 1.5 m floor.
+ const unit=s.elevated ? .70 : 1;
  const usable=name=>{
   m.spend();
   if(name==='rectangle')return true;
   const plan=nwMasonPlans[name],cols=plan[0].length,rows=plan.length;
   const minimum=name==='twin'?125:name==='court'||name==='comb'?80:
    name==='pavilion'||name==='cross'?65:rows>=3?52:30;
-  return area>=minimum&&width>=Math.max(4.5,cols*2.35)&&d>=Math.max(4.5,rows*2.35);
+  return area>=minimum*unit*unit&&width>=Math.max(4.5,cols*2.35)*unit&&d>=Math.max(4.5,rows*2.35)*unit;
  };
  let name=family;
  if(name==='auto'){
@@ -296,7 +299,7 @@ export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  function spans(n,start,span,key){
   const weights=Array.from({length:n},(_,i)=>100+(size(key+i,101)-50)*variety/100);
   const sum=weights.reduce((a,b)=>a+b,0),out=[start];
-  for(let i=0;i<n-1;i++)out.push(out[i]+2.15+(span-2.15*n)*weights[i]/sum);
+  for(let i=0;i<n-1;i++)out.push(out[i]+2.15*unit+(span-2.15*unit*n)*weights[i]/sum);
   out.push(start+span);return out;
  }
  const xs=spans(cols,l,width,'mason-span'),ys=spans(rows.length,0,d,'mason-depth');
@@ -305,7 +308,7 @@ export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  if(rows[0].includes('0')){
   const first=rows[0].indexOf('1'),last=rows[0].lastIndexOf('1')+1;
   xs[first]=Math.min(xs[first],-.8);xs[last]=Math.max(xs[last],.8);
-  if(xs[0]<l||xs.at(-1)>r||xs.some((x,i)=>i&&x-xs[i-1]<2)){
+  if(xs[0]<l||xs.at(-1)>r||xs.some((x,i)=>i&&x-xs[i-1]<(s.elevated?1.5:2))){
    s.mason={family:'rectangle',simplified:true};
    return {outer:ring([[l,0],[r,0],[r,d],[l,d]]),holes:[]};
   }
@@ -2297,17 +2300,35 @@ function nwHouseholdFit(row,options,m){
 
 // Use the active registry and the same form quotas and seeded dimensions
 // as valley parcels. Civic sites are already assigned and cannot compete.
-function nwFitUpperLots(rows,form,advanced,seed,m){
- const a={districts:{},forms:advanced?.forms??{},scale:advanced?.scale??100};
+function nwFitUpperLots(rows,form,advanced,seed,m,mode=null){
+ const compose=mode&&form==='mixed'&&(advanced?.masons||advanced?.charter)&&!Object.keys(advanced.forms).length;
+ // One district character per upper street unless the requested district
+ // shares require a split. Cluster those shares using actual door positions.
+ if(compose)for(const s of rows){
+  s.district=mode==='mixed'?NW_DISTRICTS[nwDiversityWord(seed,'districts',s.street,'quarter')%NW_DISTRICTS.length]:mode;
+  s.x=s.entry.x;s.y=s.entry.y;
+ }
+ const a={districts:compose?advanced.districts:{},forms:advanced?.forms??{},scale:advanced?.scale??100};
  nwTownMix(rows,{seed,options:{advanced:a}},m);
  for(const s of rows){
   const size=(key,n)=>{m.spend();return nwDiversityWord(seed,'buildings',s.key,key)%n};
   s.form??=form;
-  if(s.form==='mixed'){
+  let design=null;
+  if(compose){
+   const rule=advanced.charter?.[s.district],themes=NW_QUARTERS[s.district].forms;
+   s.form=themes[size('district-theme',themes.length)];
+   design=advanced.masons;
+   if(rule){
+    s.mass=.8+rule.wealth/250;
+    design={complexity:rule.complexity,variety:design?.variety??75,
+     family:size('charter-family',100)<rule.weight?rule.family:'auto'};
+   }
+  }else if(s.form==='mixed'){
    if(s.localForm&&size('regional',5)<2){s.form=s.localForm;s.localPlan=s.original;}
    else s.form=NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)];
   }
-  s.shape=nwFitHouse(s,s.entry,nwStreetNormal(s.rotation),s.form,size,m,null);
+  s.shape=nwFitHouse(s,s.entry,nwStreetNormal(s.rotation),s.form,size,m,design);
+  if(s.mason)s.form=s.mason.family;
  }
 }
 function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){

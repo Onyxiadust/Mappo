@@ -3,11 +3,11 @@
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea} from './engine/world-geometry.js';
 
-export function nwUpperArchitecture(world,s,engine,form,advanced,seed){
+export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null){
  const districts=new Map(s.districts.map((d,i)=>[d.region,{d,i,lots:[],next:0}]));
  const owner=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
  const civic=new Set(s.civic.places.map(v=>v.id));
- const rows=[],forms={},m=nwCreateStructureMeter();
+ const rows=[],masons=[],forms={},m=nwCreateStructureMeter();
  let landmarks=0;
  for(const e of world.entities)if(e.kind==='parcel'){
   districts.get(owner.get(e.id))?.lots.push(e.geometry.polygons);
@@ -22,16 +22,20 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed){
   const detail=d.frontage?.find(f=>Math.hypot(f.entry.x-x,f.entry.y-y)<1e-6);
   if(civic.has(e.id)){landmarks++;continue;}
   rows.push({e,entry,rotation,lot,ring:lot[0].outer,index:rows.length,key:'upper:'+i+':'+index,
-   elevated:true,detail,localForm:detail?.form,original:e.geometry.polygons[0]});
+   street:'upper:'+i,elevated:true,detail,localForm:detail?.form,original:e.geometry.polygons[0]});
  }
- engine.nwFitUpperLots(rows,form,advanced,seed,m);
- for(const {e,shape,lot,detail,form:chosen} of rows){
+ engine.nwFitUpperLots(rows,form,advanced,seed,m,mode);
+ for(const {e,shape,lot,detail,mason,district,entry,form:chosen} of rows){
   const geometry={...e.geometry,polygons:[shape]};
   const footprint=nwGeometryWorldPolygons({...e,geometry},m);
   if(nwClassifyOccupiedArea(footprint,lot,m)!=='contained')throw Error('Upper footprint exceeds the surveyed parcel.');
   e.geometry=geometry;
   if(detail)detail.form=chosen;
+  if(mason){
+   masons.push({...entry,...mason,id:e.id,district});
+   if(detail)detail.district=district;
+  }
   forms[chosen]=(forms[chosen]??0)+1;
  }
- return {count:rows.length,landmarks,forms};
+ return {count:rows.length,landmarks,forms,...(mode?{masons}:{})};
 }

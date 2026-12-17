@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F-C · approved December 16, 2026 Pacific
+
+The Master Masons uses v36. Keep v35 replay, civic reservations, explicit anchors and fixed footprint precedence. Household compounds, estates, merge and release are separate.
+
 ## Royal Geography · RGEO-09F-B · approved December 16, 2026 Pacific
 
 Architecture on the Heights uses v35 for shared footprint fitting. Preserve v34 civic replay. The remaining architecture work, merge and release are separate.

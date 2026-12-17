@@ -66,8 +66,8 @@
     },
     {
       "name": "town-generator.js",
-      "sha256": "acd7df6d9b215eb687846e2e491c49edc9c1b5296fe07a4761af1609a65a4760",
-      "bytes": 141349
+      "sha256": "5a5fb2ee62ef9a86e34ee198c3632e5347cd133ff2b8321afdbdcacc28ba021d",
+      "bytes": 142492
     },
     {
       "name": "world-access-inventory.js",

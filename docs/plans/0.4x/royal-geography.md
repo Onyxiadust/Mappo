@@ -299,3 +299,11 @@ Check matched geography and roads, reopening, access chains, saved landmark iden
 The default v35 recipe extends v34 with upperArchitecture set to true. After civic assignments, group occupied upper parcels by region and match each door to its parcel. Reserve every civic site. Use the active town registry, form weights and scale for the remaining fronts. Unweighted Mixed gives each eligible lot a seeded two-in-five chance to retain its local silhouette. Upper streets use their existing 0.16 m clearance and measure the available core depth. Reject any footprint that extends outside its lot. Keep access, elevation and street geometry intact.
 
 Reopen U and courtyard recipes with river and summit centers. Compare infrastructure and civic geometry between forms and check upper polygons against the reported counts. Older recipes retain their original fitting path. Archive format stays unchanged. Master Masons, household compounds and estate placement remain separate work.
+
+## RGEO-09F-C · The Master Masons
+
+Version 36 requires upperMasons and every v35 geography flag. Fit eligible upper properties after civic placement with the existing Master Masons polygon builder. Automatic uses 85 complexity and 95 variety on upper streets. Explicit settings override those defaults. Existing realism anchors still pin civic assignments. Fixed forms and nonempty form shares take precedence. Keep v35 and earlier replay and the existing map format.
+
+Assign a deterministic district per street in Mixed. A selected district applies across streets. For weighted districts, cluster shares by distance between entries. Use the district theme and honor charter preference, weight, complexity and mass. Preserve the entrance, parcel, road and supporting level. Use 70% bay dimensions on upper lots, keeping a minimum 1.5 m bay and 0.8 m of entry wall on each side when centering a narrow front. Unsuitable requests simplify to an ell or rectangle. Report actual families and simplifications in the upper summary and include upper examples in family visits.
+
+Verify simple and varied settings, court geometry, district rules, fixed-form priority, anchor behavior, native archive reopening and existing civic reservations. Household groups and compound placement remain separate.

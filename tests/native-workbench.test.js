@@ -2378,3 +2378,46 @@ test('Upper architecture | selected footprints reach terraces and preserve civic
  assert.deepEqual(run('U'),run('courtyard'));
  assert.deepEqual(run('U','summit'),run('courtyard','summit'));
 });
+
+test('Highland masons | controls, district preferences and upper entrance preservation',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwHeightMasonDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwDefaultCharter}=await import('../src/native/architecture-rules.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:36,townVersion:11,generator:3,
+  hearts:['market','green'].map(kind=>({kind,strength:100,position:null})),
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  masons:{complexity:0,variety:100,family:'auto'},
+  landscape:{...nwHeightMasonDefaults(),seed:42,form:'valley',civicCenter:'summit'}};
+ for(const upperMasons of [undefined,1,false])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,upperMasons}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:35}));
+ function run(recipe){
+  const a=nwStudioTown(recipe),r=a.settlers.architecture;
+  const h=nwMountainHost();h.open(a.bytes);
+  const es=new Map(h.view().document.project.world.entities.map(e=>[e.id,e]));
+  assert.equal(r.landmarks,recipe.hearts?0:3);
+  assert.equal(a.settlers.civic.pinned,!!recipe.hearts);
+  for(const v of r.masons){
+   assert(a.settlement.masons.some(b=>b.id===v.id));
+   assert(!a.settlers.civic.places.some(b=>b.id===v.id));
+   const {transform:t,polygons:[poly]}=es.get(v.id).geometry;
+   assert.equal(t.x,v.x);assert.equal(t.y,v.y);
+   assert.equal(poly.holes.length,v.family==='twin'?2:+(v.family==='court'));
+   if(v.family==='rectangle')assert.equal(poly.outer.length,4);
+  }
+  return r;
+ }
+ const fresh=run({...nwStudioDefaults(),seed:42,formatVersion:36,townVersion:1,landscape:p.landscape});
+ assert.equal(fresh.masons.length,fresh.count);
+ const simple=run(p);
+ assert.equal(simple.forms.rectangle,simple.count);
+ const complex=run({...p,masons:{...p.masons,complexity:100}});
+ assert.equal(complex.masons.length,simple.count);
+ assert(Object.keys(complex.forms).length>1);
+ assert.deepEqual(simple.masons.map(b=>[b.x,b.y]),complex.masons.map(b=>[b.x,b.y]));
+ const charter=nwDefaultCharter();
+ for(const rule of Object.values(charter))Object.assign(rule,{family:'court',weight:100});
+ const courts=run({...p,townVersion:17,charter});
+ assert(courts.forms.court>0);
+ assert(courts.masons.every(b=>b.family==='court'||b.simplified));
+ const fixed=run({...p,settings:{...p.settings,form:'U'}});
+ assert.equal(fixed.masons.length,0);assert.equal(fixed.forms.U,fixed.count);
+});
