@@ -307,3 +307,11 @@ Version 36 requires upperMasons and every v35 geography flag. Fit eligible upper
 Assign a deterministic district per street in Mixed. A selected district applies across streets. For weighted districts, cluster shares by distance between entries. Use the district theme and honor charter preference, weight, complexity and mass. Preserve the entrance, parcel, road and supporting level. Use 70% bay dimensions on upper lots, keeping a minimum 1.5 m bay and 0.8 m of entry wall on each side when centering a narrow front. Unsuitable requests simplify to an ell or rectangle. Report actual families and simplifications in the upper summary and include upper examples in family visits.
 
 Verify simple and varied settings, court geometry, district rules, fixed-form priority, anchor behavior, native archive reopening and existing civic reservations. Household groups and compound placement remain separate.
+
+## RGEO-09F-D · The Living Household
+
+Use geography recipe 37 with an integer upperHouseholds percentage and the v36 flags. The default selects 60% of eligible lots by seed. Preserve v36 and earlier replay. Keep native map format and existing town household settings. Respect district household shares, guild preferences, named detached uses and the decorative switch.
+
+Fit the full plan on the original parcel before allocating records. Reserve civic buildings. Keep the parcel, road station and main entrance axis. Move the principal door back only on a successful fit and shorten the footprint to the available rear depth. Test side wings and optional gate lodges for containment and mutual separation. An enclosed request can step down to a yard or a pair. Leave an unsuitable site untouched. Allow space for editing. Each functional wing has its own entrance, path and road connection. Shared driveway segments terminate at the original station. Decorative wings have no bindings.
+
+Report candidates, fitted households, courts and wings separately. Verify support, access and editing on reopened archives. Keep multistage estate growth and imported compounds for later work.

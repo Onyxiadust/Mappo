@@ -244,7 +244,7 @@ export const NW_ESTATE_WINGS=nwTownFreeze({
  quarters:['Servants’ quarters',5.1,4.2,5],coach:['Coach house',4.2,3.8,4],
  meeting:['Meeting hall',4.8,3.8,4.6],vestry:['Vestry',2.6,3,3.3]
 });
-function nwEstateTrade({s,size}){
+export function nwEstateTrade({s,size}){
  const districts={artisan:['smithy','smithy','merchant','inn'],merchant:['merchant','merchant','inn','smithy'],
   noble:['manor','manor','manor','merchant'],outskirts:['farm','farm','farm','inn'],
   residential:['inn','merchant','smithy','inn']};

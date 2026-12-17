@@ -2421,3 +2421,43 @@ test('Highland masons | controls, district preferences and upper entrance preser
  const fixed=run({...p,settings:{...p.settings,form:'U'}});
  assert.equal(fixed.masons.length,0);assert.equal(fixed.forms.U,fixed.count);
 });
+
+test('Upper households | native wings share access and preserve civic lots',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwLivingHouseDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:37,townVersion:1,landscape:{...nwLivingHouseDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'summit'}};
+ for(const upperHouseholds of [undefined,true,-1,101,0.5])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,upperHouseholds}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:36}));
+ const run=recipe=>{
+  const a=nwStudioTown(recipe),h=nwMountainHost();h.open(a.bytes);
+  const w=h.view().document.project.world,m=nwCreateStructureMeter();
+  const es=new Map(w.entities.map(e=>[e.id,e]));
+  const rel=(kind,id)=>w.relations.find(r=>r.kind===kind&&r.sourceId===id);
+  const summary=a.settlers.architecture.household;
+  for(const b of summary.properties){
+   assert(!a.settlers.civic.places.some(c=>c.id===b.principalId));
+   const parcel=es.get(b.parcelId).geometry.polygons;
+   const main=nwGeometryWorldPolygons(es.get(b.principalId),m),wing=nwGeometryWorldPolygons(es.get(b.id),m);
+   assert.equal(nwClassifyOccupiedArea(main,parcel,m),'contained');
+   assert.equal(nwClassifyOccupiedArea(wing,parcel,m),'contained');
+   assert(!nwGeometryPolygonsContact(main,wing,m));
+   assert.equal(rel('admin-owner',b.id).targetId,rel('admin-owner',b.principalId).targetId);
+   const binding=rel('access-binding',b.id);
+   if(!summary.routed){assert(!binding);assert.equal(b.pathId,null);continue;}
+   assert.equal(binding.targetId,b.pathId);
+   const road=rel('connection',rel('access-binding',b.principalId).targetId);
+   const branch=rel('connection',b.pathId);
+   assert.equal(road.targetId,branch.targetId);assert.deepEqual(road.payload,branch.payload);
+  }
+  return {summary,fixed:w.entities.filter(e=>['road','waterBody','terrainBand','parcel'].includes(e.kind)||a.settlers.civic.places.some(c=>c.id===e.id)).map(e=>e.geometry)};
+ };
+ const full=run(p),off=run({...p,landscape:{...p.landscape,upperHouseholds:0}});
+ assert(full.summary.courts.length>0&&full.summary.guilds.length>0);
+ assert(full.summary.routed);assert.equal(off.summary.properties.length,0);
+ assert.deepEqual(full.fixed,off.fixed);
+ const plain=run({...p,generator:3,townVersion:13,hearts:['market','green'].map(kind=>({kind,strength:100,position:null})),
+  advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
+  household:{kind:'shed',driveway:false,share:100,labels:false}});
+ assert(plain.summary.properties.length>0&&!plain.summary.routed);
+});

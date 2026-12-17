@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F-D · approved December 16, 2026 Pacific
+
+The Living Household uses v37. Preserve v36 replay and the surveyed main count. Wings are separate native buildings with individually bound paths when routed. Estate growth, merge and release remain separate.
+
 ## Royal Geography · RGEO-09F-C · approved December 16, 2026 Pacific
 
 The Master Masons uses v36. Keep v35 replay, civic reservations, explicit anchors and fixed footprint precedence. Household compounds, estates, merge and release are separate.
