@@ -647,3 +647,7 @@ Choose Mountain Architects · v47 to replay the previous rules. Recipe 48 preser
 Open World Generator → Geography. The Great Consolidation compares vacant dry frontage and tries short branches toward occupied slopes. Main homes can move between candidate parcels before building shapes are fitted. The generator considers the widest gap, clusters of nearby entrances and access to water. An unbuildable gap may remain where the hillside is steep, wet or already reserved for a climb.
 
 Choose Architectural Reclamation · v48 for the previous rules. The new recipe is version 49. Opening saved maps never moves houses. The large and fixed layout exceptions still apply.
+
+### Living Watersheds
+
+Choose Living Watersheds under Geography to compare curved residential streets along shores. Look for Cove 1 and Cove 2 near developed streets, including elevated streets. With mountain sources enabled, Mill Falls can appear as an additional short stream at an inhabited cliff. Use the water tour to visit new features. Available land, spacing and editing limits can prevent additions. Fixed plans and targets above 192 keep the existing layout. Choose The Great Consolidation for the previous recipe.

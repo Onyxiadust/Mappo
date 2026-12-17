@@ -1173,3 +1173,117 @@ export function nwArchitectShelves(w,settlers,q){
  }
  return {edges,links};
 }
+
+// RGEO-09N. Keep the winning compact plan intact while testing a second
+// street network on the same terrain. Compare occupied sites, not road count.
+export function nwLivingWatershed(p,build,world,drafts){
+ const q=p.landscape,base=nwRebuildTown(p,build,world),a=base.settlers;
+ let city=base;
+ const diary={rerouted:false,basins:[],falls:0};
+ function census(c){
+  const w=world(c),s=nwRidgeSurvey(w),v=nwRidgeScore(s,c.settlers);
+  const wet=s.doors.filter(d=>nwRidgeDistance(d.x,d.y,s.water)<=35).length;
+  const frontage=c.settlers.waterfront.contours.reduce((n,r)=>n+(['lake','river'].includes(r.kind)?r.homes:0),0);
+  return {...v,wet,frontage,extras:w.entities.filter(e=>e.kind==='building').length-s.doors.length};
+ }
+ function reject(e){
+  if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+  return e.message.slice(0,150);
+ }
+ const before=diary.before=census(base);
+ try{
+  const test=build(drafts.get(base).guide,true),b=test.settlers,after=diary.trial=census(test);
+  if(after.groups<=before.groups&&after.gap<=before.gap+3&&after.wet>=before.wet&&
+   after.bank>=before.bank&&after.both>=before.both&&after.extras>=before.extras&&
+   (after.frontage>before.frontage||after.wet>before.wet&&after.frontage===before.frontage)&&
+   Object.keys(a.placed).every(k=>b.placed[k]>=a.placed[k])&&b.routes.homes>=a.routes.homes&&
+   b.civic.places.length>=a.civic.places.length&&Object.keys(b.architecture.forms).length>=Object.keys(a.architecture.forms).length){
+   city=test;b.reconstruction=a.reconstruction;diary.rerouted=true;
+  }
+ }catch(e){diary.streetFailure=reject(e);}
+ const w=structuredClone(world(city)),s=nwRidgeSurvey(w);
+ const land=w.entities.filter(e=>e.kind==='terrainBand'),paths=s.roads.flatMap(r=>r.segments);
+ const dry=w.entities.filter(e=>e.kind==='parcel'||e.kind==='waterBody');
+ const phase=((q.waterSeed^q.seed)>>>0)%360*Math.PI/180;
+ const distance=(d,lines)=>nwRidgeDistance(d.x,d.y,lines);
+ const vacant=d=>distance(d,s.parcels)>3&&distance(d,paths)>9&&distance(d,s.water)>5;
+ function clear(polygons){
+  const m=nwCreateStructureMeter();
+  return polygons[0].outer.every(vacant)&&!dry.some(e=>nwGeometryPolygonsContact(polygons,e.geometry.polygons,m))&&
+   !s.roads.some(r=>nwGeometryPathHitsPolygons(r.points,r.width/2+1,polygons,m));
+ }
+ function add(polygons,waterKind,name){
+  const plan=nwPlanAddresses(w.allocation,w.allocation.namespaces[0].namespace,['shore']);
+  w.allocation=plan.allocation;
+  const e={kind:'waterBody',origin:'generated',id:plan.addresses[0].id,geometry:{kind:'area',z:0,polygons},payload:{waterKind,name}};
+  w.entities.push(e);dry.push(e);s.water.push(...nwRidgeSegments(polygons[0].outer,true));
+ }
+ // Search both shoulders of occupied roads. Bend the long axis of the
+ // basin toward the street, with an asymmetric neck and a rounded head.
+ const options=[],inland=s.doors.filter(d=>distance(d,s.water)>35);
+ for(const r of s.roads){
+  if(r.width<4)continue;
+  for(const seg of r.segments){
+   const n=Math.sqrt(seg.len),u=seg.dx/n,v=seg.dy/n;
+   if(n<12)continue;
+   for(let i=0;i<Math.ceil(n/20);i++)for(const side of [-1,1])for(const offset of [30,41]){
+    const f=(i+.5)/Math.ceil(n/20),x=seg.x+seg.dx*f-v*side*offset,y=seg.y+seg.dy*f+u*side*offset;
+    const close=inland.filter(d=>Math.hypot(d.x-x,d.y-y)<62);
+    if(close.length<3||distance({x,y},s.land)<11||distance({x,y},s.water)<20||
+     distance({x,y},paths)<16||distance({x,y},s.parcels)<10)continue;
+    options.push({x,y,u,v,side,close});
+   }
+  }
+ }
+ for(const {x,y,u,v,side,close} of options.sort((a,b)=>b.close.length-a.close.length).slice(0,96)){
+  if(diary.basins.some(c=>Math.hypot(c.x-x,c.y-y)<115))continue;
+  for(const length of [42,27]){
+   const outer=Array.from({length:24},(_,i)=>{
+    const t=i*Math.PI/12,a=Math.cos(t),b=Math.sin(t),along=length*a;
+    const across=side*(b*(8+q.lakeSize*.06)*(1+.27*Math.sin(3*t+phase))+6*a*a+3*a);
+    return {x:x+u*along-v*across,y:y+v*along+u*across};
+   });
+   if(side<0)outer.reverse();
+   if(!outer.every(d=>distance(d,s.land)>2&&vacant(d)))continue;
+   const edges=nwRidgeSegments(outer,true),homes=close.filter(d=>distance(d,edges)<=35&&distance(d,s.water)>35).length;
+   if(homes<3)continue;
+   const polygons=[{outer,holes:[]}],m=nwCreateStructureMeter();
+   const support=land.map(e=>nwClassifyOccupiedArea(polygons,e.geometry.polygons,m));
+   if(support.some(k=>k!=='contained'&&k!=='disjoint')||!clear(polygons))continue;
+   add(polygons,'lake','Cove '+(diary.basins.length+1));
+   diary.basins.push({x,y,homes,upper:support.includes('contained')});break;
+  }
+  if(diary.basins.length===2)break;
+ }
+ // Fit a short downhill brook across a single rim near occupied land.
+ // Leave the configured mountain forks and all existing water untouched.
+ const lips=[];
+ if(q.sources)for(const seg of s.land){
+  const n=Math.sqrt(seg.len),x=seg.x+seg.dx/2,y=seg.y+seg.dy/2;
+  if(n<10||!vacant({x,y}))continue;
+  const homes=s.doors.filter(d=>Math.hypot(x-d.x,y-d.y)<44).length;
+  if(homes>=2)lips.push({x,y,u:seg.dx/n,v:seg.dy/n,homes});
+ }
+ for(const {x,y,u,v} of lips.sort((a,b)=>b.homes-a.homes).slice(0,40)){
+  const route=[-27,-9,10,31].map((t,i)=>{
+   const k=[-5,0,0,7][i]*Math.cos(phase);
+   return {x:x-t*v+k*u,y:y+t*u+k*v};
+  });
+  if(!route.every(vacant))continue;
+  try{
+   const m=nwCreateStructureMeter(),inside=d=>land.filter(e=>nwGeometryPointLocation(d,e.geometry.polygons,m)==='inside').length;
+   const drop=inside(route[0])-inside(route.at(-1));
+   if(Math.abs(drop)!==1)continue;
+   if(drop<0)route.reverse();
+   const {polygons}=nwConstructRiverBanks(route,Math.min(5,q.width*.45));
+   if(land.filter(e=>nwRiverLip(polygons,e.geometry.polygons[0].outer,m)).length!==1||!clear(polygons))continue;
+   add(polygons,'river','Mill Falls');diary.falls=1;break;
+  }catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;}
+ }
+ if(diary.basins.length||diary.falls){
+  try{city=drafts.get(city).admit(w);}
+  catch(e){diary.waterFailure=reject(e);diary.basins=[];diary.falls=0;}
+ }
+ city.settlers.watersheds=diary;
+ return city;
+}

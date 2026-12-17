@@ -295,7 +295,7 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
  if(extend){
   const starts=[];
   for(const a of nodes)for(const t of nearby(a,63)){
-   const priority=t.c.kind==='lake'?18:t.c.kind==='foothill'?6:0;
+   const priority=q.watersheds&&t.c.kind==='river'?20:t.c.kind==='lake'?18:t.c.kind==='foothill'?6:0;
    starts.push({...t,a,score:Math.abs(t.d-30)-priority});
   }
   const candidates=[];
@@ -306,13 +306,14 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
     if(first<12||first>52||!clear([a,mid]))continue;
     // A street about 26 m from a bank can serve both sides without
     // putting its near yard inside the 15 m water exclusion.
-    const target=q.livingStreets&&c.kind==='river'?26:30;
+    const target=q.watersheds&&c.kind==='lake'?25:q.livingStreets&&c.kind==='river'?26:30;
     let best=null;
     for(const turn of [-28,-18,-9,9,18,28]){
      const end=step(mid,heading+turn*deg,41),last=trace(end,c).d;
      if(last<12||last>46)continue;
      const d=trace(step(mid,heading+turn*deg,20),c).d;
-     const cost=Math.abs(first-target)+Math.abs(last-target)+Math.abs(d-target)*.6+score*.36;
+     const follow=q.watersheds&&['river','lake'].includes(c.kind)?11-7*Math.abs(Math.sin(trace(end,c).angle-heading-turn*deg)):0;
+     const cost=-follow+Math.abs(first-target)+Math.abs(last-target)+Math.abs(d-target)*.6+score*.36;
      if(best&&cost>=best.cost)continue;
      const line=[a,mid,end];
      if(clear(line))best={a,c,line,cost,turn:Math.abs(turn)};

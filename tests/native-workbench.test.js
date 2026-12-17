@@ -2838,3 +2838,21 @@ test('Great consolidation | replay near history work limit preserves terrain',as
  assert.notEqual(a.world,b.world);assert.notEqual(a.document,b.document);
  assert.equal(a.choice,b.choice);assert(a.content===b.content);
 });
+
+test('Living watersheds | occupied coves and native downhill flow survive reopening',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwWatershedCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:50,townVersion:1,landscape:{...nwWatershedCityDefaults(),seed:44,form:'alpine'}};
+ for(const watersheds of [undefined,0,false])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,watersheds}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:49}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(snapshot,JSON.stringify(p));assert.equal(s.total,72);
+ assert.equal(s.watersheds.basins.length,2);
+ assert(s.watersheds.basins.every(b=>b.homes>=3));
+ const brook=city.watershed.rivers.find(r=>r.name==='Mill Falls');
+ assert.equal(brook.falls.length,1);assert(brook.falls[0].riseMm>0);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world;
+ assert.equal(w.entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Cove ')).length,2);
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

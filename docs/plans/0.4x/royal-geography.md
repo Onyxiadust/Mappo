@@ -391,3 +391,9 @@ Compare bounded substitutions of vacant frontage for movable homes before archit
 Report the 64 matched requests and five additional controls, including gap regressions and water, architecture and access tradeoffs. No saved map migration.
 
 Seed 44 exposed sensitivity to rolling history chunk boundaries near the edit limit. Use fixed-width repeatable metadata only on the detached recipe 49 edit probe, with 12,000 work units of reserve for variations in real history packing. Admit the actual unique archive independently. Keep all native work limits unchanged. Check repeated recipe generation with distinct real identities and exercise real archive edits across the survey.
+
+## RGEO-09N · Living Watersheds
+
+Start from the recipe 49 winner. Compare a street plan on the same terrain using bank tangent error and shoreline distance at bends. Require a gain in occupied water frontage or nearby homes. Protect district counts, occupied upper access, civic count, upper form count, accessory count, river and combined rim proximity, and the number of 60 m groups. Allow at most three extra metres in the longest spanning link (rounded to tenths).
+
+Search both shoulders of roads for curved lake basins on a single level. Require three newly water-adjacent main buildings per basin and 115 m between basin centers. Test a short downhill stream at a populated cliff using native bank crossing checks when mountain sources are enabled. These separate streams do not model discharge. Admit the changed map and exercise editing before accepting additional water. Keep the selected streets if admission fails. Preserve recipes 1–49 and fixed-layout exclusions.
