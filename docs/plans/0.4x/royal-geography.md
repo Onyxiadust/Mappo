@@ -437,3 +437,9 @@ Require growth in grouped buildings without losses to total waterfront, lake or 
 After the final bends, rank public junctions with at least three arms by newly served main entrances. Count approach path length and distance along streets up to 95 m. Require four fresh addresses and separate centers by at least 130 m of street and 85 m in plan. Select up to four within the requested count. Assign shared doors once to the nearest center. Add height to low buildings within the density radius, excluding civic landmarks. Preserve footprints and all addresses.
 
 Use shortest public routes from the core as main streets. Widen eligible generated roads by 1 m, preserving bridge carriers and narrow climbs. Refit approach ends without changing the entrance direction. Admit a detached candidate with the regular archive and edit checks. On refusal retry heights alone, then keep the original. The preview reports measured changes. Recipe 58 retains the earlier fixed-input fallback and changes no save format.
+
+### Royal Reformation I · The Great Simplification
+
+The owner approved Batch I. Keep the combined native world preview. Hide historical recipe selection and test earlier versions through the real preset importer. Show one-click generation, landscape type, size, terrain, water, settlement, building count and street pattern. Move inspections, planning and detailed controls under Advanced settings.
+
+Use existing land, water and town seeds. Choose a landscape type and draw each unlocked seed once per random attempt. Respect per-section town locks. Fit only when land is unlocked. A failed initial candidate may try two more combinations. Explicit rerolls affect one seed only. Preserve the existing portable recipe and archive formats. Land and water still interact with placement. Independent terrain and drainage generation remain later batches.

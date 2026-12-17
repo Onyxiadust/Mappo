@@ -535,6 +535,21 @@ Farmsteads have a barn, granary and threshing yard. Hill keeps face a central ba
 
 Save a landscape preset to reproduce the site and layout. Specialized grounds use version 14. Classic retains the earlier recipe format. Estates count toward the requested properties and the report shows how many fit.
 
+## Generation Studio · Quick start
+
+Choose **Generate Random World** to preview a new river valley, alpine lake district or coastal estuary. **Use this world** installs the finished preview. **Cancel** keeps the open map. For a town without terrain, choose **Flat town only** and use the Town reroll.
+
+- **World size** sets valley dimensions. Random generation can enlarge an unlocked valley to fit the requested town. The preview shows the resulting dimensions in metres.
+- **Terrain** sets mountain density and ruggedness. **Water** adjusts river width, mountain sources and outlet lake size where available. Custom means the detailed values differ from these presets.
+- **Settlement** offers starting points, number of main buildings and street pattern. The starting point replaces town settings, including section locks.
+- **Seeds** lets you roll land, water or town separately. The adjacent locks apply to random rolls in this session. Lock land to keep the landscape type, dimensions and seed. A seed preserves the input. Changing other stages can still affect final placement.
+- **Advanced settings** contains terrain and water details, survey, terrain planner, current-map settlement, community packs, stamps, section locks and detailed town controls.
+- **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, including its original generator version. Loading clears the three session locks.
+
+### Earlier generator versions
+
+The following notes describe the historical recipes. Load a saved preset to replay its version. Earlier instructions referring to named Geography options describe the old interface. Generation Studio now shows landscape types in Geography.
+
 ## Generation Studio · The World Forge
 
 Open **Generation Studio** for a complete river town. Choose River valley, Alpine lake district or Coastal estuary, then choose a town starting point or set the building count and streets. **Terrain and water** controls direction, river width, elevation steps and the land seed. **Generate world** builds with the displayed settings. **Reroll world** draws new seeds. **Use this world** opens the preview as a single editable project. Save preset records both halves.

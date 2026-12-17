@@ -167,3 +167,34 @@ test('Great consolidation | occupied hillside branch and closer neighborhoods',a
  assert.equal(seen.size,72);
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Reformation | geography rolls, held seeds and earlier portable recipes',async()=>{
+ const {nwRollWorld,nwStudioDefaults,nwStudioLayers,nwCheckStudioPreset,nwRiverlandsDefaults}=await import('../src/native/preview-generation.js');
+ const {nwRiverDefaults}=await import('../src/native/river-town.js');
+ for(const [i,form] of ['valley','coast','alpine'].entries()){
+  const values=[i,41,71,12],p=nwRollWorld(nwStudioDefaults(),{},true,()=>values.shift());
+  assert.equal(p.landscape.form,form);assert.equal(p.formatVersion,58);
+  assert.deepEqual([p.landscape.seed,p.landscape.waterSeed,p.seed],[41,71,12]);
+  nwCheckStudioPreset(JSON.parse(JSON.stringify(p)));
+  const before=structuredClone(p);
+  nwRollWorld(p,{land:true,water:true,town:true},true,()=>assert.fail('Locked seed changed'));
+  assert.deepEqual(p,before);
+  for(const key of ['land','water','town']){
+   const next=structuredClone(before),expected=structuredClone(before);
+   if(key==='town')expected.seed=123;
+   else expected.landscape[key==='land'?'seed':'waterSeed']=123;
+   nwRollWorld(next,{land:key!=='land',water:key!=='water',town:key!=='town'},false,()=>123);
+   assert.deepEqual(next,expected);
+  }
+  p.locks=Object.fromEntries(nwStudioLayers.map(k=>[k,12]));
+  nwRollWorld(p,{land:true},true,()=>456);
+  assert.equal(p.seed,12);assert.equal(p.landscape.waterSeed,456);assert.deepEqual(p.locks,Object.fromEntries(nwStudioLayers.map(k=>[k,12])));
+ }
+ for(const [version,landscape] of [[19,nwRiverDefaults()],[57,nwRiverlandsDefaults()]]){
+  const p={...nwStudioDefaults(),formatVersion:version,townVersion:1,landscape};
+  const keys=Object.keys(landscape);
+  nwRollWorld(p,{},true,()=>44);
+  assert.equal(p.formatVersion,version);assert.deepEqual(Object.keys(p.landscape),keys);
+  nwCheckStudioPreset(p);
+ }
+});

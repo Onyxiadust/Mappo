@@ -1,3 +1,7 @@
+## Royal Reformation · Batch I · approved December 17, 2026 Pacific
+
+Simplify Generation Studio and separate land, water and settlement seed controls. Keep historical versions in recipe replay. Leave RGEO-09W through 09Z paused. Preserve native validation and use small local samples with GitHub qualification. No merge or release.
+
 ## Royal Geography · RGEO-09V · approved December 17, 2026 Pacific
 
 The Royal Metropolis uses recipe 58. Grow at connected centers and distinguish their main streets. Preserve access, earlier recipes, waterfront settlement and fixed inputs. Small local examples and GitHub qualification only. No merge or release.

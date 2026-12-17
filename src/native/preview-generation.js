@@ -15,7 +15,7 @@ import {nwMountainRecipe,nwMountMountainMakers} from './mountains.js';
 import {nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
-import {nwSerpentineRoads,nwArchitectShelves,nwReformTown,nwRebuildTown,nwLivingWatershed,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,nwWindingDefaults,nwWildDefaults,nwForgeDefaults,nwRangeDefaults,nwEarthDefaults,nwWatershedDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
+import {nwSerpentineRoads,nwArchitectShelves,nwReformTown,nwRebuildTown,nwLivingWatershed,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
 import {nwFitCamera,nwWorldToScreen,nwScreenToWorld} from './engine/preview-renderer.js';
@@ -152,6 +152,21 @@ export function nwFitWildValley(p){
 }
 
 export function nwRandomizeStudio(p,action,layer){return nwStudioFor(p).randomize(p,action,layer);}
+
+// The three resolved seeds already belong to portable recipes. Session
+// locks govern rerolls only. A town's individual layer locks still win.
+export function nwRollWorld(p,held={},chooseForm=true,draw=()=>crypto.getRandomValues(new Uint32Array(1))[0]){
+ if(!held.land){
+  if(chooseForm){
+   p.landscape??=nwMetropolisDefaults();
+   p.landscape.form=['valley','coast','alpine'][draw()%3];
+  }
+  if(p.landscape)p.landscape.seed=draw();
+ }
+ if(!held.water&&Object.hasOwn(p.landscape??{},'waterSeed'))p.landscape.waterSeed=draw();
+ if(!held.town&&nwStudioLayers.some(k=>!Object.hasOwn(p.locks,k)))p.seed=draw();
+ return nwSetStudioVersion(p,p.advanced??nwNewTownOptions());
+}
 
 export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install}){
  const launch=doc.createElement('button');
@@ -758,13 +773,21 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
  .stats{position:absolute;left:12px;bottom:12px;background:#173e34ed;color:#fff7db;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none}
  .summary{font-size:13px;flex:1;min-width:120px}.error{color:#a53519;font-weight:600}
+ #roll{background:#f0cc82;color:#183b32;border-color:#f0cc82}#roll:hover:not(:disabled){background:#ffe3a5}
+ .seed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:7px 0}
+ .seed-row>label:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center}
+ .seed-row input[type=number]{width:100%;margin:0;padding:7px 4px;font-variant-numeric:tabular-nums}
+ #seed-panel,#basic-town{padding:4px 0 10px}#studio-advanced{margin-top:12px}
+ .side strong{font:600 19px Georgia,serif}.side strong+label{margin-top:8px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{max-width:calc(100% - 24px)}
  @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom .summary{font-size:12px;flex-basis:100%}.bottom{justify-content:flex-end}.top button{font-size:12px}.tools .check{font-size:12px}.bottom button.primary{padding:7px}}
  `);
  const frame=row(root,'frame'),top=row(frame,'top'),heading=row(top,'title');
- const edition=make(heading,'small',null,'ROYAL DIVERSITY   /   GENERATOR 2');make(heading,'h2',null,'Generation Studio');
+ const edition=make(heading,'small',null,'MAPPOSTUDIO   /   PREVIEW');make(heading,'h2',null,'Generation Studio');
  const actions=row(top),body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','map');canvas.setAttribute('aria-label','Town preview. Drag to pan and scroll to zoom.');
- const stats=make(stage,'div','stats',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
+ const brief=make(stage,'div','preview-count',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
  const msg=make(foot,'div','message',null,'summary');msg.setAttribute('role','status');
  const right=row(foot);
  let city=null,camera=null,drag=null,highlight=null,timer,token=0,ready=false,reading=false,p=draft,current;
@@ -784,16 +807,51 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   input.oninput=()=>{p[id]=type==='number'?input.valueAsNumber:input.value;schedule();};return input;
  };
  const start=make(side,'nav','commission');
+ const more=make(side,'details','studio-advanced');
+ make(more,'summary',null,'Advanced settings');
+ const stats=make(more,'p','stats',null,'hint');
+
  start.setAttribute('aria-label','Start a map');
  start.style.cssText='background:#e7eee3;padding:12px;border-radius:9px;margin-bottom:12px';
- make(start,'strong',null,'Town and landscape');
- const biome=select(start,'world-form','Landscape',[
+ make(start,'strong',null,'Landscape');
+ const quickLand=row(start,'grid');
+ const settlement=make(side,'section','basic-town');
+ side.insertBefore(settlement,more);
+ make(settlement,'strong',null,'Settlement');
+ const basics=row(settlement,'grid');
+ const seeds=make(side,'section','seed-panel');
+ side.insertBefore(seeds,more);
+ make(seeds,'strong',null,'Seeds');
+ make(seeds,'p',null,'Random worlds can change geography and grow to fit. Lock land to keep the type, size and seed.','hint');
+ const seedControls={};
+ const presetsBar=row(side);
+ side.insertBefore(presetsBar,more);
+
+ const biome=select(quickLand,'world-form','Geography',[
   ['valley','River valley'],['alpine','Alpine lake district'],['coast','Coastal estuary'],['flat','Flat town only']
  ]);
- const landSettings=make(start,'details','world-settings');
+ const landSettings=make(more,'details','world-settings');
  make(landSettings,'summary',null,'Terrain and water');
+ const scales=[
+  ['size','World size',['spanX','spanY'],[['Small',380,700],['Medium',460,840],['Large',780,1320]]],
+  ['relief','Terrain',['density','ruggedness'],[['Gentle',35,25],['Moderate',62,55],['Rugged',82,80]]],
+  ['water','Water',['width','lakeSize','sources'],[['Light',8,35,1],['Moderate',14,75,2],['Abundant',22,92,2]]]
+ ].map(([key,title,keys,choices])=>{
+  const input=select(quickLand,'basic-'+key,title,[...choices.map(([label])=>[label,label]),['','Custom']]);
+  input.lastElementChild.disabled=true;
+  if(key==='water')input.title='River width, outlet lake size where present, and mountain sources';
+  input.onchange=()=>{
+   const choice=choices.find(([label])=>label===input.value);
+   if(!choice)return;
+   keys.forEach((k,i)=>{p.landscape[k]=choice[i+1];});
+   syncLand();schedule();
+  };
+  return ()=>{
+   input.parentNode.hidden=!keys.every(k=>Object.hasOwn(p.landscape??{},k));
+   input.value=choices.find(c=>keys.every((k,i)=>c[i+1]===p.landscape?.[k]))?.[0]??'';
+  };
+ });
  const course=select(landSettings,'world-axis','River direction',[['auto','Automatic'],['x','North to south'],['y','East to west']]);
- const layout=select(landSettings,'world-layout','Geography',[['metropolis','The Royal Metropolis'],['riverlands','The Riverlands · v57'],['organicCity','The Serpentine Roads · v56'],['kingdomCity','The Mountain Kingdoms · v55'],['infillCity','The War on Empty Land · v54'],['reformCity','The Great Reformation · v53'],['confluenceCity','The Great Confluence · v52'],['riverCity','The River Kingdom · v51'],['watershedCity','Living Watersheds · v50'],['compactCity','The Great Consolidation · v49'],['yardCity','Architectural Reclamation · v48'],['architectCity','Mountain Architects · v47'],['mountainCity','Living Mountains · v46'],['streetsCity','Living Streets · v45'],['valleyCity','The Inhabited Valley · v44'],['linkedCity','The Organic City · v43'],['decorativeCity','The Organic City · v42'],['legacyCity','The Organic City · v41 driveways'],['neighborhood','The Living Neighborhood'],['universal','The Universal Architect'],['estates','The Great Estates'],['households','The Living Household'],['masonry','The Master Masons'],['upper','Architecture on the Heights'],['civic','The Heart of the Kingdom'],['shore','The Waterfront'],['repair','The Missing Links'],['frontage','The Contour Streets'],['climb','The Climbing City'],['reserve','The Royal Reservations'],['roads','The Mountain Roads'],['settlers','The First Settlers'],['living','The Living Landscape'],['winding','The Winding Waters'],['wild','The Untamed Earth'],['drain','Watershed'],['earth','Shaped terrain'],['ranges','Mountain ranges'],['fixed','Fixed valley · World Forge'],['fit','Fit to streets · legacy']]);
  const civicChoice=select(landSettings,'world-center','Town center',[['auto','Auto · follow terrain'],['summit','Summit'],['river','Riverside'],['pass','Mountain pass']]);
  civicChoice.onchange=()=>{p.landscape.civicCenter=civicChoice.value;schedule();};
  const formation=select(landSettings,'world-formation','Landform',Object.entries(NW_EARTH_FORMS));
@@ -1013,9 +1071,6 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   const [point,label]=stops[flowStep++%stops.length];
   focus(point,180);flowReadout.textContent=label;
  });
- button(flowActions,'world-water-roll','Reroll water only',()=>{
-  p.landscape.waterSeed=crypto.getRandomValues(new Uint32Array(1))[0];syncLand();schedule();
- });
  const summitTools=row(landSettings);
  const showPads=check(summitTools,'world-pads','Show 20 m squares',false);
  showPads.onchange=paint;
@@ -1027,34 +1082,10 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  const wildActions=row(landSettings);
  button(wildActions,'wild-fit','Fit valley to town',()=>schedule(0,true));
- button(wildActions,'wild-land','Reroll land only',()=>{
-  p.landscape.seed=crypto.getRandomValues(new Uint32Array(1))[0];syncLand();schedule();
- });
  const landHint=make(landSettings,'p',null,'','hint');
- layout.onchange=()=>{
-  if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','metropolis','riverlands','organicCity','kingdomCity','infillCity','reformCity','confluenceCity','riverCity','watershedCity','compactCity','yardCity','architectCity','mountainCity','streetsCity','valleyCity','linkedCity','decorativeCity','legacyCity'].includes(layout.value)||Object.hasOwn(p.landscape,'density')){
-   const {form,axis,width,levels,rise,seed,waterSeed}=p.landscape;
-   const values={form,axis,width,levels,rise,seed};
-   if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','metropolis','riverlands','organicCity','kingdomCity','infillCity','reformCity','confluenceCity','riverCity','watershedCity','compactCity','yardCity','architectCity','mountainCity','streetsCity','valleyCity','linkedCity','decorativeCity','legacyCity'].includes(layout.value)){
-    const preset=layout.value==='wild'?nwWildDefaults():layout.value==='metropolis'?nwMetropolisDefaults():layout.value==='riverlands'?nwRiverlandsDefaults():layout.value==='organicCity'?nwSerpentineDefaults():layout.value==='kingdomCity'?nwKingdomDefaults():layout.value==='infillCity'?nwReclaimDefaults():layout.value==='reformCity'?nwReformDefaults():layout.value==='confluenceCity'?nwConfluenceDefaults():layout.value==='riverCity'?nwRiverKingdomDefaults():layout.value==='watershedCity'?nwWatershedCityDefaults():layout.value==='compactCity'?nwConsolidationDefaults():layout.value==='yardCity'?nwReclamationDefaults():layout.value==='architectCity'?nwMountainArchitectDefaults():layout.value==='mountainCity'?nwReconstructionDefaults():layout.value==='streetsCity'?nwLivingStreetDefaults():layout.value==='valleyCity'?nwInhabitedDefaults():layout.value==='linkedCity'?nwLinkedCityDefaults():layout.value==='decorativeCity'?nwDecorativeCityDefaults():layout.value==='legacyCity'?nwOrganicCityDefaults():layout.value==='neighborhood'?nwNeighborhoodDefaults():layout.value==='universal'?nwUniversalDefaults():layout.value==='estates'?nwGreatHeightDefaults():layout.value==='households'?nwLivingHouseDefaults():layout.value==='masonry'?nwHeightMasonDefaults():layout.value==='upper'?nwUpperDefaults():layout.value==='civic'?nwCivicDefaults():layout.value==='shore'?nwWaterfrontDefaults():layout.value==='repair'?nwRepairDefaults():layout.value==='frontage'?nwFrontageDefaults():layout.value==='climb'?nwClimbingDefaults():layout.value==='reserve'?nwReservationDefaults():layout.value==='roads'?nwMountainRoadDefaults():layout.value==='settlers'?nwSettlerDefaults():layout.value==='living'?nwLivingDefaults():nwWindingDefaults();
-    if(Object.hasOwn(p.landscape,'density'))for(const key of ['density','branching','ruggedness','breadth'])preset[key]=p.landscape[key];
-    p.landscape={...preset,...values,waterSeed:waterSeed??73};syncLand();schedule();return;
-   }
-   p.landscape=values;
-  }
-  delete p.landscape.streams;delete p.landscape.fill;delete p.landscape.waterSeed;
-  if(!['earth','drain'].includes(layout.value)){delete p.landscape.formation;delete p.landscape.breadth;}
-  if(['fixed','fit'].includes(layout.value)){delete p.landscape.peaks;delete p.landscape.rangeWidth;delete p.landscape.ruggedness;}
-  if(layout.value==='drain')p.landscape={...nwWatershedDefaults(),...p.landscape};
-  else if(layout.value==='earth')p.landscape={...nwEarthDefaults(),...p.landscape};
-  else if(layout.value==='ranges')p.landscape={...nwRangeDefaults(),...p.landscape};
-  else if(layout.value==='fixed')p.landscape={...nwForgeDefaults(),...p.landscape};
-  else{delete p.landscape.spanX;delete p.landscape.spanY;}
-  syncLand();schedule();
- };
  course.onchange=()=>{p.landscape.axis=course.value;schedule();};
  biome.onchange=()=>{
-  if(biome.value==='flat')delete p.landscape;
+  if(biome.value==='flat'){delete p.landscape;seedControls.land.lock.checked=seedControls.water.lock.checked=false;}
   else p.landscape={...(p.landscape??nwMetropolisDefaults()),form:biome.value};
   syncLand();schedule();
  };
@@ -1071,18 +1102,17 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    wildActions.hidden=!wild;formation.parentNode.hidden=!p.landscape.formation;summitTools.hidden=!wild&&!p.landscape.formation;
    formation.value=p.landscape.formation??'mixed';
    flowTools.hidden=!Object.hasOwn(p.landscape,'waterSeed');
-   layout.value=p.landscape.metropolis?'metropolis':p.landscape.riverlands?'riverlands':p.landscape.serpentine?'organicCity':p.landscape.kingdoms?'kingdomCity':p.landscape.infillLand?'infillCity':p.landscape.reform?'reformCity':p.landscape.confluence?'confluenceCity':p.landscape.riverKingdom?'riverCity':p.landscape.watersheds?'watershedCity':p.landscape.consolidate?'compactCity':p.landscape.reclaimYards?'yardCity':p.landscape.architectShelves?'architectCity':p.landscape.reconstruct?'mountainCity':p.landscape.livingStreets?'streetsCity':p.landscape.inhabitedValley?'valleyCity':p.landscape.mountainLinks?'linkedCity':p.landscape.decorativeAccessories?'decorativeCity':p.landscape.organicCity?'legacyCity':p.landscape.neighborhood?'neighborhood':p.landscape.universal?'universal':Object.hasOwn(p.landscape,'estateStage')?'estates':Object.hasOwn(p.landscape,'upperHouseholds')?'households':Object.hasOwn(p.landscape,'upperMasons')?'masonry':Object.hasOwn(p.landscape,'upperArchitecture')?'upper':Object.hasOwn(p.landscape,'civicCenter')?'civic':Object.hasOwn(p.landscape,'waterfront')?'shore':Object.hasOwn(p.landscape,'repairGaps')?'repair':Object.hasOwn(p.landscape,'fittedFrontage')?'frontage':Object.hasOwn(p.landscape,'sharedClimbs')?'climb':Object.hasOwn(p.landscape,'reserveClimbs')?'reserve':Object.hasOwn(p.landscape,'roadGrade')?'roads':Object.hasOwn(p.landscape,'hillside')?'settlers':Object.hasOwn(p.landscape,'valleyInset')?'living':Object.hasOwn(p.landscape,'winding')?'winding':wild?'wild':!flowTools.hidden?'drain':p.landscape.formation?'earth':Object.hasOwn(p.landscape,'peaks')?'ranges':fixed?'fixed':'fit';
-   landHint.textContent=layout.value==='metropolis'?'Build upward near busy junctions and widen public streets between centers where space permits.':layout.value==='riverlands'?'Group homes along dry banks near lakes and bridge approaches. Keep existing crossings.':layout.value==='organicCity'?'Bend streets and approaches through free space. Keep junctions and entrances fixed.':layout.value==='kingdomCity'?'Grow contour streets on successive levels beneath inhabited summits.':layout.value==='infillCity'?'Reclaim dry gaps between neighborhoods. Compare the original town with new blocks and streets.':layout.value==='reformCity'?'Compare finished towns and rebuild scattered districts. Fixed and large layouts stay protected.':layout.value==='confluenceCity'?'Fill gaps between river streets and inhabited slopes with groups of homes. Fixed and large layouts stay protected.':layout.value==='riverCity'?'Reserve a river lake and mountain tributary before laying out waterfront districts. Fixed and large plans keep their layout.':layout.value==='watershedCity'?'Curve streets along the water and fit coves and falls around occupied slopes. Fixed and large plans keep their layout.':layout.value==='compactCity'?'Fill gaps between neighborhoods and extend valley streets toward inhabited slopes. Fixed or large layouts retain their existing plan.':layout.value==='yardCity'?'Compare curved streets for usable yards, varied homes and decorative outbuildings. Large or fixed layouts keep their existing plan.':layout.value==='architectCity'?'Fit winding residential streets, reshape their shelves and look for extra routes between levels. Custom or large towns retain their fixed layout.':layout.value==='mountainCity'?'Compare the initial town with a rebuilt mountainside. Allow extra time for the second layout. Drawn outlines, fixed centers and locked layers retain the initial layout.':layout.value==='streetsCity'?'Homes favor riverbanks and fill gaps between neighborhoods. Upper streets follow the slope. Decorative wings fit around the main entrance.':layout.value==='valleyCity'?'Streets bend with the slopes. Homes favor shorelines and mountain approaches. Outbuildings are decorative. Check Valley access for local streets.':layout.value==='linkedCity'?'Mountain streets seek a public route to the valley. Outbuildings are decorative. Check Valley access for any remaining local streets.':layout.value==='decorativeCity'?'Earlier street planner with decorative outbuildings.':layout.value==='legacyCity'?'Legacy recipe. Select The Organic City for decorative outbuildings.':layout.value==='neighborhood'?'Street neighbors mix single houses, one-wing homes and courts. Automatic plans favor busy streets and leave more yard space at the edges. Use Household candidates to control density or choose a specific layout in Buildings.':layout.value==='universal'?'One fitter tries courtyards and wings on every eligible lot, adapting the house and yard to the street. Set candidates to 100% to try every ordinary property. Stages 1–3 extend houses and wings. District rules take priority.':layout.value==='estates'?'Valley, terrace and summit lots share district styles, stamp packs and household settings. Stage 0 keeps original plans. Stages 1–3 add bays to houses and wings where space permits. Explicit household and district settings take priority.':layout.value==='households'?'Upper households add independent wings around a shared approach. Buildings → The Household overrides the upper share and enables custom layouts, guilds and driveway settings. Tight lots keep a single home.':layout.value==='masonry'?'Mixed uses automatic upper designs. Customize with The Master Masons in Buildings. Fixed forms and weights take priority. Choose Architecture on the Heights for the previous fitter.':layout.value==='upper'?'Footprint, form shares and building size now reach ordinary hillside and summit lots. Mixed also uses local plans. Civic landmarks keep their own shapes.':layout.value==='civic'?'Choose a center. A summit or pass needs a public descent. Without one, the planner looks for river frontage. Visit civic sites to inspect each destination.':layout.value==='shore'?'Follow the banks and gather homes by crossings. Include a plaza for a bridgehead square. Visit waterfront cycles through nearby doors.':layout.value==='repair'?'Retry isolated streets near public landings before assigning lots. Visit a repair to check its valley route.':layout.value==='frontage'?'Fit varied properties and entrances to bends in the upper streets. Violet marks shared ramps.':layout.value==='climb'?'Grow streets from shared mountain landings. In reservations, violet ramps serve multiple streets and circles mark forks.':layout.value==='reserve'?'Reserve streets, turns and bridge approaches before lots. Teal marks reserved links, copper marks climbs and crosses mark rejected approaches. Local-only streets may remain if the search runs out.':layout.value==='roads'?'Mountain roads follow terraces to a valley junction. Lower grades need more space. Local only means the street has no verified valley route.':layout.value==='settlers'?'Choose hillside and summit shares. The remainder stays in the valley. Reserve room for civic buildings. Elevated streets serve their own homes. Routes between elevations are pending.':layout.value==='living'?'Auto follows the longer valley dimension. Higher enclosure brings stepped foothills closer to streets and narrows the valley floor. Fit valley to town if space runs out. Survey high ground to inspect dry shelves. Homes remain on the valley floor.':layout.value==='winding'?'Mountain forks descend to the valley river. Reroll water only changes the channel and shoreline. Lake size is limited by cliff clearance. Fit valley to town resizes terrain around the town.':wild?'Land seed controls mountain locations and ridge paths. Density sets the number of starting points. Branching adds spurs. Valley dimensions protect room for streets. Fit valley to town resizes the clearing and regenerates terrain. Reroll world also fits it. Use Watershed for tributaries and basins.':layout.value==='drain'?'Brooks descend from mountain springs. Basin fill scales closed lakes in mixed highlands or sunken basins. Set it to zero to drain them. Summit checks exclude wet sites.':layout.value==='earth'?'Broader summits leave more level ground. The preview checks five possible 20 × 20 m squares per summit with a 1 m margin. Access is not assessed. Towns remain on the valley floor.':layout.value==='ranges'?'Each range shares a foothill and splits into peaks above its saddles. Levels × Step sets the tallest summit. The town stays on the valley floor.':fixed?'Valley dimensions reserve space for the town. Ridges and lakes extend beyond it. Changing the building count or town seed keeps the land fixed.':'Legacy preset. Terrain follows the street plan.';
+   landHint.textContent='The land seed shapes the slopes. Water follows those slopes. Streets and buildings adapt to the available ground.';
    for(const [k,e] of Object.entries(landInputs)){
     e.parentNode.hidden=!Object.hasOwn(p.landscape,k)||k==='lakeSize'&&p.landscape.form==='coast';e.value=p.landscape[k]??'';
    }
   }
   use.textContent=p.landscape?'Use this world':'Use this town';
  }
- const paths=row(side);
- const impact=make(side,'p','town-impact','','hint');
- const capacity=nwPlanningPanel(side,make,'town-capacity');
- const surveyBox=make(side,'details','royal-survey');
+ const paths=row(more);
+ const impact=make(more,'p','town-impact','','hint');
+ const capacity=nwPlanningPanel(more,make,'town-capacity');
+ const surveyBox=make(more,'details','royal-survey');
  make(surveyBox,'summary',null,'Royal Land Survey');
  const stages=row(surveyBox);
  const phase=select(stages,'survey-phase','Survey',[['after','Open now'],['before','Before streets']]);
@@ -1183,9 +1213,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   siteNumber=0;showSurvey(city?.survey);
   if(overlay.checked&&selectedSite)browseSite(0);else paint();
  };
- const identity=row(side);
+ const identity=row(more);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
- const recipes=select(side,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
+ const recipes=select(settlement,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
   const r=nwStudioStart(k);return [k,r.name+' · '+r.settings.target+' buildings'];
  })]);
  recipes.value=recipe;
@@ -1213,26 +1243,27 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  if(landscape)mountains.restore(landscape);
  button(paths,'mountains','Terrain planner',()=>mountains.open());
- const generate=button(actions,'world-generate','Generate world',()=>schedule(0),'primary');
+ button(actions,'world-generate','Refresh preview',()=>schedule(0));
  button(paths,'domain','Settle current map',domain.open);
- const varyTown=button(paths,'world-town-roll','Reroll town only',()=>{
-  nwRandomizeStudio(p,'reroll','all');$('seed').value=p.seed;schedule();
- });
- const roll=button(actions,'roll','Reroll seed',()=>{
-  nwRandomizeStudio(p,'reroll','all');
-  if(p.formatVersion>=23)p.landscape.waterSeed=crypto.getRandomValues(new Uint32Array(1))[0];
-  if(p.landscape)p.landscape.seed=crypto.getRandomValues(new Uint32Array(1))[0];
-  $('seed').value=p.seed;syncLand();schedule(240,p.formatVersion>=24);
- });
- const shuffle=button(actions,'shuffle','Shuffle settings',()=>{
+
+ const roll=button(actions,'roll','Generate Random World',()=>{
+  const held=Object.fromEntries(Object.entries(seedControls).map(([k,v])=>[k,v.lock.checked]));
+  randomPreview(held,0);
+ },'primary');
+ function randomPreview(held,attempt){
+  nwRollWorld(p,held);
+  sync();recipes.value='custom';
+  schedule(0,false,false,{held,attempt});
+ }
+ const shuffle=button(paths,'shuffle','Shuffle town settings',()=>{
   nwRandomizeStudio(p,'shuffle','all');
   sync();schedule();
  });
  button(actions,'close','Close',dismiss);
- make(side,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
+ make(more,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
  const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes neighborhoods across the town. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
  for(const layer of nwStudioLayers){
-  const g=groups[layer]=make(side,'details','section-'+layer),summary=make(g,'summary',null,pretty(layer));
+  const g=groups[layer]=make(more,'details','section-'+layer),summary=make(g,'summary',null,pretty(layer));
   captions[layer]=make(summary,'span');
   g.open=layer==='settlement'||layer==='roads';
   const line=row(g,'locks');
@@ -1308,7 +1339,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  };
  function syncHearts(){
   const active=!!p.hearts;
-  edition.textContent=p.landscape?'WORLD GENERATOR   /   TOWN + LANDSCAPE':active?'ROYAL REALISM   /   GENERATOR 3':'ROYAL DIVERSITY   /   GENERATOR 2';
+  edition.textContent='MAPPOSTUDIO   /   PREVIEW';
   realism.checked=active;heartPanel.hidden=!active;
   syncCharter();
   household.checked=!!p.household;housePanel.hidden=!p.household;
@@ -1825,7 +1856,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   for(const f of [...sliders,...mixes])f();
  }
 
- const stamps=make(side,'details','stamps');make(stamps,'summary',null,'Custom stamps');
+ const stamps=make(more,'details','stamps');make(stamps,'summary',null,'Custom stamps');
  const which=select(stamps,'which','Assign to',NW_TOWN_REGISTRY.stampTargets.map(k=>[k,nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title+' district']));
  const stampInfo=make(stamps,'p','stamp-info',null,'hint'),stampActions=row(stamps);
  const file=(parent,id,title,callback)=>{
@@ -1884,10 +1915,10 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   assignments.textContent=Object.keys(p.stamps).map(k=>nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title).join(' · ');
  }
  which.onchange=()=>{stampSync();if(reading)schedule();};
- const presets=row(side);side.insertBefore(presets,recipes.parentNode.nextSibling);
- const jump=select(side,'jump','',[['','Jump to settings…'],...[...nwStudioLayers,'stamps'].map(k=>[k,pretty(k)])]);
+ const presets=presetsBar;
+ const jump=select(more,'jump','',[['','Jump to settings…'],...[...nwStudioLayers,'stamps'].map(k=>[k,pretty(k)])]);
  jump.setAttribute('aria-label','Jump to settings');
- side.insertBefore(jump.parentNode,presets.nextSibling);
+ more.insertBefore(jump.parentNode,landSettings);
  jump.onchange=()=>{
   const section=jump.value==='stamps'?stamps:groups[jump.value];
   if(!section)return;
@@ -1906,7 +1937,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   studio.town(next); // Fully admit the new town before discarding the existing draft.
   switchDraft(studio,next,key,pack?null:p);
  }
- file(paths,'preset','Load preset',(text,data)=>{
+ file(presets,'preset','Load preset',(text,data)=>{
   const next=JSON.parse(text);
   if(next?.format==='mappo-mountain-preset'){
    if(data.byteLength>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
@@ -1918,8 +1949,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
   else loadDraft(nwStudioFor(next),next,'custom');
  });
- const guild=make(side,'div','guild-panel');
- side.insertBefore(guild,presets.nextSibling);
+ const guild=make(more,'div','guild-panel');
+ more.insertBefore(guild,identity);
  guild.style.cssText='background:#ede8d8;border:1px solid #d3ccb7;padding:9px;border-radius:8px;overflow-wrap:anywhere';
  make(guild,'strong',null,pack?pack.name:'Community packs');
  make(guild,'p',null,pack?'Pack active · Saved presets include this pack.':'Try community designs in the preview. Your open city stays unchanged.','hint');
@@ -1931,9 +1962,34 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  if(pack)button(buttons,'unload','Remove pack',()=>switchDraft(null));
 
- button(presets,'retry','Refresh',()=>schedule(0));
+
+ basics.append(fields.target.parentNode,fields.pattern.parentNode);
+ settlement.insertBefore(recipes.parentNode,basics);
+ for(const [key,title,input,id] of [['land','Land',landInputs.seed,'wild-land'],['water','Water',landInputs.waterSeed,'world-water-roll'],['town','Town',$('seed'),'world-town-roll']]){
+  const line=row(seeds,'seed-row'),label=input.parentNode;
+  label.firstChild.textContent=title;
+  line.append(label);
+  const lock=check(line,'hold-'+key,'Lock');
+  lock.setAttribute('aria-label','Lock '+key+' seed');
+  const b=button(line,id,'Reroll',()=>{
+   nwRollWorld(p,{land:key!=='land',water:key!=='water',town:key!=='town'},false);
+   sync();schedule();
+  });
+  b.setAttribute('aria-label','Reroll '+key+' only');
+  seedControls[key]={line,lock,button:b};
+  lock.onchange=()=>syncRolls();
+ }
  const rebuild=button(right,'rebuild','Refresh preview',()=>schedule(0),'primary');rebuild.hidden=true;
- make(side,'p',null,'Preset files include seeds, locks and assigned stamp artwork. Loading a preset replaces all settings, including locks.','hint');
+ make(more,'p',null,'Preset files include seeds, section locks and assigned stamps. Loading a preset clears the three temporary seed locks.','hint');
+ function syncRolls(){
+  const townFree=nwStudioLayers.some(k=>!Object.hasOwn(p.locks,k));
+  for(const [key,{line,lock,button}] of Object.entries(seedControls)){
+   line.hidden=key!=='town'&&!Object.hasOwn(p.landscape??{},key==='land'?'seed':'waterSeed');
+   if(line.hidden)lock.checked=false;
+   button.disabled=lock.checked||key==='town'&&!townFree;
+  }
+  roll.disabled=seedControls.land.lock.checked&&(seedControls.water.line.hidden||seedControls.water.lock.checked)&&seedControls.town.button.disabled;
+ }
  function sync(){
   syncLand();
   advanced=p.advanced??nwNewTownOptions();syncAdvanced();
@@ -1943,6 +1999,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   $('labels').checked=p.labels;stampSync();
  }
  function adopt(next,recipe='custom'){
+  for(const {lock} of Object.values(seedControls))lock.checked=false;
   p=next;if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();schedule(0);recipes.value=recipe;
  }
  function invalidate(){
@@ -1961,7 +2018,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   visitPad.disabled=true;summitIndex=0;
   clearTimeout(timer);delete use.dataset.contender;capacity(null);overlay.checked=false;siteNumber=0;showSurvey(null);ready=false;use.disabled=save.disabled=true;
  }
- function schedule(delay=240,fitWild=false,opening=false){
+ function schedule(delay=240,fitWild=false,opening=false,random=null){
+  brief.textContent='Preparing preview…';
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
   houseCount.textContent=courtCount.textContent='';growthList.replaceChildren();tradeList.replaceChildren();houseList.replaceChildren();courtList.replaceChildren();
   charterList.replaceChildren();charterCount.textContent='';
@@ -1979,11 +2037,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   const fixed=nwStudioLayers.filter(k=>Object.hasOwn(p.locks,k));
   const loose=nwStudioLayers.filter(k=>!Object.hasOwn(p.locks,k));
   impact.textContent='Locked sections · '+(fixed.join(', ')||'none')+'. '+(loose.length?'Reroll or shuffle · '+loose.join(', ')+'.':'All six sections held.')+' Street changes can move lots, buildings and landmarks even with locked seeds.';
-  generate.hidden=!p.landscape;
-  varyTown.hidden=p.formatVersion<20;varyTown.disabled=!loose.length;
-  if(p.landscape)impact.textContent+=p.formatVersion>=23?' Reroll world changes the land and water seeds.':' Reroll world also changes the land seed.';
-  roll.textContent=p.landscape?'Reroll world':'Reroll seed';
-  shuffle.disabled=!loose.length;roll.disabled=!loose.length&&!p.landscape;
+
+  for(const update of scales)update();
+  syncRolls();
+  shuffle.disabled=!loose.length;
+  impact.textContent+=' Seed locks affect random rolls in this window. They do not freeze geometry.';
   for(const [k,out] of Object.entries(outputs))out.textContent=s[k]+'%';
   const road=NW_TOWN_REGISTRY.roads[s.pattern];
   for(const [layer,group] of Object.entries(NW_TOWN_CONTROLS))for(const [key,d] of Object.entries(group)){
@@ -1991,7 +2049,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(d.requires)fields[key].parentNode.hidden=!road[d.requires]||key==='loops'&&!!advanced.streets&&lattice();
   }
   rebuild.hidden=!(s.target>500&&delay);
-  if(!rebuild.hidden){report('Large town · Choose Refresh to build the preview.');stats.textContent='Preview out of date';return;}
+  if(!rebuild.hidden){report('Large town · Choose Refresh to build the preview.');brief.textContent=stats.textContent='Preview out of date';return;}
   report('Updating preview…');
   const generation=token;
   let steps;
@@ -1999,6 +2057,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(!dialog.open||generation!==token)return;
    try{
     if(!steps&&fitWild){Object.assign(p.landscape,nwFitWildValley(p));syncLand();}
+    if(!steps&&random&&!random.held.land&&p.formatVersion>=24){
+     const fit=nwFitWildValley(p),q=p.landscape;
+     q.spanX=Math.max(q.spanX,fit.spanX);q.spanY=Math.max(q.spanY,fit.spanY);
+     syncLand();for(const update of scales)update();
+    }
     let next=steps??nwStudioTown(p,false,true);
     if(typeof next.next==='function'){
      steps=next;
@@ -2006,6 +2069,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
      if(!part.done){
       const preview=part.value;
       city=preview.city;camera=null;highlight=null;drag=null;directory();paint();
+      brief.textContent='Comparing layouts…';
       stats.textContent=preview.leader+' · '+preview.groups+' groups · Comparing '+preview.next.toLowerCase()+'…';
       report('Comparing finished layouts. You can still change the settings.');
       use.dataset.contender=String(preview.stage);
@@ -2156,8 +2220,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
     if(realm)stats.textContent+=' · '+realm.final.depth+' consecutive inhabited levels · '+realm.final.linked+' homes on adjoining levels';
     const landUse=city.settlers?.landUse;
     if(landUse)stats.textContent+=' · '+landUse.filled+' gaps covered, '+landUse.opened+' opened (10 m grid)';
+    brief.textContent=main+' main buildings · '+city.planning.counts.roads+' roads'+(p.landscape?.spanX?' · '+p.landscape.spanX+' × '+p.landscape.spanY+' m':'');
     ready=true;use.disabled=save.disabled=false;syncHearts();
-   }catch(e){stats.textContent='Preview out of date';report(e.message,true);}
+   }catch(e){
+    if(random&&random.attempt<2&&(!steps||!use.dataset.contender)&&!(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)){
+     randomPreview(random.held,random.attempt+1);
+     report('Trying another seed combination ('+(random.attempt+2)+' of 3)…');
+     return;
+    }
+    brief.textContent=stats.textContent='Preview out of date';report(e.message,true);
+   }
   },delay);
  }
  const titles=nwStudioTitles;
