@@ -158,7 +158,7 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
  assert(jobs['fast-complete'].includes('Fast change checks complete (not qualification)'));
  assert(jobs['fast-complete'].includes('native-fast.mjs verify'));
  assert(jobs.complete.includes('native-successor-regression.mjs combined'));
- assert(full.includes('max-parallel: 23')&&full.includes('max-parallel: 36'));
+ assert(full.includes('max-parallel: 33')&&full.includes('max-parallel: 82'));
  const file='tests/example.test.js',read=()=>"test('one',()=>{});\ntest('two',()=>{});";
  const catalog={version:1,baseline:[file],suites:[{file,fast:['one'],deferred:['two']}]};
  checkDispatchCatalog(catalog,read);
@@ -302,10 +302,13 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   roster[lane].push(engine+'/qualifyRcv09d'+(group==='api'?'':'-'+group));
  }
  const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
- const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:roster[lane].map((key,i)=>{
+ const {timingRoster}=await import('../scripts/development/royal-express-timing.mjs');
+ const split=timingRoster();
+ assert.deepEqual(Object.values(split).flat().sort(),Object.values(roster).flat().sort());
+ const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:split[lane].map((key,i)=>{
   const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};
  })}));
- assert.equal(scoutTimingSummary(clocks,sample).length,76);
+ assert.equal(scoutTimingSummary(clocks,sample).length,122);
  for(const mutate of [a=>a.pop(),a=>a[0].name='substitution',a=>a[0].engine='firefox',a=>a[1].name=a[0].name]){
   const bad=structuredClone(clocks);mutate(bad.find(r=>r.lane==='current-api-chromium').groups);
   assert.throws(()=>scoutTimingSummary(bad,sample));
@@ -459,7 +462,7 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const lanes=currentBrowserLanes(),order=browserDispatch(lanes,'scout');
  assert.deepEqual([...order].sort(),[...lanes].sort());
  const {first,later}=browserWaves(lanes,'scout');
- assert.equal(first.length,36);assert.equal(later.length,40);
+ assert.equal(first.length,82);assert.equal(later.length,40);
  assert.deepEqual([...first,...later],order);
  assert.deepEqual(browserWaves([...lanes].reverse(),'scout'),{first,later});
  assert.deepEqual(browserWaves(currentBrowserLanes('grand'),'grand'),{first:currentBrowserLanes('grand'),later:[]});
@@ -472,14 +475,14 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  assert.throws(()=>browserDispatch(lanes.slice(1),'scout'));
  assert.throws(()=>browserDispatch([...lanes,lanes[0]],'scout'));
  assert.deepEqual(browserDispatch(currentBrowserLanes('grand'),'grand'),currentBrowserLanes('grand'));
- const jobs=successorNodeJobs({tier:'scout',execution:{shards:23,groups:Array.from({length:23},(_,i)=>({shard:i+1}))}});
+ const jobs=successorNodeJobs({tier:'scout',execution:{shards:33,groups:Array.from({length:33},(_,i)=>({shard:i+1}))}});
  const worker=run.jobs.find(j=>j.name.includes('Node (shard'));
  current.jobs=run.jobs.filter(j=>!j.name.includes('Node (shard')&&!j.name.includes('browser witnesses ('));
  const add=(name,overrides={})=>current.jobs.push({...worker,name,id:current.jobs.length+1,...overrides});
  add('Successor scout independent references');
  for(const {shard} of jobs)add('Successor scout Node (shard '+shard+')');
  for(const lane of currentBrowserLanes())add('Successor scout offline browser witnesses ('+lane+')');
- assert.equal(current.jobs.length,102);
+ assert.equal(current.jobs.length,158);
  const elapsed=jobCensus(current).observedRunnerSec;
  for(const name of ['Build and change-relevant unit checks','Relevant runtime offline browser smoke','Fast change checks complete (not qualification)']){
   add(name,{conclusion:'skipped',steps:[],started_at:null,completed_at:null});

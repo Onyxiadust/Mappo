@@ -80,8 +80,8 @@ export async function catalogue(){
    const hands=family('scout',engine,'current-'+part+'-'+engine,'hands-on-'+engine+'-'+part+'.json','hands-on');
    for(const [scene,task] of cases[part])hands(scene+'-'+task,['trials',{scene,task}],'verified outcome');
   }
-  for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(name==='royal-waters-2k'?'current-waters-'+engine:law,name)(field,[field]);
-  for(const edit of ['solid','texture','border','reset'])scout(law,'royal-palette-desk')(edit,['acceptedEdits',{value:edit}],edit);
+  for(const [name,fields] of Object.entries(cases.law))for(const field of fields)scout(name==='royal-waters-2k'?'current-waters-'+engine:name==='royal-law'?law:'current-law-'+name.slice(6)+'-'+engine,name)(field,[field]);
+  for(const edit of ['solid','texture','border','reset'])scout('current-law-palette-desk-'+engine,'royal-palette-desk')(edit,['acceptedEdits',{value:edit}],edit);
   for(const id of cases.bridges)scout('current-matrix-'+engine,'bridge-lifecycle-matrix')(id,['rows',{id}],'verified outcome');
   for(const [id,fields] of Object.entries(cases.canvas)){
    const lane=id==='05'?canvasAssignments().find(t=>t.engine===engine&&t.id===id).lane:api;

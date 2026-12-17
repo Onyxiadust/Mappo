@@ -592,41 +592,7 @@
         "Winding Waters | bank clearance follows the actual shoreline on both sides",
         "Living Landscape | dry raised shelves near the town and an open valley across seeds",
         "Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots",
-        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map",
-        "First Settlers | elevated homes keep local access and dry support under replay",
-        "First Settlers | validate shares and account for the valley core",
-        "Mountain Roads | native valley reachability and measured switchback grades",
-        "Mountain Roads | grade limits and partial links survive preset replay",
-        "Royal Reservations | approaches precede lots and preserve terrain and water",
-        "Royal Reservations | reject invalid flags and replay reserved approaches",
-        "Climbing City | shared ramps serve reopened public streets",
-        "Contour Streets | fitted lots retain access and valley junctions",
-        "Missing Links | provisional repairs preserve requested levels and reopen on public roads",
-        "Waterfront | dry extensions and bridgehead frontage preserve climbs and water",
-        "Civic centers | summit, river and pass assignments survive reopening",
-        "Upper architecture | selected footprints reach terraces and preserve civic sites",
-        "Highland masons | controls, district preferences and upper entrance preservation",
-        "Upper households | native wings share access and preserve civic lots",
-        "Great estates | shared charters, growth and stamps at both heights",
-        "Universal architect | one household fitter across all elevations",
-        "Living neighborhood | mixed street layouts, access and replay",
-        "Organic city | occupied contour streets and replay",
-        "Decorative accessories | independent wings and functional main buildings",
-        "Mountain links | connected summit routes preserve decorative wings",
-        "Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets",
-        "Living streets | river infill, high street contours and driveway-free courtyard wings",
-        "Living mountains | rebuild detached terrain, protect access and retain constrained worlds",
-        "Mountain architects | occupied rims, short bends and graded shortcuts",
-        "Architectural reclamation | yard-aware bends and independent upper wings",
-        "Great consolidation | occupied hillside branch and closer neighborhoods",
-        "Great consolidation | replay near history work limit preserves terrain",
-        "Living watersheds | occupied coves and native downhill flow survive reopening",
-        "River kingdom | continuous spring to river and occupied shoreline streets",
-        "Great confluence | joint infill preserves occupied banks and functional access",
-        "Great reformation | rank finished coastal districts while retaining access and the brook",
-        "War on empty land | fill a coastal gap after charging for newly vacant land",
-        "Mountain kingdoms | develop consecutive bands below a settled alpine summit",
-        "Serpentine roads | bend coastal approaches with unchanged crossings and bound doors"
+        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map"
       ],
       "deferred": []
     },
@@ -1321,6 +1287,100 @@
         "RP-10 report counts272 actual transactions separately from pressure physics and refusals",
         "RP-10 renderer omits only offscreen ordinary work while wide edges junctions and overlays remain drawable",
         "RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-settlers.test.js",
+      "fast": [
+        "First Settlers | elevated homes keep local access and dry support under replay",
+        "First Settlers | validate shares and account for the valley core",
+        "Mountain Roads | native valley reachability and measured switchback grades",
+        "Mountain Roads | grade limits and partial links survive preset replay",
+        "Royal Reservations | approaches precede lots and preserve terrain and water",
+        "Royal Reservations | reject invalid flags and replay reserved approaches",
+        "Climbing City | shared ramps serve reopened public streets",
+        "Contour Streets | fitted lots retain access and valley junctions"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-links.test.js",
+      "fast": [
+        "Missing Links | provisional repairs preserve requested levels and reopen on public roads",
+        "Waterfront | dry extensions and bridgehead frontage preserve climbs and water",
+        "Civic centers | summit, river and pass assignments survive reopening"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-architecture.test.js",
+      "fast": [
+        "Upper architecture | selected footprints reach terraces and preserve civic sites",
+        "Highland masons | controls, district preferences and upper entrance preservation",
+        "Upper households | native wings share access and preserve civic lots",
+        "Great estates | shared charters, growth and stamps at both heights",
+        "Universal architect | one household fitter across all elevations"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-neighborhoods.test.js",
+      "fast": [
+        "Living neighborhood | mixed street layouts, access and replay",
+        "Organic city | occupied contour streets and replay",
+        "Decorative accessories | independent wings and functional main buildings",
+        "Mountain links | connected summit routes preserve decorative wings"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-valley.test.js",
+      "fast": [
+        "Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets",
+        "Living streets | river infill, high street contours and driveway-free courtyard wings",
+        "Living mountains | rebuild detached terrain, protect access and retain constrained worlds",
+        "Mountain architects | occupied rims, short bends and graded shortcuts",
+        "Architectural reclamation | yard-aware bends and independent upper wings",
+        "Great consolidation | occupied hillside branch and closer neighborhoods"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-watersheds.test.js",
+      "fast": [
+        "Great consolidation | replay near history work limit preserves terrain",
+        "Living watersheds | occupied coves and native downhill flow survive reopening",
+        "River kingdom | continuous spring to river and occupied shoreline streets",
+        "Great confluence | joint infill preserves occupied banks and functional access"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-reformation.test.js",
+      "fast": [
+        "Great reformation | rank finished coastal districts while retaining access and the brook"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-infill.test.js",
+      "fast": [
+        "War on empty land | fill a coastal gap after charging for newly vacant land"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-kingdoms.test.js",
+      "fast": [
+        "Mountain kingdoms | develop consecutive bands below a settled alpine summit"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-serpentine.test.js",
+      "fast": [
+        "Serpentine roads | bend coastal approaches with unchanged crossings and bound doors"
       ],
       "deferred": []
     }

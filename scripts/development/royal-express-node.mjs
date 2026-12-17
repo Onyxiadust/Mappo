@@ -1,3 +1,4 @@
+import {timingRoster} from './royal-express-timing.mjs';
 import assert from 'node:assert/strict';
 import {currentWeights,proposeBalanced} from '../ci-node-timing.mjs';
 import previous from './royal-express-re13-node.json' with {type:'json'};
@@ -13,12 +14,16 @@ export function browserDispatch(lanes,tier){
  assert.equal(tier,'scout');
  const times={};
  for(const {browserSeconds} of [latest,sample]){
-  assert.deepEqual(Object.keys(browserSeconds).sort(),[...lanes].sort());
+  assert.equal(Object.keys(browserSeconds).length,76);
   for(const [lane,t] of Object.entries(browserSeconds)){
    assert(Number.isSafeInteger(t)&&t>0);
    times[lane]=Math.max(times[lane]??0,t);
   }
  }
+ // Split workers inherit their parent's dispatch priority until remeasured.
+ for(const lane of lanes)if(/^current-law-.+-(chromium|firefox)$/.test(lane))
+  times[lane]=times['current-law-'+lane.split('-').at(-1)];
+ assert.deepEqual([...lanes].sort(),Object.keys(timingRoster()).sort());
  assert.deepEqual([...lanes].sort(),Object.keys(times).sort());
  return [...lanes].sort((a,b)=>times[b]-times[a]||a.localeCompare(b));
 }
@@ -26,9 +31,9 @@ export function browserDispatch(lanes,tier){
 export function browserWaves(lanes,tier){
  const ordered=browserDispatch(lanes,tier);
  if(tier==='grand')return {first:ordered,later:[]};
- // 36 browser sessions + 23 Node shards + the independent reference job.
- assert.equal(ordered.length,76);
- return {first:ordered.slice(0,36),later:ordered.slice(36)};
+ // 82 browser sessions + 33 Node shards + the independent reference job.
+ assert.equal(ordered.length,122);
+ return {first:ordered.slice(0,82),later:ordered.slice(82)};
 }
 
 // Freeze the three hosted samples for reproducible planning on every worker.
@@ -42,7 +47,9 @@ export function scoutAssignments(weights,files,historical=false){
   assert(values.every(x=>Number.isSafeInteger(x)&&x>0),file);
   return {file,ms:[...values].sort((a,b)=>a-b)[1]};
  });
- const groups=proposeBalanced(measured,historical?24:23);
+ const geography=measured.filter(r=>r.file.startsWith('tests/native-workbench-'));
+ const groups=proposeBalanced(measured.filter(r=>!geography.includes(r)),historical?24:23);
+ for(const {file,ms} of geography)groups.push({shard:groups.length+1,ms,files:[file]});
  assert(groups.every(group=>group.files.length));
  assert.deepEqual(groups.flatMap(g=>g.files).sort(),[...files].sort());
  return groups;

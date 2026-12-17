@@ -1,0 +1,169 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
+import {nwEncodeNativeDocument as domainBytes} from '../src/native/engine/world-archive.js';
+import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
+import {NW_LIMITS as ruLimits} from '../src/native/engine/world-structure.js';
+
+test('Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:44,townVersion:1,landscape:{...nwInhabitedDefaults(),seed:48}};
+ for(const inhabitedValley of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,inhabitedValley}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:43}));
+ const a=nwStudioTown(p),host=nwMountainHost();host.open(a.bytes);
+ const again=nwMountainHost();again.open(host.save());
+ const w=again.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ assert.deepEqual(w,host.view().document.project.world);
+ const lakes=w.entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Highland lake'));
+ assert(lakes.length>0&&lakes.length<=2);
+ const {nwPlanningGround}=await import('../src/native/planning-ground.js');
+ const ground=nwPlanningGround(w);
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const doors=w.entities.filter(e=>e.kind==='building'&&e.payload.functionalClass!=='decorative').map(({geometry:{transform:{x,y}}})=>({x,y}));
+ assert.equal(doors.length,72);assert(doors.every(p=>!ground.at(p).wet));
+ assert(doors.some(p=>ground.at(p).heightMm>0&&lakes.some(e=>e.geometry.polygons[0].outer.some(v=>dist(p,v)<=35))));
+ const s=a.settlers;
+ assert.equal(s.routes.homes,22);assert.equal(s.repair.isolated,0);
+ assert(s.waterfront.contours.some(({line:[a,b,c],homes,kind})=>kind==='foothill'&&homes&&dist(a,b)+dist(b,c)>100));
+ assert(s.districts.some(d=>{
+  const e=es.get(d.road),a=es.get(e.payload.startId).geometry.position,b=es.get(e.payload.endId).geometry.position;
+  return e.geometry.interior.some(v=>Math.abs((b.x-a.x)*(v.y-a.y)-(b.y-a.y)*(v.x-a.x))>2*dist(a,b));
+ }));
+ // A flared valley parcel formerly blocked the coastal descent after
+ // changing the valley inset. Exercise the same settings as the browser.
+ const coast=nwStudioTown({...p,landscape:{...nwInhabitedDefaults(),form:'coast',
+  civicCenter:'river',roadGrade:18,hillside:25,valleyInset:80}});
+ const check=nwMountainHost();check.open(coast.bytes);
+ assert.deepEqual(coast.settlers.placed,{valley:47,terrace:18,summit:7});
+ assert.equal(coast.settlers.routes.homes,25);
+ assert(coast.settlers.routes.grade<=18);
+});
+
+test('Living streets | river infill, high street contours and driveway-free courtyard wings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwLivingStreetDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:45,townVersion:1,landscape:{...nwLivingStreetDefaults(),form:'alpine',seed:44}};
+ for(const livingStreets of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,livingStreets}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:44}));
+ function run(recipe){
+  const a=nwStudioTown(recipe),h=nwMountainHost();h.open(a.bytes);
+  const reopened=nwMountainHost();reopened.open(h.save());
+  const w=reopened.view().document.project.world;
+  assert.deepEqual(w,h.view().document.project.world);
+  const bindings=new Set(w.relations.filter(r=>r.kind==='access-binding').map(r=>r.sourceId));
+  const buildings=w.entities.filter(e=>e.kind==='building');
+  const wings=buildings.filter(e=>e.payload.functionalClass==='decorative');
+  assert.equal(buildings.length-wings.length,72);
+  for(const e of buildings)assert.equal(bindings.has(e.id),!wings.includes(e));
+  assert.equal(a.settlers.routes.homes,22);
+  assert.deepEqual(a.settlers.placed,{valley:50,terrace:15,summit:7});
+  const upper=new Set(a.settlers.districts.map(d=>d.road));
+  return {land:w.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).map(e=>e.geometry),
+   bends:w.entities.filter(e=>upper.has(e.id)).map(e=>e.geometry.interior),
+   upperWings:a.settlers.architecture.household.properties.length,near:a.settlers.waterfront.doors.length};
+ }
+ const old=run({...p,formatVersion:44,landscape:{...nwInhabitedDefaults(),form:'alpine',seed:44}});
+ const current=run(p);
+ assert.deepEqual(current.land,old.land);assert.notDeepEqual(current.bends,old.bends);
+ assert(current.upperWings>old.upperWings);assert(current.near>old.near);
+});
+
+test('Living mountains | rebuild detached terrain, protect access and retain constrained worlds',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReconstructionDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:46,townVersion:1,landscape:nwReconstructionDefaults()};
+ for(const reconstruct of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reconstruct}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:45}));
+ const snapshot=JSON.stringify(p);
+ const a=nwStudioTown(p),r=a.settlers.reconstruction;
+ assert.equal(JSON.stringify(p),snapshot);
+ assert.equal(r.choice,'Rebuilt slopes');
+ assert(r.alternative.both>r.initial.both&&r.alternative.score>r.initial.score);
+ assert.equal(a.settlers.routes.homes,22);
+ assert.deepEqual(a.settlers.placed,{valley:50,terrace:15,summit:7});
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world;
+ const waters=w.entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Terrace lake '));
+ assert.equal(waters.length,a.settlers.shore);assert(waters.length>0);
+ const served=new Set(w.relations.filter(e=>e.kind==='access-binding').map(e=>e.sourceId));
+ for(const e of w.entities)if(e.kind==='building')assert.equal(served.has(e.id),e.payload.functionalClass==='access-required');
+ const locked=nwStudioTown({...p,locks:{buildings:p.seed}});
+ assert.equal(locked.settlers.reconstruction.attempted,false);
+ const other=nwMountainHost();other.open(locked.bytes);
+ const bands=world=>world.entities.filter(e=>e.kind==='terrainBand').map(e=>e.geometry);
+ assert.notDeepEqual(bands(other.view().document.project.world),bands(w));
+ other.open(host.save());assert.deepEqual(other.view().document.project.world,w);
+});
+
+test('Mountain architects | occupied rims, short bends and graded shortcuts',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwMountainArchitectDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:47,townVersion:1,landscape:{...nwMountainArchitectDefaults(),seed:46,form:'coast'}};
+ for(const architectShelves of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,architectShelves}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:46}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p);
+ assert.equal(JSON.stringify(p),snapshot);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const s=city.settlers,ds=new Map(s.districts.map(d=>[d.road,d]));
+ assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ assert(s.shelves.edges.length>0&&s.shelves.links.length>0);
+ for(const r of s.shelves.edges){
+  assert.equal(ds.get(r.road).support,r.band);
+  const loop=E.get(r.band).geometry.polygons[0].outer;
+  for(const v of r.face)assert(loop.some(t=>t.x===v.x&&t.y===v.y));
+ }
+ for(const l of s.shelves.links){
+  const e=E.get(l.id);
+  assert.equal(e.payload.class,'ramp');assert.equal(e.payload.rights,'public');
+  assert.equal(E.get(ds.get(l.from).support).payload.parentId,ds.get(l.to).support);
+  assert(l.length*1.18<=l.old&&l.grade<=p.landscape.roadGrade);
+ }
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});
+
+test('Architectural reclamation | yard-aware bends and independent upper wings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReclamationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:48,townVersion:1,landscape:{...nwReclamationDefaults(),seed:44,form:'alpine'}};
+ for(const reclaimYards of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reclaimYards}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:47}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(JSON.stringify(p),snapshot);
+ assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ assert(s.districts.some(d=>d.yardScore>0));
+ assert(!s.shelves.fallback);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const wings=s.architecture.household.properties;
+ // The previous alpine plan fit nine wings across three principal forms.
+ assert(wings.length>9&&Object.keys(s.architecture.forms).length>3);
+ for(const a of wings){
+  assert.equal(E.get(a.id).payload.functionalClass,'decorative');
+  assert.equal(a.pathId,null);
+  assert(!w.relations.some(r=>r.kind==='access-binding'&&r.sourceId===a.id));
+  assert(w.relations.some(r=>r.kind==='access-binding'&&r.sourceId===a.principalId));
+ }
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});
+
+test('Great consolidation | occupied hillside branch and closer neighborhoods',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwConsolidationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:49,townVersion:1,landscape:{...nwConsolidationDefaults(),seed:47,form:'alpine'}};
+ for(const consolidate of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,consolidate}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:48}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(snapshot,JSON.stringify(p));assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ const {before,after,moves}=s.waterfront.consolidation;
+ assert(moves.length>0&&after.cost<before.cost&&after.groups<=before.groups);
+ const branch=s.waterfront.contours.find(c=>c.kind==='hillside'&&c.homes>0);
+ assert(branch);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const road=w.entities.find(e=>e.kind==='road'&&e.geometry.interior.some(p=>p.x===branch.line[1].x&&p.y===branch.line[1].y));
+ assert.equal(road.payload.rights,'public');
+ const ends=new Set(w.relations.filter(r=>r.kind==='connection'&&r.targetId===road.id).map(r=>r.sourceId));
+ const doors=w.relations.filter(r=>r.kind==='access-binding');
+ assert.equal(doors.length,72);
+ assert(doors.some(r=>ends.has(r.targetId)));
+ const points=doors.map(r=>E.get(r.sourceId).geometry.transform),seen=new Set([points[0]]);
+ for(const a of seen)for(const b of points)if(Math.hypot(a.x-b.x,a.y-b.y)<=70)seen.add(b);
+ assert.equal(seen.size,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

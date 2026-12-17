@@ -53,18 +53,41 @@ export function verifyCatalog(candidate,prior,source){
  }
 }
 
+// Only the reviewed RGEO-09T tail moves. Preserve the fixed baseline,
+// push-parent ordering and all deferrals, including on later pushes.
+const split=[
+ ['tests/native-workbench-settlers.test.js',8],
+ ['tests/native-workbench-links.test.js',3],
+ ['tests/native-workbench-architecture.test.js',5],
+ ['tests/native-workbench-neighborhoods.test.js',4],
+ ['tests/native-workbench-valley.test.js',6],
+ ['tests/native-workbench-watersheds.test.js',4],
+ ['tests/native-workbench-reformation.test.js',1],
+ ['tests/native-workbench-infill.test.js',1],
+ ['tests/native-workbench-kingdoms.test.js',1],
+ ['tests/native-workbench-serpentine.test.js',1],
+];
+function redistribute(catalog){
+ if(catalog.suites.some(s=>s.file===split[0][0]))return catalog;
+ const work=catalog.suites.find(s=>s.file==='tests/native-workbench.test.js');
+ const titles=work.fast.splice(222);
+ for(const [file,count] of split)catalog.suites.push({file,fast:titles.splice(0,count),deferred:[]});
+ assert.equal(titles.length,0);
+ return catalog;
+}
+
 export function update(mode){
  assert(['--check','--local'].includes(mode));
  const ci=!!(process.env.CI||process.env.GITHUB_ACTIONS);
- const fixed=JSON.parse(git('show',anchor+':'+path));
+ const fixed=redistribute(JSON.parse(git('show',anchor+':'+path)));
  const suiteFiles=git('ls-tree','-r','--name-only',anchor,'--','tests').split('\n').filter(f=>f.endsWith('.test.js'));
  const working=git('ls-files','--cached','--others','--exclude-standard','--','tests').split('\n').filter(f=>f.endsWith('.test.js'));
- assert.deepEqual(working.sort(),suiteFiles.sort(),'Review new or removed suites');
+ assert.deepEqual(working.sort(),suiteFiles.concat(split.map(([file])=>file)).sort(),'Review new or removed suites');
  // Compare with the actual push parent so additions cannot disappear later.
  const before=process.env.GITHUB_EVENT_NAME==='push'&&ci
   ?JSON.parse(read(process.env.GITHUB_EVENT_PATH)).before:'HEAD';
  assert(before==='HEAD'||/^[0-9a-f]{40}$/.test(before));
- const prior=JSON.parse(git('show',before+':'+path));
+ const prior=redistribute(JSON.parse(git('show',before+':'+path)));
  const next=generateCatalog(prior,read);
  verifyCatalog(next,fixed,read);
  verifyCatalog(next,prior,read);

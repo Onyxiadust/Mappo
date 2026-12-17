@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       # Scout uses 23 test jobs plus one independent reference job. Grand retains 16.
-      max-parallel: 23
+      max-parallel: 33
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
@@ -128,7 +128,7 @@ jobs:
       MAPPO_BROWSER_LANE: ${{ matrix.lane }}
     strategy:
       fail-fast: false
-      max-parallel: 36
+      max-parallel: 82
       matrix:
         lane: ${{ fromJSON(needs.plan.outputs.browser_matrix) }}
     runs-on: ubuntu-24.04

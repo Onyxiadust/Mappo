@@ -71,14 +71,25 @@ export function timingSummary(rows,lanes,identity){
 
 // The census is independent of the timing records. A missing or stale ledger
 // invalidates only the measurement, never the underlying browser evidence.
-export function scoutTimingSummary(rows,identity,revision='rcv09d'){
- assert(['re09','re10','re12','re13','rcv09d'].includes(revision));
- const roster=JSON.parse(readFileSync(new URL('./royal-express-'+ (revision==='rcv09d'?'re13':revision) +'-inventory.json',import.meta.url),'utf8'));
- if(revision==='rcv09d')for(const engine of ['chromium','firefox']){
+export function timingRoster(revision='rgeo'){
+ assert(['re09','re10','re12','re13','rcv09d','rgeo'].includes(revision));
+ const roster=JSON.parse(readFileSync(new URL('./royal-express-'+ (['rcv09d','rgeo'].includes(revision)?'re13':revision) +'-inventory.json',import.meta.url),'utf8'));
+ if(['rcv09d','rgeo'].includes(revision))for(const engine of ['chromium','firefox']){
   roster['current-canvas-'+engine].push(engine+'/qualifyRcv09d');
   roster['current-canvas-law-'+engine].push(engine+'/qualifyRcv09d-law');
   roster['current-supplement-'+engine+'-09c3a'].push(engine+'/qualifyRcv09d-supplement');
  }
+ if(revision==='rgeo')for(const engine of ['chromium','firefox']){
+  const lane='current-law-'+engine;
+  const keys='waters bridges automatic-bridges water-movement useful-diagnostics group-bridge waters-lifecycle wet-junctions water-usability assets imagery artwork illustrated portable palette palette-desk palette-tapestry painted-ground living-brush dressed-highways painted-waters style-exchange creator-handbook'.split(' ');
+  const groups=roster[lane].splice(1);
+  assert.equal(groups.length,keys.length);
+  keys.forEach((key,i)=>{roster['current-law-'+key+'-'+engine]=[groups[i]];});
+ }
+ return roster;
+}
+export function scoutTimingSummary(rows,identity,revision='rgeo'){
+ const roster=timingRoster(revision);
  const summary=timingSummary(rows,Object.keys(roster),identity);
  for(const row of rows){
   assert.deepEqual(row.groups.map(g=>g.engine+'/'+g.name),roster[row.lane],row.lane);

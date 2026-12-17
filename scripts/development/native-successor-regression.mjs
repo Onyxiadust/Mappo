@@ -24,7 +24,7 @@ const integerWithin=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 
 export function successorNodeJobs(plan){
  const shards=plan.execution.groups.map(g=>g.shard);
- const count=plan.tier==='scout'?23:16;
+ const count=plan.tier==='scout'?33:16;
  if(!tiers.includes(plan.tier)||plan.execution.shards!==count||
     !same(shards,Array.from({length:count},(_,i)=>i+1)))
   throw Error('Expected the complete ordered Node inventory');
@@ -42,7 +42,7 @@ export function deriveSuccessorPlan(inventory,weights,{source,runId,attempt,tier
     !same(inventory.historical,[...inventory.historical].sort()))
   throw Error('Invalid successor regression classification');
  const tests=[...inventory.native,...inventory.shared].sort();
- const execution=tier==='scout'?{shards:23,groups:scoutAssignments(weights,tests)}
+ const execution=tier==='scout'?{shards:33,groups:scoutAssignments(weights,tests)}
   :{shards:16,groups:measuredAssignments(weights,tests,16)};
  const groups=execution.groups.map(g=>({...g,lane:'native'}));
  return {version:1,source,runId,attempt,tier,legacyAnchor:LEGACY_ANCHOR,legacyTree:LEGACY_TREE,
