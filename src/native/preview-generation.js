@@ -1812,12 +1812,12 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   visitPad.disabled=true;summitIndex=0;
   clearTimeout(timer);capacity(null);overlay.checked=false;siteNumber=0;showSurvey(null);ready=false;use.disabled=save.disabled=true;
  }
- function schedule(delay=240,fitWild=false){
+ function schedule(delay=240,fitWild=false,opening=false){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
   houseCount.textContent=courtCount.textContent='';growthList.replaceChildren();tradeList.replaceChildren();houseList.replaceChildren();courtList.replaceChildren();
   charterList.replaceChildren();charterCount.textContent='';
   masonList.replaceChildren();
-  if(delay)recipes.value='custom';
+  if(delay&&!opening)recipes.value='custom';
   placing=-1;syncHearts();
   nwSetStudioVersion(p,advanced);syncAdvanced();
   const s=p.settings;
@@ -2261,7 +2261,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0);},
+  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
   landscape:mountains.snapshot,
   dispose(){domain.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };

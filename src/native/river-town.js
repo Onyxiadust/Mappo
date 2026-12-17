@@ -1191,7 +1191,9 @@ export function nwLivingWatershed(p,build,world,drafts){
   return e.message.slice(0,150);
  }
  const before=diary.before=census(base);
- try{
+ // Spend the extra full street search only on underserved banks. Once
+ // three main buildings occupy contour streets, focus on fitting water.
+ if(before.frontage<3)try{
   const test=build(drafts.get(base).guide,true),b=test.settlers,after=diary.trial=census(test);
   if(after.groups<=before.groups&&after.gap<=before.gap+3&&after.wet>=before.wet&&
    after.bank>=before.bank&&after.both>=before.both&&after.extras>=before.extras&&
