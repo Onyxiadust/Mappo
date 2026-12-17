@@ -421,3 +421,7 @@ Recipe 54 adds infillLand to 53. Screen valley sites between entrances within 85
 ### RGEO-09S · The Mountain Kingdoms
 
 Recipe 55 adds kingdoms to recipe 54. Survey summits and prioritize the chain of supports beneath a chosen peak. The first challenger spreads terrace capacity across the slope. A second can favor a nearer summit with a larger street. Rank the admitted plans by occupied levels in sequence, homes on adjacent occupied levels, summit homes directly over occupied terraces and upper street geometry. Require no decline in the first three measures. Keep target placement and native access, retain existing brooks and bound losses to spacing, valley coverage, water and architecture. A separate combined test charges for declines in town quality and interior coverage. Protected inputs bypass the search.
+
+### RGEO-09T · The Serpentine Roads
+
+Recipe 56 adds serpentine. Reshape a detached copy of the winning town. Preserve junctions, bridge carriers, direct inter-shelf shortcuts and building positions. Reserve straight segments around access stations and adjust downstream station distances for the new length. Test bends against nearby geometry. Extend ramp runs before trimming corners. Admit the complete candidate with native validation and the usual edit check. If needed, retry without ramps, then on unoccupied approaches only, then retain the original. The routine local sample covers valley, coast and alpine terrain.

@@ -1396,7 +1396,7 @@ function nwTownQuality(w,a){
  return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
 }
 
-export function nwReformTown(base,world,build,progressive=false,reclaim=null,kingdoms=false){
+export function nwReformTown(base,world,build,progressive=false,reclaim=null,kingdoms=false,finishRoads=null){
  const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
  const log={start,attempts:[],winner:'Original'};
  const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
@@ -1440,7 +1440,7 @@ export function nwReformTown(base,world,build,progressive=false,reclaim=null,kin
    best=nwTownQuality(world(city),city.settlers);
   }
   city.settlers.reformation={...log,final:best};
-  return city;
+  return finishRoads?finishRoads(city):city;
  }
 }
 
@@ -1571,4 +1571,110 @@ function nwKingdomCensus(w,a){
   if(streets.get(d.road)?.length)curved+=d.homes;
  }
  return {depth,linked,crowns,curved,score:depth*540+linked*26+crowns*32+curved*5};
+}
+
+// RGEO-09T. Keep junction tangents, occupied frontage and bridge
+// intervals fixed. Spend the remaining open run on terrain-led bends.
+export function nwSerpentineRoads(w,s,q,mode=0){
+ const es=new Map(w.entities.map(e=>[e.id,e])),protectedIds=new Set((s.shelves?.links??[]).map(l=>l.id));
+ const legs=new Map(s.routes.paths.flatMap(p=>p.legs).map(l=>[l.id,l]));
+ const ports=new Map(),changes=[],m=nwCreateStructureMeter();
+ const length=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const total=ps=>ps.slice(1).reduce((n,p,i)=>n+length(ps[i],p),0);
+ const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t||0,y:a.y+(b.y-a.y)*t||0,z:0});
+ for(const r of w.relations)if(r.kind==='connection'){
+  const a=r.payload.targetPort;
+  if(a.kind!=='roadStation'){protectedIds.add(r.targetId);continue;}
+  if(!ports.has(r.targetId))ports.set(r.targetId,[]);
+  ports.get(r.targetId).push(a);
+ }
+ const barriers=[];
+ function wall(e,ps,r,loop=false){
+  for(let j=loop?0:1;j<ps.length;j++){
+   const a=ps[j?j-1:ps.length-1],b=ps[j];
+   barriers.push({e,a,b,r,l:Math.min(a.x,b.x)-r,h:Math.max(a.x,b.x)+r,bottom:Math.min(a.y,b.y)-r,top:Math.max(a.y,b.y)+r});
+  }
+ }
+ for(const e of es.values()){
+  if(e.kind==='bridgeSpan')for(const part of e.geometry.intervals)protectedIds.add(part.carrierId);
+  if(e.kind==='road')wall(e,nwRoadCentreline(e,es),e.payload.width/2);
+  if(e.kind==='accessPath')wall(e,e.geometry.points,e.payload.width/2);
+  if(['waterBody','terrainBand','parcel'].includes(e.kind))for(const ring of e.geometry.polygons)wall(e,ring.outer,0,true);
+ }
+ let index=0;
+ for(const road of es.values()){
+  if(road.kind!=='road'||road.payload.rights!=='public'||protectedIds.has(road.id))continue;
+  const ps=nwRoadCentreline(road,es),leg=legs.get(road.id),stations=ports.get(road.id)??[];
+  const ramp=road.payload.class==='ramp',width=road.payload.width;
+  if(ramp&&(!leg||ps.length!==4)||mode===1&&ramp||mode===2&&(ramp||stations.length))continue;
+  // Extend the approaches before rounding both corners. Cutting an
+  // unextended corner would shorten the run and steepen the ramp.
+  if(ramp&&ps.length===4&&!stations.length&&mode===0){
+   const [a,b,c,d]=ps;
+   const radius=Math.min(3.6,length(b,c)*.30,length(a,b)*.26,length(c,d)*.26);
+   const turn=(p,o,t)=>lerp(p,o,-t/length(p,o));
+   const corner=(p,o,t)=>{
+    const f=lerp(o,p,radius/length(o,p)),g=lerp(o,t,radius/length(o,t));
+    return [f,g];
+   };
+   const x=turn(b,a,radius*.59),y=turn(c,d,radius*.59);
+   const next=[a,...corner(a,x,y),...corner(x,y,d),d],before=total(ps),after=total(next);
+   if(radius>width*.84&&length(b,c)-2*radius>width&&after>=before&&after<before*1.25){
+    road.geometry.interior=next.slice(1,-1);
+    wall(road,next,width/2);
+    changes.push({road:road.id,kind:leg.switchback?'Switchback':'Ramp',before,after,offset:radius*.59,reverse:false,stations:0,line:next});
+    continue;
+   }
+  }
+  if(ramp)continue;
+  const distances=stations.map(p=>p.distance).sort((a,b)=>a-b);
+  const windows=[];
+  let offset=0;
+  for(let j=1;j<ps.length;j++){
+   const a=ps[j-1],b=ps[j],len=length(a,b);
+   const cuts=[offset,...distances.filter(d=>d>offset&&d<offset+len),offset+len];
+   for(let i=1;i<cuts.length;i++){
+    const left=cuts[i-1]+Math.max(4,width*.85),right=cuts[i]-Math.max(4,width*.85);
+    if(right-left>=13)windows.push({j,a:lerp(a,b,(left-offset)/len),b:lerp(a,b,(right-offset)/len),left,right,span:right-left});
+   }
+   offset+=len;
+  }
+  if(!windows.length)continue;
+  const sign=((q.seed+index++*17)>>>0)%2?1:-1;
+  const r=width/2+.46;
+  for(const {j,a,b,left,right,span} of windows.sort((u,v)=>v.span-u.span).slice(0,3)){
+   const u=(b.x-a.x)/span,v=(b.y-a.y)/span;
+   const scale=Math.min(17,span*(.09+.16*q.winding/100));
+   const near=barriers.filter(o=>o.e!==road&&o.h>=Math.min(a.x,b.x)-scale-r&&o.l<=Math.max(a.x,b.x)+scale+r&&
+    o.top>=Math.min(a.y,b.y)-scale-r&&o.bottom<=Math.max(a.y,b.y)+scale+r);
+   // Prefer a curve parallel to the nearest contour or riverbank.
+   const mid=lerp(a,b,.5);
+   let best=null;
+   const shore=near.filter(o=>o.e.kind==='terrainBand'||o.e.kind==='waterBody');
+   const edge=shore.sort((p,t)=>length(mid,p.a)-length(mid,t.a))[0];
+   const favored=edge?Math.sign(u*(mid.y-edge.a.y)-v*(mid.x-edge.a.x))||sign:sign;
+   for(const side of [favored,-favored])for(const factor of [1,.65,.38]){
+    const swing=scale*side*factor;
+    if(Math.abs(swing)<1.2)continue;
+    const reverse=span>37&&((index+q.seed)%3!==0);
+    const profile=reverse?[[.16,.65],[.29,1],[.71,-1],[.84,-.65]]:[[.2,.48],[.39,1],[.61,1],[.8,.48]];
+    const curve=[a,...profile.map(([t,k])=>({x:a.x+u*t*span-v*k*swing||0,y:a.y+v*t*span+u*k*swing||0,z:0})),b];
+    if(near.some(o=>curve.slice(1).some((p,i)=>nwGeometrySegmentsNear(curve[i],p,o.a,o.b,o.r+r,m))))continue;
+    const score=Math.abs(swing)*(side===favored?1.12:1);
+    if(!best||score>best.score)best={curve,score,swing,reverse};
+    break;
+   }
+   if(!best)continue;
+   const next=[...ps.slice(0,j),...best.curve,...ps.slice(j)];
+   const before=total(ps),after=total(next),extra=after-before;
+   if(extra<=0||after>before*1.4)continue;
+   for(const p of stations)if(p.distance>right)p.distance+=extra;
+   road.geometry.interior=next.slice(1,-1);
+   wall(road,best.curve,width/2);
+   changes.push({road:road.id,kind:leg?'Approach':edge?'Contour':'Street',
+    before,after,offset:Math.abs(best.swing),reverse:best.reverse,stations:stations.length,line:next});
+   break;
+  }
+ }
+ return changes;
 }

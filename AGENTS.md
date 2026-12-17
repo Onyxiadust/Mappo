@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09T · approved December 17, 2026 Pacific
+
+The Serpentine Roads uses recipe 56. Reshape open street segments and mountain turns. Preserve fixed player work, crossings, access and earlier recipes. Use a small representative local sample and GitHub qualification. No exhaustive local comparisons. No merge or release.
+
 ## Royal Geography · RGEO-09S · approved December 17, 2026 Pacific
 
 The Mountain Kingdoms uses recipe 55. Prefer inhabited terraces below summit streets on the same mountain. Compare completed layouts against recipe 54 and preserve player work, earlier recipes, access and placement quotas. Report 64 matched towns and five controls. No merge or release.
