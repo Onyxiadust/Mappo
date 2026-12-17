@@ -74,7 +74,7 @@ export function nwCivicCenter(town,s,p){
  const meter=nwCreateStructureMeter();
  const lot=e=>lots.find(l=>nwGeometryPointLocation(e.geometry.transform,l,meter)==='inside');
  const reserved=new Set(points.map(v=>v.id));
- if(p.formatVersion===38)for(const b of town.settlement.household.properties){
+ if(p.formatVersion>=38)for(const b of town.settlement.household.properties){
   reserved.add(b.id);reserved.add(b.principalId);
  }
  const stock=w.entities.filter(e=>e.kind==='building'&&!reserved.has(e.id)&&provider.has(e.id));
@@ -113,10 +113,11 @@ export function nwCivicCenter(town,s,p){
    original.geometry.polygons=other;dest.geometry.polygons=shape;
    [original.payload.height,dest.payload.height]=[dest.payload.height,original.payload.height];
    const landmarkStyle=style(v.id);
-   if(p.formatVersion===38){
+   if(p.formatVersion>=38){
     if(upper)(data.vacated??=[]).push({id:original.id,district:v.district});
     const site=town.settlement.charter.find(b=>b.principalId===dest.id);
     if(site){
+     if(p.formatVersion===39)site.parcelId=w.entities.find(e=>e.kind==='parcel'&&e.geometry.polygons===lot(original)).id;
      style(dest.id).targetId=v.id;
      Object.assign(site,nwCivicPoint(original.geometry.transform),{principalId:v.id});
     }

@@ -2493,3 +2493,37 @@ test('Great estates | shared charters, growth and stamps at both heights',async(
  const stamps=run({...p,settings:{...p.settings,mode:'residential'},stamps:{residential:{text:JSON.stringify(pack),choice:0,percent:100}}});
  assert(stamps.valley.stamps>0&&stamps.architecture.stamps.length>0);
 });
+
+test('Universal architect | one household fitter across all elevations',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwUniversalDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwGeometryWorldPolygons,nwClassifyOccupiedArea}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:39,townVersion:1,landscape:{...nwUniversalDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'river'}};
+ for(const universal of [null,false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,universal}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:38}));
+ const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+ const {project,canvas}=h.view().document,w=project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ const roofs=new Set(canvas.objects.filter(o=>o.settings.roof).map(o=>o.targetId));
+ const {valley,architecture,districts,civic}=a.settlers,owners=new Map(w.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+ const zone=id=>districts.find(d=>d.region===owners.get(id))?.kind??'valley';
+ assert.equal(valley.household.attempted,45);
+ assert.equal(architecture.household.attempted,22);
+ assert.equal(a.settlement.charter.length,67);
+ for(const kind of ['valley','terrace','summit']){
+  const homes=a.settlement.household;
+  assert(homes.courts.some(c=>zone(c.principalId)===kind));
+  assert(homes.growth.some(g=>zone(g.principalId)===kind));
+  assert(homes.guilds.some(g=>zone(g.principalId)===kind));
+ }
+ const m=nwCreateStructureMeter();
+ for(const b of a.settlement.household.properties){
+  assert(!civic.places.some(c=>c.id===b.principalId));
+  assert(roofs.has(b.id)&&roofs.has(b.principalId));
+  assert.equal(owners.get(b.id),owners.get(b.principalId));
+  assert.equal(nwClassifyOccupiedArea(nwGeometryWorldPolygons(es.get(b.id),m),es.get(b.parcelId).geometry.polygons,m),'contained');
+  assert(w.relations.some(r=>r.kind==='access-binding'&&r.sourceId===b.id&&r.targetId===b.pathId));
+ }
+ const off=nwStudioTown({...p,landscape:{...p.landscape,upperHouseholds:0}});
+ assert.equal(off.settlement.household.properties.length,0);
+ assert.equal(off.settlers.total,a.settlers.total);
+});

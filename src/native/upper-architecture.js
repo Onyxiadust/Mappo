@@ -54,6 +54,17 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
   }
   if(!valley)forms[chosen]=(forms[chosen]??0)+1;
  }
+ // V39 defers all ordinary households until civic moves are complete.
+ // Bring the exact parcel and original seed key into the common fitter.
+ if(advanced?.universal){
+  const byId=new Map(world.entities.map(e=>[e.id,e]));
+  for(const site of estate.settlement.charter){
+   const {district,principalId,parcelId,key}=site,e=byId.get(principalId);
+   const {x,y,rotation}=e.geometry.transform,lot=byId.get(parcelId).geometry.polygons;
+   const row={e,site,parcelId,entry:{x,y},rotation,lot,ring:lot[0].outer,key,district,shape:e.geometry.polygons[0],released:true};
+   rows.push(row);released.push(row);
+  }
+ }
  const household=share===null?null:nwUpperHouseholds(world,rows.filter(r=>!r.stamped&&!r.released),advanced,share,seed,m);
  if(estate){
   household.growth=[];
@@ -67,9 +78,10 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
    const wings=group.properties.filter(b=>b.principalId===principalId);
    const memberIds=wings.map(b=>b.id),members=[e,...memberIds.map(id=>entities.get(id))];
    const {wealth,material,profile}=advanced.charter[district];
-   e.payload.height=Math.max(3,e.payload.height+Math.round((wealth-50)/16));
-   for(const b of members)estate.canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,b.payload.height)}}});
-   estate.settlement.charter.push({district,x,y,principalId,memberIds,styled:true});
+   if(!row.site)e.payload.height=Math.max(3,e.payload.height+Math.round((wealth-50)/16));
+   for(const b of row.site?members.slice(1):members)estate.canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,b.payload.height)}}});
+   if(row.site)Object.assign(row.site,{x,y,memberIds});
+   else estate.settlement.charter.push({district,x,y,principalId,memberIds,styled:true});
    if(!wings.length||!advanced.household.growth)continue;
    // The shared bay fitter assumes convex parcels. Check the actual
    // footprint and all other members and approaches before each edit.
@@ -88,6 +100,7 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
    for(const {index,phase,corners,area} of edits)group.growth.push({id:members[index].id,principalId,parcelId,phase,corners,area});
   }
   const valley=estate.settlement.household;
+  if(advanced.universal)Object.assign(valley,{fitted:reclaimed.fitted,routed:reclaimed.routed});
   valley.attempted+=reclaimed.attempted;valley.capacityLimited||=reclaimed.capacityLimited;
   for(const k of ['properties','courts','guilds','growth'])if(reclaimed[k].length)(valley[k]??=[]).push(...reclaimed[k]);
   for(const b of estate.settlement.masons){

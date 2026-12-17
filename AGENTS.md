@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F-F · approved December 16, 2026 Pacific
+
+The Universal Architect uses recipe v39. Retain v38 replay. Use parcel geometry for compact plans, a common household fitter and real access for all elevations. Preserve civic sites and authored stamps. Merge and release remain separate.
+
 ## Royal Geography · RGEO-09F-E · approved December 16, 2026 Pacific
 
 The Great Estates uses recipe v38. Keep v37 replay intact. All ordinary lots including released civic sites get access to the same architecture controls. Preserve custom stamp geometry, independent access and the main count. Merge and release remain separate.

@@ -264,9 +264,9 @@ export const NW_MASON_NAMES=Object.freeze({
 export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  const width=r-l,area=width*d,{complexity,variety,family}=options;
  const theme={L:'ell',T:'tee',U:'yard',courtyard:'court',irregular:'stair'}[kind]??'rectangle';
- // Upper streets have shallower building envelopes. Keep the door at
- // full size and allow compact bays, with an absolute 1.5 m floor.
- const unit=s.elevated ? .70 : 1;
+ // Keep the entrance full size when using compact bays.
+ const compact=s.compactLot??s.elevated;
+ const unit=compact ? .70 : 1;
  const usable=name=>{
   m.spend();
   if(name==='rectangle')return true;
@@ -308,7 +308,7 @@ export function nwMasonShape(s,options,l,r,d,kind,size,ring,m){
  if(rows[0].includes('0')){
   const first=rows[0].indexOf('1'),last=rows[0].lastIndexOf('1')+1;
   xs[first]=Math.min(xs[first],-.8);xs[last]=Math.max(xs[last],.8);
-  if(xs[0]<l||xs.at(-1)>r||xs.some((x,i)=>i&&x-xs[i-1]<(s.elevated?1.5:2))){
+  if(xs[0]<l||xs.at(-1)>r||xs.some((x,i)=>i&&x-xs[i-1]<(compact?1.5:2))){
    s.mason={family:'rectangle',simplified:true};
    return {outer:ring([[l,0],[r,0],[r,d],[l,d]]),holes:[]};
   }
@@ -1633,6 +1633,7 @@ function nwRouteTown(input,field,m){
    if(compose)design={complexity:rule.complexity,variety:masons?.variety??75,
     family:size('charter-family',100)<rule.weight?rule.family:'auto'};
   }
+  if(field.options.advanced?.universal&&!s.crown&&!stamp)s.compactLot=nwCompactParcel(s.ring,entry,m);
   const polygons=stamp?stamp.polygons:[field.options.form?nwFitHouse(s,entry,normal,s.form??form,size,m,design):
    {outer:nwGenRect(-width/2,0,width,depth),holes:[]}];
   const ports=stamp?.payload.ports??[{key:'entry',point:nwGenXY(0,0),role:'entrance'}];
@@ -1649,6 +1650,7 @@ function nwRouteTown(input,field,m){
   if(rule){
    payload.height=Math.max(3,payload.height+Math.round((rule.wealth-50)/16));
    estate={district:s.district,index:specs.length-1,extras:[]};
+   if(field.options.advanced.universal)Object.assign(estate,{parcelIndex,key});
    estates.push(estate);
   }
   if(s.mason)masonry.push({index:specs.length-1,x:entry.x,y:entry.y,...s.mason});
@@ -1662,7 +1664,7 @@ function nwRouteTown(input,field,m){
    if(!stamp)payload.height=NW_CROWN_STYLE[s.crown].height;
    civic.push({s,index:specs.length-1,space:false,custom:!!stamp});
   }
-  if(household&&!s.crown&&!stamp&&s.ring&&size('household-share',100)<(rule?.share??household.share)){
+  if(household&&!field.options.advanced.universal&&!s.crown&&!stamp&&s.ring&&size('household-share',100)<(rule?.share??household.share)){
    candidates.push({s,entry,normal,rotation,foot,bend,size,form:s.form??form,masons:design,estate,rule,
     index:specs.length-1,parcelIndex,polygons,place:placements.at(-1),masonry:s.mason?masonry.at(-1):null,
     rank:size('household-priority',0x100000000)});
@@ -1779,7 +1781,7 @@ function nwRouteTown(input,field,m){
     if(i<queue.length)ordered.push(queue[i]);
     else queues.delete(key);
    }
-   for(const {district,index,extras} of ordered){
+   for(const {district,index,extras,parcelIndex,key} of ordered){
     m.spend();
     const {material,profile}=charter[district],members=[index,...extras];
     const styled=remaining>=2*members.length;
@@ -1791,7 +1793,7 @@ function nwRouteTown(input,field,m){
      roofs.push({targetId:e.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,e.payload.height)}}});
     }
     const {x,y}=specs[index].geometry.transform;
-    rows.push({district,x,y,principalId:ids[0],memberIds:ids.slice(1),styled});
+    rows.push({...(key?{key,parcelId:project.world.entities[parcelIndex].id}:{}),district,x,y,principalId:ids[0],memberIds:ids.slice(1),styled});
    }
    settlement.charter=rows;
    if(roofs.length){result.canvas=nwEmptyCanvas();result.canvas.objects.push(...roofs);}
@@ -1934,10 +1936,15 @@ function nwSurveySites(sites,field,m,outer){
   if(!owners){
    const side=k=>5.65+Math.min(100,lots.frontage*(profile?.width??1))*.062*(1-variation*.55*draw(s,k));
    const back=k=>16.6+Math.min(100,lots.depth*(profile?.depth??1))*.032*(1-variation*.88*draw(s,k));
+   // Claim a wider rear yard for multi-wing layouts before normal
+   // street, terrain and neighbouring-property cuts are applied.
+   const yard=field.options.advanced?.universal&&!s.crown&&field.options.advanced.household.layout&&
+    nwDiversityWord(field.options.seeds.buildings,'buildings',s.key,'household-share')%100<field.options.advanced.charter[s.district].share;
    const l=side('left'),r=side('right'),a=back('rearLeft'),b=back('rearRight');
+   const extra=yard?Math.min(1.25,lots.depth*.015,20-Math.max(a,b)):0;
    // Flare the back line at bends. Adjacent claims and other streets
    // below take precedence over the requested dimensions.
-   s.ring=[offset(front,-l),offset(front,r),offset(b,Math.max(5.6,r+flare('r'))),offset(a,-Math.max(5.6,l+flare('l')))];
+   s.ring=[offset(front,-l),offset(front,r),offset(b+extra,Math.max(5.6,r+flare('r')+extra/2)),offset(a+extra,-Math.max(5.6,l+flare('l')+extra/2))];
   }else{
    // Narrower holdings on busy streets. Depth varies along a block
    // around one common rear line. Cap all requests inside 26 m.
@@ -2327,18 +2334,33 @@ function nwFitUpperLots(rows,form,advanced,seed,m,mode=null){
    if(s.localForm&&size('regional',5)<2){s.form=s.localForm;s.localPlan=s.original;}
    else s.form=NW_HOUSE_FORMS[size('family',NW_HOUSE_FORMS.length)];
   }
+  if(advanced?.universal)s.compactLot=nwCompactParcel(s.ring,s.entry,m);
   s.shape=nwFitHouse(s,s.entry,nwStreetNormal(s.rotation),s.form,size,m,design);
   if(s.mason)s.form=s.mason.family;
  }
 }
+// Use a 10 by 12 m reference lot or a shallow doorstep to select the
+// smaller wall module. V38 and earlier retain their original clearances.
+function nwCompactParcel(ring,entry,m){
+ let twice=0;
+ for(const [i,a] of ring.entries()){
+  m.spend();
+  const b=ring[(i+1)%ring.length],dx=b.x-a.x,dy=b.y-a.y;
+  const cross=dx*(entry.y-a.y)-dy*(entry.x-a.x);
+  if(cross<=.61*Math.hypot(dx,dy))return true;
+  twice+=cross;
+ }
+ return twice<240;
+}
 function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
+ const compact=s.compactLot??s.elevated;
  // Express each inward-offset boundary in entrance coordinates. The
  // surveyed core contains the door and the first 6.5 m of both wings.
  // A ray from the door must stop at the first supporting line it meets.
  const planes=s.ring.map((p,i)=>{
   m.spend();
   const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
-  const limit=dy*(p.x-entry.x)-dx*(p.y-entry.y)-(s.elevated ? .16 : .6)*Math.sqrt(dx*dx+dy*dy);
+  const limit=dy*(p.x-entry.x)-dx*(p.y-entry.y)-(compact ? .16 : .6)*Math.sqrt(dx*dx+dy*dy);
   if(!(limit>0))nwGenFail('entrance clearance');
   return {a:dy*n.y+dx*n.x,b:dy*n.x-dx*n.y,limit};
  });
@@ -2354,7 +2376,7 @@ function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(s.mass??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
  // The 6.5 m valley core can extend past a shallow shelf. Measure
  // both sides of the door before projecting the side walls.
- const core=s.elevated?Math.min(6.5,.90*reach('y',-1.5),.90*reach('y',1.5)):6.5;
+ const core=compact?Math.min(6.5,.90*reach('y',-1.5),.90*reach('y',1.5)):6.5;
  const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',core,sign));
  const span=sign=>reserve?.sign===sign?Math.min(reserve.limit,side(sign)):side(sign);
  const l=-span(-1),r=span(1),w=r-l;
