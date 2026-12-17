@@ -687,3 +687,9 @@ Choose The Serpentine Roads in Geography. After choosing a settlement, Studio be
 Choose **The Riverlands** under Geography. **Next waterfront neighborhood** visits groups of three or more main buildings. The circles mark the building origins at the front of each property. Each origin must be within 35 m of the same nearest water body. Neighbors can be up to 44 m apart along a dry straight line. The count near bridge approaches uses a 45 m radius from span ends. **Fit map** clears the tour. **Visit waterfront** remains available for individual sites.
 
 The preview shows how many main buildings belonged to groups before and after the comparison. Equal counts mean Studio retained the original layout. A candidate can be rejected for lost access, altered bridge geometry, open gaps or a poorer overall town. This search uses vacant surveyed street frontage and keeps the population target. It does not add bridges. Towns over 192 buildings, locked layers, drawn outlines, custom packs or stamps, explicit hearts and zero valley inset follow the existing protected route. Recipe 56 is still available as **The Serpentine Roads**. Map saves are unchanged.
+
+### The Royal Metropolis · recipe 58
+
+Choose **The Royal Metropolis** under Geography. **Next city center** cycles through busy junctions. Rings mark the center and buildings that grew taller. A line traces the route from a secondary center to the core. Zoom out to follow longer routes. The count includes main buildings within a 95 m walk, with overlapping areas assigned to the nearer center.
+
+Centers sets an upper bound. A sparse village may have none. Density controls how far growth reaches and whether low buildings at the core can gain a second extra storey. The number of addresses stays fixed. Main streets may widen by a metre where access permits. Choose **The Riverlands · v57** for the previous layout without these changes.

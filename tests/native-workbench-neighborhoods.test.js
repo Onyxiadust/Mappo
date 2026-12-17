@@ -135,3 +135,42 @@ test('Mountain links | connected summit routes preserve decorative wings',async(
   assert.equal(es.get(b.id).payload.functionalClass,'decorative');assert(!links.has(b.id));
  }
 });
+
+test('Metropolis | connected centers, street hierarchy and vertical growth survive replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwMetropolisDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwBankCensus}=await import('../src/native/waterfront.js');
+ const p={...nwStudioDefaults(),formatVersion:58,townVersion:1,landscape:nwMetropolisDefaults()};
+ for(const metropolis of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,metropolis}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:57}));
+ assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,riverlands:false}}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(JSON.stringify(p),snapshot);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ const {districts,widened,trunk,feeders}=s.metropolis;
+ assert.equal(districts.length,2);
+ assert(districts[0].growth.length&&widened.length&&feeders.length);
+ assert.deepEqual(trunk,districts[1].route);
+ let point=districts[0].point;
+ for(const id of trunk){
+  const {startId,endId,rights}=es.get(id).payload;
+  assert.equal(rights,'public');
+  const a=es.get(startId).geometry.position,b=es.get(endId).geometry.position;
+  if(a.x===point.x&&a.y===point.y)point=b;
+  else{assert.deepEqual(b,point);point=a;}
+ }
+ assert.deepEqual(point,districts[1].point);
+ const bridges=w.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(i=>i.carrierId));
+ for(const {id,before} of widened){
+  assert(trunk.includes(id)&&!bridges.includes(id));
+  assert.equal(es.get(id).payload.width,before+1);
+ }
+ for(const {id,before,after} of districts.flatMap(d=>d.growth)){
+  assert(!s.civic.places.some(p=>p.id===id));
+  assert.equal(es.get(id).payload.height,after);
+  assert(after>before&&after<=15);
+ }
+ assert.deepEqual(nwBankCensus(w),s.riverlands.after);
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

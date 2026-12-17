@@ -1,6 +1,6 @@
 import {nwValleyAxis} from './river-town.js';
 // Dry valley extensions and frontage selection use the same physical banks.
-import {nwRoadCentreline,nwGeometryPathHitsPolygons} from './engine/world-geometry.js';
+import {nwRoadCentreline,nwGeometryPathHitsPolygons,nwRoadLocateStation} from './engine/world-geometry.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -714,4 +714,101 @@ export function nwBankCensus(w){
  const joined=districts.reduce((n,d)=>n+d.homes,0);
  return {wet:homes.length,joined,heads:homes.filter(p=>p.head).length,
   lakes:homes.filter(p=>p.bank.payload.waterKind==='lake').length,districts};
+}
+
+// RGEO-09V. A center serves doors within walking distance, including
+// their private approach. Never jump across a waterway or up a cliff.
+export function nwMetropolis(w,settings,widen=true,landmarks=new Set()){
+ const es=new Map(w.entities.map(e=>[e.id,e])),graph=new Map(),streets=new Map();
+ const length=ps=>ps.slice(1).reduce((n,b,i)=>n+gap(ps[i],b),0);
+ for(const e of es.values()){
+  if(e.kind!=='road'||e.payload.rights!=='public')continue;
+  const {startId:a,endId:b}=e.payload,metres=length(nwRoadCentreline(e,es));
+  streets.set(e.id,{a,b,metres});
+  for(const [from,to] of [[a,b],[b,a]]){
+   if(!graph.has(from))graph.set(from,[]);
+   graph.get(from).push({to,metres,id:e.id});
+  }
+ }
+ const links=new Map(w.relations.filter(r=>r.kind==='connection'||r.kind==='access-binding').map(r=>[r.sourceId,r]));
+ const doors=[];
+ for(const e of es.values()){
+  if(e.kind!=='building'||e.payload.functionalClass!=='access-required'||e.origin!=='generated')continue;
+  const path=es.get(links.get(e.id)?.targetId),r=links.get(path?.id),street=streets.get(r?.targetId);
+  if(street&&path.kind==='accessPath'&&r.payload.targetPort.kind==='roadStation')
+   doors.push({e,street,station:r.payload.targetPort.distance,walk:length(path.geometry.points),road:r.targetId});
+ }
+ function survey(id){
+  const pending=new Set([id]),dist=new Map([[id,0]]),routes=new Map([[id,[]]]);
+  while(pending.size){
+   let u;
+   for(const k of pending)if(u===undefined||dist.get(k)<dist.get(u))u=k;
+   pending.delete(u);
+   for(const edge of graph.get(u)){
+    const n=dist.get(u)+edge.metres;
+    if(n>=(dist.get(edge.to)??Infinity))continue;
+    dist.set(edge.to,n);routes.set(edge.to,[...routes.get(u),edge.id]);pending.add(edge.to);
+   }
+  }
+  const near=[];
+  for(const d of doors){
+   const {a,b,metres}=d.street;
+   const walk=d.walk+Math.min((dist.get(a)??Infinity)+d.station,(dist.get(b)??Infinity)+metres-d.station);
+   if(walk<=95)near.push({...d,walk});
+  }
+  return {id,near,dist,routes,point:es.get(id).geometry.position};
+ }
+ const candidates=[];
+ for(const [id,edges] of graph)if(edges.length>=3)candidates.push(survey(id));
+ const centers=[],covered=new Set(),trunk=new Set(),local=new Set();
+ while(centers.length<Math.min(4,settings.centers)){
+  let best,score=0;
+  for(const c of candidates){
+   if(centers.some(h=>!h.dist.has(c.id)||h.dist.get(c.id)<130||gap(h.point,c.point)<85))continue;
+   const fresh=c.near.filter(d=>!covered.has(d.e.id));
+   if(fresh.length<4)continue;
+   const value=fresh.reduce((n,d)=>n+1-d.walk/150,0);
+   if(value>score){score=value;best=c;}
+  }
+  if(!best)break;
+  for(const d of best.near)covered.add(d.e.id);
+  for(const id of centers[0]?.routes.get(best.id)??[])trunk.add(id);
+  centers.push(best);
+ }
+ const districts=centers.map((c,i)=>({point:c.point,route:centers[0].routes.get(c.id),homes:0,growth:[]}));
+ // One extra storey near a center, two at the heart of a dense town.
+ // Leave the skyline of existing tall buildings and landmarks intact.
+ for(const id of covered){
+  let owner,home;
+  centers.forEach((c,i)=>{
+   const d=c.near.find(x=>x.e.id===id);
+   if(d&&(!home||d.walk<home.walk)){home=d;owner=i;}
+  });
+  const district=districts[owner],e=home.e,before=e.payload.height;
+  district.homes++;local.add(home.road);
+  if(landmarks.has(id)||home.walk>35+settings.density*.55||before>10)continue;
+  const after=Math.min(owner?12:15,before+(!owner&&settings.density>=65&&home.walk<=50?6:3));
+  e.payload.height=after;
+  district.growth.push({id,point:e.geometry.transform,before,after});
+ }
+ const spans=new Set(w.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(i=>i.carrierId)));
+ const widened=[],m=nwCreateStructureMeter();
+ if(widen)for(const id of trunk){
+  const road=es.get(id),before=road.payload.width;
+  if(before<3||before>=9||spans.has(id)||road.origin!=='generated')continue;
+  const after=before+1,ps=nwRoadCentreline(road,es);
+  const edits=[];
+  for(const r of links.values()){
+   if(r.kind!=='connection'||r.targetId!==id)continue;
+   const {distance,side}=r.payload.targetPort;
+   const end=nwRoadLocateStation(ps,distance,side,after,.001,m).point;
+   const path=es.get(r.sourceId).geometry.points;
+   if(path.length===2){const [a,b]=path;path.splice(1,0,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:a.z});}
+   edits.push([path[r.payload.sourcePort.end==='start'?0:path.length-1],end]);
+  }
+  road.payload.width=after;
+  for(const [p,end] of edits)Object.assign(p,end);
+  widened.push({id,before,after});
+ }
+ return {districts,widened,trunk:[...trunk],feeders:[...local].filter(id=>!trunk.has(id))};
 }

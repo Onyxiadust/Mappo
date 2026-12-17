@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09V · approved December 17, 2026 Pacific
+
+The Royal Metropolis uses recipe 58. Grow at connected centers and distinguish their main streets. Preserve access, earlier recipes, waterfront settlement and fixed inputs. Small local examples and GitHub qualification only. No merge or release.
+
 ## Royal Geography · RGEO-09U · approved December 17, 2026 Pacific
 
 The Riverlands uses recipe 57. Prefer dry, inhabited banks, lake neighborhoods and bridge approaches. Preserve crossing geometry, functional access, fixed inputs and earlier recipes. Keep local comparisons small and run GitHub qualification. No merge or release.
