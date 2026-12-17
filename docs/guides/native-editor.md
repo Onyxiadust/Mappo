@@ -655,3 +655,7 @@ Choose Living Watersheds under Geography to compare curved residential streets a
 ### The River Kingdom
 
 Choose The River Kingdom in Geography. Use Next water feature to follow Crown Brook from its high spring to Kingswater on the main river. When only a river lake fits, the town can keep Kingswater without the brook. Mountain forks still follow the source setting. A separate lake feeder can form when sources are enabled. The small coves and Mill Falls can remain separate. Choose Living Watersheds to replay recipe 50.
+
+### The Great Confluence
+
+Select The Great Confluence under Geography and generate a seeded alpine town. The planner can move several homes together to fill a gap between inhabited streets. Look for longer rows near uphill approaches and more yard buildings behind homes. The target counts main buildings. Decorative additions need no separate driveway. Fixed and large layouts have fewer opportunities for changes. Choose The River Kingdom for recipe 51 or reopen a saved recipe to retain its rules.

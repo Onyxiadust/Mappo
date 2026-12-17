@@ -2880,3 +2880,18 @@ test('River kingdom | continuous spring to river and occupied shoreline streets'
  assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Great confluence | joint infill preserves occupied banks and functional access',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwConfluenceDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:52,townVersion:1,landscape:{...nwConfluenceDefaults(),form:'alpine',seed:43}};
+ for(const confluence of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,confluence}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:51}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(snapshot,JSON.stringify(p));assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ assert(s.waterfront.confluence.some(c=>c.to.length===3&&c.from.length===3&&c.after.cost<c.before.cost));
+ assert(s.waterfront.contours.some(c=>['river','lake'].includes(c.kind)&&c.homes));
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world;
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

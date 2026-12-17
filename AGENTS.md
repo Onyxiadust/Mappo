@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09P · approved December 17, 2026 Pacific
+
+The Great Confluence uses recipe 52. Reclaim gaps between hillside and bank districts with coordinated infill. Keep functional access, decorative independence and earlier recipes. Compare 64 towns and five controls with recipe 51. No merge or release.
+
 ## Royal Geography · RGEO-09O · approved December 17, 2026 Pacific
 
 The River Kingdom uses recipe 51. Plan mountain streams, connected lakes and occupied waterfront districts together. Preserve earlier recipes, physical admission, access and decorative wing independence. Compare 64 matched towns and five controls with recipe 50. No merge or release.

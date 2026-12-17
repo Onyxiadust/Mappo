@@ -51,6 +51,9 @@ function nwNeighborhoodPlans(rows,advanced,seed,byId,rel,m){
    if(chosen&&options.layout==='auto'){
     const weight=draw('property',100)+Math.round(23*intensity+.19*(rule.wealth-50));
     let layout=weight<(neighborhood.living?39:52)?'pair':weight<75?'ell':weight<99?'yard':'enclosed';
+    // Keep seeded eligibility and explicit layouts. On automatic plots
+    // try a second side wing before falling back to the original pair.
+    if(neighborhood.confluence&&!neighborhood.custom&&layout==='pair'&&draw('infill',100)<62)layout='ell';
     if(adjacent?.want===layout){
      layout=layout==='pair'?(draw('break',2)?'ell':'yard'):layout==='enclosed'?'yard':'pair';
     }

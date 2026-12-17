@@ -134,6 +134,7 @@ export function nwWaterfront({w,plan},network,q,extend){
  function infill(homes,available,open,centers,m){
   if(homes.length<6)return;
   const fixed=new Set(centers),used=new Set([...homes,...open,...fixed]);
+  if(q.confluence)for(const lot of homes)if(organic.quay(lot))fixed.add(lot);
   const banks=new Map(available.map(s=>[s,nearest(s)]));
   const river=s=>banks.get(s)?.kind==='river'&&banks.get(s).distance<=34;
   const local=homes.slice(0,144),anchors=slopes.slice(0,36);
@@ -184,7 +185,10 @@ export function nwWaterfront({w,plan},network,q,extend){
     const center=slopes.find(p=>distance(p,line[0],line.at(-1))<1);
     if(center)high.push(line[0],center,line.at(-1));
    }
-   nwCloseFrontage(homes,available,open,new Set(centers),high.length?high:slopes,banks,data,m);
+   const protectedLots=new Set(centers);
+   if(q.confluence)for(const lot of homes)if(organic.quay(lot))protectedLots.add(lot);
+   nwCloseFrontage(homes,available,open,protectedLots,high.length?high:slopes,banks,data,m);
+   if(q.confluence)nwConfluence(homes,available,open,protectedLots,high.length?high:slopes,banks,organic.quay,data,m);
   }
  }
  const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}):null;
@@ -349,7 +353,7 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
   }
   // Seek short, dry extensions into the gap below each occupied shelf.
   // Keep the existing public ramps clear and trim every unused branch.
-  if(q.consolidate&&q.rebuilding)for(const goal of slopes){
+  if(q.consolidate&&(q.rebuilding||q.confluence))for(const goal of slopes){
    const starts=nodes.filter(a=>gap(a,goal)>55&&gap(a,goal)<184).sort((a,b)=>gap(a,goal)-gap(b,goal));
    let choice;
    for(const a of starts.slice(0,5))for(const swing of [0,24,-24,48,-48]){
@@ -374,8 +378,12 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
    const {line,a,c,turn}=v;
    const budget=Math.min(5,2+Math.ceil(nodes.length/20))+(q.consolidate?2:0);
    if(added.size>=budget){
-    if(!q.livingStreets||riverAdded||added.size>budget)break;
-    if(c.kind!=='river')continue;
+    if(q.confluence&&added.size<=budget+2){
+     if(c.kind!=='hillside'&&(riverAdded||c.kind!=='river'))continue;
+    }else{
+     if(!q.livingStreets||riverAdded||added.size>budget)break;
+     if(c.kind!=='river')continue;
+    }
    }
    if(sources.has(a)||(!repeat&&used.has(c))||!clear(line))continue;
    const b=line[2];b.key='j:bend:'+added.size;
@@ -415,4 +423,99 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
   }
  }
  return {attract,trim,outline:bounds,quay:s=>['lake','river'].includes(added.get(s.e)?.kind)};
+}
+
+// RGEO-09P. Search a graph of surveyed lots between inhabited groups.
+// The intermediate moves need not improve spacing separately. Test the
+// complete chain with the donor sites removed before moving any home.
+function nwConfluence(homes,available,open,centers,upper,banks,quay,data,m){
+ const locked=new Set([...open,...centers]),occupied=new Set(homes);
+ const anchors=upper.slice(0,64);
+ const spare=available.filter(s=>!occupied.has(s)&&!locked.has(s)&&!s.crown).slice(0,320);
+ const sites=homes.concat(anchors,spare),n=sites.length,fixed=homes.length+anchors.length;
+ const loc=sites.map(s=>s.offset?s.offset(5.8):s);
+ const ids=Array.from({length:fixed},(_,i)=>i);
+ const near=Array.from({length:n},()=>[]),d=new Float64Array(n*n);
+ const wet=i=>banks.get(sites[i])?.distance<=35;
+ const record=data.confluence=[];
+ if(!spare.length||homes.length<6)return;
+ for(let i=0;i<n;i++)for(let j=0;j<i;j++){
+  const l=gap(loc[i],loc[j]);
+  d[i*n+j]=d[j*n+i]=l;
+  if(l<=88){near[i].push(j);near[j].push(i);}
+ }
+ const active=new Set(ids);
+ function measure(points){
+  const best=new Float64Array(points.length).fill(Infinity);best[0]=0;
+  let groups=1,wide=0,cost=0;
+  for(let k=0;k<points.length;k++){
+   let u=-1,l=Infinity;
+   for(let j=0;j<points.length;j++)if(best[j]>=0&&best[j]<l){l=best[j];u=j;}
+   best[u]=-1;
+   if(l>56)groups++;
+   wide=Math.max(wide,l);cost+=Math.max(0,l-43)**2;
+   const r=points[u]*n;
+   for(let j=0;j<points.length;j++)best[j]=Math.min(best[j],d[r+points[j]]);
+  }
+  return {wide,groups,cost:cost+groups*3700+wide*50};
+ }
+ let now=measure(ids);
+ for(let round=0;round<6&&now.groups>1;round++){
+  const unseen=new Set(active),groups=[];
+  for(const start of active)if(unseen.delete(start)){
+   const group=[start];groups.push(group);
+   for(const i of group)for(const j of near[i])if(d[i*n+j]<=56&&unseen.delete(j))group.push(j);
+  }
+  // A donor must have close neighbours. Never release landmarks, bank
+  // streets, reserved plots, newly assigned sites or elevated anchors.
+  const donors=ids.filter(i=>i<homes.length&&!locked.has(sites[i])&&!sites[i].crown&&!quay(sites[i]))
+   .map(i=>({i,rank:near[i].filter(j=>active.has(j)&&d[i*n+j]<36).length-(wet(i)?3:0)}))
+   .filter(a=>a.rank>=1).sort((a,b)=>b.rank-a.rank).slice(0,18);
+  if(!donors.length)break;
+  const options=[];
+  for(const group of groups.sort((a,b)=>b.length-a.length).slice(0,10)){
+   const source=new Set(group),score=new Float64Array(n).fill(Infinity);
+   let queue=group.map(i=>({i,path:[],cost:0}));
+   for(let hop=0;hop<=3&&queue.length;hop++){
+    const next=[];
+    for(const {i,path,cost} of queue)for(const j of near[i]){
+     if(source.has(j)||j<fixed&&!active.has(j))continue;
+     const l=d[i*n+j],value=cost+Math.max(0,l-44)**2+(l>56?2600:0);
+     if(active.has(j)){
+      if(path.length)options.push({path,value});
+     }else if(hop<3&&value+80<score[j]){
+      score[j]=value+80;next.push({i:j,path:path.concat(j),cost:value+80});
+     }
+    }
+    queue=next.sort((a,b)=>a.cost-b.cost).slice(0,40);
+   }
+  }
+  const seen=new Set();
+  let winner,worth=120,tries=0;
+  for(const {path} of options.sort((a,b)=>a.value-b.value)){
+   const key=path.slice().sort((a,b)=>a-b).join(',');
+   if(seen.has(key)||path.length>donors.length)continue;
+   seen.add(key);
+   if(seen.size>24)break;
+   for(let j=0;j<Math.min(9,donors.length);j++){
+    m.spend();if(++tries>160)break;
+    const drop=path.map((_,k)=>donors[(j+k)%donors.length].i);
+    const trial=ids.slice();
+    drop.forEach((i,k)=>{trial[i]=path[k];});
+    const test=measure(trial);
+    if(test.groups>now.groups||test.wide>now.wide+.25||test.cost>=now.cost)continue;
+    const gain=now.cost-test.cost+450*(path.filter(wet).length-drop.filter(wet).length)-path.length*60;
+    if(gain>worth){winner={drop,path,test};worth=gain;}
+   }
+   if(tries>160)break;
+  }
+  if(!winner)break;
+  const {path,drop,test}=winner;
+  record.push({from:drop.map(i=>loc[i]),to:path.map(i=>loc[i]),before:now,after:test});
+  drop.forEach((i,k)=>{
+   const j=path[k];sites[j].district=homes[i].district;homes[i]=sites[j];
+   active.delete(i);active.add(j);ids[i]=j;
+  });
+  now=test;
+ }
 }

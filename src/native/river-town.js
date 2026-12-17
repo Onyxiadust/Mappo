@@ -938,7 +938,7 @@ export function nwRebuildTown(p,build,world){
  const b=next.settlers,r=nwRidgeScore(nwRidgeSurvey(world(next)),b);
  log.alternative=r;
  if(p.landscape.consolidate){
-  for(const v of [initial,r])v.score-=Math.round(v.gap*2.6)+v.groups*37;
+  for(const v of [initial,r])v.score-=Math.round(v.gap*2.6)+v.groups*(p.landscape.confluence?130:37);
  }
  if(b.routes.homes<b.placed.terrace+b.placed.summit||
   Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||b.total<a.total||
