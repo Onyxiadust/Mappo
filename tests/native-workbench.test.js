@@ -2883,7 +2883,7 @@ test('River kingdom | continuous spring to river and occupied shoreline streets'
 
 test('Great confluence | joint infill preserves occupied banks and functional access',async()=>{
  const {nwStudioTown,nwStudioDefaults,nwConfluenceDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
- const p={...nwStudioDefaults(),formatVersion:52,townVersion:1,landscape:{...nwConfluenceDefaults(),form:'alpine',seed:43}};
+ const p={...nwStudioDefaults(),formatVersion:52,townVersion:1,landscape:{...nwConfluenceDefaults(),form:'valley',seed:48}};
  for(const confluence of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,confluence}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:51}));
  const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
