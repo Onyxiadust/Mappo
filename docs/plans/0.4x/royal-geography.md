@@ -275,3 +275,11 @@ Approved December 16, 2026 Pacific. From this update onward, every Royal Atlas s
 The v32 generator retains the v31 draft and replays the chosen proposal before placing isolated groups. Try nearby ground on connected supports, turn the street, revisit public landings and sample previously overlooked summits. Alternate ramp approaches may reach farther along the valley. Accept a replacement only if the number of upper homes with valley access increases and neither elevated quota loses placed homes. Keep all work provisional. No edits to an open map, terrain reshaping, save changes, capacity changes or promotion.
 
 Bound repairs to 56 extra street trials and 18 extra survey windows, at most two trials per neighboring block across up to 20 blocks, and six consecutive failed approaches per support in the window search. Show windows without suitable footprints separately from routing limits, local-only access and unfilled requests. Validate geometry, grade, replay, native editing and reachability by public junction ID after reopening. Keep the 09G qualification decision separate.
+
+## RGEO-09E · The Waterfront
+
+Approved December 16, 2026 Pacific. The v33 generation recipe requires waterfront=true alongside the v32 fields. Editor saves stay unchanged. The detached mountain plan reserves its approaches first. For an unconstrained street network the generator considers up to 24 nearby junctions and ten directions per junction. Up to two public links can extend along a bank. They must stay inside the valley and clear water, cliffs, existing roads and reserved approaches. The normal frontage, parcel and access tests still apply.
+
+The planner scores dry frontage near banks, bridge ends and valley junctions that lead to high ground. A requested plaza gets priority within 45 m of a crossing end. Keep explicit heart assignments and district counts. No new channel cuts or synthetic water. An outlet lake outside the buildable valley may have no nearby lots.
+
+Count valley doors within 35 m of the nearest water polygon, including civic entrances. Measure footprint and lot clearance separately. Compare matched seeds, check public access after reopening, and explain each Atlas scene and its changes. RGEO-09F remains separate.

@@ -2290,3 +2290,30 @@ test('Missing Links | provisional repairs preserve requested levels and reopen o
  assert.deepEqual(replay.settlers.repair,s.repair);
  assert.deepEqual(replay.plan.roads.map(r=>r.points),a.plan.roads.map(r=>r.points));
 });
+
+test('Waterfront | dry extensions and bridgehead frontage preserve climbs and water',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwWaterfrontDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:33,townVersion:1,landscape:{...nwWaterfrontDefaults(),seed:42,form:'valley'}};
+ for(const waterfront of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,waterfront}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:32}));
+ const prior=structuredClone(p);prior.formatVersion=32;delete prior.landscape.waterfront;
+ const old=nwStudioTown(prior),a=nwStudioTown(p),f=a.settlers.waterfront;
+ assert.deepEqual(a.settlers.placed,old.settlers.placed);
+ assert.equal(a.settlers.routes.homes,old.settlers.routes.homes);
+ assert.deepEqual(nwStudioTown(p).settlers.waterfront,f);
+ const open=t=>{const h=nwMountainHost();h.open(t.bytes);return h.view().document.project.world.entities};
+ const land=es=>es.filter(e=>['terrainBand','waterBody'].includes(e.kind)).map(e=>e.geometry);
+ const es=open(a),water=es.filter(e=>e.kind==='waterBody');
+ assert.deepEqual(land(es),land(open(old)));
+ assert.equal(f.doors.length,16);assert(f.streets>=2);
+ assert.equal(f.squares,1);assert(f.plazas[0].head<=45);
+ assert.equal(f.extensions.length,2);
+ for(const line of f.extensions)for(const body of water)
+  assert(!nwGeometryPathHitsPolygons(line,4,body.geometry.polygons,nwCreateStructureMeter()));
+ for(const d of f.doors){
+  assert(d.distance>0&&d.distance<=35);
+  assert(es.some(e=>e.kind==='building'&&e.geometry.transform.x===d.x&&e.geometry.transform.y===d.y));
+ }
+});

@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09E · approved December 16, 2026 Pacific
+
+[The Waterfront](docs/plans/0.4x/royal-geography.md#rgeo-09e--the-waterfront) adds v33 valley frontage near banks and crossings. Preserve previous preset replay. RGEO-09F, merge and release remain separate.
+
 ## Royal Geography · RGEO-09D · approved December 16, 2026 Pacific
 
 [The Missing Links](docs/plans/0.4x/royal-geography.md#rgeo-09d--the-missing-links) adds v32 provisional street repairs. Keep v31 replay. RGEO-09E, merge and release remain separate.

@@ -544,7 +544,9 @@ Open **Royal Land Survey** in Generation Studio with a fixed landscape. Compare 
 
 Green, blue, violet and amber indicate clear 20, 10, 5 and 2 m cells in patches with fits. White outlines show tested rectangles. The dark rectangle is the top fit in the selected patch. Browse patches to zoom. A patch without a coarse center contains no earlier sample center on the same elevation inside this local group. The street length estimate projects the footprint parallel to a nearby road. A fit leaves ownership, frontage, access, ramps and final placement unresolved. Clear scan, close the survey or regenerate to dismiss. No survey overlay is saved.
 
-**The Missing Links** is the default under **Terrain and water → Geography**. This v32 recipe tries to reconnect isolated neighborhoods before assigning lots. **Valley access** compares the original draft with the chosen proposal. Use **Visit repair** to focus on each new street in blue. A repair may move proposed homes to another suitable site of the same ground type. Existing maps stay unchanged.
+**The Waterfront** is the default under **Terrain and water → Geography**. In v33 the planner looks for dry street extensions, favors frontage near banks and mountain approaches, and places a requested plaza near a bridge when space permits. **Visit waterfront** cycles through valley building entrances within 35 m of water, including civic buildings. This measures straight-line distance to the nearest bank. Remote lakes can stay undeveloped.
+
+**The Missing Links** remains available. This v32 recipe tries to reconnect isolated neighborhoods before assigning lots. **Valley access** compares the original draft with the chosen proposal. Use **Visit repair** to focus on each new street in blue. A repair may move proposed homes to another suitable site of the same ground type. Existing maps stay unchanged.
 
 **Local only** means the home has a street but no public descent. **Missing** counts homes absent from their requested level. A window without a matching footprint describes only the area surveyed. A search limit means a connection may still be possible. Hard cases take longer to generate.
 

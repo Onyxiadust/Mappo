@@ -1,3 +1,4 @@
+import {nwWaterfront} from './waterfront.js';
 // RGEO-09A. Plan on a detached street graph before nwStreetSites assigns
 // any valley frontage. Rebuild the draft if the graph expands.
 import {nwEmptyProject,nwCreateStructureMeter,nwPlanAddresses} from './engine/world-structure.js';
@@ -8,8 +9,9 @@ import {nwSettleShelves} from './terraces.js';
 export function nwReserveClimbs(land,input,q,needs,seed){
  const {route,dry,expand}=land;
  const key=p=>p.x+','+p.y;
- let network,draft;
+ let network,draft,extend,baseEdges,baseNodes;
  function reserve(){
+  if(q.waterfront){network.edges.length=baseEdges;network.nodes.length=baseNodes;}
   const project=nwEmptyProject(input.worldNamespace,input.allocationNamespace,input.name);
   const w=project.world,ns=w.allocation.namespaces[0];
   const emit=(kind,geometry,payload={})=>{
@@ -61,13 +63,14 @@ export function nwReserveClimbs(land,input,q,needs,seed){
      draft=candidate;
     }
    }
+   if(q.waterfront)land.quay=nwWaterfront(draft,network,q,extend);
    const selected=draft.result;
    selected.repair={before,after:selected.routes.homes,gain:selected.routes.homes-before,
     isolated:selected.districts.filter(d=>!d.connected).reduce((s,d)=>s+d.homes,0),
     shortage:selected.unmet.summit+selected.unmet.terrace,search};
   }
  }
- land.route=(net,b,m)=>{route(net,b,m);network=net;reserve()};
+ land.route=(net,b,m)=>{route(net,b,m);network=net;extend=!b;baseNodes=net.nodes.length;baseEdges=net.edges.length;reserve()};
  land.expand=()=>{expand();reserve()};
  land.dry=s=>{
   if(!dry(s))return false;
@@ -82,6 +85,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
  };
  return project=>{
   const {plan,w,owner,result}=draft,world=project.world;
+  if(q.waterfront)result.waterfront=land.quay.report(world);
   plan.populate();
   const extra=w.entities.slice(plan.base),records=extra.concat(w.relations);
   const allocation=nwPlanAddresses(world.allocation,input.allocationNamespace,records.map((_,i)=>'reserved:'+i));

@@ -2629,6 +2629,8 @@ function nwGenerateCrownTown(input,settings,roads,lots,form,mode,packs,choices,c
 
 function nwCrownPlan(available,homes,open,centers,field,m){
  const {buildings,spaces}=field.options.crown;
+ const quay=field.options.land?.quay;
+ if(quay)for(const s of available){m.spend();quay.rank(s);}
  const protectedSites=new Set(centers),forbidden=new Set(open),destinations=[];
  const distance=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
  const used=new Set(homes);
@@ -2646,7 +2648,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
    m.spend();if(s.crown)continue;
    const separation=destinations.some(p=>distance(s,p)<28**2);
    const penalty=NW_CROWN_BUILDINGS.includes(kind)&&separation?10000:0;
-   const value=(home||s.district===preferred?0:1e8)+penalty+Math.round(distance(s,focus))+
+   const value=(quay&&kind==='plaza'&&s.head<=45?-2e8+100000*s.head:0)+(home||s.district===preferred?0:1e8)+penalty+Math.round(distance(s,focus))+
     nwDiversityWord(field.options.seeds?.landmarks??field.seed,'districts',s.key,'crown:'+kind)%220;
    if(value<score){best=s;score=value;}
   }
@@ -2675,7 +2677,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
  for(const name of anchors.keys()){
   const local=destinations.filter(p=>p.district===name);
   const rest=homes.filter(s=>s.district===name&&!protectedSites.has(s));
-  if(!local.length||field.options.hearts){selected.push(...rest);continue;}
+  if(!local.length&&!quay||field.options.hearts){selected.push(...rest);continue;}
   const pool=available.filter(s=>s.district===name&&!forbidden.has(s)&&!protectedSites.has(s));
   for(const s of pool){
    m.spend();let rank=used.has(s)?0:5000;
@@ -2684,7 +2686,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
     if(NW_CROWN_STYLE[p.crown].density==='core')rank-=Math.max(0,9000-d*3);
     if(NW_CROWN_STYLE[p.crown].density==='estate')rank+=Math.max(0,12000-d*10);
    }
-   s.civicRank=rank+nwDiversityWord(field.options.seeds?.landmarks??field.seed,'districts',s.key,'infill')%300;
+   s.civicRank=rank-(s.bankScore??0)+nwDiversityWord(field.options.seeds?.landmarks??field.seed,'districts',s.key,'infill')%300;
   }
   pool.sort((a,b)=>{m.spend();return a.civicRank-b.civicRank||a.index-b.index;});
   selected.push(...pool.slice(0,rest.length));
@@ -2694,6 +2696,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
   m.spend();
   p.e.width=Math.max(NW_CROWN_STYLE[p.crown].approach,p.e.width);
  }
+ if(quay)quay.record(destinations);
  return [...selected,...destinations.filter(s=>NW_CROWN_SPACES.includes(s.crown))];
 }
 

@@ -601,7 +601,8 @@
         "Royal Reservations | reject invalid flags and replay reserved approaches",
         "Climbing City | shared ramps serve reopened public streets",
         "Contour Streets | fitted lots retain access and valley junctions",
-        "Missing Links | provisional repairs preserve requested levels and reopen on public roads"
+        "Missing Links | provisional repairs preserve requested levels and reopen on public roads",
+        "Waterfront | dry extensions and bridgehead frontage preserve climbs and water"
       ],
       "deferred": []
     },
