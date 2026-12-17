@@ -2749,3 +2749,29 @@ test('Living mountains | rebuild detached terrain, protect access and retain con
  assert.notDeepEqual(bands(other.view().document.project.world),bands(w));
  other.open(host.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Mountain architects | occupied rims, short bends and graded shortcuts',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwMountainArchitectDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:47,townVersion:1,landscape:{...nwMountainArchitectDefaults(),seed:46,form:'coast'}};
+ for(const architectShelves of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,architectShelves}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:46}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p);
+ assert.equal(JSON.stringify(p),snapshot);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const s=city.settlers,ds=new Map(s.districts.map(d=>[d.road,d]));
+ assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ assert(s.shelves.edges.length>0&&s.shelves.links.length>0);
+ for(const r of s.shelves.edges){
+  assert.equal(ds.get(r.road).support,r.band);
+  const loop=E.get(r.band).geometry.polygons[0].outer;
+  for(const v of r.face)assert(loop.some(t=>t.x===v.x&&t.y===v.y));
+ }
+ for(const l of s.shelves.links){
+  const e=E.get(l.id);
+  assert.equal(e.payload.class,'ramp');assert.equal(e.payload.rights,'public');
+  assert.equal(E.get(ds.get(l.from).support).payload.parentId,ds.get(l.to).support);
+  assert(l.length*1.18<=l.old&&l.grade<=p.landscape.roadGrade);
+ }
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

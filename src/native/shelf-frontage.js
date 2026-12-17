@@ -4,7 +4,7 @@ import {nwHillPlan} from './hill-lords.js';
 import {nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwRoadLocateStation} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
 
-export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,living=false}){
+export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,living=false,shape=0}){
  let state=seed>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const count=(r-l)/9,origin=pos(0,-4.4),axis=pos(1,-4.4);
@@ -32,6 +32,15 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
   if(!i||i===count)return 0;
   const t=(x-xs[0])/(xs[count]-xs[0]);
   const bend=nearest(x)-left*(1-t)-right*t;
+  if(shape){
+   // The doorway normal and the rear line of every lot follow the
+   // proposed street. Keep both ramp junctions at their original sites.
+   const side=(both&&bow<0?-1:1)*(both&&shape<0?-1:1);
+   const peak=count===2?2.19:shape===2?2.52:Math.min(4.65,2.62+.38*count);
+   const wave=Math.sin(Math.PI*t);
+   const contour=Math.max(-.85,Math.min(.85,bend*.21));
+   return side*Math.min(4.25,wave*(peak+contour*.55+bias*Math.sin(t*2*Math.PI)));
+  }
   if(flow&&count>=3){
    // Stay in the reserved envelope. The rim's chord residual bends
    // the lane toward or away from the hill without moving the ramps.
@@ -52,8 +61,13 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
  });
  // Bound the tangent change beside each door, including very short ends.
  for(const dir of [1,-1])for(let k=1;k<count;k++){
-  const i=dir>0?k:count-k,j=i-dir,limit=Math.abs(xs[i]-xs[j])*(flow?.34:.205);
+  const i=dir>0?k:count-k,j=i-dir,limit=Math.abs(xs[i]-xs[j])*(shape?.375:flow?.34:.205);
   ys[i]=Math.max(ys[j]-limit,Math.min(ys[j]+limit,ys[i]));
+ }
+ if(shape&&Math.max(...ys.map(Math.abs))<2.04){
+  const k=ys.indexOf(Math.max(...ys));
+  const mid=k&&k<count?k:Math.floor(count/2);
+  ys[mid]=(ys[mid]<0?-1:1)*2.06;
  }
  const points=xs.map((x,i)=>({...pos(x,ys[i]-4.4),z:0}));
  const lots=[],lengths=[0];

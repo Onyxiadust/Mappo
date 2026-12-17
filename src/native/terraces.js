@@ -387,9 +387,10 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const index=districts.length;
   function populate(){
    if(q.fittedFrontage){
-    const fit=flow=>nwShelfFrontage({living:q.livingStreets,l,r,n,both,pos,kind,flow,seed:seed+Math.imul(index+1,2654435761),
+    const fit=(flow,shape=0)=>nwShelfFrontage({shape,living:q.livingStreets,l,r,n,both,pos,kind,flow,seed:seed+Math.imul(index+1,2654435761),
      ring:bands.find(b=>b.id===g.id).geometry.polygons[0].outer,m});
-    const row=(q.inhabitedValley&&fit(true))||fit(false);
+    const row=(q.architectShelves&&(fit(true,1)||fit(true,-1)||fit(true,2)))||
+     (q.inhabitedValley&&fit(true))||fit(false);
     if(row&&!row.lots.some(c=>corridors.some(ps=>nwGeometryPathHitsPolygons(ps,1.2,c.parcel,m)))){
      road.geometry.interior=row.points.slice(1,-1);
      d.frontage=row.lots.map(({form,frontage,setback,entry})=>({form,width:frontage,setback,entry}));

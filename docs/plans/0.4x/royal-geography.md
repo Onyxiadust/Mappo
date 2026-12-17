@@ -367,3 +367,11 @@ For an eligible layout require at least the original number of primary buildings
 The bounded first implementation skips a second full world above 192 requested buildings, with no inset, or with explicit outlines, hearts, locks, packs or stamps. Keep the first admitted world on a rejected alternative. No automatic reconstruction on loading, changing or saving accepted towns. No change to the native map format.
 
 The second proposal runs shared climbs and frontage repair together. Reuse support lookups only for the lifespan of one unchanged terrain proposal. Route candidates retain their original tie order. For a rebuilt proposal with an uphill outbuilding, run a trial 10 cm move, undo and redo on a separate editor host before selection. If the probe fails, keep the initial layout. This test samples one outbuilding and cannot guarantee every edit will fit.
+
+## RGEO-09K · The Mountain Architects
+
+Approved December 17, 2026. Recipe 47 coordinates street profiles, occupied shelf contours and links between levels. Keep v46 available for replay. Reuse the two-draft selection, grade limits and authored-work protections from G27. In the eligible drafts, fit shorter curves as well as long contour streets. Keep the two existing junctions. Check parcel clearances, building footprints and driveway access before keeping a frontage. Accessory buildings remain decorative.
+
+Trace three stations along the frontage to shape an eligible supporting rim. Reject obstructions in the swept area. Limit each world to six shaped rims and three new ramps. Try direct and bent routes between neighboring occupied levels, including ordinary approach junctions within 80 m. The current shortest public route between the proposed endpoints must be at least 1.18 times the new length. Keep the old descents. Use the final support polygons for the land survey. Retain native admission and detached edit checks. If a draft fails, retry without the optional shelf and link changes. If necessary use the v46 layout.
+
+Compare 64 matched towns and five extra cases. Check inserted contour points, ramp grades, public connectivity and route lengths on reopened geometry. Report water proximity and spacing alongside street curvature.

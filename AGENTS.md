@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09K · approved December 17, 2026 Pacific
+
+Mountain Architects uses recipe 47. Shape supporting rims from occupied streets and fit useful extra routes between adjacent levels within the approved generation sandbox. Keep grades, physical validation, existing descents and independent decorative accessories. Preserve earlier recipe replay. Compare against 64 matched towns and five additional cases. No merge or release.
+
 ## Royal Geography · RGEO-09J · approved December 17, 2026 Pacific
 
 G27 applies to disposable generated worlds only. Living Mountains uses generation preset v46. Protect player work and previous recipe replay. Compare alternate terrain at the same seeds, retain native validation, main quotas, access and decorative accessory semantics. Report 64 survey towns and five additional cases. No merge or release.

@@ -629,3 +629,9 @@ New worlds start with **Living Streets** in World Generator → Geography. Look 
 In **World Generator → Geography**, Living Mountains generates a first town, then tries a second layout with rebuilt relief. Allow extra generation time. The placement summary tells you whether Mappo chose rebuilt slopes, original terrain or a fixed layout. Compare river crossings, the outer rows of houses and paths from elevated streets down to the valley. Up to two new glacial lakes may form beside occupied shelves. Only the principal building requires access.
 
 Choose **Living Streets · v45** for the earlier generator. Recipe 46 keeps the initial layout for targets over 192, a zero valley inset, locked layers, drawn outlines, explicit hearts, imported packs or stamps. The comparison runs on new drafts only. Opening a town never rebuilds it.
+
+### Mountain Architects · RGEO-09K
+
+World Generator → Geography starts in Mountain Architects. Follow the upper roads through shorter bends and look for a shelf edge shaped to the row of homes. Where two occupied levels are close enough, an extra public ramp can shorten the trip. Existing routes remain available. The placement summary reports shaped rims and extra climbs. A zero means the corresponding change did not fit or was discarded.
+
+Choose Living Mountains · v46 for the previous behavior. The same fixed-layout exceptions apply. The extra fitting pass can take longer. Older recipes and existing maps retain their saved behavior.

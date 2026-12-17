@@ -3,7 +3,7 @@ import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
-import {nwPrepareTerrainBands,nwGeometryPointLocation,nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
+import {nwGeometryPathHitsPolygons,nwGeometrySegmentsNear,nwSegmentRelation,nwPrepareTerrainBands,nwGeometryPointLocation,nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
 
@@ -802,6 +802,11 @@ export function nwRiverTownPlan(q,guide=null){
   return bridges;
  }
  return {survey:reserved?nwRoyalSurvey(q,reserved):null,get reservedEntities(){return reserved?reserved.length+crossings:0;},
+  surveyCurrent(w){
+   const rows=w.entities.filter(e=>e.kind==='terrainBand'||e.kind==='waterBody');
+   const ids=new Map(rows.map((e,i)=>[e.id,i]));
+   return nwRoyalSurvey(q,rows.map(e=>({...e,parent:ids.get(e.payload.parentId)??null}))).finish(w);
+  },
   route,expand(){if(fixed)checkBounds();else center*=1.5;},dry,finish};
 }
 
@@ -973,4 +978,195 @@ export function nwFitShore(w,q){
   if(chosen.length===2)break;
  }
  return chosen.length;
+}
+
+// RGEO-09K. Shape a band at street scale. The chosen frontage and its
+// attached climbs are already fixed. Each cut moves a real contour,
+// keeping a collar around parcels, water, paths and the other cliffs.
+export function nwArchitectShelves(w,settlers,q){
+ const m=nwCreateStructureMeter(),es=new Map(w.entities.map(e=>[e.id,e]));
+ const edges=[],links=[],obstacles=[],streets=[],rims=[];
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const line=e=>nwRoadCentreline(e,es);
+ function mark(a,b,r,e){
+  const t={a,b,r,e,x:Math.min(a.x,b.x)-r,y:Math.min(a.y,b.y)-r,X:Math.max(a.x,b.x)+r,Y:Math.max(a.y,b.y)+r};
+  obstacles.push(t);
+  if(e.kind==='terrainBand')rims.push(t);
+ }
+ function road(e){
+  const ps=line(e);
+  for(let i=1;i<ps.length;i++)mark(ps[i-1],ps[i],e.payload.width/2,e);
+  streets.push(e);
+ }
+ for(const e of w.entities){
+  if(e.kind==='road')road(e);
+  if(e.kind==='accessPath'){
+   const ps=e.geometry.points;
+   for(let i=1;i<ps.length;i++)mark(ps[i-1],ps[i],e.payload.width/2,e);
+  }
+  if(['terrainBand','waterBody','parcel'].includes(e.kind)){
+   const ps=e.geometry.polygons[0].outer;
+   for(let i=0;i<ps.length;i++)mark(ps[i],ps[(i+1)%ps.length],0,e);
+  }
+ }
+ const nearby=(ps,r)=>{
+  const x=ps.map(p=>p.x),y=ps.map(p=>p.y);
+  const l=Math.min(...x)-r,h=Math.max(...x)+r,b=Math.min(...y)-r,t=Math.max(...y)+r;
+  return obstacles.filter(o=>o.X>=l&&o.x<=h&&o.Y>=b&&o.y<=t);
+ };
+ const used=new Set();
+ const districts=settlers.districts.filter(d=>d.connected).sort((a,b)=>b.homes-a.homes);
+ for(const d of districts){
+  const ps=line(es.get(d.road)),f=ps[0],z=ps.at(-1),length=dist(f,z);
+  const ux=(z.x-f.x)/length,uy=(z.y-f.y)/length;
+  const band=es.get(d.support),ring=band.geometry.polygons[0].outer;
+  if(used.has(band)||ring.length>112||edges.length>=6)continue;
+  const choices=[];
+  for(const rim of rims){
+   if(rim.e!==band)continue;
+   const {a,b}=rim,len=dist(a,b);
+   if(len<15)continue;
+   const x=(b.x-a.x)/len,y=(b.y-a.y)/len;
+   const align=Math.abs(x*ux+y*uy);
+   if(align<.57)continue;
+   const project=p=>(p.x-a.x)*x+(p.y-a.y)*y;
+   const depth=p=>(p.y-a.y)*x-(p.x-a.x)*y;
+   const mid=project(d.center),gap=depth(d.center);
+   if(mid<1||mid>len-1||gap<6||gap>63)continue;
+   choices.push({rim,x,y,len,mid,gap,depth,project,score:align*22+Math.min(len,40)*.25-Math.abs(gap-23)});
+  }
+  for(const c of choices.sort((a,b)=>b.score-a.score)){
+   const {rim,x,y,len,mid,gap,depth,project}=c,{a,b}=rim;
+   const span=Math.min(length*.47,len*.31);
+   const center=Math.min(len-span-2,Math.max(span+2,mid));
+   const posts=[center-span,center,center+span];
+   const street=ps.slice().sort((p,r)=>project(p)-project(r));
+   function height(t){
+    for(let i=1;i<street.length;i++){
+     const u=project(street[i-1]),v=project(street[i]);
+     if(t<=v&&v>u)return depth(street[i-1])+(depth(street[i])-depth(street[i-1]))*Math.max(0,(t-u)/(v-u));
+    }
+    return depth(street.at(-1));
+   }
+   let cut=null;
+   for(const factor of [1,.63,.36]){
+    const face=posts.map((t,i)=>{
+     const adjust=gap>=15?Math.min(24,Math.max(2,height(t)-13)):Math.max(-10,Math.min(-2,height(t)-16));
+     const offset=factor*adjust*(i===1?1:.76);
+     return {x:a.x+x*t-y*offset,y:a.y+y*t+x*offset};
+    });
+    if(dist(face[1],{x:a.x+x*center,y:a.y+y*center})<1.8)continue;
+    const chain=[a,...face,b];
+    // A filled swept strip also excludes an obstacle entirely inside it.
+    const strip=[{outer:gap>=15?chain.slice().reverse():chain,holes:[]}];
+    if(nearby(chain,3).some(o=>{
+     if(o===rim)return false;
+     if(o.e===band&&(o.a===b||o.b===a))return false;
+     return nwGeometryPathHitsPolygons([o.a,o.b],o.r+1.6,strip,m);
+    }))continue;
+    cut=face;break;
+   }
+   if(!cut)continue;
+   ring.splice(ring.indexOf(a)+1,0,...cut);
+   obstacles.splice(obstacles.indexOf(rim),1);rims.splice(rims.indexOf(rim),1);
+   const shape=[a,...cut,b];
+   for(let i=1;i<shape.length;i++)mark(shape[i-1],shape[i],0,band);
+   edges.push({road:d.road,band:d.support,from:[a,b],face:cut,homes:d.homes});
+   used.add(band);break;
+  }
+ }
+ // Connect occupied levels directly when an unused approach shortens
+ // the actual walk. The original junctions and descents remain intact.
+ const ends=e=>[e.payload.startId,e.payload.endId];
+ const point=id=>es.get(id).geometry.position;
+ // Include nearby upper junctions along the ordinary approach to each
+ // street. Stop at ramps, so each landing has the street's real support.
+ function landings(d){
+  const ids=new Set(ends(es.get(d.road)));
+  for(const id of ids){
+   if(ids.size>=7)break;
+   for(const e of streets){
+    if(e.payload.class!=='ordinary')continue;
+    const [a,b]=ends(e);
+    if(a!==id&&b!==id)continue;
+    const other=a===id?b:a;
+    if(dist(d.center,point(other))<80)ids.add(other);
+   }
+  }
+  return [...ids];
+ }
+ const locations=new Map(districts.map(d=>[d,landings(d)]));
+ const pairs=[];
+ for(const top of districts)for(const low of districts){
+  if(es.get(top.support).payload.parentId!==low.support)continue;
+  for(const u of locations.get(top))for(const v of locations.get(low)){
+   const a=point(u),b=point(v),len=dist(a,b),rise=top.height-low.height;
+   if(len>155||len<12||rise<=0)continue;
+   pairs.push({top,low,u,v,a,b,len,rise});
+  }
+ }
+ const network=new Map(),walks=new Map();
+ function addLink(e){
+  const [a,b]=ends(e),ps=line(e),length=ps.slice(1).reduce((n,p,j)=>n+dist(ps[j],p),0);
+  for(const [u,v] of [[a,b],[b,a]]){
+   if(!network.has(u))network.set(u,[]);
+   network.get(u).push({v,length});
+  }
+  walks.clear();
+ }
+ streets.forEach(addLink);
+ function distance(u,v){
+  if(!walks.has(u)){
+   const costs=new Map([[u,0]]),queue=[u];
+   for(const j of queue)for(const edge of network.get(j)??[]){
+    const n=costs.get(j)+edge.length;
+    if(n<(costs.get(edge.v)??Infinity)){costs.set(edge.v,n);queue.push(edge.v)}
+   }
+   walks.set(u,costs);
+  }
+  return walks.get(u).get(v)??0;
+ }
+ const joined=new Set();
+ for(const {top,low,u,v,a,b,len,rise} of pairs.sort((p,r)=>p.len-r.len)){
+  if(links.length>=3)break;
+  if(joined.has(top.road)||joined.has(low.road))continue;
+  const run=100*rise/q.roadGrade;
+  if(run>len+36)continue;
+  const old=distance(u,v);
+  if(old<Math.max(run,len)*1.18)continue;
+  const x=(b.x-a.x)/len,y=(b.y-a.y)/len;
+  const turn=(t,k)=>({x:a.x+x*t*len-y*k,y:a.y+y*t*len+x*k,z:0});
+  const options=[[]];
+  for(const k of [7,-7,15,-15,25,-25,33,-33]){
+   options.push([turn(.5,k)],[turn(.23,k),turn(.77,k)],[turn(.24,k),turn(.76,-k)]);
+  }
+  for(const interior of options){
+   const ps=[a,...interior,b],length=ps.slice(1).reduce((n,p,i)=>n+dist(ps[i],p),0);
+   if(length<run||length*1.18>old)continue;
+   let crosses=0;
+   if(nearby(ps,2).some(o=>{
+    for(let i=1;i<ps.length;i++){
+     const p=ps[i-1],r=ps[i];
+     if(o.e.kind==='road'&&(p===a&&(o.a===a||o.b===a)||r===b&&(o.a===b||o.b===b))){
+      const j=p===a?a:b,k=j===a?r:p,t=o.a===j?o.b:o.a;
+      if((k.x-j.x)*(t.x-j.x)+(k.y-j.y)*(t.y-j.y)>.62*dist(j,k)*dist(j,t))return true;
+      continue;
+     }
+     if(o.e.id===top.support&&nwSegmentRelation(p,r,o.a,o.b,m)==='cross'){
+      crosses++;continue;
+     }
+     if(nwGeometrySegmentsNear(p,r,o.a,o.b,o.r+1.38,m))return true;
+    }
+    return false;
+   })||crosses!==1)continue;
+   const plan=nwPlanAddresses(w.allocation,w.allocation.namespaces[0].namespace,['shelf-link']);
+   const e={id:plan.addresses[0].id,kind:'road',origin:'generated',geometry:{kind:'path',interior},
+    payload:{startId:u,endId:v,class:'ramp',rights:'public',width:2.4}};
+   w.allocation=plan.allocation;w.entities.push(e);road(e);addLink(e);
+   joined.add(top.road);joined.add(low.road);
+   links.push({id:e.id,from:top.road,to:low.road,old,length,grade:100*rise/length});
+   break;
+  }
+ }
+ return {edges,links};
 }
