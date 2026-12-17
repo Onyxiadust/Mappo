@@ -1396,7 +1396,7 @@ function nwTownQuality(w,a){
  return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
 }
 
-export function nwReformTown(base,world,build){
+export function nwReformTown(base,world,build,progressive=false){
  const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
  const log={start,attempts:[],winner:'Original'};
  const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
@@ -1404,28 +1404,38 @@ export function nwReformTown(base,world,build){
  const lines=nwRidgeSurvey(w).roads.filter(r=>streets.has(r.id)).flatMap(r=>r.segments);
  let city=base,best=start;
  const plans=[{name:'Inner slopes',variant:0x79b51d23,reach:1.45},{name:'New district',variant:0x17d34479,reach:1.65,gather:true}];
- for(const plan of plans){
-  if(best.groups===1||log.attempts.length&&best.groups<=3&&best.gap<=90)break;
-  const entry={name:plan.name};log.attempts.push(entry);
-  let trial;
-  try{
-   trial=build({...plan,clear:(x,y)=>nwRidgeDistance(x,y,lines)-5});
-  }catch(e){
-   if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
-   entry.reason=e.message.slice(0,140);continue;
+ // The editor yields between drafts so changes can cancel the search.
+ // Scripted generation consumes the exact same steps synchronously.
+ const steps=compare();
+ if(progressive)return steps;
+ let result=steps.next();
+ while(!result.done)result=steps.next();
+ return result.value;
+ function* compare(){
+  for(const plan of plans){
+   if(best.groups===1||log.attempts.length&&best.groups<=3&&best.gap<=90)break;
+   yield {city,leader:log.winner,groups:best.groups,next:plan.name,stage:log.attempts.length+1};
+   const entry={name:plan.name};log.attempts.push(entry);
+   let trial;
+   try{
+    trial=build({...plan,clear:(x,y)=>nwRidgeDistance(x,y,lines)-5});
+   }catch(e){
+    if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+    entry.reason=e.message.slice(0,140);continue;
+   }
+   const b=trial.settlers,v=entry.metrics=nwTownQuality(world(trial),b);
+   if(b.total<a.total||Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||
+    b.routes.homes<b.placed.terrace+b.placed.summit||b.civic.places.length<a.civic.places.length)
+    entry.reason='Placement or access';
+   else if(v.groups>start.groups||v.gap>start.gap+5||v.largest<start.largest-8)
+    entry.reason='Spacing';
+   else if(start.brook&&!v.brook||v.frontage<Math.ceil(start.frontage*.4)||v.wet<start.wet-6||
+    v.both<start.both-6||v.forms<start.forms-2||v.extras<start.extras-10)
+    entry.reason='Waterfront or architecture';
+   else if(v.value<=best.value)entry.reason='Score';
+   else{best=v;city=trial;log.winner=plan.name;}
   }
-  const b=trial.settlers,v=entry.metrics=nwTownQuality(world(trial),b);
-  if(b.total<a.total||Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||
-   b.routes.homes<b.placed.terrace+b.placed.summit||b.civic.places.length<a.civic.places.length)
-   entry.reason='Placement or access';
-  else if(v.groups>start.groups||v.gap>start.gap+5||v.largest<start.largest-8)
-   entry.reason='Spacing';
-  else if(start.brook&&!v.brook||v.frontage<Math.ceil(start.frontage*.4)||v.wet<start.wet-6||
-   v.both<start.both-6||v.forms<start.forms-2||v.extras<start.extras-10)
-   entry.reason='Waterfront or architecture';
-  else if(v.value<=best.value)entry.reason='Score';
-  else{best=v;city=trial;log.winner=plan.name;}
+  city.settlers.reformation={...log,final:best};
+  return city;
  }
- city.settlers.reformation={...log,final:best};
- return city;
 }

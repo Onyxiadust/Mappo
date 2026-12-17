@@ -407,7 +407,7 @@ function nwStudioStampText(item){
  }
  return JSON.stringify(one);
 }
-function nwStudioTown(p,measureOnly=false){
+function nwStudioTown(p,measureOnly=false,progressive=false){
  nwCheckStudioPreset(p);
  if(!measureOnly&&p.formatVersion>=46){
   if(p.formatVersion>=47){
@@ -422,7 +422,7 @@ function nwStudioTown(p,measureOnly=false){
     return nwReformTown(base,world,guide=>{
      const drafts=new Map();
      return nwLivingWatershed(p,()=>draftTown(p,false,guide,drafts),world,drafts,guide);
-    });
+    },progressive);
    }
    if(watersheds){
     const drafts=new Map(),baseline={...p,formatVersion:49,landscape:{...prior,architectShelves,reclaimYards,consolidate}};
@@ -1841,7 +1841,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   visitQuarter.disabled=true;quarterIndex=0;allocationText.textContent=quarterText.textContent='';
   inspectFlow.disabled=true;flowStep=0;flowReadout.textContent='';
   visitPad.disabled=true;summitIndex=0;
-  clearTimeout(timer);capacity(null);overlay.checked=false;siteNumber=0;showSurvey(null);ready=false;use.disabled=save.disabled=true;
+  clearTimeout(timer);delete use.dataset.contender;capacity(null);overlay.checked=false;siteNumber=0;showSurvey(null);ready=false;use.disabled=save.disabled=true;
  }
  function schedule(delay=240,fitWild=false,opening=false){
   ++token;reading=false;invalidate();measure.hidden=true;tally.textContent=edgeCount.textContent=landCount.textContent=buildCount.textContent=quarterCount.textContent=masonCount.textContent='';
@@ -1875,11 +1875,28 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   rebuild.hidden=!(s.target>500&&delay);
   if(!rebuild.hidden){report('Large town · Choose Refresh to build the preview.');stats.textContent='Preview out of date';return;}
   report('Updating preview…');
-  timer=setTimeout(()=>{
-   if(!dialog.open)return;
+  const generation=token;
+  let steps;
+  timer=setTimeout(function advance(){
+   if(!dialog.open||generation!==token)return;
    try{
-    if(fitWild){Object.assign(p.landscape,nwFitWildValley(p));syncLand();}
-    const next=nwStudioTown(p);
+    if(!steps&&fitWild){Object.assign(p.landscape,nwFitWildValley(p));syncLand();}
+    let next=steps??nwStudioTown(p,false,true);
+    if(typeof next.next==='function'){
+     steps=next;
+     const part=steps.next();
+     if(!part.done){
+      const preview=part.value;
+      city=preview.city;camera=null;highlight=null;drag=null;directory();paint();
+      stats.textContent=preview.leader+' · '+preview.groups+' groups · Comparing '+preview.next.toLowerCase()+'…';
+      report('Comparing finished layouts. You can still change the settings.');
+      use.dataset.contender=String(preview.stage);
+      timer=setTimeout(advance,160);
+      return;
+     }
+     next=part.value;
+    }
+    delete use.dataset.contender;
     city=next;capacity(next.planning);showSurvey(next.survey);camera=null;highlight=null;drag=null;directory();paint();
     const t=city.settlement;
     landInputs.estateStage.disabled=!!p.household?.growth;
@@ -2005,6 +2022,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
       report(missing?missing+' elevated streets still have local access only. Try a higher grade limit or another land seed.':a.districts.length?'All elevated streets reach the valley.':'No elevated streets requested or placed.',!!missing);
      }else if(a.districts.length)report('Local access verified. Elevated streets are separate from the valley network.');
     }
+    const decision=city.settlers?.reformation;
+    if(decision)stats.textContent+=' · '+decision.winner+' · '+decision.start.groups+' → '+decision.final.groups+' groups';
     ready=true;use.disabled=save.disabled=false;syncHearts();
    }catch(e){stats.textContent='Preview out of date';report(e.message,true);}
   },delay);

@@ -665,3 +665,5 @@ Select The Great Confluence under Geography and generate a seeded alpine town. T
 Choose The Great Reformation under Geography. With the same settings and seeds, the generator starts with the Great Confluence town. Where neighborhoods are separated, it can replace whole districts and reshape the surrounding slopes. It compares finished layouts using entrance spacing, occupied shoreline streets, water near elevation changes and building variety. The earlier town can still win. Expect a longer preview while candidates are checked.
 
 Choose The Great Confluence for the previous search. Saved recipes keep their original version. Fixed outlines, locked layers, custom stamps, packs, fixed centers, zero valley inset and towns above 192 main buildings keep the protected generation path. Generating a preview never authorizes reconstruction of a player's existing map.
+
+While the preview says Comparing, the map shows the current leader. Changes to settings cancel outstanding work. Use this world and Save preset become available when the comparison finishes. The preview lists the winner and the before and after counts of entrance groups at 60 m.

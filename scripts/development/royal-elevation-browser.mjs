@@ -356,7 +356,25 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   console.log('Royal Landscape passed',engine,'lake, cascade, bridge, history and reopen');
   {
    const a=id=>get('studio').locator('#'+id);
-   const ready=async()=>page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('use')?.disabled===false);
+   const ready=async()=>{
+    // A live comparison can paint at most two temporary previews.
+    // Each must make progress within the existing 12 s action deadline.
+    let stage=0;
+    for(let i=0;i<3;i++){
+     const result=await page.waitForFunction(previous=>{
+      const root=document.querySelector('#nw-studio>div').shadowRoot;
+      const use=root.getElementById('use');
+      if(use?.disabled===false)return 'ready';
+      const current=Number(use?.dataset.contender);
+      if(current>previous&&root.getElementById('save')?.disabled&&
+       root.getElementById('stats')?.textContent.includes('Comparing'))return current;
+     },stage);
+     const status=await result.jsonValue();await result.dispose();
+     if(status==='ready')return;
+     assert(status>stage&&status<=2);stage=status;
+    }
+    assert.fail('No final preview after the two competing towns');
+   };
    const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
    {
     const existing=await read();
