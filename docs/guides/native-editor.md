@@ -651,3 +651,7 @@ Choose Architectural Reclamation · v48 for the previous rules. The new recipe i
 ### Living Watersheds
 
 Choose Living Watersheds under Geography to compare curved residential streets along shores. Look for Cove 1 and Cove 2 near developed streets, including elevated streets. With mountain sources enabled, Mill Falls can appear as an additional short stream at an inhabited cliff. Use the water tour to visit new features. Available land, spacing and editing limits can prevent additions. Fixed plans and targets above 192 keep the existing layout. Choose The Great Consolidation for the previous recipe.
+
+### The River Kingdom
+
+Choose The River Kingdom in Geography. Use Next water feature to follow Crown Brook from its high spring to Kingswater on the main river. When only a river lake fits, the town can keep Kingswater without the brook. Mountain forks still follow the source setting. A separate lake feeder can form when sources are enabled. The small coves and Mill Falls can remain separate. Choose Living Watersheds to replay recipe 50.

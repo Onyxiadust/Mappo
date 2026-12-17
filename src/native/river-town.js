@@ -650,6 +650,15 @@ export function nwRiverTownPlan(q,guide=null){
    m.spend();v[axis]=(v[axis]+(v[axis]<best.c?-shift:shift)-(fixed?best.c:0))||0;
   }
   checkBounds();
+  if(q.riverKingdom&&!district){
+   district=nwRiverDistrict(q,reserved,edges,axis,along);
+   reserved.push(...district);
+   for(const e of district){
+    const {polygons}=e.geometry,ring=polygons[0].outer,x=ring.map(p=>p.x),y=ring.map(p=>p.y);
+    bodies.push({ring,polygons,minX:Math.min(...x)-buffer,maxX:Math.max(...x)+buffer,minY:Math.min(...y)-buffer,maxY:Math.max(...y)+buffer});
+   }
+   if(district.length)survey=nwRoyalSurvey(q,reserved);
+  }
   if(fixed)crossings=edges.filter(e=>{
    const line=[e.a,...e.interior,e.b];
    return line.some((p,i)=>i&&p[axis]*line[i-1][axis]<0);
@@ -801,7 +810,8 @@ export function nwRiverTownPlan(q,guide=null){
   }
   return bridges;
  }
- return {survey:reserved?nwRoyalSurvey(q,reserved):null,get reservedEntities(){return reserved?reserved.length+crossings:0;},
+ let district,survey=reserved?nwRoyalSurvey(q,reserved):null;
+ return {get survey(){return survey;},get reservedEntities(){return reserved?reserved.length+crossings:0;},
   surveyCurrent(w){
    const rows=w.entities.filter(e=>e.kind==='terrainBand'||e.kind==='waterBody');
    const ids=new Map(rows.map((e,i)=>[e.id,i]));
@@ -1193,7 +1203,7 @@ export function nwLivingWatershed(p,build,world,drafts){
  const before=diary.before=census(base);
  // Spend the extra full street search only on underserved banks. Once
  // three main buildings occupy contour streets, focus on fitting water.
- if(before.frontage<3)try{
+ if(!q.riverKingdom&&before.frontage<3)try{
   const test=build(drafts.get(base).guide,true),b=test.settlers,after=diary.trial=census(test);
   if(after.groups<=before.groups&&after.gap<=before.gap+3&&after.wet>=before.wet&&
    after.bank>=before.bank&&after.both>=before.both&&after.extras>=before.extras&&
@@ -1288,4 +1298,74 @@ export function nwLivingWatershed(p,build,world,drafts){
  }
  city.settlers.watersheds=diary;
  return city;
+}
+
+// RGEO-09O. Work between the trunk road reservation and the first lot.
+// Trace the river upstream between crossings. At each possible inlet,
+// probe for a continuous descent from an elevated pool on either flank.
+function nwRiverDistrict(q,rows,edges,axis,along){
+ const roads=edges.map(e=>({line:[e.a,...e.interior,e.b],r:e.width/2+5}));
+ const streets=roads.flatMap(e=>nwRidgeSegments(e.line));
+ const bands=rows.filter(e=>e.kind==='terrainBand');
+ const trunk=rows.find(e=>e.payload.name==='Valley river').geometry.polygons[0].outer;
+ const phase=((Math.imul(q.seed,2654435761)^q.waterSeed)>>>0)*Math.PI/2147483648;
+ const point=(x,y)=>({[axis]:x||0,[along]:y||0});
+ const mid=(a,b)=>point((a[axis]+b[axis])/2,(a[along]+b[along])/2);
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const clear=ps=>!roads.some(e=>nwGeometryPathHitsPolygons(e.line,e.r,ps,nwCreateStructureMeter()));
+ function lake(center,u,v,sign){
+  const outer=Array.from({length:20},(_,j)=>{
+   const t=(axis==='x'?1:-1)*j*Math.PI/10;
+   const r=1+.14*Math.sin(3*t+phase)+.08*Math.cos(5*t-phase);
+   return point(center[axis]+u*(r*Math.cos(t)+.20*sign*Math.sin(2*t)),center[along]+v*r*Math.sin(t));
+  });
+  return [{outer,holes:[]}];
+ }
+ const slots=[];
+ for(let i=2;i<trunk.length/2-2;i++){
+  const p=mid(trunk[i],trunk.at(-1-i)),a=mid(trunk[i-1],trunk.at(-i));
+  for(const mouth of [p,mid(p,a)])for(const sign of [-1,1]){
+   if(Math.abs(mouth[along])>q[along==='x'?'spanX':'spanY']/2-38)continue;
+   const center=point(mouth[axis]+sign*10,mouth[along]);
+   const d=nwRidgeDistance(center.x,center.y,streets);
+   if(d<23||d>108)continue;
+   const near=roads.reduce((n,e)=>n+Number(e.line.some(b=>dist(center,b)<98)),0);
+   slots.push({mouth,center,sign,score:Math.abs(d-41)-near*3+5*Math.sin(phase+i)});
+  }
+ }
+ const water=(name,polygons,waterKind='lake')=>({kind:'waterBody',geometry:{kind:'area',z:0,polygons},payload:{name,waterKind},parent:null});
+ let fallback=[];
+ for(const {mouth,center,sign} of slots.sort((a,b)=>a.score-b.score).slice(0,60)){
+  const size=.75+q.lakeSize/300;
+  const ps=lake(center,20*size,29*size,sign),m=nwCreateStructureMeter();
+  if(!clear(ps)||nwGeometryPointLocation(mouth,ps,m)!=='inside'||
+   bands.some(b=>nwClassifyOccupiedArea(ps,b.geometry.polygons,m)!=='disjoint'))continue;
+  const basin=water('Kingswater',ps);
+  if(!fallback.length)fallback=[basin];
+  if(!q.sources)return fallback;
+  // Sweep out from the basin, stopping at the first climb. Both banks
+  // must pass through each crossed level once, in downhill order.
+  for(const skew of [0,.38,-.38,.8,-.8,1.3,-1.3]){
+   const at=t=>point(center[axis]+sign*t,center[along]+skew*t+Math.sin(t/35+phase)*Math.min(9,t*.14));
+   const path=[center];
+   for(let t=24;t<=400;t+=24){
+    const a=at(t);
+    if(nwRidgeDistance(a.x,a.y,streets)<9)break;
+    path.push(a);
+    const local=nwCreateStructureMeter();
+    const on=bands.filter(b=>nwGeometryPointLocation(a,b.geometry.polygons,local)==='inside');
+    if(!on.length)continue;
+    const pool=lake(a,10,12,-sign);
+    if(!clear(pool)||bands.some(b=>nwClassifyOccupiedArea(pool,b.geometry.polygons,local)!==(on.includes(b)?'contained':'disjoint')))continue;
+    try{
+     const channel=nwConstructRiverBanks(path.slice().reverse(),Math.min(6,q.width*.42));
+     if(!clear(channel.polygons))break;
+     const crossed=bands.filter(b=>nwRiverLip(channel.polygons,b.geometry.polygons[0].outer,local));
+     if(crossed.length!==on.length||on.some(b=>!crossed.includes(b)))break;
+     return [basin,water('Crown Spring',pool),water('Crown Brook',channel.polygons,'river')];
+    }catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;break;}
+   }
+  }
+ }
+ return fallback;
 }

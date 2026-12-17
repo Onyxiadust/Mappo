@@ -2856,3 +2856,27 @@ test('Living watersheds | occupied coves and native downhill flow survive reopen
  assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('River kingdom | continuous spring to river and occupied shoreline streets',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwRiverKingdomDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwPlanningGround}=await import('../src/native/planning-ground.js');
+ const p={...nwStudioDefaults(),formatVersion:51,townVersion:1,landscape:{...nwRiverKingdomDefaults(),form:'alpine',seed:59}};
+ for(const riverKingdom of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,riverKingdom}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:50}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(snapshot,JSON.stringify(p));assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,g=nwPlanningGround(w);
+ const polygons=name=>w.entities.find(e=>e.kind==='waterBody'&&e.payload.name===name).geometry.polygons;
+ const brook=city.watershed.rivers.find(e=>e.name==='Crown Brook');
+ assert(brook.falls.length>0);
+ const inside=(point,name)=>nwGeometryPointLocation(point,polygons(name),nwCreateStructureMeter())==='inside';
+ assert(inside(brook.source,'Crown Spring'));assert(inside(brook.mouth,'Kingswater'));
+ const river=polygons('Valley river')[0].outer;
+ assert(river.some(p=>inside(p,'Kingswater')));
+ assert(g.at(brook.source).heightMm>g.at(brook.mouth).heightMm);
+ assert(s.waterfront.contours.filter(c=>['river','lake'].includes(c.kind)).reduce((n,c)=>n+c.homes,0)>=10);
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

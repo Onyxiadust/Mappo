@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09O · approved December 17, 2026 Pacific
+
+The River Kingdom uses recipe 51. Plan mountain streams, connected lakes and occupied waterfront districts together. Preserve earlier recipes, physical admission, access and decorative wing independence. Compare 64 matched towns and five controls with recipe 50. No merge or release.
+
 ## Royal Geography · RGEO-09N · approved December 17, 2026 Pacific
 
 Living Watersheds uses recipe 50. Compare shoreline streets, fit coves and native waterfalls near occupied land, protect settlement cohesion and architecture, and retain earlier recipe replay. Compare 64 matched towns and five controls with recipe 49. No merge or release.
