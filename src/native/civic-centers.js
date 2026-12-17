@@ -3,9 +3,9 @@
 import {nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea} from './engine/world-geometry.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 
-const gap=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
-const xy=({x,y})=>({x,y});
-function routes(es,s){
+const nwCivicGap=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+const nwCivicPoint=({x,y})=>({x,y});
+function nwCivicRoutes(es,s){
  const legs=new Map(s.routes.paths.flatMap(p=>p.legs).map(l=>[l.id,l]));
  const upper=new Set(s.districts.map(d=>d.road)),adj=new Map(),parents=new Map();
  for(const e of es.values())if(e.kind==='road'&&e.payload.rights==='public'){
@@ -29,17 +29,17 @@ function routes(es,s){
   let saddle=null;
   while(parents.get(j)){
    const {u,id}=parents.get(j);
-   if(legs.get(id)?.pass)saddle=xy(es.get(es.get(id).payload.endId).geometry.position);
+   if(legs.get(id)?.pass)saddle=nwCivicPoint(es.get(es.get(id).payload.endId).geometry.position);
    roads.push(id);j=u;
   }
-  paths.push({d,roads,saddle,foot:xy(es.get(j).geometry.position)});
+  paths.push({d,roads,saddle,foot:nwCivicPoint(es.get(j).geometry.position)});
  }
  return paths;
 }
 
 // Keep the existing entrance, road station and parcel. Fit each exchanged
 // building inside the receiving lot before changing either property.
-function fit(from,to,lot){
+function nwCivicFit(from,to,lot){
  if(!lot)return null;
  const m=nwCreateStructureMeter();
  for(const scale of [1.14,1,.9,.8,.7,.6,.5,.4]){
@@ -54,19 +54,19 @@ function fit(from,to,lot){
 export function nwCivicCenter(town,s,p){
  const {world:w}=town.project,points=town.settlement.landmarks??[];
  const es=new Map(w.entities.map(e=>[e.id,e])),byKind=k=>points.find(v=>v.kind===k);
- const requested=p.landscape.civicCenter,paths=routes(es,s);
- const pass=paths.filter(r=>r.saddle).sort((a,b)=>gap(a.d.center,a.saddle)-gap(b.d.center,b.saddle))[0];
+ const requested=p.landscape.civicCenter,paths=nwCivicRoutes(es,s);
+ const pass=paths.filter(r=>r.saddle).sort((a,b)=>nwCivicGap(a.d.center,a.saddle)-nwCivicGap(b.d.center,b.saddle))[0];
  const high=paths.filter(r=>r.d.kind==='summit').sort((a,b)=>b.d.height-a.d.height||b.d.homes-a.d.homes)[0];
  const market=byKind('market'),plaza=byKind('plaza'),bank=s.waterfront.doors[0];
  const focus=(s.waterfront.squares?plaza:null)??bank??market??{x:0,y:0};
- const river=paths.slice().sort((a,b)=>gap(a.foot,focus)-gap(b.foot,focus))[0];
+ const river=paths.slice().sort((a,b)=>nwCivicGap(a.foot,focus)-nwCivicGap(b.foot,focus))[0];
  const preference=requested==='auto'?(pass?'pass':high&&p.landscape.seed%2===0?'summit':'river'):requested;
  const mode=preference==='pass'&&pass?'pass':preference==='summit'&&high?'summit':bank?'river':'valley';
  const path=mode==='pass'?pass:mode==='summit'?high:river;
  const raised=mode==='pass'||mode==='summit';
  const anchor=raised?path.d.center:focus,foot=path?.foot??focus;
  const pinned=!!p.hearts||!!p.pack||Object.keys(p.stamps).length>0;
- const data={requested,preference,mode,pinned,anchor:xy(anchor),foot,roads:path?.roads??[],saddle:path?.saddle??null,places:[]};
+ const data={requested,preference,mode,pinned,anchor:nwCivicPoint(anchor),foot,roads:path?.roads??[],saddle:path?.saddle??null,places:[]};
  const provider=new Map(w.relations.filter(r=>['access-binding','connection'].includes(r.kind)).map(r=>[r.sourceId,r.targetId]));
  const street=id=>provider.get(provider.get(id));
  const districts=new Map(s.districts.map(d=>[d.road,d]));
@@ -80,7 +80,7 @@ export function nwCivicCenter(town,s,p){
  // and their parcel ownership and the bridgehead plaza stay intact.
  if(market&&!pinned){
   const target=raised?foot:anchor;
-  const best=points.filter(v=>['market','park','green'].includes(v.kind)).sort((a,b)=>gap(a,target)-gap(b,target))[0];
+  const best=points.filter(v=>['market','park','green'].includes(v.kind)).sort((a,b)=>nwCivicGap(a,target)-nwCivicGap(b,target))[0];
   if(best!==market){
    const a=style(market.id),b=style(best.id);
    [a.targetId,b.targetId]=[b.targetId,a.targetId];
@@ -100,21 +100,21 @@ export function nwCivicCenter(town,s,p){
   const v=byKind(kind);if(!v)continue;
   const original=es.get(v.id),upper=raised&&['hall','castle','temple'].includes(kind);
   const target=upper?anchor:kind==='manor'?foot:kind==='church'?market??foot:anchor;
-  const score=e=>gap(e.geometry.transform,target);
+  const score=e=>nwCivicGap(e.geometry.transform,target);
   const choices=stock.filter(e=>!reserved.has(e.id)&&(upper?street(e.id)===path.d.road:!districts.has(street(e.id))))
    .sort((a,b)=>score(a)-score(b)).slice(0,10);
   if(!pinned&&!v.custom&&style(v.id))for(const dest of choices){
    if(!upper&&score(dest)>=score(original))break;
-   const shape=fit(original,dest,lot(dest)),other=shape&&fit(dest,original,lot(original));
+   const shape=nwCivicFit(original,dest,lot(dest)),other=shape&&nwCivicFit(dest,original,lot(original));
    if(!other)continue;
    original.geometry.polygons=other;dest.geometry.polygons=shape;
    [original.payload.height,dest.payload.height]=[dest.payload.height,original.payload.height];
    style(v.id).targetId=dest.id;
    reserved.add(dest.id);
    const d=districts.get(street(dest.id)),entry=dest.geometry.transform;
-   const frontage=d?.frontage?.find(f=>gap(f.entry,entry)<1e-6);
+   const frontage=d?.frontage?.find(f=>nwCivicGap(f.entry,entry)<1e-6);
    if(frontage)frontage.form=kind;
-   Object.assign(v,xy(entry),{id:dest.id,approach:es.get(street(dest.id)).payload.width});
+   Object.assign(v,nwCivicPoint(entry),{id:dest.id,approach:es.get(street(dest.id)).payload.width});
    break;
   }
   const road=street(v.id),d=districts.get(road);
