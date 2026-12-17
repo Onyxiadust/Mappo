@@ -681,3 +681,9 @@ Use Next mountain neighborhood to highlight a connected set of occupied terrain 
 ### The Serpentine Roads (RGEO-09T)
 
 Choose The Serpentine Roads in Geography. After choosing a settlement, Studio bends open stretches of road around obstructions and eases turns on eligible mountain ramps. Next reshaped road visits each changed street and displays the old and new lengths and attached entrance count. Fit map restores the full view. A protected layout or a tight map can keep its existing roads. Select The Mountain Kingdoms v55 for the previous recipe.
+
+### The Riverlands (RGEO-09U)
+
+Choose **The Riverlands** under Geography. **Next waterfront neighborhood** visits groups of three or more main buildings. The circles mark the building origins at the front of each property. Each origin must be within 35 m of the same nearest water body. Neighbors can be up to 44 m apart along a dry straight line. The count near bridge approaches uses a 45 m radius from span ends. **Fit map** clears the tour. **Visit waterfront** remains available for individual sites.
+
+The preview shows how many main buildings belonged to groups before and after the comparison. Equal counts mean Studio retained the original layout. A candidate can be rejected for lost access, altered bridge geometry, open gaps or a poorer overall town. This search uses vacant surveyed street frontage and keeps the population target. It does not add bridges. Towns over 192 buildings, locked layers, drawn outlines, custom packs or stamps, explicit hearts and zero valley inset follow the existing protected route. Recipe 56 is still available as **The Serpentine Roads**. Map saves are unchanged.

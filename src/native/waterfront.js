@@ -189,7 +189,9 @@ export function nwWaterfront({w,plan},network,q,extend){
    if(q.confluence)for(const lot of homes)if(organic.quay(lot))protectedLots.add(lot);
    nwCloseFrontage(homes,available,open,protectedLots,high.length?high:slopes,banks,data,m);
    if(q.confluence)nwConfluence(homes,available,open,protectedLots,high.length?high:slopes,banks,organic.quay,data,m);
-   if(q.search)nwRehouse(homes,available,open,protectedLots,banks,data,q.search,m);
+   if(q.search?.cells)nwRehouse(homes,available,open,protectedLots,banks,data,q.search,m);
+   if(q.search?.riverlands)nwSettleBanks(homes,available,open,protectedLots,nearest,heads,
+    w.entities.slice(0,plan.base).filter(e=>e.kind==="waterBody").map(e=>e.geometry.polygons),data,m,q.search.riverlands);
   }
  }
  const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}):null;
@@ -595,4 +597,121 @@ function nwRehouse(homes,available,open,protectedLots,banks,data,search,m){
   r.s.district=a.s.district;sites[a.i]=r.p;homes[a.i]=r.s;
   record.push({from:a.p,to:r.p});
  }
+}
+
+// RGEO-09U. A row needs neighbours along dry land. Distance alone
+// would pair buildings on opposite sides of a narrow channel.
+function nwSettleBanks(homes,available,open,protectedLots,nearest,heads,water,data,m,baseline){
+ const used=new Set([...homes,...open,...protectedLots]),moves=data.bankMoves=[];
+ const describe=s=>{
+  const p=s.offset(5.8),bank=nearest(p);
+  return {s,p,...bank,head:heads.some(h=>gap(p,h)<=45)};
+ };
+ const sites=homes.map(describe);
+ // Include lakes and streams that were fitted after the street survey.
+ const donors=sites.filter(a=>!a.s.crown&&!protectedLots.has(a.s)&&!a.head&&a.distance>35&&
+  !baseline.wet.some(p=>gap(a.p,p)<9));
+ const cover=p=>baseline.cells.flatMap((c,i)=>gap(p,c)<=32?[i]:[]);
+ const hits=new Uint16Array(baseline.cells.length);
+ for(const p of sites.map(a=>a.p).concat(baseline.upper))for(const i of cover(p))hits[i]++;
+ for(const a of donors){
+  a.cells=cover(a.p);
+  // Use admitted positions as well as frontage estimates. A few metres
+  // of setback can turn the apparent spare site into a vital connection.
+  const origin=baseline.doors.reduce((p,t)=>gap(a.p,t)<gap(a.p,p)?t:p);
+  const near=baseline.doors.filter(t=>t!==origin&&gap(t,origin)<=60);
+  const connected=new Set(near.slice(0,1));
+  for(const u of connected)for(const t of near)if(gap(u,t)<=60)connected.add(t);
+  a.cut=connected.size<near.length;
+ }
+ const free=available.filter(s=>!used.has(s)&&!s.crown).map(describe)
+  .filter(a=>a.distance<=35).sort((a,b)=>a.distance-b.distance).slice(0,64);
+ for(const r of free)r.cells=new Set(cover(r.p));
+ const meter=nwCreateStructureMeter(),links=new Map();
+ function dry(a,b){
+  if(gap(a.p,b.p)>44||a.kind!==b.kind||b.distance>35)return false;
+  if(!links.has(a))links.set(a,new Map());
+  const row=links.get(a);
+  if(!row.has(b))row.set(b,!water.some(ps=>nwGeometryPathHitsPolygons([a.p,b.p],0,ps,meter)));
+  return row.get(b);
+ }
+ // Retain all nearby connections through another home when a donor
+ // leaves. Never take the last house on a street or a civic parcel.
+ let budget=6;
+ for(let turn=0;turn<Math.min(8,Math.ceil(homes.length/6));turn++){
+  const choices=[];
+  for(const a of donors){
+   const i=sites.indexOf(a);
+   if(i<0||a.cut||!sites.some(t=>t!==a&&t.s.e===a.s.e))continue;
+   const close=sites.filter(t=>t!==a&&gap(a.p,t.p)<=60);
+   if(!close.some(t=>gap(a.p,t.p)<32&&close.every(u=>gap(t.p,u.p)<=60)))continue;
+   choices.push({a,i,count:close.length});
+  }
+  if(!choices.length)break;
+  let best;
+  for(const r of free){
+   if(used.has(r.s))continue;
+   const row=sites.filter(t=>dry(r,t));
+   if(!row.length)continue;
+   const value=(row.length>=2?95:0)+(r.head?45:0)+(r.kind==='lake'?35:0)+
+    (row.some(t=>t.s.e===r.s.e)?30:0)+Math.min(3,row.length)*12-r.distance;
+   for(const {a,i,count} of choices){
+    m.spend();
+    const loss=a.cells.filter(i=>hits[i]===1&&!r.cells.has(i)).length;
+    const net=loss-[...r.cells].filter(i=>!hits[i]).length;
+    if(net>budget)continue;
+    const score=value-net*15+Math.min(8,count)*3+(r.s.district===a.s.district?8:0)-gap(a.p,r.p)*.08;
+    if(!best||score>best.score)best={a,i,r,score,net};
+   }
+  }
+  if(!best)break;
+  const {a,i,r}=best;budget-=best.net;
+  for(const j of a.cells)hits[j]--;
+  for(const j of r.cells)hits[j]++;
+  used.add(r.s);r.s.district=a.s.district;homes[i]=r.s;sites[i]=r;
+  moves.push({from:a.p,to:r.p,kind:r.kind,bridgehead:r.head});
+ }
+}
+
+// Count main properties in the admitted world, including hillside lakes.
+// Group by water body, not just water type. Never count decorative wings.
+export function nwBankCensus(w){
+ const entities=new Map(w.entities.map(e=>[e.id,e])),heads=[],water=[],homes=[];
+ for(const e of w.entities){
+  if(e.kind==='waterBody'){
+   const ring=e.geometry.polygons[0].outer;
+   water.push({e,edges:ring.map((p,i)=>[p,ring[(i+1)%ring.length]])});
+  }
+  if(e.kind==='bridgeSpan')for(const span of e.geometry.intervals){
+   const line=nwRoadCentreline(entities.get(span.carrierId),entities);
+   heads.push(station(line,span.fromDistance),station(line,span.toDistance));
+  }
+ }
+ for(const e of w.entities){
+  if(e.kind!=='building'||e.payload.functionalClass!=='access-required')continue;
+  const {x,y}=e.geometry.transform,p={x,y};
+  let best=Infinity,bank;
+  for(const f of water)for(const [a,b] of f.edges){
+   const d=distance(p,a,b);
+   if(d<best){best=d;bank=f.e;}
+  }
+  if(best<=35)homes.push({x,y,bank,head:heads.some(h=>gap(h,p)<=45)});
+ }
+ homes.sort((a,b)=>a.x-b.x||a.y-b.y);
+ const districts=[],unused=new Set(homes),meter=nwCreateStructureMeter();
+ for(const start of homes)if(unused.delete(start)){
+  const row=[start];
+  for(const a of row)for(const b of unused){
+   if(a.bank!==b.bank||gap(a,b)>44)continue;
+   if(water.some(({e})=>nwGeometryPathHitsPolygons([a,b],0,e.geometry.polygons,meter)))continue;
+   row.push(b);unused.delete(b);
+  }
+  if(row.length<3)continue;
+  const {name,waterKind}=start.bank.payload;
+  districts.push({name,kind:waterKind,homes:row.length,heads:row.filter(p=>p.head).length,
+   points:row.map(({x,y})=>({x,y}))});
+ }
+ const joined=districts.reduce((n,d)=>n+d.homes,0);
+ return {wet:homes.length,joined,heads:homes.filter(p=>p.head).length,
+  lakes:homes.filter(p=>p.bank.payload.waterKind==='lake').length,districts};
 }

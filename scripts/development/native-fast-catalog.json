@@ -1366,7 +1366,9 @@
     {
       "file": "tests/native-workbench-infill.test.js",
       "fast": [
-        "War on empty land | fill a coastal gap after charging for newly vacant land"
+        "War on empty land | fill a coastal gap after charging for newly vacant land",
+        "Riverlands | a dry waterfront neighborhood cannot jump across a river",
+        "Riverlands | preserve valley access, bridge approaches and native archive replay"
       ],
       "deferred": []
     },

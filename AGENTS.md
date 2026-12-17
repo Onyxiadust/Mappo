@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09U · approved December 17, 2026 Pacific
+
+The Riverlands uses recipe 57. Prefer dry, inhabited banks, lake neighborhoods and bridge approaches. Preserve crossing geometry, functional access, fixed inputs and earlier recipes. Keep local comparisons small and run GitHub qualification. No merge or release.
+
 ## Royal Geography · RGEO-09T · approved December 17, 2026 Pacific
 
 The Serpentine Roads uses recipe 56. Reshape open street segments and mountain turns. Preserve fixed player work, crossings, access and earlier recipes. Use a small representative local sample and GitHub qualification. No exhaustive local comparisons. No merge or release.

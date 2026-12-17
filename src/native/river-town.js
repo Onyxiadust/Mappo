@@ -1396,7 +1396,7 @@ function nwTownQuality(w,a){
  return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
 }
 
-export function nwReformTown(base,world,build,progressive=false,reclaim=null,kingdoms=false,finishRoads=null){
+export function nwReformTown(base,world,build,progressive=false,reclaim=null,kingdoms=false,finishRoads=null,bankCensus=null){
  const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
  const log={start,attempts:[],winner:'Original'};
  const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
@@ -1436,7 +1436,7 @@ export function nwReformTown(base,world,build,progressive=false,reclaim=null,kin
    else{best=v;city=trial;log.winner=plan.name;}
   }
   if(reclaim){
-   city=yield* nwReclaimInterior(city,best,log,world,reclaim,kingdoms);
+   city=yield* nwReclaimInterior(city,best,log,world,reclaim,kingdoms,bankCensus);
    best=nwTownQuality(world(city),city.settlers);
   }
   city.settlers.reformation={...log,final:best};
@@ -1446,7 +1446,7 @@ export function nwReformTown(base,world,build,progressive=false,reclaim=null,kin
 
 // RGEO-09R. Fix the survey frame before trying a replacement. No reward
 // for dropping a street from the sample or opening another gap elsewhere.
-function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms){
+function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms,bankCensus){
  const w=world(base),a=base.settlers,s=nwRidgeSurvey(w);
  const elevated=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
  const ids=new Set(w.entities.filter(e=>e.kind==='road'&&e.payload.class==='ordinary'&&!elevated.has(e.id)).map(e=>e.id));
@@ -1486,7 +1486,7 @@ function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms){
  const providers=new Map(w.relations.filter(r=>r.kind==='access-binding'||r.kind==='connection').map(r=>[r.sourceId,r.targetId]));
  for(const e of w.entities)if(e.kind==='building'&&elevated.has(providers.get(providers.get(e.id))))search.upper.push(e.geometry.transform);
  const summary={original:log.winner,start,patches:patches.map(p=>p.length),cells,attempts:[],filled:0,opened:0};
- let chosen=base,score=0;
+ let chosen=base,score=0,layout=null;
  for(const branch of [false,true]){
   if(!patches.length||branch&&(!patches.some(g=>g.some(p=>p.road>=30))||score>0&&summary.filled-summary.opened>=empty.length*.28))break;
   const name=branch?'New lane':'Vacant frontage';
@@ -1507,7 +1507,7 @@ function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms){
   else if(start.brook&&!v.brook||v.frontage<start.frontage-1||v.wet<start.wet-4||v.both<start.both-5||v.forms<start.forms-2||v.extras<start.extras-9)row.reason='Waterfront or architecture';
   else if(filled<=opened||gain<=score)row.reason='Coverage';
   else{
-   chosen=next;score=gain;log.winner=name;
+   chosen=next;layout={...search,branch};score=gain;log.winner=name;
    summary.filled=filled;summary.opened=opened;
    for(const p of cells)p.covered=occupied(p,doors);
   }
@@ -1540,12 +1540,64 @@ function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms){
    else if(initial.brook&&!v.brook||v.frontage<initial.frontage-1||v.wet<initial.wet-5||v.both<initial.both-6||v.forms<initial.forms-2||v.extras<initial.extras-9)row.reason='Waterfront or architecture';
    else if(gain<=high)row.reason='Score';
    else{
-    chosen=trial;record.final=z;record.winner=log.winner=name;high=gain;
+    chosen=trial;layout={...search,branch,ascent};record.final=z;record.winner=log.winner=name;high=gain;
     summary.filled=filled;summary.opened=opened;
     for(const p of cells)p.covered=occupied(p,doors);
    }
   }
   chosen.settlers.kingdom=record;
+ }
+ // RGEO-09U. Replay the winning street plan once with a different
+ // distribution of ordinary households. Keep the prior admitted town
+ // available until access, dry neighbourhoods and coverage all pass.
+ if(bankCensus){
+  const name='The Riverlands',prior=chosen.settlers,original=world(chosen);
+  const before=bankCensus(original),initial=nwTownQuality(original,prior);
+  const report={before,after:before,moves:[],reason:'Retained existing banks'};
+  yield {city:chosen,leader:log.winner,groups:initial.groups,next:name,stage:log.attempts.length+1};
+  const row={name};log.attempts.push(row);
+  try{
+   const banks=nwRidgeSurvey(original);
+   const wet=banks.doors.filter(p=>nwRidgeDistance(p.x,p.y,banks.water)<=35);
+   const trial=rebuild(base,{...layout,name,riverlands:{cells,wet,doors:banks.doors,upper:search.upper}}),b=trial.settlers,t=world(trial);
+   const after=report.trial=bankCensus(t),v=row.metrics=nwTownQuality(t,b);
+   const doors=nwRidgeSurvey(t).doors,filled=empty.filter(p=>occupied(p,doors)).length;
+   const opened=cells.filter(p=>!p.empty&&!occupied(p,doors)).length;
+   row.filled=filled;row.opened=opened;
+   const z=nwKingdomCensus(t,b),old=nwKingdomCensus(original,prior);
+   const bridges=w=>{
+    const es=new Map(w.entities.map(e=>[e.id,e]));
+    return JSON.stringify(w.entities.filter(e=>e.kind==='bridgeSpan').map(e=>e.geometry.intervals.map(i=>
+     [i.fromDistance,i.toDistance,nwRoadCentreline(es.get(i.carrierId),es)])));
+   };
+   // Charge for newly exposed interior land and any fall in town quality.
+   const gain=row.gain=v.value-initial.value+15*(after.joined-before.joined)+
+    6*(filled-opened-summary.filled+summary.opened)+8*(after.heads-before.heads+after.lakes-before.lakes);
+   // The 5.8 m preview setback is approximate. Allow at most a tenth
+   // of a large prior infill gain, capped at ten survey samples.
+   const retained=summary.filled-summary.opened;
+   const allowance=Math.max(6,Math.min(10,Math.floor(retained/10)));
+   if(!b.waterfront.bankMoves?.length)row.reason='No suitable vacant frontage';
+   else if(Object.keys(prior.placed).some(k=>b.placed[k]<prior.placed[k])||b.routes.homes<b.placed.terrace+b.placed.summit||
+    b.civic.places.length<prior.civic.places.length||bridges(t)!==bridges(original))row.reason='Placement or crossings';
+   else if(z.depth<old.depth||z.linked<old.linked||z.crowns<old.crowns||v.groups>initial.groups||v.gap>initial.gap+6||
+    filled-opened<retained-allowance)row.reason='Spacing or mountain access';
+   else if(initial.brook&&!v.brook||after.wet<before.wet||after.heads<before.heads||after.lakes<before.lakes||
+    after.joined<=before.joined||v.forms<initial.forms-1||v.extras<initial.extras-8)row.reason='Bank or building quality';
+   else if(gain<=0)row.reason='Town quality';
+   else{
+    chosen=trial;log.winner=name;report.after=after;report.moves=b.waterfront.bankMoves;
+    report.reason='Settled dry frontage';
+    if(prior.kingdom)b.kingdom={...prior.kingdom,final:z};
+    summary.filled=filled;summary.opened=opened;
+    for(const p of cells)p.covered=occupied(p,doors);
+   }
+  }catch(e){
+   if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+   row.reason=e.message.slice(0,150);
+  }
+  if(row.reason)report.reason=row.reason;
+  chosen.settlers.riverlands=report;
  }
  chosen.settlers.landUse=summary;
  return chosen;
