@@ -72,6 +72,19 @@ export function nwReserveClimbs(land,input,q,needs,seed){
  }
  land.route=(net,b,m)=>{route(net,b,m);network=net;extend=!b;baseNodes=net.nodes.length;baseEdges=net.edges.length;reserve()};
  land.expand=()=>{expand();reserve()};
+ // A flared rear yard may reach past the initial 13 m site buffer.
+ // Separate only conflicting claims before architecture is fitted. The
+ // tangent plane at the closest approach keeps the protected core intact.
+ if(q.inhabitedValley)land.trimApproach=(s,clip,m)=>{
+  for(const path of draft.plan.corridors)for(let i=1;i<path.length;i++){
+   m.spend();
+   const a=path[i-1],b=path[i],u=b.x-a.x,v=b.y-a.y;
+   const t=Math.max(0,Math.min(1,((s.x-a.x)*u+(s.y-a.y)*v)/(u*u+v*v)));
+   const x=a.x+t*u,y=a.y+t*v,dx=x-s.x,dy=y-s.y,d=Math.hypot(dx,dy);
+   if(d>22||!nwGeometryPathHitsPolygons([a,b],1.20001,[{outer:s.ring,holes:[]}],m))continue;
+   clip(s,dx/d,dy/d,(x*dx+y*dy)/d-1.42);
+  }
+ };
  land.dry=s=>{
   if(!dry(s))return false;
   // As for the river envelope, protect the complete candidate lot and

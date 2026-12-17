@@ -2016,6 +2016,7 @@ function nwSurveySites(sites,field,m,outer){
  }
  const snap=n=>Math.round(n*1e6)/1e6||0;
  for(const s of homes){
+  field.options.land?.trimApproach?.(s,clip,m);
   // Remove tiny cut remnants by a chord inside the convex cell.
   const r=s.ring,base=owners?s.offset(s.e.width/2+.35):null;
   const onFront=p=>Math.abs((p.y-base.y)*s.u-(p.x-base.x)*s.v)<1e-5;

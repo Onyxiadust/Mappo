@@ -2686,4 +2686,12 @@ test('Inhabited valley | dry lake frontage, occupied approaches and curved mount
   const e=es.get(d.road),a=es.get(e.payload.startId).geometry.position,b=es.get(e.payload.endId).geometry.position;
   return e.geometry.interior.some(v=>Math.abs((b.x-a.x)*(v.y-a.y)-(b.y-a.y)*(v.x-a.x))>2*dist(a,b));
  }));
+ // A flared valley parcel formerly blocked the coastal descent after
+ // changing the valley inset. Exercise the same settings as the browser.
+ const coast=nwStudioTown({...p,landscape:{...nwInhabitedDefaults(),form:'coast',
+  civicCenter:'river',roadGrade:18,hillside:25,valleyInset:80}});
+ const check=nwMountainHost();check.open(coast.bytes);
+ assert.deepEqual(coast.settlers.placed,{valley:47,terrace:18,summit:7});
+ assert.equal(coast.settlers.routes.homes,25);
+ assert(coast.settlers.routes.grade<=18);
 });
