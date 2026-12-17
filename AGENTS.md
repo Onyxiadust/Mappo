@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09G-A · approved December 16, 2026 Pacific
+
+The Living Neighborhood uses recipe v40. Keep v39 replay. Compare real street neighbors by road, side and station. Preserve explicit layouts, stamps, landmark roles, access and main building counts. Later 09G work, merge and release remain separate.
+
 ## Royal Geography · RGEO-09F-F · approved December 16, 2026 Pacific
 
 The Universal Architect uses recipe v39. Retain v38 replay. Use parcel geometry for compact plans, a common household fitter and real access for all elevations. Preserve civic sites and authored stamps. Merge and release remain separate.

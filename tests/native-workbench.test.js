@@ -2527,3 +2527,37 @@ test('Universal architect | one household fitter across all elevations',async()=
  assert.equal(off.settlement.household.properties.length,0);
  assert.equal(off.settlers.total,a.settlers.total);
 });
+
+test('Living neighborhood | mixed street layouts, access and replay',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwNeighborhoodDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:40,townVersion:1,landscape:{...nwNeighborhoodDefaults(),seed:42,form:'valley'}};
+ for(const neighborhood of [0,false,null,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,neighborhood}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:39}));
+ const run=recipe=>{
+  const a=nwStudioTown(recipe),h=nwMountainHost();h.open(a.bytes);
+  const w=h.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+  const links=new Map(w.relations.map(r=>[r.kind+r.sourceId,r]));
+  const path=id=>es.get(links.get('access-binding'+id).targetId);
+  const street=id=>links.get('connection'+path(id).id);
+  const rows=[...a.settlers.valley.household.neighbors,...a.settlers.architecture.household.neighbors];
+  assert.equal(rows.length,a.settlement.charter.length);
+  for(const n of rows){
+   const id=n.principalId,{x,y}=es.get(id).geometry.transform,points=path(id).geometry.points;
+   assert.equal(points[0].x,x);assert.equal(points[0].y,y);
+   if(n.turn)assert.equal(points.length,3);
+   if(n.garden)assert.equal(n.layout,'single');
+   if(n.adjacent){
+    const l=street(id),r=street(n.adjacent);
+    assert.equal(l.targetId,r.targetId);assert.equal(l.payload.targetPort.side,r.payload.targetPort.side);
+    const gap=l.payload.targetPort.distance-r.payload.targetPort.distance;
+    assert(gap>=0&&gap<36);
+   }
+  }
+  return rows.map(({layout,chosen,garden,turn,principalId})=>[layout,chosen,garden,turn,es.get(principalId).geometry]);
+ };
+ const first=run(p);
+ assert.equal(first.filter(b=>b[1]).length,39);
+ assert(first.some(b=>b[2])&&first.some(b=>b[3]));
+ assert(new Set(first.map(b=>b[0])).size>=4);
+ assert.deepEqual(first,run(p));
+});

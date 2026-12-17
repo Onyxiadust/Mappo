@@ -117,7 +117,7 @@ export function nwCivicCenter(town,s,p){
     if(upper)(data.vacated??=[]).push({id:original.id,district:v.district});
     const site=town.settlement.charter.find(b=>b.principalId===dest.id);
     if(site){
-     if(p.formatVersion===39)site.parcelId=w.entities.find(e=>e.kind==='parcel'&&e.geometry.polygons===lot(original)).id;
+     if(p.formatVersion>=39)site.parcelId=w.entities.find(e=>e.kind==='parcel'&&e.geometry.polygons===lot(original)).id;
      style(dest.id).targetId=v.id;
      Object.assign(site,nwCivicPoint(original.geometry.transform),{principalId:v.id});
     }

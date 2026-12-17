@@ -80,6 +80,12 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
    const {wealth,material,profile}=advanced.charter[district];
    if(!row.site)e.payload.height=Math.max(3,e.payload.height+Math.round((wealth-50)/16));
    for(const b of row.site?members.slice(1):members)estate.canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,b.payload.height)}}});
+   if(advanced.neighborhood){
+    const builder=estate.settlement.builders?.find(b=>b.id===principalId);
+    if(builder){
+     builder.door={x,y};builder.setback=Math.hypot(x-builder.street.x,y-builder.street.y);
+    }
+   }
    if(row.site)Object.assign(row.site,{x,y,memberIds});
    else estate.settlement.charter.push({district,x,y,principalId,memberIds,styled:true});
    if(!wings.length||!advanced.household.growth)continue;
@@ -101,6 +107,7 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
   }
   const valley=estate.settlement.household;
   if(advanced.universal)Object.assign(valley,{fitted:reclaimed.fitted,routed:reclaimed.routed});
+  if(reclaimed.neighbors)valley.neighbors=reclaimed.neighbors;
   valley.attempted+=reclaimed.attempted;valley.capacityLimited||=reclaimed.capacityLimited;
   for(const k of ['properties','courts','guilds','growth'])if(reclaimed[k].length)(valley[k]??=[]).push(...reclaimed[k]);
   for(const b of estate.settlement.masons){
