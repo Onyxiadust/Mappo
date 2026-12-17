@@ -283,3 +283,13 @@ Approved December 16, 2026 Pacific. The v33 generation recipe requires waterfron
 The planner scores dry frontage near banks, bridge ends and valley junctions that lead to high ground. A requested plaza gets priority within 45 m of a crossing end. Keep explicit heart assignments and district counts. No new channel cuts or synthetic water. An outlet lake outside the buildable valley may have no nearby lots.
 
 Count valley doors within 35 m of the nearest water polygon, including civic entrances. Measure footprint and lot clearance separately. Compare matched seeds, check public access after reopening, and explain each Atlas scene and its changes. RGEO-09F remains separate.
+
+## RGEO-09F · The Heart of the Kingdom
+
+Approved December 16, 2026 Pacific. Version 34 requires a civicCenter choice in addition to the v33 landscape fields. Keep archive formats and all prior recipes unchanged.
+
+Trace public junctions from the valley. Auto selects a connected pass when present. Otherwise even land seeds favor a connected summit and odd seeds favor a river center. A missing upper route falls back to the river or valley. A pass requires a recorded saddle on the actual descent. Rank the highest connected summit first. A riverside center uses the bridgehead plaza or the nearest waterfront entrance.
+
+Fit the selected hall, castle and temple to the chosen street. Keep the market on a valley public site near the main approach, the church near the market and the manor near the foot of the climb. Reassign only stock properties whose shapes fit both receiving parcels. Preserve the door, road station, parcel, ownership and public approaches at each location. Transfer the civic roof, height and optional label with its function. Retain explicit hearts, packs and stamp assignments. Public spaces use their existing parcel and decoration model. They have no building entrance.
+
+Check matched geography and roads, reopening, access chains, saved landmark identity, edit history and real pass evidence. Count elevated buildings by occupied site, including civic buildings. Keep full campaign judgment in RGEO-09G.

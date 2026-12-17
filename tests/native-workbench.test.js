@@ -2317,3 +2317,33 @@ test('Waterfront | dry extensions and bridgehead frontage preserve climbs and wa
   assert(es.some(e=>e.kind==='building'&&e.geometry.transform.x===d.x&&e.geometry.transform.y===d.y));
  }
 });
+
+test('Civic centers | summit, river and pass assignments survive reopening',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwCivicDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:34,townVersion:1,labels:true,landscape:{...nwCivicDefaults(),seed:42,form:'valley'}};
+ for(const civicCenter of [undefined,true,'ridge',0])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,civicCenter}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:33}));
+ const run=(civicCenter,seed=42)=>{
+  const a=nwStudioTown({...p,landscape:{...p.landscape,civicCenter,seed,form:seed===44?'alpine':'valley'}});
+  const h=nwMountainHost();h.open(a.bytes);
+  const w=h.view().document.project.world,c=a.settlers.civic;
+  const byId=new Map(w.entities.map(e=>[e.id,e]));
+  const provider=new Map(w.relations.filter(r=>['access-binding','connection'].includes(r.kind)).map(r=>[r.sourceId,r.targetId]));
+  assert.equal(c.places.length,7);
+  for(const v of c.places.filter(v=>v.road)){
+   assert(byId.get(v.id).payload.label);
+   assert.equal(provider.get(provider.get(v.id)),v.road);
+   assert.equal(byId.get(v.road).payload.rights,'public');
+   if(v.height)assert.equal(v.road,c.roads[0]);
+  }
+  return {c,a,geometry:w.entities.filter(e=>['waterBody','terrainBand','road','parcel','accessPath'].includes(e.kind)).map(e=>e.geometry)};
+ };
+ const summit=run('summit'),river=run('river'),pass=run('pass',44);
+ assert.equal(summit.c.mode,'summit');
+ assert.equal(summit.c.places.filter(v=>v.height).length,3);
+ assert.equal(river.c.mode,'river');assert(river.c.places.every(v=>!v.height));
+ assert.deepEqual(summit.geometry,river.geometry);
+ assert.equal(pass.c.mode,'pass');assert(pass.c.saddle);
+ assert(pass.a.settlers.routes.paths.some(p=>p.legs.some(l=>l.pass&&pass.c.roads.includes(l.id))));
+ assert.equal(run('pass').c.mode,'river');
+});

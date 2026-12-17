@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F · approved December 16, 2026 Pacific
+
+[The Heart of the Kingdom](docs/plans/0.4x/royal-geography.md#rgeo-09f--the-heart-of-the-kingdom) adds v34 civic placement. Keep v33 replay. RGEO-09G, merge and release remain separate.
+
 ## Royal Geography · RGEO-09E · approved December 16, 2026 Pacific
 
 [The Waterfront](docs/plans/0.4x/royal-geography.md#rgeo-09e--the-waterfront) adds v33 valley frontage near banks and crossings. Preserve previous preset replay. RGEO-09F, merge and release remain separate.
