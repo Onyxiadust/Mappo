@@ -1396,7 +1396,7 @@ function nwTownQuality(w,a){
  return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
 }
 
-export function nwReformTown(base,world,build,progressive=false){
+export function nwReformTown(base,world,build,progressive=false,reclaim=null){
  const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
  const log={start,attempts:[],winner:'Original'};
  const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
@@ -1435,7 +1435,83 @@ export function nwReformTown(base,world,build,progressive=false){
    else if(v.value<=best.value)entry.reason='Score';
    else{best=v;city=trial;log.winner=plan.name;}
   }
+  if(reclaim){
+   city=yield* nwReclaimInterior(city,best,log,world,reclaim);
+   best=nwTownQuality(world(city),city.settlers);
+  }
   city.settlers.reformation={...log,final:best};
   return city;
  }
+}
+
+// RGEO-09R. Fix the survey frame before trying a replacement. No reward
+// for dropping a street from the sample or opening another gap elsewhere.
+function* nwReclaimInterior(base,start,log,world,rebuild){
+ const w=world(base),a=base.settlers,s=nwRidgeSurvey(w);
+ const elevated=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
+ const ids=new Set(w.entities.filter(e=>e.kind==='road'&&e.payload.class==='ordinary'&&!elevated.has(e.id)).map(e=>e.id));
+ const streets=s.roads.filter(r=>ids.has(r.id)).flatMap(r=>r.segments);
+ const obstacles=w.entities.filter(e=>e.kind==='waterBody'||e.kind==='terrainBand'&&!e.payload.parentId);
+ const boxes=obstacles.map(e=>{
+  const ring=e.geometry.polygons[0].outer,x=ring.map(p=>p.x),y=ring.map(p=>p.y);
+  return {ps:e.geometry.polygons,l:Math.min(...x),r:Math.max(...x),b:Math.min(...y),t:Math.max(...y)};
+ });
+ const cells=[],seen=new Set(),meter=nwCreateStructureMeter();
+ const occupied=(p,doors)=>doors.some(d=>(p.x-d.x)**2+(p.y-d.y)**2<=32**2);
+ for(const d of s.doors)for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+  const x=(Math.round(d.x/10)+i)*10,y=(Math.round(d.y/10)+j)*10,key=x+','+y;
+  if(seen.has(key))continue;
+  seen.add(key);
+  const near=s.doors.filter(t=>(t.x-x)**2+(t.y-y)**2<=85**2);
+  // Require development on opposite sides, not just an outer suburb.
+  if(!near.some(t=>near.some(u=>(t.x-x)*(u.x-x)+(t.y-y)*(u.y-y)<-460)))continue;
+  const road=nwRidgeDistance(x,y,streets);
+  if(road<8||road>56||nwRidgeDistance(x,y,s.water)<8||nwRidgeDistance(x,y,s.land)<7)continue;
+  const p={x,y};
+  if(boxes.some(b=>x>=b.l&&x<=b.r&&y>=b.b&&y<=b.t&&nwGeometryPointLocation(p,b.ps,meter)!=='outside'))continue;
+  cells.push({x,y,road:Math.round(road),empty:!occupied(p,s.doors)});
+ }
+ const empty=cells.filter(c=>c.empty),pool=new Map(empty.map(p=>[p.x+','+p.y,p])),patches=[];
+ for(const p of empty){
+  if(!pool.delete(p.x+','+p.y))continue;
+  const patch=[p];
+  for(const c of patch)for(const [dx,dy] of [[10,0],[-10,0],[0,10],[0,-10]]){
+   const k=(c.x+dx)+','+(c.y+dy),t=pool.get(k);
+   if(t){pool.delete(k);patch.push(t);}
+  }
+  if(patch.length>=3)patches.push(patch);
+ }
+ patches.sort((a,b)=>b.length-a.length);
+ const search={cells,targets:patches.flat(),upper:[]};
+ const providers=new Map(w.relations.filter(r=>r.kind==='access-binding'||r.kind==='connection').map(r=>[r.sourceId,r.targetId]));
+ for(const e of w.entities)if(e.kind==='building'&&elevated.has(providers.get(providers.get(e.id))))search.upper.push(e.geometry.transform);
+ const summary={original:log.winner,start,patches:patches.map(p=>p.length),cells,attempts:[],filled:0,opened:0};
+ let chosen=base,score=0;
+ for(const branch of [false,true]){
+  if(!patches.length||branch&&(!patches.some(g=>g.some(p=>p.road>=30))||score>0&&summary.filled-summary.opened>=empty.length*.28))break;
+  const name=branch?'New lane':'Vacant frontage';
+  yield {city:chosen,leader:log.winner,groups:nwTownQuality(world(chosen),chosen.settlers).groups,next:name,stage:log.attempts.length+1};
+  const row={name};log.attempts.push(row);summary.attempts.push(row);
+  let next;
+  try{next=rebuild(base,{...search,name,branch});}
+  catch(e){
+   if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+   row.reason=e.message.slice(0,150);continue;
+  }
+  const b=next.settlers,v=row.metrics=nwTownQuality(world(next),b),doors=nwRidgeSurvey(world(next)).doors;
+  const filled=row.filled=empty.filter(p=>occupied(p,doors)).length;
+  const opened=row.opened=cells.filter(p=>!p.empty&&!occupied(p,doors)).length;
+  const gain=row.gain=(filled-opened)*16+v.value-start.value;
+  if(b.total<a.total||Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||b.routes.homes<b.placed.terrace+b.placed.summit||b.civic.places.length<a.civic.places.length)row.reason='Placement or access';
+  else if(v.groups>start.groups||v.gap>start.gap+3||v.largest<start.largest-6)row.reason='Spacing';
+  else if(start.brook&&!v.brook||v.frontage<start.frontage-1||v.wet<start.wet-4||v.both<start.both-5||v.forms<start.forms-2||v.extras<start.extras-9)row.reason='Waterfront or architecture';
+  else if(filled<=opened||gain<=score)row.reason='Coverage';
+  else{
+   chosen=next;score=gain;log.winner=name;
+   summary.filled=filled;summary.opened=opened;
+   for(const p of cells)p.covered=occupied(p,doors);
+  }
+ }
+ chosen.settlers.landUse=summary;
+ return chosen;
 }

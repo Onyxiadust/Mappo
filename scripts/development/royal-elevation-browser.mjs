@@ -357,10 +357,10 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
   {
    const a=id=>get('studio').locator('#'+id);
    const ready=async()=>{
-    // A live comparison can paint at most two temporary previews.
+    // A live comparison can paint at most four temporary previews.
     // Each must make progress within the existing 12 s action deadline.
     let stage=0;
-    for(let i=0;i<3;i++){
+    for(let i=0;i<5;i++){
      const result=await page.waitForFunction(previous=>{
       const root=document.querySelector('#nw-studio>div').shadowRoot;
       const use=root.getElementById('use');
@@ -371,9 +371,9 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
      },stage);
      const status=await result.jsonValue();await result.dispose();
      if(status==='ready')return;
-     assert(status>stage&&status<=2);stage=status;
+     assert(status>stage&&status<=4);stage=status;
     }
-    assert.fail('No final preview after the two competing towns');
+    assert.fail('No final preview after the competing towns');
    };
    const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
    {
@@ -461,7 +461,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
     const riverText=await readFile(await riverFile.path(),'utf8');
     const riverRecipe=JSON.parse(riverText);
-    assert.equal(riverRecipe.formatVersion,53);assert.equal(riverRecipe.landscape.reform,true);assert.equal(riverRecipe.landscape.confluence,true);assert.equal(riverRecipe.landscape.riverKingdom,true);assert.equal(riverRecipe.landscape.watersheds,true);assert.equal(riverRecipe.landscape.consolidate,true);assert.equal(riverRecipe.landscape.reclaimYards,true);assert.equal(riverRecipe.landscape.architectShelves,true);assert.equal(riverRecipe.landscape.reconstruct,true);assert.equal(riverRecipe.landscape.livingStreets,true);assert.equal(riverRecipe.landscape.inhabitedValley,true);assert.equal(riverRecipe.landscape.mountainLinks,true);assert.equal(riverRecipe.landscape.decorativeAccessories,true);assert.equal(riverRecipe.landscape.organicCity,true);assert.equal(riverRecipe.landscape.neighborhood,true);assert.equal(riverRecipe.landscape.universal,true);assert.equal(riverRecipe.landscape.estateStage,3);assert.equal(riverRecipe.landscape.upperHouseholds,60);assert.equal(riverRecipe.landscape.upperMasons,true);assert.equal(riverRecipe.landscape.upperArchitecture,true);assert.equal(riverRecipe.landscape.civicCenter,'river');assert.equal(riverRecipe.landscape.waterfront,true);assert.equal(riverRecipe.landscape.repairGaps,true);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
+    assert.equal(riverRecipe.formatVersion,54);assert.equal(riverRecipe.landscape.infillLand,true);assert.equal(riverRecipe.landscape.reform,true);assert.equal(riverRecipe.landscape.confluence,true);assert.equal(riverRecipe.landscape.riverKingdom,true);assert.equal(riverRecipe.landscape.watersheds,true);assert.equal(riverRecipe.landscape.consolidate,true);assert.equal(riverRecipe.landscape.reclaimYards,true);assert.equal(riverRecipe.landscape.architectShelves,true);assert.equal(riverRecipe.landscape.reconstruct,true);assert.equal(riverRecipe.landscape.livingStreets,true);assert.equal(riverRecipe.landscape.inhabitedValley,true);assert.equal(riverRecipe.landscape.mountainLinks,true);assert.equal(riverRecipe.landscape.decorativeAccessories,true);assert.equal(riverRecipe.landscape.organicCity,true);assert.equal(riverRecipe.landscape.neighborhood,true);assert.equal(riverRecipe.landscape.universal,true);assert.equal(riverRecipe.landscape.estateStage,3);assert.equal(riverRecipe.landscape.upperHouseholds,60);assert.equal(riverRecipe.landscape.upperMasons,true);assert.equal(riverRecipe.landscape.upperArchitecture,true);assert.equal(riverRecipe.landscape.civicCenter,'river');assert.equal(riverRecipe.landscape.waterfront,true);assert.equal(riverRecipe.landscape.repairGaps,true);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
     assert.equal(riverRecipe.landscape.sources,1);
     await a('world-layout').selectOption('civic');await ready();assert.equal(await a('world-upper-info').isVisible(),false);
     await a('world-layout').selectOption('shore');await ready();

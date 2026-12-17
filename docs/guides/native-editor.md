@@ -667,3 +667,7 @@ Choose The Great Reformation under Geography. With the same settings and seeds, 
 Choose The Great Confluence for the previous search. Saved recipes keep their original version. Fixed outlines, locked layers, custom stamps, packs, fixed centers, zero valley inset and towns above 192 main buildings keep the protected generation path. Generating a preview never authorizes reconstruction of a player's existing map.
 
 While the preview says Comparing, the map shows the current leader. Changes to settings cancel outstanding work. Use this world and Save preset become available when the comparison finishes. The preview lists the winner and the before and after counts of entrance groups at 60 m.
+
+### The War on Empty Land (RGEO-09R)
+
+Generate an organic city with recipe 54. After comparing district layouts the generator tests groups of houses along empty streets and, where deeper gaps remain, short new lanes. The review counts locations that gained or lost a main entrance within 32 m. Both are measured on the same 10 m grid inside the original town. A gap is a search hint. Every actual home still needs a valid site and access. Decorative outbuildings need no driveway. Import a saved recipe 53 to reproduce the prior layout.

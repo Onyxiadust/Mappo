@@ -189,6 +189,7 @@ export function nwWaterfront({w,plan},network,q,extend){
    if(q.confluence)for(const lot of homes)if(organic.quay(lot))protectedLots.add(lot);
    nwCloseFrontage(homes,available,open,protectedLots,high.length?high:slopes,banks,data,m);
    if(q.confluence)nwConfluence(homes,available,open,protectedLots,high.length?high:slopes,banks,organic.quay,data,m);
+   if(q.search)nwRehouse(homes,available,open,protectedLots,banks,data,q.search,m);
   }
  }
  const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}):null;
@@ -393,6 +394,35 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
    sources.add(a);used.add(c);
    if(c.kind==='river')riverAdded=true;
   }
+  if(q.search?.branch){
+   // Try a short bend from an existing junction, wholly on one bank.
+   // The normal street trim removes proposals without occupied sites.
+   const holes=q.search.targets.filter(p=>p.road>=28);
+   const ends=[];
+   for(const p of holes)for(const a of nodes){
+    const d=gap(p,a);
+    if(d<47||d>112||sources.has(a))continue;
+    const n=holes.filter(t=>gap(p,t)<=24).length;
+    ends.push({a,p,d,rank:n*8-d*.22});
+   }
+   let count=0;
+   for(const {a,p,d} of ends.sort((a,b)=>b.rank-a.rank).slice(0,96)){
+    if(count>=2)break;
+    if(sources.has(a))continue;
+    const angle=Math.atan2(p.y-a.y,p.x-a.x);
+    for(const swing of [.24,-.24,.46,-.46]){
+     const mid=step(a,angle+swing,d*.52);
+     const b=step(mid,Math.atan2(p.y-mid.y,p.x-mid.x),d*.55);
+     const line=[a,mid,b];
+     if(!clear(line))continue;
+     b.key='j:bend:'+added.size;
+     const edge={key:'r:'+b.key,a,b,width:5,interior:[mid]};
+     nodes.push(b);edges.push(edge);lines.push(line);
+     added.set(edge,{kind:'infill',turn:Math.abs(swing)*2/deg,line:line.map(({x,y})=>({x,y})),homes:0});
+     count++;sources.add(a);break;
+    }
+   }
+  }
  }
  function attract(s){
   if(s.contourScore!==undefined)return s.contourScore;
@@ -517,5 +547,52 @@ function nwConfluence(homes,available,open,centers,upper,banks,quay,data,m){
    active.delete(i);active.add(j);ids[i]=j;
   });
   now=test;
+ }
+}
+
+// Slide ordinary households onto unused, surveyed plots in blocks.
+// Account for lost coverage at the donors as well as at the new sites.
+function nwRehouse(homes,available,open,protectedLots,banks,data,search,m){
+ const locked=new Set([...protectedLots,...open]),used=new Set(homes);
+ const vacant=available.filter(s=>!locked.has(s)&&!used.has(s)&&!s.crown);
+ const pos=s=>s.offset(5.8),sites=homes.map(pos),record=data.rehoused=[];
+ const cells=search.cells,cover=p=>cells.flatMap((t,i)=>(t.x-p.x)**2+(t.y-p.y)**2<=32**2?[i]:[]);
+ const hits=new Uint16Array(cells.length);
+ for(const p of sites.concat(search.upper))for(const i of cover(p))hits[i]++;
+ const rows=vacant.map(s=>({s,p:pos(s)})).filter(r=>search.targets.some(t=>gap(t,r.p)<31));
+ for(const r of rows)r.cells=cover(r.p);
+ const donors=homes.map((s,i)=>({i,s,p:sites[i],cells:cover(sites[i])})).filter(r=>!locked.has(r.s)&&!r.s.crown);
+ const wet=s=>banks.get(s)?.distance<=35;
+ const near=(p,q)=>gap(p,q)<54;
+ const limit=Math.min(10,Math.ceil(homes.length*.22));
+ for(let pass=0;pass<limit;pass++){
+  let top=24,pick;
+  for(const r of rows){
+   if(used.has(r.s))continue;
+   const gain=r.cells.filter(i=>!hits[i]).length;
+   if(!gain)continue;
+   const links=sites.filter(p=>near(p,r.p)).length;
+   const high=search.upper.some(p=>near(p,r.p));
+   if(!links&&!high)continue;
+   for(const a of donors){
+    if(!used.has(a.s)||gap(a.p,r.p)<18)continue;
+    m.spend();
+    const neighbors=sites.filter(p=>p!==a.p&&near(p,a.p));
+    if(neighbors.length<2)continue;
+    const loss=a.cells.filter(i=>hits[i]===1&&!r.cells.includes(i)).length;
+    const net=gain-loss;
+    if(net<1)continue;
+    const merit=net*25+Math.min(6,neighbors.length)*3+(wet(r.s)?22:0)-(wet(a.s)?30:0)+
+     (high?22:0)+(record.some(t=>gap(t.to,r.p)<30)?17:0)+(a.s.district===r.s.district?9:0);
+    if(merit>top){top=merit;pick={a,r};}
+   }
+  }
+  if(!pick)break;
+  const {a,r}=pick;
+  used.delete(a.s);used.add(r.s);
+  for(const i of a.cells)hits[i]--;
+  for(const i of r.cells)hits[i]++;
+  r.s.district=a.s.district;sites[a.i]=r.p;homes[a.i]=r.s;
+  record.push({from:a.p,to:r.p});
  }
 }

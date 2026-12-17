@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09R · approved December 17, 2026 Pacific
+
+The War on Empty Land uses recipe 54. Find contiguous gaps inside settlements, try existing frontage and new streets, and charge for each newly vacant sample. Protect earlier recipes and player work. Compare 64 matched towns and five controls. No merge or release.
+
 ## Royal Geography · RGEO-09Q · approved December 17, 2026 Pacific
 
 The Great Reformation uses recipe 53. Compare finished disposable layouts against recipe 52 after fitting water and architecture. Protect player work, placement quotas, native access and earlier recipes. Report 64 matched towns and five controls. No merge or release.
