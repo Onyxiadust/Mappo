@@ -1,6 +1,6 @@
 import {nwReadEarth} from './earth.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
-import {nwRiverLip} from './engine/world-geometry.js';
+import {nwRiverLip,nwGeometryPolygonsContact} from './engine/world-geometry.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 
@@ -74,7 +74,12 @@ export function nwDeluge(p,bands){
  for(let j=1;j<33;j++)for(let i=1;i<33;i++){
   const s=nwDrainagePoint(width*((i+random()-.5)/33-.5),height*((j+random()-.5)/33-.5),bands);
   s.room=Math.min(s.gap,width/2-Math.abs(s.x),height/2-Math.abs(s.y));
-  if(coastal&&[s.y,s.x,-s.y,-s.x][side]>depth*.64)continue;
+  // Keep the entire lake inside the dry side of the coastal strip.
+  if(coastal){
+   const inland=depth*.64-[s.y,s.x,-s.y,-s.x][side];
+   if(inland<=0)continue;
+   s.room=Math.min(s.room,inland);
+  }
   s.rank=random();samples.push(s);
  }
  if(['mixed','lakes'].includes(w.mode)){
@@ -108,6 +113,13 @@ export function nwDeluge(p,bands){
    try{
     const geometry=nwConstructRiverBanks(path,thickness);
     if(bands.some(b=>!!nwRiverLip(geometry.polygons,b.outer,nwCreateStructureMeter())!==start.rims.includes(b)))continue;
+    // Separate outlets must stay independent. Only the tributary
+    // may meet the trunk, and only on the final approach to its join.
+    const rivers=waters.filter(row=>row.waterKind==='river');
+    if(rivers.length){
+     const upstream=target?nwConstructRiverBanks(path.slice(0,-1),thickness):geometry;
+     if(rivers.some(r=>nwGeometryPolygonsContact(upstream.polygons,r.geometry.polygons,nwCreateStructureMeter())))continue;
+    }
     sources.push(start);channels.push(path);
     add(target?'Tributary':'River '+channels.length,'river',geometry);
     return true;

@@ -4,6 +4,8 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyNativePreview} from './native-playable.mjs';
 import {nwMountainWorld,nwMountainRecipe,nwRollLandscape} from '../../src/native/mountains.js';
+import {nwGeometryPolygonsContact} from '../../src/native/engine/world-geometry.js';
+import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import {nwEarthPreset} from '../../src/native/earth.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 
@@ -19,6 +21,15 @@ export function checkDeluge(){
  const wet=nwMountainWorld(p),dry=nwMountainWorld(land);
  assert.deepEqual(wet.bands,dry.bands);
  assert.equal(wet.plan.areas.filter(a=>a.waterKind==='river'&&a.falls?.length>0).length,2);
+ const contact=(a,b)=>nwGeometryPolygonsContact(a.polygons,b.polygons,nwCreateStructureMeter());
+ const alternate=nwMountainWorld({...p,water:{...water,seed:43}});
+ const body=kind=>alternate.plan.areas.find(a=>a.waterKind===kind);
+ assert(!contact(body('lake'),body('ocean')));
+ const three=nwMountainWorld({...p,seed:17,form:'mixed',water:{...water,seed:11,mode:'rivers',count:3}});
+ const streams=three.plan.areas.filter(a=>a.waterKind==='river');
+ assert.equal(streams.length,3);
+ const contacts=streams.flatMap((a,i)=>streams.slice(i+1).filter(b=>contact(a,b)));
+ assert.equal(contacts.length,1);
  const one=nwCreateEditorHost(),two=nwCreateEditorHost();
  one.open(wet.bytes);two.open(one.save());
  assert.deepEqual(one.view().document.project.world,two.view().document.project.world);

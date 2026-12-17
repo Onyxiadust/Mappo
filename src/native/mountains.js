@@ -861,7 +861,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const waterRoll=button(waterRow,'earth-water-roll','Reroll water',()=>{
   waterSeed.value=nwRollLandscape(read(),'water').water.seed;update();
  },'primary');
- mode.onchange=waterLock.onchange=()=>update();
+ mode.onchange=()=>{
+  if(mode.value==='lakes'&&(!channelWidth.value||!channelWidth.checkValidity()))channelWidth.value=12;
+  update();
+ };
+ waterLock.onchange=()=>update();
  make(side,'p',null,'Reroll water to keep the same land. Back to town restores your separate town draft.','hint');
  const files=row(side);
  const save=button(files,'earth-save','Save terrain preset',()=>{
@@ -922,7 +926,8 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
      const water=candidate.plan.areas.filter(a=>a.waterKind),n=k=>water.filter(a=>a.waterKind===k).length;
      const falls=water.reduce((sum,a)=>sum+(a.falls?.length??0),0);
      legend.textContent+=' · Water seed '+draft.water.seed;
-     message.textContent=n('river')+'/'+draft.water.count+' channels · '+falls+' falls · '+n('lake')+' lakes · '+n('ocean')+' coasts';
+     const total=(value,label)=>value+' '+label+(value===1?'':'s');
+     message.textContent=n('river')+'/'+total(draft.water.count,'channel')+' · '+total(falls,'fall')+' · '+total(n('lake'),'lake')+' · '+total(n('ocean'),'coast');
      if(n('river')<draft.water.count)message.textContent+=' · Try narrower rivers or reroll water.';
     }
     paint();use.disabled=save.disabled=false;
