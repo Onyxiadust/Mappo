@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09H · approved December 16, 2026 Pacific
+
+The Inhabited Valley uses recipe v44. Preserve v43 replay and the fixed geography of existing maps. Fit lakes before streets. Keep parcel checks, road grades, connected descents and decorative outbuildings. Compare against the 64 inspection requests. No merge or release.
+
 ## Royal Geography · RGEO-09G-C · approved December 16, 2026 Pacific
 
 New Organic City recipes use v43. Preserve previous recipes, decorative accessories and the main building quotas. Trace public roads through real junctions to verify mountain access. Do not promote a local street without a route. No merge or release.

@@ -615,3 +615,7 @@ Choose **Flat town only** for a town without water or terrain. **Terrain planner
 In Terrain planner, choose a wet formation, route, settlement and lots. Enable independent seeds before deciding on the river. Choose **Keep land and water**, leave civilization unlocked and reroll. If a new road cannot reach a civic site, use **Restore previous seeds**. Locked seeds still respond to edits upstream. A town lock keeps section settings during shuffle and the section seed during reroll. It cannot keep a particular street in place.
 
 For a roof comparison, keep seeds and lot controls unchanged. In **Architecture and districts**, select Design properties to change global roof material or pitch. In charter mode edit the district rule instead. Load a generation pack before its matching charter. Great Estates have separate roof treatments. On the open map, check **Show original** and save a copy before choosing any destructive replan.
+
+### The Inhabited Valley · RGEO-09H
+
+Choose **The Inhabited Valley** in World Generator → Geography for new recipe 44. Where the summit is large enough, a seeded lake can form before streets are surveyed. Look for houses facing bent streets beside high lakes and longer valley streets reaching toward inhabited slopes. Use **Trace to valley** to inspect the public road down. The small accessory buildings still need no driveway. An outlined town retains its street boundary. Existing maps keep their geometry. For the earlier layout choose **The Organic City · v43** or load its recipe.

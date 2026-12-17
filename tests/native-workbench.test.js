@@ -2661,3 +2661,29 @@ test('Mountain links | connected summit routes preserve decorative wings',async(
   assert.equal(es.get(b.id).payload.functionalClass,'decorative');assert(!links.has(b.id));
  }
 });
+
+test('Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:44,townVersion:1,landscape:{...nwInhabitedDefaults(),seed:48}};
+ for(const inhabitedValley of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,inhabitedValley}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:43}));
+ const a=nwStudioTown(p),host=nwMountainHost();host.open(a.bytes);
+ const again=nwMountainHost();again.open(host.save());
+ const w=again.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ assert.deepEqual(w,host.view().document.project.world);
+ const lakes=w.entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Highland lake'));
+ assert(lakes.length>0&&lakes.length<=2);
+ const {nwPlanningGround}=await import('../src/native/planning-ground.js');
+ const ground=nwPlanningGround(w);
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const doors=w.entities.filter(e=>e.kind==='building'&&e.payload.functionalClass!=='decorative').map(({geometry:{transform:{x,y}}})=>({x,y}));
+ assert.equal(doors.length,72);assert(doors.every(p=>!ground.at(p).wet));
+ assert(doors.some(p=>ground.at(p).heightMm>0&&lakes.some(e=>e.geometry.polygons[0].outer.some(v=>dist(p,v)<=35))));
+ const s=a.settlers;
+ assert.equal(s.routes.homes,22);assert.equal(s.repair.isolated,0);
+ assert(s.waterfront.contours.some(({line:[a,b,c],homes,kind})=>kind==='foothill'&&homes&&dist(a,b)+dist(b,c)>100));
+ assert(s.districts.some(d=>{
+  const e=es.get(d.road),a=es.get(e.payload.startId).geometry.position,b=es.get(e.payload.endId).geometry.position;
+  return e.geometry.interior.some(v=>Math.abs((b.x-a.x)*(v.y-a.y)-(b.y-a.y)*(v.x-a.x))>2*dist(a,b));
+ }));
+});

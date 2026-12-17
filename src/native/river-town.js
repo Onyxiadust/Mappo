@@ -655,6 +655,7 @@ export function nwRiverTownPlan(q){
   if(q.winding!==undefined){
    nwWildBands(q,axis,band);
    nwCatchment(q,axis,along,rows,point,area,water,top,bottom,r);
+   if(q.inhabitedValley)nwShelfLakes(rows,q,area,water);
    return rows;
   }
   let state=q.seed;
@@ -790,4 +791,35 @@ export function nwRiverTownPlan(q){
  }
  return {survey:reserved?nwRoyalSurvey(q,reserved):null,get reservedEntities(){return reserved?reserved.length+crossings:0;},
   route,expand(){if(fixed)checkBounds();else center*=1.5;},dry,finish};
+}
+
+
+// Small glacial lakes on the two nearest suitable summits. Use only
+// geography seeds, before roads, and leave the other summits dry.
+function nwShelfLakes(rows,q,area,water){
+ const parents=new Set(rows.map(b=>b.parent)),meter=nwCreateStructureMeter();
+ const basins=[];
+ for(const [i,b] of rows.entries()){
+  if(b.kind!=='terrainBand'||parents.has(i))continue;
+  const ring=b.geometry.polygons[0].outer;
+  const x=ring.reduce((n,p)=>n+p.x,0)/ring.length,y=ring.reduce((n,p)=>n+p.y,0)/ring.length;
+  basins.push({i,b,x,y,d:Math.hypot(x,y)});
+ }
+ const used=[];
+ for(const {i,b,x,y} of basins.sort((a,b)=>a.d-b.d)){
+  if(used.some(p=>Math.hypot(p.x-x,p.y-y)<140))continue;
+  const phi=((q.seed*13+q.waterSeed*7+i*37)%360)*Math.PI/180;
+  const radius=8+q.lakeSize*.085;
+  for(const factor of [1,.72]){
+   const r=radius*factor;
+   const lake=area(Array.from({length:22},(_,j)=>{
+    const a=j*Math.PI/11,k=r*(.92+.11*Math.cos(3*a+phi)+.06*Math.sin(5*a-phi));
+    return {x:x+r*.64*Math.cos(phi)+k*Math.cos(a),y:y+r*.64*Math.sin(phi)+k*Math.sin(a)*.79};
+   }));
+   if(nwClassifyOccupiedArea(lake.polygons,b.geometry.polygons,meter)!=='contained')continue;
+   if(rows.some(e=>e.kind==='waterBody'&&nwGeometryPolygonsContact(e.geometry.polygons,lake.polygons,meter)))continue;
+   used.push({x,y});water('Highland lake '+used.length,'lake',lake);break;
+  }
+  if(used.length===2)break;
+ }
 }

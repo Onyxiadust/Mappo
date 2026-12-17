@@ -384,8 +384,9 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const index=districts.length;
   function populate(){
    if(q.fittedFrontage){
-    const row=nwShelfFrontage({l,r,n,both,pos,kind,seed:seed+Math.imul(index+1,2654435761),
+    const fit=flow=>nwShelfFrontage({l,r,n,both,pos,kind,flow,seed:seed+Math.imul(index+1,2654435761),
      ring:bands.find(b=>b.id===g.id).geometry.polygons[0].outer,m});
+    const row=(q.inhabitedValley&&fit(true))||fit(false);
     if(row&&!row.lots.some(c=>corridors.some(ps=>nwGeometryPathHitsPolygons(ps,1.2,c.parcel,m)))){
      road.geometry.interior=row.points.slice(1,-1);
      d.frontage=row.lots.map(({form,frontage,setback,entry})=>({form,width:frontage,setback,entry}));

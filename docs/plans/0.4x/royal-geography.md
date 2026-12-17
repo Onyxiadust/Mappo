@@ -339,3 +339,11 @@ Use the native decorative class for accessory buildings on valley, terrace and s
 ### RGEO-09G-C · Mountain connections
 
 Recipe v43 reserves a share of the extended route search for each ancestor rim when the ordinary repair plan still lacks connected lots. Retry the pending street locations first. Then test additional strips on the requested kind of land, starting with supports already served. Preserve the original road grade, physical support, water, corridor and access checks. Keep the local-only fallback explicit for unresolved requests. A trace follows actual public junction IDs down to the valley. Keep v42 replay and the decorative outbuilding rule.
+
+### RGEO-09H · The Inhabited Valley
+
+Approved December 16, 2026. Recipe 44 adds inhabitedValley. Select up to two separated summit basins using the actual parent hierarchy and seeded shoreline polygons. Require complete containment on a single summit and exclude existing water before street generation. Preserve the catchment, ridge geometry and older recipes.
+
+For unconstrained valley networks, target housing on nearby hills. Sample longer approaches, require progress toward the occupied slope and test each bend against water, basal contours, other streets, reserved climbs and the valley boundary. Remove unoccupied proposals. Rank lots for shore and rim proximity and continuity with occupied slopes. Use contour displacement to bend elevated streets inside the reserved lot envelope while keeping descent junctions fixed. Fall back to the original fit if the wider curve fails. Retain decorative outbuildings, functional principal access and explicit reporting of partial placement.
+
+Compare identical land and settlement controls with the RGEO-09G-D inspection. Record lake exposure, joint rim and water proximity, street curvature and maximum spacing alongside placement and route checks. The distance measures are diagnostic. Long gaps and the absence of woodland still require visual judgment.

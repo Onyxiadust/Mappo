@@ -4,7 +4,7 @@ import {nwHillPlan} from './hill-lords.js';
 import {nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwRoadLocateStation} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
 
-export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m}){
+export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false}){
  let state=seed>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const count=(r-l)/9,origin=pos(0,-4.4),axis=pos(1,-4.4);
@@ -32,11 +32,18 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m}){
   if(!i||i===count)return 0;
   const t=(x-xs[0])/(xs[count]-xs[0]);
   const bend=nearest(x)-left*(1-t)-right*t;
+  if(flow&&count>=3){
+   // Stay in the reserved envelope. The rim's chord residual bends
+   // the lane toward or away from the hill without moving the ramps.
+   const arc=Math.sin(t*Math.PI);
+   const sweep=Math.sign(bow)*(2.6+.55*Math.abs(bow)+bias*(2*t-1));
+   return Math.max(both?-3.6:.24,Math.min(3.6,arc*(sweep+Math.max(-4,Math.min(4,bend*.82)))));
+  }
   return Math.max(both?-1.65:.32,Math.min(1.8,Math.sin(t*Math.PI)*(bow+bias*(2*t-1))+Math.max(-.85,Math.min(.85,bend*.48))));
  });
  // Bound the tangent change beside each door, including very short ends.
  for(const dir of [1,-1])for(let k=1;k<count;k++){
-  const i=dir>0?k:count-k,j=i-dir,limit=Math.abs(xs[i]-xs[j])*.205;
+  const i=dir>0?k:count-k,j=i-dir,limit=Math.abs(xs[i]-xs[j])*(flow?.34:.205);
   ys[i]=Math.max(ys[j]-limit,Math.min(ys[j]+limit,ys[i]));
  }
  const points=xs.map((x,i)=>({...pos(x,ys[i]-4.4),z:0}));

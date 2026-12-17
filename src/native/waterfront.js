@@ -107,6 +107,13 @@ export function nwWaterfront({w,plan},network,q,extend){
 // for the river crossing axis, other streets and reserved climbs.
 function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
  const {nodes,edges}=network,axis=nwValleyAxis(q);
+ // Aim new streets at the low side of occupied slopes. The public
+ // descent itself stays reserved and cannot become frontage.
+ const slopes=q.inhabitedValley?[...entities.values()].slice(plan.base).filter(e=>e.kind==='region').map(e=>{
+  const ring=e.geometry.polygons[0].outer;
+  return {x:(ring[0].x+ring[2].x)/2,y:(ring[0].y+ring[2].y)/2};
+ }):[];
+ const reach=p=>slopes.reduce((d,s)=>Math.min(d,gap(p,s)),300);
  const contours=[],added=new Map(),bounds=p=>Math.abs(p.x)<=q.spanX/2&&Math.abs(p.y)<=q.spanY/2;
  data.contours=[];
  for(const e of entities.values()){
@@ -173,6 +180,31 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
     if(best)candidates.push(best);
    }
   }
+  if(slopes.length){
+   // Try a longer approach with a final bend parallel to the foot.
+   // Score the gain in distance to housing, avoiding isolated spurs.
+   for(const a of nodes.slice(0,48)){
+    const d=reach(a);
+    if(d<66)continue;
+    const goal=slopes.reduce((p,s)=>gap(a,s)<gap(a,p)?s:p);
+    for(const offset of [0,-23,23,-44,44]){
+     const heading=Math.atan2(goal.y-a.y,goal.x-a.x)+offset*deg;
+     const mid=step(a,heading,Math.min(68,d*.48));
+     if(!clear([a,mid]))continue;
+     for(const turn of [-42,42,-26,26,-12,12]){
+      const end=step(mid,heading+turn*deg,Math.min(63,d*.39));
+      const gain=d-reach(end);
+      if(gain<34)continue;
+      const line=[a,mid,end];
+      const foot=nearby(end,56).filter(t=>t.c.kind==='foothill').sort((a,b)=>a.d-b.d)[0];
+      if(!foot||foot.d<12||!clear(line))continue;
+      const bank=nearby(end,42).some(t=>t.c.kind!=='foothill');
+      const cost=Math.abs(foot.d-25)+reach(end)*.16-gain*.35-(bank?20:0);
+      candidates.push({a,c:foot.c,line,cost,turn:Math.abs(turn)});
+     }
+    }
+   }
+  }
   // Prefer several different features before adding a second street
   // along the same one. Recheck against previously accepted bends.
   const used=new Set(),sources=new Set();
@@ -193,6 +225,11 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
   for(const {c,d} of nearby(s,47)){
    if(c.kind==='foothill')hill=Math.max(hill,(47-d)*590);
    else water=Math.max(water,(47-d)*(c.kind==='lake'?860:370));
+  }
+  if(q.inhabitedValley){
+   const approach=Math.max(0,145-reach(s));
+   const confluence=water&&hill?26000:0;
+   return s.contourScore=Math.round(water*1.55+hill+confluence+approach*340+(added.has(s.e)?16500:0));
   }
   return s.contourScore=Math.round(water+hill+(added.has(s.e)?22500:0));
  }
