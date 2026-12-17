@@ -4,7 +4,7 @@ import {nwHillPlan} from './hill-lords.js';
 import {nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwRoadLocateStation} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
 
-export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false}){
+export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,living=false}){
  let state=seed>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const count=(r-l)/9,origin=pos(0,-4.4),axis=pos(1,-4.4);
@@ -36,6 +36,15 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false}){
    // Stay in the reserved envelope. The rim's chord residual bends
    // the lane toward or away from the hill without moving the ramps.
    const arc=Math.sin(t*Math.PI);
+   if(living){
+    // The tangent budget near the two junctions limits how far the
+    // middle may move. Bias the crest toward the local contour.
+    const crest=Math.max(-1.8,Math.min(1.8,bend*.54));
+    const skew=bias*2.2*Math.sin(2*Math.PI*t);
+    const height=2.32+Math.abs(bow)*.65;
+    const side=both&&Math.abs(left-right)<12?Math.sign(bow):1;
+    return Math.max(both?-3.55:.24,Math.min(3.55,arc*(side*height+crest+skew)));
+   }
    const sweep=Math.sign(bow)*(2.6+.55*Math.abs(bow)+bias*(2*t-1));
    return Math.max(both?-3.6:.24,Math.min(3.6,arc*(sweep+Math.max(-4,Math.min(4,bend*.82)))));
   }

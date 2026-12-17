@@ -619,3 +619,7 @@ For a roof comparison, keep seeds and lot controls unchanged. In **Architecture 
 ### The Inhabited Valley · RGEO-09H
 
 Choose **The Inhabited Valley** in World Generator → Geography for new recipe 44. Where the summit is large enough, a seeded lake can form before streets are surveyed. Look for houses facing bent streets beside high lakes and longer valley streets reaching toward inhabited slopes. Use **Trace to valley** to inspect the public road down. The small accessory buildings still need no driveway. An outlined town retains its street boundary. Existing maps keep their geometry. For the earlier layout choose **The Organic City · v43** or load its recipe.
+
+### Living Streets · RGEO-09I
+
+New worlds start with **Living Streets** in World Generator → Geography. Look for riverfront lots, groups of homes between existing neighborhoods and curved residential streets above the valley. In a tight yard a decorative building can sit closer to the main walk. Only the main building requires access. Households still use your selected share and layout. A drawn boundary or an explicit set of settlement centers keeps the previous lot selection rules for the final gap pass. Choose **The Inhabited Valley · v44** to use the previous generator.

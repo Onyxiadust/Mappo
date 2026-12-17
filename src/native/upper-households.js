@@ -50,7 +50,7 @@ function nwNeighborhoodPlans(rows,advanced,seed,byId,rel,m){
    }
    if(chosen&&options.layout==='auto'){
     const weight=draw('property',100)+Math.round(23*intensity+.19*(rule.wealth-50));
-    let layout=weight<52?'pair':weight<75?'ell':weight<99?'yard':'enclosed';
+    let layout=weight<(neighborhood.living?39:52)?'pair':weight<75?'ell':weight<99?'yard':'enclosed';
     if(adjacent?.want===layout){
      layout=layout==='pair'?(draw('break',2)?'ell':'yard'):layout==='enclosed'?'yard':'pair';
     }
@@ -123,13 +123,17 @@ function nwFitShelfCourt(row,options,guild,size,m,approach=null){
  // doors. Each branch has its own binding, even on the common segment.
  // A tight frontage can give up the discretionary setback and turn
  // before giving up the household or dropping to a smaller layout.
+ const decorative=approach?.living&&options.driveway===false;
  const scales=approach?.plan?['full','standard','flush','compact']:approach?['full','standard','compact']:['standard'];
+ // Fit the original size first. For decorative wings reserve a clear
+ // walk to the main entrance, with no side branch or driveway apron.
+ if(decorative)scales.push('tucked');
  for(const layout of choices)for(const scale of scales)for(const hand of [first,-first]){
   const enclosed=layout==='enclosed',pair=layout==='pair';
-  const compact=scale==='compact',large=scale==='full';
+  const tucked=scale==='tucked',compact=tucked||scale==='compact',large=scale==='full';
   const vary=scale==='flush'||compact?null:approach?.plan;
-  const start=front+(compact ? .42 : Math.max(0,vary?.offset??0));
-  const span=large?Math.min(4.8,NW_ESTATE_WINGS[kind]?.[1]??3.6):compact?2.12:2.3+size('span',4)*.10;
+  const start=front+(tucked ? .08 : compact ? .42 : Math.max(0,vary?.offset??0));
+  const span=tucked?1.84:large?Math.min(4.8,NW_ESTATE_WINGS[kind]?.[1]??3.6):compact?2.12:2.3+size('span',4)*.10;
   const back=start+span+(enclosed?2.25:0),shift=back+.66;
   const remaining=Math.min(depth,(rear-shift)*(compact ? .83 : 1));
   if(remaining<2.9||remaining<depth*.45)continue;
@@ -138,7 +142,7 @@ function nwFitShelfCourt(row,options,guild,size,m,approach=null){
   const main={...e.geometry,transform:{...door,rotation},polygons:[{outer:compress(shape.outer),holes:shape.holes.map(compress)}]};
   const principal=inside(main);
   if(!principal)continue;
-  const wings=[],areas=[principal],half=1.12+size('lane',4)*.09;
+  const wings=[],areas=[principal],half=tucked?.86:1.12+size('lane',4)*.09;
   function wing(side,use,from,to,inset){
    const full=NW_ESTATE_WINGS[use],height=full?.[3]??({workshop:3.5,cottage:4.5,stable:4,shed:2.6,lodge:3.2})[use];
    // Splay the side entrance toward the wider end of an irregular lot.
@@ -150,7 +154,7 @@ function nwFitShelfCourt(row,options,guild,size,m,approach=null){
    if(turn>Math.PI)turn-=2*Math.PI;
    if(turn<=-Math.PI)turn+=2*Math.PI;
    const w=(to-from)/2;
-   for(const d of large?[full?.[2]??3.2,2.85]:[2.6,2.2,1.85]){
+   for(const d of large?[full?.[2]??3.2,2.85]:tucked?[2.2,1.85,1.56]:[2.6,2.2,1.85]){
     const geometry={kind:'localArea',transform:{...anchor,rotation:turn||0},
      polygons:[{outer:[{x:-w,y:0},{x:w,y:0},{x:w,y:d},{x:-w,y:d}],holes:[]}]};
     const area=inside(geometry);
@@ -197,7 +201,7 @@ export function nwUpperHouseholds(world,rows,advanced,share,seed,m){
   const pivot=path.geometry.points[1];
   const run=Math.hypot(pivot.x-row.entry.x,pivot.y-row.entry.y);
   const layoutOptions=plan.want?{...options,layout:plan.want}:options;
-  const approach=advanced.universal?{run,plan:automatic?plan:null}:null;
+  const approach=advanced.universal?{run,living:advanced.neighborhood?.living,plan:automatic?plan:null}:null;
   const fit=nwFitShelfCourt(row,layoutOptions,NW_ESTATE_GUILDS[trade],size,m,approach);
   if(!fit)continue;
   const count=fit.wings.length;

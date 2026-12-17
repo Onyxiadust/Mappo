@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09I · approved December 17, 2026 Pacific
+
+Living Streets uses recipe v45. Keep earlier recipes replayable and all accessory wings decorative. Preserve frontage eligibility, district counts, designated green space, civic sites, user boundaries and descent junctions. Compare the 64 inspection controls and five additional cases with v44. No release or merge.
+
 ## Royal Geography · RGEO-09H · approved December 16, 2026 Pacific
 
 The Inhabited Valley uses recipe v44. Preserve v43 replay and the fixed geography of existing maps. Fit lakes before streets. Keep parcel checks, road grades, connected descents and decorative outbuildings. Compare against the 64 inspection requests. No merge or release.

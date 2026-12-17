@@ -2773,6 +2773,7 @@ function nwCrownPlan(available,homes,open,centers,field,m){
   m.spend();
   p.e.width=Math.max(NW_CROWN_STYLE[p.crown].approach,p.e.width);
  }
+ if(!field.boundary&&!field.options.hearts)quay?.infill?.(selected,available,open,protectedSites,m);
  if(quay)quay.record(destinations);
  return [...selected,...destinations.filter(s=>NW_CROWN_SPACES.includes(s.crown))];
 }

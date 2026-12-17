@@ -2695,3 +2695,31 @@ test('Inhabited valley | dry lake frontage, occupied approaches and curved mount
  assert.equal(coast.settlers.routes.homes,25);
  assert(coast.settlers.routes.grade<=18);
 });
+
+test('Living streets | river infill, high street contours and driveway-free courtyard wings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwLivingStreetDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:45,townVersion:1,landscape:{...nwLivingStreetDefaults(),form:'alpine',seed:44}};
+ for(const livingStreets of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,livingStreets}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:44}));
+ function run(recipe){
+  const a=nwStudioTown(recipe),h=nwMountainHost();h.open(a.bytes);
+  const reopened=nwMountainHost();reopened.open(h.save());
+  const w=reopened.view().document.project.world;
+  assert.deepEqual(w,h.view().document.project.world);
+  const bindings=new Set(w.relations.filter(r=>r.kind==='access-binding').map(r=>r.sourceId));
+  const buildings=w.entities.filter(e=>e.kind==='building');
+  const wings=buildings.filter(e=>e.payload.functionalClass==='decorative');
+  assert.equal(buildings.length-wings.length,72);
+  for(const e of buildings)assert.equal(bindings.has(e.id),!wings.includes(e));
+  assert.equal(a.settlers.routes.homes,22);
+  assert.deepEqual(a.settlers.placed,{valley:50,terrace:15,summit:7});
+  const upper=new Set(a.settlers.districts.map(d=>d.road));
+  return {land:w.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).map(e=>e.geometry),
+   bends:w.entities.filter(e=>upper.has(e.id)).map(e=>e.geometry.interior),
+   upperWings:a.settlers.architecture.household.properties.length,near:a.settlers.waterfront.doors.length};
+ }
+ const old=run({...p,formatVersion:44,landscape:{...nwInhabitedDefaults(),form:'alpine',seed:44}});
+ const current=run(p);
+ assert.deepEqual(current.land,old.land);assert.notDeepEqual(current.bends,old.bends);
+ assert(current.upperWings>old.upperWings);assert(current.near>old.near);
+});

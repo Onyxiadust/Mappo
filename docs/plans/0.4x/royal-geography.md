@@ -349,3 +349,11 @@ For unconstrained valley networks, target housing on nearby hills. Sample longer
 Compare identical land and settlement controls with the RGEO-09G-D inspection. Record lake exposure, joint rim and water proximity, street curvature and maximum spacing alongside placement and route checks. The distance measures are diagnostic. Long gaps and the absence of woodland still require visual judgment.
 
 Coastal regression at valley inset 80, hillside 25 and grade 18. A flared valley yard extended beyond its surveyed core. Clip the conflicting corner against the nearest point on the reserved approach before fitting architecture. Retain the independent final parcel check and the full browser gesture sequence.
+
+### RGEO-09I · Living Streets
+
+Approved December 17, 2026. Recipe 45 adds livingStreets. Prefer dry frontage beside rivers during district allocation. After civic reservation, link valley sites and occupied upper street centers by a Euclidean minimum spanning tree. Use the longer gaps to rank unused sites. For an eligible gap, exchange one redundant leaf in the same district for an intermediate lot. Preserve landmarks, primary centers, open sites, reserved approaches and selected riverbank sites during exchanges. A drawn boundary or explicit heart plan bypasses the exchange. Limit the search to 144 homes, 36 upper centers, 480 available sites and ten exchanges. This spacing heuristic does not create roads or assert that a gap is buildable.
+
+Use local rim displacement and a seeded asymmetric bend within the upper street envelope. Keep both ends fixed. The common household fitter tries an additional compact decorative placement before simplifying the requested layout. Preserve the path to the principal door, independent editing, and zero driveway bindings for accessories. Retain recipe 44 replay. Compare the same 64 requests and the five named cases against 09H.
+
+Where dry, aim for a river street approximately 26 m from the shore to leave frontage on both sides. Allow one additional candidate when the street budget is full without any riverside bend. Retain the normal exclusions and remove unoccupied extensions.

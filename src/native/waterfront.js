@@ -48,7 +48,60 @@ export function nwWaterfront({w,plan},network,q,extend){
  // Probe short streets from existing junctions. Stay on the same side
  // of the channel and away from every reserved mountain corridor.
  const {nodes,edges}=network;
- const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}):null;
+ const slopes=q.inhabitedValley?w.entities.slice(plan.base).filter(e=>e.kind==='region').map(e=>{
+  const r=e.geometry.polygons[0].outer;
+  return {x:(r[0].x+r[2].x)/2,y:(r[0].y+r[2].y)/2};
+ }):[];
+ // Work only with surveyed, dry frontage. Anchor the high streets as
+ // well as valley centers so an empty slope landing can attract homes.
+ function infill(homes,available,open,centers,m){
+  if(homes.length<6)return;
+  const fixed=new Set(centers),used=new Set([...homes,...open,...fixed]);
+  const banks=new Map(available.map(s=>[s,nearest(s)]));
+  const river=s=>banks.get(s)?.kind==='river'&&banks.get(s).distance<=34;
+  const local=homes.slice(0,144),anchors=slopes.slice(0,36);
+  const vacant=available.filter(s=>!used.has(s)).slice(0,480);
+  const limit=Math.min(10,Math.ceil(local.length*.2));
+  for(let round=0;round<limit&&vacant.length;round++){
+   const points=local.concat(anchors),links=[],degree=new Map();
+   const tree=new Set([points[0]]),cost=new Map(),parent=new Map();
+   let p=points[0];
+   // Prim's tree gives the current gaps and removable leaf lots.
+   while(tree.size<points.length){
+    let next,min=Infinity;
+    for(const v of points)if(!tree.has(v)){
+     m.spend();
+     const d=gap(p,v);
+     if(d<(cost.get(v)??Infinity)){cost.set(v,d);parent.set(v,p);}
+     if(cost.get(v)<min){min=cost.get(v);next=v;}
+    }
+    const a=parent.get(next);
+    for(const v of [a,next])degree.set(v,(degree.get(v)??0)+1);
+    links.push({a,b:next,d:min});tree.add(next);p=next;
+   }
+   const leaves=links.flatMap(({a,b,d})=>d<39?[a,b].filter(v=>degree.get(v)===1&&banks.has(v)&&!fixed.has(v)&&!river(v)):[]);
+   if(!leaves.length)break;
+   const byDistrict=new Map();
+   for(const s of leaves)if(!byDistrict.has(s.district))byDistrict.set(s.district,s);
+   let best,score=0;
+   for(const {a,b,d} of links.sort((a,b)=>b.d-a.d).slice(0,12)){
+    if(d<47)break;
+    for(const s of vacant){
+     m.spend();
+     if(!byDistrict.has(s.district))continue;
+     const x=gap(s,a),y=gap(s,b),gain=d-Math.max(x,y);
+     if(gain<9||x+y>d*1.25)continue;
+     const value=gain-.45*(x+y-d)+(river(s)?24:0);
+     if(value>score){best=s;score=value;}
+    }
+   }
+   if(!best)break;
+   const drop=byDistrict.get(best.district);
+   local[local.indexOf(drop)]=best;homes[homes.indexOf(drop)]=best;
+   fixed.add(best);vacant.splice(vacant.indexOf(best),1);
+  }
+ }
+ const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}):null;
  if(extend&&!organic){
   const axis=nwValleyAxis(q),along=axis==='x'?'y':'x';
   const options=[];
@@ -78,11 +131,13 @@ export function nwWaterfront({w,plan},network,q,extend){
  }
  return {
   ...organic,
+  ...(q.livingStreets?{infill}:{}),
   rank(s){
    const {distance:d,kind}=nearest(s);
    s.head=near(s,heads);
    s.bankScore=d>42?0:Math.round((43-d)*880+Math.max(0,55-s.head)*140+Math.max(0,80-near(s,roots))*80+(kind==='lake'?6500:0));
    if(organic)s.bankScore+=organic.attract(s);
+   if(q.livingStreets&&kind==='river'&&d<=36)s.bankScore+=28000+Math.round((36-d)*360);
   },
   record(sites){
    data.plazas=sites.filter(s=>s.crown==='plaza'&&s.head<=45).map(({x,y,head})=>({x,y,head}));
@@ -105,14 +160,10 @@ export function nwWaterfront({w,plan},network,q,extend){
 // V41. Build short dry streets along an actual shore or basal contour.
 // Each bend is chosen in the local tangent frame, with hard exclusions
 // for the river crossing axis, other streets and reserved climbs.
-function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
+function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}){
  const {nodes,edges}=network,axis=nwValleyAxis(q);
  // Aim new streets at the low side of occupied slopes. The public
  // descent itself stays reserved and cannot become frontage.
- const slopes=q.inhabitedValley?[...entities.values()].slice(plan.base).filter(e=>e.kind==='region').map(e=>{
-  const ring=e.geometry.polygons[0].outer;
-  return {x:(ring[0].x+ring[2].x)/2,y:(ring[0].y+ring[2].y)/2};
- }):[];
  const reach=p=>slopes.reduce((d,s)=>Math.min(d,gap(p,s)),300);
  const contours=[],added=new Map(),bounds=p=>Math.abs(p.x)<=q.spanX/2&&Math.abs(p.y)<=q.spanY/2;
  data.contours=[];
@@ -167,12 +218,15 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
     const heading=angle+sign+offset*deg;
     const mid=step(a,heading,41),first=trace(mid,c).d;
     if(first<12||first>52||!clear([a,mid]))continue;
+    // A street about 26 m from a bank can serve both sides without
+    // putting its near yard inside the 15 m water exclusion.
+    const target=q.livingStreets&&c.kind==='river'?26:30;
     let best=null;
     for(const turn of [-28,-18,-9,9,18,28]){
      const end=step(mid,heading+turn*deg,41),last=trace(end,c).d;
      if(last<12||last>46)continue;
      const d=trace(step(mid,heading+turn*deg,20),c).d;
-     const cost=Math.abs(first-30)+Math.abs(last-30)+Math.abs(d-30)*.6+score*.36;
+     const cost=Math.abs(first-target)+Math.abs(last-target)+Math.abs(d-target)*.6+score*.36;
      if(best&&cost>=best.cost)continue;
      const line=[a,mid,end];
      if(clear(line))best={a,c,line,cost,turn:Math.abs(turn)};
@@ -208,15 +262,21 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
   // Prefer several different features before adding a second street
   // along the same one. Recheck against previously accepted bends.
   const used=new Set(),sources=new Set();
+  let riverAdded=false;
   for(const repeat of [false,true])for(const v of candidates.sort((a,b)=>a.cost-b.cost)){
    const {line,a,c,turn}=v;
-   if(added.size>=Math.min(5,2+Math.ceil(nodes.length/20)))break;
+   const budget=Math.min(5,2+Math.ceil(nodes.length/20));
+   if(added.size>=budget){
+    if(!q.livingStreets||riverAdded||added.size>budget)break;
+    if(c.kind!=='river')continue;
+   }
    if(sources.has(a)||(!repeat&&used.has(c))||!clear(line))continue;
    const b=line[2];b.key='j:bend:'+added.size;
    const edge={key:'r:'+b.key,a,b,width:5,interior:[line[1]]};
    nodes.push(b);edges.push(edge);lines.push(line);
    added.set(edge,{kind:c.kind,turn,line:line.map(({x,y})=>({x,y})),homes:0});
    sources.add(a);used.add(c);
+   if(c.kind==='river')riverAdded=true;
   }
  }
  function attract(s){
@@ -229,6 +289,7 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend}){
   if(q.inhabitedValley){
    const approach=Math.max(0,145-reach(s));
    const confluence=water&&hill?26000:0;
+
    return s.contourScore=Math.round(water*1.55+hill+confluence+approach*340+(added.has(s.e)?16500:0));
   }
   return s.contourScore=Math.round(water+hill+(added.has(s.e)?22500:0));
