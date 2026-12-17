@@ -175,7 +175,7 @@ export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install})
  launch.setAttribute('aria-haspopup','dialog');classic.after(launch);
  let panel,previous;
  function change(studio,draft,recipe,restore){
-  const next=studio.dialog(doc,view,busy,install,switchDraft,draft,recipe,panel?.landscape());
+  const next=studio.dialog(doc,view,busy,install,switchDraft,draft,recipe,panel?.landscape(),panel?.advancedOpen());
   if(restore)previous=restore;
   panel?.dispose();panel=next;panel.open();
  }
@@ -722,7 +722,7 @@ function nwWatershedReport(world,plan){
 
 const nwHouseholdNames={shed:'Storage shed',workshop:'Workshop',stable:'Stable',cottage:'Secondary cottage'};
 const nwEstateNames={...nwHouseholdNames,lodge:'Gate lodge',...Object.fromEntries(Object.entries(NW_ESTATE_WINGS).map(([k,[name]])=>[k,name]))};
-function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape){
+function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape,advancedOpen=false){
  const dialog=doc.createElement('dialog');dialog.id='nw-studio';dialog.setAttribute('aria-label','Generation Studio');
  dialog.style.cssText='width:min(1400px,96vw);max-width:none;height:min(910px,95dvh);max-height:none;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px #10261b70;margin:auto';
  const shell=doc.createElement('div');shell.style.height='100%';dialog.append(shell);doc.body.append(dialog);
@@ -808,6 +808,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  };
  const start=make(side,'nav','commission');
  const more=make(side,'details','studio-advanced');
+ more.open=advancedOpen;
  make(more,'summary',null,'Advanced settings');
  const stats=make(more,'p','stats',null,'hint');
 
@@ -2057,10 +2058,15 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(!dialog.open||generation!==token)return;
    try{
     if(!steps&&fitWild){Object.assign(p.landscape,nwFitWildValley(p));syncLand();}
-    if(!steps&&random&&!random.held.land&&p.formatVersion>=24){
+    if(random&&!random.sized&&!random.held.land&&p.formatVersion>=24){
      const fit=nwFitWildValley(p),q=p.landscape;
      q.spanX=Math.max(q.spanX,fit.spanX);q.spanY=Math.max(q.spanY,fit.spanY);
      syncLand();for(const update of scales)update();
+     random.sized=true;
+     brief.textContent='Building a '+q.spanX+' × '+q.spanY+' m valley…';
+     report('World size checked. Placing streets and buildings…');
+     timer=setTimeout(advance,80);
+     return;
     }
     let next=steps??nwStudioTown(p,false,true);
     if(typeof next.next==='function'){
@@ -2526,6 +2532,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
   open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
+  advancedOpen:()=>more.open,
   landscape:mountains.snapshot,
   dispose(){domain.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };

@@ -562,18 +562,24 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
     await a('world-form').selectOption('flat');await ready();
     // Exercise the primary button from flat mode with repeatable inputs.
     await a('roll').evaluate(button=>{
-     const draws=[1,42,73,42];
+     // A coastal roll that needs more than the default 460 m width.
+     const draws=[1,3704811983,2506968033,1091909725];
      const original=crypto.getRandomValues;
      try{
       crypto.getRandomValues=arr=>{arr[0]=draws.shift();return arr;};
       button.click();
      }finally{crypto.getRandomValues=original;}
     });
+    await page.waitForFunction(()=>{
+     const root=document.querySelector('#nw-studio>div').shadowRoot;
+     return root.getElementById('world-spanX').value==='838';
+    });
     await ready();
     assert.equal(await a('world-form').inputValue(),'coast');
-    assert.equal(await a('world-waterSeed').inputValue(),'73');
-    assert.equal(await a('world-seed').inputValue(),'42');
-    assert.equal(await a('seed').inputValue(),'42');
+    assert.equal(await a('world-waterSeed').inputValue(),'2506968033');
+    assert.equal(await a('world-seed').inputValue(),'3704811983');
+    assert.equal(await a('seed').inputValue(),'1091909725');
+    assert.match(await a('preview-count').innerText(),/72 main buildings .*838 × 840 m/);
     await a('world-form').selectOption('flat');await ready();
     await a('preset').setInputFiles({name:'coast.generation.json',mimeType:'application/json',buffer:Buffer.from(worldText)});
     await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('world-form').value==='coast');
@@ -994,6 +1000,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty){
    assert.equal(norm((await read()).project),norm(JSON.parse(plan.archive).project));
    console.log('HEART_PASS',engine,JSON.stringify(heart.hearts));
    await get('generation-studio').click();await ready();
+   assert(await a('studio-advanced').evaluate(e=>e.open));
    await a('highways').check();await ready();
    await a('gate-north').check();await ready();
    await a('highway-alignment').focus();await page.keyboard.press('End');await ready();
