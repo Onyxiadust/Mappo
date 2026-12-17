@@ -182,7 +182,7 @@ function nwWildField(q,axis,attempt){
  const vx=q.spanX/2,vy=q.spanY/2,unit=Math.max(1,Math.max(vx,vy)/550);
  const pitch=14*unit,nx=Math.ceil(vx/pitch)+38,ny=Math.ceil(vy/pitch)+38;
  const w=2*nx+1,h=2*ny+1;
- let state=(q.seed^Math.imul(attempt,0x517cc1b7)^0x534141d9^({valley:1,coast:2,alpine:3}[q.form]*0x361f))>>>0;
+ let state=(q.seed^(q.guide?.variant??0)^Math.imul(attempt,0x517cc1b7)^0x534141d9^({valley:1,coast:2,alpine:3}[q.form]*0x361f))>>>0;
  const draw=()=>{
   state=(state+0x9e3779b9)>>>0;
   let z=Math.imul(state^(state>>>16),0x21f0aaad);
@@ -254,7 +254,7 @@ function nwWildField(q,axis,attempt){
   // through traffic while new land can replace previously occupied lots.
   let shoulder=0;
   if(q.guide&&Math.abs(v)<end+80&&Math.abs(u)<side+120){
-   const inset=enclosure*Math.min(125,side*.62);
+   const inset=enclosure*Math.min(125,side*.62)*(q.guide.reach??1);
    const reach=inset*(.76+.24*Math.cos(v/48+phase+Math.sign(u)*1.8));
    const depth=Math.min(floor+reach,q.guide.clear(x*unit,y*unit)/unit,Math.abs(u)-38);
    floor=Math.max(floor,depth);
@@ -1186,8 +1186,9 @@ export function nwArchitectShelves(w,settlers,q){
 
 // RGEO-09N. Keep the winning compact plan intact while testing a second
 // street network on the same terrain. Compare occupied sites, not road count.
-export function nwLivingWatershed(p,build,world,drafts){
- const q=p.landscape,base=nwRebuildTown(p,build,world),a=base.settlers;
+export function nwLivingWatershed(p,build,world,drafts,proposal=null){
+ const q=p.landscape,base=proposal?build():nwRebuildTown(p,build,world),a=base.settlers;
+ if(proposal)a.reconstruction={choice:proposal.name,attempted:true};
  let city=base;
  const diary={rerouted:false,basins:[],falls:0};
  function census(c){
@@ -1368,4 +1369,63 @@ function nwRiverDistrict(q,rows,edges,axis,along){
   }
  }
  return fallback;
+}
+
+
+// RGEO-09Q. Rank admitted towns after the last water and property pass.
+// All decisions depend on geometry and counts, never entity IDs or time.
+function nwTownQuality(w,a){
+ const s=nwRidgeSurvey(w),{gap,groups,both}=nwRidgeScore(s,a);
+ const unseen=new Set(s.doors);
+ let largest=0,sparse=0,wet=0;
+ for(const d of s.doors){
+  if(nwRidgeDistance(d.x,d.y,s.water)<=35)wet++;
+  if(s.doors.filter(p=>Math.hypot(p.x-d.x,p.y-d.y)<=60).length<=2)sparse++;
+  if(!unseen.delete(d))continue;
+  const cluster=[d];
+  for(const p of cluster)for(const v of unseen)if(Math.hypot(p.x-v.x,p.y-v.y)<=60){
+   unseen.delete(v);cluster.push(v);
+  }
+  largest=Math.max(largest,cluster.length);
+ }
+ const frontage=a.waterfront.contours.reduce((n,r)=>n+(['lake','river'].includes(r.kind)?r.homes:0),0);
+ const forms=Object.keys(a.architecture.forms).length;
+ const extras=w.entities.filter(e=>e.kind==='building').length-s.doors.length;
+ const brook=w.entities.some(e=>e.kind==='waterBody'&&e.payload.name==='Crown Brook');
+ const value=largest*9-groups*260-Math.round(gap*5)-sparse*22+both*7+wet*4+frontage*14+forms*18+extras*3;
+ return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
+}
+
+export function nwReformTown(base,world,build){
+ const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
+ const log={start,attempts:[],winner:'Original'};
+ const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
+ const streets=new Set(w.entities.filter(e=>e.kind==='road'&&e.payload.class==='ordinary'&&!omit.has(e.id)).map(e=>e.id));
+ const lines=nwRidgeSurvey(w).roads.filter(r=>streets.has(r.id)).flatMap(r=>r.segments);
+ let city=base,best=start;
+ const plans=[{name:'Inner slopes',variant:0x79b51d23,reach:1.45},{name:'New district',variant:0x17d34479,reach:1.65,gather:true}];
+ for(const plan of plans){
+  if(best.groups===1||log.attempts.length&&best.groups<=3&&best.gap<=90)break;
+  const entry={name:plan.name};log.attempts.push(entry);
+  let trial;
+  try{
+   trial=build({...plan,clear:(x,y)=>nwRidgeDistance(x,y,lines)-5});
+  }catch(e){
+   if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+   entry.reason=e.message.slice(0,140);continue;
+  }
+  const b=trial.settlers,v=entry.metrics=nwTownQuality(world(trial),b);
+  if(b.total<a.total||Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||
+   b.routes.homes<b.placed.terrace+b.placed.summit||b.civic.places.length<a.civic.places.length)
+   entry.reason='Placement or access';
+  else if(v.groups>start.groups||v.gap>start.gap+5||v.largest<start.largest-8)
+   entry.reason='Spacing';
+  else if(start.brook&&!v.brook||v.frontage<Math.ceil(start.frontage*.4)||v.wet<start.wet-6||
+   v.both<start.both-6||v.forms<start.forms-2||v.extras<start.extras-10)
+   entry.reason='Waterfront or architecture';
+  else if(v.value<=best.value)entry.reason='Score';
+  else{best=v;city=trial;log.winner=plan.name;}
+ }
+ city.settlers.reformation={...log,final:best};
+ return city;
 }

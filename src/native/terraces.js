@@ -442,7 +442,14 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const streets=compact?world.entities.filter(e=>e.kind==='junction').map(e=>e.geometry.position):[];
  const close=(p,list)=>list.reduce((d,v)=>Math.min(d,Math.hypot(v.x-p.x,v.y-p.y)),360);
  const ridges=compact?anchors.filter(s=>s.type==='summit').map(s=>s.approach.to):[];
- const proximity=p=>close(p,streets)+(needs.summit?close(p,ridges)*.65:0);
+ // Prefer the same inhabited stretch of valley on both tiers when
+ // building the second challenger. Keep all route and slope checks.
+ const core=compact&&q.reform&&q.gather&&streets.length?{
+  x:streets.reduce((n,p)=>n+p.x,0)/streets.length,
+  y:streets.reduce((n,p)=>n+p.y,0)/streets.length
+ }:null;
+ const proximity=p=>close(p,streets)+(needs.summit?close(p,ridges)*.65:0)+
+  (core?Math.hypot(core.x-p.x,core.y-p.y)*.85:0);
  // Target adjoining terraces and summits first. Each local survey can
  // also recover neighboring ledges that had no coarse square.
  const queue=[];

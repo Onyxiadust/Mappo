@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09Q · approved December 17, 2026 Pacific
+
+The Great Reformation uses recipe 53. Compare finished disposable layouts against recipe 52 after fitting water and architecture. Protect player work, placement quotas, native access and earlier recipes. Report 64 matched towns and five controls. No merge or release.
+
 ## Royal Geography · RGEO-09P · approved December 17, 2026 Pacific
 
 The Great Confluence uses recipe 52. Reclaim gaps between hillside and bank districts with coordinated infill. Keep functional access, decorative independence and earlier recipes. Compare 64 towns and five controls with recipe 51. No merge or release.

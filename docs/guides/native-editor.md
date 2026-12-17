@@ -659,3 +659,9 @@ Choose The River Kingdom in Geography. Use Next water feature to follow Crown Br
 ### The Great Confluence
 
 Select The Great Confluence under Geography and generate a seeded alpine town. The planner can move several homes together to fill a gap between inhabited streets. Look for longer rows near uphill approaches and more yard buildings behind homes. The target counts main buildings. Decorative additions need no separate driveway. Fixed and large layouts have fewer opportunities for changes. Choose The River Kingdom for recipe 51 or reopen a saved recipe to retain its rules.
+
+### The Great Reformation
+
+Choose The Great Reformation under Geography. With the same settings and seeds, the generator starts with the Great Confluence town. Where neighborhoods are separated, it can replace whole districts and reshape the surrounding slopes. It compares finished layouts using entrance spacing, occupied shoreline streets, water near elevation changes and building variety. The earlier town can still win. Expect a longer preview while candidates are checked.
+
+Choose The Great Confluence for the previous search. Saved recipes keep their original version. Fixed outlines, locked layers, custom stamps, packs, fixed centers, zero valley inset and towns above 192 main buildings keep the protected generation path. Generating a preview never authorizes reconstruction of a player's existing map.
