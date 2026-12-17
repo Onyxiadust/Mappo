@@ -1396,7 +1396,7 @@ function nwTownQuality(w,a){
  return {groups,largest,gap,sparse,wet,both,frontage,forms,extras,brook,value};
 }
 
-export function nwReformTown(base,world,build,progressive=false,reclaim=null){
+export function nwReformTown(base,world,build,progressive=false,reclaim=null,kingdoms=false){
  const a=base.settlers,w=world(base),start=nwTownQuality(w,a);
  const log={start,attempts:[],winner:'Original'};
  const omit=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
@@ -1436,7 +1436,7 @@ export function nwReformTown(base,world,build,progressive=false,reclaim=null){
    else{best=v;city=trial;log.winner=plan.name;}
   }
   if(reclaim){
-   city=yield* nwReclaimInterior(city,best,log,world,reclaim);
+   city=yield* nwReclaimInterior(city,best,log,world,reclaim,kingdoms);
    best=nwTownQuality(world(city),city.settlers);
   }
   city.settlers.reformation={...log,final:best};
@@ -1446,7 +1446,7 @@ export function nwReformTown(base,world,build,progressive=false,reclaim=null){
 
 // RGEO-09R. Fix the survey frame before trying a replacement. No reward
 // for dropping a street from the sample or opening another gap elsewhere.
-function* nwReclaimInterior(base,start,log,world,rebuild){
+function* nwReclaimInterior(base,start,log,world,rebuild,kingdoms){
  const w=world(base),a=base.settlers,s=nwRidgeSurvey(w);
  const elevated=new Set(a.districts.flatMap(d=>[d.road,...d.descent]));
  const ids=new Set(w.entities.filter(e=>e.kind==='road'&&e.payload.class==='ordinary'&&!elevated.has(e.id)).map(e=>e.id));
@@ -1512,6 +1512,63 @@ function* nwReclaimInterior(base,start,log,world,rebuild){
    for(const p of cells)p.covered=occupied(p,doors);
   }
  }
+ if(kingdoms&&a.placed.summit&&a.placed.terrace){
+  const prior=chosen,initial=nwTownQuality(world(prior),prior.settlers);
+  const first=nwKingdomCensus(world(prior),prior.settlers);
+  const record={start:first,final:first,original:log.winner,winner:'Original',attempts:[],before:initial};
+  const keep=summary.filled-summary.opened,branch=log.winner==='New lane';
+  let high=0;
+  for(const ascent of [1,2]){
+   if(ascent===2&&(high>0||first.depth>=4))break;
+   const name=ascent===1?'Crown terraces':'Summit quarter';
+   yield {city:chosen,leader:log.winner,groups:nwTownQuality(world(chosen),chosen.settlers).groups,next:name,stage:log.attempts.length+1};
+   const row={name};record.attempts.push(row);log.attempts.push(row);
+   let trial;
+   try{trial=rebuild(base,{...search,name,branch,ascent});}
+   catch(e){
+    if(e instanceof TypeError||e instanceof ReferenceError||e instanceof SyntaxError)throw e;
+    row.reason=e.message.slice(0,150);continue;
+   }
+   const b=trial.settlers,t=world(trial),v=row.metrics=nwTownQuality(t,b),z=row.kingdom=nwKingdomCensus(t,b);
+   const doors=nwRidgeSurvey(t).doors;
+   const filled=row.filled=empty.filter(p=>occupied(p,doors)).length;
+   const opened=row.opened=cells.filter(p=>!p.empty&&!occupied(p,doors)).length;
+   const gain=row.gain=z.score-first.score+v.value-initial.value+5*(filled-opened-keep);
+   if(b.total<prior.settlers.total||Object.keys(a.placed).some(k=>b.placed[k]<prior.settlers.placed[k])||b.routes.homes<b.placed.terrace+b.placed.summit||b.civic.places.length<prior.settlers.civic.places.length)row.reason='Placement or access';
+   else if(z.depth<first.depth||z.linked<first.linked||z.crowns<first.crowns||z.score<=first.score)row.reason='Mountain settlement';
+   else if(v.groups>initial.groups+1||v.gap>initial.gap+12||filled-opened<Math.max(0,keep-18))row.reason='Spacing';
+   else if(initial.brook&&!v.brook||v.frontage<initial.frontage-1||v.wet<initial.wet-5||v.both<initial.both-6||v.forms<initial.forms-2||v.extras<initial.extras-9)row.reason='Waterfront or architecture';
+   else if(gain<=high)row.reason='Score';
+   else{
+    chosen=trial;record.final=z;record.winner=log.winner=name;high=gain;
+    summary.filled=filled;summary.opened=opened;
+    for(const p of cells)p.covered=occupied(p,doors);
+   }
+  }
+  chosen.settlers.kingdom=record;
+ }
  chosen.settlers.landUse=summary;
  return chosen;
+}
+
+
+// Count consecutive inhabited terrain supports. Equal heights on
+// different mountains never qualify as one neighborhood.
+function nwKingdomCensus(w,a){
+ const parent=new Map(w.entities.filter(e=>e.kind==='terrainBand').map(e=>[e.id,e.payload.parentId]));
+ const streets=new Map(w.entities.filter(e=>e.kind==='road').map(e=>[e.id,e.geometry.interior]));
+ const occupied=new Set(a.districts.map(d=>d.support)),joined=new Set();
+ let depth=0,linked=0,crowns=0,curved=0;
+ for(const id of occupied){
+  let n=1;
+  for(let p=parent.get(id);occupied.has(p);p=parent.get(p))n++;
+  depth=Math.max(depth,n);
+  if(n>1){joined.add(id);joined.add(parent.get(id));}
+ }
+ for(const d of a.districts){
+  if(joined.has(d.support))linked+=d.homes;
+  if(d.kind==='summit'&&occupied.has(parent.get(d.support)))crowns+=d.homes;
+  if(streets.get(d.road)?.length)curved+=d.homes;
+ }
+ return {depth,linked,crowns,curved,score:depth*540+linked*26+crowns*32+curved*5};
 }

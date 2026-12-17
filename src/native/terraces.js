@@ -460,6 +460,27 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   for(const [i,s] of ranked.entries())queue.push({p:s.approach.to,rank:climb&&type==='terrace'&&needs.summit>needs.terrace?i+1:i});
  }
  for(const s of anchors)queue.push({p:s.approach.to,rank:1000+s.approach.distance});
+ // Start on an actual summit and follow its parent bands down. The
+ // micro survey resolves coarse anchors to the native terrain IDs.
+ const royal=q.search?.ascent,parents=new Map(bands.map(e=>[e.id,e.payload.parentId]));
+ const spine=new Set();
+ if(royal){
+  const ground=nwPlanningGround(world);
+  const summits=anchors.filter(s=>s.type==='summit'&&s.height>q.rise).map(s=>{
+   const p=s.approach.to,chain=[];
+   for(let id=ground.at(p).bandId;id;id=parents.get(id))chain.push(id);
+   return {p,chain,rank:close(p,streets)+s.approach.distance*.35-chain.length*(royal===1?64:16)-Math.min(20,s.cells.length)};
+  }).sort((a,b)=>a.rank-b.rank);
+  const top=summits[0];
+  if(top){
+   for(const id of top.chain)spine.add(id);
+   queue.push({p:top.p,rank:-500});
+   for(const s of anchors){
+    const p=s.approach.to,i=top.chain.indexOf(ground.at(p).bandId);
+    if(i>0)queue.push({p,rank:-400+i*25+Math.min(24,Math.hypot(p.x-top.p.x,p.y-top.p.y)/40)});
+   }
+  }
+ }
  queue.sort((a,b)=>a.rank-b.rank);
  for(const {p} of queue){
   if(scanned.length>=(climb?12:8)||!needs.terrace&&!needs.summit)break;
@@ -467,7 +488,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   scanned.push(p);
   const scan=nwMicroSurvey(world,q,p,'after','estate',survey);
   for(const g of scan.sites)if(g.height>0&&needs[g.type]){
-   for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900-(compact?close(f,streets)*.8:0)});
+   for(const f of g.fits)candidates.push({g,f,score:(spine.has(g.id)?300:0)+f.score+Math.min(g.area,900)/900-(compact?close(f,streets)*.8:0)});
   }
   candidates.sort((a,b)=>reserve?Number(b.g.type==='summit')-Number(a.g.type==='summit')||b.score-a.score:b.score-a.score);
   let rankedAt=-1;
@@ -479,6 +500,11 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
     const rest=candidates.splice(i);
     for(const c of rest){
      c.distance=Math.min(...landings.map(p=>Math.hypot(p.x-c.f.x,p.y-c.f.y)));
+     if(royal){
+      if(spine.has(c.g.id))c.distance-=180;
+      if(districts.some(d=>parents.get(d.support)===c.g.id||parents.get(c.g.id)===d.support))c.distance-=240;
+      if(districts.some(d=>d.support===c.g.id))c.distance+=160;
+     }
      if(compact)c.distance+=.68*close(c.f,districts.map(d=>d.center))+.32*close(c.f,streets);
     }
     rest.sort((a,b)=>Number(b.g.type==='summit')-Number(a.g.type==='summit')||a.distance-b.distance||b.score-a.score);
@@ -488,7 +514,9 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    if(!needs[g.type])continue;
    if(reserve&&probes<limit&&skipped.some(s=>s.height===g.height&&Math.hypot(s.center.x-f.x,s.center.y-f.y)<24))continue;
    if(q.repairPass&&probes>=limit){pending.push({g,f});continue}
-   needs[g.type]-=district(g,f,g.type,needs[g.type]);
+   const spread=royal===1&&g.type==='terrace'&&spine.size>2;
+   const count=spread?Math.min(needs.terrace,Math.max(4,Math.ceil(request.terrace/(spine.size-1)))):needs[g.type];
+   needs[g.type]-=district(g,f,g.type,count);
   }
   candidates.length=0;
  }

@@ -671,3 +671,9 @@ While the preview says Comparing, the map shows the current leader. Changes to s
 ### The War on Empty Land (RGEO-09R)
 
 Generate an organic city with recipe 54. After comparing district layouts the generator tests groups of houses along empty streets and, where deeper gaps remain, short new lanes. The review counts locations that gained or lost a main entrance within 32 m. Both are measured on the same 10 m grid inside the original town. A gap is a search hint. Every actual home still needs a valid site and access. Decorative outbuildings need no driveway. Import a saved recipe 53 to reproduce the prior layout.
+
+### The Mountain Kingdoms (RGEO-09S)
+
+Choose The Mountain Kingdoms under Geography. Request both hillside and summit buildings to activate the comparison on eligible towns. The generator compares the finished town with up to two new plans that start with a summit and follow its underlying terrain bands. The preview reports the longest run of consecutive inhabited levels and how many main buildings occupy levels directly above or below another inhabited level. The second count includes all mountains. A shared hillside does not require a direct ramp between the two streets. Valley access is checked separately. The War on Empty Land remains available as recipe 54.
+
+Use Next mountain neighborhood to highlight a connected set of occupied terrain bands. The readout lists the number of main buildings at each height. Fit map clears the highlight.

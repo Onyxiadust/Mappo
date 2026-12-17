@@ -417,3 +417,7 @@ Use 60 m steps between main entrances to measure proximity separately from road 
 ### RGEO-09R · The War on Empty Land
 
 Recipe 54 adds infillLand to 53. Screen valley sites between entrances within 85 m, 8–56 m from ordinary lowland streets, outside water and terrain bands with edge buffers. Use four-neighbour patches of at least three vacant samples. Compare up to two more complete layouts against the recipe 53 winner. Require positive net coverage at 32 m and a positive combined gain (16 per net sample plus the change in town score). Keep the higher qualifying gain. Preserve placement, civic count, access, brook and group count guarantees. Allow bounded local losses in spacing, waterfront proximity and architecture. Report those tradeoffs separately. Earlier recipes retain their behavior.
+
+### RGEO-09S · The Mountain Kingdoms
+
+Recipe 55 adds kingdoms to recipe 54. Survey summits and prioritize the chain of supports beneath a chosen peak. The first challenger spreads terrace capacity across the slope. A second can favor a nearer summit with a larger street. Rank the admitted plans by occupied levels in sequence, homes on adjacent occupied levels, summit homes directly over occupied terraces and upper street geometry. Require no decline in the first three measures. Keep target placement and native access, retain existing brooks and bound losses to spacing, valley coverage, water and architecture. A separate combined test charges for declines in town quality and interior coverage. Protected inputs bypass the search.

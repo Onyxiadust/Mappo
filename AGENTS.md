@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09S · approved December 17, 2026 Pacific
+
+The Mountain Kingdoms uses recipe 55. Prefer inhabited terraces below summit streets on the same mountain. Compare completed layouts against recipe 54 and preserve player work, earlier recipes, access and placement quotas. Report 64 matched towns and five controls. No merge or release.
+
 ## Royal Geography · RGEO-09R · approved December 17, 2026 Pacific
 
 The War on Empty Land uses recipe 54. Find contiguous gaps inside settlements, try existing frontage and new streets, and charge for each newly vacant sample. Protect earlier recipes and player work. Compare 64 matched towns and five controls. No merge or release.
