@@ -510,11 +510,13 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   const accessMove=editorQualifiedProfile&&kind==="access";
   const inspectMove=accessMove||kind==="move"||kind==="coordinated";
   const moveTarget=inspectMove?Object.getOwnPropertyDescriptor(request??{},"targetId")?.value:null;
+  // Direct decorative moves still need the spatial review on dense terrain.
+  // Only functional buildings can request an access-only move.
   const scopedMove=inspectMove&&project.world.entities.some(e=>{
    m.spend();
    if(e.id!==moveTarget)return false;
    return !accessMove&&["region","settlement","parcel","road","junction"].includes(e.kind)||
-    editorQualifiedProfile&&(kind==="move"||accessMove)&&e.kind==="building"&&e.payload.functionalClass==="access-required";
+    editorQualifiedProfile&&(kind==="move"||accessMove)&&e.kind==="building"&&(!accessMove||e.payload.functionalClass==="access-required");
   });
   const retirementScopedReview=kind==="clearance"&&["retire","group-retire"].includes(Object.getOwnPropertyDescriptor(request??{},"operation")?.value);const transformScopedReview=retirementScopedReview||scopedMove||["group","rotation","scale","vertex","road","land"].includes(kind);const closeReviewOwned=kind==="coordinated"?nwBeginInfrastructureStructure(m):retirementScopedReview||scopedMove||["road","land","scale","rotation"].includes(kind)?nwBeginInfrastructureStructure(m):transformScopedReview?nwBeginOwnedStructure(m):["coordinated","replication"].includes(kind)||kind==="road"&&Object.getOwnPropertyDescriptor(request??{},"operation")?.value==="road-split"?nwBeginOwnedStructure(m):()=>{};let success=false;
   const reviewLawStats={captured:0,reused:0,fallbacks:0,immutableWork:0};

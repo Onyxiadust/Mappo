@@ -2605,5 +2605,18 @@ test('Decorative accessories | independent wings and functional main buildings',
   }
  };
  probe(h);
+ const world=()=>h.view().document.project.world;
+ const paths=()=>world().entities.filter(e=>e.kind==='accessPath');
+ const before=paths();
+ for(const group of [a.settlers.valley,a.settlers.architecture]){
+  const {id}=group.household.properties[0];
+  const building=()=>world().entities.find(e=>e.id===id);
+  const original=building(),t=original.geometry.transform;
+  const op=h.previewMove({targetId:id,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
+  h.applyMove(op,op.effects.map(e=>e.id));
+  const moved=building();
+  assert.notDeepEqual(moved.geometry,original.geometry);assert.deepEqual(paths(),before);
+  h.undo();assert.deepEqual(building(),original);h.redo();assert.deepEqual(building(),moved);
+ }
  const next=nwMountainHost();next.open(h.save());probe(next);
 });
