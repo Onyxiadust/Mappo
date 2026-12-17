@@ -294,7 +294,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const paths=[];
  let probes=0,attempts=0;
  const climb=!!q.sharedClimbs,landings=[];
- let repairing=false,search=null;
+ let repairing=false,regional=false,search=null;
  const pending=[],blocks=[];
  let limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));
  function add(kind,geometry,payload){
@@ -359,7 +359,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    if(!localOnly&&probes<limit){
     probes++;
-    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing);
+    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing,regional);
     attempts+=net.attempts;
     if(!d.connected){
      world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];
@@ -368,6 +368,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
      return 0;
     }
     if(repairing)d.repaired=true;
+    if(regional)d.linked=true;
     paths.push(...net.paths);
     const map=new Map(world.entities.map(e=>[e.id,e]));
     for(const path of net.paths)for(const leg of path.legs){
@@ -533,6 +534,53 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    search={infill,windows:seen.length,unsupported,rotations,tries:probes-start,
     limited:!!(needs.summit||needs.terrace)&&(seen.length>=18||probes>=limit||[...rejected.values()].some(n=>n>=6))};
+   if(q.mountainLinks&&(needs.summit||needs.terrace)){
+    regional=true;
+    const remaining=needs.summit+needs.terrace,prior=probes;
+    limit=probes+26;
+    // Give the original candidate sites first
+    // refusal. Reuse the original orientation and lot envelope.
+    for(const list of [pending,deferred.slice()])for(const {g,f} of list){
+     if(probes>=prior+6||!needs.summit&&!needs.terrace)break;
+     if(needs[g.type])needs[g.type]-=district(g,f,g.type,needs[g.type]);
+    }
+    const retried=remaining-needs.summit-needs.terrace;
+    // Try a complete street across the middle of each usable shelf,
+    // then fill parallel streets outwards from a proven approach.
+    const centers=[];
+    for(const e of bands){
+     const height=level.get(e.id),type=high.has(e.id)?'terrace':'summit';
+     if(!needs[type]||height<=0)continue;
+     const ring=e.geometry.polygons[0].outer;
+     const x=ring.reduce((n,v)=>n+v.x,0)/ring.length,y=ring.reduce((n,v)=>n+v.y,0)/ring.length;
+     const near=Math.min(...valley.map(v=>dist(v,{x,y})));
+     if(near>600)continue;
+     const known=districts.some(d=>d.support===e.id);
+     centers.push({g:{id:e.id,height,type,coarse:false},x,y,rank:known?-1:near+height*6});
+    }
+    centers.sort((a,b)=>a.rank-b.rank);
+    for(const {g,x,y} of centers){
+     if(probes>=limit||!needs.summit&&!needs.terrace)break;
+     if(!needs[g.type])continue;
+     const begin=probes;
+     for(const shift of [0,-22,22,-36,36]){
+      if(probes>=limit||!needs[g.type])break;
+      if(probes>=begin+2&&!districts.some(d=>d.support===g.id))break;
+      for(const angle of [0,Math.PI/2,Math.PI/4,-Math.PI/4]){
+       const p={x:x-shift*Math.sin(angle),y:y+shift*Math.cos(angle)};
+       if(ground.at(p).bandId!==g.id)continue;
+       const prev=probes;
+       const n=district(g,{...p,angle},g.type,needs[g.type]);
+       needs[g.type]-=n;
+       if(probes>prev)break;
+      }
+     }
+    }
+    search.retriedHomes=retried;
+    search.links=remaining-needs.terrace-needs.summit;
+    search.linkTrials=probes-prior;
+    search.limited=!!(needs.summit||needs.terrace);
+   }
    for(const {g,f} of pending)if(needs[g.type])needs[g.type]-=district(g,f,g.type,needs[g.type],true);
   }
   // If the search exhausted its windows, allow previously rejected

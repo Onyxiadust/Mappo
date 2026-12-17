@@ -38,7 +38,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    // Keep a complete placement ahead of a partial plan. Compare only
    // detached proposals, before the valley has selected any lots.
    const missing=r=>r.unmet.summit+r.unmet.terrace;
-   const measure=d=>d.result.climb=traceClimbs(d.w,d.plan.base,d.result.districts);
+   const measure=d=>d.result.climb=traceClimbs(d.w,d.plan.base,d.result.districts,q.mountainLinks);
    const b=draft.result;
    measure(draft);
    if(b.routes.homes<needs.summit+needs.terrace||!b.climb.homes&&b.districts.length>1){
@@ -59,7 +59,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
     search=next.search;
     // Only accept a complete draft comparison, never trade ground types.
     if(next.unmet.terrace<=first.unmet.terrace&&next.unmet.summit<=first.unmet.summit&&next.routes.homes>before){
-     next.climb=traceClimbs(candidate.w,candidate.plan.base,next.districts);
+     next.climb=traceClimbs(candidate.w,candidate.plan.base,next.districts,q.mountainLinks);
      draft=candidate;
     }
    }
@@ -119,7 +119,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
 
 // Trace the new tree back to its valley roots by junction identity.
 // Each accepted chain attaches to the live network at exactly one end.
-function traceClimbs(w,base,districts){
+function traceClimbs(w,base,districts,trace){
  const map=new Map(w.entities.map(e=>[e.id,e])),links=new Map(),parent=new Map();
  const queue=[];
  for(const e of w.entities.slice(0,base))if(e.kind==='junction'){
@@ -143,8 +143,10 @@ function traceClimbs(w,base,districts){
   let j=parent.get(startId)?.road.id===d.road?endId:startId;
   if(d.connected!==parent.has(j))throw Error('Unverified mountain branch');
   d.climbs=[];
+  if(trace&&d.connected)d.descent=[d.road];
   while(parent.get(j)){
    const {u,road}=parent.get(j);
+   if(trace)d.descent.push(road.id);
    if(road.payload.class==='ramp'){
     d.climbs.push(road.id);
     if(!usage.has(road.id))usage.set(road.id,{id:road.id,point:map.get(j).geometry.position,streets:0,homes:0});

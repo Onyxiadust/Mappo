@@ -2620,3 +2620,44 @@ test('Decorative accessories | independent wings and functional main buildings',
  }
  const next=nwMountainHost();next.open(h.save());probe(next);
 });
+
+test('Mountain links | connected summit routes preserve decorative wings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwLinkedCityDefaults,nwFitWildValley,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:75,formatVersion:43,townVersion:1,landscape:{...nwLinkedCityDefaults(),seed:75,form:'valley',hillside:40,summit:20}};
+ Object.assign(p.landscape,nwFitWildValley(p));
+ for(const mountainLinks of [1,false,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,mountainLinks}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:42}));
+ const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+ const w=h.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e])),s=a.settlers;
+ assert.equal(s.placed.summit,14);assert.equal(s.placed.terrace,29);
+ assert.equal(s.routes.homes,43);assert.equal(s.repair.isolated,0);
+ assert(s.districts.some(d=>d.linked));assert(s.routes.grade<=p.landscape.roadGrade);
+ const links=new Map(w.relations.filter(r=>r.kind==='connection'||r.kind==='access-binding').map(r=>[r.sourceId,r.targetId]));
+ const valley=new Set(),zones=new Set(s.districts.map(d=>d.region));
+ for(const r of w.relations)if(r.kind==='admin-owner'&&!zones.has(r.targetId)&&es.get(r.sourceId).kind==='building'){
+  const street=es.get(links.get(links.get(r.sourceId)));
+  if(street)for(const j of [street.payload.startId,street.payload.endId])valley.add(j);
+ }
+ // A landing can join a bend or an unoccupied connector before reaching
+ // a street with doors. Flood only public valley roads, excluding climbs.
+ const mountain=new Set(s.routes.paths.flatMap(r=>[r.street,...r.legs.map(l=>l.id)]));
+ const streets=w.entities.filter(e=>e.kind==='road'&&e.payload.rights==='public'&&!mountain.has(e.id));
+ for(const j of valley)for(const {payload:{startId:u,endId:v}} of streets){
+  if(u===j)valley.add(v);
+  if(v===j)valley.add(u);
+ }
+ for(const d of s.districts){
+  assert.equal(d.descent[0],d.road);
+  let ends;
+  for(const id of d.descent){
+   const {startId:u,endId:v,rights}=es.get(id).payload;
+   assert.equal(rights,'public');
+   if(!ends)ends=[u,v];
+   else{assert(ends.includes(u)||ends.includes(v));ends=[ends.includes(u)?v:u];}
+  }
+  assert(ends.some(j=>valley.has(j)));
+ }
+ for(const b of a.settlement.household.properties){
+  assert.equal(es.get(b.id).payload.functionalClass,'decorative');assert(!links.has(b.id));
+ }
+});

@@ -6,7 +6,7 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 import {nwRoadDeck} from './kings-roads.js';
 
-export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false){
+export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false,regional=false){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
  const ground=nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -85,7 +85,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
  }
  const initial=network.size;
  function search(d,pass){
-  const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=repair?pass?550:440:pass?355:255;
+  const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=regional?650:repair?pass?550:440:pass?355:255;
   const targets=[...network.values()].sort((a,b)=>near(a)-near(b));
   // Keep earlier upper junctions eligible even behind a dense valley grid.
   if(climb){
@@ -139,25 +139,34 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   }
   const contour=rims.filter(e=>lineage.has(e.band)&&e.l<d.center.x+range&&e.h>d.center.x-range&&e.bottom<d.center.y+range&&e.top>d.center.y-range)
    .sort((a,b)=>near(a.a)-near(b.a));
+  // In a deep range the nearest rim alone can use the entire node
+  // budget. Give each ancestor its own share of ramp approaches.
+  const quota=Math.floor(920/lineage.size),used=new Map(),shelf=new Map();
   for(const edge of contour){
-   if(nodes.length>=480)break;
+   if(!regional&&nodes.length>=480)break;
    const {a,b,band}=edge,len=dist(a,b);
    if(len<3)continue;
    const ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
    const rise=Math.abs(entities.get(band).payload.deltaMm)/1000;
    const steps=Math.min(12,Math.ceil(len/(pass?12:20)));
    for(let i=0;i<steps;i++){
+    if(regional&&(used.get(band)??0)>=quota)break;
     const offset=len*(i+(repair?pass?.72:.26:pass?.38:.5))/steps;
     const p=(x,y)=>point(a.x+ux*(x+offset)-uy*y,a.y+uy*(x+offset)+ux*y);
     if(near(p(0,0))>range)continue;
-    const gap=repair?pass?2.25:3.85:pass?(climb?2.6:3.4):5;
+    const gap=regional?pass?2.15:3.2:repair?pass?2.25:3.85:pass?(climb?2.6:3.4):5;
     const u=p(0,gap),v=p(0,-gap);
     if(!clear(u,v,edge))continue;
     // Native outer rings run counterclockwise. Follow both sides of the contour.
+    const lower=entities.get(band).payload.parentId;
+    if(regional){
+     shelf.set(u,band);shelf.set(v,lower);
+     used.set(band,(used.get(band)??0)+2);
+    }
     nodes.push(u,v);
     const run=Math.max(6,(rise*100/grade-2*gap)/2+.4);
     // Shift the turn along a tight shelf while preserving the required run.
-    for(const shift of climb&&pass?[0,run*.62,-run*.62]:[0])for(const sign of [-1,1]){
+    for(const shift of regional?[0]:climb&&pass?[0,run*.62,-run*.62]:[0])for(const sign of [-1,1]){
      const top=p(sign*(run+shift),gap+1.6);
      if(!clear(top,u))continue;
      for(const turn of [-1,1]){
@@ -165,6 +174,10 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
       if(!clear(v,foot))continue;
       const length=dist(top,u)+dist(u,v)+dist(v,foot);
       const entry={...top};
+      if(regional){
+       shelf.set(entry,band);shelf.set(foot,lower);
+       used.set(band,used.get(band)+2);
+      }
       nodes.push(entry,foot);
       portals.set(entry,{to:foot,bends:[u,v],rise,length,switchback:turn===1});
      }
@@ -192,8 +205,9 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    costs.set(b,c);previous.set(b,{a,b,...edge});open.add(b);
   }
   for(const a of start){costs.set(a,0);open.add(a)}
+  if(regional)for(const p of start)shelf.set(p,d.support);
   const goals=new Set(targets),options=[...targets,...nodes];
-  while(open.size&&done.size<360){
+  while(open.size&&done.size<(regional?960:360)){
    let a,best=Infinity;
    for(const n of open)if(costs.get(n)<best){a=n;best=costs.get(n)}
    open.delete(a);done.add(a);
@@ -213,6 +227,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    if(portal)offer(a,portal.to,best+portal.length+10,portal);
    for(const b of options){
     if(done.has(b))continue;
+    if(regional&&shelf.has(a)&&shelf.has(b)&&shelf.get(a)!==shelf.get(b))continue;
     const length=dist(a,b),cost=best+length+(saddles.includes(b)?0:5);
     if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
     const edge=clear(a,b,null,!!b.id);

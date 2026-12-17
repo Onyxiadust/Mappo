@@ -36,7 +36,7 @@ function nwNewTownOptions(){
 }
 function nwSetStudioVersion(p,a){
  nwStudioBaseVersion(p,a);
- if(p.landscape){p.townVersion=p.formatVersion;p.formatVersion=Object.hasOwn(p.landscape,'decorativeAccessories')?42:Object.hasOwn(p.landscape,'organicCity')?41:Object.hasOwn(p.landscape,'neighborhood')?40:Object.hasOwn(p.landscape,'universal')?39:Object.hasOwn(p.landscape,'estateStage')?38:Object.hasOwn(p.landscape,'upperHouseholds')?37:Object.hasOwn(p.landscape,'upperMasons')?36:Object.hasOwn(p.landscape,'upperArchitecture')?35:Object.hasOwn(p.landscape,'civicCenter')?34:Object.hasOwn(p.landscape,'waterfront')?33:Object.hasOwn(p.landscape,'repairGaps')?32:Object.hasOwn(p.landscape,'fittedFrontage')?31:Object.hasOwn(p.landscape,'sharedClimbs')?30:Object.hasOwn(p.landscape,'reserveClimbs')?29:Object.hasOwn(p.landscape,'roadGrade')?28:Object.hasOwn(p.landscape,'hillside')?27:Object.hasOwn(p.landscape,'valleyInset')?26:Object.hasOwn(p.landscape,'winding')?25:Object.hasOwn(p.landscape,'density')?24:Object.hasOwn(p.landscape,'streams')?23:Object.hasOwn(p.landscape,'formation')?22:Object.hasOwn(p.landscape,'peaks')?21:Object.hasOwn(p.landscape,'spanX')?20:19;}
+ if(p.landscape){p.townVersion=p.formatVersion;p.formatVersion=Object.hasOwn(p.landscape,'mountainLinks')?43:Object.hasOwn(p.landscape,'decorativeAccessories')?42:Object.hasOwn(p.landscape,'organicCity')?41:Object.hasOwn(p.landscape,'neighborhood')?40:Object.hasOwn(p.landscape,'universal')?39:Object.hasOwn(p.landscape,'estateStage')?38:Object.hasOwn(p.landscape,'upperHouseholds')?37:Object.hasOwn(p.landscape,'upperMasons')?36:Object.hasOwn(p.landscape,'upperArchitecture')?35:Object.hasOwn(p.landscape,'civicCenter')?34:Object.hasOwn(p.landscape,'waterfront')?33:Object.hasOwn(p.landscape,'repairGaps')?32:Object.hasOwn(p.landscape,'fittedFrontage')?31:Object.hasOwn(p.landscape,'sharedClimbs')?30:Object.hasOwn(p.landscape,'reserveClimbs')?29:Object.hasOwn(p.landscape,'roadGrade')?28:Object.hasOwn(p.landscape,'hillside')?27:Object.hasOwn(p.landscape,'valleyInset')?26:Object.hasOwn(p.landscape,'winding')?25:Object.hasOwn(p.landscape,'density')?24:Object.hasOwn(p.landscape,'streams')?23:Object.hasOwn(p.landscape,'formation')?22:Object.hasOwn(p.landscape,'peaks')?21:Object.hasOwn(p.landscape,'spanX')?20:19;}
  else delete p.townVersion;
  return p;
 }
@@ -78,7 +78,7 @@ function nwCheckTownOptions(p,registry,record,fail){
 }
 
 function nwStudioFor(p){
- return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
+ return p?.formatVersion===2||[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43].includes(p?.formatVersion)&&Object.hasOwn(p,'pack')?nwGuildStudio(p.pack):nwOriginalStudio;
 }
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
@@ -98,6 +98,7 @@ export const nwUniversalDefaults=()=>({...nwGreatHeightDefaults(),universal:true
 export const nwNeighborhoodDefaults=()=>({...nwUniversalDefaults(),neighborhood:true});
 export const nwOrganicCityDefaults=()=>({...nwNeighborhoodDefaults(),organicCity:true});
 export const nwDecorativeCityDefaults=()=>({...nwOrganicCityDefaults(),decorativeAccessories:true});
+export const nwLinkedCityDefaults=()=>({...nwDecorativeCityDefaults(),mountainLinks:true});
 export const nwHeightMasonDefaults=()=>({...nwUpperDefaults(),upperMasons:true});
 export const nwUpperDefaults=()=>({...nwCivicDefaults(),upperArchitecture:true});
 const nwSurveyWorlds=new WeakMap();
@@ -107,7 +108,7 @@ export function nwStudioTown(p){return nwStudioFor(p).town(p);}
 // street seeds. The final plan still reserves and validates relief first.
 export function nwFitWildValley(p){
  nwCheckStudioPreset(p);
- if(![24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42].includes(p.formatVersion))throw Error('Choose a seeded landscape to size a valley.');
+ if(![24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43].includes(p.formatVersion))throw Error('Choose a seeded landscape to size a valley.');
  const {form,axis,width,levels,rise,seed}=p.landscape;
  const direction=p.formatVersion>=26?nwValleyAxis(p.landscape):axis;
  const bounds={spanX:6000,spanY:6000};
@@ -153,7 +154,7 @@ export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install})
  }
  launch.onclick=()=>{
   if(busy()){blocked();return;}
-  if(panel)panel.open();else change(nwOriginalStudio,{...nwStudioDefaults(),landscape:nwDecorativeCityDefaults()},'hearth');
+  if(panel)panel.open();else change(nwOriginalStudio,{...nwStudioDefaults(),landscape:nwLinkedCityDefaults()},'hearth');
  };
 }
 
@@ -223,12 +224,13 @@ function nwCheckStudioPreset(p){
   if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).some(k=>!keys.includes(k))||(!optional&&Object.keys(v).length!==keys.length))fail();
  };
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295&&!Object.is(n,-0);
- if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42].includes(p?.formatVersion)){
+ if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43].includes(p?.formatVersion)){
   const fixed=p.formatVersion>=20,wild=p.formatVersion>=24,ranges=p.formatVersion>=21&&!wild,earth=p.formatVersion>=22&&!wild,drain=p.formatVersion===23;
   const {townVersion,landscape,...base}=p;
   if(!Number.isInteger(townVersion)||townVersion<1||townVersion>18)fail('Choose a supported town recipe.');
-  record(landscape,['form','axis','width','levels','rise','seed',...(p.formatVersion===42?['decorativeAccessories']:[]),...(p.formatVersion>=41?['organicCity']:[]),...(p.formatVersion>=40?['neighborhood']:[]),...(p.formatVersion>=39?['universal']:[]),...(p.formatVersion>=38?['estateStage']:[]),...(p.formatVersion>=37?['upperHouseholds']:[]),...(p.formatVersion>=36?['upperMasons']:[]),...(p.formatVersion>=35?['upperArchitecture']:[]),...(p.formatVersion>=34?['civicCenter']:[]),...(p.formatVersion>=33?['waterfront']:[]),...(p.formatVersion>=32?['repairGaps']:[]),...(p.formatVersion>=31?['fittedFrontage']:[]),...(p.formatVersion>=30?['sharedClimbs']:[]),...(p.formatVersion>=29?['reserveClimbs']:[]),...(p.formatVersion>=28?['roadGrade']:[]),...(p.formatVersion>=27?['hillside','summit']:[]),...(p.formatVersion>=26?['valleyInset']:[]),...(p.formatVersion>=25?['winding','sources','lakeSize']:[]),...(wild?['density','branching','breadth','ruggedness','waterSeed']:[]),...(fixed?['spanX','spanY']:[]),...(ranges?['peaks','ruggedness','rangeWidth']:[]),...(earth?['formation','breadth']:[]),...(drain?['waterSeed','streams','fill']:[])]);
-  if(p.formatVersion===42&&landscape.decorativeAccessories!==true)fail('Choose decorative outbuildings.');
+  record(landscape,['form','axis','width','levels','rise','seed',...(p.formatVersion===43?['mountainLinks']:[]),...(p.formatVersion>=42?['decorativeAccessories']:[]),...(p.formatVersion>=41?['organicCity']:[]),...(p.formatVersion>=40?['neighborhood']:[]),...(p.formatVersion>=39?['universal']:[]),...(p.formatVersion>=38?['estateStage']:[]),...(p.formatVersion>=37?['upperHouseholds']:[]),...(p.formatVersion>=36?['upperMasons']:[]),...(p.formatVersion>=35?['upperArchitecture']:[]),...(p.formatVersion>=34?['civicCenter']:[]),...(p.formatVersion>=33?['waterfront']:[]),...(p.formatVersion>=32?['repairGaps']:[]),...(p.formatVersion>=31?['fittedFrontage']:[]),...(p.formatVersion>=30?['sharedClimbs']:[]),...(p.formatVersion>=29?['reserveClimbs']:[]),...(p.formatVersion>=28?['roadGrade']:[]),...(p.formatVersion>=27?['hillside','summit']:[]),...(p.formatVersion>=26?['valleyInset']:[]),...(p.formatVersion>=25?['winding','sources','lakeSize']:[]),...(wild?['density','branching','breadth','ruggedness','waterSeed']:[]),...(fixed?['spanX','spanY']:[]),...(ranges?['peaks','ruggedness','rangeWidth']:[]),...(earth?['formation','breadth']:[]),...(drain?['waterSeed','streams','fill']:[])]);
+  if(p.formatVersion===43&&landscape.mountainLinks!==true)fail('Choose mountain connections.');
+  if(p.formatVersion>=42&&landscape.decorativeAccessories!==true)fail('Choose decorative outbuildings.');
   if(p.formatVersion>=41&&landscape.organicCity!==true)fail("Choose organic city streets.");
   if(p.formatVersion>=40&&landscape.neighborhood!==true)fail("Choose a living neighborhood.");
   if(p.formatVersion>=39&&landscape.universal!==true)fail("Choose universal property fitting.");
@@ -403,7 +405,7 @@ function nwStudioTown(p,measureOnly=false){
   const household={...(p.household??{kind:'auto',labels:false,share:p.landscape.upperHouseholds,layout:'auto',guild:'auto',driveway:true})};
   // Feed both the valley and elevated fitters the native decorative mode.
   // Keep earlier recipe versions reproducible, including their path IDs.
-  if(p.formatVersion===42)household.driveway=false;
+  if(p.formatVersion>=42)household.driveway=false;
   const stage=household.growth??p.landscape.estateStage;
   if(stage)household.growth=stage;
   const charter=p.charter??newCharter();
@@ -596,7 +598,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const landSettings=make(start,'details','world-settings');
  make(landSettings,'summary',null,'Terrain and water');
  const course=select(landSettings,'world-axis','River direction',[['auto','Automatic'],['x','North to south'],['y','East to west']]);
- const layout=select(landSettings,'world-layout','Geography',[['organicCity','The Organic City'],['legacyCity','The Organic City · v41 driveways'],['neighborhood','The Living Neighborhood'],['universal','The Universal Architect'],['estates','The Great Estates'],['households','The Living Household'],['masonry','The Master Masons'],['upper','Architecture on the Heights'],['civic','The Heart of the Kingdom'],['shore','The Waterfront'],['repair','The Missing Links'],['frontage','The Contour Streets'],['climb','The Climbing City'],['reserve','The Royal Reservations'],['roads','The Mountain Roads'],['settlers','The First Settlers'],['living','The Living Landscape'],['winding','The Winding Waters'],['wild','The Untamed Earth'],['drain','Watershed'],['earth','Shaped terrain'],['ranges','Mountain ranges'],['fixed','Fixed valley · World Forge'],['fit','Fit to streets · legacy']]);
+ const layout=select(landSettings,'world-layout','Geography',[['organicCity','The Organic City'],['decorativeCity','The Organic City · v42'],['legacyCity','The Organic City · v41 driveways'],['neighborhood','The Living Neighborhood'],['universal','The Universal Architect'],['estates','The Great Estates'],['households','The Living Household'],['masonry','The Master Masons'],['upper','Architecture on the Heights'],['civic','The Heart of the Kingdom'],['shore','The Waterfront'],['repair','The Missing Links'],['frontage','The Contour Streets'],['climb','The Climbing City'],['reserve','The Royal Reservations'],['roads','The Mountain Roads'],['settlers','The First Settlers'],['living','The Living Landscape'],['winding','The Winding Waters'],['wild','The Untamed Earth'],['drain','Watershed'],['earth','Shaped terrain'],['ranges','Mountain ranges'],['fixed','Fixed valley · World Forge'],['fit','Fit to streets · legacy']]);
  const civicChoice=select(landSettings,'world-center','Town center',[['auto','Auto · follow terrain'],['summit','Summit'],['river','Riverside'],['pass','Mountain pass']]);
  civicChoice.onchange=()=>{p.landscape.civicCenter=civicChoice.value;schedule();};
  const formation=select(landSettings,'world-formation','Landform',Object.entries(NW_EARTH_FORMS));
@@ -696,11 +698,25 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   showReserves.checked=true;focus(d.center,180);
   quarterText.textContent='Repaired '+d.kind+' street · '+d.homes+' homes at '+d.height+' m · Valley connected';
  });
+ let descentIndex=0,descent=null;
+ const visitDescent=button(elevated,'world-descent','Trace to valley',()=>{
+  if(!ready||!city?.settlers)return;
+  const rows=city.settlers.districts.filter(d=>d.descent).sort((a,b)=>Number(!!b.linked)-Number(!!a.linked)||b.height-a.height);
+  if(!rows.length)return;
+  const d=rows[descentIndex++%rows.length];
+  descent=new Set(d.descent);
+  const points=city.plan.roads.filter(r=>descent.has(r.id)).flatMap(r=>r.points);
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
+  showReserves.checked=false;
+  focus({x:(l+r)/2,y:(b+t)/2},Math.max(r-l+60,(t-b+60)/.68),true);
+  quarterText.textContent=pretty(d.kind)+' · '+d.height+' m · '+d.homes+' homes · '+d.climbs.length+' ramps to the valley';
+ });
  const routeInfo=make(elevated,'p','world-route-info','','hint');
  const reserveTools=make(elevated,'div','world-reservations');
  const reserveInfo=make(reserveTools,'p','world-reserve-info','','hint');
  const showReserves=check(reserveTools,'world-reserve-show','Show reservations and rejected approaches');
- showReserves.onchange=()=>paint();
+ showReserves.onchange=()=>{descent=null;paint()};
  const climbInfo=make(reserveTools,'p','world-climb-info','','hint');
  let sharedIndex=0;
  const visitShared=button(reserveTools,'world-shared','Visit shared climb',()=>{
@@ -765,11 +781,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  });
  const landHint=make(landSettings,'p',null,'','hint');
  layout.onchange=()=>{
-  if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','organicCity','legacyCity'].includes(layout.value)||Object.hasOwn(p.landscape,'density')){
+  if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','organicCity','decorativeCity','legacyCity'].includes(layout.value)||Object.hasOwn(p.landscape,'density')){
    const {form,axis,width,levels,rise,seed,waterSeed}=p.landscape;
    const values={form,axis,width,levels,rise,seed};
-   if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','organicCity','legacyCity'].includes(layout.value)){
-    const preset=layout.value==='wild'?nwWildDefaults():layout.value==='organicCity'?nwDecorativeCityDefaults():layout.value==='legacyCity'?nwOrganicCityDefaults():layout.value==='neighborhood'?nwNeighborhoodDefaults():layout.value==='universal'?nwUniversalDefaults():layout.value==='estates'?nwGreatHeightDefaults():layout.value==='households'?nwLivingHouseDefaults():layout.value==='masonry'?nwHeightMasonDefaults():layout.value==='upper'?nwUpperDefaults():layout.value==='civic'?nwCivicDefaults():layout.value==='shore'?nwWaterfrontDefaults():layout.value==='repair'?nwRepairDefaults():layout.value==='frontage'?nwFrontageDefaults():layout.value==='climb'?nwClimbingDefaults():layout.value==='reserve'?nwReservationDefaults():layout.value==='roads'?nwMountainRoadDefaults():layout.value==='settlers'?nwSettlerDefaults():layout.value==='living'?nwLivingDefaults():nwWindingDefaults();
+   if(['wild','winding','living','settlers','roads','reserve','climb','frontage','repair','shore','civic','upper','masonry','households','estates','universal','neighborhood','organicCity','decorativeCity','legacyCity'].includes(layout.value)){
+    const preset=layout.value==='wild'?nwWildDefaults():layout.value==='organicCity'?nwLinkedCityDefaults():layout.value==='decorativeCity'?nwDecorativeCityDefaults():layout.value==='legacyCity'?nwOrganicCityDefaults():layout.value==='neighborhood'?nwNeighborhoodDefaults():layout.value==='universal'?nwUniversalDefaults():layout.value==='estates'?nwGreatHeightDefaults():layout.value==='households'?nwLivingHouseDefaults():layout.value==='masonry'?nwHeightMasonDefaults():layout.value==='upper'?nwUpperDefaults():layout.value==='civic'?nwCivicDefaults():layout.value==='shore'?nwWaterfrontDefaults():layout.value==='repair'?nwRepairDefaults():layout.value==='frontage'?nwFrontageDefaults():layout.value==='climb'?nwClimbingDefaults():layout.value==='reserve'?nwReservationDefaults():layout.value==='roads'?nwMountainRoadDefaults():layout.value==='settlers'?nwSettlerDefaults():layout.value==='living'?nwLivingDefaults():nwWindingDefaults();
     if(Object.hasOwn(p.landscape,'density'))for(const key of ['density','branching','ruggedness','breadth'])preset[key]=p.landscape[key];
     p.landscape={...preset,...values,waterSeed:waterSeed??73};syncLand();schedule();return;
    }
@@ -788,7 +804,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  course.onchange=()=>{p.landscape.axis=course.value;schedule();};
  biome.onchange=()=>{
   if(biome.value==='flat')delete p.landscape;
-  else p.landscape={...(p.landscape??nwDecorativeCityDefaults()),form:biome.value};
+  else p.landscape={...(p.landscape??nwLinkedCityDefaults()),form:biome.value};
   syncLand();schedule();
  };
  function syncLand(){
@@ -804,8 +820,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    wildActions.hidden=!wild;formation.parentNode.hidden=!p.landscape.formation;summitTools.hidden=!wild&&!p.landscape.formation;
    formation.value=p.landscape.formation??'mixed';
    flowTools.hidden=!Object.hasOwn(p.landscape,'waterSeed');
-   layout.value=p.landscape.decorativeAccessories?'organicCity':p.landscape.organicCity?'legacyCity':p.landscape.neighborhood?'neighborhood':p.landscape.universal?'universal':Object.hasOwn(p.landscape,'estateStage')?'estates':Object.hasOwn(p.landscape,'upperHouseholds')?'households':Object.hasOwn(p.landscape,'upperMasons')?'masonry':Object.hasOwn(p.landscape,'upperArchitecture')?'upper':Object.hasOwn(p.landscape,'civicCenter')?'civic':Object.hasOwn(p.landscape,'waterfront')?'shore':Object.hasOwn(p.landscape,'repairGaps')?'repair':Object.hasOwn(p.landscape,'fittedFrontage')?'frontage':Object.hasOwn(p.landscape,'sharedClimbs')?'climb':Object.hasOwn(p.landscape,'reserveClimbs')?'reserve':Object.hasOwn(p.landscape,'roadGrade')?'roads':Object.hasOwn(p.landscape,'hillside')?'settlers':Object.hasOwn(p.landscape,'valleyInset')?'living':Object.hasOwn(p.landscape,'winding')?'winding':wild?'wild':!flowTools.hidden?'drain':p.landscape.formation?'earth':Object.hasOwn(p.landscape,'peaks')?'ranges':fixed?'fixed':'fit';
-   landHint.textContent=layout.value==='organicCity'?'Streets follow nearby shores and mountain feet. Outbuildings are decorative. Only the main building needs street access.':layout.value==='legacyCity'?'Legacy recipe. Select The Organic City for decorative outbuildings.':layout.value==='neighborhood'?'Street neighbors mix single houses, one-wing homes and courts. Automatic plans favor busy streets and leave more yard space at the edges. Use Household candidates to control density or choose a specific layout in Buildings.':layout.value==='universal'?'One fitter tries courtyards and wings on every eligible lot, adapting the house and yard to the street. Set candidates to 100% to try every ordinary property. Stages 1–3 extend houses and wings. District rules take priority.':layout.value==='estates'?'Valley, terrace and summit lots share district styles, stamp packs and household settings. Stage 0 keeps original plans. Stages 1–3 add bays to houses and wings where space permits. Explicit household and district settings take priority.':layout.value==='households'?'Upper households add independent wings around a shared approach. Buildings → The Household overrides the upper share and enables custom layouts, guilds and driveway settings. Tight lots keep a single home.':layout.value==='masonry'?'Mixed uses automatic upper designs. Customize with The Master Masons in Buildings. Fixed forms and weights take priority. Choose Architecture on the Heights for the previous fitter.':layout.value==='upper'?'Footprint, form shares and building size now reach ordinary hillside and summit lots. Mixed also uses local plans. Civic landmarks keep their own shapes.':layout.value==='civic'?'Choose a center. A summit or pass needs a public descent. Without one, the planner looks for river frontage. Visit civic sites to inspect each destination.':layout.value==='shore'?'Follow the banks and gather homes by crossings. Include a plaza for a bridgehead square. Visit waterfront cycles through nearby doors.':layout.value==='repair'?'Retry isolated streets near public landings before assigning lots. Visit a repair to check its valley route.':layout.value==='frontage'?'Fit varied properties and entrances to bends in the upper streets. Violet marks shared ramps.':layout.value==='climb'?'Grow streets from shared mountain landings. In reservations, violet ramps serve multiple streets and circles mark forks.':layout.value==='reserve'?'Reserve streets, turns and bridge approaches before lots. Teal marks reserved links, copper marks climbs and crosses mark rejected approaches. Local-only streets may remain if the search runs out.':layout.value==='roads'?'Mountain roads follow terraces to a valley junction. Lower grades need more space. Local only means the street has no verified valley route.':layout.value==='settlers'?'Choose hillside and summit shares. The remainder stays in the valley. Reserve room for civic buildings. Elevated streets serve their own homes. Routes between elevations are pending.':layout.value==='living'?'Auto follows the longer valley dimension. Higher enclosure brings stepped foothills closer to streets and narrows the valley floor. Fit valley to town if space runs out. Survey high ground to inspect dry shelves. Homes remain on the valley floor.':layout.value==='winding'?'Mountain forks descend to the valley river. Reroll water only changes the channel and shoreline. Lake size is limited by cliff clearance. Fit valley to town resizes terrain around the town.':wild?'Land seed controls mountain locations and ridge paths. Density sets the number of starting points. Branching adds spurs. Valley dimensions protect room for streets. Fit valley to town resizes the clearing and regenerates terrain. Reroll world also fits it. Use Watershed for tributaries and basins.':layout.value==='drain'?'Brooks descend from mountain springs. Basin fill scales closed lakes in mixed highlands or sunken basins. Set it to zero to drain them. Summit checks exclude wet sites.':layout.value==='earth'?'Broader summits leave more level ground. The preview checks five possible 20 × 20 m squares per summit with a 1 m margin. Access is not assessed. Towns remain on the valley floor.':layout.value==='ranges'?'Each range shares a foothill and splits into peaks above its saddles. Levels × Step sets the tallest summit. The town stays on the valley floor.':fixed?'Valley dimensions reserve space for the town. Ridges and lakes extend beyond it. Changing the building count or town seed keeps the land fixed.':'Legacy preset. Terrain follows the street plan.';
+   layout.value=p.landscape.mountainLinks?'organicCity':p.landscape.decorativeAccessories?'decorativeCity':p.landscape.organicCity?'legacyCity':p.landscape.neighborhood?'neighborhood':p.landscape.universal?'universal':Object.hasOwn(p.landscape,'estateStage')?'estates':Object.hasOwn(p.landscape,'upperHouseholds')?'households':Object.hasOwn(p.landscape,'upperMasons')?'masonry':Object.hasOwn(p.landscape,'upperArchitecture')?'upper':Object.hasOwn(p.landscape,'civicCenter')?'civic':Object.hasOwn(p.landscape,'waterfront')?'shore':Object.hasOwn(p.landscape,'repairGaps')?'repair':Object.hasOwn(p.landscape,'fittedFrontage')?'frontage':Object.hasOwn(p.landscape,'sharedClimbs')?'climb':Object.hasOwn(p.landscape,'reserveClimbs')?'reserve':Object.hasOwn(p.landscape,'roadGrade')?'roads':Object.hasOwn(p.landscape,'hillside')?'settlers':Object.hasOwn(p.landscape,'valleyInset')?'living':Object.hasOwn(p.landscape,'winding')?'winding':wild?'wild':!flowTools.hidden?'drain':p.landscape.formation?'earth':Object.hasOwn(p.landscape,'peaks')?'ranges':fixed?'fixed':'fit';
+   landHint.textContent=layout.value==='organicCity'?'Mountain streets seek a public route to the valley. Outbuildings are decorative. Check Valley access for any remaining local streets.':layout.value==='decorativeCity'?'Earlier street planner with decorative outbuildings.':layout.value==='legacyCity'?'Legacy recipe. Select The Organic City for decorative outbuildings.':layout.value==='neighborhood'?'Street neighbors mix single houses, one-wing homes and courts. Automatic plans favor busy streets and leave more yard space at the edges. Use Household candidates to control density or choose a specific layout in Buildings.':layout.value==='universal'?'One fitter tries courtyards and wings on every eligible lot, adapting the house and yard to the street. Set candidates to 100% to try every ordinary property. Stages 1–3 extend houses and wings. District rules take priority.':layout.value==='estates'?'Valley, terrace and summit lots share district styles, stamp packs and household settings. Stage 0 keeps original plans. Stages 1–3 add bays to houses and wings where space permits. Explicit household and district settings take priority.':layout.value==='households'?'Upper households add independent wings around a shared approach. Buildings → The Household overrides the upper share and enables custom layouts, guilds and driveway settings. Tight lots keep a single home.':layout.value==='masonry'?'Mixed uses automatic upper designs. Customize with The Master Masons in Buildings. Fixed forms and weights take priority. Choose Architecture on the Heights for the previous fitter.':layout.value==='upper'?'Footprint, form shares and building size now reach ordinary hillside and summit lots. Mixed also uses local plans. Civic landmarks keep their own shapes.':layout.value==='civic'?'Choose a center. A summit or pass needs a public descent. Without one, the planner looks for river frontage. Visit civic sites to inspect each destination.':layout.value==='shore'?'Follow the banks and gather homes by crossings. Include a plaza for a bridgehead square. Visit waterfront cycles through nearby doors.':layout.value==='repair'?'Retry isolated streets near public landings before assigning lots. Visit a repair to check its valley route.':layout.value==='frontage'?'Fit varied properties and entrances to bends in the upper streets. Violet marks shared ramps.':layout.value==='climb'?'Grow streets from shared mountain landings. In reservations, violet ramps serve multiple streets and circles mark forks.':layout.value==='reserve'?'Reserve streets, turns and bridge approaches before lots. Teal marks reserved links, copper marks climbs and crosses mark rejected approaches. Local-only streets may remain if the search runs out.':layout.value==='roads'?'Mountain roads follow terraces to a valley junction. Lower grades need more space. Local only means the street has no verified valley route.':layout.value==='settlers'?'Choose hillside and summit shares. The remainder stays in the valley. Reserve room for civic buildings. Elevated streets serve their own homes. Routes between elevations are pending.':layout.value==='living'?'Auto follows the longer valley dimension. Higher enclosure brings stepped foothills closer to streets and narrows the valley floor. Fit valley to town if space runs out. Survey high ground to inspect dry shelves. Homes remain on the valley floor.':layout.value==='winding'?'Mountain forks descend to the valley river. Reroll water only changes the channel and shoreline. Lake size is limited by cliff clearance. Fit valley to town resizes terrain around the town.':wild?'Land seed controls mountain locations and ridge paths. Density sets the number of starting points. Branching adds spurs. Valley dimensions protect room for streets. Fit valley to town resizes the clearing and regenerates terrain. Reroll world also fits it. Use Watershed for tributaries and basins.':layout.value==='drain'?'Brooks descend from mountain springs. Basin fill scales closed lakes in mixed highlands or sunken basins. Set it to zero to drain them. Summit checks exclude wet sites.':layout.value==='earth'?'Broader summits leave more level ground. The preview checks five possible 20 × 20 m squares per summit with a 1 m margin. Access is not assessed. Towns remain on the valley floor.':layout.value==='ranges'?'Each range shares a foothill and splits into peaks above its saddles. Levels × Step sets the tallest summit. The town stays on the valley floor.':fixed?'Valley dimensions reserve space for the town. Ridges and lakes extend beyond it. Changing the building count or town seed keeps the land fixed.':'Legacy preset. Terrain follows the street plan.';
    for(const [k,e] of Object.entries(landInputs)){
     e.parentNode.hidden=!Object.hasOwn(p.landscape,k)||k==='lakeSize'&&p.landscape.form==='coast';e.value=p.landscape[k]??'';
    }
@@ -1648,7 +1664,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    mountains.open(checked);return;
   }
   if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Load charters in architecture and packs in Community packs.');
-  if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
+  if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
   else loadDraft(nwStudioFor(next),next,'custom');
  });
  const guild=make(side,'div','guild-panel');
@@ -1684,6 +1700,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   rampIndex=0;visitRamp.disabled=true;routeInfo.textContent='';
   civicIndex=0;civicInfo.textContent='';visitCivic.disabled=true;
   shoreIndex=0;shoreInfo.textContent='';visitShore.disabled=true;
+  descent=null;descentIndex=0;visitDescent.disabled=true;
   repairIndex=0;repairInfo.textContent='';visitRepair.disabled=true;
   propertyIndex=0;visitProperty.disabled=true;
   visitQuarter.disabled=true;quarterIndex=0;allocationText.textContent=quarterText.textContent='';
@@ -1784,6 +1801,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
       const f=a.waterfront;
       shoreInfo.textContent=f.doors.length+' valley doors within 35 m of water · '+f.streets+' streets · '+f.squares+' bridgehead plazas';
      }
+     visitDescent.hidden=!p.landscape?.mountainLinks;
+     visitDescent.disabled=!a.districts.some(d=>d.descent);
      visitRepair.hidden=repairInfo.hidden=!a.repair;
      visitRepair.disabled=!a.districts.some(d=>d.repaired);
      if(a.repair){
@@ -1791,7 +1810,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
       repairInfo.textContent='Valley access · '+before+' → '+after+' upper homes · '+isolated+' local only · '+
        (a.missing.terrace+a.missing.summit)+' missing from requested levels'+
        (search?' · '+search.tries+' route trials · '+search.rotations+' rotated trials · '+search.unsupported+' of '+search.windows+
-        ' survey windows without a matching footprint'+(search.limited?' · Search limit reached':''):' · No retry needed');
+        ' survey windows without a matching footprint'+(search.links?' · '+search.links+' homes linked by extended search':'')+(search.limited?' · Search limit reached':''):' · No retry needed');
      }
      visitProperty.hidden=visitProperty.disabled=!a.districts.some(d=>d.frontage?.length);
      visitQuarter.disabled=!a.districts.length;
@@ -1854,9 +1873,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  }
  const titles=nwStudioTitles;
  for(const [id,text] of [['pins','Landmarks'],['lots','Lots'],['tints','Districts'],['guide','Centers & sites']])check(tools,id,text,id==='pins').onchange=()=>paint();
- const focus=(point,scale)=>{if(!city)return;camera={x:point.x,y:point.y,zoom:Math.min(canvas.width/scale,canvas.height/(scale*.68))};paint();};
+ const focus=(point,scale,trace=false)=>{if(!city)return;if(!trace)descent=null;camera={x:point.x,y:point.y,zoom:Math.min(canvas.width/scale,canvas.height/(scale*.68))};paint();};
  button(tools,'detail','Center',()=>{if(city)focus(city.settlement.centers[0],108);});
- button(tools,'fit','Fit map',()=>{highlight=null;camera=null;paint();});
+ button(tools,'fit','Fit map',()=>{highlight=null;descent=null;camera=null;paint();});
  function directory(){
   legend.replaceChildren();
   const h=city.settlement.highways;
@@ -1885,6 +1904,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   nwRenderPresentation(g,nwComposePresentation(city.scene,{camera:c,width:w,height:h,quality:'maximum',architecture:{roofDetail:true,roofShadows:true}}));
   camera=c;
   const xy=p=>nwWorldToScreen(p,c,w,h);
+  if(descent){
+   g.save();g.lineJoin=g.lineCap='round';
+   for(const road of plan.roads)if(descent.has(road.id)){
+    g.beginPath();
+    for(const point of road.points){const p=xy(point);g.lineTo(p.x,p.y)}
+    g.strokeStyle='#fff6da';g.lineWidth=10;g.stroke();
+    g.strokeStyle='#006b71';g.lineWidth=6;g.stroke();
+   }
+   g.restore();
+  }
   if(showReserves.checked&&city.settlers?.reservations){
    const roads=new Map(plan.roads.map(e=>[e.id,e]));
    g.save();g.lineJoin=g.lineCap='round';

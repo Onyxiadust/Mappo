@@ -546,6 +546,8 @@ Green, blue, violet and amber indicate clear 20, 10, 5 and 2 m cells in patches 
 
 **The Organic City** is the default under **Terrain and water → Geography**. New towns use decorative outbuildings. They have no entrance or driveway requirement. The main building keeps its own street access. Older presets retain their original behavior. To use the new rule with a v41 recipe, select **The Organic City** and review the geography settings before regenerating. Saved maps are unchanged.
 
+In a new Organic City town, **Trace to valley** cycles through connected elevated streets and highlights each public route, including any shared ramps. The readout gives the height, main building count and number of ramps. Use **Fit map** to clear the highlight. The valley access count still reports local-only streets if no checked route fits. Version 43 can choose another site on the requested type of ground during generation. Existing saves remain in place. Select **The Organic City · v42** for the earlier planner.
+
 Generate a town, then choose **Visit contour street** to cycle through streets following riverbanks, lake shores or mountain feet. The readout counts principal buildings along that street. Some streets serve only a public space. The button stays disabled when no safe bend fits. User-drawn perimeters keep their street layout. Choose **The Living Neighborhood** for the previous geography.
 
 Use **Compare neighbors** to frame adjacent properties along one street. The summary distinguishes one-wing pairs, courts and open yards. An open yard is space left around a smaller house. No vegetation or extra object is added.

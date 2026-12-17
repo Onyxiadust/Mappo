@@ -335,3 +335,7 @@ Version 41 samples the nearest segments of actual water and basal elevation poly
 ### Decorative accessories · owner correction after RGEO-09G-B
 
 Use the native decorative class for accessory buildings on valley, terrace and summit properties. Recipe v42 sets driveway off in the common household options, including custom trades. Principal entrances remain functional. Existing maps and v41 recipes retain their earlier access arrangements.
+
+### RGEO-09G-C · Mountain connections
+
+Recipe v43 reserves a share of the extended route search for each ancestor rim when the ordinary repair plan still lacks connected lots. Retry the pending street locations first. Then test additional strips on the requested kind of land, starting with supports already served. Preserve the original road grade, physical support, water, corridor and access checks. Keep the local-only fallback explicit for unresolved requests. A trace follows actual public junction IDs down to the valley. Keep v42 replay and the decorative outbuilding rule.

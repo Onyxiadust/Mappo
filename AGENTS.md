@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09G-C · approved December 16, 2026 Pacific
+
+New Organic City recipes use v43. Preserve previous recipes, decorative accessories and the main building quotas. Trace public roads through real junctions to verify mountain access. Do not promote a local street without a route. No merge or release.
+
 ## Royal Geography · Decorative accessories · December 16, 2026 Pacific
 
 New Organic City recipes use v42. Outbuildings on all elevations are decorative. Preserve functional access for principal buildings, v41 replay and existing maps. RGEO-09G-C is separate.
