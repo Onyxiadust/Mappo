@@ -1748,7 +1748,7 @@ function nwRouteTown(input,field,m){
  }
  const settlement={target:field.target,outer,centers:centers.map(location),sites:homes.map(location),open:open.map(location),
   roads:edges.length,junctions:nodes.length,cycles:edges.length-nodes.length+1,...options};
- if(options.hearts){
+ if(options.hearts||options.advanced?.estates){
   settlement.heartBounds=field.heartBounds;
   if(household){
    const id=i=>project.world.entities[i].id;
@@ -1807,7 +1807,7 @@ function nwRouteTown(input,field,m){
   if(field.frontierPlan)settlement.frontier={...field.frontierPlan,boundary:outer};
   if(field.localPlan)settlement.forgotten=field.localPlan;
   if(field.highwayPlan)settlement.highways=field.highwayPlan;
-  for(const [i,c] of settlement.centers.entries()){
+  if(options.hearts)for(const [i,c] of settlement.centers.entries()){
    c.kind=options.hearts[i].kind;
    c.population=settlement.sites.slice(0,field.target).filter(s=>{m.spend();return s.center===i;}).length;
   }
@@ -2177,7 +2177,7 @@ function nwGrowEstate(row,fit,court,stages,first,stride,growth,m){
  const net=p=>area(p.outer)-p.holes.reduce((a,h)=>a+area(h),0);
  const planes=s.ring.map((p,i)=>{
   const q=s.ring[(i+1)%s.ring.length],dx=q.x-p.x,dy=q.y-p.y;
-  return {p,dx,dy,inset:(court?0.66:0.65)*Math.hypot(dx,dy)};
+  return {p,dx,dy,inset:(row.clearBay ? 0.16 : court ? 0.66 : 0.65)*Math.hypot(dx,dy)};
  });
  const inside=point=>planes.every(({p,dx,dy,inset})=>{
   m.spend();
@@ -2194,18 +2194,18 @@ function nwGrowEstate(row,fit,court,stages,first,stride,growth,m){
   for(const [i,p] of ring.entries()){
    m.spend();
    const q=ring[(i+1)%ring.length];
-   if(p.y===back&&q.y===back&&p.x-q.x>=3.15)walls.push({i,p,q});
+   if(p.y===back&&q.y===back&&p.x-q.x>=(row.clearBay?1.65:3.15))walls.push({i,p,q});
   }
   if(!walls.length)return;
   const {i,p,q}=walls[size('growth-wall'+phase,walls.length)],span=p.x-q.x;
   const width=Math.min(span-1.05,phase===1?4.8:3.6,Math.max(2.05,span*(.44+size('growth-span'+phase,20)/100)));
   const side=size('growth-hand'+phase,2),world=project(transform);
-  for(const depth of [1.8+size('growth-depth'+phase,8)*.2,1.5,1.2]){
+  for(const depth of [1.8+size('growth-depth'+phase,8)*.2,1.5,1.2,...(row.clearBay?[.8,.45]:[])]){
    if(width*depth>cap)continue;
    for(const right of [side,!side]){
     const l=right?p.x-width:q.x,r=right?p.x:q.x+width;
     const corners=nwGenRect(l,back,width,depth).map(world);
-    if(!corners.every(inside))continue;
+    if(!corners.every(inside)||row.clearBay&&!row.clearBay(index,corners))continue;
     // Replace the flush corner rather than leaving a collinear vertex.
     const next=[...ring];
     const path=[nwGenXY(r,back+depth),nwGenXY(l,back+depth)];
@@ -2304,11 +2304,11 @@ function nwFitUpperLots(rows,form,advanced,seed,m,mode=null){
  const compose=mode&&form==='mixed'&&(advanced?.masons||advanced?.charter)&&!Object.keys(advanced.forms).length;
  // One district character per upper street unless the requested district
  // shares require a split. Cluster those shares using actual door positions.
- if(compose)for(const s of rows){
+ if(compose||advanced?.estates)for(const s of rows){
   s.district=mode==='mixed'?NW_DISTRICTS[nwDiversityWord(seed,'districts',s.street,'quarter')%NW_DISTRICTS.length]:mode;
   s.x=s.entry.x;s.y=s.entry.y;
  }
- const a={districts:compose?advanced.districts:{},forms:advanced?.forms??{},scale:advanced?.scale??100};
+ const a={districts:compose||advanced?.estates?advanced.districts:{},forms:advanced?.forms??{},scale:advanced?.scale??100};
  nwTownMix(rows,{seed,options:{advanced:a}},m);
  for(const s of rows){
   const size=(key,n)=>{m.spend();return nwDiversityWord(seed,'buildings',s.key,key)%n};
@@ -2811,7 +2811,7 @@ function nwCrownScatter(project,places,seed,m){
  return {format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources};
 }
 
- return Object.freeze({NW_TOWN_REGISTRY,nwFitUpperLots,nwGenerateDiverseTown,nwGenerateTown,nwGenerateSettlement,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,NW_TOWN_CONTROLS,nwTownFieldValid,nwGenerateRoadTown,nwGenerateParcelTown,nwGenerateArchitectTown,nwGenerateStampedTown,nwGenerateDistrictTown,nwGenerateCrownTown});
+ return Object.freeze({NW_TOWN_REGISTRY,nwFitUpperLots,nwTownStamps,nwChooseHouseStamp,nwStreetNormal,nwGrowEstate,nwGenerateDiverseTown,nwGenerateTown,nwGenerateSettlement,NW_ROAD_PATTERNS,NW_HOUSE_FORMS,NW_DISTRICTS,NW_CROWN_BUILDINGS,NW_CROWN_SPACES,NW_TOWN_CONTROLS,nwTownFieldValid,nwGenerateRoadTown,nwGenerateParcelTown,nwGenerateArchitectTown,nwGenerateStampedTown,nwGenerateDistrictTown,nwGenerateCrownTown});
 }
 export const nwBaseTownEngine=nwCreateTownEngine(NW_TOWN_REGISTRY);
 export const nwGenerateDiverseTown=nwBaseTownEngine.nwGenerateDiverseTown;

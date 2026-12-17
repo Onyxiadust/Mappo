@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09F-E · approved December 16, 2026 Pacific
+
+The Great Estates uses recipe v38. Keep v37 replay intact. All ordinary lots including released civic sites get access to the same architecture controls. Preserve custom stamp geometry, independent access and the main count. Merge and release remain separate.
+
 ## Royal Geography · RGEO-09F-D · approved December 16, 2026 Pacific
 
 The Living Household uses v37. Preserve v36 replay and the surveyed main count. Wings are separate native buildings with individually bound paths when routed. Estate growth, merge and release remain separate.

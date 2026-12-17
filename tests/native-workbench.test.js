@@ -2461,3 +2461,35 @@ test('Upper households | native wings share access and preserve civic lots',asyn
   household:{kind:'shed',driveway:false,share:100,labels:false}});
  assert(plain.summary.properties.length>0&&!plain.summary.routed);
 });
+
+test('Great estates | shared charters, growth and stamps at both heights',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwGreatHeightDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:38,townVersion:1,landscape:{...nwGreatHeightDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'river'}};
+ for(const estateStage of [null,4,-1,1.1])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,estateStage}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:37}));
+ const run=recipe=>{
+  const a=nwStudioTown(recipe),h=nwMountainHost();h.open(a.bytes);
+  const {project,canvas}=h.view().document;
+  const roofs=new Set(canvas.objects.filter(o=>o.settings.roof).map(o=>o.targetId));
+  const civic=new Set(a.settlers.civic.places.map(b=>b.id));
+  for(const row of a.settlement.charter){
+   assert(!civic.has(row.principalId));
+   for(const id of [row.principalId,...row.memberIds])assert(roofs.has(id));
+  }
+  for(const e of project.world.entities)if(e.kind==='building'&&!e.payload.assetDefinitionId)assert(roofs.has(e.id));
+  assert.equal(project.world.relations.filter(r=>r.kind==='access-binding').length,a.settlers.total+a.settlement.household.properties.length);
+  return a.settlers;
+ };
+ const start=run({...p,landscape:{...p.landscape,estateStage:0}}),end=run(p);
+ for(const zone of ['valley','architecture']){
+  const a=start[zone].household,b=end[zone].household;
+  assert(b.growth.length>0&&b.properties.length>0);
+  assert.equal(a.growth?.length??0,0);
+  assert.deepEqual(a.properties.map(v=>[v.x,v.y,v.kind]),b.properties.map(v=>[v.x,v.y,v.kind]));
+ }
+ const pack={format:'mappo-asset-pack',formatVersion:1,requiredDomains:['mappo.assets/1','mappo.functional-assets/1'],
+  definitions:[{key:'gate',name:'High gate',assetKind:'functional-building',ports:[{key:'gate',point:{x:0,y:0},role:'entrance'}],
+   height:6,polygons:[{outer:[[-2,0],[2,0],[2,3],[-2,3]].map(([x,y])=>({x,y})),holes:[]}]}]};
+ const stamps=run({...p,settings:{...p.settings,mode:'residential'},stamps:{residential:{text:JSON.stringify(pack),choice:0,percent:100}}});
+ assert(stamps.valley.stamps>0&&stamps.architecture.stamps.length>0);
+});

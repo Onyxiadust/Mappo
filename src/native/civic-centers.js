@@ -74,6 +74,9 @@ export function nwCivicCenter(town,s,p){
  const meter=nwCreateStructureMeter();
  const lot=e=>lots.find(l=>nwGeometryPointLocation(e.geometry.transform,l,meter)==='inside');
  const reserved=new Set(points.map(v=>v.id));
+ if(p.formatVersion===38)for(const b of town.settlement.household.properties){
+  reserved.add(b.id);reserved.add(b.principalId);
+ }
  const stock=w.entities.filter(e=>e.kind==='building'&&!reserved.has(e.id)&&provider.has(e.id));
  const style=id=>town.canvas?.objects.find(o=>o.targetId===id);
  // Reassign the stalls and green together. Both sites remain public,
@@ -109,7 +112,18 @@ export function nwCivicCenter(town,s,p){
    if(!other)continue;
    original.geometry.polygons=other;dest.geometry.polygons=shape;
    [original.payload.height,dest.payload.height]=[dest.payload.height,original.payload.height];
-   style(v.id).targetId=dest.id;
+   const landmarkStyle=style(v.id);
+   if(p.formatVersion===38){
+    if(upper)(data.vacated??=[]).push({id:original.id,district:v.district});
+    const site=town.settlement.charter.find(b=>b.principalId===dest.id);
+    if(site){
+     style(dest.id).targetId=v.id;
+     Object.assign(site,nwCivicPoint(original.geometry.transform),{principalId:v.id});
+    }
+    const plan=town.settlement.masons.find(b=>b.id===dest.id);
+    if(plan)Object.assign(plan,nwCivicPoint(original.geometry.transform),{id:v.id});
+   }
+   landmarkStyle.targetId=dest.id;
    reserved.add(dest.id);
    const d=districts.get(street(dest.id)),entry=dest.geometry.transform;
    const frontage=d?.frontage?.find(f=>nwCivicGap(f.entry,entry)<1e-6);
