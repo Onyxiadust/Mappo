@@ -2824,3 +2824,17 @@ test('Great consolidation | occupied hillside branch and closer neighborhoods',a
  assert.equal(seen.size,72);
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Great consolidation | replay near history work limit preserves terrain',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwConsolidationDefaults}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:49,townVersion:1,landscape:{...nwConsolidationDefaults(),seed:44,form:'alpine'}};
+ function run(){
+  const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+  const doc=h.view().document;
+  const content=JSON.stringify([doc.project,doc.canvas]).replace(/[0-9a-f]{32}/g,'id');
+  return {content,world:doc.project.world.id,document:doc.documentId,choice:a.settlers.reconstruction.choice};
+ }
+ const a=run(),b=run();
+ assert.notEqual(a.world,b.world);assert.notEqual(a.document,b.document);
+ assert.equal(a.choice,b.choice);assert(a.content===b.content);
+});

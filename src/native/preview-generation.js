@@ -541,10 +541,28 @@ function draftTown(p,measureOnly,guide){
  if(guide||p.formatVersion>=47&&!measureOnly){
   const id=settlers.architecture.household?.properties[0]?.id;
   if(id){
-   const probe=nwCreateEditorHost();probe.open(bytes);
+   // A fresh namespace changes the rolling history chunk boundaries.
+   // Use stable metadata only on the isolated v49 probe. The real draft
+   // above has already passed admission with its own unique identifiers.
+   const stable=p.formatVersion===49,epoch='2000-01-01T00:00:00.000Z';
+   const probe=nwCreateEditorHost(stable?{now:()=>epoch}:{});
+   let targetId=id,trial=bytes;
+   if(stable){
+    const namespace='1'.repeat(32);
+    const text=new TextDecoder().decode(bytes)
+     .replaceAll(input.allocationNamespace,namespace)
+     .replaceAll(input.worldNamespace,'2'.repeat(32))
+     .replaceAll(document.documentId,'d:'+'3'.repeat(32))
+     .replaceAll(time,epoch);
+    trial=new TextEncoder().encode(text);
+    targetId=id.replace(input.allocationNamespace,namespace);
+   }
+   probe.open(trial);
    const t=project.world.entities.find(e=>e.id===id).geometry.transform;
-   const move=probe.previewMove({targetId:id,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
+   const move=probe.previewMove({targetId,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
    probe.applyMove(move,move.effects.map(e=>e.id));
+   // Leave room for variable chunk overhead when the saved map is edited.
+   if(stable&&probe.attemptWork().apply.remaining<12000)throw Error('Insufficient edit headroom for this draft.');
    probe.undo();probe.redo();
   }
  }
