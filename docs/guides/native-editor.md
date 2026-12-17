@@ -635,3 +635,9 @@ Choose **Living Streets · v45** for the earlier generator. Recipe 46 keeps the 
 World Generator → Geography starts in Mountain Architects. Follow the upper roads through shorter bends and look for a shelf edge shaped to the row of homes. Where two occupied levels are close enough, an extra public ramp can shorten the trip. Existing routes remain available. The placement summary reports shaped rims and extra climbs. A zero means the corresponding change did not fit or was discarded.
 
 Choose Living Mountains · v46 for the previous behavior. The same fixed-layout exceptions apply. The extra fitting pass can take longer. Older recipes and existing maps retain their saved behavior.
+
+### Architectural Reclamation · RGEO-09L
+
+World Generator → Geography starts in Architectural Reclamation. Look along a hillside street for varied homes with sheds, workshops and shared yards. The generator tries different curves between the same two junctions. Deeper yards give the main house and decorative wings more room together. A main entrance still needs public access. Decorative buildings have no driveway requirement.
+
+Choose Mountain Architects · v47 to replay the previous rules. Recipe 48 preserves the earlier fixed-layout exceptions. Existing map files remain editable without regeneration.

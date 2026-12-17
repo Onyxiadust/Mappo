@@ -387,11 +387,22 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const index=districts.length;
   function populate(){
    if(q.fittedFrontage){
-    const fit=(flow,shape=0)=>nwShelfFrontage({shape,living:q.livingStreets,l,r,n,both,pos,kind,flow,seed:seed+Math.imul(index+1,2654435761),
+    const fit=(flow,shape=0)=>nwShelfFrontage({shape,reclaim:q.reclaimYards,living:q.livingStreets,l,r,n,both,pos,kind,flow,seed:seed+Math.imul(index+1,2654435761),
      ring:bands.find(b=>b.id===g.id).geometry.polygons[0].outer,m});
-    const row=(q.architectShelves&&(fit(true,1)||fit(true,-1)||fit(true,2)))||
+    // Compare complete rows without mutating the occupied draft.
+    const clear=row=>row&&!row.lots.some(c=>corridors.some(ps=>nwGeometryPathHitsPolygons(ps,1.2,c.parcel,m)));
+    let winner=null;
+    if(q.reclaimYards){
+     const profiles=both?[1,-1,2,-2]:[2,1];
+     for(const shape of profiles){
+      const option=fit(true,shape);
+      if(option&&(!winner||option.merit>winner.merit)&&clear(option))winner=option;
+     }
+     if(winner)d.yardScore=winner.merit;
+    }
+    const row=winner||(!q.reclaimYards&&q.architectShelves&&(fit(true,1)||fit(true,-1)||fit(true,2)))||
      (q.inhabitedValley&&fit(true))||fit(false);
-    if(row&&!row.lots.some(c=>corridors.some(ps=>nwGeometryPathHitsPolygons(ps,1.2,c.parcel,m)))){
+    if(winner||clear(row)){
      road.geometry.interior=row.points.slice(1,-1);
      d.frontage=row.lots.map(({form,frontage,setback,entry})=>({form,width:frontage,setback,entry}));
      d.bends=road.geometry.interior.length;

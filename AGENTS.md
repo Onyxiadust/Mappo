@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09L · approved December 17, 2026 Pacific
+
+Architectural Reclamation uses recipe 48. Compare curved frontages for usable yards and principal footprints while preserving occupied cliffs, access and decorative wing independence. Keep earlier recipes replayable. Compare 64 matched towns and five extra cases with recipe 47. No merge or release.
+
 ## Royal Geography · RGEO-09K · approved December 17, 2026 Pacific
 
 Mountain Architects uses recipe 47. Shape supporting rims from occupied streets and fit useful extra routes between adjacent levels within the approved generation sandbox. Keep grades, physical validation, existing descents and independent decorative accessories. Preserve earlier recipe replay. Compare against 64 matched towns and five additional cases. No merge or release.

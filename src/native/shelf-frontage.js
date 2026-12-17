@@ -4,7 +4,7 @@ import {nwHillPlan} from './hill-lords.js';
 import {nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwRoadLocateStation} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
 
-export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,living=false,shape=0}){
+export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,living=false,shape=0,reclaim=false}){
  let state=seed>>>0;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const count=(r-l)/9,origin=pos(0,-4.4),axis=pos(1,-4.4);
@@ -35,8 +35,8 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
   if(shape){
    // The doorway normal and the rear line of every lot follow the
    // proposed street. Keep both ramp junctions at their original sites.
-   const side=(both&&bow<0?-1:1)*(both&&shape<0?-1:1);
-   const peak=count===2?2.19:shape===2?2.52:Math.min(4.65,2.62+.38*count);
+   const side=reclaim?(both&&shape<0?-1:1):(both&&bow<0?-1:1)*(both&&shape<0?-1:1);
+   const peak=reclaim&&Math.abs(shape)===2?2.20:count===2?2.19:shape===2?2.52:Math.min(4.65,2.62+.38*count);
    const wave=Math.sin(Math.PI*t);
    const contour=Math.max(-.85,Math.min(.85,bend*.21));
    return side*Math.min(4.25,wave*(peak+contour*.55+bias*Math.sin(t*2*Math.PI)));
@@ -70,6 +70,7 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
   ys[mid]=(ys[mid]<0?-1:1)*2.06;
  }
  const points=xs.map((x,i)=>({...pos(x,ys[i]-4.4),z:0}));
+ let merit=0;
  const lots=[],lengths=[0];
  for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]));
  const forms=['farm','merchant','smithy','inn','manor','temple','abbey','cottage'];
@@ -88,7 +89,7 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
   const station={kind:'roadStation',side:sign>0?'left':'right',distance:lengths[j]+(x-xs[j])/dx*(lengths[j+1]-lengths[j])};
   const dock=nwRoadLocateStation(points,station.distance,station.side,2.4,1e-6,m);
   if(typeof dock==='string')return null;
-  const setback=1.02+rand()*1.16;
+  const setback=reclaim?1.02+rand()*.53:1.02+rand()*1.16;
   const entry={x:dock.point.x+dock.normal.x*setback||0,y:dock.point.y+dock.normal.y*setback||0};
   const rotation=Math.atan2(-dock.normal.x,dock.normal.y)||0;
   const form=forms[Math.floor(rand()*forms.length)];
@@ -119,10 +120,17 @@ export function nwShelfFrontage({l,r,n,both,pos,seed,ring,kind,m,flow=false,livi
   for(const loop of [design.outer,...design.holes])for(const p of loop){
    p.x=p.x*width/21.2||0;p.y=p.y*depth/19||0;
   }
+  if(reclaim){
+   // Measure the usable rear across both shoulders in the local door
+   // frame. A deep corner alone cannot accommodate a second building.
+   let clear=12;
+   for(const edge of edges)if(edge.y>1e-9)clear=Math.min(clear,(edge.space-1.68*Math.abs(edge.x))/edge.y);
+   merit+=Math.min(7,clear)+Math.min(40,width*depth)*.07+(clear>5.2?3:0);
+  }
   const pose={...entry,rotation};
   if(!design.outer.every(p=>nwGeometryPointLocation(nwPosePoint(p,pose),parcel,m)==='inside'))return null;
   lots.push({parcel,station,entry,rotation,design,form,setback,frontage:(b-a)*Math.hypot(1,slope),
    path:[{...entry,z:0},{...dock.point,z:0}]});
  }
- return {points,lots};
+ return {points,lots,merit};
 }

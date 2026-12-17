@@ -124,6 +124,14 @@ function nwFitShelfCourt(row,options,guild,size,m,approach=null){
  // A tight frontage can give up the discretionary setback and turn
  // before giving up the household or dropping to a smaller layout.
  const decorative=approach?.living&&options.driveway===false;
+ const reclaim=decorative&&approach.reclaim;
+ // Fit the whole outline at its proposed new door. Translate each
+ // parcel half-plane once. Final native containment still decides.
+ const planes=reclaim?row.ring.map((a,i)=>{
+  const b=row.ring[(i+1)%row.ring.length],dx=b.x-a.x,dy=b.y-a.y;
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  return {x:dy*c-dx*s,y:-dy*s-dx*c,limit:dx*(row.entry.y-a.y)-dy*(row.entry.x-a.x)-.21*Math.hypot(dx,dy)};
+ }):[];
  const scales=approach?.plan?['full','standard','flush','compact']:approach?['full','standard','compact']:['standard'];
  // Fit the original size first. For decorative wings reserve a clear
  // walk to the main entrance, with no side branch or driveway apron.
@@ -135,9 +143,25 @@ function nwFitShelfCourt(row,options,guild,size,m,approach=null){
   const start=front+(tucked ? .08 : compact ? .42 : Math.max(0,vary?.offset??0));
   const span=tucked?1.84:large?Math.min(4.8,NW_ESTATE_WINGS[kind]?.[1]??3.6):compact?2.12:2.3+size('span',4)*.10;
   const back=start+span+(enclosed?2.25:0),shift=back+.66;
-  const remaining=Math.min(depth,(rear-shift)*(compact ? .83 : 1));
+  let remaining=Math.min(depth,(rear-shift)*(compact ? .83 : 1));
+  let spanScale=(compact ? .82 : 1)*(approach?.plan?.width??1);
+  if(reclaim){
+   // Select the largest usable main footprint beside the requested court.
+   let area=0;
+   remaining=0;
+   for(const ratio of [1,.90,.80,.70]){
+    const width=ratio*(approach.plan?.width??1);
+    let h=depth;
+    for(const edge of planes)for(const p of shape.outer){
+     const space=edge.limit-edge.y*shift-edge.x*p.x*width;
+     if(edge.y*p.y>1e-8)h=Math.min(h,space*depth/(edge.y*p.y));
+     else if(space<0)h=0;
+    }
+    if(h>=2.9&&h>=depth*.45&&width*h>area){remaining=h;spanScale=width;area=width*h}
+   }
+  }
   if(remaining<2.9||remaining<depth*.45)continue;
-  const compress=loop=>loop.map(p=>({x:(compact ? .82 : 1)*(approach?.plan?.width??1)*p.x||0,y:p.y*remaining/depth||0}));
+  const compress=loop=>loop.map(p=>({x:spanScale*p.x||0,y:p.y*remaining/depth||0}));
   const door=project(0,shift);
   const main={...e.geometry,transform:{...door,rotation},polygons:[{outer:compress(shape.outer),holes:shape.holes.map(compress)}]};
   const principal=inside(main);
@@ -201,7 +225,7 @@ export function nwUpperHouseholds(world,rows,advanced,share,seed,m){
   const pivot=path.geometry.points[1];
   const run=Math.hypot(pivot.x-row.entry.x,pivot.y-row.entry.y);
   const layoutOptions=plan.want?{...options,layout:plan.want}:options;
-  const approach=advanced.universal?{run,living:advanced.neighborhood?.living,plan:automatic?plan:null}:null;
+  const approach=advanced.universal?{run,reclaim:row.elevated&&advanced.neighborhood?.reclaim,living:advanced.neighborhood?.living,plan:automatic?plan:null}:null;
   const fit=nwFitShelfCourt(row,layoutOptions,NW_ESTATE_GUILDS[trade],size,m,approach);
   if(!fit)continue;
   const count=fit.wings.length;

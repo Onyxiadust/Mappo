@@ -2775,3 +2775,27 @@ test('Mountain architects | occupied rims, short bends and graded shortcuts',asy
  }
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Architectural reclamation | yard-aware bends and independent upper wings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwReclamationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:48,townVersion:1,landscape:{...nwReclamationDefaults(),seed:44,form:'alpine'}};
+ for(const reclaimYards of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reclaimYards}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:47}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(JSON.stringify(p),snapshot);
+ assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ assert(s.districts.some(d=>d.yardScore>0));
+ assert(!s.shelves.fallback);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const wings=s.architecture.household.properties;
+ // The previous alpine plan fit nine wings across three principal forms.
+ assert(wings.length>9&&Object.keys(s.architecture.forms).length>3);
+ for(const a of wings){
+  assert.equal(E.get(a.id).payload.functionalClass,'decorative');
+  assert.equal(a.pathId,null);
+  assert(!w.relations.some(r=>r.kind==='access-binding'&&r.sourceId===a.id));
+  assert(w.relations.some(r=>r.kind==='access-binding'&&r.sourceId===a.principalId));
+ }
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

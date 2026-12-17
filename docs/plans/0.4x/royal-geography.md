@@ -375,3 +375,9 @@ Approved December 17, 2026. Recipe 47 coordinates street profiles, occupied shel
 Trace three stations along the frontage to shape an eligible supporting rim. Reject obstructions in the swept area. Limit each world to six shaped rims and three new ramps. Try direct and bent routes between neighboring occupied levels, including ordinary approach junctions within 80 m. The current shortest public route between the proposed endpoints must be at least 1.18 times the new length. Keep the old descents. Use the final support polygons for the land survey. Retain native admission and detached edit checks. If a draft fails, retry without the optional shelf and link changes. If necessary use the v46 layout.
 
 Compare 64 matched towns and five extra cases. Check inserted contour points, ramp grades, public connectivity and route lengths on reopened geometry. Report water proximity and spacing alongside street curvature.
+
+## RGEO-09L · Architectural Reclamation
+
+Approved December 17, 2026. Recipe 48 evaluates up to four winding rows on two-sided shelves and up to two inward rows on one-sided shelves. Score usable depth across both shoulders of each door and the fitted footprint envelope. Keep existing junctions and reject corridor conflicts. Fit the upper main outline at its new entrance against parcel edges at four widths for a proposed decorative court. Preserve minimum remaining depth and check final containment and collisions. Valley households keep their rules.
+
+Compare the 64 matched requests and five special cases with recipe 47. Report curved streets, ramps, occupied rims, entrances near water and elevation, forms, outbuildings and functional access. Verify current and prior recipe replay, native editing, browser generation and independent accessory semantics.
