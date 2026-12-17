@@ -9,10 +9,10 @@
     "htmlSha256": "0eda087150a037c08d2054b8332d43649b287be9ad4ee9b81f7def1518153eba"
   },
   "currentUiReference": {
-    "htmlSha256": "8d9a1e486c1f9b81427a3cd12f654d929ab59e8f1e11971949126038d7d4bbb7"
+    "htmlSha256": "ed071f95196dd60190b0e0de2af640577a1e5b4eadbc1e199ab87724dbdd444d"
   },
   "currentUiCandidate": {
-    "bytes": 2916402,
-    "sha256": "dd85169c1c105bcd258344e78ba90a8be6964be8765b914ead4e49542ff6950c"
+    "bytes": 2916422,
+    "sha256": "af54cb5d21dee249597f07cf0f834327634af1196e8cf66b78f935f85089143e"
   }
 }

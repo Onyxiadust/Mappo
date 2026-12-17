@@ -118,8 +118,8 @@ export function nwCivicCenter(town,s,p){
    break;
   }
   const road=street(v.id),d=districts.get(road);
-  data.places.push({kind,id:v.id,...xy(es.get(v.id).geometry.transform),road,height:d?.height??0,moved:v.id!==original.id});
+  data.places.push({kind,id:v.id,...nwCivicPoint(es.get(v.id).geometry.transform),road,height:d?.height??0,moved:v.id!==original.id});
  }
- for(const v of [market,plaza])if(v)data.places.push({kind:v.kind,id:v.id,...xy(v),height:0});
+ for(const v of [market,plaza])if(v)data.places.push({kind:v.kind,id:v.id,...nwCivicPoint(v),height:0});
  return data;
 }
