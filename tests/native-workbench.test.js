@@ -2799,3 +2799,28 @@ test('Architectural reclamation | yard-aware bends and independent upper wings',
  }
  const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
 });
+
+test('Great consolidation | occupied hillside branch and closer neighborhoods',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwConsolidationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:49,townVersion:1,landscape:{...nwConsolidationDefaults(),seed:47,form:'alpine'}};
+ for(const consolidate of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,consolidate}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:48}));
+ const snapshot=JSON.stringify(p),city=nwStudioTown(p),s=city.settlers;
+ assert.equal(snapshot,JSON.stringify(p));assert.equal(s.total,72);assert.equal(s.routes.homes,22);
+ const {before,after,moves}=s.waterfront.consolidation;
+ assert(moves.length>0&&after.cost<before.cost&&after.groups<=before.groups);
+ const branch=s.waterfront.contours.find(c=>c.kind==='hillside'&&c.homes>0);
+ assert(branch);
+ const h=nwMountainHost();h.open(city.bytes);
+ const w=h.view().document.project.world,E=new Map(w.entities.map(e=>[e.id,e]));
+ const road=w.entities.find(e=>e.kind==='road'&&e.geometry.interior.some(p=>p.x===branch.line[1].x&&p.y===branch.line[1].y));
+ assert.equal(road.payload.rights,'public');
+ const ends=new Set(w.relations.filter(r=>r.kind==='connection'&&r.targetId===road.id).map(r=>r.sourceId));
+ const doors=w.relations.filter(r=>r.kind==='access-binding');
+ assert.equal(doors.length,72);
+ assert(doors.some(r=>ends.has(r.targetId)));
+ const points=doors.map(r=>E.get(r.sourceId).geometry.transform),seen=new Set([points[0]]);
+ for(const a of seen)for(const b of points)if(Math.hypot(a.x-b.x,a.y-b.y)<=70)seen.add(b);
+ assert.equal(seen.size,72);
+ const other=nwMountainHost();other.open(h.save());assert.deepEqual(other.view().document.project.world,w);
+});

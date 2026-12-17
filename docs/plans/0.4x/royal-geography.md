@@ -381,3 +381,11 @@ Compare 64 matched towns and five extra cases. Check inserted contour points, ra
 Approved December 17, 2026. Recipe 48 evaluates up to four winding rows on two-sided shelves and up to two inward rows on one-sided shelves. Score usable depth across both shoulders of each door and the fitted footprint envelope. Keep existing junctions and reject corridor conflicts. Fit the upper main outline at its new entrance against parcel edges at four widths for a proposed decorative court. Preserve minimum remaining depth and check final containment and collisions. Valley households keep their rules.
 
 Compare the 64 matched requests and five special cases with recipe 47. Report curved streets, ramps, occupied rims, entrances near water and elevation, forms, outbuildings and functional access. Verify current and prior recipe replay, native editing, browser generation and independent accessory semantics.
+
+## RGEO-09M · The Great Consolidation
+
+Approved December 17, 2026. Recipe 49 ranks neighboring shelves against the valley network on the competing terrain. Test dry bends from existing street nodes toward occupied hillsides and discard branches without a selected site. Keep the native corridor and grade checks.
+
+Compare bounded substitutions of vacant frontage for movable homes before architecture. Retain the original household district, landmarks, centers and reserved open plots. Use predicted entrance locations and occupied upper street endpoints and centers to score the spanning tree after each substitution. Penalize nonlocal gaps, disconnected proximity groups and lost river frontage. Recheck final entrances after fitting. Physical road connectivity is a separate requirement. If the new draft fails admission, retry with recipe 48.
+
+Report the 64 matched requests and five additional controls, including gap regressions and water, architecture and access tradeoffs. No saved map migration.

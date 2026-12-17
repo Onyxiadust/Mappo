@@ -17,6 +17,83 @@ function station(ps,d){
  }
  return ps.at(-1);
 }
+// RGEO-09M. Score the whole settlement after a move. A site that fills
+// one gap can open another behind it, even if it was a leaf locally.
+function nwCloseFrontage(homes,available,open,centers,high,banks,data,m){
+ const used=new Set([...homes,...open,...centers]);
+ const free=available.filter(s=>!used.has(s)&&!s.crown).slice(0,512);
+ const movable=homes.map((s,i)=>i).filter(i=>!centers.has(homes[i])&&!homes[i].crown);
+ const sites=homes.concat(high.slice(0,64)),n=sites.length;
+ const pos=s=>s.offset?s.offset(5.8):s;
+ const locations=sites.map(pos);
+ const distances=new Map(),edges=new Float64Array(n*n),best=new Float64Array(n);
+ function row(s){
+  if(!distances.has(s)){
+   const p=pos(s);
+   distances.set(s,Float64Array.from(locations,t=>gap(p,t)));
+  }
+  return distances.get(s);
+ }
+ for(let i=0;i<n;i++)edges.set(row(sites[i]),i*n);
+ function measure(slot=-1,trial=null){
+  best.fill(Infinity);best[0]=0;
+  let wide=0,groups=1,loss=0;
+  for(let k=0;k<n;k++){
+   let u=-1,d=Infinity;
+   for(let j=0;j<n;j++)if(best[j]>=0&&best[j]<d){u=j;d=best[j]}
+   best[u]=-1;wide=Math.max(wide,d);
+   if(d>59)groups++;
+   loss+=Math.max(0,d-42)**2;
+   for(let j=0;j<n;j++)if(best[j]>=0){
+    const l=u===slot?trial[j]:j===slot?trial[u]:edges[u*n+j];
+    if(l<best[j])best[j]=l;
+   }
+  }
+  return {wide,groups,cost:wide*115+groups*1100+loss};
+ }
+ const water=s=>banks.get(s)?.distance<=35?(banks.get(s).kind==='river'?1550:740):0;
+ let now=measure();
+ const report=data.consolidation={before:now,moves:[]};
+ const limit=Math.min(14,Math.ceil(homes.length*.32),Math.max(1,Math.floor(85000/n/n)));
+ for(let k=0;k<limit&&movable.length&&free.length;k++){
+  // Sample a bounded set of underused stretches and crowded donors.
+  for(const s of free){
+   const ds=row(s);let near=Infinity;
+   for(const d of ds)near=Math.min(d,near);
+   s.infillRoom=Math.min(53,near)-Math.max(0,near-72)+water(s)/120;
+  }
+  free.sort((a,b)=>b.infillRoom-a.infillRoom);
+  const density=i=>{
+   let close=0;
+   for(let j=0;j<n;j++)if(i!==j&&edges[i*n+j]<38)close++;
+   return close-water(homes[i])/330;
+  };
+  const choices=movable.map(i=>({i,rank:density(i)})).sort((a,b)=>b.rank-a.rank);
+  const donors=choices.length<=14?choices:choices.slice(0,10).concat(choices.slice(-4));
+  let winner,score=100;
+  for(const s of free.slice(0,32))for(const {i} of donors){
+   m.spend();
+   const old=homes[i],test=measure(i,row(s));
+   if(test.groups>now.groups||test.wide>now.wide+.2)continue;
+   const gain=now.cost-test.cost;
+   if(gain<100)continue;
+   const value=gain+water(s)-water(old)-(s.district===old.district?0:150);
+   if(value>score){winner={i,s,test};score=value}
+  }
+  if(!winner)break;
+  const {i,s,test}=winner,old=homes[i];
+  report.moves.push({from:pos(old),to:pos(s),district:old.district});
+  // The household brings its district quota to the vacant frontage.
+  s.district=old.district;homes[i]=sites[i]=s;locations[i]=pos(s);
+  free.splice(free.indexOf(s),1);movable.splice(movable.indexOf(i),1);
+  distances.clear();
+  const ds=row(s);
+  for(let j=0;j<n;j++)edges[i*n+j]=edges[j*n+i]=ds[j];
+  now=test;
+ }
+ report.after=now;
+}
+
 export function nwWaterfront({w,plan},network,q,extend){
  const entities=new Map(w.entities.map(e=>[e.id,e])),heads=[],banks=[],blocks=[],lines=[];
  const roads=e=>nwRoadCentreline(e,entities);
@@ -99,6 +176,15 @@ export function nwWaterfront({w,plan},network,q,extend){
    const drop=byDistrict.get(best.district);
    local[local.indexOf(drop)]=best;homes[homes.indexOf(drop)]=best;
    fixed.add(best);vacant.splice(vacant.indexOf(best),1);
+  }
+  if(q.consolidate){
+   const high=[];
+   for(const e of w.entities.slice(plan.base))if(e.kind==='road'&&e.payload.class==='ordinary'){
+    const line=roads(e);
+    const center=slopes.find(p=>distance(p,line[0],line.at(-1))<1);
+    if(center)high.push(line[0],center,line.at(-1));
+   }
+   nwCloseFrontage(homes,available,open,new Set(centers),high.length?high:slopes,banks,data,m);
   }
  }
  const organic=q.organicCity?nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slopes}):null;
@@ -259,13 +345,32 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
     }
    }
   }
+  // Seek short, dry extensions into the gap below each occupied shelf.
+  // Keep the existing public ramps clear and trim every unused branch.
+  if(q.consolidate&&q.rebuilding)for(const goal of slopes){
+   const starts=nodes.filter(a=>gap(a,goal)>55&&gap(a,goal)<184).sort((a,b)=>gap(a,goal)-gap(b,goal));
+   let choice;
+   for(const a of starts.slice(0,5))for(const swing of [0,24,-24,48,-48]){
+    const d=gap(a,goal),angle=Math.atan2(goal.y-a.y,goal.x-a.x)+swing*deg;
+    for(const length of [Math.min(96,d-23),Math.min(67,d-26),44]){
+     const mid=step(a,angle,length*.53),heading=Math.atan2(goal.y-mid.y,goal.x-mid.x);
+     const end=step(mid,heading+.23*(swing>0?-1:1),length*.47);
+     const left=gap(end,goal),cost=left-.34*d;
+     if(left>d-26||choice&&choice.cost<=cost)continue;
+     const line=[a,mid,end];
+     if(!clear(line))continue;
+     choice={a,c:{kind:'hillside'},line,cost,turn:Math.abs(swing)};
+    }
+   }
+   if(choice)candidates.push({...choice,cost:choice.cost*.2-32});
+  }
   // Prefer several different features before adding a second street
   // along the same one. Recheck against previously accepted bends.
   const used=new Set(),sources=new Set();
   let riverAdded=false;
   for(const repeat of [false,true])for(const v of candidates.sort((a,b)=>a.cost-b.cost)){
    const {line,a,c,turn}=v;
-   const budget=Math.min(5,2+Math.ceil(nodes.length/20));
+   const budget=Math.min(5,2+Math.ceil(nodes.length/20))+(q.consolidate?2:0);
    if(added.size>=budget){
     if(!q.livingStreets||riverAdded||added.size>budget)break;
     if(c.kind!=='river')continue;

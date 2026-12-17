@@ -1,3 +1,7 @@
+## Royal Geography · RGEO-09M · approved December 17, 2026 Pacific
+
+The Great Consolidation uses recipe 49. Bring occupied shelves and valley streets together through surveyed infill and hillside approaches. Keep earlier recipes, civic sites, open space, district quotas and decorative accessories. Compare the 64 matched towns and five extra cases with recipe 48. No merge or release.
+
 ## Royal Geography · RGEO-09L · approved December 17, 2026 Pacific
 
 Architectural Reclamation uses recipe 48. Compare curved frontages for usable yards and principal footprints while preserving occupied cliffs, access and decorative wing independence. Keep earlier recipes replayable. Compare 64 matched towns and five extra cases with recipe 47. No merge or release.

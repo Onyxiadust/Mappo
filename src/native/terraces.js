@@ -436,12 +436,20 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   return n;
  }
  const anchors=survey.sites.filter(s=>s.height>0&&s.approach);
+ // For the competing terrain, prefer a stack of adjoining benches
+ // near the valley network over two isolated, individually easy climbs.
+ const compact=q.consolidate&&q.rebuilding;
+ const streets=compact?world.entities.filter(e=>e.kind==='junction').map(e=>e.geometry.position):[];
+ const close=(p,list)=>list.reduce((d,v)=>Math.min(d,Math.hypot(v.x-p.x,v.y-p.y)),360);
+ const ridges=compact?anchors.filter(s=>s.type==='summit').map(s=>s.approach.to):[];
+ const proximity=p=>close(p,streets)+(needs.summit?close(p,ridges)*.65:0);
  // Target adjoining terraces and summits first. Each local survey can
  // also recover neighboring ledges that had no coarse square.
  const queue=[];
  for(const type of ['terrace','summit']){
   if(!needs[type])continue;
-  const ranked=anchors.filter(s=>s.type===type).sort((a,b)=>a.approach.distance-b.approach.distance||b.score-a.score);
+  const cost=s=>s.approach.distance+(compact?proximity(s.approach.to)*.75:0);
+  const ranked=anchors.filter(s=>s.type===type).sort((a,b)=>cost(a)-cost(b)||b.score-a.score);
   for(const [i,s] of ranked.entries())queue.push({p:s.approach.to,rank:climb&&type==='terrace'&&needs.summit>needs.terrace?i+1:i});
  }
  for(const s of anchors)queue.push({p:s.approach.to,rank:1000+s.approach.distance});
@@ -452,7 +460,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   scanned.push(p);
   const scan=nwMicroSurvey(world,q,p,'after','estate',survey);
   for(const g of scan.sites)if(g.height>0&&needs[g.type]){
-   for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900});
+   for(const f of g.fits)candidates.push({g,f,score:f.score+Math.min(g.area,900)/900-(compact?close(f,streets)*.8:0)});
   }
   candidates.sort((a,b)=>reserve?Number(b.g.type==='summit')-Number(a.g.type==='summit')||b.score-a.score:b.score-a.score);
   let rankedAt=-1;
@@ -462,7 +470,10 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    if(climb&&landings.length&&rankedAt!==landings.length){
     rankedAt=landings.length;
     const rest=candidates.splice(i);
-    for(const c of rest)c.distance=Math.min(...landings.map(p=>Math.hypot(p.x-c.f.x,p.y-c.f.y)));
+    for(const c of rest){
+     c.distance=Math.min(...landings.map(p=>Math.hypot(p.x-c.f.x,p.y-c.f.y)));
+     if(compact)c.distance+=.68*close(c.f,districts.map(d=>d.center))+.32*close(c.f,streets);
+    }
     rest.sort((a,b)=>Number(b.g.type==='summit')-Number(a.g.type==='summit')||a.distance-b.distance||b.score-a.score);
     candidates.push(...rest);
    }

@@ -641,3 +641,9 @@ Choose Living Mountains · v46 for the previous behavior. The same fixed-layout 
 World Generator → Geography starts in Architectural Reclamation. Look along a hillside street for varied homes with sheds, workshops and shared yards. The generator tries different curves between the same two junctions. Deeper yards give the main house and decorative wings more room together. A main entrance still needs public access. Decorative buildings have no driveway requirement.
 
 Choose Mountain Architects · v47 to replay the previous rules. Recipe 48 preserves the earlier fixed-layout exceptions. Existing map files remain editable without regeneration.
+
+### The Great Consolidation · RGEO-09M
+
+Open World Generator → Geography. The Great Consolidation compares vacant dry frontage and tries short branches toward occupied slopes. Main homes can move between candidate parcels before building shapes are fitted. The generator considers the widest gap, clusters of nearby entrances and access to water. An unbuildable gap may remain where the hillside is steep, wet or already reserved for a climb.
+
+Choose Architectural Reclamation · v48 for the previous rules. The new recipe is version 49. Opening saved maps never moves houses. The large and fixed layout exceptions still apply.

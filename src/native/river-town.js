@@ -927,6 +927,9 @@ export function nwRebuildTown(p,build,world){
  }
  const b=next.settlers,r=nwRidgeScore(nwRidgeSurvey(world(next)),b);
  log.alternative=r;
+ if(p.landscape.consolidate){
+  for(const v of [initial,r])v.score-=Math.round(v.gap*2.6)+v.groups*37;
+ }
  if(b.routes.homes<b.placed.terrace+b.placed.summit||
   Object.keys(a.placed).some(k=>b.placed[k]<a.placed[k])||b.total<a.total||
   b.civic.places.length<a.civic.places.length||r.gap>initial.gap+20||r.groups>initial.groups+1||r.score<=initial.score)return base;
