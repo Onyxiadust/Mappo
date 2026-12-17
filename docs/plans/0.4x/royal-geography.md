@@ -331,3 +331,7 @@ Approved December 16, 2026. Recipe v40 requires neighborhood=true. Plan ordinary
 ### RGEO-09G-B · The Organic City
 
 Version 41 samples the nearest segments of actual water and basal elevation polygons, ranks short connected bends, rejects blocked corridors and removes unused branches after lot selection. Existing public spaces can retain a branch. The planner also rewards dry sites near these features. Where bounds permit, the settlement perimeter follows the network. Drawn limits remain authoritative. Keep v40 selectable and retain the existing map format. This pass does not rebuild high routes or guarantee a lake street on every map.
+
+### Decorative accessories · owner correction after RGEO-09G-B
+
+Use the native decorative class for accessory buildings on valley, terrace and summit properties. Recipe v42 sets driveway off in the common household options, including custom trades. Principal entrances remain functional. Existing maps and v41 recipes retain their earlier access arrangements.

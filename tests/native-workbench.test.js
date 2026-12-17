@@ -2581,3 +2581,29 @@ test('Organic city | occupied contour streets and replay',async()=>{
  }
  assert.deepEqual(nwStudioTown(p).settlers.waterfront.contours,curves);
 });
+
+test('Decorative accessories | independent wings and functional main buildings',async()=>{
+ const {nwStudioTown,nwStudioDefaults,nwDecorativeCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),seed:42,formatVersion:42,townVersion:1,landscape:{...nwDecorativeCityDefaults(),seed:42,form:'valley'}};
+ for(const decorativeAccessories of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,decorativeAccessories}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:41}));
+ const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
+ const probe=host=>{
+  const w=host.view().document.project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+  const bindings=new Map(w.relations.filter(r=>r.kind==='access-binding').map(r=>[r.sourceId,r.targetId]));
+  assert.equal(bindings.size,a.settlers.total);
+  assert.equal(w.entities.filter(e=>e.kind==='accessPath').length,bindings.size);
+  for(const group of [a.settlers.valley,a.settlers.architecture]){
+   assert(group.household.properties.length>0);
+   for(const {id,pathId,principalId} of group.household.properties){
+    assert.equal(es.get(id).payload.functionalClass,'decorative');
+    assert.deepEqual(es.get(id).payload.ports,[]);
+    assert.equal(pathId,null);assert(!bindings.has(id));
+    assert.equal(es.get(principalId).payload.functionalClass,'access-required');
+    assert.equal(es.get(bindings.get(principalId)).kind,'accessPath');
+   }
+  }
+ };
+ probe(h);
+ const next=nwMountainHost();next.open(h.save());probe(next);
+});

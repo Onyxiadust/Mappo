@@ -1,3 +1,7 @@
+## Royal Geography · Decorative accessories · December 16, 2026 Pacific
+
+New Organic City recipes use v42. Outbuildings on all elevations are decorative. Preserve functional access for principal buildings, v41 replay and existing maps. RGEO-09G-C is separate.
+
 ## Royal Geography · RGEO-09G-B · approved December 16, 2026 Pacific
 
 The Organic City uses recipe v41. Preserve v40 replay, drawn boundaries, public access and reserved climbs. Keep bends tied to real banks and mountain feet. Local-only upper routes remain for separate review. No release or merge.
