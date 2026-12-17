@@ -860,7 +860,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   for(const r of tour){
    stops.push([r.source,r.name+' · source']);
    for(const fall of r.falls)stops.push([fall.lip[0],r.name+' · '+fall.riseMm/1000+' m waterfall']);
-   stops.push([r.mouth,r.name+(r===water.rivers[0]?' · outlet':' · confluence')]);
+   stops.push([r.mouth,r.name+(r===water.rivers[0]||r.name==='Mill Falls'?' · outlet':' · confluence')]);
   }
   for(const l of water.lakes)stops.push([l.center,l.name]);
   const [point,label]=stops[flowStep++%stops.length];
@@ -1927,7 +1927,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
     if(city.watershed){
      inspectFlow.disabled=false;
      const {rivers,lakes}=city.watershed;
-     flowReadout.textContent=(rivers.length-1)+(rivers.length===2?' tributary · ':' tributaries · ')+rivers.reduce((n,r)=>n+r.falls.length,0)+' waterfalls · '+lakes.length+' lakes';
+     const local=rivers.filter(r=>r.name==='Mill Falls').length,forks=rivers.length-1-local;
+     flowReadout.textContent=forks+(forks===1?' tributary · ':' tributaries · ')+(local?'1 local stream · ':'')+rivers.reduce((n,r)=>n+r.falls.length,0)+' waterfalls · '+lakes.length+' lakes';
     }
     visitPad.disabled=!city.summits?.some(s=>s.pad);
     if(city.summits)stats.textContent+=' · '+city.summits.filter(s=>s.pad).length+'/'+city.summits.length+' summits fit a 20 m square';
@@ -2260,7 +2261,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(0);},
+  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0);},
   landscape:mountains.snapshot,
   dispose(){domain.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
