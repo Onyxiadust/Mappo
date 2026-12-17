@@ -6,9 +6,9 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
 import {nwRoadDeck} from './kings-roads.js';
 
-export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false,regional=false){
+export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false,regional=false,cache=null){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
- const ground=nwPlanningGround(world),width=2.4,r=width/2;
+ const ground=cache?.ground??nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const point=(x,y)=>({x:x||0,y:y||0,z:0});
  const districts=settlers.districts,upper=new Set(districts.map(d=>d.road));
@@ -23,6 +23,12 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    return (p.x-u.x-t*x)**2+(p.y-u.y-t*y)**2<=pad*pad;
   }
   return touch(a,c,d)||touch(b,c,d)||touch(c,a,b)||touch(d,a,b);
+ }
+ function surface(p){
+  if(!cache)return ground.at({x:p.x,y:p.y});
+  const key=p.x+','+p.y;
+  if(!cache.support.has(key))cache.support.set(key,ground.at({x:p.x,y:p.y}));
+  return cache.support.get(key);
  }
  const paths=[],network=new Map(),links=new Map(),segments=[],rims=[];
  const pos=id=>entities.get(id).geometry.position;
@@ -80,7 +86,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    if(facing(a,u,v)&&facing(b,v,u)){best=point((u.x+v.x)/2,(u.y+v.y)/2);gap=len}
   }
   if(!best||saddles.some(s=>dist(s,best)<20)||!districts.some(d=>dist(d.center,best)<330))continue;
-  const support=ground.at({x:best.x,y:best.y});
+  const support=surface(best);
   if(!support.wet&&support.kind==='surface'&&support.bandId===parent)saddles.push(best);
  }
  const initial=network.size;
@@ -89,7 +95,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   const targets=[...network.values()].sort((a,b)=>near(a)-near(b));
   // Keep earlier upper junctions eligible even behind a dense valley grid.
   if(climb){
-   const forks=targets.filter(t=>t.id&&near(t)<range&&ground.at({x:t.x,y:t.y}).heightMm>0).slice(0,18);
+   const forks=targets.filter(t=>t.id&&near(t)<range&&surface(t).heightMm>0).slice(0,18);
    targets.splice(0,targets.length,...new Set([...forks,...targets.slice(0,36)]));
   }else targets.length=Math.min(36,targets.length);
   const start=ends(entities.get(d.road)).map(id=>({...pos(id),id}));
@@ -207,6 +213,18 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   for(const a of start){costs.set(a,0);open.add(a)}
   if(regional)for(const p of start)shelf.set(p,d.support);
   const goals=new Set(targets),options=[...targets,...nodes];
+  // Build the nearby list lazily in the original tie order. The cell
+  // covers every possible source in it. Targets have a longer reach.
+  const radius=repair?130:pass?85:65,nearby=new Map(),passes=new Set(saddles);
+  function local(a){
+   if(!cache)return options;
+   const i=cell(a.x),j=cell(a.y),key=i*100000+j;
+   if(!nearby.has(key)){
+    const x=i*34,y=j*34;
+    nearby.set(key,options.filter(b=>b.id||b.x>=x-radius-1&&b.x<=x+35+radius&&b.y>=y-radius-1&&b.y<=y+35+radius));
+   }
+   return nearby.get(key);
+  }
   while(open.size&&done.size<(regional?960:360)){
    let a,best=Infinity;
    for(const n of open)if(costs.get(n)<best){a=n;best=costs.get(n)}
@@ -225,10 +243,12 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    }
    const portal=portals.get(a);
    if(portal)offer(a,portal.to,best+portal.length+10,portal);
-   for(const b of options){
+   const layer=regional?shelf.get(a):null;
+   for(const b of local(a)){
+    if(!b.id&&(Math.abs(b.x-a.x)>radius+1||Math.abs(b.y-a.y)>radius+1))continue;
     if(done.has(b))continue;
-    if(regional&&shelf.has(a)&&shelf.has(b)&&shelf.get(a)!==shelf.get(b))continue;
-    const length=dist(a,b),cost=best+length+(saddles.includes(b)?0:5);
+    if(regional&&layer!==undefined&&shelf.has(b)&&layer!==shelf.get(b))continue;
+    const length=dist(a,b),cost=best+length+(passes.has(b)?0:5);
     if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
     const edge=clear(a,b,null,!!b.id);
     if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
@@ -247,7 +267,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   const links=climb?chain.flatMap(e=>{
    if(e.rise||e.deck||e.length<32)return [e];
    const mid=point((e.a.x+e.b.x)/2,(e.a.y+e.b.y)/2);
-   if(ground.at({x:mid.x,y:mid.y}).heightMm<=0)return [e];
+   if(surface(mid).heightMm<=0)return [e];
    return [{a:e.a,b:mid,length:e.length/2},{a:mid,b:e.b,length:e.length/2}];
   }):chain;
   for(const e of links){

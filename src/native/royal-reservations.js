@@ -32,7 +32,11 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    const result=nwSettleShelves(copy,settings,survey,needs,seed,plan);
    return {w:copy.world,plan,owner,result};
   }
-  draft=propose(q.sharedClimbs?structuredClone(project):project,q);
+  // Rebuilt slopes compete against an already admitted town. Try the
+  // shared climbs with in-place repair directly. Do not repeat the same
+  // route search in three different drafts of the alternate terrain.
+  draft=q.rebuilding?propose(project,{...q,repairPass:true}):
+   propose(q.sharedClimbs?structuredClone(project):project,q);
   const primary=draft.result;
   if(q.sharedClimbs){
    // Keep a complete placement ahead of a partial plan. Compare only
@@ -41,7 +45,7 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    const measure=d=>d.result.climb=traceClimbs(d.w,d.plan.base,d.result.districts,q.mountainLinks);
    const b=draft.result;
    measure(draft);
-   if(b.routes.homes<needs.summit+needs.terrace||!b.climb.homes&&b.districts.length>1){
+   if(!q.rebuilding&&(b.routes.homes<needs.summit+needs.terrace||!b.climb.homes&&b.districts.length>1)){
     const alternate=propose(q.repairGaps?structuredClone(project):project,{...q,sharedClimbs:false});
     const a=alternate.result;
     measure(alternate);
@@ -52,7 +56,8 @@ export function nwReserveClimbs(land,input,q,needs,seed){
   if(q.repairGaps){
    const first=draft.result,before=first.routes.homes;
    const target=needs.terrace+needs.summit;
-   let search=null;
+   let search=q.rebuilding?first.search:null;
+   if(q.rebuilding&&before<target)throw Error('Rebuilt slopes have insufficient connected frontage.');
    if(before<target){
     const candidate=propose(project,{...q,sharedClimbs:first===primary,repairPass:true});
     const next=candidate.result;

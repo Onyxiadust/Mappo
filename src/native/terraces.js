@@ -294,6 +294,9 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const paths=[];
  let probes=0,attempts=0;
  const climb=!!q.sharedClimbs,landings=[];
+ // Within one shelf proposal only streets and buildings change. Discard
+ // this cache with the proposal, including when comparing a second world.
+ const probeCache=q.reconstruct?{ground:nwPlanningGround(world),support:new Map()}:null;
  let repairing=false,regional=false,search=null;
  const pending=[],blocks=[];
  let limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));
@@ -359,7 +362,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    if(!localOnly&&probes<limit){
     probes++;
-    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing,regional);
+    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing,regional,probeCache);
     attempts+=net.attempts;
     if(!d.connected){
      world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];

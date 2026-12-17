@@ -13,7 +13,7 @@ import {nwMountainRecipe,nwMountMountainMakers} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
-import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
+import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwRebuildTown,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,nwWindingDefaults,nwWildDefaults,nwForgeDefaults,nwRangeDefaults,nwEarthDefaults,nwWatershedDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDecodeNativeDocument,nwDecodeAssetPackText,nwExportAssetPack,NW_ARCHIVE_LIMITS} from './engine/world-archive.js';
@@ -442,7 +442,7 @@ function draftTown(p,measureOnly,guide){
  if(p.formatVersion>=29&&!measureOnly){
   const room=target-request.target,total=quotas.terrace+quotas.summit;
   const summit=total?Math.round(room*quotas.summit/total):0;
-  occupy=nwReserveClimbs(land,input,p.landscape,{summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings);
+  occupy=nwReserveClimbs(land,input,guide?{...p.landscape,rebuilding:true}:p.landscape,{summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings);
  }
  const town=nwGenerateCrownTown(input,request,section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),pipeline.intent.seeds.sections,advanced,p.hearts,land);
  const {settlement,scatter}=town,points=settlement.landmarks??[];
@@ -496,6 +496,19 @@ function draftTown(p,measureOnly,guide){
  const document=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,documentId:'d:'+nwSecureNamespace(),appVersion:NW_APP_VERSION,
   createdAt:time,savedAt:time,project,...(canvas?{canvas}:{}),...(scatter?{scatter}:{})},nwCreateStructureMeter());
  const {bytes,view,planning}=pipeline.admit(document);
+ // A successful archive open alone does not guarantee enough edit
+ // budget for a decorated hillside. Exercise a reversible edit on a
+ // separate host. Never publish that host or its temporary geometry.
+ if(guide){
+  const id=settlers.architecture.household?.properties[0]?.id;
+  if(id){
+   const probe=nwCreateEditorHost();probe.open(bytes);
+   const t=project.world.entities.find(e=>e.id===id).geometry.transform;
+   const move=probe.previewMove({targetId:id,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
+   probe.applyMove(move,move.effects.map(e=>e.id));
+   probe.undo();probe.redo();
+  }
+ }
  const watershed=p.formatVersion>=23?nwWatershedReport(project.world,view.plan):null;
  const survey=land?.survey?.finish(project.world);
  if(survey)nwSurveyWorlds.set(survey,{world:project.world,land:{...p.landscape}});
