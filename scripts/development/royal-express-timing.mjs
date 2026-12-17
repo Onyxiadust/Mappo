@@ -71,7 +71,12 @@ export function timingSummary(rows,lanes,identity){
 
 // The census is independent of the timing records. A missing or stale ledger
 // invalidates only the measurement, never the underlying browser evidence.
-export function timingRoster(revision='rgeo'){
+export function timingRoster(revision='deluge'){
+ if(revision==='deluge'){
+  const roster=timingRoster('rgeo');
+  for(const engine of ['chromium','firefox'])roster['current-law-deluge-'+engine]=[engine+'/qualifyDelugeBrowser'];
+  return roster;
+ }
  assert(['re09','re10','re12','re13','rcv09d','rgeo'].includes(revision));
  const roster=JSON.parse(readFileSync(new URL('./royal-express-'+ (['rcv09d','rgeo'].includes(revision)?'re13':revision) +'-inventory.json',import.meta.url),'utf8'));
  if(['rcv09d','rgeo'].includes(revision))for(const engine of ['chromium','firefox']){
@@ -88,7 +93,7 @@ export function timingRoster(revision='rgeo'){
  }
  return roster;
 }
-export function scoutTimingSummary(rows,identity,revision='rgeo'){
+export function scoutTimingSummary(rows,identity,revision='deluge'){
  const roster=timingRoster(revision);
  const summary=timingSummary(rows,Object.keys(roster),identity);
  for(const row of rows){

@@ -1,3 +1,4 @@
+import {nwDeluge,nwDryEarth,nwReadDeluge} from './deluge.js';
 import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
 import {nwEstateDescription} from './great-estates.js';
 import {nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
@@ -96,7 +97,7 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
- if(p?.formatVersion===15)return nwReadEarth(p);
+ if([15,16].includes(p?.formatVersion))return nwReadDeluge(p);
  if(p?.formatVersion===14){
   const {estateBase,grounds,...raw}=p;
   if(![7,8,9,10,11,12,13].includes(estateBase)||grounds!==true)throw Error('Choose specialized estate grounds.');
@@ -187,11 +188,20 @@ export function nwMountainRecipe(p){
 }
 
 export function nwLandscapeSeeds(p){
- if(p.formatVersion===15)return {terrain:p.seed,water:null,civilization:null};
+ if(p.formatVersion>=15)return {terrain:p.seed,water:p.water?.seed??null,civilization:null};
  return {terrain:p.seed,water:p.waterSeed??p.seed,civilization:p.civilizationSeed??p.seed};
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
+ if(p.formatVersion===16){
+  const land=layer==='terrain'||layer==='all'&&!p.locked,water=layer==='water'||layer==='all'&&!p.water.locked;
+  if(!land&&!water||land&&p.locked||water&&p.water.locked)throw Error('Unlock the selected seed to reroll.');
+  const next=old=>{
+   const value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
+   return value===old?(value+1)>>>0:value;
+  };
+  return nwReadDeluge({...p,seed:land?next(p.seed):p.seed,water:{...p.water,seed:water?next(p.water.seed):p.water.seed}});
+ }
  if(p.formatVersion===15){
   if(p.locked||!["all","terrain"].includes(layer))throw Error("Unlock the terrain seed to reroll land.");
   const seed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
@@ -210,6 +220,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe){
+ if(recipe?.formatVersion===16)return nwIndependentBands(nwDryEarth(nwReadDeluge(recipe)));
  if(recipe?.formatVersion===15)return nwIndependentBands(recipe);
  const p=nwMountainRecipe(recipe),plateau=p.form==='plateau',range=p.form==='range';
  if(Object.hasOwn(NW_NATURAL_FORMS,p.form))return nwNaturalOrder(p,nwMountainBands).bands;
@@ -295,7 +306,7 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=p.formatVersion!==15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=p.formatVersion<15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
  const bands=land?.bands??nwMountainBands(p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
@@ -304,7 +315,8 @@ export function nwMountainWorld(recipe){
   payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
  }));
  let flow=null;
- if(land)for(const {name,waterKind,geometry} of land.waters)
+ const waters=p.formatVersion===16?nwDeluge(p,bands):land?.waters??[];
+ for(const {name,waterKind,geometry} of waters)
   project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
  const ground=pipeline.ground(project);
  if(land){
@@ -790,7 +802,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
    const text=await file.text();
    if(ticket===epoch){
     const recipe=nwMountainRecipe(JSON.parse(text));
-    if(recipe.formatVersion===15)openEarth(recipe);else load(recipe);
+    if(recipe.formatVersion>=15)openEarth(recipe);else load(recipe);
    }
   }catch(error){if(ticket===epoch)report('Cannot load preset. '+error.message,true);}
  };
@@ -841,7 +853,16 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const roll=button(line,'earth-roll','Reroll land',()=>{
   seed.value=nwRollLandscape(read(),'terrain').seed;update();
  },'primary');
- make(side,'p',null,'Generate land without water or buildings. Back to town restores your separate town draft.','hint');
+ const mode=select(side,'earth-water','Water',[['none','None'],['mixed','Coast, lakes and rivers'],['rivers','Rivers'],['lakes','Lakes'],['coast','Coast']]);
+ const wet=make(side,'div'),rivers=row(wet,'grid');
+ const count=number(rivers,'count','River channels',0,3),channelWidth=number(rivers,'channel','Width (m)',2,30);
+ const waterSeed=number(wet,'water-seed','Water seed',0,4294967295),waterRow=row(wet);
+ const waterLock=check(waterRow,'earth-water-lock','Lock water');
+ const waterRoll=button(waterRow,'earth-water-roll','Reroll water',()=>{
+  waterSeed.value=nwRollLandscape(read(),'water').water.seed;update();
+ },'primary');
+ mode.onchange=waterLock.onchange=()=>update();
+ make(side,'p',null,'Reroll water to keep the same land. Back to town restores your separate town draft.','hint');
  const files=row(side);
  const save=button(files,'earth-save','Save terrain preset',()=>{
   if(!candidate)return;
@@ -856,11 +877,15 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))message.textContent='The open map changed. Reopen Generation Studio.';
  },'primary');
  function read(){
-  return nwReadEarth({...draft,form:shape.value,width:width.valueAsNumber,height:height.valueAsNumber,intensity:intensity.value,
+  const land=nwReadEarth({...nwDryEarth(draft),form:shape.value,width:width.valueAsNumber,height:height.valueAsNumber,intensity:intensity.value,
    roughness:rough.valueAsNumber,seed:seed.valueAsNumber,locked:lock.checked});
+  return mode.value==='none'?land:nwReadDeluge({...land,formatVersion:16,water:{mode:mode.value,
+   count:mode.value==='lakes'?0:count.valueAsNumber,width:channelWidth.valueAsNumber,seed:waterSeed.valueAsNumber,locked:waterLock.checked}});
  }
  function load(p){
-  draft=nwReadEarth(p);
+  draft=nwReadDeluge(p);
+  mode.value=p.water?.mode??'none';count.value=p.water?.count??2;channelWidth.value=p.water?.width??12;
+  waterSeed.value=p.water?.seed??42;waterLock.checked=p.water?.locked??false;
   shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
   width.value=p.width;height.value=p.height;
   size.value=Object.keys(ranges).find(k=>ranges[k][0]===p.width&&ranges[k][1]===p.height)??'Custom';
@@ -883,14 +908,23 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   dimensions.hidden=size.value!=='Custom';percent.textContent=rough.value+'%';
   rough.disabled=intensity.disabled=shape.value==='flat';
   seed.disabled=lock.checked;
+  wet.hidden=mode.value==='none';rivers.hidden=mode.value==='lakes';
+  waterSeed.disabled=waterLock.checked;waterRoll.disabled=true;
   timer=setTimeout(()=>{
    try{
-    draft=read();roll.disabled=draft.locked||draft.form==='flat';
+    draft=read();waterRoll.disabled=!draft.water||draft.water.locked;roll.disabled=draft.locked||draft.form==='flat';
     candidate=nwMountainWorld(draft);
-    const levels=[0,...candidate.plan.areas.map(a=>a.heightMm/1000)];
+    const levels=[0,...candidate.plan.areas.filter(a=>!a.waterKind).map(a=>a.heightMm/1000)];
     stats.textContent=nwEarthTypes[nwEarthKind(draft)]+' · '+candidate.bands.length+' bands · '+Math.min(...levels)+' to '+Math.max(...levels)+' m';
     legend.textContent=draft.width+' × '+draft.height+' m · Land seed '+draft.seed+' · 0 buildings';
     message.textContent=candidate.bands.length?'Every elevation band can be edited after placement.':'Flat ground. This will open an empty map.';
+    if(draft.water){
+     const water=candidate.plan.areas.filter(a=>a.waterKind),n=k=>water.filter(a=>a.waterKind===k).length;
+     const falls=water.reduce((sum,a)=>sum+(a.falls?.length??0),0);
+     legend.textContent+=' · Water seed '+draft.water.seed;
+     message.textContent=n('river')+'/'+draft.water.count+' channels · '+falls+' falls · '+n('lake')+' lakes · '+n('ocean')+' coasts';
+     if(n('river')<draft.water.count)message.textContent+=' · Try narrower rivers or reroll water.';
+    }
     paint();use.disabled=save.disabled=false;
    }catch(e){fail(e);}
   },delay);
@@ -909,7 +943,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   try{
    if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const text=await file.text();
-   if(ticket===epoch)load(nwReadEarth(JSON.parse(text)));
+   if(ticket===epoch)load(nwReadDeluge(JSON.parse(text)));
   }catch(e){if(ticket===epoch)fail(e);}
  };
  const observer=new ResizeObserver(paint);

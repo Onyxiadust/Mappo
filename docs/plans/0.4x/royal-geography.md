@@ -449,3 +449,9 @@ Use existing land, water and town seeds. Choose a landscape type and draw each u
 The owner approved independent terrain. Use landscape preset 15 to store only terrain settings. The town draft stays separate. Trace signed elevation contours across the full generation area without a reserved centerline. Build editable native bands, test strict containment and separation, and retain whole-map admission. No map format changes. The existing integrated town recipes keep their original layout rules until later stages can settle arbitrary land.
 
 Compare the terrain recipe and normalized project with no settlement and alongside 20 and 500 building drafts. Verify history, archive reopening, seed locks and custom dimensions. Keep an atlas of representative outcomes. Water and settlement generation are separate future work.
+
+### Royal Reformation III · The Great Deluge
+
+Land is generated first from the same version 15 inputs. Version 16 adds a water seed and lock, water mode, channel count and width. Sample clear springs from actual contours, reject routes that cross unrelated cliffs or reenter a rim, and let native geometry derive falls. Fit one lake to an available shelf and project a coast onto one of four edges. A second channel can join the main channel. This bounded search may return fewer channels than requested. It models stepped relief without simulating runoff. Settlement placement remains separate.
+
+Scout adds current-law-deluge-chromium and current-law-deluge-firefox. Retain the previous 122 browser assignments and 33 Node shards. Verify saved geometry, independent rerolls, locks, preset replay and native admission on the two new shards.

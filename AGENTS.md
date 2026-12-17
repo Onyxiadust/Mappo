@@ -1,3 +1,11 @@
+## Standing CI rule · December 17, 2026 Pacific
+
+Give new CI workloads dedicated new shards. Keep existing shard assignments intact. Compare the exact plan and timing roster against the last qualified batch before pushing. Preserve historical evidence replay.
+
+## Royal Reformation · Batch III · approved December 17, 2026 Pacific
+
+The Great Deluge adds optional seeded water to uninhabited terrain. Retain editable terrain and water, dry preset replay and existing map formats. Use a small local sample and GitHub qualification on dedicated Chromium and Firefox shards. No merge or release.
+
 ## Royal Reformation · Batch II · approved December 17, 2026 Pacific
 
 The Formation of Earth adds an independent uninhabited draft in Generation Studio. Preserve editable native bands, previous terrain and town recipes, and map formats. No reserved settlement corridor, water or civilization in this stage. Use a small local sample and GitHub qualification. No merge or release.

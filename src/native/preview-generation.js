@@ -1954,7 +1954,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(data.byteLength>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const checked=nwMountainRecipe(next);
    if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
-   if(checked.formatVersion===15)earth.open(checked);else mountains.open(checked);return;
+   if(checked.formatVersion>=15)earth.open(checked);else mountains.open(checked);return;
   }
   if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Load charters in architecture and packs in Community packs.');
   if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));

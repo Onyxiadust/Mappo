@@ -1,3 +1,4 @@
+import {qualifyDelugeBrowser,verifyDelugeReceipt} from './royal-deluge-browser.mjs';
 import {qualifyParity,verifyParityReceipt} from './royal-stewardship-rs07-browser.mjs';
 import {currentBlockerInput,currentBlockerIdentity} from './native-current-references.mjs';
 import {canvasAssignments,canvasLane,canvasTimingName,verifyScheduledFiles} from './royal-express-schedule.mjs';
@@ -84,6 +85,7 @@ const lawChecks=Object.freeze({
  'painted-waters':qualifyPaintedWaters,
  'style-exchange':qualifyStyleExchange,
  'creator-handbook':qualifyCreatorHandbook,
+ deluge:qualifyDelugeBrowser,
 });
 const lawLanes=['chromium','firefox'].flatMap(engine=>Object.keys(lawChecks).slice(1).map(key=>'current-law-'+key+'-'+engine));
 export const SESSION_LANES=Object.freeze(['chromium','firefox'].flatMap(engine=>[...PLAYABILITY_SCENES.map(scene=>'current-playability-'+engine+'-'+scene),'current-law-'+engine]));
@@ -185,6 +187,7 @@ for(const engine of ['chromium','firefox']){
  verifyPaintedWatersReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-painted-waters-'+engine,'royal-painted-waters-'+engine+'.json'))),{...expected,...paintedWatersIdentity()});
  verifyStyleExchangeReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-style-exchange-'+engine,'royal-style-exchange-'+engine+'.json'))),expected);
  verifyCreatorReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-creator-handbook-'+engine,'royal-creator-handbook-'+engine+'.json'))),{...expected,...await creatorBrowserIdentity()});
+ verifyDelugeReceipt(await receipt('current-law-deluge-'+engine,'deluge-'+engine+'.json'),expected);
 }
  const canvasIdentity=await rcv02WitnessIdentity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+'current-api-'+engine,'royal-canvas-rcv02-'+engine+'.json')));verifyRcv02WorkflowWitness(receipt,{...manifest,...identity,...canvasIdentity,engine});}
  const roadsIdentity=await rcv05Identity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+canvasLane('05',engine,'api'),'royal-canvas-rcv05-'+engine+'.json')));verifyRcv05Roads(receipt,{...manifest,...identity,engine,...roadsIdentity});}

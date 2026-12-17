@@ -552,7 +552,11 @@ Choose **Generation Studio → Terrain only** for a new uninhabited map. This op
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
-**Save terrain preset** records the settings in a version 15 landscape recipe. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
+Leave **Water** at None for dry land. Choose Rivers, Lakes, Coast, or a combination. Set the number of river channels from 0 to 3. In Coast mode, choose 0 for an ocean alone. Width specifies the main channel in metres. A tributary is narrower and counts as one channel. **Reroll water** preserves the land. Lock water keeps the water seed fixed. Changing land can still change the available routes.
+
+The generator tries high springs first. A channel can drop across cliffs or stay level. The preview reports the channels it could fit and the number of waterfalls. Try a narrower width or another seed if some are missing. A lake prefers a basin and can occupy level lowland. Oceans stay outside the contour bands.
+
+**Save terrain preset** records dry settings in version 15 and water settings in version 16. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
 
 ### Earlier generator versions
 
