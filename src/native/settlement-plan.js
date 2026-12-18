@@ -65,7 +65,28 @@ export function nwRegionRecipe(p){
 
 // Use the survey's actual clear cells, including on islands and shelves.
 // Automatic density is a preference in square metres per center.
-function reserve(grid,a,capacity,preferHigh){
+// Measure the long axis of reachable land around a center. Near the
+// shore give the continuous bank more weight than inland squares. In
+// a narrow valley the opposite sides of the same shelf define the axis.
+function nwGrowthAxis(grid,c){
+ const {cols,rows,sites,size}=grid,center=sites[c.i],u=c.i%cols,v=Math.floor(c.i/cols);
+ const r=Math.ceil(c.width/size)+2,bank=center.walk!==null&&center.walk<=r/2;
+ let n=0,x=0,y=0,xx=0,xy=0,yy=0;
+ for(let j=Math.max(0,v-r);j<=Math.min(rows-1,v+r);j++)
+  for(let i=Math.max(0,u-r);i<=Math.min(cols-1,u+r);i++){
+   const s=sites[j*cols+i];
+   if(!s||s.patch!==center.patch)continue;
+   const a=i-u,b=j-v,w=bank&&s.walk!==null?1+12/(1+s.walk*s.walk):1;
+   n+=w;x+=w*a;y+=w*b;xx+=w*a*a;xy+=w*a*b;yy+=w*b*b;
+  }
+ xx-=x*x/n;xy-=x*y/n;yy-=y*y/n;
+ const spread=xx+yy;
+ if(!spread)return null;
+ const strength=Math.sqrt((xx-yy)**2+4*xy*xy)/spread;
+ if(strength<.09)return null;
+ return {angle:.5*Math.atan2(2*xy,xx-yy),strength,bank};
+}
+function reserve(grid,a,capacity,preferHigh,frontier){
  const {size,cols,sites,clearArea}=grid;
  const draw=(s,key)=>nwDiversityWord(a.seed,'roads',String(s.i),key)/4294967296;
  const ranked=sites.filter(Boolean).map(s=>({...s,rank:s.score*(.7+.6*draw(s,'appeal'))}))
@@ -73,7 +94,7 @@ function reserve(grid,a,capacity,preferHigh){
  if(!ranked.length)throw Error('No clear ground at this survey resolution. Change the terrain or water.');
  // Favor a habitable high reserve when the requested profile calls for
  // elevated districts. Keep pinned sites and the regional road checks.
- if(preferHigh&&a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
+ if(preferHigh===true&&a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
   const i=ranked.findIndex(s=>s.height>0&&s.span>=size*3&&s.score>=ranked[0].score*.5);
   if(i>0)ranked.unshift(...ranked.splice(i,1));
  }
@@ -85,6 +106,14 @@ function reserve(grid,a,capacity,preferHigh){
  const requested=a.count||Math.max(1,Math.round(clearArea/300000));
  const target=Math.min(requested,capacity,ranked.length);
  if(target<1)throw Error('No native settlement capacity remains.');
+ // If the first network was isolated, compare a reserve plan on the
+ // largest contiguous patch. Keep every requested site and the same seed.
+ if(preferHigh==='connected'){
+  const counts=new Map();
+  for(const s of ranked)counts.set(s.patch,(counts.get(s.patch)??0)+1);
+  const [patch,n]=[...counts].sort((a,b)=>b[1]-a[1])[0];
+  if(n>=target)ranked.splice(0,ranked.length,...ranked.filter(s=>s.patch===patch));
+ }
  const chosen=[],occupied=new Set(),spacing=Math.sqrt(clearArea/target);
  // Relax spacing to honor explicit requests. Keep one cell available
  // for every remaining center before reserving additional rings.
@@ -156,6 +185,12 @@ function reserve(grid,a,capacity,preferHigh){
     continue;
    }
   }
+  if(a.town==='auto'){
+   const density=a.density[c.id]??a.density[0];
+   c.axis=nwGrowthAxis(grid,c);
+   c.growth=Math.sqrt(.12+.88*density/100);
+   if(density<100||frontier)c.follow=true;
+  }
   Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));
  }
  return {centers,requested};
@@ -180,11 +215,12 @@ function nwSettlementOutline(c,grid,occupied,draw){
   }
   return true;
  }
- const turn=2*Math.PI,angle=turn*draw('orientation'),phase=turn*draw('lobes');
- const n=12+Math.floor(draw('outline')*7),stretch=1+.38*draw('stretch');
+ const direction=c.follow&&c.axis;
+ const turn=2*Math.PI,angle=direction?direction.angle:turn*draw('orientation'),phase=turn*draw('lobes');
+ const n=12+Math.floor(draw('outline')*7),stretch=direction?1+.61*direction.strength:1+.38*draw('stretch');
  const rays=Array.from({length:n},(_,i)=>{
   const t=turn*(i+.4*(draw('angle'+i)-.5))/n;
-  const r=half*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
+  const r=half*(c.growth??1)*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
   const x=r*stretch*Math.cos(t),y=r/stretch*Math.sin(t);
   return {x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};
  });
@@ -253,7 +289,7 @@ function corridors(grid,centers){
 
 export function nwPlanSettlements(base,p,preferHigh=true){
  const source=JSON.parse(new TextDecoder().decode(base.bytes)),initial=source.project.world;
- const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh);
+ const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh,['frontier','canyons','valleys','ridges','basins'].includes(p.form));
  const pipeline=nwStartGeneration('landscape',p);
  function admit(list){
   const allocation={...initial.allocation.namespaces[0]};

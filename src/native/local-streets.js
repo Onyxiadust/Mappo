@@ -45,7 +45,9 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
  }
  // Follow the principal approach. With no approach, choose a seeded
  // compass direction. A smaller pitch gives central districts more streets.
- const v=gates[0]??{x:c.x+draw('free','x')-.5,y:c.y+draw('free','y')-.5};
+ const axis=c.follow&&c.axis;
+ const v=gates[0]??(axis?{x:c.x+Math.cos(axis.angle),y:c.y+Math.sin(axis.angle)}:
+  {x:c.x+draw('free','x')-.5,y:c.y+draw('free','y')-.5});
  const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
  const spacing=c.hub===undefined?(c.role==='Regional center'?34:c.height?43:39):
   c.role==='Capital'?30:c.hub||c.town?34:c.satellite?38:c.height?43:41;

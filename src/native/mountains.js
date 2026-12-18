@@ -365,6 +365,15 @@ function nwRegionalDraft(base,p,cache){
    const alternative=nwRegionalHighways(base,balanced,p);
    if(alternative.summary.highways.connected>city.summary.highways.connected)city=alternative;
   }
+  if(stage>=20&&upstream.town==='auto'&&!upstream.pin&&city.summary.highways.disconnected.length){
+   const close=nwPlanSettlements(base,p,'connected');
+   const current=city.summary.regionPlan.centers;
+   if(close.summary.regionPlan.centers.some((c,i)=>c.i!==current[i]?.i)){
+    const trial=nwRegionalHighways(base,close,p);
+    if(trial.summary.highways.connected>city.summary.highways.connected&&
+       trial.summary.regionPlan.centers.length===current.length)city=trial;
+   }
+  }
   if(stage>=21){
    if(upstream.town)city=nwWorldTowns(city,p);
    city=nwLocalStreets(city,p);
@@ -592,7 +601,9 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const resetLevel=button(densityPanel,'earth-population-reset','Use default',()=>{
   delete levels[focus.value];syncDensity();previewPlan();
  });
+ const growthHint=make(densityPanel,'span','earth-growth-hint','Lower density draws a smaller settlement and favors lots near the center. Compact hamlets keep their minimum footprint.');
  function syncDensity(){
+  growthHint.hidden=town!=='auto';
   const id=Number(focus.value),custom=id&&Object.hasOwn(levels,id);
   const value=levels[id]??levels[0];
   caption.firstChild.textContent=id?'Settlement density ':'Default density ';
@@ -820,10 +831,12 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
       parcelResult.textContent=count+' street-front parcels · '+counts.filter(Boolean).length+' of '+centers.length+' settlements served';
       stats.textContent+=' · '+count+' parcels';
       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+counts[i]+'/'+eligible[i]+' lots · '+(levels[i+1]??levels[0])+'%';
+      if(candidate.summary.parcels.replannedFrom)parcelResult.textContent+=' · Wider lots after edit limits on '+candidate.summary.parcels.replannedFrom+' sites';
       const houses=candidate.summary.buildings;
       if(houses){
        stats.textContent+=' · '+(houses.count+(houses.wings??0))+' buildings';
        parcelResult.textContent+=' · '+(houses.count-houses.rural)+' on lots · '+houses.rural+' rural';
+       if(houses.recovered)parcelResult.textContent+=' ('+houses.recovered+' on previously empty approaches)';
        if(houses.families){
         parcelResult.textContent+=' · '+houses.compounds+' compounds including '+houses.estates+' great estates · '+houses.wings+' outbuildings · '+houses.signs+' trade signs';
         if(houses.expanded)parcelResult.textContent+=' · '+houses.expanded+' widened properties';

@@ -1,3 +1,9 @@
+## RGEO-17 · The Living Frontier · approved December 18, 2026 Pacific
+
+World adds branching valleys, forked canyons, irregular basins, asymmetric ridges and Living frontier as opt-in land profiles. Use continuous seeded bearings, secondary formations and the same contour, water and archive checks. Preserve the existing Random distribution. Automatic settlements can follow the local bank or shelf, shrink with density, favor central lots, recover narrow frontage and revisit vacant rural approaches. Respect edited profiles, deliberate open space and existing road and property limits. Compare connected sites only for unpinned automatic plans. Show when editor capacity requires wider plots.
+
+Keep the fixed 1,000-world census comparable. Require zero ordinary empty centers, at least 98 of 100 coastal and 99 of 100 regional completions, and occupancy of every generated street lot. Report stressed worlds separately, including shortages and disconnected roads. Qualify the five profiles and density independently, inspect the resulting maps, and deliver a standalone build and atlas. No merge, release or subsequent batch.
+
 ## Royal Reformation · Batch VIII · approved December 17, 2026 Pacific
 
 Automatically place editable street-front parcels inside settlement districts in the existing world generator. Preserve upstream geometry, independent rerolls and earlier presets. Keep structures, including rural buildings, for the building stage. Give new checks their own world-parcels shards. No merge or release.

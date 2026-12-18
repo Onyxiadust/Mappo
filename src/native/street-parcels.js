@@ -14,7 +14,7 @@ function nwFrontageBox(points,r=0){
 function nwFrontageNear(a,b){
  return a.left<=b.right&&a.right>=b.left&&a.bottom<=b.top&&a.top>=b.bottom;
 }
-function nwStreetLots(network,p,world){
+function nwStreetLots(network,p,world,scale){
  const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
  // Archive order is lexical. Recover the allocation order used by the
  // street builder before walking the counts for each settlement.
@@ -42,7 +42,7 @@ function nwStreetLots(network,p,world){
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
   if(!districts.length)continue;
-  const compact=c.compact;
+  const compact=c.compact||p.regionPlan.town==='auto';
   const spans=[];
   for(const road of [...streets,...through]){
    for(let k=1;k<road.points.length;k++){
@@ -108,7 +108,7 @@ function nwStreetLots(network,p,world){
       let lot=place(x+2.5,2.5,6,1,order);
       if(!lot)continue;
       let width=5;
-      const target=9+draw('width'+x)*6,depth=10+draw('length'+x)*10;
+      const target=scale*(9+draw('width'+x)*6),depth=10+draw('length'+x)*10;
       while(width+1<=target&&x+width+1<hi){
        const half=(width+1)/2,next=place(x+half,half,6,1,order);
        if(!next)break;
@@ -124,7 +124,7 @@ function nwStreetLots(network,p,world){
      continue;
     }
     if(usable<=0)continue;
-    const count=Math.max(1,Math.round(usable/(9+draw('pitch')*6)));
+    const count=Math.max(1,Math.round(usable/(scale*(9+draw('pitch')*6))));
     const step=usable/count;
     let start=lo+verge;
     for(let i=0;i<count;i++){
@@ -139,7 +139,10 @@ function nwStreetLots(network,p,world){
     }
    }
   }
-  lots.sort((a,b)=>a.order-b.order);
+  if(p.regionPlan.town==='auto'&&(p.regionPlan.density[c.id]??p.regionPlan.density[0])<100){
+   const distance=l=>Math.hypot(l.approach[1].x-c.x,l.approach[1].y-c.y)+l.order*c.width*.2;
+   lots.sort((a,b)=>distance(a)-distance(b));
+  }else lots.sort((a,b)=>a.order-b.order);
  }
  // Spread available edit capacity across communities before adding infill.
  const ordered=[],rounds=[0];
@@ -150,9 +153,9 @@ function nwStreetLots(network,p,world){
  return {lots:ordered,rounds};
 }
 
-export function nwStreetParcels(network,p,cache){
+export function nwStreetParcels(network,p,cache,scale=1){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
- const layout=cache?.layout??nwStreetLots(network,p,world);
+ const layout=cache?.layout??nwStreetLots(network,p,world,scale);
  if(cache)cache.layout=layout;
  const {lots,rounds}=layout,pipeline=nwStartGeneration('landscape',p);
  function build(n,eligible,selected){
@@ -244,5 +247,16 @@ export function nwStreetParcels(network,p,cache){
    }
   };
  }
- return nwWorldBuildings(city,p,selected,count);
+ // At full density a rejected edit can leave an entire final round
+ // vacant. Repartition the same frontage into wider properties once.
+ // Only accept a fully occupied, independently admitted alternative.
+ const replan=scale===1&&p.regionPlan.town==='auto'&&all?()=>{
+  const next=nwStreetParcels(network,p,null,1.85);
+  const {buildings:b,parcels:a}=next.summary;
+  if(b.count-b.rural!==a.count||b.count!==b.available||a.count!==a.available||
+     counts.some((n,i)=>n&&!b.counts[i]))return null;
+  a.replannedFrom=count;
+  return next;
+ }:null;
+ return nwWorldBuildings(city,p,selected,count,replan);
 }

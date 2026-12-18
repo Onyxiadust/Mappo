@@ -56,7 +56,7 @@ export function nwWildSimplify(ring,pitch){
 
 // Royal Reformation II. This input has no water, roads or settlement
 // parameters. The preview and archive use the same admitted contours.
-export const nwEarthTypes=Object.freeze({random:'Random',plains:'Plains',hills:'Rolling hills',mountains:'Mountains',plateaus:'Plateaus',mixed:'Mixed',flat:'Flat'});
+export const nwEarthTypes=Object.freeze({random:'Random',plains:'Plains',hills:'Rolling hills',mountains:'Mountains',plateaus:'Plateaus',mixed:'Mixed',flat:'Flat',valleys:'Branching valleys',canyons:'Forked canyons',basins:'Irregular basins',ridges:'Asymmetric ridges',frontier:'Living frontier'});
 export const nwEarthPreset=()=>({format:'mappo-mountain-preset',formatVersion:15,name:'New terrain',seed:42,form:'random',width:1200,height:960,intensity:'medium',roughness:55,locked:false});
 export function nwReadEarth(p){
  const keys=Object.keys(nwEarthPreset());
@@ -72,6 +72,53 @@ export function nwEarthKind(p){
  return p.form!=='random'?p.form:['plains','hills','mountains','plateaus','mixed'][((Math.imul(p.seed,2654435761)>>>0)>>>8)%5];
 }
 
+// The land seed chooses a continuous bearing, an asymmetric trunk and
+// independent side branches. Sample the signed relief once, before water
+// or planning. Older named profiles and the original random stream stay put.
+function nwFrontierField(kind,random,rough){
+ const angle=random()*2*Math.PI,cs=Math.cos(angle),sn=Math.sin(angle);
+ const phase=random()*2*Math.PI,offset=(random()-.5)*.36;
+ const canyon=kind==='canyons',valley=kind==='valleys',ridge=kind==='ridges';
+ const trunk=t=>offset+.13*Math.sin(3*t+phase)+rough*.045*Math.sin(9*t+phase);
+ const arms=[],knolls=[];
+ const width=canyon?.105:valley?.20:.14+random()*.09;
+ const height=canyon?4.7:valley?2.35:4.4+random()*1.4;
+ const side=random()<.5?-1:1,n=2+Math.floor(random()*3);
+ for(let i=0;i<n;i++){
+  const x=-.62+(i+random()*.45)*1.22/n,y=trunk(x),sign=i%2?side:-side;
+  const bearing=sign*(.56+random()*1.32);
+  arms.push({x,y,u:Math.cos(bearing),v:Math.sin(bearing),length:.31+random()*.42,w:width*(.55+random()*.3)});
+ }
+ const count=kind==='basins'?3+Math.floor(random()*3):2+Math.floor(random()*4);
+ for(let i=0;i<count;i++){
+  const a=random()*Math.PI*2;
+  knolls.push({x:random()*1.44-.72,y:random()*1.44-.72,u:Math.cos(a),v:Math.sin(a),
+   w:.14+random()*.16,h:.19+random()*.26,depth:1.6+random()*2.4});
+ }
+ return (u,v)=>{
+  const x=u*cs+v*sn,y=v*cs-u*sn;
+  const z=y-trunk(x),w=width*(z<0?.78:1.22);
+  let relief=Math.max(0,1-(z/w)**2)*Math.min(1,Math.max(0,(.97-Math.abs(x))*4));
+  for(const a of arms){
+   const t=((x-a.x)*a.u+(y-a.y)*a.v)/a.length;
+   if(t<0||t>=1)continue;
+   const cross=(y-a.y)*a.u-(x-a.x)*a.v-.055*Math.sin(4*t)*rough;
+   relief=Math.max(relief,(1-(cross/a.w)**2)*(.86-.64*t*t));
+  }
+  let peak=0,bowl=0;
+  for(const k of knolls){
+   const dx=x-k.x,dy=y-k.y;
+   const d=((dx*k.u+dy*k.v)/k.w)**2+((dy*k.u-dx*k.v)/k.h)**2;
+   if(d<1){peak=Math.max(peak,k.depth*(1-d));bowl=Math.max(bowl,k.depth*(1-d*d));}
+  }
+  if(kind==='basins')return relief*1.4-bowl;
+  if(ridge)return Math.max(height*relief,peak);
+  if(kind==='frontier')return Math.max(height*relief,peak*.65)-bowl;
+  const shoulder=Math.max(0,1-((Math.abs(z)-width*1.8)/.21)**2);
+  return Math.max(peak*.68,shoulder*(z<0?1.2:1.85))-height*relief;
+ };
+}
+
 // Wind a crest through a two-dimensional field. Each spur has its own
 // direction and summit height. No axes or sites are reserved for a town.
 function nwEarthField(p,kind){
@@ -83,7 +130,8 @@ function nwEarthField(p,kind){
   return ((z^z>>>15)>>>0)/4294967296;
  }
  const rough=p.roughness/100,peaks=[],phase=random()*Math.PI*2;
- const count={plains:3,hills:11,mountains:3,plateaus:4,mixed:6}[kind]+Math.floor(random()*3);
+ const frontier=['valleys','canyons','basins','ridges','frontier'].includes(kind)?nwFrontierField(kind,random,rough):null;
+ const count=frontier?0:{plains:3,hills:11,mountains:3,plateaus:4,mixed:6}[kind]+Math.floor(random()*3);
  for(let k=0;k<count;k++){
   const type=kind==='mixed'?['mountains','plateaus','hills','hills','basin','mountains'][k%6]:kind;
   const range=type==='mountains',table=type==='plateaus';
@@ -117,7 +165,7 @@ function nwEarthField(p,kind){
    if(q.cut)low=Math.max(low,z);else high=Math.max(high,z);
   }
   const edge=Math.min(1,(1-Math.max(Math.abs(u),Math.abs(v)))*8);
-  field[j*w+i]=(high-low)*edge;
+  field[j*w+i]=(frontier?frontier(x,y):high-low)*edge;
  }
  return {field,w,h,pitch:1};
 }

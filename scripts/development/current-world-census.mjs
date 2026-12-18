@@ -116,6 +116,8 @@ function evaluate(p){
    const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
    Object.assign(row,{target:s.regionPlan.requested,heights:c.map(v=>v.height),compounds:b.compounds,estates:b.estates,signs:b.signs,placed:c.length,links:c.length,linked:h.connected,
     empty:b.counts.filter(v=>!v).length,lots:s.parcels.count,homes:b.count-b.rural,rural:b.rural,
+    recovered:b.recovered??0,replannedFrom:s.parcels.replannedFrom??0,
+    area:c.map(v=>Math.abs(v.outer.reduce((n,q,i,a)=>n+q.x*a[(i+1)%a.length].y-q.y*a[(i+1)%a.length].x,0))/2),
     populations:b.counts,waterReport:s.water,wings:b.wings});
    check(row.target===row.placed,'settlement shortage');check(row.links===row.linked,'isolated centers');
    check(!row.empty,'empty centers');check(row.homes===row.lots,'unbuilt lots');
@@ -140,6 +142,27 @@ function evaluate(p){
  }
  row.totalMs=Math.round(performance.now()-start);
  return row;
+}
+if(process.argv[2]==='frontier'){
+ const key=process.argv[3],forms=['valleys','canyons','basins','ridges','frontier'];
+ const p=request(0,4);
+ p.width=1200;p.height=960;p.regionPlan.count=2;
+ if(key==='density'){
+  p.regionPlan.count=1;
+  const full=evaluate(p);
+  p.regionPlan.density[0]=35;
+  const sparse=evaluate(p);
+  console.log(full.area,sparse.area,full.homes,sparse.homes);
+  assert(full.preserved&&sparse.preserved&&full.replay&&sparse.replay);
+  assert(sparse.area[0]<full.area[0]&&sparse.homes<full.homes&&sparse.homes>0);
+ }else{
+  assert(forms.includes(key));p.form=key;
+  const r=evaluate(p);
+  console.log(key,r.status,r.reason,r.bands,r.homes,r.empty,r.recovered);
+  assert(r.replay&&r.preserved&&r.bands>0&&r.homes>0&&r.homes===r.lots&&!r.empty);
+  writeFileSync('frontier-'+key+'.json',JSON.stringify({source:process.env.GITHUB_SHA,rows:[{id:1000+forms.indexOf(key),group:'Frontier',recipe:p,...r}]}));
+ }
+ process.exit(0);
 }
 if(process.argv[2]==='town'){
  const key=process.argv[3],p=request(key==='mountains'?3:0,0);

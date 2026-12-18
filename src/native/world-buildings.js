@@ -52,12 +52,26 @@ function nwRuralSites(city,world,p){
  const roads=[...plan.roads].sort((a,b)=>serial(a)-serial(b));
  const regional=roads.slice(0,roads.length-summary.local.streets).filter(r=>!summary.towns?.roads.includes(r.id));
  const barriers=plan.areas.filter(e=>['settlement','waterBody','terrainBand'].includes(e.kind));
- const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan')];
+ // Town cores can extend beyond the surveyed ward. Keep rural plots
+ // clear of their actual parcels, homes, and pedestrian connections.
+ const occupied=p.regionPlan.town?plan.areas.filter(e=>['parcel','building'].includes(e.kind)).map(e=>{
+  const points=e.polygons.flatMap(q=>q.outer),xs=points.map(v=>v.x),ys=points.map(v=>v.y);
+  return {polygons:e.polygons,l:Math.min(...xs),r:Math.max(...xs),b:Math.min(...ys),t:Math.max(...ys)};
+ }):[];
+ const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan'||p.regionPlan.town&&e.kind==='accessPath')];
  function clear(s){
   const m=nwCreateStructureMeter(),outer=s.outer.map(q=>nwPosePoint(q,s.transform)),poly=[{outer,holes:[]}];
   if(outer.some(q=>Math.abs(q.x)>=p.width/2||Math.abs(q.y)>=p.height/2))return false;
   if(sites.some(t=>Math.hypot(t.transform.x-s.transform.x,t.transform.y-s.transform.y)<60))return false;
   const path=s.path;
+  if(occupied.length){
+   const xs=[...outer,...path].map(q=>q.x),ys=[...outer,...path].map(q=>q.y);
+   const l=Math.min(...xs)-.5,r=Math.max(...xs)+.5,b=Math.min(...ys)-.5,t=Math.max(...ys)+.5;
+   for(const a of occupied){
+    if(a.l>r||a.r<l||a.t<b||a.b>t)continue;
+    if(nwGeometryPolygonsContact(poly,a.polygons,m)||nwGeometryPathHitsPolygons(path,.5,a.polygons,m))return false;
+   }
+  }
   for(const area of barriers){
    if(area.kind!=='terrainBand'){
     if(nwGeometryPolygonsContact(poly,area.polygons,m)||nwGeometryPathHitsPolygons(path,.5,area.polygons,m))return false;
@@ -102,10 +116,29 @@ function nwRuralSites(city,world,p){
    at-=len;
   }
  }
+ // Revisit otherwise empty approaches after the spaced-out farm pass.
+ // Try one compact holding near the middle of each open stretch.
+ if(p.regionPlan.town==='auto'&&p.regionPlan.density[0]>0){
+  const used=new Set(sites.map(s=>s.road.id));
+  for(const r of regional){
+   if(r.incline||decks.has(r.id)||used.has(r.id))continue;
+   const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','infill:'+serial(r),k)/4294967296;
+   search:for(let i=1;i<r.points.length;i++){
+    const length=nwRoadSegmentLength(r.points[i-1],r.points[i]);
+    if(length<60)continue;
+    for(const t of [.5,.25,.75])for(const sign of [1,-1]){
+     const s=nwHouseSite(r,i,sign,length*t,draw);
+     if(!s)continue;
+     const plot=p.regionPlan.architecture?nwRuralPlot(s,draw,true):s;
+     if(clear(plot)){sites.push({...plot,recovered:true});break search;}
+    }
+   }
+  }
+ }
  return sites;
 }
 
-export function nwWorldBuildings(city,p,selected,capacity){
+export function nwWorldBuildings(city,p,selected,capacity,replan=null){
  const source=JSON.parse(new TextDecoder().decode(city.bytes)),world=source.project.world;
  const pipeline=nwStartGeneration('landscape',p);
  const architecture=p.regionPlan.architecture,urban=[];
@@ -213,6 +246,7 @@ export function nwWorldBuildings(city,p,selected,capacity){
    relations.push({id:id(s,5),kind:'connection',sourceId:path,targetId:s.road.id,payload:{sourcePort:{kind:'endpoint',end:'end'},targetPort:s.station,mode:'pedestrian'}});
   }
   const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
+  if(p.regionPlan.town==='auto')buildings.recovered=sites.slice(0,n).filter(s=>s.recovered).length;
   if(civilization)buildings.civilization=civilization;
   if(architecture){
    highWater=start+(5+highRow)*span;
@@ -251,6 +285,11 @@ export function nwWorldBuildings(city,p,selected,capacity){
   catch(e){
    if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')){
     if(architecture&&!simple){simple=true;retry=!!p.regionPlan.town;continue;}
+    if(replan){
+     const alternative=replan();
+     if(alternative)return alternative;
+     replan=null;
+    }
     hi=n-1;
    }
    else if(nwIsCandidateRefusal(e)){
