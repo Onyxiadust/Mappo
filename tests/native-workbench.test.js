@@ -1109,7 +1109,7 @@ test('RU-02 | flat source keeps zero seed overrides and separates counts from sq
  const d=JSON.parse(new TextDecoder().decode(bytes));
  assert.equal(d.planning,undefined);assert.equal(d.project.planning,undefined);
  assert.equal(s.after.entities,d.project.world.entities.length);
- assert.equal(s.after.freeRelations,ruLimits.relations-d.project.world.relations.length);
+ assert.equal(s.after.freeRelations,ruLimits.relations+s.counts.parcels-d.project.world.relations.length);
  assert.throws(()=>nwStartGeneration('existing',p),/source/);
 });
 test('RU-02 | a common ground query distinguishes cliffs, negative support and wet boundaries',()=>{

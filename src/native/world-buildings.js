@@ -139,6 +139,10 @@ export function nwWorldBuildings(city,p,selected,capacity){
   const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
   const result={...city,recipe:p,summary:{...city.summary,buildings}};
   if(!n)return result;
+  // Present canonical order to the archive validator. Native sorting
+  // algorithms charge different comparison counts on interleaved IDs.
+  const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+  entities.sort(order);relations.sort(order);
   const next={...world,entities,relations,allocation:{...world.allocation,namespaces:[{...base,highWater}]}};
   const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
    const s=sites[0],t=s.transform;

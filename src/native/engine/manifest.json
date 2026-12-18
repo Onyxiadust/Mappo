@@ -116,8 +116,8 @@
     },
     {
       "name": "world-artwork.js",
-      "sha256": "99c35fc971d57e2e3cf410b13ba8edafa74aa03e7554c986693d1b46d3aeec43",
-      "bytes": 13697
+      "sha256": "7ab6f601787720222a2bd81e82977b847920688eb6717c75978481fa94fa4d4b",
+      "bytes": 13693
     },
     {
       "name": "world-authority.js",
@@ -131,8 +131,8 @@
     },
     {
       "name": "world-canvas.js",
-      "sha256": "31ece4accfe41cb71c3468eee0aa1c2c90c7ca6c6e267692319b7d925a5c0c7c",
-      "bytes": 19603
+      "sha256": "2a8fa72a570c2bcb739d7f005082e61f33c1a9b964e77c701a536d950033f61b",
+      "bytes": 19599
     },
     {
       "name": "world-clearance.js",
@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "285b595c7f9bcf3b6516a1cc18d8e6bb66eab0d391b946e15bef74c93ac2dc12",
-      "bytes": 80479
+      "sha256": "347259dd70ec14f93da54805e055ba02d637285bfb0f5edd32c34731c1965f34",
+      "bytes": 80464
     },
     {
       "name": "world-ledger.js",
@@ -211,13 +211,13 @@
     },
     {
       "name": "world-matching.js",
-      "sha256": "01ac3eec3e043081332e3ef632e3bdd3971a55fe5432c63032dcfbe7385f3138",
-      "bytes": 14465
+      "sha256": "fd86c7a728a88a63f78df14fc242d4ddff4026663885e38f5fc1cbff341b5835",
+      "bytes": 14461
     },
     {
       "name": "world-palette.js",
-      "sha256": "d92c42e81a25efe0bccc0b81a5193ca5286e31f8b4864caef6fc9572ec8a79ee",
-      "bytes": 34337
+      "sha256": "a56e74f5b6aa6c9306010a92657b47ec78154e78a51223eba832d4785a0c56dc",
+      "bytes": 34333
     },
     {
       "name": "world-path-vertices.js",
@@ -231,8 +231,8 @@
     },
     {
       "name": "world-preset-updates.js",
-      "sha256": "da341f0d7198bb410f65307d30683b539becb72d4b6b0d215d89198daaa2f061",
-      "bytes": 21500
+      "sha256": "f56a330519b286e31954ded871887d73c5c55d8d854341b8249c9d1afbb18ab4",
+      "bytes": 21496
     },
     {
       "name": "world-primitives.js",
@@ -286,13 +286,13 @@
     },
     {
       "name": "world-scatter.js",
-      "sha256": "587b70463cc71727023c2ca4fcd2d1a0d86565d1d5518a05a8283cbc712470e8",
-      "bytes": 16476
+      "sha256": "baa03c931f40d4bea2483a6096ba47925a8fc383da84cbeedfa664b0b72d5416",
+      "bytes": 16472
     },
     {
       "name": "world-structure.js",
-      "sha256": "d8aeb43e727f79991059f576e08993539b6a163c2954de0b5fb4518da003a9d2",
-      "bytes": 41456
+      "sha256": "e095982fdff93361f4148ae1cc565600b546c072afae1527febe45fe9bf76850",
+      "bytes": 41586
     },
     {
       "name": "world-theme-updates.js",
@@ -326,8 +326,8 @@
     },
     {
       "name": "world-water.js",
-      "sha256": "d76932eec8df21c6eda2625c9d2c3d99120614c9443251ec0b67c9c2f48760fb",
-      "bytes": 68398
+      "sha256": "7d9fe4e8c76ff23876e1c07c2c0f1232ffa4c591e4a0e55e61d2e5f4b5d6cd0f",
+      "bytes": 68602
     },
     {
       "name": "world-terrain.js",

@@ -27,8 +27,11 @@ export function nwCreateStructureMeter(limit=NW_LIMITS.work){
 // Count actual parcels only. Stamps and unrelated packs keep their limits.
 export function nwWorldCapacity(world,m){
  let lots=0;
- for(const e of world.entities){m?.spend();if(e.kind==='parcel')lots++;}
+ for(const e of world.entities){m?.spend();if(e?.kind==='parcel')lots++;}
  return nwSurveyCapacity(lots);
+}
+export function nwWorldRecordsFit(world,total,m){
+ return total<=NW_LIMITS.entities||total<=nwWorldCapacity(world,m).entities;
 }
 function nwSurveyCapacity(lots){
  const extra=Math.min(lots,NW_LIMITS.entities);

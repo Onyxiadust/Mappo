@@ -1,4 +1,4 @@
-import {nwWorldCapacity} from './world-structure.js';
+import {nwWorldRecordsFit} from './world-structure.js';
 import {nwBridgeDecks} from './world-water.js';
 import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter,nwResolveImagery,nwImagePlacement,nwProjectImageFrame,nwProjectImageWarpMesh} from './world-structure.js';
 import {nwGeometryPointLocation,nwGeometryWorldPolygons,nwRoadCentreline} from './world-geometry.js';
@@ -28,7 +28,7 @@ export function nwValidateScatterState(state,project,m=nwCreateStructureMeter(),
   if(!s.variants.length)nwScatterFail('variant required');const e=s.exclusions;nwScatterRecord(e,['buildingClearanceMetres','roadClearanceMetres','pathClearanceMetres','waterClearanceMetres','protectedAreas','custom'],m);for(const k of ['buildingClearanceMetres','roadClearanceMetres','pathClearanceMetres','waterClearanceMetres'])nwScatterNumber(e[k],0,32);if(typeof e.protectedAreas!=='boolean')nwScatterFail('protection flag');for(const shape of nwScatterArray(e.custom,128,m)){nwValidatePaletteShape(shape,m);custom++;records++;}
   const ids=new Set();for(const id of nwScatterArray(s.suppressed,4096,m)){m.spend();if(typeof id!=='string'||id.length>128||!id.startsWith(s.key+':'+s.seed+':')||!/^.+:[0-9]+:(?:0|-?[1-9][0-9]*):(?:0|-?[1-9][0-9]*)$/.test(id)||ids.has(id))nwScatterFail('suppression identity');const parts=id.split(':');for(const t of parts.slice(-2))nwScatterNumber(Number(t),-50000,50000,true);ids.add(id);suppressed++;records++;}
  }
- if(operations>512||custom>128||suppressed>4096)nwScatterFail('combined source allowance','RESOURCE_EXHAUSTED');const paletteRecords=palette?nwPaletteAppearanceRecordCount(palette,project,m):0;if(project.world.entities.length+paletteRecords+records>nwWorldCapacity(project.world,m).entities)nwScatterFail('combined appearance record allowance','RESOURCE_EXHAUSTED');return {records,operations,custom,suppressed,sources:state.sources.length};
+ if(operations>512||custom>128||suppressed>4096)nwScatterFail('combined source allowance','RESOURCE_EXHAUSTED');const paletteRecords=palette?nwPaletteAppearanceRecordCount(palette,project,m):0;if(!nwWorldRecordsFit(project.world,project.world.entities.length+paletteRecords+records,m))nwScatterFail('combined appearance record allowance','RESOURCE_EXHAUSTED');return {records,operations,custom,suppressed,sources:state.sources.length};
 }
 function nwScatterDistance(p,a,b,m){m.spend();const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
 function nwScatterShapeBounds(shape,m){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const radius=shape.kind==='stroke'?shape.radius:0;for(const p of shape.kind==='stroke'?shape.points:shape.polygons.flatMap(p=>[...p.outer,...p.holes.flat()])){m.spend();x0=Math.min(x0,p.x-radius);y0=Math.min(y0,p.y-radius);x1=Math.max(x1,p.x+radius);y1=Math.max(y1,p.y+radius);}return{x0,y0,x1,y1};}

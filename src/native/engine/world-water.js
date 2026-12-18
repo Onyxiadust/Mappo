@@ -106,10 +106,13 @@ function nwWaterInventory(waters,m){
   m.spend();
   const parts=body.geometry.polygons.map(p=>{m.spend();return nwWaterBounds(p.outer,m);});
   const box=parts.length===1?parts[0]:nwWaterEnvelope(parts,b=>b,m);
-  return {body,parts,box,dry:nwWaterDryTest(body.geometry.polygons,m)};
+  return {body,parts,box};
  });
  // Query in original order, including when a long carrier needs a scan.
  const index=nwBuildObstructionGrid(rows.map(row=>({id:row.body.id,box:row.box})),m);
+ // For a short inventory retain the exact scan. Its setup cost is lower
+ // and older, work-sensitive town recipes replay their original choices.
+ if(index)for(const row of rows){m.spend();row.dry=nwWaterDryTest(row.body.geometry.polygons,m);}
  const envelope=rows.length>1?nwWaterEnvelope(rows,row=>row.box,m):null;
  // A long carrier or a lake with separate components can straddle a
  // large dry gap. Keep individual component bounds and original body order.
@@ -119,7 +122,7 @@ function nwWaterInventory(waters,m){
   const hits=nwQueryObstructionGrid(index,bounds,radius+1e-7,m);
   for(const i of hits??rows.keys()){
    const row=rows[i];
-   if(row.parts.some(part=>nwWaterBoxesMeet(bounds,part,radius,m))&&!row.dry(bounds,radius)){
+   if(row.parts.some(part=>nwWaterBoxesMeet(bounds,part,radius,m))&&!row.dry?.(bounds,radius)){
     m.spend();(result??=[]).push(row.body);
    }
   }
@@ -148,7 +151,7 @@ function nwWaterCheckLand(inventory,scope,isolated,m){
   m.spend();
   nwWaterVisitBuildings(scope,box,0,m,row=>{
    if(parts.length>1&&!parts.some(part=>nwWaterBoxesMeet(row.box,part,0,m)))return;
-   if(dry(row.box,0))return;
+   if(dry?.(row.box,0))return;
    const loc=nwClassifyOccupiedArea(row.polygons,body.geometry.polygons,m);
    if(loc==='contained'||loc==='partial-overlap')nwWaterFail('building overlaps water',[row.id,body.id]);
   });

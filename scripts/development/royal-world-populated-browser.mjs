@@ -53,6 +53,7 @@ export async function qualifyPopulatedBrowser(browser,engine,directory){
   await a('file').setInputFiles({name:'populated.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   await a('focus').selectOption('1');
+  console.log('Great Divide',engine,await a('parcel-result').textContent(),await a('message').textContent());
   assert.match(await a('stats').innerText(),/3322 buildings/);
   await page.screenshot({path:resolve(directory,'populated-'+engine+'.png')});
   await a('use').click();

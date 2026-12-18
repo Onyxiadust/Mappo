@@ -1,4 +1,4 @@
-import {nwWorldCapacity} from './world-structure.js';
+import {nwWorldRecordsFit} from './world-structure.js';
 import {NW_LIMITS,NW_IMAGE_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter,nwValidateImagery,nwValidateImagePlacement} from './world-structure.js';
 import {nwPaletteAppearanceUsage} from './world-palette.js';
 import {nwValidateCanvas} from './world-canvas.js';
@@ -50,7 +50,7 @@ export function nwValidateArtwork(state,project,m=nwCreateStructureMeter(),palet
  for(const o of s.objects){m.spend();const e=entries.get(o.entryKey);if(objects.has(o.targetId)||!e||!e.quarterTurns.includes(o.quarterTurn))nwArtworkFail('duplicate/dangling binding or disallowed turn');objects.add(o.targetId);nwArtworkPlacement(es.get(o.targetId),{...e,quarterTurn:o.quarterTurn},m);}
  const paletteUsage=palette?nwPaletteAppearanceUsage(palette,project,m):null;let basePixels=paletteUsage?.pixels??0;if(!palette)for(const e of project.world.entities){m.spend();if(e.payload.imagery)basePixels+=e.payload.imagery.width*e.payload.imagery.height;}
  const baseRecords=canvas?nwValidateCanvas(canvas,project,m,palette,scatter).summary.combinedRecords:project.world.entities.length+(paletteUsage?.records??0)+(scatter?nwValidateScatterState(scatter,project,m,palette).records:0),empty=nwArtworkEmpty(s),records=empty?0:1+s.resources.length+s.entries.length+s.objects.length,combinedRecords=baseRecords+records;
- if(combinedRecords>nwWorldCapacity(project.world,m).entities||basePixels+pixels>NW_IMAGE_LIMITS.worldPixels)nwArtworkFail('combined record or decoded pixel allowance','RESOURCE_EXHAUSTED');const canonicalBytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.max(1,Math.ceil(canonicalBytes/64)));
+ if(!nwWorldRecordsFit(project.world,combinedRecords,m)||basePixels+pixels>NW_IMAGE_LIMITS.worldPixels)nwArtworkFail('combined record or decoded pixel allowance','RESOURCE_EXHAUSTED');const canonicalBytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.max(1,Math.ceil(canonicalBytes/64)));
  return {state:s,summary:{empty,resources:s.resources.length,entries:s.entries.length,bindings:s.objects.length,appearanceRecords:records,combinedRecords,cataloguePixels:pixels,totalDecodedPixels:basePixels+pixels,canonicalBytes}};
 }
 export function nwArtworkChanges(before,after,m=nwCreateStructureMeter()){
