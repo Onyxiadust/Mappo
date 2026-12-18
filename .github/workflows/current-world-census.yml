@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [auto, living, mixed, frontage]
+        case: [auto, living, mixed, frontage, divide, fjords, watershed, plains]
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:

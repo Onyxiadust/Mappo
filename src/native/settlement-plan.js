@@ -194,7 +194,9 @@ function reserve(grid,a,capacity,preferHigh,frontier){
   if(nwAutomaticTown(a.town)){
    const density=a.density[c.id]??a.density[0];
    c.axis=nwGrowthAxis(grid,c);
-   c.growth=Math.sqrt(.12+.88*density/100);
+   // Keep the same three-cell founding room as a compact hamlet.
+   // A narrower outline can lose the only legal street frontage.
+   c.growth=Math.max(Math.min(1,3*size/c.width),Math.sqrt(.12+.88*density/100));
    if(density<100||frontier)c.follow=true;
   }
   Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));

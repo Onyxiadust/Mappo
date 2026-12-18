@@ -180,6 +180,17 @@ if(process.argv[2]==='relief'){
  console.log(form,seed,dry.bands.length,wet.summary.water.counts);
  process.exit(0);
 }
+const livingForms=['divide','watershed','fjords','plains'];
+function livingRequest(key){
+ const i=livingForms.indexOf(key);
+ const p=request(0,4);
+ Object.assign(p,{name:'Living '+key,seed:42,width:1200,height:960,form:key,roughness:55});
+ Object.assign(p.water,{seed:42,width:9,count:5,lakes:2,coasts:2,shore:'archipelago',density:'exact'});
+ p.regionPlan.count=i===3?7:3;
+ p.regionPlan.town='living';
+ p.wild.cover=90;
+ return p;
+}
 if(process.argv[2]==='living'){
  // Five neighboring stands measured from the owner's example.
  const size=5,cols=80,rows=80;
@@ -197,14 +208,9 @@ if(process.argv[2]==='living'){
  assert.deepEqual(join(),forest);
  sites.fill(null,48*cols,49*cols);
  assert.equal(join().length,2);
- const key=process.argv[3],i=['divide','watershed','fjords','plains'].indexOf(key);
+ const key=process.argv[3],i=livingForms.indexOf(key);
  assert(i>=0);
- const p=request(0,4);
- Object.assign(p,{name:'Living '+key,seed:42,width:1200,height:960,form:key,roughness:55});
- Object.assign(p.water,{seed:42,width:9,count:5,lakes:2,coasts:2,shore:'archipelago',density:'exact'});
- p.regionPlan.count=i===3?7:3;
- p.regionPlan.town='living';
- p.wild.cover=90;
+ const p=livingRequest(key);
  const r=evaluate(p);
  console.log(key,r.status,r.reason,r.identities,r.wild,r.homes,r.rural,r.trace);
  assert.equal(r.status,'complete');
@@ -270,8 +276,9 @@ if(process.argv[2]==='frontier'){
  process.exit(0);
 }
 if(process.argv[2]==='minimum'){
- const key=process.argv[3],p=request(0,4);
- p.regionPlan.count=2;
+ const key=process.argv[3],landscape=livingForms.includes(key);
+ const p=landscape?livingRequest(key):request(0,4);
+ if(!landscape)p.regionPlan.count=2;
  p.regionPlan.density=key==='mixed'?{0:100,1:0,2:1}:{0:0};
  if(key==='living')p.regionPlan.town='living';
  if(key==='frontage')delete p.regionPlan.town;
@@ -281,7 +288,7 @@ if(process.argv[2]==='minimum'){
  const homes=world.entities.filter(e=>e.kind==='building'&&e.payload.functionalClass==='access-required');
  const owners=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r]));
  const towns=world.entities.filter(e=>e.kind==='settlement');
- assert.equal(towns.length,2);
+ assert.equal(towns.length,p.regionPlan.count);
  for(const t of towns){
   const residents=homes.filter(h=>{
    let id=h.id;
@@ -291,7 +298,8 @@ if(process.argv[2]==='minimum'){
   assert(residents.length>0);
   if(key!=='mixed')assert.equal(residents.length,1);
   if(residents.length===1){
-   const relationId=owners.get(residents[0].id).id;
+   const targetId=residents[0].id,relationId=owners.get(targetId).id;
+   if(key==='frontage')assert.throws(()=>host.previewClearance({operation:'retire',targetId}),/at least one functional building/);
    assert.throws(()=>host.previewLand({operation:'admin-detach',relationId}),/at least one functional building/);
    assert.deepEqual(host.view().document.project.world,world);
   }
