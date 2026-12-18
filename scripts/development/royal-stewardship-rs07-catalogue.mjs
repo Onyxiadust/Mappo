@@ -44,6 +44,8 @@ export async function catalogue(){
   const session=engine==='firefox'?'scout-firefox':'scout';
   const api='current-api-'+engine,law='current-law-'+engine,blockers='current-blockers-'+engine;
   const scout=(lane,stem,feature=stem)=>family('scout',engine,lane,stem+'-'+engine+'.json',feature);
+  for(const part of ['gestures','survey','coast','legacy','watershed','mountains','embassy'])
+   scout('current-law-terrain-'+part+'-'+engine,'terrain-'+part,'royal-elevation')(part,['passed']);
   for(const field of ['terrain','access','replay','apply','shortfall'])scout('current-law-world-village-'+engine,'world-village')(field,[field]);
   for(const field of ['autonomy','corridors','replay','apply','overrides'])scout('current-law-world-region-'+engine,'world-region')(field,[field]);
   for(const field of ['network','crossings','replay','apply','grades'])scout('current-law-world-highways-'+engine,'world-highways')(field,[field]);

@@ -1,3 +1,4 @@
+import {proveTerrainGestures,terrainParts} from './royal-elevation-browser.mjs';
 import {qualifyFoundingBrowser,verifyFoundingReceipt} from './royal-world-village-browser.mjs';
 import {qualifyRegionalBrowser,verifyRegionalReceipt} from './royal-world-region-browser.mjs';
 import {qualifyHighwayBrowser,verifyHighwayReceipt} from './royal-world-highways-browser.mjs';
@@ -99,6 +100,7 @@ const lawChecks=Object.freeze({
  'world-highways':qualifyHighwayBrowser,
  'world-streets':qualifyStreetBrowser,
 });
+const terrainLanes=['chromium','firefox'].flatMap(engine=>terrainParts.map(part=>'current-law-terrain-'+part+'-'+engine));
 const lawLanes=['chromium','firefox'].flatMap(engine=>Object.keys(lawChecks).slice(1).map(key=>'current-law-'+key+'-'+engine));
 export const SESSION_LANES=Object.freeze(['chromium','firefox'].flatMap(engine=>[...PLAYABILITY_SCENES.map(scene=>'current-playability-'+engine+'-'+scene),'current-law-'+engine]));
 const isolatedLanes=[
@@ -110,7 +112,7 @@ const isolatedLanes=[
  ]),
  ...new Set(canvasAssignments().map(t=>t.lane))
 ];
-export function currentBrowserLanes(tier='scout'){if(tier==='grand')return ['chromium-core','firefox-core','chromium-large','firefox-large'];assert.equal(tier,'scout');return [...CORE_LANES,...SESSION_LANES,...RP10_LANES.map(r=>r.lane),'palette-rp10-chromium-supplement','palette-rp10-firefox-supplement',...isolatedLanes,...lawLanes];}
+export function currentBrowserLanes(tier='scout'){if(tier==='grand')return ['chromium-core','firefox-core','chromium-large','firefox-large'];assert.equal(tier,'scout');return [...CORE_LANES,...SESSION_LANES,...RP10_LANES.map(r=>r.lane),'palette-rp10-chromium-supplement','palette-rp10-firefox-supplement',...isolatedLanes,...lawLanes,...terrainLanes];}
 export function verifyCurrentWorkerLanes(lanes){assert.deepEqual([...lanes].sort(),currentBrowserLanes().sort());return true;}
 export {currentBlockerInput,currentBlockerIdentity} from './native-current-references.mjs';
 export function verifyCurrentBlockers(r,m,inputs){verifyFluencySession(r.fluency);assert.equal(r.fluency.inputSha256,m.baseInputSha256);assert.equal(r.profile,CURRENT_PROFILE);assert.equal(r.rows.length,2);assert.deepEqual(inputs.map(x=>x.kind),['sparse','mixed-road']);for(const [i,e]of inputs.entries()){assert(e.counts);verifyCurrentBlockerRow({...r,kind:e.kind,rows:[r.rows[i]]},{...m,referenceSha256:m.rollbackSha256},e);}return true;}
@@ -168,6 +170,11 @@ export async function combineCurrentWorkflow(directory,identity,values){const {r
  const playability=[];for(const engine of ['chromium','firefox'])for(const scene of PLAYABILITY_SCENES){const lane='current-playability-'+engine+'-'+scene;playability.push(JSON.parse(await readFile(resolve(directory,prefix+lane,'playability-'+engine+'-'+scene+'.json'))));}verifyPlayabilityWorkers(playability,manifest,identity,inputsHandsOn);
 const lawInput=lawBrowserInput();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+'current-law-'+engine,'royal-law-'+engine+'.json')));verifyRoyalLawReceipt(receipt,{...identity,sha256:manifest.sha256,engine,inputSha256:lawInput.inputSha256});}
 const watersInput=watersBrowserInputs();for(const engine of ['chromium','firefox'])verifyWatersReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-waters-'+engine,'royal-waters-'+engine+'.json'))),{...identity,sha256:manifest.sha256,engine,inputSha256:watersInput.inputSha256});
+for(const engine of ['chromium','firefox'])for(const part of terrainParts){
+ const stem='terrain-'+part+'-'+engine;
+ const proof=await receipt('current-law-'+stem,stem+'.json');
+ assert.deepEqual(proof,{source:identity.source,sha256:manifest.sha256,runId:identity.runId,attempt:identity.attempt,engine,part,passed:true,inputSha256:watersInput.inputSha256});
+}
 const bridgesInput=bridgesBrowserInputs();for(const engine of ['chromium','firefox'])verifyBridgesReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-bridges-'+engine,'royal-bridges-'+engine+'.json'))),{...identity,sha256:manifest.sha256,engine,inputSha256:bridgesInput.inputSha256});
 for(const engine of ['chromium','firefox'])verifyAutomaticBridgesReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-automatic-bridges-'+engine,'royal-automatic-bridges-'+engine+'.json'))),{...identity,sha256:manifest.sha256,engine,inputSha256:automaticBridgesInputs().inputSha256});
 for(const engine of ['chromium','firefox'])verifyWaterMovementReceipt(JSON.parse(await readFile(resolve(directory,prefix+'current-law-water-movement-'+engine,'royal-water-movement-'+engine+'.json'))),{...identity,sha256:manifest.sha256,engine,inputSha256:waterMovementInputs().inputSha256});
@@ -333,6 +340,14 @@ async function executeCurrentWorker(lane,measure){
  const browser=await engines[engine].launch({headless:true});
  try{
   let result;
+  if(terrainLanes.includes(lane)){
+   const part=lane.slice('current-law-terrain-'.length,-engine.length-1);
+   const {source,sha256}=await verifyNativePreview(directory),{empty,inputSha256}=watersBrowserInputs();
+   await measure('terrain-'+part,engine,()=>proveTerrainGestures(browser,engine,directory,empty,part));
+   const proof={source,sha256,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,engine,part,passed:true,inputSha256};
+   await writeFile(resolve(directory,'terrain-'+part+'-'+engine+'.json'),JSON.stringify(proof));
+   return proof;
+  }
   if(lane.startsWith('current-law-')){
    const check=lawChecks[lane.slice('current-law-'.length,-engine.length-1)||'law'];
    assert(check,lane);
