@@ -51,17 +51,38 @@ function nwBay(p,bands,side,index,pieces,random,m){
    a=u;h=d;
   }
  }
+ // Smooth inward only. Keeping every vertex below its projected
+ // reach preserves clearance where a cliff suddenly nears the sea.
  const shore=[],holes=[],phase=random()*6.28;
- for(let i=1;i<32;i++){
-  const f=p.water.shore==='peninsulas'?.14+.83*Math.sin(Math.PI*i/32*2)**2:.62+.22*Math.sin(phase+i*.45)+.15*random();
-  const d=reach[i]*f;
-  shore.push(orient(left+step*i,d));
- }
+ const levels=reach.map((limit,i)=>{
+  const t=i/32,angle=2*Math.PI*t+.32*Math.sin(phase+Math.PI*t);
+  const profile=p.water.shore==='peninsulas'?.09+.87*Math.sin(angle)**2:
+   .71+.16*Math.sin(phase+i*.42)+.09*Math.sin(phase*2+i*.93);
+  return limit*profile*Math.min(1,i/4,(32-i)/4);
+ });
+ for(let i=1;i<=32;i++)levels[i]=Math.min(levels[i],levels[i-1]+step*1.3);
+ for(let i=31;i>=0;i--)levels[i]=Math.min(levels[i],levels[i+1]+step*1.3);
+ const depths=levels.map((d,i)=>i>0&&i<32?Math.min(reach[i],(levels[i-1]+2*d+levels[i+1])/4):0);
+ for(let i=1;i<32;i++)shore.push(orient(left+step*i,depths[i]));
  if(p.water.shore==='islands'){
-  const radius=Math.min(step*4,Math.min(...reach.slice(11,22))*.11);
+  // Find the largest inscribed circle centered midway across a
+  // cross-section. All island vertices lie inside that circle.
+  let radius=0,center;
+  for(let i=2;i<31;i++){
+   const d=depths[i]/2;
+   let room=Math.min(d,(i-1)*step,(31-i)*step);
+   if(room<=radius)continue;
+   for(let j=1;j<31;j++){
+    m.spend();
+    const x=(i-j)*step,y=d-depths[j],dy=depths[j+1]-depths[j];
+    const t=Math.max(0,Math.min(1,(x*step+y*dy)/(step*step+dy*dy)));
+    room=Math.min(room,Math.hypot(x-t*step,y-t*dy));
+   }
+   if(room>radius){radius=room;center={u:left+i*step,d};}
+  }
   holes.push(Array.from({length:18},(_,i)=>{
-   const a=i*Math.PI/9,r=radius*(.86+.12*Math.sin(3*a+phase));
-   return orient(left+width/2+r*Math.cos(a),radius*1.6+r*Math.sin(a));
+   const a=i*Math.PI/9,r=radius*(.75+.11*Math.sin(3*a+phase)+.07*Math.cos(5*a));
+   return orient(center.u+r*Math.cos(a),center.d+.8*r*Math.sin(a));
   }));
  }
  // u,d maps clockwise to world space. The shoreline runs inland first.
@@ -73,7 +94,7 @@ export function nwWaterways(p,bands){
  const w=p.water,span=Math.min(p.width,p.height),m=nwCreateStructureMeter();
  let state=w.seed;
  function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;}
- const requested=nwWaterTargets(p,random),waters=[],streams=[],lakes=[],coasts=[];
+ const requested=nwWaterTargets(p,random),waters=[],streams=[],lakes=[],coasts=[],islands=[];
  const counts={lake:0,ocean:0,river:0},report={requested,counts,reason:''};
  const capacity=NW_LIMITS.entities-bands.length;
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -107,6 +128,7 @@ export function nwWaterways(p,bands){
    try{nwValidateAreaShape({geometry:bay},m);}
    catch(e){if(nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))continue;throw e;}
    add('ocean','Coast',bay);coasts.push(bay);
+   for(const hole of bay.polygons[0].holes)islands.push(nwWetArea([...hole].reverse()));
   }
   if(!requested.river&&!requested.lake||waters.length===capacity)return;
   // Increase sampling resolution with requested density. Stop at the
@@ -122,7 +144,12 @@ export function nwWaterways(p,bands){
   }
   if(requested.lake){
    const size=Math.sqrt(p.width*p.height/Math.min(capacity,requested.lake))*.19;
-   samples.sort((a,b)=>a.z-b.z||Math.min(b.room,size)*b.rank-Math.min(a.room,size)*a.rank);
+   // A depression gets first choice. Subsequent lakes compete on
+   // available space as well as elevation, including outlying shelves.
+   const score=s=>Math.min(s.room,size)*s.rank*(s.z<0?2:1);
+   samples.sort((a,b)=>score(b)-score(a));
+   const deepest=samples.reduce((best,s)=>s.z<best.z?s:best,samples[0]);
+   if(deepest?.z<0)samples.unshift(...samples.splice(samples.indexOf(deepest),1));
    for(const s of samples){
     if(counts.lake>=requested.lake||waters.length>=capacity)break;
     if(s.z>0||!dry(s))continue;
@@ -172,7 +199,7 @@ export function nwWaterways(p,bands){
     try{
      const geometry=nwConstructRiverBanks(path,width,m);
      if(bands.some(b=>!!nwRiverLip(geometry.polygons,b.outer,m)!==s.rims.includes(b)))continue;
-     if(lakes.some(l=>touches(l.geometry,geometry)))continue;
+     if(lakes.some(l=>touches(l.geometry,geometry))||islands.some(g=>touches(g,geometry)))continue;
      const upstream=parent?nwConstructRiverBanks(path.slice(0,-1),width,m):geometry;
      if(streams.some(r=>touches(r.geometry,r===parent?upstream:geometry)))continue;
      const joins=path.slice(Math.floor(n/2),-1).filter(v=>{
