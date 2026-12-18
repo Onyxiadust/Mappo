@@ -1,3 +1,7 @@
+## Royal Reformation · Batch VII · approved December 17, 2026 Pacific
+
+Generate editable districts and local streets automatically after regional highways. Keep earlier terrain, water, settlements and highway records intact. Preserve isolated communities without inventing regional connectivity. Defer lots and structures. Use dedicated world-streets browser shards. No merge or release.
+
 ## Royal Reformation · Batch VI · approved December 17, 2026 Pacific
 
 Generate native regional roads after settlement reservations. Preserve geography, water and settlement sites. Verify bridges, grade-limited ramps, switchbacks, connectivity and partial results. Use dedicated world-highways shards. Defer properties and buildings. No merge or release.

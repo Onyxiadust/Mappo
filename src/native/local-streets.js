@@ -1,0 +1,212 @@
+// Reformation VII. Reserve squares are unions of whole clear survey cells.
+// Keep the full local road inside that surface. Never split a highway or
+// borrow a bridge landing without checking its actual corridor.
+import {nwDiversityWord} from './engine/town-generator.js';
+import {nwRoadCentreline,nwValidateRoadCorridorContact} from './engine/world-geometry.js';
+import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
+import {nwStartGeneration} from './generation-foundation.js';
+
+function nwBlockDistance(a,b){
+ const x=a.x-b.x,y=a.y-b.y;
+ return Math.sqrt(x*x+y*y);
+}
+
+// Clip a service area to all closer hubs. The center and every additional
+// hub are reachable junctions, so every district contains a street.
+function nwWardOutline(c,hub,hubs){
+ const half=c.width/2;
+ let ring=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>({x:c.x+x*half,y:c.y+y*half}));
+ for(const other of hubs){
+  if(other===hub)continue;
+  const side=p=>(other.x-hub.x)*(p.x-(other.x+hub.x)/2)+(other.y-hub.y)*(p.y-(other.y+hub.y)/2);
+  const next=[];
+  for(const [i,a] of ring.entries()){
+   const b=ring[(i+1)%ring.length],u=side(a),v=side(b);
+   if(u<=0)next.push(a);
+   if(u*v<0)next.push({x:(a.x+(b.x-a.x)*(u/(u-v)))||0,y:(a.y+(b.y-a.y)*(u/(u-v)))||0});
+  }
+  ring=next;
+ }
+ return ring.filter((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])>.012);
+}
+
+function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
+ const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
+ const half=c.width/2,margin=Math.min(half*.4,5),space=half-margin;
+ const nearby=roads.filter(r=>r.minX<c.x+half&&r.maxX>c.x-half&&r.minY<c.y+half&&r.maxY>c.y-half);
+ const center={x:c.x,y:c.y,id:baseNodes.get(c.x+','+c.y)};
+ const gates=[];
+ for(const r of nearby){
+  if(r.road.payload.startId===center.id)gates.push(r.points[1]);
+  if(r.road.payload.endId===center.id)gates.push(r.points.at(-2));
+ }
+ // Follow the principal approach. With no approach, choose a seeded
+ // compass direction. A smaller pitch gives central districts more streets.
+ const v=gates[0]??{x:c.x+draw('free','x')-.5,y:c.y+draw('free','y')-.5};
+ const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
+ const pitch=Math.min(space*.89,scale*(c.role==='Regional center'?34:c.height?43:39));
+ const extent=Math.ceil(1.42*space/pitch);
+ const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
+ const round=x=>Math.round(x*1000)/1000||0;
+ for(let j=-extent;j<=extent;j++)for(let i=-extent;i<=extent;i++){
+  if(!i&&!j)continue;
+  const key=i+':'+j;
+  const x=pitch*(i+(draw(key,'x')-.5)*.43),y=pitch*(j+(draw(key,'y')-.5)*.43);
+  const a={x:round(c.x+x*ux-y*uy),y:round(c.y+x*uy+y*ux)};
+  if(Math.max(Math.abs(a.x-c.x),Math.abs(a.y-c.y))<=space)nodes.push(a);
+ }
+ // Fallback rays fill small or obstructed settlements where a complete
+ // block cannot fit. Clip their length to the inside of the reserve.
+ const width=Math.min(3.6,half*.46);
+ const lookup=new Map();
+ for(const {road} of nearby)for(const k of [road.payload.startId,road.payload.endId])lookup.set(k,entities.get(k));
+ // Query nearby streets only. The margin accounts for both swept widths.
+ const blocks=new Map();
+ function visit(a,b,fn){
+  const cell=t=>Math.floor(t/pitch);
+  for(let x=cell(Math.min(a.x,b.x)-width);x<=cell(Math.max(a.x,b.x)+width);x++)
+   for(let y=cell(Math.min(a.y,b.y)-width);y<=cell(Math.max(a.y,b.y)+width);y++)fn(x+','+y);
+ }
+ let next=ns.highWater;
+ const provisional=()=> 'e:'+ns.namespace+':'+(++next);
+ function node(a){
+  if(a.id)return a.id;
+  a.id=provisional();
+  lookup.set(a.id,{kind:'junction',id:a.id,geometry:{kind:'point',position:{x:a.x,y:a.y,z:0}}});
+  return a.id;
+ }
+ function join(a,b){
+  const length=nwBlockDistance(a,b);
+  const road={id:provisional(),kind:'road',geometry:{kind:'path',interior:[]},
+   payload:{startId:node(a),endId:node(b),width,class:'ordinary',rights:'public'}};
+  const m=nwCreateStructureMeter();
+  const candidates=new Set(nearby);
+  visit(a,b,key=>{for(const row of blocks.get(key)??[])candidates.add(row);});
+  for(const row of candidates){
+   for(const [u,w] of [[a,b],[b,a]]){
+    const q=row.road.payload.startId===u.id?row.points[1]:row.road.payload.endId===u.id?row.points.at(-2):null;
+    if(q&&(w.x-u.x)*(q.x-u.x)+(w.y-u.y)*(q.y-u.y)>.65*length*nwBlockDistance(u,q))return false;
+   }
+   try{nwValidateRoadCorridorContact(road,row.road,lookup,m);}
+   catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;return false;}
+  }
+  const row={road,points:[a,b]};
+  visit(a,b,key=>{if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(row);});
+  chosen.push({a,b,width,length});
+  seen.add(a);seen.add(b);return true;
+ }
+ // Near neighbors only. Sort the edges once, then grow a connected
+ // tree outward. Add useful alternate routes after reachability.
+ const buckets=new Map(),span=1.65*pitch;
+ for(const a of nodes){
+  const x=Math.floor(a.x/span),y=Math.floor(a.y/span);
+  for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)for(const b of buckets.get(i+','+j)??[]){
+   const d=nwBlockDistance(a,b);
+   if(d<=span)pairs.push({a,b,d});
+  }
+  const key=x+','+y;
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(a);
+ }
+ pairs.sort((a,b)=>a.d-b.d);
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const e of pairs)if(!e.tried&&seen.has(e.a)!==seen.has(e.b)){
+   e.tried=true;
+   if(join(e.a,e.b))changed=true;
+  }
+ }
+ for(const [index,e] of pairs.entries())if(!e.tried&&seen.has(e.a)&&seen.has(e.b)&&e.d<pitch*1.23&&draw(index,'loop')<.65)join(e.a,e.b);
+ if(!chosen.length){
+  const directions=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+  for(const [i,j] of directions){
+   const x=ux*i-uy*j,y=uy*i+ux*j,k=space/Math.max(Math.abs(x),Math.abs(y));
+   const b={x:round(c.x+k*x),y:round(c.y+k*y)};
+   nodes.push(b);
+   if(join(center,b))break;
+  }
+ }
+ const hubs=[center];
+ const gap=scale*(c.role==='Regional center'?80:100);
+ for(const a of seen)if(hubs.every(b=>nwBlockDistance(a,b)>gap))hubs.push(a);
+ const wards=hubs.map(h=>nwWardOutline(c,h,hubs));
+ return {chosen,wards};
+}
+
+export function nwLocalStreets(network,p){
+ const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
+ const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map(),owners=new Map();
+ for(const e of entities.values()){
+  if(e.kind==='junction'){
+   const {x,y}=e.geometry.position;baseNodes.set(x+','+y,e.id);
+  }
+  if(e.kind==='settlement'){
+   const [a,,b]=e.geometry.polygons[0].outer;
+   owners.set((a.x+b.x)/2+','+(a.y+b.y)/2,e.id);
+  }
+  if(e.kind!=='road')continue;
+  const points=nwRoadCentreline(e,entities),x=points.map(v=>v.x),y=points.map(v=>v.y),pad=e.payload.width/2;
+  roads.push({road:e,points,minX:Math.min(...x)-pad,maxX:Math.max(...x)+pad,minY:Math.min(...y)-pad,maxY:Math.max(...y)+pad});
+ }
+ const centers=network.summary.regionPlan.centers,pipeline=nwStartGeneration('landscape',p);
+ function build(scale,limit=centers.length){
+  const ns={...world.allocation.namespaces[0]},items=world.entities.slice(),relations=world.relations.slice();
+  const id=()=> 'e:'+ns.namespace+':'+(++ns.highWater);
+  function add(kind,geometry,payload){
+   const row={id:id(),kind,geometry,payload,origin:'generated'};items.push(row);return row.id;
+  }
+  const rows=[];let length=0,streets=0,districts=0;
+  for(const c of centers){
+   const owner=owners.get(c.x+','+c.y);
+   if(!owner)throw Error('Missing settlement reserve.');
+   const row={center:c.id,roads:0,districts:0};
+   rows.push(row);
+   if(rows.length>limit)continue;
+   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale);
+   const ids=new Map();
+   function node(a){
+    if(entities.has(a.id))return a.id;
+    if(!ids.has(a))ids.set(a,add('junction',{kind:'point',position:{x:a.x,y:a.y,z:0}},{}));
+    return ids.get(a);
+   }
+   if(!block.chosen.length)continue;
+   for(const e of block.chosen){
+    const startId=node(e.a),endId=node(e.b);
+    add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'});
+    streets++;row.roads++;length+=e.length;
+   }
+   if(items.length+block.wards.length>NW_LIMITS.entities)return null;
+   for(const outer of block.wards){
+    const sourceId=add('region',{kind:'area',z:0,polygons:[{outer,holes:[]}]},{role:'conceptual'});
+    relations.push({id:id(),kind:'admin-owner',sourceId,targetId:owner,payload:{}});
+    districts++;row.districts++;
+   }
+  }
+  const next={...world,entities:items,relations,allocation:{...world.allocation,namespaces:[ns]}};
+  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}});
+  const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads).map(r=>r.center)};
+  return {...network,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
+ }
+ const span=Math.max(...centers.map(c=>c.width));
+ // Increase pitch only to fit actual engine budgets or recover a
+ // refused layout. Once pitch covers the reserve, coarsening is spent.
+ const area=centers.reduce((n,c)=>n+c.width*c.width,0);
+ let scale=Math.max(1,Math.sqrt(area/(NW_LIMITS.entities-world.entities.length||1))/34);
+ function attempt(limit){
+  try{return build(scale,limit);}
+  catch(e){if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')&&!nwIsCandidateRefusal(e))throw e;}
+ }
+ for(;;scale*=1.5){
+  const fit=attempt(centers.length);
+  if(fit)return fit;
+  if(scale*34>=span)break;
+ }
+ let lo=1,hi=centers.length-1,best;
+ while(lo<=hi){
+  const n=Math.floor((lo+hi)/2),fit=attempt(n);
+  if(fit){best=fit;lo=n+1;}else hi=n-1;
+ }
+ return best??build(scale,0);
+}

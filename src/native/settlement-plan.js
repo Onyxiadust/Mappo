@@ -10,8 +10,10 @@ export function nwPlanTerrain({regionPlan,baseVersion,...p}){
 }
 export function nwRegionRecipe(p){
  const a=p.regionPlan,base=nwPlanTerrain(p);
- if(![19,20].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
-    Object.keys(a).sort().join()!=='count,locked,pin,seed'||typeof a.locked!=='boolean'||
+ const local=p.formatVersion===21;
+ if(![19,20,21].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
+    Object.keys(a).sort().join()!==(local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+    local&&(!Number.isInteger(a.streetSeed)||Object.is(a.streetSeed,-0)||a.streetSeed<0||a.streetSeed>4294967295)||typeof a.locked!=='boolean'||
     !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
     Object.is(a.count,-0)||Object.is(a.seed,-0)||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||
      !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))

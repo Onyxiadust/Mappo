@@ -761,3 +761,11 @@ Choose **Generation Studio → Generate world** to draw new land, water and sett
 In the road preview, teal shows roads, gold shows bridge decks and purple shows ramps. Red markers identify reserves outside the network of center 1. Check the connected count before applying. A single reserve needs no regional road. A partial network can still be applied and edited. **Use road network** opens the validated result. Save your existing map before confirming replacement.
 
 **Save plan preset** writes landscape version 20 with roads enabled and version 19 when disabled. Use a native map save to keep later edits. The planner works on sampled terrain. Narrow routes can be missed, and a dashed planning link does not guarantee an admissible crossing. This stage creates no parcels or buildings.
+
+### Districts and local streets
+
+Choose **Generation Studio → Generate world** to continue through the local street stage automatically. Choose a settlement in **Inspect** to see its districts and streets. Return to **Whole region** to check regional connectivity. Brown lines show local streets, teal lines show highways, purple lines mark ramps and gold lines mark bridges. District colors distinguish adjacent areas in the preview and do not assign land uses.
+
+**Reroll local streets** changes only the local seed. Enter a previous local street seed to reproduce that layout. **Reroll plan** changes the upstream settlement plan. An isolated settlement can have its own streets while remaining disconnected from center 1.
+
+Load an earlier regional preset and enable **Build regional roads** and **Districts and local streets** to add this stage. Turn off local streets for highways alone, or turn off regional roads for reservations alone. **Save plan preset** stores the selected stage in landscape version 21, 20 or 19 respectively. **Use world** installs the validated result. Save the editable map separately to keep manual changes. No parcels or buildings are added by this stage.

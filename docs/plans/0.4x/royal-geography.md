@@ -493,3 +493,11 @@ Expand simultaneous four-neighbor searches from all centers on clear same-surfac
 Landscape version 20 uses the same inputs as version 19 and adds the regional transport stage. Keep the reservation plan fixed. Charge greater travel cost for ramps and water crossings. Search the shared survey from every center and join the least-cost neighboring networks. Preserve junctions at forks, grade transitions, bridge ends and centers. Respect the native 25% road ramp grade limit and require full-width clearance. Try both sides of a switchback and test against adjacent approaches. Retain validated branches when some fail. Report centers outside the main network. Preserve prior preset replay. Buildings and lots remain separate later stages.
 
 Use two dedicated world-highways browser shards for the plateau and river regression cases. Check native connectivity by junction identity, archive round trips, unchanged reserves and the absence of premature development.
+
+### Royal Reformation VII · Districts and Local Streets
+
+Version 21 adds an independent street seed to version 20 regional planning. Reproduce all earlier geography and transportation before adding local roads. Preserve version 19 and 20 replay. Keep the native map format unchanged.
+
+Use the main approach for orientation and a seeded direction where no highway reaches the settlement. Vary block spacing by role and elevation, distribute junction candidates inside the clear reserve and grow a connected network from the center. Check full road corridors, including shared junctions, before adding alternate connections. Partition the reserve around reachable junctions with clipped Voronoi cells. Each native region has an administrative link to its settlement. These are geographic districts. Assigning land uses, lots and buildings remains later work.
+
+Expose local rerolls and settlement inspection in the preview. Retain valid regional geometry when native limits require coarser spacing or partial placement. Report any unserved centers. Verify preservation, connectivity, district coverage, preset replay and editor integration on two new world-streets shards.
