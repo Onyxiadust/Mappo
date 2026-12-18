@@ -105,7 +105,7 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
- if([19,20,21,22,23].includes(p?.formatVersion))return nwRegionRecipe(p);
+ if([19,20,21,22,23,24].includes(p?.formatVersion))return nwRegionRecipe(p);
  if(p?.formatVersion===18)return nwFoundingRecipe(p);
  if([15,16,17].includes(p?.formatVersion))return nwReadWaterways(p);
  if(p?.formatVersion===14){
@@ -203,7 +203,7 @@ export function nwLandscapeSeeds(p){
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
- if([19,20,21,22,23].includes(p.formatVersion)){
+ if([19,20,21,22,23,24].includes(p.formatVersion)){
   if(!['civilization','all'].includes(layer)||p.regionPlan.locked)throw Error('Unlock the plan seed or return to terrain settings.');
   const seed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
   return nwRegionRecipe({...p,regionPlan:{...p.regionPlan,seed:seed===p.regionPlan.seed?(seed+1)>>>0:seed}});
@@ -241,7 +241,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe){
- if([19,20,21,22,23].includes(recipe?.formatVersion))return nwMountainBands(nwPlanTerrain(nwRegionRecipe(recipe)));
+ if([19,20,21,22,23,24].includes(recipe?.formatVersion))return nwMountainBands(nwPlanTerrain(nwRegionRecipe(recipe)));
  if(recipe?.formatVersion===18)return nwMountainBands(nwFoundingTerrain(nwFoundingRecipe(recipe)));
  if([16,17].includes(recipe?.formatVersion))return nwIndependentBands(nwDryEarth(nwReadWaterways(recipe)));
  if(recipe?.formatVersion===15)return nwIndependentBands(recipe);
@@ -329,7 +329,7 @@ export function nwMountainBands(recipe){
 }
 
 function nwRegionalDraft(base,p,cache){
- const {parcelSeed,density,...upstream}=p.regionPlan;
+ const {parcelSeed,density,buildingSeed,...upstream}=p.regionPlan;
  const key=JSON.stringify(upstream);
  let city;
  if(cache&&p.formatVersion>=21&&cache.key===key)city={...cache.city,recipe:p};
@@ -346,7 +346,7 @@ function nwRegionalDraft(base,p,cache){
  return nwStreetParcels(city,p,cache?.frontage);
 }
 export function nwMountainWorld(recipe){
- if([19,20,21,22,23].includes(recipe?.formatVersion)){
+ if([19,20,21,22,23,24].includes(recipe?.formatVersion)){
   const region=nwRegionRecipe(recipe);
   return nwRegionalDraft(nwMountainWorld(nwPlanTerrain(region)),region);
  }
@@ -897,11 +897,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  make(title,'small',null,'GENERATION STUDIO');
  make(title,'h2',null,'World generator');
  const generate=button(actions,'earth-generate','Generate world',()=>{
-  const [land,water,plan,streets,parcels]=crypto.getRandomValues(new Uint32Array(5));
+  const [land,water,plan,streets,parcels,houses]=crypto.getRandomValues(new Uint32Array(6));
   if(!lock.checked)seed.value=land;
   if(!waterLock.checked)waterSeed.value=water;
   if(!fixed.checked)regionSeed.value=plan;
-  streetSeed.value=streets;parcelSeed.value=parcels;
+  streetSeed.value=streets;parcelSeed.value=parcels;buildingSeed.value=houses;
   update();
  },'primary');
  button(actions,'earth-back','Standalone town',()=>{stop();leave();});
@@ -916,9 +916,9 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const display=select(tools,'earth-display','Preview',[['relief','Relief'],['elevation','Elevation'],['cartographic','Cartographic']]);
  display.onchange=paint;
  let draft=nwEarthPreset(),candidate=null,epoch=0,timer;
- let last={...draft,formatVersion:22,baseVersion:17,width:2000,height:1600,
+ let last={...draft,formatVersion:24,baseVersion:17,width:2000,height:1600,
   water:{mode:'mixed',seed:42,width:12,count:0,lakes:0,coasts:0,shore:'natural',density:'moderate',locked:false},
-  regionPlan:{count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42}};
+  regionPlan:{count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100}}};
  const survey=nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint,found});
  const panel=row(body,'side');body.insertBefore(panel,view);panel.hidden=true;
  let base=null,site=null,original=null,pending=null;
@@ -929,6 +929,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const roads=check(layers,'earth-highways','Regional roads',true);
  const localStreets=check(layers,'earth-local','Districts and local streets',true);
  const parcels=check(layers,'earth-parcels','Street-front parcels',true);
+ const homes=check(layers,'earth-buildings','Buildings and rural homes',true);
  const landPanel=make(side,'section'),waterPanel=make(side,'section');
  make(landPanel,'strong',null,'Terrain');
  const shape=select(landPanel,'earth-form','Geography',Object.entries(nwEarthTypes));
@@ -1060,7 +1061,14 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  });
  const parcelResult=make(parcelTools,'p','earth-parcel-result');
  parcelResult.setAttribute('role','status');
- roads.onchange=localStreets.onchange=parcels.onchange=()=>previewPlan();
+ const homeTools=make(parcelTools,'div','earth-building-tools');
+ const buildingSeed=number(homeTools,'building-seed','Building seed',0,4294967295);
+ buildingSeed.value=42;buildingSeed.oninput=()=>previewPlan(210);
+ button(homeTools,'earth-building-roll','Reroll buildings',()=>{
+  const [value]=crypto.getRandomValues(new Uint32Array(1));
+  buildingSeed.value=value===buildingSeed.valueAsNumber?(value+1)>>>0:value;previewPlan();
+ });
+ roads.onchange=localStreets.onchange=parcels.onchange=homes.onchange=()=>previewPlan();
  const result=make(region,'p','earth-region-result');
  result.setAttribute('role','status');
  const roadInfo=make(region,'p','earth-road-info','','hint');
@@ -1071,9 +1079,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  fixed.onchange=()=>previewPlan();
  function regionRecipe(){
   const streets=roads.checked&&localStreets.checked;
+  const populate=streets&&parcels.checked&&homes.checked;
   const custom=streets&&parcels.checked&&(levels[0]!==100||Object.keys(levels).length>1);
-  return nwRegionRecipe({...draft,formatVersion:custom?23:streets?(parcels.checked?22:21):roads.checked?20:19,baseVersion:draft.formatVersion,regionPlan:{
-   ...(custom?{density:levels}:{}),
+  return nwRegionRecipe({...draft,formatVersion:populate?24:custom?23:streets?(parcels.checked?22:21):roads.checked?20:19,baseVersion:draft.formatVersion,regionPlan:{
+   ...(populate?{buildingSeed:buildingSeed.valueAsNumber}:{}),
+   ...(custom||populate?{density:levels}:{}),
    ...(streets&&parcels.checked?{parcelSeed:parcelSeed.valueAsNumber}:{}),
    ...(streets?{streetSeed:streetSeed.valueAsNumber}:{}),
    count:places.value===''&&!places.validity.badInput?0:places.checkValidity()?places.valueAsNumber:NaN,
@@ -1091,6 +1101,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   candidate=null;save.disabled=use.disabled=shuffle.disabled=true;regionSeed.disabled=fixed.checked;release.hidden=!pin;
   const building=roads.checked,streets=building&&localStreets.checked;
   localStreets.disabled=!building;streetTools.hidden=!streets;localResult.textContent='';
+  homes.disabled=!streets||!parcels.checked;homeTools.hidden=!homes.checked;
   parcels.disabled=!streets;parcelTools.hidden=!parcels.checked;parcelResult.textContent='';
   focus.parentNode.hidden=!streets;
   densityPanel.hidden=!streets||!parcels.checked;
@@ -1136,6 +1147,13 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
       parcelResult.textContent=count+' street-front parcels · '+counts.filter(Boolean).length+' of '+centers.length+' settlements served';
       stats.textContent+=' · '+count+' parcels';
       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+counts[i]+'/'+eligible[i]+' lots · '+(levels[i+1]??levels[0])+'%';
+      const houses=candidate.summary.buildings;
+      if(houses){
+       stats.textContent+=' · '+houses.count+' buildings';
+       parcelResult.textContent+=' · '+(houses.count-houses.rural)+' on lots · '+houses.rural+' rural';
+       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+houses.counts[i]+' homes';
+       if(houses.count<houses.available)message.textContent+=' Editor capacity allows '+houses.count+' of '+houses.available+' buildings.';
+      }
       if(!available)message.textContent+=' No clear frontage fits this layout.';
       else if(capacity<available)message.textContent+=' Editor capacity allows '+capacity+' of '+available+' lots.';
       if(count<capacity)message.textContent+=' Density selects '+count+' of '+capacity+' eligible lots.';
@@ -1162,6 +1180,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   panel.hidden=!site;side.hidden=!!site;region.hidden=!regional;survey.preview(on);
   auto.checked=regional;roads.disabled=!regional;localStreets.disabled=!regional||!roads.checked;
   parcels.disabled=localStreets.disabled||!localStreets.checked;
+  homes.disabled=parcels.disabled||!parcels.checked;homeTools.hidden=!homes.checked;
   generate.hidden=!!site;focus.parentNode.hidden=densityPanel.hidden=true;anchor.hidden=on||!survey.selected();
   canvas.setAttribute('aria-label',site?'Settlement preview':regional?'Regional preview':'Uninhabited terrain preview');
  }
@@ -1215,7 +1234,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  }
  function load(p){
   regional=false;pin=null;levels={0:100};
-  pending=[19,20,21,22,23].includes(p.formatVersion)?nwRegionRecipe(p):p.formatVersion===18?nwFoundingRecipe(p):null;
+  pending=[19,20,21,22,23,24].includes(p.formatVersion)?nwRegionRecipe(p):p.formatVersion===18?nwFoundingRecipe(p):null;
   if(pending?.regionPlan)p=nwPlanTerrain(pending);
   else if(pending)p=nwFoundingTerrain(pending);
   base=site=null;panelMode(false);
@@ -1282,6 +1301,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
     use.disabled=save.disabled=false;
     if(pending?.regionPlan){
      const a=pending.regionPlan;roads.checked=pending.formatVersion>=20;
+     homes.checked=pending.formatVersion===24;buildingSeed.value=a.buildingSeed??42;
      levels={...(a.density??{0:100})};parcels.checked=pending.formatVersion>=22;parcelSeed.value=a.parcelSeed??a.streetSeed??a.seed;
      localStreets.checked=pending.formatVersion>=21;streetSeed.value=a.streetSeed??a.seed;pending=null;
      places.value=a.count||'';regionSeed.value=a.seed;fixed.checked=a.locked;beginPlan(a.pin);
@@ -1347,6 +1367,20 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
      ctx.stroke();
     }
    }
+   if(candidate.summary.buildings){
+    ctx.strokeStyle='#634327';ctx.lineWidth=Math.max(1,camera.zoom);
+    for(const path of candidate.plan.paths)if(path.kind==='accessPath'){
+     ctx.beginPath();
+     for(const q of path.points){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
+     ctx.stroke();
+    }
+    ctx.fillStyle='#aa6542';ctx.lineWidth=1;
+    for(const a of candidate.plan.areas)if(a.kind==='building'){
+     ctx.beginPath();
+     for(const q of a.polygons[0].outer){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
+     ctx.closePath();ctx.fill();ctx.stroke();
+    }
+   }
    for(const link of network?[]:links){
     const gap=link.kind==='unresolved';
     ctx.strokeStyle=gap?'#a7452e':'#185e60';ctx.setLineDash(gap?[12,10]:[]);ctx.beginPath();
@@ -1381,7 +1415,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
    const text=await file.text();
    if(ticket===epoch){
     const input=JSON.parse(text);
-    if(![15,16,17,18,19,20,21,22,23].includes(input?.formatVersion))throw Error('Choose a terrain or settlement preset.');
+    if(![15,16,17,18,19,20,21,22,23,24].includes(input?.formatVersion))throw Error('Choose a terrain or settlement preset.');
     load(nwMountainRecipe(input));
    }
   }catch(e){if(ticket===epoch){save.disabled=use.disabled=!candidate;message.textContent=e.message;}}

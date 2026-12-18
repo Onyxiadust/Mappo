@@ -5,6 +5,7 @@ import {qualifyRegionalBrowser,verifyRegionalReceipt} from './royal-world-region
 import {qualifyHighwayBrowser,verifyHighwayReceipt} from './royal-world-highways-browser.mjs';
 import {qualifyStreetBrowser,verifyStreetReceipt} from './royal-world-streets-browser.mjs';
 import {qualifyParcelBrowser,verifyParcelReceipt} from './royal-world-parcels-browser.mjs';
+import {qualifyBuildingsBrowser,verifyBuildingsReceipt} from './royal-world-buildings-browser.mjs';
 import {qualifyDivideBrowser,verifyDivideReceipt} from './royal-world-divide-browser.mjs';
 import {qualifyDensityBrowser,verifyDensityReceipt} from './royal-world-density-browser.mjs';
 import {qualifySurveyBrowser,verifySurveyReceipt} from './royal-world-survey-browser.mjs';
@@ -104,6 +105,7 @@ const lawChecks=Object.freeze({
  'world-highways':qualifyHighwayBrowser,
  'world-streets':qualifyStreetBrowser,
  'world-parcels':qualifyParcelBrowser,
+ 'world-buildings':qualifyBuildingsBrowser,
  'world-divide':qualifyDivideBrowser,
  'world-density':qualifyDensityBrowser,
 });
@@ -221,6 +223,7 @@ for(const engine of ['chromium','firefox']){
  verifyHighwayReceipt(await receipt('current-law-world-highways-'+engine,'world-highways-'+engine+'.json'),expected);
  verifyStreetReceipt(await receipt('current-law-world-streets-'+engine,'world-streets-'+engine+'.json'),expected);
  verifyParcelReceipt(await receipt('current-law-world-parcels-'+engine,'world-parcels-'+engine+'.json'),expected);
+ verifyBuildingsReceipt(await receipt('current-law-world-buildings-'+engine,'world-buildings-'+engine+'.json'),expected);
  verifyDivideReceipt(await receipt('current-law-world-divide-'+engine,'world-divide-'+engine+'.json'),expected);
  verifyDensityReceipt(await receipt('current-law-world-density-'+engine,'world-density-'+engine+'.json'),expected);
 }

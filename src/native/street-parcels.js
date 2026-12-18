@@ -1,5 +1,6 @@
 // Survey local streets first, then ordinary through roads inside the reserve.
 // Their districts are cells contained in dry, level reserves.
+import {nwWorldBuildings} from './world-buildings.js';
 import {nwDiversityWord} from './engine/town-generator.js';
 import {nwSegmentRelation,nwGeometrySegmentsNear,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
@@ -81,7 +82,7 @@ function nwStreetLots(network,p,world){
      if(lots.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
-     return {...box,entry,approach,polygons,owner:ward.id,center:c.id,order};
+     return {...box,entry,approach,polygons,owner:ward.id,center:c.id,order,road,segment,side,mid};
     }
     if(infill){
      // Slide a minimum 5 by 6 m footprint along gaps, including the
@@ -138,7 +139,7 @@ export function nwStreetParcels(network,p,cache){
  const layout=cache?.layout??nwStreetLots(network,p,world);
  if(cache)cache.layout=layout;
  const {lots,rounds}=layout,pipeline=nwStartGeneration('landscape',p);
- function build(n,eligible){
+ function build(n,eligible,selected){
   const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),relations=world.relations.slice();
   const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
   const counts=network.summary.local.rows.map(()=>0);
@@ -149,6 +150,7 @@ export function nwStreetParcels(network,p,cache){
    // one settlement must not renumber the other settlements' records.
    const sourceId=id(),ownerId=id();
    if(targets&&counts[lot.center-1]>=targets[lot.center-1])continue;
+   if(selected)selected.push({lot,index:(ns.highWater-world.allocation.namespaces[0].highWater)/2});
    entities.push({id:sourceId,kind:'parcel',origin:'generated',geometry:{kind:'area',z:0,polygons:lot.polygons},payload:{role:'independent'}});
    relations.push({id:ownerId,kind:'admin-owner',sourceId,targetId:lot.owner,payload:{}});
    counts[lot.center-1]++;
@@ -183,5 +185,10 @@ export function nwStreetParcels(network,p,cache){
  const full=cache?.full??fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
  if(cache)cache.full=full;
  const {count,counts}=full.summary.parcels;
- return p.regionPlan.density?build(count,counts):{...full,recipe:p};
+ if(p.formatVersion!==24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
+ const selected=[];
+ const all=counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
+ const city=all?{...full,recipe:p}:build(count,counts,selected);
+ if(all)for(let i=0;i<count;i++)selected.push({lot:lots[i],index:i+1});
+ return nwWorldBuildings(city,p,selected,count);
 }

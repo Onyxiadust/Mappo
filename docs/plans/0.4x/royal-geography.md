@@ -510,8 +510,12 @@ Verify ownership, frontage, upstream preservation, rerolls, preset replay, edito
 
 ### Reformation backlog · Scattered rural buildings
 
-- [ ] During building generation, automatically place occasional buildings outside settlement boundaries to break up empty stretches while preserving open countryside. Use the same world preview and seed. Once settlement sites, roads and developed lots are known, look for suitable dry ground with practical access. Favor scattered farmsteads, cottages and roadside inns, with natural gaps between them. Keep footprints clear of settlement reserves, water, steep drops, roads and other buildings. Check that rerunning the same seed reproduces the placement and leaves existing settlements and routes intact.
+- [x] During building generation, automatically place occasional buildings outside settlement boundaries to break up empty stretches while preserving open countryside. Use the same world preview and seed. Once settlement sites, roads and developed lots are known, look for suitable dry ground with practical access. Favor scattered farmsteads, cottages and roadside inns, with natural gaps between them. Keep footprints clear of settlement reserves, water, steep drops, roads and other buildings. Check that rerunning the same seed reproduces the placement and leaves existing settlements and routes intact.
 
 ### Settlement density · Batch VIII follow-up
 
 Use the existing Inspect selection to control a region default and independent settlement overrides. Keep stable lot IDs and geometry as density changes. Determine available frontage and native capacity before applying percentages. Preserve the selected lots as the sites for future building placement. Use dedicated world-density shards in both browsers.
+
+### Royal Reformation IX · Functional buildings
+
+The owner approved Batch IX on December 17, 2026. Continue the same World Generator after parcel selection. Use a separate seed in landscape preset 24 for footprints, heights and isolated roadside sites. Retain existing map formats. Keep lots when the editor cannot accept every building and report the shortfall. Validate actual entrance bindings, road connections, settlement exclusion, building rerolls, editing, history and archive reopening on dedicated Chromium and Firefox shards.

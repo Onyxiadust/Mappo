@@ -1,0 +1,166 @@
+// The parcel survey supplies the exact front segment and facing. Derive the
+// door and final path endpoint from the native station, never a rounded edge.
+import {nwDiversityWord} from './engine/town-generator.js';
+import {nwRoadLocateStation,nwRoadSegmentLength,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear} from './engine/world-geometry.js';
+import {nwPosePoint} from './engine/world-pose.js';
+import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
+import {nwStartGeneration} from './generation-foundation.js';
+
+function nwHouseSite(road,segment,side,mid,draw,lot){
+ const m=nwCreateStructureMeter(),ps=road.points;
+ let distance=mid;
+ for(let i=1;i<segment;i++)distance+=nwRoadSegmentLength(ps[i-1],ps[i]);
+ const station={kind:'roadStation',distance,side:side>0?'left':'right'};
+ const end=nwRoadLocateStation(ps,distance,station.side,road.width,1e-6,m);
+ if(typeof end==='string'||end.segment!==segment-1)return null;
+ const {point,normal}=end,rotation=Math.atan2(-normal.x,normal.y)||0;
+ let setback,span,depth;
+ if(lot){
+  const [a,b,c,d]=lot.polygons[0].outer;
+  // Use the narrower end of the tapered lot and leave a margin on all sides.
+  span=Math.min(nwRoadSegmentLength(a,b),nwRoadSegmentLength(c,d))-.8;
+  depth=(d.x-a.x)*normal.x+(d.y-a.y)*normal.y;
+  setback=1.45+draw('yard')*(depth-4)*.28;
+  // The survey starts 0.65 m from the road. Keep 0.55 m at the rear.
+  depth=depth+.65-setback-.55;
+ }else{
+  setback=4+draw('yard')*11;
+  span=7+draw('span')*10;depth=7+draw('depth')*9;
+ }
+ const w=span*(.76+.22*draw('width'))/2,h=depth*(.72+.26*draw('length'));
+ const shape=draw('plan'),corners=[[-w,0],[w,0]];
+ if(w>3&&h>5&&shape<.32)corners.push([w,h*.6],[w*.18,h*.6],[w*.18,h],[-w,h]);
+ else if(w>3&&h>5&&shape<.56)corners.push([w,h],[-w*.18,h],[-w*.18,h*.55],[-w,h*.55]);
+ else if(w>4&&h>7&&shape<.8)corners.push([w,h],[w*.35,h],[w*.35,h*.57],[-w*.35,h*.57],[-w*.35,h],[-w,h]);
+ else corners.push([w,h],[-w,h]);
+ const outer=corners.map(([x,y])=>({x,y}));
+ const entry={x:point.x+setback*normal.x||0,y:point.y+setback*normal.y||0,z:0};
+ const transform={...entry,rotation};
+ return {road,segment,station,transform,outer,height:4+Math.floor(draw('height')*(lot?7:4)),
+  path:[entry,{x:point.x||0,y:point.y||0,z:0}],owner:lot?.owner,center:lot?.center};
+}
+
+// Rural houses use ordinary regional roads. Sample by travel distance so
+// a bend or a split does not by itself attract another house.
+function nwRuralSites(city,world,p){
+ const {plan,summary}=city,sites=[];
+ const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
+ const serial=e=>Number(e.id.split(':').at(-1));
+ const roads=[...plan.roads].sort((a,b)=>serial(a)-serial(b));
+ const regional=roads.slice(0,roads.length-summary.local.streets);
+ const barriers=plan.areas.filter(e=>['settlement','waterBody','terrainBand'].includes(e.kind));
+ const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan')];
+ function clear(s){
+  const m=nwCreateStructureMeter(),outer=s.outer.map(q=>nwPosePoint(q,s.transform)),poly=[{outer,holes:[]}];
+  if(outer.some(q=>Math.abs(q.x)>=p.width/2||Math.abs(q.y)>=p.height/2))return false;
+  if(sites.some(t=>Math.hypot(t.transform.x-s.transform.x,t.transform.y-s.transform.y)<60))return false;
+  const path=s.path;
+  for(const area of barriers){
+   if(area.kind!=='terrainBand'){
+    if(nwGeometryPolygonsContact(poly,area.polygons,m)||nwGeometryPathHitsPolygons(path,.5,area.polygons,m))return false;
+   }else{
+    const ring=area.polygons[0].outer;
+    if(nwGeometryPathHitsPolygons([...ring,ring[0]],0,poly,m)||
+     ring.some((q,i)=>nwGeometrySegmentsNear(path[0],path[1],q,ring[(i+1)%ring.length],.5,m)))return false;
+   }
+  }
+  for(const r of routes){
+   if(nwGeometryPathHitsPolygons(r.points,r.width/2,poly,m))return false;
+   for(let i=1;i<r.points.length;i++){
+    if(r===s.road&&i===s.segment)continue;
+    if(nwGeometrySegmentsNear(path[0],path[1],r.points[i-1],r.points[i],r.width/2+.5,m))return false;
+   }
+  }
+  return true;
+ }
+ for(const r of regional){
+  if(r.incline||decks.has(r.id))continue;
+  let n=0;
+  const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','rural:'+serial(r)+':'+n,k)/4294967296;
+  let at=draw('start')*175;
+  for(let i=1;i<r.points.length;i++){
+   const len=nwRoadSegmentLength(r.points[i-1],r.points[i]);
+   while(at<len){
+    if(at>1&&len-at>1){
+     const side=draw('side')<.5?1:-1;
+     for(const sign of [side,-side]){
+      const s=nwHouseSite(r,i,sign,at,draw);
+      if(s&&clear(s)){sites.push(s);break;}
+     }
+    }
+    at+=100+draw('spacing')*200;n++;
+   }
+   at-=len;
+  }
+ }
+ return sites;
+}
+
+export function nwWorldBuildings(city,p,selected,capacity){
+ const source=JSON.parse(new TextDecoder().decode(city.bytes)),world=source.project.world;
+ const pipeline=nwStartGeneration('landscape',p);
+ const urban=[];
+ for(const {lot,index} of selected){
+  const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','town:'+index,k)/4294967296;
+  const s=nwHouseSite(lot.road,lot.segment,lot.side,lot.mid,draw,lot);
+  if(s)urban.push({...s,index});
+ }
+ const rural=nwRuralSites(city,world,p).map((s,i)=>({...s,index:capacity+i+1}));
+ // The survey is already interleaved by settlement. Space countryside
+ // sites through that order so a constrained world can still serve both.
+ const sites=[];
+ for(let i=0,j=0;i<urban.length||j<rural.length;){
+  if(i<urban.length&&(j===rural.length||i/urban.length<(j+.5)/rural.length))sites.push(urban[i++]);
+  else sites.push(rural[j++]);
+ }
+ const base=world.allocation.namespaces[0],ns=base.namespace;
+ // An empty selection returns the pre-parcel archive. Reserve the same
+ // address range for its skipped lots before numbering rural buildings.
+ const start=base.highWater+(selected.length?0:capacity*2);
+ const id=(s,i)=>'e:'+ns+':'+(start+(s.index-1)*5+i);
+ function build(n){
+  const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
+  let outside=0,highWater=base.highWater;
+  for(const s of sites.slice(0,n)){
+   const house=id(s,1),path=id(s,2);
+   highWater=Math.max(highWater,start+s.index*5);
+   entities.push({id:house,kind:'building',origin:'generated',
+    geometry:{kind:'localArea',polygons:[{outer:s.outer,holes:[]}],transform:s.transform},
+    payload:{functionalClass:'access-required',height:s.height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]}});
+   entities.push({id:path,kind:'accessPath',origin:'generated',geometry:{kind:'freePath',points:s.path},payload:{width:1,rights:'public'}});
+   if(s.owner){
+    counts[s.center-1]++;
+    relations.push({id:id(s,3),kind:'admin-owner',sourceId:house,targetId:s.owner,payload:{}});
+   }else outside++;
+   relations.push({id:id(s,4),kind:'access-binding',sourceId:house,targetId:path,payload:{slot:'pedestrian',entrance:{kind:'port',key:'entry'},providerPort:{kind:'endpoint',end:'start'},mode:'pedestrian'}});
+   relations.push({id:id(s,5),kind:'connection',sourceId:path,targetId:s.road.id,payload:{sourcePort:{kind:'endpoint',end:'end'},targetPort:s.station,mode:'pedestrian'}});
+  }
+  const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
+  const result={...city,recipe:p,summary:{...city.summary,buildings}};
+  if(!n)return result;
+  const next={...world,entities,relations,allocation:{...world.allocation,namespaces:[{...base,highWater}]}};
+  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
+   const s=sites[0],t=s.transform;
+   const move=host.previewMove({targetId:id(s,1),dx:-.02*Math.sin(t.rotation)||0,dy:.02*Math.cos(t.rotation)||0});
+   host.applyMove(move,move.effects.map(e=>e.id));
+  });
+  return {...result,bytes,planning,plan:view.plan};
+ }
+ let room=NW_LIMITS.relations-world.relations.length,limit=0;
+ for(const s of sites){room-=s.owner?3:2;if(room<0)break;limit++;}
+ let lo=0,hi=Math.min(limit,Math.floor((NW_LIMITS.entities-world.entities.length)/2)),best;
+ for(let n=hi;lo<hi;n=Math.ceil((lo+hi)/2)){
+  try{best=build(n);lo=n;}
+  catch(e){
+   if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))hi=n-1;
+   else if(nwIsCandidateRefusal(e)){
+    const ids=new Set(nwGetDiagnostic(e).affectedRecordIds);
+    const i=sites.findIndex(s=>ids.has(id(s,1))||ids.has(id(s,2)));
+    if(i<lo){hi=n-1;continue;}
+    sites.splice(i,1);hi--;
+   }else throw e;
+  }
+ }
+ return best??build(0);
+}

@@ -1318,7 +1318,7 @@ function nwTerrainSupports(entities,relations,model,m){
   const rect=ring.length===4&&ring.every((p,i)=>{m.spend();const q=ring[(i+1)%4];return p.x===q.x||p.y===q.y;});
   let depth=1,parent=e.payload.parentId;
   while(parent!==null){m.spend();parent=entities.get(parent).payload.parentId;depth++;}
-  return {id:e.id,ring,box,rect,depth,index:nwTownTrialScan()?null:nwTerrainEdgeIndex(ring,box,m)};
+  return {id:e.id,ring,box,rect,depth,cells:new Map(),index:nwTownTrialScan()?null:nwTerrainEdgeIndex(ring,box,m)};
  });
  const supports=new Map();
  function check(e,box,radius,probe){
@@ -1330,7 +1330,27 @@ function nwTerrainSupports(entities,relations,model,m){
    function conflict(){nwGeoFail(e.kind+' touches or crosses a cliff. Keep the entire footprint on one surface.','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});}
    const pad=radius+1e-8;
    const within=band.rect&&box.minX>b.minX+pad&&box.minY>b.minY+pad&&box.maxX<b.maxX-pad&&box.maxY<b.maxY-pad;
-   if(!within&&!probe(band,conflict))continue;
+   // Nearby lots, houses and paths can share a containment proof. Only
+   // reuse a cell if no cliff edge can intersect its entire padded box.
+   // Ambiguous cells and larger objects still take the exact path.
+   let inside=within;
+   if(!within&&band.index&&!band.rect){
+    const x=64*Math.floor((box.minX+box.maxX)/128),y=64*Math.floor((box.minY+box.maxY)/128);
+    const cell={minX:x-16,minY:y-16,maxX:x+80,maxY:y+80};
+    if(box.minX>cell.minX+pad&&box.maxX<cell.maxX-pad&&box.minY>cell.minY+pad&&box.maxY<cell.maxY-pad){
+     const key=x+','+y;
+     m.spend();
+     if(!band.cells.has(key)){
+      let edge=false;
+      band.index.visit(cell,1e-8,()=>{edge=true;});
+      band.cells.set(key,edge?null:nwGeoInRing({x,y},band.ring,m,band.index)==='inside');
+     }
+     const proof=band.cells.get(key);
+     if(proof===false)continue;
+     inside=proof===true;
+    }
+   }
+   if(!inside&&!probe(band,conflict))continue;
    if(e.kind==='waterBody'&&e.payload.waterKind==='ocean')nwGeoFail('Oceans require ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
    if(!deepest||band.depth>deepest.depth)deepest=band;
   }

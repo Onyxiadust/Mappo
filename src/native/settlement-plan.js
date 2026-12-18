@@ -10,7 +10,7 @@ export function nwPlanTerrain({regionPlan,baseVersion,...p}){
 }
 export function nwRegionRecipe(p){
  const a=p.regionPlan,base=nwPlanTerrain(p);
- const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion===23;
+ const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion>=23,homes=p.formatVersion===24;
  if(custom){
   const levels=a?.density;
   if(!levels||Object.getPrototypeOf(levels)!==Object.prototype||!Object.hasOwn(levels,'0')||
@@ -18,8 +18,9 @@ export function nwRegionRecipe(p){
     Number(k)>=0&&Number(k)<=NW_LIMITS.entities&&Number.isInteger(v)&&!Object.is(v,-0)&&v>=0&&v<=100))
    throw Error('Choose a whole settlement density from 0 to 100%.');
  }
- if(![19,20,21,22,23].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
-    Object.keys(a).sort().join()!== (custom?'count,density,locked,parcelSeed,pin,seed,streetSeed':lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+ if(![19,20,21,22,23,24].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
+    Object.keys(a).sort().join()!== (homes?'buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':custom?'count,density,locked,parcelSeed,pin,seed,streetSeed':lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+    homes&&(!Number.isInteger(a.buildingSeed)||Object.is(a.buildingSeed,-0)||a.buildingSeed<0||a.buildingSeed>4294967295)||
     lots&&(!Number.isInteger(a.parcelSeed)||Object.is(a.parcelSeed,-0)||a.parcelSeed<0||a.parcelSeed>4294967295)||
     local&&(!Number.isInteger(a.streetSeed)||Object.is(a.streetSeed,-0)||a.streetSeed<0||a.streetSeed>4294967295)||typeof a.locked!=='boolean'||
     !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
