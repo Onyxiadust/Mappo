@@ -1,6 +1,6 @@
 // RU-02. Physical support is independent of which generator owns the draft.
 import {nwPrepareTerrainBands,nwGeometryPointLocation} from './engine/world-geometry.js';
-import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwCreateStructureMeter,nwWorldCapacity} from './engine/world-structure.js';
 
 export function nwPlanningGround(world,m=nwCreateStructureMeter()){
  const bands=[],water=[];
@@ -23,7 +23,8 @@ export function nwPlanningGround(world,m=nwCreateStructureMeter()){
 
 export function nwPlanCapacity(world,entities=0,relations=0,stage='Plan'){
  if(![entities,relations].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid planning allowance.');
- const freeEntities=NW_LIMITS.entities-world.entities.length,freeRelations=NW_LIMITS.relations-world.relations.length;
+ const limits=nwWorldCapacity(world);
+ const freeEntities=limits.entities-world.entities.length,freeRelations=limits.relations-world.relations.length;
  if(entities>freeEntities||relations>freeRelations)
   throw Error(stage+' needs '+entities+' more entities and '+relations+' relationships. Remaining capacity is '+freeEntities+' entities and '+freeRelations+' relationships. Reduce the request or free space.');
  return Object.freeze({entities:world.entities.length,relations:world.relations.length,freeEntities,freeRelations});

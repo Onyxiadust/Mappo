@@ -22,6 +22,24 @@ export function nwCreateStructureMeter(limit=NW_LIMITS.work){
  if(!Number.isSafeInteger(limit)||limit<1||limit>NW_LIMITS.work)nwFail('invalid work limit');
  return nwWorkMeter(limit);
 }
+// Survey records have their own bounded space. One lot and one additional
+// link per lot can coexist with the ordinary city, including appearance.
+// Count actual parcels only. Stamps and unrelated packs keep their limits.
+export function nwWorldCapacity(world,m){
+ let lots=0;
+ for(const e of world.entities){m?.spend();if(e.kind==='parcel')lots++;}
+ return nwSurveyCapacity(lots);
+}
+function nwSurveyCapacity(lots){
+ const extra=Math.min(lots,NW_LIMITS.entities);
+ return {entities:NW_LIMITS.entities+extra,relations:NW_LIMITS.relations+extra};
+}
+// Editor-only allowance for full-world proofs of populated maps. The
+// archive decoder and independent structural meter retain their own cap.
+export function nwPhysicalEditMeter(limit){
+ if(!Number.isSafeInteger(limit)||limit<1||limit>12000000)nwFail('invalid work limit');
+ return nwWorkMeter(limit);
+}
 // Explicit fixed research allowance; ordinary structural meter and limits stay unchanged.
 export function nwCreateResearchEditMeter(){return nwWorkMeter(NW_RESEARCH_EDIT_WORK);}
 function nwWorkMeter(limit){
@@ -244,7 +262,8 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  if(typeof w.id!=='string'||!/^w:[a-f0-9]{32}$/.test(w.id))nwFail('world identity');
  nwText(w.name,256,'world name');nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
- for(const e of nwArray(w.entities,NW_LIMITS.entities,'entities',m)){
+ let lots=0;
+ for(const e of nwArray(w.entities,2*NW_LIMITS.entities,'entities',m)){
   const scope=nwOwnedScope(m),shells=scope?.entityShapes;
   if(shells)m.spend();
   if(!shells?.has(e)){
@@ -253,10 +272,13 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
   }
   nwAddressIn(e.id,allocation);
   if(ids.has(e.id))nwFail('duplicate address');ids.set(e.id,'entity');entities.set(e.id,e);
+  if(e.kind==='parcel')lots++;
   nwChoice(e.kind,NW_KINDS,'entity kind');nwChoice(e.origin,NW_ORIGINS,'origin');
   nwGeometry(e.geometry,e.kind,m);nwPayload(e.payload,e.kind,allocation,m);if(e.payload.imagePlacement?.warp)nwCheckImageWarpTopology(e.payload.imagePlacement,e.geometry.polygons,m);if(e.payload.imagery){imagePixels+=e.payload.imagery.width*e.payload.imagery.height;if(imagePixels>NW_IMAGE_LIMITS.worldPixels)nwFail('city decoded imagery exceeds sixteen MiB','RESOURCE_EXHAUSTED');}
  }
- for(const r of nwArray(w.relations,NW_LIMITS.relations,'relations',m)){
+ const capacity=nwSurveyCapacity(lots);
+ if(w.entities.length>capacity.entities)nwFail('entities length');
+ for(const r of nwArray(w.relations,capacity.relations,'relations',m)){
   nwRelation(r,allocation,m);
   if(ids.has(r.id))nwFail('duplicate address');ids.set(r.id,'relation');
   if(!entities.has(r.sourceId)||!entities.has(r.targetId))nwFail('dangling relation');

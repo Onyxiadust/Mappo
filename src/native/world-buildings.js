@@ -3,7 +3,7 @@
 import {nwDiversityWord} from './engine/town-generator.js';
 import {nwRoadLocateStation,nwRoadSegmentLength,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
-import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwCreateStructureMeter,nwWorldCapacity} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
 import {nwStartGeneration} from './generation-foundation.js';
 
@@ -147,9 +147,10 @@ export function nwWorldBuildings(city,p,selected,capacity){
   });
   return {...result,bytes,planning,plan:view.plan};
  }
- let room=NW_LIMITS.relations-world.relations.length,limit=0;
+ const limits=nwWorldCapacity(world);
+ let room=limits.relations-world.relations.length,limit=0;
  for(const s of sites){room-=s.owner?3:2;if(room<0)break;limit++;}
- let lo=0,hi=Math.min(limit,Math.floor((NW_LIMITS.entities-world.entities.length)/2)),best;
+ let lo=0,hi=Math.min(limit,Math.floor((limits.entities-world.entities.length)/2)),best;
  for(let n=hi;lo<hi;n=Math.ceil((lo+hi)/2)){
   try{best=build(n);lo=n;}
   catch(e){

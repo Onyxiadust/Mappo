@@ -519,3 +519,11 @@ Use the existing Inspect selection to control a region default and independent s
 ### Royal Reformation IX · Functional buildings
 
 The owner approved Batch IX on December 17, 2026. Continue the same World Generator after parcel selection. Use a separate seed in landscape preset 24 for footprints, heights and isolated roadside sites. Retain existing map formats. Keep lots when the editor cannot accept every building and report the shortfall. Validate actual entrance bindings, road connections, settlement exclusion, building rerolls, editing, history and archive reopening on dedicated Chromium and Firefox shards.
+
+### Great Divide capacity correction before X
+
+Owner approved expanding capacity for the populated map. Verify 3,261 lots, 3,261 houses, 61 rural buildings, 3,322 distinct road connections, an applied edit, history and archive reopening on dedicated Chromium and Firefox workers. Keep the original vacant-lot regression. Charge parcels to separate survey space up to the existing city size, with one extra relationship slot per parcel. Keep the base entity, asset pack, pixel and archive byte limits. Index water candidates and rule out entirely dry boxes before exact overlap tests. Scale physical edit work for terrain and expanded maps from the accepted record counts with bounded review and replay.
+
+### Next property integration · one delivery
+
+Bring the existing property features into the World Generator together. Feed surveyed lots and site conditions into the existing architecture, trade, household and estate planners. Use adjacent compatible frontage where a multi-building property needs more room. Preserve the entrance and road connection when fitting the main building, auxiliary wings, yards and grounds. Reuse the trade labels for signs, district rules, roof materials, property inspection and existing save domains. Keep smaller homes on tight sites. Check rural estates and dense towns together, including density changes, deterministic rerolls, access, editing, history and save reopening. Keep one preview and one set of controls. No separate setup or approval per property type.

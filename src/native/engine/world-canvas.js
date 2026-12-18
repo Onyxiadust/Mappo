@@ -1,3 +1,4 @@
+import {nwWorldCapacity} from './world-structure.js';
 import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter} from './world-structure.js';
 import {nwPaletteAppearanceRecordCount} from './world-palette.js';
 import {nwValidateScatterState} from './world-scatter.js';
@@ -52,7 +53,7 @@ export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palett
  // binding and its roof use the building's slot, independent of the
  // shared pool. Regional and default styles still consume shared slots.
  const combined=project.world.entities.length+paletteRecords+scatterRecords+records-2*attachedRoofs;
- if(combined>NW_LIMITS.entities)nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}const bytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
+ if(combined>nwWorldCapacity(project.world,m).entities)nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}const bytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
 }
 export function nwCanvasChanges(before,after){const a=before??nwEmptyCanvas(),b=after??nwEmptyCanvas(),out=[];if(JSON.stringify(a.defaults)!==JSON.stringify(b.defaults))out.push('defaults');for(const [kind,key]of [['regions','regionId'],['objects','targetId']]){const aa=new Map(a[kind].map(r=>[r[key],r])),bb=new Map(b[kind].map(r=>[r[key],r])),ids=kind==='objects'?[...new Set([...aa.keys(),...bb.keys()])].sort():[...bb.keys(),...[...aa.keys()].filter(k=>!bb.has(k))];for(const id of ids)if(JSON.stringify(aa.get(id))!==JSON.stringify(bb.get(id))||kind==='regions'&&a.regions.findIndex(r=>r.regionId===id)!==b.regions.findIndex(r=>r.regionId===id))out.push((kind==='regions'?'region:':'object:')+id);}return out;}
 const NW_CANVAS_CONTEXTS=new WeakMap();

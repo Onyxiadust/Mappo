@@ -108,7 +108,7 @@ export function nwPlanningPanel(side,make,id){
   label.textContent=(tight?'Low capacity':'Map capacity')+' · '+after.freeEntities+' entities left';
   const line=s=>make(body,'p',null,s);
   line(({flat:'Flat town',world:'Town and landscape',landscape:'New landscape',existing:'Open map · revision '+plan.revision})[mode]+' · '+c.bands+' terrain bands · '+c.waters+' water bodies');
-  line(after.entities+' / '+NW_LIMITS.entities+' entities · '+after.relations+' / '+NW_LIMITS.relations+' relationships');
+  line(after.entities+' / '+(after.entities+after.freeEntities)+' entities · '+after.relations+' / '+(after.relations+after.freeRelations)+' relationships');
   line(after.freeEntities+' entities and '+after.freeRelations+' relationships remain. These counts do not guarantee usable land or editing capacity.');
   const slots=Math.min(Math.floor(after.freeEntities/3),Math.floor(after.freeRelations/4));
   line('At most '+slots+' more simple terrace properties by record count alone, before new roads, districts or wings.');

@@ -30,7 +30,7 @@ import { nwEncodeNativeDocument,nwDecodeNativeDocument,nwPaletteParseText,nwEnco
 import { nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
 import { nwRenderPlan } from './preview-renderer.js';
 import { nwBuildTranslation } from './world-transformation.js';
-import { nwCreateStructureMeter,nwCreateResearchEditMeter,nwAssertMonotoneAllocation,nwValidateStructure } from './world-structure.js';
+import { NW_LIMITS,nwCreateStructureMeter,nwPhysicalEditMeter,nwCreateResearchEditMeter,nwAssertMonotoneAllocation,nwValidateStructure } from './world-structure.js';
 import { nwVerifyTranslationDelta } from './world-transaction-delta.js';
 import { nwCanonicalWorldBytes,NW_ARCHIVE_LIMITS,nwCreateResearchCanonicalScribe,nwWithResearchCanonicalScribe } from './world-archive.js';
 import { nwAdministrativeImpact,nwNormalizeLandIntent,nwReserveLand,nwBuildLand,nwVerifyLandDelta,nwIsFunctionalConstruction,nwChooseFunctionalConstruction,nwBuildFunctionalConstruction,nwVerifyFunctionalConstruction } from './world-land.js';
@@ -159,8 +159,11 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
  function resetIndex(){if(indexContext)nwResetGeometryIndexContext(indexContext);}
  let facts=null,adoptionWork=0,maintenanceWork=0,lastReviewWork=null,lastApplyWork=null;
  let accepted=null,used=new Set(),revision=0,pending=null,undoStack=[],redoStack=[],jurisdiction=null,lastPreparationBase=null,lastPreparationWork=null,preparationBudget=null,compactHistoryBytes=0;
- const EDIT_WORK=researchDoubleWork?12000000:6000000,REVIEW_WORK=researchDoubleWork?4000000:2000000,APPLY_WORK=EDIT_WORK-REVIEW_WORK,HISTORY_BYTES=16*1024*1024,HISTORY_ENTRIES=32;
- const editMeter=limit=>{const m=researchDoubleWork&&limit===8000000?nwCreateResearchEditMeter():nwCreateStructureMeter(limit);return researchGridSize===null?m:nwSetResearchGridSize(m,researchGridSize);};
+ // Scale the full physical proof with the accepted world, never with
+ // untrusted request sizes. Retain the ordinary and research profiles.
+ let REVIEW_WORK=researchDoubleWork?4000000:2000000,APPLY_WORK=REVIEW_WORK*2;
+ const HISTORY_BYTES=16*1024*1024,HISTORY_ENTRIES=32;
+ const editMeter=limit=>{const m=researchDoubleWork&&limit===8000000?nwCreateResearchEditMeter():nwPhysicalEditMeter(limit);return researchGridSize===null?m:nwSetResearchGridSize(m,researchGridSize);};
  function fresh(excluded){
   for(let i=0;i<16;i++){const n=entropy();if(typeof n!=='string'||!/^[a-f0-9]{32}$/.test(n))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Invalid secure namespace');if(!used.has(n)&&!excluded.has(n)){excluded.add(n);return n;}}
   throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Unable to allocate a distinct secure namespace');
@@ -197,6 +200,14 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   else nwValidateRelationships(detached.project,m);
   const plan=nwHostFreeze(nwRenderPlan(detached.project,m));
   const next=Object.freeze({document:detached,plan,session,revision:revision+1,...(addedDomains?{addedDomains}:{})});
+  if(editorQualifiedProfile&&!researchDoubleWork){
+   // A terrain support pass or an expanded survey requires full
+   // geometry validation. Flat cities retain the original edit profile.
+   const extended=w.entities.length>NW_LIMITS.entities||w.relations.length>NW_LIMITS.relations;
+   const count=extended||w.entities.some(e=>e.kind==='terrainBand')?w.entities.length+w.relations.length:0;
+   REVIEW_WORK=Math.min(6000000,Math.max(2000000,256*count));
+   APPLY_WORK=2*REVIEW_WORK;
+  }
   used=new Set([...used,...ex]);revision++;accepted=next;pending=null;undoStack=[];redoStack=[];compactHistoryBytes=0;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;lastPreparationWork=null;
   resetIndex();lastIndexReview=null;lastIndexApply=null;facts=nextFacts;adoptionWork=m.snapshot().spent;maintenanceWork=0;lastReviewWork=null;lastApplyWork=null;lastHistoryWork=null;return accepted;
  }

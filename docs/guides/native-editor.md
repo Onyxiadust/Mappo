@@ -793,3 +793,7 @@ With **Street-front parcels** enabled, use the slider next to **Inspect**. Selec
 The percentage controls the share of eligible lots kept in each settlement, rounded to the nearest whole lot. At 0% the settlement keeps its streets and districts. At 100% it keeps every lot that fits the editor’s capacity. With buildings enabled, each selected lot is a home site. Rural buildings are independent of settlement density. The percentage does not represent a resident count.
 
 With buildings disabled, **Save preset** stores density choices in landscape preset version 23. Overrides follow settlement numbers if the regional plan is rerolled. The unchanged 100% default without overrides uses version 22. A native map save keeps the resulting geometry.
+
+### Large populated maps
+
+The editor reserves additional space for surveyed lots. Each parcel adds room for its footprint and one relationship, up to 9,216 additional pairs. The base allowances remain 9,216 entities and 10,240 relationships. The archive still has a 20 MiB limit. High density, complicated shorelines and very large edits can still exhaust the available space or validation work. The preview reports the number of buildings placed.

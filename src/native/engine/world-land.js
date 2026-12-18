@@ -1,3 +1,4 @@
+import {nwWorldCapacity} from './world-structure.js';
 import {nwRiverLip,nwRequireEmptyTerrainEdit,nwGeometryPointLocation,nwGeometryWorldPolygons} from './world-geometry.js';
 import {NW_TERRAIN_ADMISSION,nwValidBuildingLabel} from './world-structure.js';
 import {nwDecodeAssetPackText,NW_ARCHIVE_LIMITS} from './world-archive.js';
@@ -547,11 +548,11 @@ function nwAssetSource(base,i,m){
 }
 function nwAssetLifecycle(i){return ['asset-detach','asset-retire-definition','asset-remove-preserve','asset-rename','building-label','building-height','building-image-attach','building-image-remove','building-image-align','image-resource-retire'].includes(i.operation);}
 function nwAssetReserve(base,i,m){
- if(i.operation==='building-image-create'){nwLandScope(base.world,null,false,m);if(base.world.entities.length>=NW_LIMITS.entities)nwLandFail('entity capacity exceeded','RESOURCE_EXHAUSTED');return nwPlanAddresses(base.world.allocation,base.world.allocation.namespaces[0].namespace,['asset'],m);}
- if(i.operation==='asset-import'){const pack=nwDecodeAssetPackText(i.text,m);nwLandScope(base.world,null,false,m);const images=pack.resources??[];if(pack.definitions.length+images.length>NW_LIMITS.entities-base.world.entities.length)nwLandFail('asset import exceeds existing entity capacity','RESOURCE_EXHAUSTED');const keys=pack.definitions.map((r,k)=>{m.spend();return pack.formatVersion===2?'definition:'+k:r.key;});for(let k=0;k<images.length;k++){m.spend();keys.push('resource:'+k);}return nwPlanAddresses(base.world.allocation,base.world.allocation.namespaces[0].namespace,keys,m);}
+ if(i.operation==='building-image-create'){nwLandScope(base.world,null,false,m);if(base.world.entities.length>=nwWorldCapacity(base.world,m).entities)nwLandFail('entity capacity exceeded','RESOURCE_EXHAUSTED');return nwPlanAddresses(base.world.allocation,base.world.allocation.namespaces[0].namespace,['asset'],m);}
+ if(i.operation==='asset-import'){const pack=nwDecodeAssetPackText(i.text,m);nwLandScope(base.world,null,false,m);const images=pack.resources??[];if(pack.definitions.length+images.length>nwWorldCapacity(base.world,m).entities-base.world.entities.length)nwLandFail('asset import exceeds existing entity capacity','RESOURCE_EXHAUSTED');const keys=pack.definitions.map((r,k)=>{m.spend();return pack.formatVersion===2?'definition:'+k:r.key;});for(let k=0;k<images.length;k++){m.spend();keys.push('resource:'+k);}return nwPlanAddresses(base.world.allocation,base.world.allocation.namespaces[0].namespace,keys,m);}
  let source;if(nwAssetLifecycle(i))nwAssetLifecycleSource(base,i,m);else source=nwAssetSource(base,i,m);
  const keys=nwAssetLifecycle(i)?[]:i.operation==='asset-capture'&&source.payload.imagery?['asset','image']:['asset'];
- if(keys.length>NW_LIMITS.entities-base.world.entities.length)nwLandFail('stamp and image resource exceed existing entity capacity','RESOURCE_EXHAUSTED');
+ if(keys.length>nwWorldCapacity(base.world,m).entities-base.world.entities.length)nwLandFail('stamp and image resource exceed existing entity capacity','RESOURCE_EXHAUSTED');
  return nwPlanAddresses(base.world.allocation,base.world.allocation.namespaces[0].namespace,keys,m);
 }
 function nwAssetBuild(base,i,res,m,validate=true){

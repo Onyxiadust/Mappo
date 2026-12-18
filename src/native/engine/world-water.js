@@ -69,21 +69,57 @@ function nwWaterEnvelope(rows,boxOf,m){
 function nwWaterAreaBox(polygons,m){
  return nwWaterEnvelope(polygons,p=>nwWaterBounds(p.outer,m),m);
 }
+// A connected box with no shoreline edge and one exterior point is dry.
+// Include every component and hole. Share only proofs from this validation
+// pass. Edge boxes are conservative and cannot authorize a contact.
+function nwWaterDryTest(polygons,m){
+ let edges;
+ const cells=new Map();
+ function dry(box){
+  if(!edges){
+   edges=[];
+   for(const p of polygons)for(const ring of [p.outer,...p.holes])for(let i=0;i<ring.length;i++){
+    m.spend();edges.push(nwWaterBounds([ring[i],ring[(i+1)%ring.length]],m));
+   }
+  }
+  if(box.minX < -NW_LIMITS.coordinate||box.minY < -NW_LIMITS.coordinate)return false;
+  for(const edge of edges)if(nwWaterBoxesMeet(box,edge,0,m))return false;
+  return nwGeometryPointLocation({x:box.minX||0,y:box.minY||0},polygons,m)==='outside';
+ }
+ return (bounds,radius)=>{
+  m.spend();
+  // Coordinates and widths are bounded by 100,000 metres. Include
+  // rounding at both ends of the swept corridor and any sliced station.
+  const pad=radius+1e-7;
+  const box={minX:bounds.minX-pad,minY:bounds.minY-pad,maxX:bounds.maxX+pad,maxY:bounds.maxY+pad};
+  const x=64*Math.floor((box.minX+box.maxX)/128),y=64*Math.floor((box.minY+box.maxY)/128);
+  if(box.minX>=x-16&&box.maxX<=x+80&&box.minY>=y-16&&box.maxY<=y+80){
+   const key=x+','+y;
+   if(!cells.has(key))cells.set(key,dry({minX:x-16,minY:y-16,maxX:x+80,maxY:y+80}));
+   if(cells.get(key))return true;
+  }
+  return dry(box);
+ };
+}
 function nwWaterInventory(waters,m){
  const rows=waters.map(body=>{
   m.spend();
   const parts=body.geometry.polygons.map(p=>{m.spend();return nwWaterBounds(p.outer,m);});
   const box=parts.length===1?parts[0]:nwWaterEnvelope(parts,b=>b,m);
-  return {body,parts,box};
+  return {body,parts,box,dry:nwWaterDryTest(body.geometry.polygons,m)};
  });
+ // Query in original order, including when a long carrier needs a scan.
+ const index=nwBuildObstructionGrid(rows.map(row=>({id:row.body.id,box:row.box})),m);
  const envelope=rows.length>1?nwWaterEnvelope(rows,row=>row.box,m):null;
  // A long carrier or a lake with separate components can straddle a
  // large dry gap. Keep individual component bounds and original body order.
  function candidates(bounds,radius){
   if(envelope&&!nwWaterBoxesMeet(bounds,envelope,radius,m))return null;
   let result=null;
-  for(const row of rows){
-   if(row.parts.some(part=>nwWaterBoxesMeet(bounds,part,radius,m))){
+  const hits=nwQueryObstructionGrid(index,bounds,radius+1e-7,m);
+  for(const i of hits??rows.keys()){
+   const row=rows[i];
+   if(row.parts.some(part=>nwWaterBoxesMeet(bounds,part,radius,m))&&!row.dry(bounds,radius)){
     m.spend();(result??=[]).push(row.body);
    }
   }
@@ -108,10 +144,11 @@ function nwWaterVisitBuildings(scope,box,radius,m,visit){
  }
 }
 function nwWaterCheckLand(inventory,scope,isolated,m){
- for(const {body,parts,box} of inventory.rows){
+ for(const {body,parts,box,dry} of inventory.rows){
   m.spend();
   nwWaterVisitBuildings(scope,box,0,m,row=>{
    if(parts.length>1&&!parts.some(part=>nwWaterBoxesMeet(row.box,part,0,m)))return;
+   if(dry(row.box,0))return;
    const loc=nwClassifyOccupiedArea(row.polygons,body.geometry.polygons,m);
    if(loc==='contained'||loc==='partial-overlap')nwWaterFail('building overlaps water',[row.id,body.id]);
   });

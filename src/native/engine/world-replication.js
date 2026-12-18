@@ -1,3 +1,4 @@
+import {nwWorldCapacity} from './world-structure.js';
 // RE-14: bounded area replication and reflection, no road topology copying.
 // All reservations are private, deterministic and against the accepted base.
 import {nwLedgerDetail} from './world-ledger.js';
@@ -74,7 +75,9 @@ function nwRepContextBody(base,request,m){
  if(copy){
   let entityCount=w.entities.length,relationCount=w.relations.length;
   for(const row of rows){m.spend();entityCount+=1+(row.path?1:0);relationCount+=row.owners.length+(row.path?2:0);}
-  if(entityCount>NW_LIMITS.entities||relationCount>NW_LIMITS.relations)nwRepFail('copy exceeds native world entity or relation capacity','RESOURCE_EXHAUSTED');
+  const capacity=nwWorldCapacity(w,m);
+  const lots=rows.filter(row=>row.e.kind==='parcel').length;
+  if(entityCount>Math.min(2*NW_LIMITS.entities,capacity.entities+lots)||relationCount>Math.min(NW_LIMITS.entities+NW_LIMITS.relations,capacity.relations+lots))nwRepFail('copy exceeds native world entity or relation capacity','RESOURCE_EXHAUSTED');
  }
  const reservation=nwPlanAddresses(w.allocation,w.allocation.namespaces[0].namespace,copy?[...ids]:[],m);
  return {i,w,es,rows,require,copy,axis,pivot:axis?(lo+hi)/2:0,reservation};
