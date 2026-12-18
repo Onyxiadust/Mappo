@@ -658,12 +658,18 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
  await get('api-close').click();assert.deepEqual((await read()).project,before.project);
  await get('generation-studio').click();await a('earth-back').click();await ready();
  if(!await a('studio-advanced').evaluate(e=>e.open))await a('studio-advanced').locator(':scope > summary').click();
- await a('recipe').selectOption('village');await ready();await a('lock-roads').check();await ready();
+ // Transfer the exact API Playground proposal, including its road lock.
+ // The standalone Studio witness covers an unlocked village separately.
+ await a('preset').setInputFiles({name:'village.generation.json',mimeType:'application/json',buffer:Buffer.from(reply.text)});
+ await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('lock-roads').checked);
+ await ready();
+ assert.equal(await a('target').inputValue(),'18');
  await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
  const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
  const text=await readFile(await file.path(),'utf8');
  const proposed=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
  assert.equal(proposed.summary.principalBuildings,18);
+ assert.deepEqual(JSON.parse(text),{...JSON.parse(reply.text),labels:true});
  await a('use').click();
  if(await get('replace').isVisible())await get('replace-discard').click();
  const city=await read();assert.equal(city.formatVersion,11);
