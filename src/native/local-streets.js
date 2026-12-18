@@ -187,6 +187,7 @@ export function nwLocalStreets(network,p){
    if(!owner)throw Error('Missing settlement reserve.');
    const row={center:c.id,roads:0,districts:0};
    rows.push(row);
+   if(network.summary.towns?.cores.some(t=>t.center===c.id)){row.town=true;continue;}
    if(rows.length>limit)continue;
    const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale);
    const ids=new Map();
@@ -224,7 +225,7 @@ export function nwLocalStreets(network,p){
    });
    host.previewLand({operation:'container-reshape',targetId:ward.id,polygons});
   });
-  const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads).map(r=>r.center)};
+  const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads&&!r.town).map(r=>r.center)};
   return {...network,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
  }
  const span=Math.max(...centers.map(c=>c.width));

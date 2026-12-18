@@ -25,7 +25,7 @@ function nwStreetLots(network,p,world){
   ...nwFrontageBox(r.points,r.width/2),points:r.points,radius:r.width/2
  }));
  const through=roads.slice(0,roads.length-local.streets).filter(r=>!r.incline&&!decks.has(r.id));
- const wards=network.plan.areas.filter(e=>e.kind==='region').sort(allocated);
+ const wards=network.plan.areas.filter(e=>e.kind==='region').filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
  const groups=[];
  let ri=roads.length-local.streets,wi=0;
  for(const row of local.rows){

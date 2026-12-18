@@ -1,3 +1,4 @@
+import {nwWorldTowns,nwWorldUplands} from './preview-generation.js';
 import {nwSculptDraft} from './sculpt.js';
 import {nwWildCountry} from './wild-country.js';
 import {nwDrawScatterInstances} from './preview-scatter.js';
@@ -350,20 +351,22 @@ function nwRegionalDraft(base,p,cache){
   return nwWildCountry(city,p);
  }
  const {parcelSeed,density,buildingSeed,architecture,...upstream}=p.regionPlan;
- const stage=p.stage??p.formatVersion,key=JSON.stringify([p.formatVersion>=26,upstream]);
+ const stage=p.stage??p.formatVersion,key=JSON.stringify([p.formatVersion>=26,upstream,upstream.town?[density,buildingSeed,parcelSeed,architecture]:null]);
  let city;
  if(cache&&stage>=21&&cache.key===key)city={...cache.city,recipe:p};
  else{
   city=nwPlanSettlements(base,p);
   if(stage>=20)city=nwRegionalHighways(base,city,p);
   if(stage>=21){
+   if(upstream.town)city=nwWorldTowns(city,p);
    city=nwLocalStreets(city,p);
    if(cache)Object.assign(cache,{key,city,frontage:null});
   }
  }
  if(stage<22)return city;
  if(cache&&cache.frontage?.seed!==parcelSeed)cache.frontage={seed:parcelSeed};
- return nwStreetParcels(city,p,cache?.frontage);
+ const populated=nwStreetParcels(city,p,cache?.frontage);
+ return upstream.town?nwWorldUplands(populated,p):populated;
 }
 export function nwMountainWorld(recipe){
  if([19,20,21,22,23,24,25,26,27,28,29].includes(recipe?.formatVersion)){
@@ -426,7 +429,7 @@ function nwBuildLandscape(p,bands,hydrology){
 
 // This draft has a separate lifetime from the town. Only the portable
 // terrain recipe crosses the generation boundary, even after a town edit.
-export function nwMountEarth({root,make,button,select,row,check,frame,actions,savePreset,accept}){
+export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,actions,savePreset,accept}){
  const generate=button(actions,'earth-generate','Generate world',()=>{
   const [land,water,plan,streets,parcels,houses]=crypto.getRandomValues(new Uint32Array(6));
   if(!lock.checked)seed.value=land;
@@ -448,7 +451,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const propertyDefaults={...NW_ARCHITECT_DEFAULTS,labels:true,share:35};
  let last={...draft,formatVersion:28,wildBase:27,wild:{seed:42,cover:75,farms:48},stage:25,baseVersion:17,width:2000,height:1600,
   water:{mode:'mixed',seed:42,width:12,count:0,lakes:0,coasts:0,shore:'natural',density:'moderate',locked:false},
-  regionPlan:{count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100},architecture:propertyDefaults}};
+  regionPlan:{town:'auto',count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100},architecture:propertyDefaults}};
  const survey=nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint,found});
  const panel=row(body,'side');body.insertBefore(panel,view);panel.hidden=true;
  let base=null,site=null,original=null,pending=null;
@@ -626,6 +629,17 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  });
  const character=check(homeTools,'earth-character','Local architecture and civic landmarks',true);
  character.onchange=()=>previewPlan();
+ let town='auto';
+ const profile=make(homeTools,'p','earth-town-profile');
+ function setTown(value){
+  town=value;
+  profile.textContent=value==='auto'?'Automatic towns':value?'Town settings · '+value.name:'Original World recipe';
+ }
+ setTown(town);
+ button(homeTools,'earth-town-copy','Use Town settings',()=>{
+  try{setTown(townDraft());previewPlan();}catch(e){profile.textContent=e.message;}
+ });
+ button(homeTools,'earth-town-auto','Automatic towns',()=>{setTown('auto');previewPlan();});
  const signPreview=check(homeTools,'earth-signs','Preview trade signs when inspecting',false);
  signPreview.onchange=()=>paint();
  const properties=nwArchitecturePanel(homeTools,make,button,select,'earth',()=>previewPlan(220));
@@ -708,7 +722,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const custom=streets&&parcels.checked&&(levels[0]!==100||Object.keys(levels).length>1);
   const stage=designs.architecture?25:populate?24:custom?23:streets?(parcels.checked?22:21):roads.checked?20:19;
   const physical=nwRegionRecipe({...draft,...(kingdom.checked&&roads.checked?{formatVersion:stage===25&&character.checked?27:26,stage}:{formatVersion:stage}),baseVersion:draft.formatVersion,regionPlan:{
-   ...designs,...(populate?{buildingSeed:buildingSeed.valueAsNumber}:{}),
+   ...designs,...(town&&stage===25?{town}:{}),...(populate?{buildingSeed:buildingSeed.valueAsNumber}:{}),
    ...(custom||populate?{density:levels}:{}),
    ...(streets&&parcels.checked?{parcelSeed:parcelSeed.valueAsNumber}:{}),
    ...(streets?{streetSeed:streetSeed.valueAsNumber}:{}),
@@ -809,6 +823,14 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
        }
        for(const [i,item] of [...list.children].entries())item.textContent+=' · '+houses.counts[i]+' homes';
        if(houses.count<houses.available)message.textContent+=' Editor capacity allows '+houses.count+' of '+houses.available+' buildings.';
+      }
+      const report=candidate.summary.towns;
+      if(report){
+       const high=report.upper,placed=high.counts?.reduce((a,b)=>a+b,0)??0;
+       parcelResult.textContent+=' · '+report.cores.length+' Town layouts · '+placed+' connected hillside and summit homes';
+       for(const r of report.fallback)list.children[r.center-1].textContent+=' · Regional layout used. '+r.reason;
+       for(const r of report.cores)if(r.requested!==r.target)list.children[r.center-1].textContent+=' · Town fit reduced from '+r.requested+' to '+r.target;
+       if(high.request)message.textContent+=' Upper homes '+placed+' of '+(high.request.terrace+high.request.summit)+'. '+(high.reason??'');
       }
       if(!available)message.textContent+=' No clear frontage fits this layout.';
       else if(capacity<available)message.textContent+=' Editor capacity allows '+capacity+' of '+available+' lots.';
@@ -956,7 +978,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
     use.disabled=save.disabled=false;
     if(pending?.regionPlan){
      const a=pending.regionPlan,version=pending.wildBase??pending.sculptBase??pending.formatVersion,stage=pending.stage??version;
-     character.checked=version===27;kingdom.checked=version>=26;roads.checked=stage>=20;
+     setTown(a.town);character.checked=version===27;kingdom.checked=version>=26;roads.checked=stage>=20;
      properties.load(a.architecture);homes.checked=stage>=24;buildingSeed.value=a.buildingSeed??42;
      levels={...(a.density??{0:100})};parcels.checked=stage>=22;parcelSeed.value=a.parcelSeed??a.streetSeed??a.seed;
      localStreets.checked=stage>=21;streetSeed.value=a.streetSeed??a.seed;pending=null;

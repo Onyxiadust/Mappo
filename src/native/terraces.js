@@ -309,6 +309,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   return {ring:[...ring,ring[0]],x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
  }).map(b=>({...b,l:Math.min(...b.x),r:Math.max(...b.x),b:Math.min(...b.y),t:Math.max(...b.y)}));
  function district(g,f,kind,count,localOnly=false){
+  if(reserve?.connectedOnly&&(localOnly||probes>=limit))return 0;
   if(q.search?.separate&&districts.length&&districts.every(d=>d.height===g.height)&&
    districts.every(d=>d.kind!==kind))return 0;
   // A local frame aligned to the rim. An 18 by 12 seed holds a short
@@ -348,7 +349,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const rect=box(l,r,bottom,6);
   const checkpoint=[world.entities.length,world.relations.length,allocation.highWater];
   const region=add('region',{kind:'area',z:0,polygons:rect},{role:'conceptual'});
-  world.relations.push({id:id(),kind:'admin-owner',sourceId:region.id,targetId:owner.id,payload:{}});
+  world.relations.push({id:id(),kind:'admin-owner',sourceId:region.id,targetId:reserve?.ownerAt?.(f)??owner.id,payload:{}});
   const points=[l+1.4,r-1.4].map(x=>({...pos(x,-4.4),z:0}));
   const [a,b]=points.map(position=>add('junction',{kind:'point',position},{}));
   const road=add('road',{kind:'path',interior:[]},{class:'ordinary',rights:'public',width:2.4,startId:a.id,endId:b.id});

@@ -22,7 +22,7 @@ export function nwRuralPlot(s,draw,compact=false){
 // peripheral holdings draw from the existing district trade/roof rules.
 export function nwWorldDistricts(city,p){
  const districts=new Map(),seed=p.regionPlan.seed;
- const wards=city.plan.areas.filter(a=>a.kind==='region').sort((a,b)=>+a.id.split(':').at(-1)-b.id.split(':').at(-1));
+ const wards=city.plan.areas.filter(a=>a.kind==='region').filter(a=>!city.summary.towns?.wards.includes(a.id)).sort((a,b)=>+a.id.split(':').at(-1)-b.id.split(':').at(-1));
  let at=0;
  for(const row of city.summary.local.rows){
   const c=city.summary.regionPlan.centers[row.center-1];
@@ -132,7 +132,7 @@ export function nwWorldWing(wing,id,transform,labels){
 export function nwPropertyDocument(source,world,rows){
  const project={...source.project,world};
  const properties=rows.map(r=>r.record),wings=properties.reduce((n,r)=>n+r.auxiliaries.length,0);
- const canvas=nwArchitectCanvas(project,{properties,wings});
+ const canvas=nwArchitectCanvas(project,{properties,wings},source.canvas);
  for(const r of rows){
   if(!r.record.auxiliaries.length)continue;
   const {color}=nwPropertyGround(r.members,r.plot,{kind:r.record.trade,road:r.road.width},nwCreateStructureMeter());

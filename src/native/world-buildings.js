@@ -50,7 +50,7 @@ function nwRuralSites(city,world,p){
  const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
  const serial=e=>Number(e.id.split(':').at(-1));
  const roads=[...plan.roads].sort((a,b)=>serial(a)-serial(b));
- const regional=roads.slice(0,roads.length-summary.local.streets);
+ const regional=roads.slice(0,roads.length-summary.local.streets).filter(r=>!summary.towns?.roads.includes(r.id));
  const barriers=plan.areas.filter(e=>['settlement','waterBody','terrainBand'].includes(e.kind));
  const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan')];
  function clear(s){

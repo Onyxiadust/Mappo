@@ -9,7 +9,7 @@ import {nwHeartTypes} from './kingdom.js';
 import {nwReserveClimbs} from './royal-reservations.js';
 import {nwMountainRoads} from './mountain-roads.js';
 import {nwSettleShelves} from './terraces.js';
-import {nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
+import {nwRoyalSurvey,nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
@@ -495,9 +495,10 @@ function nwFinishBends(city,q){
  s.bends={changes:[],mode:null,rejected};
  return city;
 }
-function nwStudioTown(p,measureOnly=false,progressive=false){
+function nwStudioTown(p,measureOnly=false,progressive=false,regional=null){
  // Only competing layouts for this one request can share climb proposals.
  const climbs=p.formatVersion>=50?new Map():null;
+ if(regional)return placeTown(p,false,null,null,null);
  return compareTown(p,measureOnly,progressive);
 function compareTown(p,measureOnly=false,progressive=false){
  nwCheckStudioPreset(p);
@@ -607,9 +608,9 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
   if(NW_DISTRICTS.includes(k)&&(mode==='mixed'||mode===k))packs[k]={text:nwStudioStampText(v),percent:v.percent};
   if(p.places.includes(k))custom[k]=nwStudioStampText(v);
  }
- let advanced=p.hearts?{...p.advanced}:p.advanced;
+ let advanced=p.hearts||regional?{...p.advanced}:p.advanced;
  for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter','expansion'])if(p[key])advanced[key]=p[key];
- const land=p.landscape?nwRiverTownPlan(p.landscape,guide,fit):null;
+ const land=p.landscape&&!regional?nwRiverTownPlan(p.landscape,guide,fit):null;
  if(p.formatVersion>=38){
   const household={...(p.household??{kind:'auto',labels:false,share:p.landscape.upperHouseholds,layout:'auto',guild:'auto',driveway:true})};
   // Feed both the valley and elevated fitters the native decorative mode.
@@ -637,19 +638,26 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  }
  if(fit)fit.homes=request.target;
  let occupy=null;
- if(p.formatVersion>=29&&!measureOnly){
+ if(p.formatVersion>=29&&!measureOnly&&!regional){
   const room=target-request.target,total=quotas.terrace+quotas.summit;
   const summit=total?Math.round(room*quotas.summit/total):0;
   occupy=nwReserveClimbs(land,input,{...p.landscape,search,...(guide?{rebuilding:true,gather:guide.gather===true}:{})},{summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings,climbs);
  }
+ if(regional==='options')return {engine,advanced,packs,nwEstateNames};
  const town=nwGenerateCrownTown(input,request,section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),pipeline.intent.seeds.sections,advanced,p.hearts,land);
+
  const {settlement,scatter}=town,points=settlement.landmarks??[];
  let canvas=town.canvas;
  if(p.formatVersion>=38)canvas??=nwEmptyCanvas();
  let project=town.project;
  let crossings=land?land.finish(project):0;
  let settlers=null;
- if(quotas&&!measureOnly){
+ if(regional){
+  project.world.allocation=structuredClone(project.world.allocation);
+  advanced.neighborhood={confluence:true,reclaim:true,living:true,centers:points,custom:!!(p.charter||p.household||p.builders)};
+  nwUpperArchitecture(project.world,{districts:[],civic:{places:[]}},engine,form,advanced,pipeline.intent.seeds.sections.buildings,mode,p.landscape.upperHouseholds,{packs,canvas,settlement});
+ }
+ if(quotas&&!measureOnly&&!regional){
   project.world.allocation=structuredClone(project.world.allocation);
   const room=target-request.target,total=quotas.terrace+quotas.summit;
   const summit=total?Math.round(room*quotas.summit/total):0;
@@ -691,6 +699,7 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
   }
   project={...project,world:{...project.world,entities:project.world.entities.map(e=>names.has(e.id)?{...e,payload:{...e.payload,label:names.get(e.id)}}:e)}};
  }
+ if(regional)return {town:{...town,project,canvas}};
  if(p.formatVersion>=47&&!measureOnly){
   const candidate={...project,world:structuredClone(project.world)};
   try{
@@ -1300,7 +1309,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   dismiss();install(bytes,text,true);return true;
  }
  const shared={root,make,button,select,row,check,savePreset:studio.savePreset,accept:installLandscape};
- const earth=nwMountEarth({...shared,...worldPage});
+ const earth=nwMountEarth({...shared,...worldPage,townDraft:()=>structuredClone(nwCurrentTownPreset(p))});
  const domain=nwMountDomain({...shared,...domainPage,source:()=>current,
   accept(bytes,planning){
    if(!nwCurrentPlan(planning,view())||busy())return false;
@@ -2609,4 +2618,234 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
 
  return {layers:nwStudioLayers,defaults:nwStudioDefaults,contract:nwStudioContract,start:nwStudioStart,
   check:nwCheckStudioPreset,town:nwStudioTown,randomize:nwRandomizeStudio,dialog:nwStudioDialog};
+}
+
+function nwRegionalTownDraft(p){return nwStudioFor(p).town(p,false,false,true);}
+
+// A World supplies the surveyed ground, water and intercity road network.
+// Keep the complete Town graph together, welding one real junction to its
+// regional counterpart. Local footprints, ports and asset geometry stay local.
+function nwTownDocument(city){return JSON.parse(new TextDecoder().decode(city.bytes));}
+function nwAdmitTown(city,p,doc){
+ const {bytes,planning,view}=nwStartGeneration('landscape',p).admit(nwAppearanceDocumentCapabilities(doc,nwCreateStructureMeter()));
+ return {...city,bytes,planning,plan:view.plan,propertyCanvas:doc.canvas};
+}
+function nwRegionalProfile(p,c){
+ const a=p.regionPlan,automatic=a.town==='auto';
+ const t=structuredClone(automatic?nwCurrentTownContract().presets.village:a.town);
+ const density=a.density[c.id]??a.density[0];
+ t.locks.parcels??=(a.parcelSeed^c.id)>>>0;
+ t.locks.buildings??=(a.buildingSeed^c.id)>>>0;
+ if(automatic){
+  t.settings.target=Math.max(1,Math.round(c.width*c.width/850));
+  if(a.architecture.pack){
+   t.pack=structuredClone(a.architecture.pack);
+   if(a.architecture.family.startsWith('pack:'))t.settings.form=a.architecture.family;
+   if(a.architecture.family.startsWith('district:'))t.settings.mode=a.architecture.family.slice(9);
+  }
+  if(a.architecture.charter)t.charter=structuredClone(a.architecture.charter);
+  t.masons={family:a.architecture.family,complexity:a.architecture.complexity,variety:a.architecture.variety};
+  t.household={kind:'auto',share:a.architecture.share,guild:'auto',layout:a.architecture.layout,labels:a.architecture.labels,growth:a.architecture.stage};
+  if(a.architecture.trade in NW_ESTATE_GUILDS)t.household.guild=a.architecture.trade;
+  if(a.architecture.profile!=='auto'||a.architecture.material!=='auto'){
+   t.charter??=nwDefaultCharter(t.pack?nwReadGenerationPack(t.pack).engine.NW_DISTRICTS:nwBaseTownEngine.NW_DISTRICTS);
+   for(const rule of Object.values(t.charter)){
+    if(a.architecture.profile!=='auto')rule.profile=a.architecture.profile;
+    if(a.architecture.material!=='auto')rule.material=a.architecture.material;
+   }
+  }
+  t.settings.density=72;
+  t.settings.openPercent=18;
+  t.settings.pattern=c.role==='Capital'?'radial':'organic';
+  t.labels=a.architecture.labels;
+  t.landscape.upperHouseholds=a.architecture.share;
+  if(t.settings.target<5)t.places=[];
+ }
+ t.settings.target=Math.round(t.settings.target*density/100);
+ if(automatic&&t.settings.target<5)t.places=[];
+ t.seed=(t.seed^a.streetSeed^Math.imul(c.id,2654435761))>>>0;
+ return t;
+}
+function nwAttachTown(city,p,c,draft,node){
+ const doc=nwTownDocument(city),world=doc.project.world,ns=world.allocation.namespaces[0];
+ const {town}=draft,src=town.project.world,serial=e=>Number(e.id.split(':').at(-1));
+ const owner=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b))[c.id-1];
+ const hub=world.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
+ const ids=new Map(),rows=[...src.entities,...src.relations].sort((a,b)=>serial(a)-serial(b));
+ for(const e of rows)ids.set(e.id,e.kind==='settlement'?owner.id:e===node&&hub?hub.id:'e:'+ns.namespace+':'+(++ns.highWater));
+ const copy=value=>JSON.parse(JSON.stringify(value,(k,v)=>ids.get(v)??v));
+ const move=v=>{v.x=v.x-node.geometry.position.x+c.x||0;v.y=v.y-node.geometry.position.y+c.y||0;};
+ function area(g){for(const poly of g.polygons)for(const ring of [poly.outer,...poly.holes])ring.forEach(move);}
+ const landmarks=copy(town.settlement.landmarks??[]).filter(v=>!v.space);
+ for(const v of landmarks)move(v);
+ const detail={center:c.id,landmarks,compounds:new Set(town.settlement.household.properties.map(b=>b.principalId)).size,homes:0,wings:0,roads:[],wards:[],lots:0};
+ for(const e of src.entities){
+  if(e===node&&hub)continue;
+  const row=copy(e),g=row.geometry;
+  if(g.kind==='area')area(g);
+  if(e.kind==='settlement'){owner.geometry=g;continue;}
+  if(e.kind==='building'){
+   move(g.transform);
+   if(row.payload.functionalClass==='decorative')detail.wings++;else detail.homes++;
+
+  }
+  if(e.kind==='region')detail.wards.push(row.id);
+  if(e.kind==='parcel')detail.lots++;
+  if(e.kind==='junction')move(g.position);
+  if(e.kind==='road'){g.interior.forEach(move);detail.roads.push(row.id);}
+  if(e.kind==='accessPath')g.points.forEach(move);
+  world.entities.push(row);
+ }
+ world.relations.push(...copy(src.relations));
+ if(town.canvas){
+  doc.canvas??=nwEmptyCanvas();
+  for(const key of ['objects','regions'])doc.canvas[key].push(...copy(town.canvas[key]));
+ }
+ if(town.scatter){
+  const scatter=copy(town.scatter);
+  for(const s of scatter.sources){
+   s.key='t'+c.id+'-'+s.key;
+   for(const op of s.operations)area(op.shape);
+  }
+  if(doc.scatter)doc.scatter.sources.push(...scatter.sources);else doc.scatter=scatter;
+ }
+ return {city:nwAdmitTown(city,p,doc),detail};
+}
+function nwRegionalRefusal(error){
+ if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
+ return error.message.slice(0,160);
+}
+export function nwWorldTowns(city,p){
+ const towns={cores:[],fallback:[],wards:[],roads:[]};
+ for(const c of city.summary.regionPlan.centers){
+  const t=nwRegionalProfile(p,c);
+  if(!t.settings.target)continue;
+  let reason='No street junction';
+  const requested=t.settings.target;
+  if(!city.plan.areas.some(e=>e.kind==='terrainBand'))t.landscape.hillside=t.landscape.summit=0;
+  // Only automatic sizing can relax. Preserve explicit profiles verbatim.
+  while(t.settings.target>0){
+  try{
+   const draft=nwRegionalTownDraft(t);
+   const nodes=draft.town.project.world.entities.filter(e=>e.kind==='junction');
+   const near=e=>Math.hypot(e.geometry.position.x,e.geometry.position.y);
+   const choices=new Set([nodes.slice().sort((a,b)=>near(a)-near(b))[0]]);
+   for(const k of ['x','y'])for(const sign of [-1,1])choices.add(nodes.slice().sort((a,b)=>sign*(a.geometry.position[k]-b.geometry.position[k]))[0]);
+   for(const node of choices)try{
+    const result=nwAttachTown(city,p,c,draft,node);
+    city=result.city;
+    const {roads,wards,...detail}=result.detail;
+    towns.cores.push({...detail,requested,target:t.settings.target,streets:roads.length,districts:wards.length});
+    towns.roads.push(...roads);towns.wards.push(...wards);
+    reason=null;break;
+   }catch(e){reason=nwRegionalRefusal(e);}
+  }catch(e){reason=nwRegionalRefusal(e);}
+  if(!reason||p.regionPlan.town!=='auto')break;
+  t.settings.target=Math.floor(t.settings.target/2);
+  if(t.settings.target<5)t.places=[];
+  }
+  if(reason)towns.fallback.push({center:c.id,reason});
+ }
+ return {...city,summary:{...city.summary,towns}};
+}
+function nwWorldClimb(city,p,t,request,centers){
+ const doc=nwTownDocument(city),{world}=doc.project,base=world.entities.length;
+ const q={...t.landscape,spanX:p.width,spanY:p.height,repairPass:true,search:{ascent:1}};
+ const serial=e=>Number(e.id.split(':').at(-1));
+ const rows=world.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).sort((a,b)=>serial(a)-serial(b));
+ const indices=new Map(rows.map((e,i)=>[e.id,i]));
+ const survey=nwRoyalSurvey(q,rows.map(e=>({...e,parent:indices.get(e.payload.parentId)??null}))).finish(world).after;
+ const owners=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b));
+ const nearest=f=>centers.reduce((a,b)=>Math.hypot(f.x-b.x,f.y-b.y)<Math.hypot(f.x-a.x,f.y-a.y)?b:a);
+ const reserve={base,connectedOnly:true,ownerAt:f=>owners[nearest(f).id-1].id};
+ const s=nwSettleShelves(doc.project,q,survey,request,p.regionPlan.buildingSeed,reserve);
+ const counts=city.summary.regionPlan.centers.map(()=>0);
+ if(!s.districts.length)return {city,counts,reason:'No connected shelf fit',attempts:s.routes.attempts};
+ reserve.populate();
+ for(const d of s.districts)counts[nearest(d.center).id-1]+=d.homes;
+ const {engine,advanced,packs,nwEstateNames}=nwStudioFor(t).town(t,false,false,'options');
+ const banks=nwBankCensus(world);
+ s.waterfront={doors:banks.districts.flatMap(d=>d.points),squares:0};
+ const landmarks=structuredClone(city.summary.towns.cores.flatMap(r=>r.landmarks));
+ // Valley properties are already built and decorated. They cannot
+ // serve as empty swap destinations for a civic building.
+ const occupied=world.entities.slice(0,base).filter(e=>e.kind==='building').map(e=>({id:e.id,principalId:e.id}));
+ const settlement={landmarks,charter:[],masons:[],household:{properties:occupied,attempted:0}};
+ const canvas=doc.canvas??=nwEmptyCanvas();
+ s.civic=nwCivicCenter({project:doc.project,canvas,settlement},s,t);
+ advanced.neighborhood={confluence:true,reclaim:true,living:true,centers:s.civic.places,custom:!!(t.charter||t.household||t.builders)};
+ s.architecture=nwUpperArchitecture(world,s,engine,t.settings.form,advanced,p.regionPlan.buildingSeed,t.settings.mode,q.upperHouseholds,{packs,canvas,settlement});
+ if(t.household?.labels){
+  const names=new Map(s.architecture.household.properties.map(b=>[b.id,nwEstateNames[b.kind]]));
+  for(const g of s.architecture.household.guilds??[])names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
+  for(const e of world.entities.slice(base))if(names.get(e.id))e.payload.label=names.get(e.id);
+ }
+ const wings=world.entities.slice(base).filter(e=>e.kind==='building'&&e.payload.functionalClass==='decorative').length;
+ let result,reason;
+ try{
+  const candidate=structuredClone(doc);
+  s.shelves=nwArchitectShelves(candidate.project.world,s,q);
+  result=nwAdmitTown(city,p,candidate);
+ }catch(error){
+  reason=nwRegionalRefusal(error);
+  result=nwAdmitTown(city,p,doc);
+ }
+ return {city:result,settlers:s,counts,wings,attempts:s.routes.attempts,ramps:s.routes.ramps,unmet:s.unmet,reason};
+}
+export function nwWorldUplands(city,p){
+ const {towns,regionPlan,buildings,parcels,local}=city.summary;
+ const counts=buildings.counts.slice(),available=(parcels.eligible??parcels.counts).slice();
+ let wings=0;
+ for(const core of towns.cores){
+  counts[core.center-1]+=core.homes;wings+=core.wings;
+  available[core.center-1]+=core.homes;
+ }
+ const centers=regionPlan.centers.filter(c=>counts[c.id-1]);
+ const t=centers.length?nwRegionalProfile(p,centers[0]):null;
+ let upper={},settlers={routes:{paths:[]}};
+ if(t&&city.plan.areas.some(e=>e.kind==='terrainBand')){
+  const request={terrace:0,summit:0};
+  for(const c of centers){
+   const core=towns.cores.find(r=>r.center===c.id);
+   const target=core?.target??nwRegionalProfile(p,c).settings.target;
+   const high=core?target-core.homes:Math.round(target*(t.landscape.hillside+t.landscape.summit)/100);
+   const top=Math.min(high,Math.round(target*t.landscape.summit/100));
+   request.terrace+=high-top;request.summit+=top;
+  }
+  if(request.terrace||request.summit)try{
+   const result=nwWorldClimb(city,p,t,request,centers);
+   ({city,settlers=settlers,...upper}=result);
+   for(const [i,n] of upper.counts.entries()){counts[i]+=n;available[i]+=n;}
+   wings+=upper.wings??0;
+  }catch(error){upper.reason=nwRegionalRefusal(error);}
+  upper.request=request;
+ }
+ const extra=counts.reduce((a,b)=>a+b,0)-buildings.count+buildings.rural;
+ const lotCounts=parcels.counts.map((n,i)=>n+counts[i]-buildings.counts[i]);
+ const finish={bends:0,widened:0,growth:0,rejected:[]};
+ if(t){
+  const landmarks=new Set(towns.cores.flatMap(c=>c.landmarks.map(v=>v.id)));
+  for(const mode of [0,1,2])try{
+   const doc=nwTownDocument(city);
+   const changes=nwSerpentineRoads(doc.project.world,settlers,t.landscape,mode);
+   if(changes.length)city=nwAdmitTown(city,p,doc);
+   finish.bends=changes.length;break;
+  }catch(error){finish.rejected.push(nwRegionalRefusal(error));}
+  for(const widen of [true,false])try{
+   const doc=nwTownDocument(city);
+   const plan=nwMetropolis(doc.project.world,t.settings,widen,landmarks);
+   const growth=plan.districts.reduce((n,d)=>n+d.growth.length,0);
+   if(growth||plan.widened.length)city=nwAdmitTown(city,p,doc);
+   finish.widened=plan.widened.length;finish.growth=growth;break;
+  }catch(error){finish.rejected.push(nwRegionalRefusal(error));}
+ }
+ const {project,canvas}=nwTownDocument(city);
+ const propertyLabels=new Map(project.world.entities.filter(e=>e.kind==='building'&&e.payload.label).map(e=>[e.id,e.payload.label]));
+ const landmarks=new Set([...(city.landmarks??[]),...towns.cores.flatMap(c=>c.landmarks.map(l=>l.id))]);
+ const compounds=buildings.compounds+towns.cores.reduce((n,c)=>n+c.compounds,0)+(new Set(settlers.architecture?.household?.properties.map(b=>b.principalId))).size;
+ const summary={...city.summary,towns:{...towns,upper,finish},
+  local:{...local,streets:local.streets+towns.roads.length,districts:local.districts+towns.wards.length},
+  parcels:{...parcels,count:parcels.count+extra,available:parcels.available+extra,counts:lotCounts,eligible:available},
+  buildings:{...buildings,signs:propertyLabels.size,compounds,count:buildings.count+extra,available:buildings.available+extra,counts,wings:buildings.wings+wings}};
+ return {...city,summary,propertyLabels,landmarks,propertyCanvas:canvas,worldId:project.world.id};
 }

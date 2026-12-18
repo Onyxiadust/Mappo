@@ -10,7 +10,14 @@ import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 export function nwPlanTerrain({regionPlan,baseVersion,stage,wild,wildBase,sculpt,sculptBase,...p}){
  return nwReadWaterways({...p,formatVersion:baseVersion});
 }
+import {nwCurrentTownPreset} from './preview-generation.js';
 export function nwRegionRecipe(p){
+ if(p?.regionPlan&&Object.hasOwn(p.regionPlan,'town')){
+  const {town,...regionPlan}=p.regionPlan;
+  const base=nwRegionRecipe({...p,regionPlan});
+  if(!base.regionPlan.architecture)throw Error('Town plans require designed properties.');
+  return Object.freeze({...base,regionPlan:Object.freeze({...base.regionPlan,town:town==='auto'?town:nwCurrentTownPreset(town)})});
+ }
  if(p.formatVersion===29){
   const {sculpt,sculptBase,...raw}=p;
   if(!Number.isInteger(sculptBase)||sculptBase<19||sculptBase>28)throw Error('Invalid sculpting base.');
@@ -64,6 +71,12 @@ function reserve(grid,a,capacity){
  const ranked=sites.filter(Boolean).map(s=>({...s,rank:s.score*(.7+.6*draw(s,'appeal'))}))
   .sort((u,v)=>v.rank-u.rank||u.i-v.i);
  if(!ranked.length)throw Error('No clear ground at this survey resolution. Change the terrain or water.');
+ // Favor a habitable high reserve when the requested profile calls for
+ // elevated districts. Keep pinned sites and the regional road checks.
+ if(a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
+  const i=ranked.findIndex(s=>s.height>0&&s.span>=size*3&&s.score>=ranked[0].score*.5);
+  if(i>0)ranked.unshift(...ranked.splice(i,1));
+ }
  if(a.pin){
   const k=ranked.findIndex(s=>s.x===a.pin[0]&&s.y===a.pin[1]);
   if(k<0)throw Error('The pinned center must be a clear survey square.');

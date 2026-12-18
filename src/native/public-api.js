@@ -137,8 +137,12 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
   if(value!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');
  }
  function landscapeRequest(text,fn){
-  if(typeof text!=='string'||text.length>NW_LANDSCAPE_BYTES||new TextEncoder().encode(text).length>NW_LANDSCAPE_BYTES)nwPublicFail('expected landscape JSON up to 144 KiB');
-  try{return fn(nwWorldPreset(JSON.parse(text)));}
+  if(typeof text!=='string'||text.length>NW_ARCHIVE_LIMITS.bytes||new TextEncoder().encode(text).length>NW_ARCHIVE_LIMITS.bytes)nwPublicFail('expected landscape JSON within the archive limit');
+  try{
+   const value=JSON.parse(text);
+   if(value?.regionPlan?.town?.formatVersion!==58&&new TextEncoder().encode(text).length>NW_LANDSCAPE_BYTES)nwPublicFail('expected landscape JSON up to 144 KiB');
+   return fn(nwWorldPreset(value));
+  }
   catch(error){
    if(nwGetDiagnostic(error))throw error;
    nwPublicFail(error instanceof SyntaxError?'invalid landscape JSON':String(error.message).slice(0,250));

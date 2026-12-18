@@ -106,7 +106,7 @@ export function nwWildCountry(city,p){
  const doc=JSON.parse(new TextDecoder().decode(city.bytes)),{project}=doc;
  const grid=nwWildSurvey(project,p),plots=nwWildLandscape(grid,p),pipeline=nwStartGeneration('landscape',p);
  function build(n){
-  const chosen=plots.slice(0,n),sources=[],operations=[],counts={};
+  const chosen=plots.slice(0,n),sources=[...(doc.scatter?.sources??[])],operations=[],counts={};
   for(const {kind,paint,source} of chosen){
    counts[kind]=(counts[kind]??0)+1;
    if(source)sources.push(source);

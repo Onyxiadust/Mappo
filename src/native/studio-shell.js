@@ -43,7 +43,7 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
    if(job!==ticket)return;
    if(!canRead())throw Error('The open map changed. Reopen Generation Studio.');
    const next=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer));
-   if(next?.format==='mappo-mountain-preset'&&buffer.byteLength>terrainLimit)throw Error('Terrain preset exceeds 144 KiB.');
+   if(next?.format==='mappo-mountain-preset'&&next.regionPlan?.town?.formatVersion!==58&&buffer.byteLength>terrainLimit)throw Error('Terrain preset exceeds 144 KiB.');
    unlock();readPreset(next);
   }catch(e){if(job===ticket)error(e);}
   finally{if(job===ticket){unlock();browse.disabled=false;}}
@@ -75,7 +75,7 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
    const recipe=getRecipe();if(!recipe)return;
    const town=recipe.format==='mappo-generation-preset';
    const blob=new Blob([JSON.stringify(recipe)],{type:'application/json'});
-   if(blob.size>(town?archiveLimit:terrainLimit))return error(Error('Preset exceeds its file size limit.'));
+   if(blob.size>(town||recipe.regionPlan?.town?.formatVersion===58?archiveLimit:terrainLimit))return error(Error('Preset exceeds its file size limit.'));
    const link=make(root,'a');
    const title=recipe.regionPlan?'Region-'+recipe.regionPlan.seed:recipe.founding?'Settlement-'+recipe.founding.seed:recipe.name||'Terrain-'+recipe.seed;
    link.download=title.replace(/[^a-z0-9_-]+/gi,'-')+(town?'.generation.json':'.mountain.json');
