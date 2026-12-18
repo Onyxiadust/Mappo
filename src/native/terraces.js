@@ -658,3 +658,8 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  }
  return {districts,unmet:needs,scans:scanned.length};
 }
+
+// Reuse the terrace parcel, entrance and binding contract for surveyed streets.
+export function nwStreetHome(world,lot,owner,style){
+ placeHome(world,lot,owner,style);
+}

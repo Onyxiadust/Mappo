@@ -546,9 +546,9 @@ Choose **Generate Random World** to preview a new river valley, alpine lake dist
 - **Advanced settings** contains terrain and water details, survey, terrain planner, current-map settlement, community packs, stamps, section locks and detailed town controls.
 - **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, including its original generator version. Loading clears the three session locks.
 
-### Terrain only
+### Terrain and settlements
 
-Choose **Generation Studio → Terrain only** for a new uninhabited map. This opens a separate draft. **Back to town** restores the town settings. It does not place the town on the new terrain.
+Choose **Generation Studio → Terrain & settlements** for a new uninhabited map. This opens a separate draft. **Back to town** restores the town settings. It does not place the town on the new terrain.
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
@@ -562,7 +562,7 @@ The preview shows placed and requested counts. Springs favor high ground. Channe
 
 ### Settlement survey
 
-Open **Generation Studio → Terrain only**. Choose a **Settlement survey** preference above the map. The survey is a read-only overlay on your current draft. You can switch it off at any time. It does not place a settlement, change the terrain or add fields to your preset or saved map.
+Open **Generation Studio → Terrain & settlements**. Choose a **Settlement survey** preference above the map. The survey is a read-only overlay on your current draft. You can switch it off at any time. It does not place a settlement, change the terrain or add fields to your preset or saved map.
 
 - **Balanced** favors wide clear ground, a large connected area and a shorter level walk to water. Narrow passes receive a lower score.
 - **Waterfront** sorts by the fewest grid steps to a water square on the same surface. A cliff, even one facing a river, can prevent a level approach.
@@ -572,6 +572,16 @@ Open **Generation Studio → Terrain only**. Choose a **Settlement survey** pref
 Enter a minimum clear width in metres to filter candidate centers. Zero includes every width. Green marks qualifying connected areas. Previous and Next move between their best matching centers. Click any square to inspect it, including water and cliff edges. The dashed outline is the largest centered square of whole, clear grid cells. Connected area includes the whole adjoining dry patch on the same surface. The overall clear area includes all clear squares, even outside your filter.
 
 Grid spacing is shown beneath the map. Partial strips at the edges do not count. A narrow feature can rule out a whole square. Water distance is an estimate to a water-intersecting square along the grid. A survey is not a building count, road route or construction guarantee.
+
+### First settlements
+
+In **Generation Studio → Terrain & settlements**, generate a landscape or load a terrain preset. Choose **Find a settlement site** to use the balanced recommendation. To choose another site, change the survey preference, browse the matching areas or click a clear square. The minimum width filters recommendations. You can still choose a smaller clear square manually.
+
+Choose **Settle here** to preview a settlement. Enter the number of buildings you want. The preview shows the number placed and the number of street segments. Use **Show whole map** to see the settlement in context. **Reroll settlement** keeps the site, terrain and water fixed. Lock the settlement seed to keep the same random input as you change the requested size. **Back to survey** discards the preview and returns to the site. **Use this settlement** opens the result in the editor after the usual replacement check.
+
+The street network grows on one continuous surface. It can stop at a bank, cliff or world edge. If the search runs out of frontage, try a different settlement seed or site. A shortfall describes this layout's result. It does not establish the maximum population the area could support. The streets do not automatically cross water or climb to other shelves.
+
+**Save settlement preset** records the underlying terrain preset, survey coordinates, building target, settlement seed and seed lock in landscape version 18. Load the preset to regenerate the preview. Save the native map separately to retain later edits. Previously saved terrain and water presets remain supported.
 
 ### Earlier generator versions
 

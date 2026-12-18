@@ -84,7 +84,7 @@ export function nwSurveyChoices(grid,mode,minimum=0){
  return [...best.values()].sort(compare);
 }
 
-export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint}){
+export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint,found}){
  const mode=select(tools,'earth-survey','Settlement survey',[['off','Off'],['balanced','Balanced'],['shore','Waterfront'],['high','High ground'],['space','Open space']]);
  const width=make(tools,'label',null,'Min. clear width (m)'),minimum=make(width,'input','earth-minimum');
  minimum.type='number';minimum.min=0;minimum.value=0;minimum.step='any';minimum.style.width='100%';
@@ -93,16 +93,19 @@ export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,p
  const nav=row(bar),status=make(nav,'strong','earth-survey-status');
  status.style.flex='1 1 200px';
  const back=button(nav,'earth-prev','Previous',()=>move(-1)),next=button(nav,'earth-next','Next',()=>move(1));
+ const settle=button(nav,'earth-found','Settle here',()=>found(grid.sites[active]),'primary');
+ const start=button(tools,'earth-find','Find a settlement site',()=>{mode.value='balanced';changed();});
  const info=make(bar,'div','earth-site');info.setAttribute('role','status');
  const key=make(bar,'div','earth-survey-key');key.style.cssText='font-size:12px;color:#456158';
  let grid=null,choices=[],active=-1,index=0,dirty=true,camera=null;
  function reset(){
   grid=null;choices=[];active=-1;dirty=true;camera=null;
   status.textContent=info.textContent=key.textContent='';
-  back.disabled=next.disabled=true;
+  settle.disabled=back.disabled=next.disabled=true;
  }
  function changed(){
   dirty=true;bar.hidden=width.hidden=mode.value==='off';
+  start.hidden=!bar.hidden;
   canvas.style.cursor=bar.hidden?'default':'crosshair';paint();
  }
  mode.onchange=minimum.oninput=changed;
@@ -125,6 +128,7 @@ export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,p
  };
  function describe(){
   const s=grid.sites[active],c=grid.cells[active],n=choices.length;
+  settle.disabled=!s;
   const current=choices[index]?.i===active;
   status.textContent=(n?(current?'Area '+(index+1)+' of '+n:'Inspecting · '+n+' matching areas'):'No matching areas')+
    ' · '+(grid.clearArea/10000).toLocaleString('en-US',{maximumFractionDigits:2})+' ha clear overall';
@@ -179,5 +183,18 @@ export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,p
   }
   ctx.restore();
  }
- return {reset,draw};
+ function preview(on){
+  mode.parentNode.hidden=on;bar.hidden=width.hidden=on||mode.value==='off';
+  start.hidden=on||mode.value!=='off';canvas.style.cursor=bar.hidden?'default':'crosshair';
+ }
+ function restore(candidate,point){
+  mode.value='balanced';minimum.value=0;preview(false);
+  grid=nwGreatSurvey(candidate);choices=nwSurveyChoices(grid,mode.value);
+  const site=grid.sites.find(s=>s&&s.x===point.x&&s.y===point.y);
+  if(!site)throw Error('Saved settlement site is no longer clear.');
+  active=site.i;index=choices.findIndex(s=>s.patch===site.patch);dirty=false;
+  return site;
+ }
+ return {reset,draw,preview,restore};
+
 }

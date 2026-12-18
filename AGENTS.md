@@ -1,3 +1,7 @@
+## Royal Reformation · Batch V · approved December 17, 2026 Pacific
+
+The First Settlements adds a settlement preview to surveyed terrain drafts. Keep existing terrain, water and the selected point fixed when rerolling civilization. Preserve functional access, editable geometry and earlier presets. Report actual placement and shortfalls. Use the two dedicated world-village shards. No merge or release.
+
 ## Royal Reformation · Batch IV · approved December 17, 2026 Pacific
 
 The Great Survey assesses uninhabited terrain drafts. Keep the survey read-only, preserve generation seeds, geometry and saves, expose every qualifying connected area and explain limitations of sampled estimates. Settlement placement remains a later batch. Use the dedicated world-survey shards and a small local sample. No merge or release.

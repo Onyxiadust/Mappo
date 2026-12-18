@@ -471,3 +471,11 @@ Inspect the admitted uninhabited draft within the requested dimensions, includin
 Compute square clearance with eight-neighbor distance from obstructions and the boundary. Compute water approaches with four-neighbor travel across the same support, excluding rim cells. Rank one center per qualifying patch, expose all qualifying patches and allow point inspection independent of rank. Keep preferences and filters transient. No new save format, seed, entity, route or settlement.
 
 Add current-law-world-survey-chromium and current-law-world-survey-firefox for the survey checks. Preserve all 126 browser assignments, 33 Node shards and the independent reference job.
+
+### Royal Reformation V · The First Settlements
+
+Landscape version 18 wraps the original terrain recipe (15–17) with a clear survey coordinate and settlement choices. Rebuild and validate the uninhabited draft before growing streets. Keep its physical geometry intact. Check full road and parcel envelopes against water, contour edges and map bounds. Create a connected set of ordinary streets and reuse the terrace entrance, parcel, pedestrian path and access binding machinery. A settlement is an administrative envelope. Its bounds do not certify the buildability of the enclosed ground.
+
+Grow until the requested count, the available connected frontage or a native resource limit is reached. Report the result. A shorter validated prefix can survive archive work exhaustion. Each preview covers a single site and surface. Later work can connect separate settlements. The map format remains unchanged.
+
+Scout adds current-law-world-village-chromium and current-law-world-village-firefox. Keep the previous 128 browser assignments and 33 Node shards stable.

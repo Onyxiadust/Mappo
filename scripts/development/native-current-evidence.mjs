@@ -1,3 +1,4 @@
+import {qualifyFoundingBrowser,verifyFoundingReceipt} from './royal-world-village-browser.mjs';
 import {qualifySurveyBrowser,verifySurveyReceipt} from './royal-world-survey-browser.mjs';
 import {qualifyWaterwaysBrowser,verifyWaterwaysReceipt} from './royal-waterways-browser.mjs';
 import {qualifyDelugeBrowser,verifyDelugeReceipt} from './royal-deluge-browser.mjs';
@@ -90,6 +91,7 @@ const lawChecks=Object.freeze({
  deluge:qualifyDelugeBrowser,
  waterways:qualifyWaterwaysBrowser,
  'world-survey':qualifySurveyBrowser,
+ 'world-village':qualifyFoundingBrowser,
 });
 const lawLanes=['chromium','firefox'].flatMap(engine=>Object.keys(lawChecks).slice(1).map(key=>'current-law-'+key+'-'+engine));
 export const SESSION_LANES=Object.freeze(['chromium','firefox'].flatMap(engine=>[...PLAYABILITY_SCENES.map(scene=>'current-playability-'+engine+'-'+scene),'current-law-'+engine]));
@@ -194,6 +196,7 @@ for(const engine of ['chromium','firefox']){
  verifyDelugeReceipt(await receipt('current-law-deluge-'+engine,'deluge-'+engine+'.json'),expected);
  verifyWaterwaysReceipt(await receipt('current-law-waterways-'+engine,'waterways-'+engine+'.json'),expected);
  verifySurveyReceipt(await receipt('current-law-world-survey-'+engine,'world-survey-'+engine+'.json'),expected);
+ verifyFoundingReceipt(await receipt('current-law-world-village-'+engine,'world-village-'+engine+'.json'),expected);
 }
  const canvasIdentity=await rcv02WitnessIdentity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+'current-api-'+engine,'royal-canvas-rcv02-'+engine+'.json')));verifyRcv02WorkflowWitness(receipt,{...manifest,...identity,...canvasIdentity,engine});}
  const roadsIdentity=await rcv05Identity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+canvasLane('05',engine,'api'),'royal-canvas-rcv05-'+engine+'.json')));verifyRcv05Roads(receipt,{...manifest,...identity,engine,...roadsIdentity});}
