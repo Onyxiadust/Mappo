@@ -19,7 +19,7 @@ export function nwReadDeluge(p){
 
 // Sample the actual editable contours. Clearance includes child rims,
 // so even a lake entirely within a basin cannot cover an inner shelf.
-function nwDrainagePoint(x,y,bands){
+export function nwDrainagePoint(x,y,bands){
  let gap=Infinity,z=0;
  const rims=[];
  for(const b of bands){

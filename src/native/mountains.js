@@ -1,4 +1,6 @@
-import {nwDeluge,nwDryEarth,nwReadDeluge} from './deluge.js';
+import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+import {nwReadWaterways,nwWaterways} from './waterways.js';
+import {nwDeluge,nwDryEarth} from './deluge.js';
 import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
 import {nwEstateDescription} from './great-estates.js';
 import {nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
@@ -18,7 +20,7 @@ import {NW_NATURAL_FORMS,nwNaturalOrder} from './natural-order.js';
 // Royal Topography RT-02. Geometry depends only on the portable recipe.
 // Fresh editor identities and timestamps are deliberately outside the seed.
 import {nwDrawNative,nwFitCamera} from './engine/preview-renderer.js';
-import {nwEmptyProject,nwCreateStructureMeter} from './engine/world-structure.js';
+import {nwEmptyProject,nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwSurveyTerrain} from './topography.js';
 import {NW_APP_VERSION} from './version.js';
@@ -97,7 +99,7 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
- if([15,16].includes(p?.formatVersion))return nwReadDeluge(p);
+ if([15,16,17].includes(p?.formatVersion))return nwReadWaterways(p);
  if(p?.formatVersion===14){
   const {estateBase,grounds,...raw}=p;
   if(![7,8,9,10,11,12,13].includes(estateBase)||grounds!==true)throw Error('Choose specialized estate grounds.');
@@ -193,14 +195,14 @@ export function nwLandscapeSeeds(p){
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
- if(p.formatVersion===16){
+ if(p.formatVersion>=16){
   const land=layer==='terrain'||layer==='all'&&!p.locked,water=layer==='water'||layer==='all'&&!p.water.locked;
   if(!land&&!water||land&&p.locked||water&&p.water.locked)throw Error('Unlock the selected seed to reroll.');
   const next=old=>{
    const value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
    return value===old?(value+1)>>>0:value;
   };
-  return nwReadDeluge({...p,seed:land?next(p.seed):p.seed,water:{...p.water,seed:water?next(p.water.seed):p.water.seed}});
+  return nwReadWaterways({...p,seed:land?next(p.seed):p.seed,water:{...p.water,seed:water?next(p.water.seed):p.water.seed}});
  }
  if(p.formatVersion===15){
   if(p.locked||!["all","terrain"].includes(layer))throw Error("Unlock the terrain seed to reroll land.");
@@ -220,7 +222,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe){
- if(recipe?.formatVersion===16)return nwIndependentBands(nwDryEarth(nwReadDeluge(recipe)));
+ if([16,17].includes(recipe?.formatVersion))return nwIndependentBands(nwDryEarth(nwReadWaterways(recipe)));
  if(recipe?.formatVersion===15)return nwIndependentBands(recipe);
  const p=nwMountainRecipe(recipe),plateau=p.form==='plateau',range=p.form==='range';
  if(Object.hasOwn(NW_NATURAL_FORMS,p.form))return nwNaturalOrder(p,nwMountainBands).bands;
@@ -306,8 +308,32 @@ export function nwMountainBands(recipe){
 }
 
 export function nwMountainWorld(recipe){
- const p=nwMountainRecipe(recipe),pipeline=nwStartGeneration('landscape',p),land=p.formatVersion<15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const p=nwMountainRecipe(recipe),land=p.formatVersion<15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
  const bands=land?.bands??nwMountainBands(p);
+ const hydrology=p.formatVersion===17?nwWaterways(p,bands):null;
+ if(!hydrology)return nwBuildLandscape(p,bands,land,null);
+ // Archive validation and the editor survey have independent work
+ // meters. Keep the longest admissible prefix, including any parent
+ // channel before its tributaries. Never change the terrain.
+ const {waters,report}=hydrology;
+ let lo=0,hi=waters.length,fit=null;
+ while(lo<=hi){
+  const n=hi===waters.length?hi:Math.floor((lo+hi)/2);
+  const rows=waters.slice(0,n),counts={river:0,lake:0,ocean:0};
+  for(const row of rows)counts[row.waterKind]++;
+  try{
+   fit=nwBuildLandscape(p,bands,land,{waters:rows,report:{...report,counts,
+    reason:n===waters.length?report.reason:'Native validation work budget reached.'}});
+   lo=n+1;
+  }catch(e){
+   if(!n||!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))throw e;
+   hi=n-1;
+  }
+ }
+ return fit;
+}
+function nwBuildLandscape(p,bands,land,hydrology){
+ const pipeline=nwStartGeneration('landscape',p);
  const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
  const id=i=>'e:'+ns+':'+(i+1);
  project.world.entities=bands.map(({name,outer,parent,deltaMm},i)=>({
@@ -315,7 +341,7 @@ export function nwMountainWorld(recipe){
   payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
  }));
  let flow=null;
- const waters=p.formatVersion===16?nwDeluge(p,bands):land?.waters??[];
+ const waters=hydrology?hydrology.waters:p.formatVersion===16?nwDeluge(p,bands):land?.waters??[];
  for(const {name,waterKind,geometry} of waters)
   project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
  const ground=pipeline.ground(project);
@@ -356,7 +382,7 @@ export function nwMountainWorld(recipe){
    for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
   }
  }
- const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
+ const summary={...(hydrology?{water:hydrology.report}:{}),seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
   routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
   squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
   ...(p.architecture?{compounds:terraces.architecture.compounds,requestedCompounds:terraces.architecture.requested,
@@ -854,14 +880,25 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   seed.value=nwRollLandscape(read(),'terrain').seed;update();
  },'primary');
  const mode=select(side,'earth-water','Water',[['none','None'],['mixed','Coast, lakes and rivers'],['rivers','Rivers'],['lakes','Lakes'],['coast','Coast']]);
- const wet=make(side,'div'),rivers=row(wet,'grid');
- const count=number(rivers,'count','River channels',0,3),channelWidth=number(rivers,'channel','Width (m)',2,30);
+ const wet=make(side,'div');
+ const density=select(wet,'earth-density','Water amounts',[['exact','Exact counts'],['arid','Random · Arid'],['sparse','Random · Sparse'],['moderate','Random · Moderate'],['wet','Random · Wet'],['flooded','Random · Flooded']]);
+ const shore=select(wet,'earth-shore','Coast shape',[['natural','Natural bays'],['peninsulas','Peninsulas'],['islands','Offshore islands']]);
+ const rivers=row(wet,'grid');
+ const count=number(rivers,'count','River channels',0,Number.MAX_SAFE_INTEGER),channelWidth=number(rivers,'channel','Width (m)',.01,NW_LIMITS.coordinate);
+ channelWidth.step='any';
+ const lakes=number(rivers,'lakes','Lakes',0,Number.MAX_SAFE_INTEGER),coasts=number(rivers,'coasts','Coasts',0,Number.MAX_SAFE_INTEGER);
+ const legacy=make(wet,'p',null,'Replaying an earlier water preset. Changing amounts or coast shape upgrades its water layout.','hint');
+ let replay=false;
+ const upgrade=()=>{replay=false;update();};
+ density.onchange=shore.onchange=upgrade;
+ for(const input of [count,lakes,coasts,channelWidth])input.oninput=()=>{replay=false;update(180);};
  const waterSeed=number(wet,'water-seed','Water seed',0,4294967295),waterRow=row(wet);
  const waterLock=check(waterRow,'earth-water-lock','Lock water');
  const waterRoll=button(waterRow,'earth-water-roll','Reroll water',()=>{
   waterSeed.value=nwRollLandscape(read(),'water').water.seed;update();
  },'primary');
  mode.onchange=()=>{
+  replay=false;
   if(mode.value==='lakes'&&(!channelWidth.value||!channelWidth.checkValidity()))channelWidth.value=12;
   update();
  };
@@ -883,12 +920,19 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  function read(){
   const land=nwReadEarth({...nwDryEarth(draft),form:shape.value,width:width.valueAsNumber,height:height.valueAsNumber,intensity:intensity.value,
    roughness:rough.valueAsNumber,seed:seed.valueAsNumber,locked:lock.checked});
-  return mode.value==='none'?land:nwReadDeluge({...land,formatVersion:16,water:{mode:mode.value,
-   count:mode.value==='lakes'?0:count.valueAsNumber,width:channelWidth.valueAsNumber,seed:waterSeed.valueAsNumber,locked:waterLock.checked}});
+  if(mode.value==='none')return land;
+  const water={mode:mode.value,count:mode.value==='lakes'?0:count.valueAsNumber,width:channelWidth.valueAsNumber,
+   seed:waterSeed.valueAsNumber,locked:waterLock.checked};
+  if(replay)return nwReadWaterways({...land,formatVersion:16,water});
+  const exact=density.value==='exact',coastal=['mixed','coast'].includes(mode.value);
+  return nwReadWaterways({...land,formatVersion:17,water:{...water,count:exact?water.count:0,
+   lakes:exact&&['mixed','lakes'].includes(mode.value)?lakes.valueAsNumber:0,coasts:exact&&coastal?coasts.valueAsNumber:0,
+   density:density.value,shore:shore.value}});
  }
  function load(p){
-  draft=nwReadDeluge(p);
+  draft=nwReadWaterways(p);replay=p.formatVersion===16;
   mode.value=p.water?.mode??'none';count.value=p.water?.count??2;channelWidth.value=p.water?.width??12;
+  lakes.value=p.water?.lakes??1;coasts.value=p.water?.coasts??1;shore.value=p.water?.shore??'natural';density.value=p.water?.density??'exact';
   waterSeed.value=p.water?.seed??42;waterLock.checked=p.water?.locked??false;
   shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
   width.value=p.width;height.value=p.height;
@@ -912,7 +956,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   dimensions.hidden=size.value!=='Custom';percent.textContent=rough.value+'%';
   rough.disabled=intensity.disabled=shape.value==='flat';
   seed.disabled=lock.checked;
-  wet.hidden=mode.value==='none';rivers.hidden=mode.value==='lakes';
+  wet.hidden=mode.value==='none';legacy.hidden=!replay;
+  const exact=density.value==='exact',coastal=['mixed','coast'].includes(mode.value);
+  count.parentNode.hidden=!exact||mode.value==='lakes';channelWidth.parentNode.hidden=mode.value==='lakes';
+  lakes.parentNode.hidden=!exact||!['mixed','lakes'].includes(mode.value);
+  coasts.parentNode.hidden=!exact||!coastal;shore.parentNode.hidden=!coastal;
   waterSeed.disabled=waterLock.checked;waterRoll.disabled=true;
   timer=setTimeout(()=>{
    try{
@@ -928,7 +976,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
      legend.textContent+=' · Water seed '+draft.water.seed;
      const total=(value,label)=>value+' '+label+(value===1?'':'s');
      message.textContent=n('river')+'/'+total(draft.water.count,'channel')+' · '+total(falls,'fall')+' · '+total(n('lake'),'lake')+' · '+total(n('ocean'),'coast');
-     if(n('river')<draft.water.count)message.textContent+=' · Try narrower rivers or reroll water.';
+     const report=candidate.summary.water;
+     if(report){
+      const {river,lake,ocean}=report.requested;
+      message.textContent=n('river')+'/'+total(river,'channel')+' · '+total(falls,'fall')+' · '+n('lake')+'/'+total(lake,'lake')+' · '+n('ocean')+'/'+total(ocean,'coast')+' '+report.reason;
+     }else if(n('river')<draft.water.count)message.textContent+=' · Try narrower rivers or reroll water.';
     }
     paint();use.disabled=save.disabled=false;
    }catch(e){fail(e);}
@@ -948,7 +1000,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   try{
    if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const text=await file.text();
-   if(ticket===epoch)load(nwReadDeluge(JSON.parse(text)));
+   if(ticket===epoch)load(nwReadWaterways(JSON.parse(text)));
   }catch(e){if(ticket===epoch)fail(e);}
  };
  const observer=new ResizeObserver(paint);

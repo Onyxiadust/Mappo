@@ -1,3 +1,11 @@
+## Standing generator rule · December 17, 2026 Pacific
+
+Do not introduce arbitrary generator caps. Let the user's request, available geography and native engine constraints determine what fits. Keep defaults and sampling parameters distinct from hard limits. Explain shortfalls and preserve editable results. Document the technical basis for any necessary bound.
+
+## Royal Reformation · Batch III-B · approved December 17, 2026 Pacific
+
+Water amounts can be exact or seeded by density. Allow multiple independent river systems, tributaries, inland lakes, bays, peninsulas and offshore islands. Keep terrain stable and preserve earlier preset replay. Use the new dedicated waterways shards. No merge or release.
+
 ## Standing CI rule · December 17, 2026 Pacific
 
 Give new CI workloads dedicated new shards. Keep existing shard assignments intact. Compare the exact plan and timing roster against the last qualified batch before pushing. Preserve historical evidence replay.

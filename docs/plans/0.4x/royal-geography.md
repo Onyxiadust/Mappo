@@ -455,3 +455,11 @@ Compare the terrain recipe and normalized project with no settlement and alongsi
 Land is generated first from the same version 15 inputs. Version 16 adds a water seed and lock, water mode, channel count and width. Sample clear springs from actual contours, reject routes that cross unrelated cliffs or reenter a rim, and let native geometry derive falls. Fit one lake to an available shelf and project a coast onto one of four edges. A second channel can join the main channel. This bounded search may return fewer channels than requested. It models stepped relief without simulating runoff. Settlement placement remains separate.
 
 Scout adds current-law-deluge-chromium and current-law-deluge-firefox. Retain the previous 122 browser assignments and 33 Node shards. Verify saved geometry, independent rerolls, locks, preset replay and native admission on the two new shards.
+
+### Royal Reformation III-B · Waterways
+
+Landscape recipe 17 removes the fixed three-channel, single-lake and single-coast limits from new drafts. Exact counts accept whole nonnegative inputs. Random density scales with world area or length. Multiple outlets, joining tributaries and inland lakes compete for clear terrain. Contour projections constrain each bay. Peninsulas recess the shoreline and islands are dry ocean holes. The terrain recipe and map format stay unchanged.
+
+Native edge length determines maximum shoreline sampling resolution. Shared work accounting bounds placement and the native entity limit bounds total objects. If archive or survey validation runs out of work, retry with a shorter prefix that preserves tributary parents. Distinguish placement shortfalls from budget exhaustion in the preview.
+
+Scout adds current-law-waterways-chromium and current-law-waterways-firefox. All preceding 124 browser assignments and 33 Node shards remain in place.

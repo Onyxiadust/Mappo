@@ -552,11 +552,13 @@ Choose **Generation Studio → Terrain only** for a new uninhabited map. This op
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
-Leave **Water** at None for dry land. Choose Rivers, Lakes, Coast, or a combination. Set the number of river channels from 0 to 3. In Coast mode, choose 0 for an ocean alone. Width specifies the main channel in metres. A tributary is narrower and counts as one channel. **Reroll water** preserves the land. Lock water keeps the water seed fixed. Changing land can still change the available routes.
+Leave **Water** at None for dry land. Choose **Coast, lakes and rivers** for all controls. With **Exact counts**, enter the desired number of channels, lakes and coasts. Zero omits a feature. Width sets the main channel width in metres. A narrower tributary counts as one channel. Independent outlets and tributaries can coexist. **Coast shape** offers natural bays, peninsulas and offshore islands. Islands are dry holes in editable ocean polygons.
 
-The generator tries high springs first. A channel can drop across cliffs or stay level. The preview reports the channels it could fit and the number of waterfalls. Try a narrower width or another seed if some are missing. A lake prefers a basin and can occupy level lowland. Oceans stay outside the contour bands.
+For seeded counts choose **Water amounts** from Arid through Flooded. Arid gives dry terrain. The other options scale target counts with world size and vary them with the water seed. Flooded asks for dense water coverage without submerging raised land. **Reroll water** preserves the terrain. Lock water keeps the water seed fixed. Changing the land can change the routes.
 
-**Save terrain preset** records dry settings in version 15 and water settings in version 16. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
+The preview shows placed and requested counts. Springs favor high ground. Channels can descend across cliffs or stay level. Lakes prefer depressions and use clear shelves. Coasts stay outside the contour bands. The search can fall short when it cannot find safe sites or when native geometry, work or map capacity limits apply. Try another seed, more space or narrower channels.
+
+**Save terrain preset** records dry settings in version 15 and new water settings in version 17. Earlier version 16 water presets replay their original layout until you change the water controls for amounts, coast shape, mode or width. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
 
 ### Earlier generator versions
 
