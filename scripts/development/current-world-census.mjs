@@ -119,6 +119,12 @@ function evaluate(p){
     recovered:b.recovered??0,replannedFrom:s.parcels.replannedFrom??0,
     area:c.map(v=>Math.abs(v.outer.reduce((n,q,i,a)=>n+q.x*a[(i+1)%a.length].y-q.y*a[(i+1)%a.length].x,0))/2),
     populations:b.counts,waterReport:s.water,wings:b.wings});
+   if(['divide','watershed','fjords'].includes(p.form)){
+    row.islets=city.plan.areas.filter(a=>a.waterKind==='ocean').reduce((n,a)=>n+a.polygons[0].holes.length,0);
+    row.falls=city.plan.areas.reduce((n,a)=>n+(a.falls?.length??0),0);
+    row.tributaries=entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Tributary ')).length;
+    row.wild=s.wild;
+   }
    check(row.target===row.placed,'settlement shortage');check(row.links===row.linked,'isolated centers');
    check(!row.empty,'empty centers');check(row.homes===row.lots,'unbuilt lots');
    check(s.parcels.count===s.parcels.available&&b.count===b.available,'capacity shortfall');
@@ -142,6 +148,40 @@ function evaluate(p){
  }
  row.totalMs=Math.round(performance.now()-start);
  return row;
+}
+if(process.argv[2]==='relief'){
+ const form=process.argv[3],seed=Number(process.argv[4]);
+ const base=request(0,seed);
+ const {width,height,intensity,roughness,locked,format,name}=base;
+ const land={width,height,intensity,roughness,locked,format,name,seed,form,formatVersion:15};
+ const dry=nwMountainWorld(land);
+ assert(dry.bands.length&&dry.bands.some(b=>b.parent!==null));
+ const water={...base.water,mode:'mixed',density:'exact',shore:'archipelago',width:6,coasts:1,count:3,lakes:1};
+ const wet=nwMountainWorld({...land,formatVersion:17,water});
+ assert.deepEqual(wet.bands,dry.bands);
+ assert(wet.plan.areas.some(a=>a.waterKind==='ocean'&&a.polygons[0].holes.length>=2));
+ assert.equal(wet.summary.water.counts.river,3);
+ const reroll=nwMountainWorld({...land,formatVersion:17,water:{...water,seed:(water.seed^1)>>>0}});
+ assert.deepEqual(reroll.bands,dry.bands);
+ assert.notDeepEqual(visual(wet.plan)[1],visual(reroll.plan)[1]);
+ console.log(form,seed,dry.bands.length,wet.summary.water.counts);
+ process.exit(0);
+}
+if(process.argv[2]==='natural'){
+ const key=process.argv[3],forms=['divide','watershed','fjords'],i=forms.indexOf(key);
+ assert(i>=0);
+ const p=request(0,4);
+ Object.assign(p,{name:['Alpine divide','Wooded watershed','Fjord highlands'][i],seed:42,width:1200,height:960,form:key,roughness:55});
+ Object.assign(p.water,{seed:42,width:9,count:5,lakes:2,coasts:2,shore:'archipelago',density:'exact'});
+ p.regionPlan.count=3;
+ p.wild.cover=90;
+ const r=evaluate(p);
+ console.log(key,r.status,r.reason,r.bands,r.falls,r.tributaries,r.islets,r.wild,r.homes);
+ assert.equal(r.status,'complete');
+ assert(r.bands>1&&r.falls>0&&r.tributaries>0&&r.islets>=4);
+ assert(r.wild.instances>0&&r.preserved&&r.replay);
+ writeFileSync('natural-'+key+'.json',JSON.stringify({source:process.env.GITHUB_SHA,rows:[{id:1005+i,group:'Natural',recipe:p,...r}]}));
+ process.exit(0);
 }
 if(process.argv[2]==='hamlet'){
  const key=process.argv[3],p=request(9,Number(key));

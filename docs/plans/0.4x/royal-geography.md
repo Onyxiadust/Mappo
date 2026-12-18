@@ -587,3 +587,9 @@ Keep the fixed 1,000-world census comparable. Require zero ordinary empty center
 ## RGEO-18 · The Last Frontier · approved December 18, 2026 Pacific
 
 Recover crowded automatic hamlets on fragmented dry land, compare real road access and building occupation, and search for shorter downhill reaches when rivers are missing. Preserve site requests, river widths, locked seeds, pins, manual Town profiles, density choices and native geometry and work limits. Compare with the exact RGEO-17 census. Target at least 990 complete worlds, all 900 ordinary worlds, no unbuilt street lots, fewer vacant centers and no empty worlds. Qualify targeted hamlet regressions separately. No subsequent campaign, merge or release.
+
+## RGEO-19 · The Natural Kingdom · approved December 18, 2026 Pacific
+
+World offers Alpine divide, Wooded watershed and Fjord highlands under Geography. Share a seeded ridge and spur field, graduated elevation steps, sampled downhill drainage and moisture-dependent woodland. An independent Archipelago coast fits irregular island chains inside the coastal water. Keep native bank, terrain, planning and archive checks authoritative. Retain earlier named profiles and Random seed distribution. No schema change, merge or release.
+
+Keep the 1,000 RGEO-18 census recipes separate from new coverage. Require all 1,000 complete. Exercise each new profile with the same full World inputs, inspect the actual maps, check dry and wet terrain identity across water rerolls and verify native save and replay. Publish the offline build, atlas and UX findings.

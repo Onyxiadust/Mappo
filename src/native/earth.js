@@ -56,7 +56,7 @@ export function nwWildSimplify(ring,pitch){
 
 // Royal Reformation II. This input has no water, roads or settlement
 // parameters. The preview and archive use the same admitted contours.
-export const nwEarthTypes=Object.freeze({random:'Random',plains:'Plains',hills:'Rolling hills',mountains:'Mountains',plateaus:'Plateaus',mixed:'Mixed',flat:'Flat',valleys:'Branching valleys',canyons:'Forked canyons',basins:'Irregular basins',ridges:'Asymmetric ridges',frontier:'Living frontier'});
+export const nwEarthTypes=Object.freeze({random:'Random',plains:'Plains',hills:'Rolling hills',mountains:'Mountains',plateaus:'Plateaus',mixed:'Mixed',flat:'Flat',valleys:'Branching valleys',canyons:'Forked canyons',basins:'Irregular basins',ridges:'Asymmetric ridges',frontier:'Living frontier',divide:'Alpine divide',watershed:'Wooded watershed',fjords:'Fjord highlands'});
 export const nwEarthPreset=()=>({format:'mappo-mountain-preset',formatVersion:15,name:'New terrain',seed:42,form:'random',width:1200,height:960,intensity:'medium',roughness:55,locked:false});
 export function nwReadEarth(p){
  const keys=Object.keys(nwEarthPreset());
@@ -119,6 +119,44 @@ function nwFrontierField(kind,random,rough){
  };
 }
 
+export const nwNaturalRelief=kind=>['divide','watershed','fjords'].includes(kind);
+
+// Build a drainage divide and its descending spurs in the same frame.
+// A broad skirt joins their foothills. Adjacent spurs leave channels
+// between them instead of adding independent peaks over the valleys.
+function nwNaturalField(kind,random,rough){
+ const bearing=random()*Math.PI*2,cos=Math.cos(bearing),sin=Math.sin(bearing);
+ const phase=random()*Math.PI*2,side=random()<.5?-1:1;
+ const fjord=kind==='fjords',wood=kind==='watershed';
+ const offset=fjord?.32:wood?.24:(random()-.5)*.38;
+ const crest=x=>offset+.12*Math.sin(3.8*x+phase)+.05*Math.cos(x*8-phase);
+ const high=wood?3.1:fjord?4.5:5.75,n=4+Math.floor(random()*3);
+ const width=wood?.29:fjord?.24:.32;
+ const arms=Array.from({length:n},(_,i)=>{
+  const x=-.75+(i+.18+.64*random())*1.5/n;
+  const sign=fjord||i%2?-1:1;
+  return {x,sign,run:(fjord?.82:.32)+random()*.36,lean:(random()-.5)*.84,
+   width:.105+random()*.095,strength:.52+random()*.38,bend:random()*6.28};
+ });
+ // Smooth shoulders and a tapered summit reduce abrupt parallel steps.
+ const slope=d=>Math.exp(-d*d*1.95);
+ return (u,v)=>{
+  const x=u*cos+v*sin,y=(v*cos-u*sin)*side,z=y-crest(x);
+  const taper=Math.max(0,1-(x/.98)**4);
+  const peaks=.78+.15*Math.sin(9*x+phase)+.07*Math.sin(19*x-phase);
+  let relief=peaks*slope(z/(width*(z>0?.85:1.15)))*taper;
+  for(const a of arms){
+   const t=(y-crest(a.x))*a.sign/a.run;
+   if(t<0||t>1)continue;
+   const cross=x-a.x-t*a.lean*a.run-.065*Math.sin(5*t+a.bend)*t*(1+rough);
+   const spur=a.strength*slope(cross/(a.width*(1.1-.38*t)))*(1-t*t);
+   relief=Math.max(relief,spur*Math.min(1,.5+3*t));
+  }
+  const apron=.24*slope(z/(width*2.15))*taper;
+  return high*(.85*relief+apron);
+ };
+}
+
 // Wind a crest through a two-dimensional field. Each spur has its own
 // direction and summit height. No axes or sites are reserved for a town.
 function nwEarthField(p,kind){
@@ -130,7 +168,7 @@ function nwEarthField(p,kind){
   return ((z^z>>>15)>>>0)/4294967296;
  }
  const rough=p.roughness/100,peaks=[],phase=random()*Math.PI*2;
- const frontier=['valleys','canyons','basins','ridges','frontier'].includes(kind)?nwFrontierField(kind,random,rough):null;
+ const frontier=nwNaturalRelief(kind)?nwNaturalField(kind,random,rough):['valleys','canyons','basins','ridges','frontier'].includes(kind)?nwFrontierField(kind,random,rough):null;
  const count=frontier?0:{plains:3,hills:11,mountains:3,plateaus:4,mixed:6}[kind]+Math.floor(random()*3);
  for(let k=0;k<count;k++){
   const type=kind==='mixed'?['mountains','plateaus','hills','hills','basin','mountains'][k%6]:kind;
@@ -197,7 +235,7 @@ function nwAdmitContours(p,kind,source,tolerance){
     if(level&&!parent)continue;
     const id='e:00000000000000000000000000000001:'+(rows.length+1);
     const row={id,kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
-     payload:{name:(sign<0?'Basin':nwEarthTypes[kind])+' '+(rows.length+1),parentId:parent?.id??null,deltaMm:sign*step*1000}};
+     payload:{name:(sign<0?'Basin':nwEarthTypes[kind])+' '+(rows.length+1),parentId:parent?.id??null,deltaMm:sign*step*(nwNaturalRelief(kind)?[400,650,900,1100,1300,1450][level]:1000)}};
     rows.push(row);current.push(row);
    }
    previous=current;

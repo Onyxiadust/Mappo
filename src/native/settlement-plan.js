@@ -1,3 +1,4 @@
+import {nwNaturalRelief} from './earth.js';
 import {nwSculptSettings} from './sculpt.js';
 import {nwArchitectRecipe} from './architecture-rules.js';
 import {nwGreatSurvey} from './great-survey.js';
@@ -294,7 +295,7 @@ function corridors(grid,centers){
 
 export function nwPlanSettlements(base,p,preferHigh=true){
  const source=JSON.parse(new TextDecoder().decode(base.bytes)),initial=source.project.world;
- const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh,['frontier','canyons','valleys','ridges','basins'].includes(p.form));
+ const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh,nwNaturalRelief(p.form)||['frontier','canyons','valleys','ridges','basins'].includes(p.form));
  const pipeline=nwStartGeneration('landscape',p);
  function admit(list){
   const allocation={...initial.allocation.namespaces[0]};

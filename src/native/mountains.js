@@ -11,7 +11,7 @@ import {nwMountGreatSurvey} from './great-survey.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwReadWaterways,nwWaterways} from './waterways.js';
 import {nwDeluge,nwDryEarth} from './deluge.js';
-import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
+import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwNaturalRelief,nwReadEarth,nwIndependentBands} from './earth.js';
 import {nwDrawTradeSigns,nwEstateSurface,nwArchitecturePanel,nwTerrainRoofs} from './preview-architects.js';
 import {nwArchitectRecipe,NW_ARCHITECT_DEFAULTS} from './architecture-rules.js';
 import {nwPlotRecipe} from './surveyors.js';
@@ -527,6 +527,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const landPanel=make(side,'section'),waterPanel=make(side,'section');
  make(landPanel,'strong',null,'Terrain');
  const shape=select(landPanel,'earth-form','Geography',Object.entries(nwEarthTypes));
+ const reliefHint=make(landPanel,'span','earth-relief-hint','');
  const size=select(landPanel,'earth-size','World size',[...Object.keys(ranges).map(k=>[k,k]),['Custom','Custom']]);
  const dimensions=row(landPanel,'grid');
  function number(parent,key,title,min,max){
@@ -547,7 +548,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const mode=select(waterPanel,'earth-water','Waterways',[['none','None'],['mixed','Coast, lakes and rivers'],['rivers','Rivers'],['lakes','Lakes'],['coast','Coast']]);
  const wet=make(waterPanel,'div');
  const density=select(wet,'earth-density','Water amounts',[['exact','Exact counts'],['arid','Random · Arid'],['sparse','Random · Sparse'],['moderate','Random · Moderate'],['wet','Random · Wet'],['flooded','Random · Flooded']]);
- const shore=select(wet,'earth-shore','Coast shape',[['natural','Natural bays'],['peninsulas','Peninsulas'],['islands','Offshore islands']]);
+ const shore=select(wet,'earth-shore','Coast shape',[['natural','Natural bays'],['peninsulas','Peninsulas'],['islands','Offshore islands'],['archipelago','Archipelago']]);
  const rivers=row(wet,'grid');
  const count=number(rivers,'count','River channels',0,Number.MAX_SAFE_INTEGER),channelWidth=number(rivers,'channel','Width (m)',.01,NW_LIMITS.coordinate);
  channelWidth.step='any';
@@ -1001,6 +1002,8 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
   dimensions.hidden=size.value!=='Custom';percent.textContent=rough.value+'%';
   rough.disabled=intensity.disabled=shape.value==='flat';
   seed.disabled=lock.checked;
+  reliefHint.hidden=!nwNaturalRelief(shape.value);
+  reliefHint.textContent=({divide:'A high spine with linked ridges and lower foothills.',watershed:'Low wooded spurs divide the headwaters.',fjords:'Long ridges descend toward narrow inlets. Try Archipelago under Coast shape.'})[shape.value]??'';
   wet.hidden=mode.value==='none';legacy.hidden=!replay;
   const exact=density.value==='exact',coastal=['mixed','coast'].includes(mode.value);
   count.parentNode.hidden=!exact||mode.value==='lakes';channelWidth.parentNode.hidden=mode.value==='lakes';

@@ -1,3 +1,4 @@
+import {nwNaturalRelief} from './earth.js';
 import {nwDrainagePoint,nwDryEarth,nwReadDeluge} from './deluge.js';
 import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
@@ -9,7 +10,7 @@ export function nwReadWaterways(p){
  const w=p.water;
  if(!w||Object.getPrototypeOf(w)!==Object.prototype||
     Object.keys(w).sort().join()!=='coasts,count,density,lakes,locked,mode,seed,shore,width'||
-    !['mixed','rivers','lakes','coast'].includes(w.mode)||!['natural','islands','peninsulas'].includes(w.shore)||
+    !['mixed','rivers','lakes','coast'].includes(w.mode)||!['natural','islands','peninsulas','archipelago'].includes(w.shore)||
     !['exact','arid','sparse','moderate','wet','flooded'].includes(w.density)||typeof w.locked!=='boolean'||
     !['seed','count','lakes','coasts'].every(k=>Number.isSafeInteger(w[k])&&w[k]>=0&&!Object.is(w[k],-0))||
     w.seed>4294967295||!Number.isFinite(w.width)||w.width<.01||w.width>NW_LIMITS.coordinate)
@@ -54,9 +55,11 @@ function nwBay(p,bands,side,index,pieces,random,m){
  // Smooth inward only. Keeping every vertex below its projected
  // reach preserves clearance where a cliff suddenly nears the sea.
  const shore=[],holes=[],phase=random()*6.28;
+ const chain=p.water.shore==='archipelago';
  const levels=reach.map((limit,i)=>{
   const t=i/32,angle=2*Math.PI*t+.32*Math.sin(phase+Math.PI*t);
-  const profile=p.water.shore==='peninsulas'?.09+.87*Math.sin(angle)**2:
+  const profile=chain?.67+.18*Math.sin(3*angle)+.10*Math.cos(7*angle+phase):
+   p.form==='fjords'&&p.water.shore==='natural'?.52+.42*Math.cos(3*angle)**2:p.water.shore==='peninsulas'?.09+.87*Math.sin(angle)**2:
    .71+.16*Math.sin(phase+i*.42)+.09*Math.sin(phase*2+i*.93);
   return limit*profile*Math.min(1,i/4,(32-i)/4);
  });
@@ -64,7 +67,35 @@ function nwBay(p,bands,side,index,pieces,random,m){
  for(let i=31;i>=0;i--)levels[i]=Math.min(levels[i],levels[i+1]+step*1.3);
  const depths=levels.map((d,i)=>i>0&&i<32?Math.min(reach[i],(levels[i-1]+2*d+levels[i+1])/4):0);
  for(let i=1;i<32;i++)shore.push(orient(left+step*i,depths[i]));
- if(p.water.shore==='islands'){
+ if(chain){
+  // Each islet lies in a disjoint disk between the sampled coast and
+  // the outer boundary. Measure against every segment, including bays.
+  const disks=[];
+  for(let i=2;i<31;i++){
+   const u=left+i*step,d=depths[i]*(.43+.13*Math.sin(i+phase));
+   let radius=Math.min(d,(i-1)*step,(31-i)*step);
+   for(let j=1;j<31;j++){
+    m.spend();
+    const x=(i-j)*step,y=d-depths[j],dy=depths[j+1]-depths[j];
+    const t=Math.max(0,Math.min(1,(x*step+y*dy)/(step*step+dy*dy)));
+    radius=Math.min(radius,Math.hypot(x-t*step,y-t*dy));
+   }
+   disks.push({u,d,radius:Math.min(radius,width*.071)});
+  }
+  const used=[];
+  for(const disk of disks.sort((a,b)=>b.radius-a.radius)){
+   const {u,d}=disk;
+   let r=disk.radius;
+   for(const other of used)r=Math.min(r,Math.hypot(u-other.u,d-other.d)-other.r);
+   if(r<Math.max(step*.44,NW_GEOMETRY_LIMITS.edge*10))continue;
+   used.push({u,d,r});
+   holes.push(Array.from({length:12},(_,j)=>{
+    const a=j*Math.PI/6,k=r*(.75+.11*Math.sin(a*3+phase+u/step)+.1*Math.cos(5*a));
+    return orient(u+k*Math.cos(a),d+k*.66*Math.sin(a));
+   }));
+   if(used.length===5)break;
+  }
+ }else if(p.water.shore==='islands'){
   // Find the largest inscribed circle centered midway across a
   // cross-section. All island vertices lie inside that circle.
   let radius=0,center;
@@ -91,6 +122,7 @@ function nwBay(p,bands,side,index,pieces,random,m){
 }
 
 export function nwWaterways(p,bands){
+ const natural=nwNaturalRelief(p.form);
  const w=p.water,span=Math.min(p.width,p.height),m=nwCreateStructureMeter();
  let state=w.seed;
  function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;}
@@ -178,9 +210,9 @@ export function nwWaterways(p,bands){
    const ends=[];
    // Prefer a confluence on a nearby downhill reach, then try
    // independent exits on each side, nearest suitable edge first.
-   if(!coastal&&streams.length&&random()<.65){
+   if(!coastal&&streams.length&&(natural||random()<.65)){
     for(const r of streams)for(const v of r.joins){m.spend();ends.push({end:v,parent:r,cost:distance(s,v)});}
-    ends.sort((a,b)=>a.cost-b.cost);ends.splice(1);
+    ends.sort((a,b)=>a.cost-b.cost);ends.splice(natural?4:1);
    }
    const outlets=[];
    for(const sign of [-1,1])for(const horizontal of [true,false]){
@@ -189,14 +221,39 @@ export function nwWaterways(p,bands){
     const end=horizontal?nwWetPoint(sign*p.width/2,u):nwWetPoint(u,sign*p.height/2);
     outlets.push({end,cost:distance(s,end)*(.6+random())});
    }
+   // Try downhill junctions before independent outlets. Prefer a
+   // receiver on an existing shore over a distant dry map boundary.
+   if(natural)for(const o of outlets){
+    const v=nwWetPoint(.93*o.end.x+.07*s.x,.93*o.end.y+.07*s.y);
+    if(!dry(v))o.cost*=.42;
+   }
    for(const {end,parent} of [...ends,...outlets.sort((a,b)=>a.cost-b.cost)]){
     const length=distance(s,end),width=parent?w.width*.65:w.width;
     if(length<width*(coastal?2:4)||length<span/Math.sqrt(16*Math.max(1,requested.river)))continue;
     const phase=random()*6.28,bend=coastal?.012:.025+.05*random();
     const n=Math.min(NW_LIMITS.vertices/2-1,Math.max(5,Math.floor(length/Math.max(width*2,span*.045))));
+    // Follow the lowest of three nearby cross-section samples. Keep
+    // the selected offset continuous and taper it at the confluence.
+    // Native bank and cliff checks below cover the full swept channel.
+    let shift=0,height=s.z;
     const path=Array.from({length:n+1},(_,i)=>{
      const t=i/n,f=i===n?0:bend*Math.sin(Math.PI*t)*(Math.sin(phase+11*t)+.26*Math.sin(21*t+phase));
-     return nwWetPoint(s.x+(end.x-s.x)*t+(end.y-s.y)*f,s.y+(end.y-s.y)*t-(end.x-s.x)*f);
+     const at=k=>nwWetPoint(s.x+(end.x-s.x)*t+(end.y-s.y)*k,s.y+(end.y-s.y)*t-(end.x-s.x)*k);
+     if(!natural||!i||i===n||coastal)return at(f);
+     const spread=Math.sin(Math.PI*t);
+     let best=Infinity,choice=0,next;
+     for(const lateral of [0,-.045,.045]){
+      const delta=(shift*.6+lateral)*spread;
+      const v=at(delta+f*.5);
+      if(Math.abs(v.x)>p.width/2||Math.abs(v.y)>p.height/2)continue;
+      m.spend(vertices);
+      const test=nwDrainagePoint(v.x,v.y,bands);
+      const score=test.z+(test.z>height?100000:0)+Math.abs(lateral)*2500-Math.min(test.gap,width)*4;
+      if(score<best){best=score;choice=delta;next=test;}
+     }
+     if(!next)return at(f);
+     shift=choice;height=next.z;
+     return nwWetPoint(next.x,next.y);
     });
     try{
      const geometry=nwConstructRiverBanks(path,width,m);
@@ -208,6 +265,7 @@ export function nwWaterways(p,bands){
      }))continue;
      if(lakes.some(l=>touches(l.geometry,geometry))||islands.some(g=>touches(g,geometry)))continue;
      const upstream=parent?nwConstructRiverBanks(path.slice(0,-1),width,m):geometry;
+     if(natural&&parent&&!touches(parent.geometry,geometry))continue;
      if(streams.some(r=>touches(r.geometry,r===parent?upstream:geometry)))continue;
      const joins=path.slice(Math.floor(n/2),-1).filter(v=>{
       m.spend(vertices);const test=nwDrainagePoint(v.x,v.y,bands);

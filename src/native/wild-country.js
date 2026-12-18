@@ -1,5 +1,6 @@
 // RGEO-12. Only the appearance envelope changes after the last physical
 // stage. Survey complete cells, including the unbuilt parts of reserves.
+import {nwNaturalRelief} from './earth.js';
 import {nwSurveyExtent} from './topography.js';
 import {nwRankDraft} from './great-survey.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
@@ -45,27 +46,42 @@ function nwWildLandscape(grid,p){
  const draw=(i,k)=>nwScatterStream('wild',seed,i,k,0x9e3779b9)/4294967296;
  const {sites,size,cells}=grid,plots=[];
  const scale=Math.sqrt(p.width*p.height);
- const options=[];
+ const options=[],natural=nwNaturalRelief(p.form);
+ const summit=natural?sites.reduce((h,c)=>Math.max(h,c?.height??0),1):1;
+ const wind=draw(0,41)*Math.PI*2;
+ // Moisture varies continuously across adjoining cells. River banks
+ // follow same-shelf walking distance, so cliffs interrupt the corridor.
+ function habitat(c){
+  const wet=c.walk===null?0:Math.exp(-c.walk*size/(scale*.045));
+  const x=c.x/scale,y=c.y/scale,alt=c.height/summit;
+  const moisture=.48+.22*Math.sin(12*x+wind+2*Math.sin(7*y))+
+   .15*Math.cos(18*y-7*x+wind)+.38*wet+(p.form==='watershed'?.14:0);
+  const kind=wet>.56?'bank':alt>.74?'scree':alt>.26?'high':moisture>.42?'wood':'meadow';
+  return {kind,moisture,alt};
+ }
  for(const c of sites){
   if(!c)continue;
   const cell=cells[c.i],road=cell.roadSteps;
-  const farm=road!==null&&road*size<scale*.12&&c.height===0&&draw(c.i,1)<farms/100;
+  const zone=natural?habitat(c):null;
+  const farm=zone?.kind!=='bank'&&road!==null&&road*size<scale*.12&&c.height===0&&draw(c.i,1)<farms/100;
   if(!farm&&!cover)continue;
   const bank=c.walk!==null&&c.walk<=2&&draw(c.i,6)<.35;
   const roll=draw(c.i,2);
-  const kind=farm?(roll<.52?'grain':roll<.78?'pasture':'orchard'):bank?'bank':
+  const kind=farm?(roll<.52?'grain':roll<.78?'pasture':'orchard'):zone?zone.kind:bank?'bank':
    c.height>0?(roll<.28?'scree':'high'):roll<.23?'meadow':'wood';
   const r=Math.min(c.span/2-.6,scale*(farm?.047:.085)*(.52+.68*draw(c.i,3)));
   if(r<5)continue;
   const score=r*(.4+draw(c.i,4))*(farm?1.4:bank?1.1:1);
-  options.push({c,r,kind,farm,score});
+  // Avoid the usual bias towards only the largest flat clearings.
+  const weight=zone&&!farm?zone.kind==='bank'?2.2:zone.alt>.26?1.65:.68+.8*zone.moisture:1;
+  options.push({c,r,kind,farm,score:score*weight,zone});
  }
  // Fit compact holdings between the larger groves. Every patch stays
  // inside its own clear disk. A grove has one editable scatter source.
  options.sort((a,b)=>b.score-a.score||a.c.i-b.c.i);
  let vegetation=0,area=0;
  const target=grid.counts.clear*size*size*(cover*.003+farms*.001);
- for(const {c,r,kind,farm} of options){
+ for(const {c,r,kind,farm,zone} of options){
   if(area>=target||vegetation>=NW_SCATTER_LIMITS.sources)break;
   if(plots.some(o=>(o.x-c.x)**2+(o.y-c.y)**2<(o.r+r+1)**2))continue;
   const t=draw(c.i,5)*Math.PI,cos=Math.cos(t),sin=Math.sin(t);
@@ -83,7 +99,15 @@ function nwWildLandscape(grid,p){
     paint.push({kind:'furrow',shape:shape([pt(-.69,y),pt(.64,y),pt(.64,y+.035),pt(-.69,y+.035)])});
    }
   }
-  const mix=nwWildMixes[kind];
+  let mix=nwWildMixes[kind];
+  if(zone&&kind==='wood'){
+   const oak=Math.round(Math.min(77,36+zone.moisture*38));
+   mix={oak,pine:85-oak,shrub:15};
+  }
+  if(zone&&kind==='high'){
+   const rock=Math.round(8+zone.alt*34);
+   mix={pine:92-rock,rock,shrub:8};
+  }
   let source;
   if(mix){
    const key='w'+c.i.toString(36),orchard=kind==='orchard';
@@ -91,8 +115,9 @@ function nwWildLandscape(grid,p){
    const variants=Object.entries(mix).map(([name,weight])=>({key:name,weight,appearance:{kind:'builtin',key:name},
     scale:{min:factor*(orchard?.8:.58),max:factor*(orchard?.9:1.12)},rotationDegrees:{min:0,max:name==='pine'?0:360}}));
    const operations=[{key:'grove',mode:'paint',shape:mask}];
+   const density=zone?Math.max(.12,Math.min(1,cover/100*(.65+zone.moisture*.7-zone.alt*.27))):.38+.0062*cover;
    source={key,name:kind+' '+(vegetation+1),algorithm:NW_SCATTER_CURRENT,seed,
-    cellMetres:Math.min(100,Math.max(3.5,r/6,6*factor)),density:orchard?1:.38+.0062*cover,
+    cellMetres:Math.min(100,Math.max(3.5,r/6,6*factor)),density:orchard?1:density,
     minSpacingMetres:0,operations,variants,suppressed:[],
     exclusions:{buildingClearanceMetres:1,roadClearanceMetres:1,pathClearanceMetres:.5,waterClearanceMetres:.5,protectedAreas:true,custom:[]}};
    vegetation++;
