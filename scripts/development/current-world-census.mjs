@@ -1,0 +1,111 @@
+// Current World only. Five cases per worker, with independent seed streams.
+// A separate process per request makes a hard timeout observable.
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {writeFileSync} from 'node:fs';
+import {nwMountainWorld} from '../../src/native/mountains.js';
+import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
+import {nwWorldCapacity} from '../../src/native/engine/world-structure.js';
+import {NW_ARCHITECT_DEFAULTS} from '../../src/native/architecture-rules.js';
+
+const groups=['Flat','Plains','Hills','Mountains','Plateaus','Rivers','Lakes','Coasts','Regional','Stress'];
+function request(g,i){
+ const n=g*100+i,key=j=>Math.imul(0x9e3779b1,0xeaddcf4f+n+1000*j)>>>0;
+ const seed=key(0),name=groups[g]+' '+(i+1),stress=g===9;
+ const [width,height]=stress?[[360,280],[720,560],[1600,480],[1200,960],[2000,1600]][i%5]:
+  g===8?[2000,1600]:[[720,560],[900,720],[1200,960],[1440,1120]][i%4];
+ const form=['flat','plains','hills','mountains','plateaus','mixed','mixed','mixed','random','random'][g];
+ const mode=['rivers','lakes','coast'][g-5]??'mixed';
+ const water={mode,seed:key(1),width:stress?24:6+i%10,
+  count:stress?6:g===5?1+i%3:0,lakes:stress?4:g===6?1+i%4:0,coasts:stress?2:g===7?1+i%2:0,
+  shore:['natural','islands','peninsulas'][i%3],density:mode==='mixed'&&!stress?'moderate':'exact',locked:false};
+ return {format:'mappo-mountain-preset',formatVersion:29,name,seed,form,width,height,intensity:stress?'high':['low','medium','high'][i%3],
+  roughness:stress?100:30+i%61,locked:false,baseVersion:17,water,
+  regionPlan:{seed:key(2),count:stress?20:g===8?8+i%9:0,pin:null,locked:false,streetSeed:key(3),parcelSeed:key(4),buildingSeed:key(5),
+   density:{0:100},architecture:{...NW_ARCHITECT_DEFAULTS,share:35,labels:true}},
+  stage:25,wildBase:27,wild:{seed:key(6),cover:50+i%41,farms:48},
+  sculptBase:28,sculpt:{area:100000,height:5,grade:8,water:false,protect:[],groves:{}}};
+}
+const hash=o=>createHash('sha256').update(JSON.stringify(o)).digest('hex');
+const core=({project,canvas,palette,scatter})=>[project,canvas,palette,scatter];
+const decode=b=>JSON.parse(new TextDecoder().decode(b));
+function visual(plan){
+ const point=p=>[Math.round(p.x*2),-Math.round(p.y*2)];
+ const layers=[[],[],[],[]];
+ for(const a of plan.areas){
+  const k={terrainBand:0,waterBody:1,building:3}[a.kind];
+  if(k!==undefined)for(const p of a.polygons)layers[k].push([p.outer,...p.holes].map(r=>r.map(point)));
+ }
+ for(const r of plan.roads)layers[2].push(r.points.map(point));
+ return layers;
+}
+// Independent road graph. Detached paths are excluded.
+function components(entities){
+ const parents=new Map();
+ function root(id){
+  if(!parents.has(id))parents.set(id,id);
+  while(parents.get(id)!==id)id=parents.get(id);
+  return id;
+ }
+ for(const e of entities)if(e.kind==='road'){
+  const {startId,endId}=e.payload;
+  if(!startId||!endId)throw Error('Missing road endpoint');
+  parents.set(root(startId),root(endId));
+ }
+ return new Set([...parents.keys()].map(root)).size;
+}
+function evaluate(p){
+ const generate=nwMountainWorld,row={},start=performance.now();
+ let phase='generate';
+ try{
+  const city=generate(p);row.ms=Math.round(performance.now()-start);
+  phase='inspect';
+  const doc=decode(city.bytes),world=doc.project.world,limits=nwWorldCapacity(world),s=city.summary,a=city.settlers;
+  const entities=world.entities,buildings=entities.filter(e=>e.kind==='building'),vis=visual(city.plan);
+  const issues=[],check=(ok,label)=>{if(!ok)issues.push(label);};
+  Object.assign(row,{entities:entities.length,relations:world.relations.length,limits,bytes:city.bytes.length,
+   components:components(entities),buildings:buildings.length,roads:city.plan.roads.length,bands:vis[0].length,water:vis[1].length,
+   shape:hash(vis),terrain:hash(vis.slice(0,2)),vis});
+  check(row.components===1,'split road network');
+  check(row.roads>0&&row.buildings>0,'empty development');
+  {
+   const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
+   Object.assign(row,{target:s.regionPlan.requested,heights:c.map(v=>v.height),compounds:b.compounds,estates:b.estates,signs:b.signs,placed:c.length,links:c.length,linked:h.connected,
+    empty:b.counts.filter(v=>!v).length,lots:s.parcels.count,homes:b.count-b.rural,rural:b.rural,
+    populations:b.counts,waterReport:s.water,wings:b.wings});
+   check(row.target===row.placed,'settlement shortage');check(row.links===row.linked,'isolated centers');
+   check(!row.empty,'empty centers');check(row.homes===row.lots,'unbuilt lots');
+   check(s.parcels.count===s.parcels.available&&b.count===b.available,'capacity shortfall');
+   if(p.water)for(const [k,n] of Object.entries(s.water.requested))check(s.water.counts[k]>=n,k+' shortage');
+   if(p.form==='hills')check(row.bands>0,'absent hills');
+  }
+  phase='archive';
+  const host=nwCreateEditorHost();host.open(city.bytes);
+  const saved=host.save(),again=nwCreateEditorHost();again.open(saved);
+  row.preserved=hash(core(doc))===hash(core(again.view().document));
+  phase='replay';
+  const norm=d=>hash(JSON.stringify(core(d)).replace(/[0-9a-f]{32}/g,'namespace'));
+  row.replay=norm(doc)===norm(decode(generate(JSON.parse(JSON.stringify(p))).bytes));
+  if(!row.preserved||!row.replay)throw Error('Archive or replay mismatch');
+  row.status=issues.length?'partial':'complete';row.reason=issues.join(', ');
+ }catch(e){
+  row.status=phase==='generate'&&/no clear|capacity|could not|cannot|no .*fit|not enough|budget|no .*site|no .*ground|no .*route|insufficient/i.test(e.message)?'refused':'invalid';
+  row.reason=phase+' / '+e.message.slice(0,300);row.trace=e.stack?.split('\n').slice(1,4);
+ }
+ row.totalMs=Math.round(performance.now()-start);
+ return row;
+}
+const shard=Number(process.argv[2]),i=shard%100;
+if(!Number.isInteger(shard)||shard<0||shard>199)throw Error('Shard must be 0–199');
+if(process.argv[3]!==undefined)process.stdout.write(JSON.stringify(evaluate(request(Number(process.argv[3]),i))));
+else{
+ const rows=groups.slice(shard<100?0:5,shard<100?5:10).map(group=>{
+  const g=groups.indexOf(group);
+  const recipe=request(g,i),start=Date.now();
+  const run=spawnSync(process.execPath,[process.argv[1],String(i),String(g)],{timeout:180000,maxBuffer:32*1024*1024,encoding:'utf8'});
+  const r=run.status===0?JSON.parse(run.stdout):{status:run.error?.code==='ETIMEDOUT'?'timeout':'invalid',reason:String(run.error??run.stderr).slice(0,300),totalMs:Date.now()-start};
+  console.log(group,i,r.status,r.reason,r.ms);
+  return {id:g*100+i,group,recipe,...r};
+ });
+ writeFileSync('census-'+shard+'.json',JSON.stringify({source:process.env.GITHUB_SHA,rows}));
+}
