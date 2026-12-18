@@ -1,3 +1,4 @@
+import {nwSculptSettings} from './sculpt.js';
 import {nwArchitectRecipe} from './architecture-rules.js';
 import {nwGreatSurvey} from './great-survey.js';
 import {nwReadWaterways} from './waterways.js';
@@ -6,10 +7,17 @@ import {nwStartGeneration} from './generation-foundation.js';
 import {NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 
-export function nwPlanTerrain({regionPlan,baseVersion,stage,wild,wildBase,...p}){
+export function nwPlanTerrain({regionPlan,baseVersion,stage,wild,wildBase,sculpt,sculptBase,...p}){
  return nwReadWaterways({...p,formatVersion:baseVersion});
 }
 export function nwRegionRecipe(p){
+ if(p.formatVersion===29){
+  const {sculpt,sculptBase,...raw}=p;
+  if(!Number.isInteger(sculptBase)||sculptBase<19||sculptBase>28)throw Error('Invalid sculpting base.');
+  const prior=nwRegionRecipe({...raw,formatVersion:sculptBase});
+  return Object.freeze({...prior,formatVersion:29,sculptBase,sculpt:nwSculptSettings(sculpt,sculptBase)});
+ }
+ if('sculpt' in p||'sculptBase' in p)throw Error('Sculpting requires preset 29.');
  if(p.formatVersion===28){
   const {wild,wildBase,...raw}=p;
   if(!Number.isInteger(wildBase)||wildBase<19||wildBase>27||!wild||Object.getPrototypeOf(wild)!==Object.prototype||

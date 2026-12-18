@@ -121,7 +121,7 @@ export function nwWildCountry(city,p){
   if(!n)return result;
   const next=nwAppearanceDocumentCapabilities({...doc,palette,...(scatter?{scatter}:{})},nwCreateStructureMeter());
   const {bytes,view,planning}=pipeline.admit(next);
-  return {...result,bytes,plan:view.plan,planning,wilderness:{palette,instances:derived.instances,project}};
+  return {...result,bytes,plan:view.plan,planning,wilderness:{sources,palette,instances:derived.instances,project}};
  }
  // Keep the longest deterministic prefix admitted by the native meters.
  let lo=0,hi=plots.length,n=hi,best;

@@ -831,3 +831,13 @@ Custom charters, packs and explicit trade, layout or footprint selections take p
 In World Generator, **Wilderness and farmland** is on for new regional plans. Turn it on when opening an older plan. **Wild cover** controls woodland, highland pines, rocks, meadows and shoreline vegetation. **Farmland** favors fields, pastures and orchards on low ground near roads. These are placement preferences. The amount that fits depends on clear land, terrain and the native artwork limits.
 
 Use **Reroll countryside** to try another arrangement while keeping town layouts and buildings fixed. Save a version 28 preset to repeat the result. After applying the map, use the existing scatter and paint tools to edit the scenery. A grove is a scatter source and its underlying color is a separate paint operation. The artwork adds no physical barriers, property owners or access requirements.
+
+### The Sculptors
+
+In World Generator, enable **Ease steep ramps by reshaping terrain** to adjust the rise of existing generated contours. Set the desired road grade, the maximum vertical change in metres and the total affected area in square metres. Zero area or height leaves the land alone. A grade is a target. The preview counts remaining steep ramps and lists the changed contours.
+
+Choose **Inspect contour** to highlight one outline. **Protect this contour** preserves its absolute elevation by also protecting the supporting contours. Choose **Show changed contours** to see all accepted adjustments. Wet contours are excluded unless you enable **Allow changes under water and recalculate falls**. Water outlines stay fixed. The surface heights, waterfall drops and ramps are recalculated and validated.
+
+Under **Wilderness and farmland**, choose a local scenery patch and use **Reroll selected grove**. This changes the scatter seed within the highlighted footprint. **Clear local rerolls** restores the original pattern. Global generation changes can move or remove the selected sites. Save a preset to retain these local choices.
+
+These tools work on the generator preview. **Use world** follows the usual map replacement flow. Save manual work before replacing a map. Use Terrain and Scatter for direct changes to an open map. A protected contour is a generation preference, not a permanent editor lock.

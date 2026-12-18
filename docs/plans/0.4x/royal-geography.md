@@ -547,3 +547,11 @@ The dedicated world-civil browser pair checks the offshore capital, shoreline ex
 Owner approved countryside generation. Wrap a regional preset from versions 19 through 27 in version 28 with an independent seed, wild cover and farmland controls. Survey after the selected physical stage, including settlement reserves and rural lots. Use dry level patches for native paint and scatter. Keep the physical project and property canvas unchanged. Keep older recipes opt-in and preserve native archive admission. Show the admitted count if the artwork budget shortens the planned sequence.
 
 Dedicated world-wild Chromium and Firefox jobs cover scenery, farming, clearance, independent rerolls, preset replay and reopening. Compare the populated examples to RGEO-11 and check building, parcel and road history on the Great Divide.
+
+## RGEO-13 · The Sculptors
+
+Owner approved protections, bounded adjustments and local regeneration. Version 29 wraps a regional recipe from versions 19–28. Both modification limits default to inactive until the user opts in. Plan against a detached generated draft, retain native identifiers, relationships and horizontal geometry, then re-admit and reopen the complete result. No migration or release.
+
+Rank contours crossed by steep ramps by descending grade and smaller area. Use each footprint at most once, skip overlapping ancestor and descendant changes, and retain nonzero rises. Protect named elevations and their support chains. Separate permission is required to alter wet ground. Recalculate dependent surface heights and reject any increase in ramp grade. Local regeneration replaces only selected scatter seeds. This pass improves existing climbs and preserves existing routes. It cannot bridge a disconnected gap or regenerate an entire edited settlement in place.
+
+Dedicated world-sculpt Chromium and Firefox workers cover bounds, protection, local regeneration and versioned replay. Compare Offshore, Forty Towns and the Great Divide to their RGEO-12 archives and include coverage of flat land, water, unchanged geometry, unmet targets and history.
