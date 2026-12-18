@@ -3,7 +3,7 @@ import {NW_TRANSLATION_MAX,NW_SERIALIZED_LIMITS} from './world-primitives.js';
 import {nwValidateRoadAccessContact} from './world-relationships.js';
 import {NW_LIMITS,nwCreateStructureMeter,nwIsNativeWorkMeter} from './world-structure.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
-import {nwTakeWaterGeometry,nwBuildObstructionGrid,nwQueryObstructionGrid,nwAccelerationExactNumber,nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwSegmentRelation,nwRoadCentreline,nwValidateRoadCorridorContact,nwRoadTerminalDegrees,nwRoadSegmentLength,nwConstructRoadSplitPoint,nwValidateAreaShape,NW_GEOMETRY_LIMITS} from './world-geometry.js';
+import {nwTownTrialScan,nwTakeWaterGeometry,nwBuildObstructionGrid,nwQueryObstructionGrid,nwAccelerationExactNumber,nwGeometryPointLocation,nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwSegmentRelation,nwRoadCentreline,nwValidateRoadCorridorContact,nwRoadTerminalDegrees,nwRoadSegmentLength,nwConstructRoadSplitPoint,nwValidateAreaShape,NW_GEOMETRY_LIMITS} from './world-geometry.js';
 const NW_WATER_BAD_KEYS=new Set(['__proto__','constructor','prototype']);
 function nwWaterDataFail(message,code='INVALID_INPUT'){throw new NwDiagnosticError(code,'Water data: '+message,{},'waters');}
 function nwWaterUnicode(s){
@@ -135,7 +135,7 @@ export function nwWaterCorridorOverlaps(points,radius,polygons,m){
    // Keep the swept radius and rounding allowance even for a point cap.
    for(const ring of [p.outer,...p.holes])for(let j=0;j<ring.length;j++){
     const c=ring[j],d=ring[(j+1)%ring.length];
-    if(nwWaterBoxesMeet(box,nwWaterBounds([c,d],m),radius,m)&&nwWaterSegmentsNear(a,b,c,d,radius,m))return true;
+    if((nwTownTrialScan()||nwWaterBoxesMeet(box,nwWaterBounds([c,d],m),radius,m))&&nwWaterSegmentsNear(a,b,c,d,radius,m))return true;
    }
   }
  }return false;

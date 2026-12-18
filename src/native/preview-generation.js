@@ -12,7 +12,7 @@ import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foun
 import {nwMountDomain} from './preview-domain.js';
 import {nwMountainRecipe,nwMountMountainMakers,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
-import {nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
+import {nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwSerpentineRoads,nwArchitectShelves,nwReformTown,nwRebuildTown,nwLivingWatershed,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
@@ -682,13 +682,15 @@ function draftTown(p,measureOnly,guide,drafts,search){
     trial=new TextEncoder().encode(text);
     targetId=id.replace(input.allocationNamespace,namespace);
    }
-   probe.open(trial);
-   const t=project.world.entities.find(e=>e.id===id).geometry.transform;
-   const move=probe.previewMove({targetId,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
-   probe.applyMove(move,move.effects.map(e=>e.id));
-   // Leave room for variable chunk overhead when the saved map is edited.
-   if(stable&&probe.attemptWork().apply.remaining<12000)throw Error('Insufficient edit headroom for this draft.');
-   probe.undo();probe.redo();
+   nwWithTownTrialScan(()=>{
+    probe.open(trial);
+    const t=project.world.entities.find(e=>e.id===id).geometry.transform;
+    const move=probe.previewMove({targetId,dx:-.1*Math.sin(t.rotation)||0,dy:.1*Math.cos(t.rotation)||0});
+    probe.applyMove(move,move.effects.map(e=>e.id));
+    // Leave room for variable chunk overhead when the saved map is edited.
+    if(stable&&probe.attemptWork().apply.remaining<12000)throw Error('Insufficient edit headroom for this draft.');
+    probe.undo();probe.redo();
+   });
   }
  }
  const watershed=p.formatVersion>=23?nwWatershedReport(project.world,view.plan):null;
