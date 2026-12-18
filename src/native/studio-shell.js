@@ -13,7 +13,15 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
  const cancel=button(files,'close','Close',close);
  const note=make(shell,'div','studio-feedback');
  note.setAttribute('role','alert');note.hidden=true;
+ let pending=null;
+ function unlock(){
+  if(!pending)return;
+  const {frame,actions,buttons}=pending;pending=null;
+  frame.inert=actions.inert=false;
+  for(const button of buttons)button.disabled=false;
+ }
  function reset(){
+  unlock();
   ticket++;note.hidden=true;note.textContent='';browse.disabled=false;
  }
  function error(e){
@@ -23,6 +31,12 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
  picker.onchange=async()=>{
   const file=picker.files[0];picker.value='';if(!file)return;
   reset();const job=ticket;browse.disabled=true;
+  // A previous preview must not be accepted while the file is in flight.
+  const {frame,actions}=pages.get(active);
+  const buttons=[...frame.querySelectorAll('button:enabled')].filter(b=>/(^|-)(use|save)$/.test(b.id));
+  pending={frame,actions,buttons};
+  frame.inert=actions.inert=true;
+  for(const button of buttons)button.disabled=true;
   try{
    if(file.size>archiveLimit)throw Error('File exceeds the archive limit.');
    const buffer=await file.arrayBuffer();
@@ -30,9 +44,9 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
    if(!canRead())throw Error('The open map changed. Reopen Generation Studio.');
    const next=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer));
    if(next?.format==='mappo-mountain-preset'&&buffer.byteLength>terrainLimit)throw Error('Terrain preset exceeds 144 KiB.');
-   readPreset(next);
+   unlock();readPreset(next);
   }catch(e){if(job===ticket)error(e);}
-  finally{if(job===ticket)browse.disabled=false;}
+  finally{if(job===ticket){unlock();browse.disabled=false;}}
  };
  function page(key,title,id){
   const tab=button(nav,id,title,()=>{if(key!==active)choose(key);});
