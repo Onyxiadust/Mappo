@@ -49,7 +49,7 @@ export function checkWild(){
  return doc;
 }
 export async function qualifyWildBrowser(browser,engine,directory){
- const reference=checkWild();
+ checkWild();
  const {source,sha256}=await verifyNativePreview();
  const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true}),errors=[];
  page.setDefaultTimeout(180000);
@@ -69,7 +69,12 @@ export async function qualifyWildBrowser(browser,engine,directory){
   };
   const initial=await save();assert.deepEqual(initial,preset);
   await a('wild').uncheck();await ready();
-  assert.equal((await save()).formatVersion,27);
+  const original=await save();assert.equal(original.formatVersion,27);
+  // Compare the same JS engine on both sides of the landscape pass.
+  // Trigonometric results from Node and browser runtimes can differ.
+  const preview=recipe=>page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive),JSON.stringify(recipe));
+  const physical=await preview(original),reference=await preview(initial);
+  assert.deepEqual(JSON.parse(norm(reference.project)),JSON.parse(norm(physical.project)));
   await a('wild').check();await ready();
   await a('wild-seed').fill('17');await ready();
   assert.equal((await save()).wild.seed,17);
@@ -82,7 +87,7 @@ export async function qualifyWildBrowser(browser,engine,directory){
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#nw-save').click()]);
   const host=nwCreateEditorHost();host.open(await readFile(await download.path()));
   const doc=host.view().document;
-  assert.equal(norm(doc.project.world.entities),norm(reference.project.world.entities));
+  assert.deepEqual(JSON.parse(norm(doc.project.world.entities)),JSON.parse(norm(reference.project.world.entities)));
   assert.deepEqual(doc.scatter,reference.scatter);
   assert.deepEqual(doc.palette,reference.palette);
   const next=nwCreateEditorHost();next.open(host.save());

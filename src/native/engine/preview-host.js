@@ -210,7 +210,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
    REVIEW_WORK=Math.min(8000000,Math.max(2000000,256*count));
    // Visual sources are checked against the proposed physical world on
    // review and again during publication. Use only admitted scene data.
-   if(detached.scatter){
+   if(extended&&detached.scatter){
     const appearance=Math.min(NW_LIMITS.work,50000*detached.scatter.sources.length);
     REVIEW_WORK+=appearance;
    }
