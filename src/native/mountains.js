@@ -829,7 +829,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
        const high=report.upper,placed=high.counts?.reduce((a,b)=>a+b,0)??0;
        parcelResult.textContent+=' · '+report.cores.length+' Town layouts · '+placed+' connected hillside and summit homes';
        for(const r of report.fallback)list.children[r.center-1].textContent+=' · Regional layout used. '+r.reason;
-       for(const r of report.cores)if(r.requested!==r.target)list.children[r.center-1].textContent+=' · Town fit reduced from '+r.requested+' to '+r.target;
+       for(const r of report.cores)if(r.requested!==r.target)list.children[r.center-1].textContent+=' · Town fit '+r.target+' of '+r.requested;
        if(high.request)message.textContent+=' Upper homes '+placed+' of '+(high.request.terrace+high.request.summit)+'. '+(high.reason??'');
       }
       if(!available)message.textContent+=' No clear frontage fits this layout.';

@@ -187,7 +187,18 @@ export function nwLocalStreets(network,p){
    if(!owner)throw Error('Missing settlement reserve.');
    const row={center:c.id,roads:0,districts:0};
    rows.push(row);
-   if(network.summary.towns?.cores.some(t=>t.center===c.id)){row.town=true;continue;}
+   const core=network.summary.towns?.cores.find(t=>t.center===c.id);
+   if(core){
+    row.town=true;
+    // A smaller Town core can leave safe frontage on the regional
+    // streets. Survey that remainder without replacing the core's wards.
+    if(core.target<core.requested&&rows.length<=limit){
+     const sourceId=add('region',{kind:'area',z:0,polygons:[{outer:c.outer,holes:[]}]},{role:'conceptual'});
+     relations.push({id:id(),kind:'admin-owner',sourceId,targetId:owner,payload:{}});
+     row.districts++;districts++;
+    }
+    continue;
+   }
    if(rows.length>limit)continue;
    const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale);
    const ids=new Map();

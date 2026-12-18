@@ -21,11 +21,14 @@ function nwStreetLots(network,p,world){
  const serial=e=>Number(e.id.split(':').at(-1));
  const allocated=(a,b)=>serial(a)-serial(b);
  const roads=[...network.plan.roads].sort(allocated),local=network.summary.local;
- const routes=[...roads,...network.plan.paths.filter(e=>e.kind==='bridgeSpan')].map(r=>({
+ const routes=[...roads,...network.plan.paths.filter(e=>e.kind==='bridgeSpan'||e.kind==='accessPath')].map(r=>({
   ...nwFrontageBox(r.points,r.width/2),points:r.points,radius:r.width/2
  }));
  const through=roads.slice(0,roads.length-local.streets).filter(r=>!r.incline&&!decks.has(r.id));
  const wards=network.plan.areas.filter(e=>e.kind==='region').filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
+ const existing=network.plan.areas.filter(a=>a.kind==='building'||a.kind==='parcel').map(a=>({
+  ...nwFrontageBox(a.polygons.flatMap(p=>p.outer)),polygons:a.polygons
+ }));
  const groups=[];
  let ri=roads.length-local.streets,wi=0;
  for(const row of local.rows){
@@ -34,6 +37,7 @@ function nwStreetLots(network,p,world){
   groups.push(lots);
   const c=network.summary.regionPlan.centers[row.center-1];
   const reserve=nwFrontageBox(c.outer);
+  const taken=existing.filter(a=>nwFrontageNear(a,reserve));
   const nearby=routes.filter(r=>nwFrontageNear(r,reserve));
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
@@ -79,6 +83,8 @@ function nwStreetLots(network,p,world){
      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
      if(nearby.some(r=>nwFrontageNear(r,entry)&&
       r.points.some((q,k)=>k&&(r.points!==road.points||k!==segment)&&nwGeometrySegmentsNear(approach[0],approach[1],r.points[k-1],q,r.radius+.5,m))))return false;
+     if(taken.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
+      nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)))return false;
      if(occupied.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;

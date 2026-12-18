@@ -1,6 +1,7 @@
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwStudioShell} from './studio-shell.js';
-import {nwBankCensus,nwMetropolis} from './waterfront.js';
+import {nwPlanningGround} from './planning-ground.js';
+import {nwWaterfront,nwBankCensus,nwMetropolis} from './waterfront.js';
 import {nwEmptyCanvas} from './engine/world-canvas.js';
 import {nwUpperArchitecture} from './upper-architecture.js';
 import {nwCivicCenter} from './civic-centers.js';
@@ -610,7 +611,7 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  }
  let advanced=p.hearts||regional?{...p.advanced}:p.advanced;
  for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter','expansion'])if(p[key])advanced[key]=p[key];
- const land=p.landscape&&!regional?nwRiverTownPlan(p.landscape,guide,fit):null;
+ const land=regional?regional.land:p.landscape?nwRiverTownPlan(p.landscape,guide,fit):null;
  if(p.formatVersion>=38){
   const household={...(p.household??{kind:'auto',labels:false,share:p.landscape.upperHouseholds,layout:'auto',guild:'auto',driveway:true})};
   // Feed both the valley and elevated fitters the native decorative mode.
@@ -650,7 +651,7 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  let canvas=town.canvas;
  if(p.formatVersion>=38)canvas??=nwEmptyCanvas();
  let project=town.project;
- let crossings=land?land.finish(project):0;
+ let crossings=land&&!regional?land.finish(project):0;
  let settlers=null;
  if(regional){
   project.world.allocation=structuredClone(project.world.allocation);
@@ -2620,7 +2621,42 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   check:nwCheckStudioPreset,town:nwStudioTown,randomize:nwRandomizeStudio,dialog:nwStudioDialog};
 }
 
-function nwRegionalTownDraft(p){return nwStudioFor(p).town(p,false,false,true);}
+// Town works in local metres. Project the existing shoreline and regional
+// roads into that frame before the planner chooses frontage and civic sites.
+function nwRegionalTownDraft(t,city,c,p){
+ const world=nwTownDocument(city).project.world,ground=nwPlanningGround(world);
+ const support=ground.at({x:c.x,y:c.y}).bandId;
+ const q={...t.landscape,spanX:p.width,spanY:p.height};
+ const stock=world.entities.filter(e=>['junction','road','terrainBand','waterBody','bridgeSpan'].includes(e.kind));
+ let dx,dy,net,nodes,edges,boundary;
+ function survey(){
+  net.nodes.length=nodes;net.edges.length=edges;
+  const origin=net.nodes.reduce((a,b)=>Math.hypot(a.x,a.y)<=Math.hypot(b.x,b.y)?a:b);
+  dx=c.x-origin.x;dy=c.y-origin.y;
+  const shift=v=>{v.x=v.x-dx||0;v.y=v.y-dy||0;};
+  const entities=structuredClone(stock);
+  for(const {kind,geometry:g} of entities){
+   if(kind==='junction')shift(g.position);
+   if(kind==='road')g.interior.forEach(shift);
+   if(kind==='waterBody'||kind==='terrainBand')for(const poly of g.polygons)for(const ring of [poly.outer,...poly.holes])ring.forEach(shift);
+  }
+  const corridors=city.plan.roads.map(r=>r.points.map(v=>({x:v.x-dx,y:v.y-dy})));
+  land.quay=nwWaterfront({w:{entities},plan:{base:entities.length,corridors}},net,q,!boundary);
+ }
+ const land={
+  route(network,b){
+   net=network;nodes=net.nodes.length;edges=net.edges.length;boundary=b;survey();
+  },
+  expand:survey,
+  dry(s){
+   const x=s.x+dx,y=s.y+dy;
+   if(Math.abs(x)>p.width/2||Math.abs(y)>p.height/2)return false;
+   const site=ground.at({x,y});
+   return !site.wet&&site.bandId===support;
+  }
+ };
+ return nwStudioFor(t).town(t,false,false,{land});
+}
 
 // A World supplies the surveyed ground, water and intercity road network.
 // Keep the complete Town graph together, welding one real junction to its
@@ -2683,7 +2719,7 @@ function nwAttachTown(city,p,c,draft,node){
   if(e===node&&hub)continue;
   const row=copy(e),g=row.geometry;
   if(g.kind==='area')area(g);
-  if(e.kind==='settlement'){owner.geometry=g;continue;}
+  if(e.kind==='settlement'){if(p.regionPlan.town!=='auto')owner.geometry=g;continue;}
   if(e.kind==='building'){
    move(g.transform);
    if(row.payload.functionalClass==='decorative')detail.wings++;else detail.homes++;
@@ -2726,7 +2762,7 @@ export function nwWorldTowns(city,p){
   // Only automatic sizing can relax. Preserve explicit profiles verbatim.
   while(t.settings.target>0){
   try{
-   const draft=nwRegionalTownDraft(t);
+   const draft=nwRegionalTownDraft(t,city,c,p);
    const nodes=draft.town.project.world.entities.filter(e=>e.kind==='junction');
    const near=e=>Math.hypot(e.geometry.position.x,e.geometry.position.y);
    const choices=new Set([nodes.slice().sort((a,b)=>near(a)-near(b))[0]]);
@@ -2807,8 +2843,8 @@ export function nwWorldUplands(city,p){
   const request={terrace:0,summit:0};
   for(const c of centers){
    const core=towns.cores.find(r=>r.center===c.id);
-   const target=core?.target??nwRegionalProfile(p,c).settings.target;
-   const high=core?target-core.homes:Math.round(target*(t.landscape.hillside+t.landscape.summit)/100);
+   const target=core?.requested??nwRegionalProfile(p,c).settings.target;
+   const high=core&&core.target===target?target-core.homes:Math.round(target*(t.landscape.hillside+t.landscape.summit)/100);
    const top=Math.min(high,Math.round(target*t.landscape.summit/100));
    request.terrace+=high-top;request.summit+=top;
   }
