@@ -9,7 +9,8 @@ import {writeFileSync} from 'node:fs';
 import {nwPlanningGround} from '../../src/native/planning-ground.js';
 import {nwWorldPreset,nwMountainWorld} from '../../src/native/mountains.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
-import {nwWorldCapacity} from '../../src/native/engine/world-structure.js';
+import {nwGeometryPolygonsContact,nwGeometryWorldPolygons} from '../../src/native/engine/world-geometry.js';
+import {nwCreateStructureMeter,nwWorldCapacity} from '../../src/native/engine/world-structure.js';
 import {NW_ARCHITECT_DEFAULTS} from '../../src/native/architecture-rules.js';
 
 const groups=['Flat','Plains','Hills','Mountains','Plateaus','Rivers','Lakes','Coasts','Regional','Stress'];
@@ -116,12 +117,19 @@ function evaluate(p){
    check(row.linkedHigh===row.high,'upper home off main network');
    const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
    // Audit actual ownership independently of the planner's totals.
-   const vacant=new Set(entities.filter(e=>e.kind==='settlement').map(e=>e.id));
+   const vacant=new Map(entities.filter(e=>e.kind==='settlement').map(e=>[e.id,e.geometry.polygons]));
    check(vacant.size===c.length,'missing settlement records');
    const parent=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
    for(const house of buildings)if(house.payload.functionalClass==='access-required'){
     let id=house.id;
-    while(parent.has(id)){id=parent.get(id);vacant.delete(id);}
+    while(parent.has(id)){
+     id=parent.get(id);
+     if(vacant.has(id)){
+      const m=nwCreateStructureMeter();
+      if(nwGeometryPolygonsContact(nwGeometryWorldPolygons(house,m),vacant.get(id),m))vacant.delete(id);
+      break;
+     }
+    }
    }
    check(!vacant.size,'settlement without a functional building');
    Object.assign(row,{target:s.regionPlan.requested,heights:c.map(v=>v.height),compounds:b.compounds,estates:b.estates,signs:b.signs,placed:c.length,links:c.length,linked:h.connected,
@@ -293,7 +301,8 @@ if(process.argv[2]==='minimum'){
   const residents=homes.filter(h=>{
    let id=h.id;
    while(owners.has(id))id=owners.get(id).targetId;
-   return id===t.id;
+   const m=nwCreateStructureMeter();
+   return id===t.id&&nwGeometryPolygonsContact(nwGeometryWorldPolygons(h,m),t.geometry.polygons,m);
   });
   assert(residents.length>0);
   if(key!=='mixed')assert.equal(residents.length,1);

@@ -15,7 +15,7 @@ import {nwAutomaticTown,nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from '.
 import {nwMountDomain} from './preview-domain.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
-import {nwRoadTerminalDegrees,nwRoadCentreline,nwValidateRoadCorridorContact,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
+import {nwGeometryPointLocation,nwRoadTerminalDegrees,nwRoadCentreline,nwValidateRoadCorridorContact,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwSerpentineRoads,nwArchitectShelves,nwReformTown,nwRebuildTown,nwLivingWatershed,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
@@ -2785,6 +2785,12 @@ function nwAttachTown(city,p,c,draft,node){
   if(e.kind==='accessPath')g.points.forEach(move);
   world.entities.push(row);
  }
+ // A welded Town can extend past its surveyed reserve. Require a
+ // founding doorstep inside the boundary before accepting this junction.
+ const meter=nwCreateStructureMeter();
+ if(!world.entities.slice(start).some(e=>e.kind==='building'&&e.payload.functionalClass==='access-required'&&
+    nwGeometryPointLocation(e.geometry.transform,owner.geometry.polygons,meter)==='inside'))
+  throw Error('No founding doorstep inside the settlement boundary.');
  if(nwAutomaticTown(p.regionPlan.town))try{nwScreenTownStreets(world,start);}
  catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
  world.relations.push(...copy(src.relations));

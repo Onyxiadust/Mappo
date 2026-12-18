@@ -605,3 +605,5 @@ Keep the original 1,000 automatic recipes. Exercise four Living regions independ
 ## RGEO-20A · Settlement minimum · approved December 18, 2026 Pacific
 
 Every generated settlement must have at least one functional building. Count actual administrative ownership through districts. Exclude decorative wings and unrelated rural buildings. Zero density means minimum population when buildings are enabled. Planning-only exports retain unbuilt sites as regions. Refuse a populated World that cannot house every settlement. Protect the last building during editing. No merge, release or advance to RGEO-21.
+
+The first building must also reach the settlement on the map. Reject a Town attachment whose functional doorsteps all fall outside the boundary. Try other junctions and the existing local frontage fallback. Audit building footprints against their administrative settlement in the census and minimum-density fixtures.
