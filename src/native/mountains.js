@@ -458,7 +458,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  display.onchange=paint;
  let draft=nwEarthPreset(),candidate=null,epoch=0,timer;
  const propertyDefaults={...NW_ARCHITECT_DEFAULTS,labels:true,share:35};
- let last={...draft,formatVersion:28,wildBase:27,wild:{seed:42,cover:75,farms:48},stage:25,baseVersion:17,width:2000,height:1600,
+ let last={...draft,formatVersion:28,wildBase:27,wild:{seed:42,cover:75,farms:48},stage:25,baseVersion:17,width:1200,height:960,
   water:{mode:'mixed',seed:42,width:12,count:0,lakes:0,coasts:0,shore:'natural',density:'moderate',locked:false},
   regionPlan:{town:'auto',count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100},architecture:propertyDefaults}};
  const survey=nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint,found});
