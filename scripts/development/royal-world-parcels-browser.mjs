@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyNativePreview} from './native-playable.mjs';
 import {nwMountainWorld,nwMountainRecipe} from '../../src/native/mountains.js';
+import {nwStreetParcels} from '../../src/native/street-parcels.js';
 import {nwEarthPreset} from '../../src/native/earth.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
@@ -28,9 +29,11 @@ export function verifyParcelWorld(base,city){
  assert(!w.entities.some(e=>['building','accessPath'].includes(e.kind)));
  const owners=new Map(w.relations.filter(e=>e.kind==='admin-owner').map(e=>[e.sourceId,e.targetId]));
  const entities=new Map(w.entities.map(e=>[e.id,e]));
- const existing=new Set(prior.entities.filter(e=>e.kind==='road').map(e=>e.id));
  const routes=[...city.plan.roads,...city.plan.paths.filter(e=>e.kind==='bridgeSpan')];
- const local=routes.filter(e=>!existing.has(e.id)&&e.kind!=='bridgeSpan');
+ // Regional roads are 5 m wide. Identify local segments independently
+ // of allocation order and of the fresh namespaces assigned on replay.
+ const local=city.plan.roads.filter(r=>r.width<5);
+ assert.equal(local.length,base.summary.local.streets);
  const water=city.plan.areas.filter(e=>e.kind==='waterBody');
  for(const [i,l] of lots.entries()){
   const m=nwCreateStructureMeter(),polys=l.geometry.polygons;
@@ -61,7 +64,7 @@ export function verifyParcelWorld(base,city){
 export function checkParcels(){
  const base=nwMountainWorld(streets),p=withLots(streets,42),city=nwMountainWorld(p);
  verifyParcelWorld(base,city);
- const reroll=nwMountainWorld(withLots(streets,0xffffffff));
+ const reroll=nwStreetParcels(base,withLots(streets,0xffffffff));
  verifyParcelWorld(base,reroll);
  assert.notEqual(norm(project(city)),norm(project(reroll)));
  assert(norm(project(city))===norm(project(nwMountainWorld(city.recipe))));
