@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {nwCurrentTownContract} from "../../src/native/preview-generation.js";
+import {nwGuildStudio,nwMetropolisDefaults,nwCurrentTownContract} from "../../src/native/preview-generation.js";
 // Current World only. Five cases per worker, with independent seed streams.
 // A separate process per request makes a hard timeout observable.
 import {spawnSync} from 'node:child_process';
@@ -148,14 +148,27 @@ if(process.argv[2]==='town'){
   assert.equal(r.preserved,true);assert.equal(r.replay,true);
   assert(r.high>0&&r.high===r.linkedHigh&&r.upper.ramps>0);
  }else{
-  const town=nwCurrentTownContract().presets.village;
+  const pack={format:'mappo-generation-pack',formatVersion:1,name:'Harbor Guild',forms:[{id:'harbor-house',title:'Harbor house',hint:'Two rear wings.',fit:'outline',outline:[[0,0],[1,0],[1,.64],[.7,.64],[.7,1],[.22,1],[.22,.76],[0,.76]]}],presets:[{name:'Harbor',settings:{},places:[]}]};
+  let town=nwCurrentTownContract().presets[key==='plaza'?'trade':'village'];
+  if(key==='plaza')town.settings.target=24;
+  if(key==='outline'){
+   const base=nwGuildStudio(pack).start('guild0');
+   town={...base,townVersion:base.formatVersion,formatVersion:58,landscape:nwMetropolisDefaults()};
+   Object.assign(town.settings,{form:'harbor-house',target:24});
+  }
   town.labels=true;
   p.regionPlan.town=town;
   const original=JSON.stringify(p);
   const r=evaluate(p);
   assert.equal(JSON.stringify(p),original);
   assert.equal(r.cores,1,JSON.stringify(r.fallback));
-  assert(r.preserved&&r.replay&&r.labels&&r.wings&&r.linkedHomes===town.settings.target);
+  assert(r.preserved&&r.replay&&r.wings&&r.linkedHomes===town.settings.target);
+  if(key!=='outline')assert(r.labels);
+  if(key==='plaza'||key==='outline'){
+   const doc=decode(nwMountainWorld(p).bytes);
+   if(key==='plaza')assert(doc.scatter.sources.some(s=>s.operations.some(o=>o.shape.kind==='stroke')));
+   else assert(doc.project.world.entities.some(e=>e.kind==='building'&&e.payload.functionalClass==='access-required'&&e.geometry.polygons[0].outer.length===8));
+  }
   const changed=structuredClone(p);changed.regionPlan.town.formatVersion=57;
   assert.throws(()=>nwWorldPreset(changed));
   changed.regionPlan.town=town;changed.regionPlan.density[0]=0;

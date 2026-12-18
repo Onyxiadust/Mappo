@@ -2676,11 +2676,11 @@ function nwRegionalProfile(p,c){
   t.settings.target=Math.max(1,Math.round(c.width*c.width/850));
   if(a.architecture.pack){
    t.pack=structuredClone(a.architecture.pack);
-   if(a.architecture.family.startsWith('pack:'))t.settings.form=a.architecture.family;
+   if(a.architecture.family.startsWith('pack:'))t.settings.form=a.architecture.family.slice(5);
    if(a.architecture.family.startsWith('district:'))t.settings.mode=a.architecture.family.slice(9);
   }
   if(a.architecture.charter)t.charter=structuredClone(a.architecture.charter);
-  t.masons={family:a.architecture.family,complexity:a.architecture.complexity,variety:a.architecture.variety};
+  t.masons={family:a.architecture.family.includes(':')?'auto':a.architecture.family,complexity:a.architecture.complexity,variety:a.architecture.variety};
   t.household={kind:'auto',share:a.architecture.share,guild:'auto',layout:a.architecture.layout,labels:a.architecture.labels,growth:a.architecture.stage};
   if(a.architecture.trade in NW_ESTATE_GUILDS)t.household.guild=a.architecture.trade;
   if(a.architecture.profile!=='auto'||a.architecture.material!=='auto'){
@@ -2741,7 +2741,9 @@ function nwAttachTown(city,p,c,draft,node){
   const scatter=copy(town.scatter);
   for(const s of scatter.sources){
    s.key='t'+c.id+'-'+s.key;
-   for(const op of s.operations)area(op.shape);
+   for(const op of s.operations){
+    if(op.shape.kind==='stroke')op.shape.points.forEach(move);else area(op.shape);
+   }
   }
   if(doc.scatter)doc.scatter.sources.push(...scatter.sources);else doc.scatter=scatter;
  }
