@@ -361,8 +361,7 @@ function nwRegionalDraft(base,p,cache){
   // before committing to lots, keeping a user's pin and geography fixed.
   if(upstream.town&&!upstream.pin&&city.summary.highways.disconnected.length&&
      city.summary.regionPlan.centers.some(c=>c.height>0)){
-   const {town,...regionPlan}=p.regionPlan;
-   const balanced=nwPlanSettlements(base,{...p,regionPlan});
+   const balanced=nwPlanSettlements(base,p,false);
    const alternative=nwRegionalHighways(base,balanced,p);
    if(alternative.summary.highways.connected>city.summary.highways.connected)city=alternative;
   }

@@ -198,7 +198,12 @@ export function nwWaterways(p,bands){
     });
     try{
      const geometry=nwConstructRiverBanks(path,width,m);
-     if(bands.some(b=>!!nwRiverLip(geometry.polygons,b.outer,m)!==s.rims.includes(b)))continue;
+     // No crossings can also mean a wide channel surrounds an entire
+     // small cliff. Reject that outlet before admitting the river.
+     if(bands.some(b=>{
+      const lip=nwRiverLip(geometry.polygons,b.outer,m);
+      return !!lip!==s.rims.includes(b)||(!lip&&nwGeometryPointLocation(b.outer[0],geometry.polygons,m)!=='outside');
+     }))continue;
      if(lakes.some(l=>touches(l.geometry,geometry))||islands.some(g=>touches(g,geometry)))continue;
      const upstream=parent?nwConstructRiverBanks(path.slice(0,-1),width,m):geometry;
      if(streams.some(r=>touches(r.geometry,r===parent?upstream:geometry)))continue;

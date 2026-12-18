@@ -65,7 +65,7 @@ export function nwRegionRecipe(p){
 
 // Use the survey's actual clear cells, including on islands and shelves.
 // Automatic density is a preference in square metres per center.
-function reserve(grid,a,capacity){
+function reserve(grid,a,capacity,preferHigh){
  const {size,cols,sites,clearArea}=grid;
  const draw=(s,key)=>nwDiversityWord(a.seed,'roads',String(s.i),key)/4294967296;
  const ranked=sites.filter(Boolean).map(s=>({...s,rank:s.score*(.7+.6*draw(s,'appeal'))}))
@@ -73,7 +73,7 @@ function reserve(grid,a,capacity){
  if(!ranked.length)throw Error('No clear ground at this survey resolution. Change the terrain or water.');
  // Favor a habitable high reserve when the requested profile calls for
  // elevated districts. Keep pinned sites and the regional road checks.
- if(a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
+ if(preferHigh&&a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
   const i=ranked.findIndex(s=>s.height>0&&s.span>=size*3&&s.score>=ranked[0].score*.5);
   if(i>0)ranked.unshift(...ranked.splice(i,1));
  }
@@ -129,6 +129,33 @@ function reserve(grid,a,capacity){
  for(const c of centers){
   const radius=(c.width/size-1)/2;
   for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++)occupied.delete(c.i+y*cols+x);
+  // A single survey square may be narrower than a road and two
+  // setbacks. Give automatic hamlets clear adjoining cells before
+  // drawing the ward, without moving a center or claiming another core.
+  if(a.town==='auto'&&!radius){
+   const u=c.i%cols,v=Math.floor(c.i/cols),patch=sites[c.i].patch;
+   let best=null;
+   for(let x=-2;x<=0;x++)for(let y=-2;y<=0;y++){
+    for(let w=1-x;w<=3;w++)for(let h=1-y;h<=3;h++){
+     if(u+x<0||u+x+w>cols||v+y<0||v+y+h>grid.rows)continue;
+     const cells=[];
+     for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)cells.push(c.i+i+j*cols);
+     if(cells.some(k=>occupied.has(k)||sites[k]?.patch!==patch))continue;
+     const score=w*h*10-Math.abs(2*x+w-1)-Math.abs(2*y+h-1);
+     if(!best||score>best.score)best={x,y,w,h,cells,score};
+    }
+   }
+   if(best){
+    const {x,y,w,h,cells}=best;
+    for(const k of cells)occupied.add(k);
+    const left=(x-.5)*size+.02,right=(x+w-.5)*size-.02;
+    const bottom=(y-.5)*size+.02,top=(y+h-.5)*size-.02;
+    c.outer=[[left,bottom],[right,bottom],[right,top],[left,top]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy}));
+    c.reach=Math.max(-left,right,-bottom,top);
+    c.compact=true;
+    continue;
+   }
+  }
   Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));
  }
  return {centers,requested};
@@ -224,9 +251,9 @@ function corridors(grid,centers){
  return links;
 }
 
-export function nwPlanSettlements(base,p){
+export function nwPlanSettlements(base,p,preferHigh=true){
  const source=JSON.parse(new TextDecoder().decode(base.bytes)),initial=source.project.world;
- const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length);
+ const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh);
  const pipeline=nwStartGeneration('landscape',p);
  function admit(list){
   const allocation={...initial.allocation.namespaces[0]};

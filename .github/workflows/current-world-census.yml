@@ -95,3 +95,31 @@ jobs:
           name: current-world-evidence
           path: census-*.json
           if-no-files-found: error
+  correction:
+    name: RGEO-16B terrain, timeout and settlement regression
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-world-evidence
+      - run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const rows=Array.from({length:200},(_,i)=>require('./census-'+i+'.json').rows).flat().sort((a,b)=>a.id-b.id);
+          const empty=rows.reduce((n,r)=>n+r.empty,0);
+          console.log({empty,complete:rows.filter(r=>r.status==='complete').length,stressMs:rows[999].totalMs});
+          for(const row of rows){
+            assert(['complete','partial'].includes(row.status),row.id+' '+row.reason);
+            assert(row.preserved&&row.replay);
+            assert.equal(row.placed,row.populations.length);
+            assert.equal(row.populations.reduce((a,b)=>a+b,0),row.homes);
+          }
+          assert(rows[925].bands>0);
+          assert.equal(rows[956].waterReport.counts.river,6);
+          assert.equal(rows[999].empty,0);
+          assert.equal(rows[319].empty,0);
+          assert(rows[900].empty<16);
+          assert(empty<559);
+          NODE

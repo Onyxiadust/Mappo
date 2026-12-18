@@ -15,7 +15,7 @@ import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foun
 import {nwMountDomain} from './preview-domain.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
-import {nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
+import {nwRoadTerminalDegrees,nwRoadCentreline,nwValidateRoadCorridorContact,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
 import {nwCreateEditorHost,nwSecureNamespace,nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwSerpentineRoads,nwArchitectShelves,nwReformTown,nwRebuildTown,nwLivingWatershed,nwFitShore,nwRiverTownPlan,nwValleyAxis,nwLivingDefaults,NW_EARTH_FORMS,nwSummitSurvey} from './river-town.js';
@@ -2702,9 +2702,34 @@ function nwRegionalProfile(p,c){
  t.seed=(t.seed^a.streetSeed^Math.imul(c.id,2654435761))>>>0;
  return t;
 }
+// Reject impossible junction choices before encoding and reopening the
+// whole region. Successful candidates still undergo full native admission.
+function nwScreenTownStreets(world,start){
+ const lookup=new Map(world.entities.map(e=>[e.id,e]));
+ const roads=[],rims=[],water=[];
+ for(let i=0;i<start;i++){
+  const e=world.entities[i];
+  if(e.kind==='road')roads.push(e);
+  if(e.kind==='terrainBand')rims.push(e.geometry.polygons[0].outer);
+  if(e.kind==='waterBody')water.push(e.geometry.polygons);
+ }
+ const meter=nwCreateStructureMeter(),degrees=nwRoadTerminalDegrees(lookup,meter);
+ for(let i=start;i<world.entities.length;i++){
+  const road=world.entities[i];
+  if(road.kind!=='road')continue;
+  for(const other of roads)nwValidateRoadCorridorContact(road,other,lookup,meter,degrees);
+  const points=nwRoadCentreline(road,lookup),radius=road.payload.width/2;
+  for(const rim of rims)for(let j=1;j<points.length;j++){
+   if(rim.some((v,k)=>nwGeometrySegmentsNear(points[j-1],points[j],v,rim[(k+1)%rim.length],radius,meter)))
+    throw Error('Town street crosses a cliff.');
+  }
+  if(water.some(poly=>nwGeometryPathHitsPolygons(points,radius,poly,meter)))throw Error('Town street crosses water.');
+ }
+}
 function nwAttachTown(city,p,c,draft,node){
  const doc=nwTownDocument(city),world=doc.project.world,ns=world.allocation.namespaces[0];
  const {town}=draft,src=town.project.world,serial=e=>Number(e.id.split(':').at(-1));
+ const start=world.entities.length;
  const owner=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b))[c.id-1];
  const hub=world.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
  const ids=new Map(),rows=[...src.entities,...src.relations].sort((a,b)=>serial(a)-serial(b));
@@ -2732,6 +2757,8 @@ function nwAttachTown(city,p,c,draft,node){
   if(e.kind==='accessPath')g.points.forEach(move);
   world.entities.push(row);
  }
+ if(p.regionPlan.town==='auto')try{nwScreenTownStreets(world,start);}
+ catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
  world.relations.push(...copy(src.relations));
  if(town.canvas){
   doc.canvas??=nwEmptyCanvas();

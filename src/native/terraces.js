@@ -296,7 +296,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
  const climb=!!q.sharedClimbs,landings=[];
  // Within one shelf proposal only streets and buildings change. Discard
  // this cache with the proposal, including when comparing a second world.
- const probeCache=q.livingStreets?{ground:nwPlanningGround(world),support:new Map()}:null;
+ const probeCache=q.livingStreets||reserve?.connectedOnly?{ground:nwPlanningGround(world),support:new Map(),regionalWorld:!!reserve?.connectedOnly}:null;
  let repairing=false,regional=false,search=null;
  const pending=[],blocks=[];
  let limit=Math.min(32,(climb?22:12)+Math.ceil((needs.terrace+needs.summit)/6));

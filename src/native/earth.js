@@ -125,7 +125,17 @@ function nwEarthField(p,kind){
 export function nwIndependentBands(recipe){
  const p=nwReadEarth(recipe),kind=nwEarthKind(p);
  if(kind==='flat')return [];
- const source=nwEarthField(p,kind),rows=[];
+ const source=nwEarthField(p,kind);
+ // Retry only an otherwise empty landscape. Keep the original field,
+ // contour levels and seed, varying how much of a narrow saddle survives.
+ for(const tolerance of [1.42,.85,.45,2]){
+  const result=nwAdmitContours(p,kind,source,tolerance);
+  if(result.length)return result;
+ }
+ throw Error('No usable contours. Reroll the land seed.');
+}
+function nwAdmitContours(p,kind,source,tolerance){
+ const rows=[];
  const step={low:4,medium:10,high:20}[p.intensity]*(kind==='plains'?.25:kind==='hills'?.5:1);
  for(const sign of [1,-1]){
   const grid=sign===1?source:{...source,field:source.field.map(z=>-z)};
@@ -134,7 +144,7 @@ export function nwIndependentBands(recipe){
    const current=[];
    for(const loop of nwWildLoops(grid,level+.55)){
     const scale=(v,size)=>Math.round(v*size/64*1000)/1000||0;
-    const outer=nwWildSimplify(loop,1.42).map(v=>({x:scale(v.x,p.width),y:scale(v.y,p.height)}));
+    const outer=nwWildSimplify(loop,tolerance).map(v=>({x:scale(v.x,p.width),y:scale(v.y,p.height)}));
     const parent=previous.find(r=>nwGeometryPointLocation(outer[0],r.geometry.polygons,nwCreateStructureMeter())==='inside');
     if(level&&!parent)continue;
     const id='e:00000000000000000000000000000001:'+(rows.length+1);
@@ -164,6 +174,5 @@ export function nwIndependentBands(recipe){
   }
   index.set(row.id,accepted.length);accepted.push(row);
  }
- if(!accepted.length)throw Error('No usable contours. Reroll the land seed.');
  return accepted.map(r=>({name:r.payload.name,outer:r.geometry.polygons[0].outer,parent:index.get(r.payload.parentId)??null,deltaMm:r.payload.deltaMm}));
 }

@@ -242,18 +242,22 @@ export function nwWorldBuildings(city,p,selected,capacity){
  let room=limits.relations-world.relations.length,limit=0;
  for(const s of sites){room-=s.owner?3:2;if(room<0)break;limit++;}
  let lo=0,hi=Math.min(limit,Math.floor((limits.entities-world.entities.length)/2)),best;
- for(let n=hi;lo<hi;n=Math.ceil((lo+hi)/2)){
+ // A simpler design changes the candidate, not the number of sites.
+ // Retry the same count once before spending work on smaller prefixes.
+ let retry=false;
+ for(let n=hi;lo<hi;n=retry?n:Math.ceil((lo+hi)/2)){
+  retry=false;
   try{best=build(n);lo=n;}
   catch(e){
    if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')){
-    if(architecture&&!simple){simple=true;continue;}
+    if(architecture&&!simple){simple=true;retry=!!p.regionPlan.town;continue;}
     hi=n-1;
    }
    else if(nwIsCandidateRefusal(e)){
     const ids=new Set(nwGetDiagnostic(e).affectedRecordIds);
     const i=sites.findIndex(s=>ids.has(id(s,1))||ids.has(id(s,2))||
      (architecture&&(ids.has(s.parcelId)||s.design?.shape.wings.some((_,k)=>ids.has(extra(s,2+2*k))))));
-    if(i>=lo&&sites[i].design&&!simple){sites[i].design=null;continue;}
+    if(i>=lo&&sites[i].design&&!simple){sites[i].design=null;retry=!!p.regionPlan.town;continue;}
     if(i<lo){hi=n-1;continue;}
     sites.splice(i,1);hi--;
    }else throw e;

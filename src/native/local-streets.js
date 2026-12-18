@@ -32,7 +32,7 @@ function nwWardOutline(ring,hub,hubs){
  return ring.some((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])<=.012)?null:ring;
 }
 
-function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
+function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
  const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
  const half=c.width/2,space=c.reach,shape=[{outer:c.outer,holes:[]}];
  const inside=a=>nwGeometryPointLocation(a,shape,nwCreateStructureMeter())==='inside';
@@ -62,7 +62,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  }
  // Fallback rays fill small or obstructed settlements where a complete
  // block cannot fit. Clip their length to the inside of the reserve.
- const width=Math.min(3.6,half*.46);
+ const width=compact&&half<=6?1.5:Math.min(3.6,half*.46);
  const lookup=new Map();
  for(const {road} of nearby)for(const k of [road.payload.startId,road.payload.endId])lookup.set(k,entities.get(k));
  // Query nearby streets only. The margin accounts for both swept widths.
@@ -101,6 +101,19 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
   visit(a,b,key=>{if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(row);});
   chosen.push({a,b,width,length});
   seen.add(a);seen.add(b);return true;
+ }
+ // On a one-cell core use one lane along the longest clear axis.
+ // Extra parallel branches would consume the only strip for homes.
+ if(compact){
+  const [a,,b]=c.outer;
+  const ends=[{x:b.x,y:c.y},{x:a.x,y:c.y},{x:c.x,y:b.y},{x:c.x,y:a.y}];
+  ends.sort((a,b)=>nwBlockDistance(c,b)-nwBlockDistance(c,a));
+  for(const q of ends){
+   const d=nwBlockDistance(c,q),f=1-(width/2+.05)/d;
+   if(d*f<4.1)continue;
+   if(join(center,{x:round(c.x+(q.x-c.x)*f),y:round(c.y+(q.y-c.y)*f)}))break;
+  }
+  if(chosen.length||center.id)return {chosen,wards:[c.outer]};
  }
  // In an isolated reserve too narrow for two rows of lots between
  // parallel streets, a diagonal grid can consume all viable frontage.
@@ -200,7 +213,7 @@ export function nwLocalStreets(network,p){
     continue;
    }
    if(rows.length>limit)continue;
-   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale);
+   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale,c.compact);
    const ids=new Map();
    function node(a){
     if(entities.has(a.id))return a.id;

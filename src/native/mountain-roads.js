@@ -1,5 +1,6 @@
 // RGEO-08. Search on the true rims of each occupied band's ancestors.
 // Only native roads with shared junction IDs extend the reachable network.
+import {nwTownAdmission} from './engine/town-generator.js';
 import {nwRoadCentreline,nwSegmentRelation,nwGeometryWorldPolygons} from './engine/world-geometry.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwValidateRelationships} from './engine/world-relationships.js';
@@ -287,7 +288,11 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   }
   if(nwPlanCapacity(world).freeEntities<added.length)return false;
   const trial={...world,entities:world.entities.concat(added),allocation:{...world.allocation,namespaces:[{...ns,highWater:ns.highWater+added.length}]}};
-  nwValidateRelationships({...project,world:trial},nwCreateStructureMeter(),{strictConnectivity:true});
+  const meter=nwCreateStructureMeter();
+  const validate=()=>nwValidateRelationships({...project,world:trial},meter,{strictConnectivity:true});
+  // Use the same indexed full checks as the regional archive. A fresh
+  // scope per proposed route prevents any stale geometry reuse.
+  if(cache?.regionalWorld)nwTownAdmission(meter,validate);else validate();
   world.entities=trial.entities;ns.highWater+=added.length;
   for(const e of added)entities.set(e.id,e);
   for(const e of added)if(e.kind==='road')road(e);

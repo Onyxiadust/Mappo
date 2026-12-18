@@ -42,6 +42,7 @@ function nwStreetLots(network,p,world){
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
   if(!districts.length)continue;
+  const compact=c.compact;
   const spans=[];
   for(const road of [...streets,...through]){
    for(let k=1;k<road.points.length;k++){
@@ -58,11 +59,11 @@ function nwStreetLots(network,p,world){
      const t=(min-origin)/u,v=(max-origin)/u;
      lo=Math.max(lo,Math.min(t,v));hi=Math.min(hi,Math.max(t,v));
     }
-    if(hi-lo>=5)spans.push({road,a,k,ux,uy,verge,lo,hi});
+    if(hi-lo>=(compact?4:5))spans.push({road,a,k,ux,uy,verge,lo,hi});
    }
   }
   const round=x=>Math.round(x*1000)/1000||0;
-  for(const infill of [false,true])for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi}] of spans.entries()){
+  for(const infill of (compact?[false,true,'cottage']:[false,true]))for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi}] of spans.entries()){
    const usable=hi-lo-2*verge;
    for(const side of [1,-1]){
     const key=row.center+':'+j+':'+side;
@@ -89,6 +90,15 @@ function nwStreetLots(network,p,world){
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
      return {...box,entry,approach,polygons,place,w,h,owner:ward.id,center:c.id,order,road,segment,side,mid};
+    }
+    if(infill==='cottage'){
+     // Keep ordinary frontage first. A final 4 × 4.5 m parcel fits a
+     // small dwelling with a real road station and its own access path.
+     for(let x=lo+2.05;!lots.length&&x+2<hi;x+=.25){
+      const lot=place(x,2,4.5,1,draw('cottage'));
+      if(lot)lots.push(lot);
+     }
+     continue;
     }
     if(infill){
      // Slide a minimum 5 by 6 m footprint along gaps, including the
@@ -170,7 +180,16 @@ export function nwStreetParcels(network,p,cache){
    const x=outer.reduce((s,q)=>s+q.x,0)/4,y=outer.reduce((s,q)=>s+q.y,0)/4;
    host.previewLand({operation:'reshape',targetId:parcel.id,polygons:[{holes:[],outer:outer.map(q=>({x:q.x+.02*(x-q.x),y:q.y+.02*(y-q.y)}))}]});
    const road=world.entities.filter(e=>e.kind==='road').at(-1);
-   host.previewRoad({operation:'road-width',targetId:road.id,width:road.payload.width*.95});
+   const probe=r=>host.previewRoad({operation:'road-width',targetId:r.id,width:r.payload.width*.95});
+   try{probe(road);}
+   catch(error){
+    // Narrowing an unrelated junction can invalidate its shared
+    // corridor. Verify an actual frontage road before dropping lots.
+    if(!p.regionPlan.town||!nwDiagnosticCodeIs(error,'GEOMETRIC_CONFLICT'))throw error;
+    const approach=world.entities.find(e=>e.id===lots[0].road.id);
+    if(approach===road)throw error;
+    probe(approach);
+   }
   });
   return {...result,bytes,planning,plan:view.plan};
  }
