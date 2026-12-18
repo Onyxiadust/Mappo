@@ -185,7 +185,7 @@ export function nwStreetParcels(network,p,cache){
  const full=cache?.full??fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
  if(cache)cache.full=full;
  const {count,counts}=full.summary.parcels;
- if(p.formatVersion<24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
+ if((p.stage??p.formatVersion)<24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
  const selected=[];
  const all=counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
  const city=all?{...full,recipe:p}:build(count,counts,selected);
@@ -193,7 +193,7 @@ export function nwStreetParcels(network,p,cache){
  // A density gap may supply a service yard. Recheck the combined
  // frontage, including the strip between lots, with the original survey.
  const neighbors=new Map();
- if(!all&&p.formatVersion===25){
+ if(!all&&p.regionPlan.architecture){
   const spans=new Map(),taken=new Set(selected.map(r=>r.lot));
   for(const lot of lots.slice(0,count)){
    const key=[lot.owner,lot.road.id,lot.segment,lot.side].join('/');

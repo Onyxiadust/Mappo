@@ -809,3 +809,11 @@ Choose **District charter** to control trade, wealth, roofs and footprint prefer
 Large surveyed worlds also get space for decorative buildings and their relationships, up to one additional pair per parcel within the combined 9,216-pair allowance. The editor scales validation work with world size and allows 40 MiB of undo history for expanded worlds. The 20 MiB archive limit still applies.
 
 For a **Hill keep** or **Cloister**, choose the trade under **Design properties**, leave the footprint and layout on automatic, and select the mature growth stage. Wide sites can fit towers or a chapel court. Narrower sites use the related manor or chapel design. The district mix can also choose keeps and cloisters on high ground.
+
+### Regional hubs and connecting routes
+
+New worlds enable this option under **Settlements**. Turn on regional roads to use it. The planner tests additional crossings and routes where the original highway tree leaves a gap or a long detour. Native terrain, grade, bridge and road validation can still reject a route.
+
+A gold ring marks the capital of the largest connected group. Brown markers show service centers and red markers identify settlements outside center 1’s network. A pinned settlement keeps its location even when another town becomes the capital. Each separate network chooses its own centers. Select a village under **Inspect** to see the nearest center and the inter-town road distance. Hubs and satellite towns influence street spacing and district character. These roles describe the generated plan and do not recalculate during manual editing.
+
+Save a version 26 landscape preset to reproduce the plan. Loading older regional presets leaves the option off. Switching it on keeps the same survey and reserves while rebuilding roads and downstream development. Native map saves keep the editable results.

@@ -28,7 +28,7 @@ export function nwStartGeneration(mode,p,source=null){
  const bounds=mode==='world'&&p.formatVersion>=20?Object.freeze({width:p.landscape.spanX,height:p.landscape.spanY}):null;
  const intent=Object.freeze({...(bounds?{bounds}:{}),mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
  if(town)nwPlanCapacity(world,requested.mainBuildings*3,requested.mainBuildings*2,'Town');
- const indexed=mode==='landscape'&&[18,19,20,21,22,23,24,25].includes(p.formatVersion)||town&&(p.formatVersion>=3||requested.mainBuildings>40);
+ const indexed=mode==='landscape'&&[18,19,20,21,22,23,24,25,26].includes(p.formatVersion)||town&&(p.formatVersion>=3||requested.mainBuildings>40);
  const initial=existing||town?nwPlanningGround(world):null;
  function ground(project){return initial??nwPlanningGround(project.world);}
  function settle(project,recipe,land,scope=null){

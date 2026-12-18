@@ -88,9 +88,9 @@ function nwRuralSites(city,world,p){
      for(const sign of [side,-side]){
       const s=nwHouseSite(r,i,sign,at,draw);
       if(!s)continue;
-      const candidate=p.formatVersion===25?nwRuralPlot(s,draw):s;
+      const candidate=p.regionPlan.architecture?nwRuralPlot(s,draw):s;
       if(clear(candidate)){sites.push(candidate);break;}
-      if(p.formatVersion===25){
+      if(p.regionPlan.architecture){
        const compact=nwRuralPlot(s,draw,true);
        if(clear(compact)){sites.push(compact);break;}
       }

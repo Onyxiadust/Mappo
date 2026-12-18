@@ -72,7 +72,7 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   const prior=await read();
   await page.locator('#nw-generation-studio').click();await ready();await a('local').uncheck();
   await a('places').waitFor({state:'visible'});await ready();
-  assert.equal(JSON.parse(await save()).formatVersion,20);
+  assert.equal(JSON.parse(await save()).stage,20);
   await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/5 of 5 linked/);

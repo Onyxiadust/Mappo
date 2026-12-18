@@ -92,8 +92,8 @@ export async function qualifyParcelBrowser(browser,engine,directory){
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const before=await read();
   await page.locator('#nw-generation-studio').click();await ready();
-  assert.equal((await save()).formatVersion,25);await a('buildings').uncheck();await ready();
-  assert.equal((await save()).formatVersion,22);
+  assert.equal((await save()).formatVersion,26);await a('buildings').uncheck();await ready();
+  assert.equal((await save()).stage,22);
   await a('file').setInputFiles({name:'streets.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(streets))});
   await page.waitForFunction(()=>!document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-parcels').checked);
   await ready();assert.equal((await save()).formatVersion,21);

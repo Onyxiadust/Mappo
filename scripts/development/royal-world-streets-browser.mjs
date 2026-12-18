@@ -120,7 +120,7 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await a('form').selectOption('flat');await ready();
   assert.equal(JSON.parse(await save()).form,'flat');
   await a('places').waitFor({state:'visible'});await ready();
-  assert.equal(JSON.parse(await save()).formatVersion,21);
+  assert.equal(JSON.parse(await save()).stage,21);
   await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
   assert(!await a('local').isChecked());

@@ -6,10 +6,16 @@ import {nwStartGeneration} from './generation-foundation.js';
 import {NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 
-export function nwPlanTerrain({regionPlan,baseVersion,...p}){
+export function nwPlanTerrain({regionPlan,baseVersion,stage,...p}){
  return nwReadWaterways({...p,formatVersion:baseVersion});
 }
 export function nwRegionRecipe(p){
+ if(p.formatVersion===26){
+  const {stage,...rest}=p;
+  if(!Number.isInteger(stage)||stage<20||stage>25)throw Error('Choose a regional development stage.');
+  const base=nwRegionRecipe({...rest,formatVersion:stage});
+  return Object.freeze({...base,stage,formatVersion:26});
+ }
  const a=p.regionPlan,base=nwPlanTerrain(p);
  const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion>=23,homes=p.formatVersion>=24,properties=p.formatVersion===25;
  if(custom){

@@ -1,6 +1,7 @@
 import {nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 // Reformation VI. Trace full-width public approaches on the unchanged
 // regional survey. Keep the planning chords out of the native road graph.
+import {nwKingdomLinks,nwKingdomCenters} from './regional-centers.js';
 import {nwGreatSurvey} from './great-survey.js';
 import {nwStartGeneration} from './generation-foundation.js';
 import {nwGeometrySegmentsNear,nwSegmentRelation} from './engine/world-geometry.js';
@@ -92,7 +93,7 @@ function highwayGraph(grid,world,p){
 
 // Simultaneous shortest paths from every center. Join the least-cost
 // neighboring trees and share their approaches all the way to a fork.
-function highwayForest(graph,centers){
+function highwayForest(graph,centers,alternatives){
  const owner=[],cost=[],prev=[],open=[],done=new Set(),meet=[];
  function offer(i,d,id,via){
   if(d>=(cost[i]??Infinity))return;
@@ -124,14 +125,16 @@ function highwayForest(graph,centers){
  }
  const parent=new Map();
  function root(i){while(parent.has(i)){const j=parent.get(i);if(parent.has(j))parent.set(i,parent.get(j));i=j;}return i;}
- const routes=[];
- for(const {edge} of meet.sort((a,b)=>a.cost-b.cost)){
+ const routes=[],pairs=new Set();
+ for(const {edge,cost} of meet.sort((a,b)=>a.cost-b.cost)){
   const from=owner[edge.i],to=owner[edge.j],a=root(from),b=root(to);
-  if(a===b)continue;
-  parent.set(b,a);
+  const key=Math.min(from,to)+'/'+Math.max(from,to);
+  if(a===b&&(!alternatives||pairs.has(key)))continue;
+  pairs.add(key);
+  if(a!==b)parent.set(b,a);
   const path=[edge];
   for(let i of [edge.i,edge.j])while(prev[i]){path.push(prev[i].edge);i=prev[i].i;}
-  routes.push({from,to,path});
+  (a===b?alternatives:routes).push({from,to,path,cost});
  }
  return routes;
 }
@@ -206,7 +209,8 @@ function highwayStreets(grid,centers,routes,smooth){
 export function nwRegionalHighways(terrain,region,p){
  const grid=nwGreatSurvey(terrain),{centers,links}=region.summary.regionPlan;
  const source=JSON.parse(new TextDecoder().decode(region.bytes)),world=source.project.world;
- const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p),centers):[];
+ const alternatives=p.formatVersion===26?[]:null;
+ const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p),centers,alternatives):[];
  const pipeline=nwStartGeneration('landscape',p);
  function build(routes,smooth){
   const streets=highwayStreets(grid,centers,routes,smooth);
@@ -237,7 +241,7 @@ export function nwRegionalHighways(terrain,region,p){
   if(entities.length>NW_LIMITS.entities)return null;
   const trial={...world,entities,allocation:{...world.allocation,namespaces:[ns]}};
   const {bytes,view,planning}=pipeline.admit(nwAppearanceDocumentCapabilities({...source,project:{...source.project,world:trial}},nwCreateStructureMeter()));
-  return {bytes,plan:view.plan,planning,metrics:{roads:streets.length,bridges,ramps,switchbacks,maxGrade,length}};
+  return {bytes,plan:view.plan,planning,streets,metrics:{roads:streets.length,bridges,ramps,switchbacks,maxGrade,length}};
  }
  let limited=false;
  function attempt(list){
@@ -265,6 +269,19 @@ export function nwRegionalHighways(terrain,region,p){
   }
   recover(routes);
  }
+ const primary=accepted.length;
+ if(alternatives?.length&&!limited){
+  const extra=nwKingdomLinks(centers,accepted,alternatives);
+  if(extra.length){
+   const joined=accepted.concat(extra),trial=attempt(joined);
+   if(trial){fit=trial;accepted=joined;}
+   else if(!limited)for(const r of extra){
+    const list=accepted.concat(r),branch=attempt(list);
+    if(branch){fit=branch;accepted=list;}
+    if(limited)break;
+   }
+  }
+ }
  const graph=centers.map(()=>[]);
  for(const {from,to} of accepted){graph[from-1].push(to);graph[to-1].push(from);}
  const group=[];
@@ -274,9 +291,10 @@ export function nwRegionalHighways(terrain,region,p){
  }
  const disconnected=centers.filter(c=>group[c.id]!==1).map(c=>c.id);
  const unresolved=links.filter(l=>group[l.from]!==group[l.to]).map(l=>[l.from,l.to]);
- const reason=!disconnected.length?'':limited?'Native capacity reached.':routes.length!==accepted.length?
+ const reason=!disconnected.length?'':limited?'Native capacity reached.':routes.length!==primary?
   'Some approaches failed native clearance checks.':'No viable surveyed crossing or climb for every group.';
  const metrics=fit?.metrics??{roads:0,bridges:0,ramps:0,switchbacks:0,maxGrade:0,length:0};
- const highways={...metrics,connected:centers.length-disconnected.length,disconnected,unresolved,reason};
- return {...region,...(fit?{bytes:fit.bytes,plan:fit.plan,planning:fit.planning}:{}),recipe:p,summary:{...region.summary,routeMetres:metrics.length,ramps:metrics.ramps,bridges:metrics.bridges,highways}};
+ const regional=alternatives?{regionPlan:{...region.summary.regionPlan,centers:nwKingdomCenters(centers,fit?.streets??[],grid,group)}}:{};
+ const highways={...metrics,...(alternatives?{additional:accepted.length-primary,components:new Set(group.slice(1)).size}:{}),connected:centers.length-disconnected.length,disconnected,unresolved,reason};
+ return {...region,...(fit?{bytes:fit.bytes,plan:fit.plan,planning:fit.planning}:{}),recipe:p,summary:{...region.summary,...regional,routeMetres:metrics.length,ramps:metrics.ramps,bridges:metrics.bridges,highways}};
 }

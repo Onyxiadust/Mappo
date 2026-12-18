@@ -47,7 +47,9 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  // compass direction. A smaller pitch gives central districts more streets.
  const v=gates[0]??{x:c.x+draw('free','x')-.5,y:c.y+draw('free','y')-.5};
  const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
- const pitch=Math.min(half*.78,scale*(c.role==='Regional center'?34:c.height?43:39));
+ const spacing=c.hub===undefined?(c.role==='Regional center'?34:c.height?43:39):
+  c.role==='Capital'?30:c.hub||c.town?34:c.satellite?38:c.height?43:41;
+ const pitch=Math.min(half*.78,scale*spacing);
  const extent=Math.ceil(1.42*space/pitch);
  const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
  const round=x=>Math.round(x*1000)/1000||0;
@@ -147,7 +149,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
   }
  }
  const hubs=[center];
- const gap=scale*(c.role==='Regional center'?80:100);
+ const gap=scale*(c.role==='Capital'?70:c.role==='Regional center'||c.hub?80:100);
  let wards=[c.outer];
  for(const a of seen)if(hubs.every(b=>nwBlockDistance(a,b)>gap)){
   // Existing districts only need the new bisector.

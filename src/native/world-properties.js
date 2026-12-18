@@ -37,7 +37,10 @@ export function nwWorldDistricts(city,p){
     distance(a)>c.width*.34?{satellite:true}:
     roll<25?{quarter:'workshop'}:roll<40?{quarter:'commercial'}:
     roll<52?{heart:{kind:'castle'}}:{};
-   districts.set(a.id,{...d,height:c.height});
+   const core=i===0&&c.purpose;
+   const use=core&&(c.hub||['Waterfront','Crossroads'].includes(c.purpose))?{quarter:'commercial'}:
+    core&&c.purpose==='Farming'?{satellite:true}:core&&c.purpose==='Highland'?{quarter:'workshop'}:d;
+   districts.set(a.id,{...use,height:c.height});
   }
  }
  return districts;

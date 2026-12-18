@@ -71,7 +71,12 @@ export function timingSummary(rows,lanes,identity){
 
 // The census is independent of the timing records. A missing or stale ledger
 // invalidates only the measurement, never the underlying browser evidence.
-export function timingRoster(revision='properties'){
+export function timingRoster(revision='kingdom'){
+ if(revision==='kingdom'){
+  const roster=timingRoster('properties');
+  for(const engine of ['chromium','firefox'])roster['current-law-world-kingdom-'+engine]=[engine+'/qualifyKingdomBrowser'];
+  return roster;
+ }
  if(revision==='properties'){
   const roster=timingRoster('populated');
   for(const engine of ['chromium','firefox'])roster['current-law-world-properties-'+engine]=[engine+'/qualifyPropertiesBrowser'];
@@ -159,7 +164,7 @@ export function timingRoster(revision='properties'){
  }
  return roster;
 }
-export function scoutTimingSummary(rows,identity,revision='properties'){
+export function scoutTimingSummary(rows,identity,revision='kingdom'){
  const roster=timingRoster(revision);
  const summary=timingSummary(rows,Object.keys(roster),identity);
  for(const row of rows){
