@@ -502,6 +502,12 @@ Use the main approach for orientation and a seeded direction where no highway re
 
 Expose local rerolls and settlement inspection in the preview. Retain valid regional geometry when native limits require coarser spacing or partial placement. Report any unserved centers. Verify preservation, connectivity, district coverage, preset replay and editor integration on two new world-streets shards.
 
+### Royal Reformation VIII · Street-front parcels
+
+Landscape preset 22 adds a parcel seed. Generate parcels automatically after local streets, on both sides of usable frontage. Keep each independent lot inside one district with an administrative owner. Retain a clear approach, avoid road corridors and other lots, and leave tight corners open. Use native archive and editing checks on a detached draft. When editor capacity is tight, distribute lots across settlements in rounds. Report both the number found and the number placed. Earlier versions replay their original stages. No buildings or access paths are created here.
+
+Verify ownership, frontage, upstream preservation, rerolls, preset replay, editor history and reopening on dedicated world-parcels shards for Firefox and Chromium.
+
 ### Reformation backlog · Scattered rural buildings
 
 - [ ] During building generation, automatically place occasional buildings outside settlement boundaries to break up empty stretches while preserving open countryside. Use the same world preview and seed. Once settlement sites, roads and developed lots are known, look for suitable dry ground with practical access. Favor scattered farmsteads, cottages and roadside inns, with natural gaps between them. Keep footprints clear of settlement reserves, water, steep drops, roads and other buildings. Check that rerunning the same seed reproduces the placement and leaves existing settlements and routes intact.

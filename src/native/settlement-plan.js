@@ -10,9 +10,10 @@ export function nwPlanTerrain({regionPlan,baseVersion,...p}){
 }
 export function nwRegionRecipe(p){
  const a=p.regionPlan,base=nwPlanTerrain(p);
- const local=p.formatVersion===21;
- if(![19,20,21].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
-    Object.keys(a).sort().join()!==(local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+ const local=p.formatVersion>=21,lots=p.formatVersion===22;
+ if(![19,20,21,22].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
+    Object.keys(a).sort().join()!==(lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+    lots&&(!Number.isInteger(a.parcelSeed)||Object.is(a.parcelSeed,-0)||a.parcelSeed<0||a.parcelSeed>4294967295)||
     local&&(!Number.isInteger(a.streetSeed)||Object.is(a.streetSeed,-0)||a.streetSeed<0||a.streetSeed>4294967295)||typeof a.locked!=='boolean'||
     !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
     Object.is(a.count,-0)||Object.is(a.seed,-0)||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||

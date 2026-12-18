@@ -770,4 +770,12 @@ Choose **Generation Studio → Generate world** to continue through the local st
 
 **Reroll local streets** changes only the local seed. Enter a previous local street seed to reproduce that layout. **Reroll plan** changes the upstream settlement plan. An isolated settlement can have its own streets while remaining disconnected from center 1.
 
-Load an earlier regional preset and enable **Regional roads** and **Districts and local streets** to add this stage. Turn off local streets for highways alone, or turn off regional roads for reservations alone. **Save preset** stores the selected stage in landscape version 21, 20 or 19 respectively. **Use world** installs the validated result. Save the editable map separately to keep manual changes. No parcels or buildings are added by this stage.
+Load an earlier regional preset and enable **Regional roads** and **Districts and local streets** to add this stage. Turn off local streets for highways alone, or turn off regional roads for reservations alone. With parcels off, **Save preset** stores the selected stage in landscape version 21, 20 or 19 respectively. **Use world** installs the validated result. Save the editable map separately to keep manual changes. No parcels or buildings are added by this stage.
+
+### Street-front parcels
+
+**Generation Studio** includes **Street-front parcels** by default. Select a settlement under **Inspect** to see individual lots. **Reroll parcels** changes the parcel seed while preserving the terrain, water, settlements, highways, district boundaries and local streets. Enter a previous seed to reproduce the lot layout.
+
+Each parcel belongs to a district and faces a local street. Tight corners and sites without enough clear ground can stay empty. If native editing limits prevent placing all suitable lots, the preview reports the shortfall. **Use world** installs the editable lots. **Save preset** records version 22. Use a native map save to preserve manual changes. Older presets stop at the stage they originally saved. Turn on the additional layers to extend one.
+
+These lots are vacant. Buildings, including scattered rural buildings outside settlements, remain planned work.

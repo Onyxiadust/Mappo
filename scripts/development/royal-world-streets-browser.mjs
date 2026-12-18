@@ -106,6 +106,7 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
   await page.locator('#nw-generation-studio').click();await ready();
+  await a('parcels').uncheck();await ready();
   await a('generate').click();await ready();
   assert(await a('form').isVisible()&&await a('water').isVisible()&&await a('places').isVisible());
   await a('form').selectOption('flat');await ready();

@@ -4,6 +4,7 @@ import {qualifyFoundingBrowser,verifyFoundingReceipt} from './royal-world-villag
 import {qualifyRegionalBrowser,verifyRegionalReceipt} from './royal-world-region-browser.mjs';
 import {qualifyHighwayBrowser,verifyHighwayReceipt} from './royal-world-highways-browser.mjs';
 import {qualifyStreetBrowser,verifyStreetReceipt} from './royal-world-streets-browser.mjs';
+import {qualifyParcelBrowser,verifyParcelReceipt} from './royal-world-parcels-browser.mjs';
 import {qualifySurveyBrowser,verifySurveyReceipt} from './royal-world-survey-browser.mjs';
 import {qualifyWaterwaysBrowser,verifyWaterwaysReceipt} from './royal-waterways-browser.mjs';
 import {qualifyDelugeBrowser,verifyDelugeReceipt} from './royal-deluge-browser.mjs';
@@ -100,6 +101,7 @@ const lawChecks=Object.freeze({
  'world-region':qualifyRegionalBrowser,
  'world-highways':qualifyHighwayBrowser,
  'world-streets':qualifyStreetBrowser,
+ 'world-parcels':qualifyParcelBrowser,
 });
 const terrainLanes=['chromium','firefox'].flatMap(engine=>terrainParts.map(part=>'current-law-terrain-'+part+'-'+engine));
 const lawLanes=['chromium','firefox'].flatMap(engine=>Object.keys(lawChecks).slice(1).map(key=>'current-law-'+key+'-'+engine));
@@ -214,6 +216,7 @@ for(const engine of ['chromium','firefox']){
  verifyRegionalReceipt(await receipt('current-law-world-region-'+engine,'world-region-'+engine+'.json'),expected);
  verifyHighwayReceipt(await receipt('current-law-world-highways-'+engine,'world-highways-'+engine+'.json'),expected);
  verifyStreetReceipt(await receipt('current-law-world-streets-'+engine,'world-streets-'+engine+'.json'),expected);
+ verifyParcelReceipt(await receipt('current-law-world-parcels-'+engine,'world-parcels-'+engine+'.json'),expected);
 }
  const canvasIdentity=await rcv02WitnessIdentity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+'current-api-'+engine,'royal-canvas-rcv02-'+engine+'.json')));verifyRcv02WorkflowWitness(receipt,{...manifest,...identity,...canvasIdentity,engine});}
  const roadsIdentity=await rcv05Identity();for(const engine of ['chromium','firefox']){const receipt=JSON.parse(await readFile(resolve(directory,prefix+canvasLane('05',engine,'api'),'royal-canvas-rcv05-'+engine+'.json')));verifyRcv05Roads(receipt,{...manifest,...identity,engine,...roadsIdentity});}

@@ -1,3 +1,7 @@
+## Royal Reformation · Batch VIII · approved December 17, 2026 Pacific
+
+Automatically place editable street-front parcels inside settlement districts in the existing world generator. Preserve upstream geometry, independent rerolls and earlier presets. Keep structures, including rural buildings, for the building stage. Give new checks their own world-parcels shards. No merge or release.
+
 ## Royal Reformation · Batch VII · approved December 17, 2026 Pacific
 
 Generate editable districts and local streets automatically after regional highways. Keep earlier terrain, water, settlements and highway records intact. Preserve isolated communities without inventing regional connectivity. Defer lots and structures. Use dedicated world-streets browser shards. No merge or release.
