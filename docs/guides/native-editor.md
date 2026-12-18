@@ -776,7 +776,7 @@ Load an earlier regional preset and enable **Regional roads** and **Districts an
 
 **Generation Studio** includes **Street-front parcels** by default. Select a settlement under **Inspect** to see individual lots. **Reroll parcels** changes the parcel seed while preserving the terrain, water, settlements, highways, district boundaries and local streets. Enter a previous seed to reproduce the lot layout.
 
-Each parcel belongs to a district and faces a local street. Tight corners and sites without enough clear ground can stay empty. If native editing limits prevent placing all suitable lots, the preview reports the shortfall. **Use world** installs the editable lots. **Save preset** records version 22. Use a native map save to preserve manual changes. Older presets stop at the stage they originally saved. Turn on the additional layers to extend one.
+Each parcel belongs to a district and faces a local street or a level section of regional road inside the settlement. The generator checks both sides again for gaps that can fit smaller lots. Ramps and bridge carriers are excluded from frontage. Tight corners and sites without enough clear ground can stay empty. If native editing limits prevent placing all suitable lots, the preview reports the shortfall. **Use world** installs the editable lots. **Save preset** records version 22. Use a native map save to preserve manual changes. Older presets stop at the stage they originally saved. Turn on the additional layers to extend one.
 
 These lots are vacant. Buildings, including scattered rural buildings outside settlements, remain planned work.
 

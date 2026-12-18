@@ -1,4 +1,4 @@
-// Frontage on the straight local segments added by nwLocalStreets.
+// Survey local streets first, then ordinary through roads inside the reserve.
 // Their districts are convex cells contained in dry, level reserves.
 import {nwDiversityWord} from './engine/town-generator.js';
 import {nwGeometrySegmentsNear,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
@@ -13,7 +13,8 @@ function nwFrontageBox(points,r=0){
 function nwFrontageNear(a,b){
  return a.left<=b.right&&a.right>=b.left&&a.bottom<=b.top&&a.top>=b.bottom;
 }
-function nwStreetLots(network,p){
+function nwStreetLots(network,p,world){
+ const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
  // Archive order is lexical. Recover the allocation order used by the
  // street builder before walking the counts for each settlement.
  const serial=e=>Number(e.id.split(':').at(-1));
@@ -22,6 +23,7 @@ function nwStreetLots(network,p){
  const routes=[...roads,...network.plan.paths.filter(e=>e.kind==='bridgeSpan')].map(r=>({
   ...nwFrontageBox(r.points,r.width/2),points:r.points,radius:r.width/2
  }));
+ const through=roads.slice(0,roads.length-local.streets).filter(r=>!r.incline&&!decks.has(r.id));
  const wards=network.plan.areas.filter(e=>e.kind==='region').sort(allocated);
  const groups=[];
  let ri=roads.length-local.streets,wi=0;
@@ -30,44 +32,89 @@ function nwStreetLots(network,p){
   wi+=row.districts;
   groups.push(lots);
   const c=network.summary.regionPlan.centers[row.center-1];
-  const nearby=routes.filter(r=>nwFrontageNear(r,nwFrontageBox([c],c.width/2)));
-  for(let j=0;j<row.roads;j++){
-   const road=roads[ri++],[a,b]=road.points;
-   const dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy),ux=dx/len,uy=dy/len;
-   const verge=road.width/2+.65,usable=len-2*verge;
-   if(usable<=0)continue;
-   const round=x=>Math.round(x*1000)/1000||0;
+  const reserve=nwFrontageBox([c],c.width/2);
+  const nearby=routes.filter(r=>nwFrontageNear(r,reserve));
+  const streets=roads.slice(ri,ri+row.roads);
+  ri+=row.roads;
+  if(!districts.length)continue;
+  const spans=[];
+  for(const road of [...streets,...through]){
+   for(let k=1;k<road.points.length;k++){
+    const a=road.points[k-1],b=road.points[k];
+    if(!nwFrontageNear(reserve,nwFrontageBox([a,b])))continue;
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy);
+    if(!len)continue;
+    const ux=dx/len,uy=dy/len,verge=road.width/2+.65;
+    // Clip the centerline against both axes before subdividing. A long
+    // highway can serve multiple settlements, each with its own frontage.
+    let lo=0,hi=len;
+    for(const [origin,u,min,max] of [[a.x,ux,reserve.left,reserve.right],[a.y,uy,reserve.bottom,reserve.top]]){
+     if(!u)continue;
+     const t=(min-origin)/u,v=(max-origin)/u;
+     lo=Math.max(lo,Math.min(t,v));hi=Math.min(hi,Math.max(t,v));
+    }
+    if(hi-lo>=5)spans.push({road,a,k,ux,uy,verge,lo,hi});
+   }
+  }
+  const round=x=>Math.round(x*1000)/1000||0;
+  for(const infill of [false,true])for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi}] of spans.entries()){
+   const usable=hi-lo-2*verge;
    for(const side of [1,-1]){
     const key=row.center+':'+j+':'+side;
     const draw=k=>nwDiversityWord(p.regionPlan.parcelSeed,'parcels',key,k)/4294967296;
-    const count=Math.max(1,Math.round(usable/(9+draw('pitch')*6)));
-    const step=usable/count;
     const at=(s,t)=>({x:round(a.x+ux*s-uy*t*side),y:round(a.y+uy*s+ux*t*side)});
-    let start=verge;
-    for(let i=0;i<count;i++){
-     const end=verge+step*(i+1+(i+1<count?(draw('split'+i)-.5)*.32:0));
-     const mid=(start+end)/2,half=(end-start-.35)/2;
-     start=end;
+    function place(mid,w,h,taper,order){
      const m=nwCreateStructureMeter(),front=at(mid,verge);
      const ward=districts.find(d=>nwGeometryPointLocation(front,d.polygons,m)==='inside');
-     if(!ward)continue;
-     // Reduce depth first, then frontage. Keep room for a small future
-     // footprint and a clear approach across the narrow verge.
+     if(!ward)return false;
+     const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
+      at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
+     if(!outer.every(q=>nwGeometryPointLocation(q,ward.polygons,m)==='inside'))return false;
+     const polygons=[{outer,holes:[]}],box=nwFrontageBox(outer);
+     if(nearby.some(r=>nwFrontageNear(r,box)&&nwGeometryPathHitsPolygons(r.points,r.radius,polygons,m)))return false;
+     const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
+     if(nearby.some(r=>nwFrontageNear(r,entry)&&
+      r.points.some((q,k)=>k&&(r.points!==road.points||k!==segment)&&nwGeometrySegmentsNear(approach[0],approach[1],r.points[k-1],q,r.radius+.5,m))))return false;
+     if(lots.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
+      nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
+      nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
+     return {...box,entry,approach,polygons,owner:ward.id,center:c.id,order};
+    }
+    if(infill){
+     // Slide a minimum 5 by 6 m footprint along gaps, including the
+     // unused ends of short streets. Expand it only where clearance holds.
+     for(let x=lo+.05;x+5<hi;x+=1){
+      const order=draw('gap'+x);
+      let lot=place(x+2.5,2.5,6,1,order);
+      if(!lot)continue;
+      let width=5;
+      const target=9+draw('width'+x)*6,depth=10+draw('length'+x)*10;
+      while(width+1<=target&&x+width+1<hi){
+       const half=(width+1)/2,next=place(x+half,half,6,1,order);
+       if(!next)break;
+       lot=next;width++;
+      }
+      for(let h=7;h<=depth;h++){
+       const next=place(x+width/2,width/2,h,1,order);
+       if(!next)break;
+       lot=next;
+      }
+      lots.push(lot);x+=width+.35-1;
+     }
+     continue;
+    }
+    if(usable<=0)continue;
+    const count=Math.max(1,Math.round(usable/(9+draw('pitch')*6)));
+    const step=usable/count;
+    let start=lo+verge;
+    for(let i=0;i<count;i++){
+     const end=lo+verge+step*(i+1+(i+1<count?(draw('split'+i)-.5)*.32:0));
+     const mid=(start+end)/2,half=(end-start-.35)/2;
+     start=end;
      const depth=10+draw('depth'+i)*10,taper=1-draw('rear'+i)*.22;
      search:for(let w=half;w>=2.5;w*=.8)for(let h=depth;h>=6;h*=.8){
-      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
-       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
-      if(!outer.every(q=>nwGeometryPointLocation(q,ward.polygons,m)==='inside'))continue;
-      const polygons=[{outer,holes:[]}],box=nwFrontageBox(outer);
-      if(nearby.some(r=>nwFrontageNear(r,box)&&nwGeometryPathHitsPolygons(r.points,r.radius,polygons,m)))continue;
-      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
-      if(nearby.some(r=>r.points!==road.points&&nwFrontageNear(r,entry)&&
-       r.points.some((q,k)=>k&&nwGeometrySegmentsNear(approach[0],approach[1],r.points[k-1],q,r.radius+.5,m))))continue;
-      if(lots.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
-       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
-       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))continue;
-      lots.push({...box,entry,approach,polygons,owner:ward.id,center:c.id,order:draw('order'+i)});
-      break search;
+      const lot=place(mid,w,h,taper,draw('order'+i));
+      if(lot){lots.push(lot);break search;}
      }
     }
    }
@@ -85,7 +132,7 @@ function nwStreetLots(network,p){
 
 export function nwStreetParcels(network,p,cache){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
- const layout=cache?.layout??nwStreetLots(network,p);
+ const layout=cache?.layout??nwStreetLots(network,p,world);
  if(cache)cache.layout=layout;
  const {lots,rounds}=layout,pipeline=nwStartGeneration('landscape',p);
  function build(n,eligible){

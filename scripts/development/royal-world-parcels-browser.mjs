@@ -34,6 +34,9 @@ export function verifyParcelWorld(base,city){
  // of allocation order and of the fresh namespaces assigned on replay.
  const local=city.plan.roads.filter(r=>r.width<5);
  assert.equal(local.length,base.summary.local.streets);
+ const carriers=new Set(w.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
+ const frontage=city.plan.roads.filter(r=>!r.incline&&!carriers.has(r.id))
+  .flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:r.width})));
  const water=city.plan.areas.filter(e=>e.kind==='waterBody');
  for(const [i,l] of lots.entries()){
   const m=nwCreateStructureMeter(),polys=l.geometry.polygons;
@@ -44,11 +47,11 @@ export function verifyParcelWorld(base,city){
   for(const a of water)assert(!nwGeometryPolygonsContact(a.polygons,polys,m));
   for(let j=0;j<i;j++)assert(!nwGeometryPolygonsContact(polys,lots[j].geometry.polygons,m));
   // Independently project both front corners onto the same finite street.
-  assert(local.some(r=>{
-   const [a,b]=r.points,x=b.x-a.x,y=b.y-a.y,len=Math.hypot(x,y);
+  assert(frontage.some(({a,b,width})=>{
+   const x=b.x-a.x,y=b.y-a.y,len=Math.hypot(x,y);
    return polys[0].outer.slice(0,2).every(q=>{
     const dx=q.x-a.x,dy=q.y-a.y,s=(x*dx+y*dy)/len;
-    return s>0&&s<len&&Math.abs(Math.abs(x*dy-y*dx)/len-r.width/2-.65)<.001;
+    return s>0&&s<len&&Math.abs(Math.abs(x*dy-y*dx)/len-width/2-.65)<.001;
    });
   }));
  }

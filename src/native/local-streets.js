@@ -96,6 +96,14 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
   chosen.push({a,b,width,length});
   seen.add(a);seen.add(b);return true;
  }
+ // In an isolated reserve too narrow for two rows of lots between
+ // parallel streets, a diagonal grid can consume all viable frontage.
+ // Run a single seeded axis through the center instead.
+ if(!nearby.length&&space<2*(width/2+.65+6)&&space>5&&half>width/2+.65+6){
+  const horizontal=draw('free','axis')<.5;
+  for(const d of [-space,space])join(center,{x:round(c.x+(horizontal?d:0)),y:round(c.y+(horizontal?0:d))});
+  return {chosen,wards:[nwWardOutline(c,center,[center])]};
+ }
  // Near neighbors only. Sort the edges once, then grow a connected
  // tree outward. Add useful alternate routes after reachability.
  const buckets=new Map(),span=1.65*pitch;
@@ -171,7 +179,8 @@ export function nwLocalStreets(network,p){
     if(!ids.has(a))ids.set(a,add('junction',{kind:'point',position:{x:a.x,y:a.y,z:0}},{}));
     return ids.get(a);
    }
-   if(!block.chosen.length)continue;
+   // A regional junction can serve lots even when no branch fits.
+   if(!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
    for(const e of block.chosen){
     const startId=node(e.a),endId=node(e.b);
     add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'});
