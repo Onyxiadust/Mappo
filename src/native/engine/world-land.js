@@ -676,7 +676,14 @@ function nwTerrainOccupants(w,target,i,auth,m){
  const carried=new Map();
  if(i.operation!=='terrain-height'&&i.operation!=='terrain-transform')return carried;
  const translating=i.operation==='terrain-transform';
- const inside=p=>nwGeometryPointLocation(p,target.geometry.polygons,m)==='inside';
+ // A point outside the contour bounds cannot be a passenger. Retain
+ // the full polygon test for every point on or inside the bounds.
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ for(const polygon of target.geometry.polygons)for(const p of polygon.outer){
+  m.spend();left=Math.min(left,p.x);right=Math.max(right,p.x);
+  bottom=Math.min(bottom,p.y);top=Math.max(top,p.y);
+ }
+ const inside=p=>p.x>=left&&p.x<=right&&p.y>=bottom&&p.y<=top&&nwGeometryPointLocation(p,target.geometry.polygons,m)==='inside';
  for(const e of w.entities){
   m.spend();
   if(e.kind==='junction'&&inside(e.geometry.position))carried.set(e.id,'whole');
@@ -803,7 +810,9 @@ function nwTerrainAddition(i,target,id,m){
 function nwTerrainEffect(id,action,i){return {id,kind:i?.operation==='terrain-ramp'?'road':'terrainBand',action,actor:'manual'};}
 function nwTerrainEditGuard(a,b,ids,id,m,carried,i){
  if(i.operation==='terrain-ramp')return;
- if(!id)nwRequireEmptyTerrainEdit(a,ids,m,carried);
+ // Height edits preserve every horizontal footprint by construction
+ // and by independent delta verification. Both scans would be identical.
+ if(!id&&i.operation!=='terrain-height')nwRequireEmptyTerrainEdit(a,ids,m,carried);
  nwRequireEmptyTerrainEdit(b,id?new Set([id]):ids,m,carried);
 }
 function nwTerrainProposal(base,i,res,m){

@@ -1166,7 +1166,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   contour.value=band;syncGuard();
   if(s){
    sculptResult.textContent=s.changes.length+' contours changed · '+s.area+' m² · '+s.remaining+' ramps above target. '+
-    s.changes.map(c=>c.name+' from '+c.from+' to '+c.to+' m rise').join(' · ');
+    s.changes.map(c=>c.name+' · '+c.from+' to '+c.to+' m rise').join(' · ');
    const skipped=Object.entries(s.skipped).filter(([,n])=>n).map(([k,n])=>n+' '+({protected:'protected',water:'touching water',area:'over area limit',nested:'overlapping another change'})[k]);
    if(skipped.length)sculptResult.textContent+=' Skipped '+skipped.join(', ')+'.';
    if(s.missing)wildResult.textContent+=' · '+s.missing+' local rerolls unavailable';

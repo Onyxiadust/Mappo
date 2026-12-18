@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "7d1564788a03b3983499ae1062cefe31b547cc3e7d02d63b5451a8894cd4b41f",
-      "bytes": 131305
+      "sha256": "71bc027e06a6abaa47cd7d419146ae6aa7b8425e5fd6072093b97c094f580975",
+      "bytes": 131554
     },
     {
       "name": "preview-renderer.js",
@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "347259dd70ec14f93da54805e055ba02d637285bfb0f5edd32c34731c1965f34",
-      "bytes": 80464
+      "sha256": "07d1a7ab12513bfbc06ee325652ef42a47a8f054b8c2340960ff158b1f7dd8a7",
+      "bytes": 81084
     },
     {
       "name": "world-ledger.js",
