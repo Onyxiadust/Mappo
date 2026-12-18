@@ -185,7 +185,20 @@ export function nwLocalStreets(network,p){
    }
   }
   const next={...world,entities:items,relations,allocation:{...world.allocation,namespaces:[ns]}};
-  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}});
+  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
+   // Opening an archive costs less than reviewing an edit. Probe both
+   // tools on the detached host before accepting this spacing.
+   if(!streets)return;
+   const added=items.slice(world.entities.length);
+   const road=added.find(e=>e.kind==='road'),ward=added.find(e=>e.kind==='region');
+   host.previewRoad({operation:'road-width',targetId:road.id,width:road.payload.width*.95});
+   if(!ward)return;
+   const polygons=ward.geometry.polygons.map(({outer})=>{
+    const x=outer.reduce((n,q)=>n+q.x,0)/outer.length,y=outer.reduce((n,q)=>n+q.y,0)/outer.length;
+    return {holes:[],outer:outer.map(q=>({x:q.x+.01*(x-q.x),y:q.y+.01*(y-q.y)}))};
+   });
+   host.previewLand({operation:'container-reshape',targetId:ward.id,polygons});
+  });
   const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads).map(r=>r.center)};
   return {...network,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
  }

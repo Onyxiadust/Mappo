@@ -40,7 +40,7 @@ export function nwStartGeneration(mode,p,source=null){
   const terraces=recipe.homes?nwTerraces(project,settlement,{...recipe,seed:seeds.civilization},scope,land):null;
   return {settlement,terraces};
  }
- function admit(doc){
+ function admit(doc,checkEditor){
   const after=nwPlanCapacity(doc.project.world);
   if(existing){
    const retained=new Map([...doc.project.world.entities,...doc.project.world.relations].map(e=>[e.id,e]));
@@ -54,6 +54,7 @@ export function nwStartGeneration(mode,p,source=null){
   const m=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(doc,m);
   const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();
   host.open(bytes);
+  if(checkEditor)checkEditor(host);
   const view=host.view(),counts={bands:0,waters:0,buildings:0,auxiliary:0,roads:0,parcels:0};
   for(const e of view.document.project.world.entities){
    if(e.kind==='terrainBand')counts.bands++;

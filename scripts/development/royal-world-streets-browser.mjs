@@ -64,6 +64,12 @@ export function verifyStreetWorld(before,city){
  assert.equal(all.size,streets);
  const a=nwCreateEditorHost(),b=nwCreateEditorHost();
  a.open(city.bytes);b.open(a.save());assert.deepEqual(a.view().document.project.world,b.view().document.project.world);
+ const road=localRoads[0],width=road.payload.width*.95;
+ const edit=a.previewRoad({operation:'road-width',targetId:road.id,width});
+ a.applyMove(edit,edit.effects.map(e=>e.id));
+ a.undo();assert.deepEqual(a.view().document.project.world,world);
+ a.redo();b.open(a.save());
+ assert.equal(b.view().document.project.world.entities.find(e=>e.id===road.id).payload.width,width);
 }
 export function checkStreet(){
  const prior=nwMountainWorld(plateau),p=local(plateau),city=nwMountainWorld(p);
@@ -80,6 +86,10 @@ export function checkStreet(){
 }
 export async function qualifyStreetBrowser(browser,engine,directory){
  const reference=checkStreet();
+ if(engine==='chromium'){
+  const wide={"format":"mappo-mountain-preset","formatVersion":20,"name":"The Great Divide","seed":42,"form":"mountains","width":6000,"height":4800,"intensity":"medium","roughness":55,"locked":true,"water":{"mode":"mixed","seed":42,"width":12,"count":32,"lakes":40,"coasts":8,"shore":"peninsulas","density":"exact","locked":false},"baseVersion":17,"regionPlan":{"seed":42,"count":0,"pin":null,"locked":false}};
+  verifyStreetWorld(nwMountainWorld(wide),nwMountainWorld(local(wide)));
+ }
  const {source,sha256}=await verifyNativePreview();
  const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
