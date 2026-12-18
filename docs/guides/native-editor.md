@@ -373,11 +373,11 @@ Green squares are clear of mapped obstacles. Rust marks cliff edges, blue marks 
 
 ### Generate mountains
 
-Open **Generation Studio → Landscapes**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
+Open **Generation Studio → Terrain**. Choose a range with two to four summits, a long ridge or a broad plateau. The length controls the spine in metres. Adjust roughness, angle, seed and three to six levels. Five levels with a 20 m rise reach 100 m. Compare Relief, Cartographic and Elevation in the preview. Elevation shows all band heights. Selecting a generated band also reveals its height in Relief.
 
-**Use this terrain** opens the preview as a new editable map. Save any work you want to keep before replacing a city. **Town generator** goes back to your town draft. **Cancel** leaves the open map alone.
+**Use this terrain** opens the preview as a new editable map. Save any work you want to keep before replacing a city. **Town** goes back to your town draft. **Close** leaves the open map alone.
 
-Use **Save terrain preset** and **Load terrain preset** in Landscapes to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
+Use **Save preset** and **Load preset** in Terrain to replay the starting landscape. A mountain preset records controls and seed. Use the ordinary map save to preserve later edits. Existing town presets still produce flat towns. Terrain-aware settlement and road placement come later.
 
 ### Generate valleys and mesas
 
@@ -389,7 +389,7 @@ New forms save as terrain preset v2. Existing mountain, plateau and ridge preset
 
 ### Generate rivers, lakes and coasts
 
-Open **Generation Studio → Landscapes** and choose a formation.
+Open **Generation Studio → Terrain** and choose a formation.
 
 - **Alpine lakes** connects a high lake to a second lake on the plain.
 - **Basin river** descends between ridges into a sunken lake.
@@ -402,7 +402,7 @@ Open **Generation Studio → Landscapes** and choose a formation.
 
 ### Route a mountain pass
 
-Open **Generation Studio → Landscapes → Mountain route**. Terrain only preserves the previous landscape generator. Choose a road or foot route to reach the top or floor, or cross to the other side. A range crossing uses the saddle between summits. A basin route descends.
+Open **Generation Studio → Terrain → Mountain route**. Terrain only preserves the previous landscape generator. Choose a road or foot route to reach the top or floor, or cross to the other side. A range crossing uses the saddle between summits. A basin route descends.
 
 Roads are 3.6 m wide and default to an 18% grade limit. Foot routes are 1.6 m wide and default to 30%. Choose a limit of 5–25% for roads or 5–50% for foot ramps. Lower limits need longer runs. The generator follows contours and tries switchbacks where the ledges allow them. It leaves a level road between ramps. Routes avoid water.
 
@@ -412,7 +412,7 @@ Save a terrain preset to repeat the route, or save the map to keep subsequent ed
 
 ### The High Ground
 
-In Generation Studio → Landscapes, choose a Settlement plan. Choosing one on bare terrain adds a road climb. Change Mountain route to use a foot route or cross a pass instead. Terrain only clears the plan.
+In Generation Studio → Terrain, choose a Settlement plan. Choosing one on bare terrain adds a road climb. Change Mountain route to use a foot route or cross a pass instead. Terrain only clears the plan.
 
 Lowland and highland favor lower and higher approaches. Valley rewards a broad floor. Defensive favors raised rims. Mountainside favors intermediate terraces. Summit seeks the highest reachable land, which may be a saddle. Waterfront requires water and warns when the central district is far from shore. Distributed spreads growth across elevations.
 
@@ -422,7 +422,7 @@ Use this terrain replaces the open map with the preview, including the settlemen
 
 ### The Terraces
 
-Open Generation Studio → Landscapes and choose Terrace homes. Compact, Village and Spacious set the preferred lot size. Choosing homes on bare terrain selects a distributed settlement and a road climb. You can change the settlement preference and use a pass or foot route. Select Districts only to return to planning.
+Open Generation Studio → Terrain and choose Terrace homes. Compact, Village and Spacious set the preferred lot size. Choosing homes on bare terrain selects a distributed settlement and a road climb. You can change the settlement preference and use a pass or foot route. Select Districts only to return to planning.
 
 Request 1–60 homes. Each home has a separate editable parcel, an entrance and a path to a level stretch of road or trail. The builder adapts lot depth to the available terrace and reserves space along its edges. Some districts may stay empty. The preview reports the number placed and any shortage. Try a smaller lot size, a longer route or a different district plan if space runs out.
 
@@ -430,7 +430,7 @@ Choose Inspect district, then Next district to examine pitched roofs and entranc
 
 ### The Hill Lords
 
-In Generation Studio → Landscapes, choose Estates and landmarks. Terrain mix draws from the landscape and seed. You can instead request hill keeps, cloisters, manors, courtyard inns, chapels, farmsteads, trading halls or smithies. A keep prefers a high, reachable terrace. Trading halls favor the water.
+In Generation Studio → Terrain, choose Estates and landmarks. Terrain mix draws from the landscape and seed. You can instead request hill keeps, cloisters, manors, courtyard inns, chapels, farmsteads, trading halls or smithies. A keep prefers a high, reachable terrace. Trading halls favor the water.
 
 Request up to six estates within the property total. Each uses one parcel for the main building and its detached outbuildings. Only the main building needs a path. The ordinary lot selection applies to the remaining homes. If an estate needs more room than the available frontage offers, the preview reports the shortage and may fill the space with ordinary homes.
 
@@ -438,7 +438,7 @@ Inspect estate cycles through the compounds. Inspect district shows the neighbor
 
 ### The King’s Domain (RT-09)
 
-Choose **Generation Studio → Settle current map**. Save the original first. The planner uses nearby public roads on level ground. On empty terrain, try **Suggest street** or drag a starter street at least 24 m long. This creates a separate road. It does not join the existing network automatically.
+Choose **Generation Studio → Current map**. Save the original first. The planner uses nearby public roads on level ground. On empty terrain, try **Suggest street** or drag a starter street at least 24 m long. This creates a separate road. It does not join the existing network automatically.
 
 Red regions stay clear. Select an unlocked region to build inside it, or drag a reserve to protect another rectangle. New reserves become editable regions in the copy. Choose a site near the desired road to narrow the survey. Preview, inspect districts and switch between original and plan. Placement totals can fall short when land is scarce.
 
@@ -446,17 +446,17 @@ Red regions stay clear. Select an unlocked region to build inside it, or drag a 
 
 ### The Landscape Charter (RT-10)
 
-Open **Generation Studio → Landscapes** and turn on **Independent seeds and locks**. Choose a water formation for the water control and a settlement for the civilization control. Lock terrain and roll water to compare river bends on the same ground. Lock both to vary district placement and architecture. Reroll unlocked skips inactive seeds. Locks protect seed values during rerolls. Changing the formation, grade or supporting land can still change downstream results. Switching to independent generation can change the initial river and settlement.
+Open **Generation Studio → Terrain** and turn on **Independent seeds and locks**. Choose a water formation for the water control and a settlement for the civilization control. Lock terrain and roll water to compare river bends on the same ground. Lock both to vary district placement and architecture. Reroll unlocked skips inactive seeds. Locks protect seed values during rerolls. Changing the formation, grade or supporting land can still change downstream results. Switching to independent generation can change the initial river and settlement.
 
-Use **Save terrain preset** to preserve all three seeds and locks in a v8 .mountain.json file. Load the preset to reproduce the plan. With independent seeds off, saves use v1–v7 as before. Save edited worlds separately as native maps. A generation reset rebuilds the original recipe and discards later edits after replacement consent.
+Use **Save preset** to preserve all three seeds and locks in a v8 .mountain.json file. Load the preset to reproduce the plan. With independent seeds off, saves use v1–v7 as before. Save edited worlds separately as native maps. A generation reset rebuilds the original recipe and discards later edits after replacement consent.
 
 ### Map capacity in Generation Studio
 
-Expand **Map capacity** in a successful town, landscape or **Settle current map** preview. The report shows effective seeds, requested units, whole-map counts and remaining entity and relationship slots. An entity is a map object such as a road or building. Relationships record connections, ownership and access. The heading changes to **Low capacity** when either pool has less than 5% free. This warning does not change the limits.
+Expand **Map capacity** in a successful town, landscape or **Current map** preview. The report shows effective seeds, requested units, whole-map counts and remaining entity and relationship slots. An entity is a map object such as a road or building. Relationships record connections, ownership and access. The heading changes to **Low capacity** when either pool has less than 5% free. This warning does not change the limits.
 
 The estimate for extra simple terrace properties assumes three objects and four links apiece. It excludes new districts, streets and outbuildings. Ground conditions and the editor’s work limits can lower the usable number. An existing-map request that cannot fit its minimum records is refused before placement. Reduce the requested count or choose a different source. The open map stays unchanged.
 
-Flat towns, Landscapes and Settle current map keep their existing controls and preset formats.
+Flat towns, Terrain and Current map keep their existing controls and preset formats.
 
 ### Survey land in Generation Studio
 
@@ -466,7 +466,7 @@ Select a site or another square to read its coordinates, elevation and local dis
 
 ### Settlement hearts on terrain
 
-In Generation Studio, choose **Landscapes → Settlement hearts**. Select one to three hearts. Starting from terrain alone enables a climbing road, distributed districts and village lots. Switch back to terrain only or districts only to clear hearts. **Settle current map** offers the same controls for an additive plan. It needs a public approach or a starter street. Use Preview plan after changing settings.
+In Generation Studio, choose **Terrain → Settlement hearts**. Select one to three hearts. Starting from terrain alone enables a climbing road, distributed districts and village lots. Switch back to terrain only or districts only to clear hearts. **Current map** offers the same controls for an additive plan. It needs a public approach or a starter street. Use Preview plan after changing settings.
 
 | Heart | Site preference | Civic plot |
 |---|---|---|
@@ -481,11 +481,11 @@ Influence ranges from 25 to 200. Stronger hearts attract more planning squares a
 
 Numbered plots and matching district outlines show each area of influence in the preview. Use Inspect district for a closer look. Each civic building counts toward the property target. Requested estates count separately within that same target. A green uses a parcel without consuming a home. Small civic plots may omit outbuildings. Unsuitable layouts can return fewer homes or refuse a heart request. Try a larger planning area, a longer approach or fewer hearts.
 
-Landscapes with hearts use terrain preset v9. Save the terrain preset to reproduce the controls and district influences. Map saves keep the actual editable features. Influence colors and numbers appear only in the preview. Current-map plans use the existing map-copy workflow.
+Terrain with hearts use terrain preset v9. Save the terrain preset to reproduce the controls and district influences. Map saves keep the actual editable features. Influence colors and numbers appear only in the preview. Current-map plans use the existing map-copy workflow.
 
 ### The King’s Roads
 
-In Generation Studio, open **Landscapes** or **Settle current map**. Under **The King’s Roads**, choose Direct or Organic approaches. Starting without hearts adds a market heart. Choose up to three hearts and adjust their strength and positions. Choose any combination of north, east, south and west exits. These are outgoing road directions within the landscape. They do not mark a fixed map border.
+In Generation Studio, open **Terrain** or **Current map**. Under **The King’s Roads**, choose Direct or Organic approaches. Starting without hearts adds a market heart. Choose up to three hearts and adjust their strength and positions. Choose any combination of north, east, south and west exits. These are outgoing road directions within the landscape. They do not mark a fixed map border.
 
 The planner attaches each heart to a level approach and a local street. Stronger hearts get wider approaches and longer streets. Direct uses straight approaches. Organic tries a bend and variations in street angle. A requested crossing uses a straight approach between dry banks. Travel between levels still uses the existing climb or pass, including foot ramps if you chose a walking route. An existing map needs an eligible public junction or a starter street. A chosen site limits the search to nearby junctions.
 
@@ -499,7 +499,7 @@ The planner may decline a request when it cannot connect every heart or exit saf
 
 ### The Living Kingdom
 
-In Generation Studio, choose **Landscapes** or **Settle current map**, then select a shape under **The Living Kingdom**. Existing growth keeps the earlier generator. Natural, Circular, Elongated, Crescent, Clustered and Sprawling guide each district along its road. Terrain, dry frontage and protected areas can interrupt the outline.
+In Generation Studio, choose **Terrain** or **Current map**, then select a shape under **The Living Kingdom**. Existing growth keeps the earlier generator. Natural, Circular, Elongated, Crescent, Clustered and Sprawling guide each district along its road. Terrain, dry frontage and protected areas can interrupt the outline.
 
 * Raise **Compactness** to pull the district boundary inward. Raise **Frontage density** to favor road access and narrow the space between neighboring properties. Your lot size still applies.
 * **Mixed quarters** favors trade by markets and crossroads, homes around other hearts, and workshops in outlying districts. Choose a single character to emphasize it throughout the plan. Civic plots and requested estates keep their own designs. Teal outlines mark residential districts, orange marks commercial districts and purple marks workshop districts.
@@ -510,7 +510,7 @@ A smaller or steeper site can fall short of the property or satellite target. Tr
 
 ### The Royal Surveyors
 
-In Generation Studio, open **Landscapes** or **Settle current map**. Choose **Balanced frontage**, **Narrow rows** or **Broad plots** under **The Royal Surveyors**. Existing parcels preserves older behavior. The survey applies to ordinary properties, including shop and workshop lots. Hearts, greens and dedicated estates keep their own layout rules.
+In Generation Studio, open **Terrain** or **Current map**. Choose **Balanced frontage**, **Narrow rows** or **Broad plots** under **The Royal Surveyors**. Existing parcels preserves older behavior. The survey applies to ordinary properties, including shop and workshop lots. Hearts, greens and dedicated estates keep their own layout rules.
 
 * Raise **Lot contrast** for more variation in frontage. Raise **Street influence** to prefer shorter paths to wider roads. Narrow rows can fit more buildings. Broad plots favor larger holdings.
 * **Front setback** measures from the front parcel line to the door. A shallow lot can reduce the requested 1–5 m depth. **Road alignment** at 100 keeps the facade parallel to the local road segment. Lower values allow small turns, with a bend in the entrance path when needed.
@@ -537,20 +537,33 @@ Save a landscape preset to reproduce the site and layout. Specialized grounds us
 
 ## Generation Studio · Quick start
 
-In **Standalone town**, choose **Randomize town** to preview a new river valley, alpine lake district or coastal estuary. **Use this world** installs the finished preview. **Cancel** keeps the open map. For a town without terrain, choose **Flat town only** and use the Town reroll.
+Use the navigation across the top of Generation Studio. Switch directly between drafts without applying a preview.
+
+| Workspace | Use it for | What is counted |
+|---|---|---|
+| World | Generate geography, settlements, routes, architecture and scenery together. Use **Go to** to find a stage. | Settlements and the actual parcels and buildings they support |
+| Town | Design one settlement with detailed district, street, stamp and building controls. | Main buildings |
+| Terrain | Build a mountain pass or place a settlement on selected terraces. | Planning squares and properties |
+| Current map | Preview development on the map that was open when Studio launched. | Available sites on the source map |
+
+Choose **Load preset** in any workspace. The file contents select the correct controls even if you renamed the file. Choose **Save preset** to keep those settings. Current map requires the source and offers **Save original** and **Save plan as copy** instead. Switching away clears replacement consent. Closing Studio discards temporary map marks.
+
+### Town controls
+
+In **Town**, choose **Randomize town** to preview a new river valley, alpine lake district or coastal estuary. **Use this world** installs the finished preview. **Close** keeps the open map. For a town without terrain, choose **Flat town only** and use the Town reroll.
 
 - **World size** sets valley dimensions. Random generation can enlarge an unlocked valley to fit the requested town. The preview shows the resulting dimensions in metres.
 - **Terrain** sets mountain density and ruggedness. **Water** adjusts river width, mountain sources and outlet lake size where available. Custom means the detailed values differ from these presets.
 - **Settlement** offers starting points, number of main buildings and street pattern. The starting point replaces town settings, including section locks.
 - **Seeds** lets you roll land, water or town separately. The adjacent locks apply to random rolls in this session. Lock land to keep the landscape type, dimensions and seed. A seed preserves the input. Changing other stages can still affect final placement.
-- **Advanced settings** contains terrain and water details, survey, terrain planner, current-map settlement, community packs, stamps, section locks and detailed town controls.
+- **Advanced settings** contains terrain and water details, survey, community packs, stamps, section locks and detailed town controls.
 - **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, including its original generator version. Loading clears the three session locks.
 
 ### Terrain and settlements
 
 **Generation Studio** opens one world preview. **Generate world** rerolls the unlocked seeds. Adjust terrain and water directly in the sidebar. Settlements, roads and districts update on that same landscape. Turn off **Settlements** for an uninhabited map or to survey sites manually. Turn it back on to restore automatic planning.
 
-**Save preset** and **Load preset** work across those stages. **Use world** applies the preview. For earlier town recipes with buildings, choose **Standalone town**. **World** restores the world draft.
+**Save preset** and **Load preset** work across those stages. **Use world** applies the preview. For earlier town recipes with buildings, choose **Town**. **World** restores the world draft.
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
@@ -664,9 +677,9 @@ Choose Mountain ranges to save a v21 preset. Use **Fixed valley · World Forge**
 
 Fixed worlds save as generation preset version 20. **Fit to streets · legacy** replays version 19. In that mode town size can move the shore or hills even with the same land seed. Switching to fixed geography creates a new layout.
 
-Choose **Flat town only** for a town without water or terrain. **Terrain planner** opens the earlier landscape tools for mountain passes and terrace estates. **Settle current map** previews a copy. **Load preset** accepts either town or landscape recipes. Use the editor’s Open command for a map. A town target counts buildings. Landscape planning squares measure land, and requested properties include civic sites and estates.
+Choose **Flat town only** for a town without water or terrain. **Terrain** opens the earlier landscape tools for mountain passes and terrace estates. **Current map** previews a copy. **Load preset** accepts either town or landscape recipes. Use the editor’s Open command for a map. A town target counts buildings. Landscape planning squares measure land, and requested properties include civic sites and estates.
 
-In Terrain planner, choose a wet formation, route, settlement and lots. Enable independent seeds before deciding on the river. Choose **Keep land and water**, leave civilization unlocked and reroll. If a new road cannot reach a civic site, use **Restore previous seeds**. Locked seeds still respond to edits upstream. A town lock keeps section settings during shuffle and the section seed during reroll. It cannot keep a particular street in place.
+In Terrain, choose a wet formation, route, settlement and lots. Enable independent seeds before deciding on the river. Choose **Keep land and water**, leave civilization unlocked and reroll. If a new road cannot reach a civic site, use **Restore previous seeds**. Locked seeds still respond to edits upstream. A town lock keeps section settings during shuffle and the section seed during reroll. It cannot keep a particular street in place.
 
 For a roof comparison, keep seeds and lot controls unchanged. In **Architecture and districts**, select Design properties to change global roof material or pitch. In charter mode edit the district rule instead. Load a generation pack before its matching charter. Great Estates have separate roof treatments. On the open map, check **Show original** and save a copy before choosing any destructive replan.
 

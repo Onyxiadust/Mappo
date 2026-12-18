@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {verifyNativePreview} from './native-playable.mjs';
+import {nwStudioDefaults} from '../../src/native/preview-generation.js';
+import {NW_MOUNTAIN_DEFAULTS} from '../../src/native/mountains.js';
+
+export function verifyStudioReceipt(r,id){
+ for(const k of ['source','sha256','engine','attempt','runId'])assert.equal(r[k],id[k],k);
+ for(const k of ['navigation','routing','preservation','replay'])assert.equal(r[k],true,k);
+}
+export async function qualifyStudioBrowser(browser,engine,directory){
+ const {source,sha256}=await verifyNativePreview(),errors=[];
+ const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true});
+ page.setDefaultTimeout(150000);
+ page.on('pageerror',e=>errors.push(e.message));
+ const root=page.locator('#nw-studio'),a=id=>root.locator('#'+id);
+ const map=()=>page.evaluate(()=>Mappo.world.getSnapshot().project);
+ const show=async key=>{
+  await a('studio-'+key).waitFor({state:'visible'});
+  assert.equal(await root.locator('.studio-page:visible').count(),1);
+  assert.equal(await root.locator('#studio-nav [aria-pressed=true]').getAttribute('aria-controls'),'studio-'+key);
+ };
+ const save=async id=>{
+  const [file]=await Promise.all([page.waitForEvent('download'),a(id).click()]);
+  return JSON.parse(await readFile(await file.path(),'utf8'));
+ };
+ const load=async value=>{
+  const input=root.locator('.top input[type=file]');
+  assert.equal(await input.count(),1);
+  await input.setInputFiles({name:'any.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+ };
+ try{
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
+  await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+  const original=await map();
+  await page.locator('#nw-generation-studio').click();await show('earth');
+  const world=await save('earth-save');assert.equal(world.formatVersion,28);
+  await a('earth-jump').selectOption('sculpt');
+  assert(await a('earth-sculpt').evaluate(el=>el.getRootNode().activeElement===el));
+  await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
+  const town={...nwStudioDefaults(),name:'Stone Orchard',seed:736};
+  await load(town);await show('town');assert.deepEqual(await save('save'),town);
+  const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
+  await load(terrain);await show('terrain');assert.deepEqual(await save('mountain-save'),terrain);
+  await a('domain').click();await show('domain');
+  assert(!(await a('domain-agree').isChecked()));assert(await a('domain-use').isDisabled());
+  await load(world);await show('earth');assert.deepEqual(await save('earth-save'),world);
+  await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});
+  assert.deepEqual(await save('earth-save'),world);
+  await a('mountains').click();await show('terrain');assert.deepEqual(await save('mountain-save'),terrain);
+  await a('mountain-back').click();await show('town');assert.deepEqual(await save('save'),town);
+  await a('world').click();await show('earth');assert.deepEqual(await save('earth-save'),world);
+  await a('earth-close').click();assert.deepEqual(await map(),original);
+  assert.deepEqual(errors,[]);
+  const r={source,sha256,engine,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,
+   navigation:true,routing:true,preservation:true,replay:true};
+  await writeFile(resolve(directory,'world-studio-'+engine+'.json'),JSON.stringify(r));
+  return r;
+ }finally{await page.close();}
+}

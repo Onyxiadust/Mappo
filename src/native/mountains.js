@@ -13,7 +13,7 @@ import {nwDeluge,nwDryEarth} from './deluge.js';
 import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
 import {nwEstateDescription} from './great-estates.js';
 import {nwDrawTradeSigns,nwEstateSurface,nwArchitecturePanel,nwArchitectureReport,nwArchitectureLabel,nwTerrainRoofs} from './preview-architects.js';
-import {nwArchitectRecipe,NW_ARCHITECT_DEFAULTS,NW_LANDSCAPE_BYTES} from './architecture-rules.js';
+import {nwArchitectRecipe,NW_ARCHITECT_DEFAULTS} from './architecture-rules.js';
 import {nwArchitectCanvas} from './grand-architects.js';
 import {nwPlotLabel,nwPlotPanel,nwDrawPlots,nwPlotRecipe,nwPlotReport} from './surveyors.js';
 import {nwGrowthPanel,nwDrawGrowth,nwGrowthRecipe,nwGrowthReport} from './living-kingdom.js';
@@ -466,14 +466,7 @@ export function nwTracePass(ctx,roads,camera,w,h){
  ctx.restore();
 }
 
-export function nwMountMountainMakers({root,make,button,select,row,enter,leave,accept,close,openEarth}){
- const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
- frame.hidden=true;
- make(title,'small',null,'GENERATION STUDIO   /   NEW WORLD');
- make(title,'h2',null,'Landscapes');
- const actions=row(top);
- button(actions,'mountain-back','Town generator',()=>{stop();leave();});
- button(actions,'mountain-close','Close',close);
+export function nwMountMountainMakers({root,make,button,select,row,frame,savePreset,accept}){
  const body=row(frame,'main'),side=row(body,'side'),view=row(body,'view');
  const tools=row(view,'tools'),stage=row(view,'stage'),canvas=make(stage,'canvas','mountain-map');
  canvas.style.cursor='default';canvas.setAttribute('aria-label','Preview of the new mountain landscape');
@@ -481,7 +474,7 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  const legend=make(view,'div','mountain-survey','','legend');
  const bottom=row(frame,'bottom'),message=make(bottom,'div','mountain-message','','summary');
  message.setAttribute('role','status');
- button(bottom,'mountain-cancel','Cancel',close);
+ const save=savePreset(bottom,'mountain-save',()=>candidate?.recipe);
  const use=button(bottom,'mountain-use','Use this terrain',()=>{
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))report('The open map changed. Reopen Generation Studio.',true);
  },'primary');
@@ -613,15 +606,6 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
  input(dimensions,'beach','Shore · 1–8%',1,8);
  const waterDefaults={flow:16,pool:60,beach:4};
  const description=make(side,'p',null,'','hint');
- const recipes=row(side),picker=make(side,'input','mountain-file');
- picker.type='file';picker.hidden=true;picker.accept='.json,application/json';
- const save=button(recipes,'mountain-save','Save terrain preset',()=>{
-  if(!candidate)return;
-  const a=make(root,'a'),url=URL.createObjectURL(new Blob([JSON.stringify(candidate.recipe)],{type:'application/json'}));
-  a.download=candidate.recipe.name.replace(/[^a-z0-9_-]+/gi,'-')+'.mountain.json';
-  a.href=url;a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- });
- button(recipes,'mountain-load','Load terrain preset',()=>picker.click());
  const mode=select(tools,'mountain-view','Preview',[['relief','Relief'],['elevation','Elevation'],['cartographic','Cartographic']]);
  mode.onchange=paint;
  const trace=button(tools,'mountain-trace','Hide route highlight',()=>{
@@ -883,18 +867,6 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   fields.interior.value=NW_SHATTERED_FORMS[fields.form.value]?.[1]??'';
   schedule();
  };
- picker.onchange=async()=>{
-  const file=picker.files[0];picker.value='';if(!file)return;
-  invalidate();const ticket=epoch;
-  try{
-   if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
-   const text=await file.text();
-   if(ticket===epoch){
-    const recipe=nwMountainRecipe(JSON.parse(text));
-    if(recipe.formatVersion>=15)openEarth(recipe);else load(recipe);
-   }
-  }catch(error){if(ticket===epoch)report('Cannot load preset. '+error.message,true);}
- };
  const observer=new ResizeObserver(paint);
  function stop(){observer.disconnect();invalidate();frame.hidden=true;}
  for(const [key,f] of Object.entries(fields))f.value=NW_MOUNTAIN_DEFAULTS[key]??waterDefaults[key]??'';
@@ -902,17 +874,13 @@ export function nwMountMountainMakers({root,make,button,select,row,enter,leave,a
   snapshot(){try{return nwMountainRecipe(readRecipe());}catch{return null;}},
   restore(p){load(p);invalidate();},
   open(p){
-  enter();frame.hidden=false;observer.observe(canvas);if(p)load(p);else schedule(0);fields.form.focus();side.scrollTop=0;
+  observer.observe(canvas);if(p)load(p);else schedule(0);fields.form.focus();side.scrollTop=0;
  }};
 }
 
 // This draft has a separate lifetime from the town. Only the portable
 // terrain recipe crosses the generation boundary, even after a town edit.
-export function nwMountEarth({root,make,button,select,row,check,enter,leave,accept,close}){
- const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title'),actions=row(top);
- frame.hidden=true;
- make(title,'small',null,'GENERATION STUDIO');
- make(title,'h2',null,'World generator');
+export function nwMountEarth({root,make,button,select,row,check,frame,actions,savePreset,accept}){
  const generate=button(actions,'earth-generate','Generate world',()=>{
   const [land,water,plan,streets,parcels,houses]=crypto.getRandomValues(new Uint32Array(6));
   if(!lock.checked)seed.value=land;
@@ -921,8 +889,6 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   streetSeed.value=streets;parcelSeed.value=parcels;buildingSeed.value=houses;
   update();
  },'primary');
- button(actions,'earth-back','Standalone town',()=>{stop();leave();});
- button(actions,'earth-close','Close',close);
  const body=row(frame,'main'),side=row(body,'side'),view=row(body,'view');
  const tools=row(view,'tools'),stage=row(view,'stage'),canvas=make(stage,'canvas','earth-map');
  canvas.style.cursor='default';canvas.setAttribute('aria-label','Uninhabited terrain preview');
@@ -941,6 +907,19 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const panel=row(body,'side');body.insertBefore(panel,view);panel.hidden=true;
  let base=null,site=null,original=null,pending=null;
  const ranges={Small:[720,560],Medium:[1200,960],Large:[2000,1600]};
+ const jump=select(side,'earth-jump','Go to',[
+  ['','Choose settings…'],['auto','Generation stages'],['form','Terrain'],['water','Water'],
+  ['region-seed','Settlements'],['kingdom','Regional roads'],['street-seed','Local streets'],
+  ['parcel-seed','Parcels'],['building-seed','Buildings'],['character','Architecture'],
+  ['wild','Countryside'],['sculpt','Terrain adjustments']
+ ]);
+ jump.parentNode.className='studio-jump';
+ jump.onchange=()=>{
+  const target=root.getElementById('earth-'+jump.value);jump.value='';
+  if(!target)return;
+  const field=target.closest('[hidden]')||target.disabled?auto:target;
+  field.scrollIntoView({block:'center'});field.focus({preventScroll:true});
+ };
  const layers=make(side,'div',null,null,'locks');
  layers.style.cssText='display:grid;gap:6px;padding:10px;margin:0 0 12px';
  const auto=check(layers,'earth-auto','Settlements',true);
@@ -1294,16 +1273,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
    }catch(e){candidate=null;roadInfo.textContent='';fail(e);}
   },delay);
  }
- const files=row(bottom);
- const save=button(files,'earth-save','Save preset',()=>{
-  if(!candidate)return;
-  const link=make(root,'a');link.download=(regional?'Region-'+candidate.recipe.regionPlan.seed:site?'Settlement-'+candidate.recipe.founding.seed:'Terrain-'+candidate.recipe.seed)+'.mountain.json';
-  const url=link.href=URL.createObjectURL(new Blob([JSON.stringify(candidate.recipe)],{type:'application/json'}));
-  link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- });
- const picker=make(files,'input','earth-file');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;
- button(files,'earth-load','Load preset',()=>picker.click());
- button(bottom,'earth-cancel','Cancel',close);
+ const save=savePreset(bottom,'earth-save',()=>candidate?.recipe);
  const use=button(bottom,'earth-use','Use world',()=>{
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))message.textContent='The open map changed. Reopen Generation Studio.';
  },'primary');
@@ -1577,20 +1547,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   ctx.save();ctx.strokeStyle='#28463c88';ctx.lineWidth=2;ctx.setLineDash([10,8]);
   ctx.strokeRect(w/2-x*camera.zoom,h/2-y*camera.zoom,2*x*camera.zoom,2*y*camera.zoom);ctx.restore();
  }
- picker.onchange=async()=>{
-  const file=picker.files[0];picker.value='';if(!file)return;
-  const ticket=++epoch;clearTimeout(timer);save.disabled=use.disabled=true;
-  try{
-   if(file.size>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
-   const text=await file.text();
-   if(ticket===epoch){
-    const input=JSON.parse(text);
-    if(![15,16,17,18,19,20,21,22,23,24,25,26,27,28,29].includes(input?.formatVersion))throw Error('Choose a terrain or settlement preset.');
-    load(nwMountainRecipe(input));
-   }
-  }catch(e){if(ticket===epoch){save.disabled=use.disabled=!candidate;message.textContent=e.message;}}
- };
  const observer=new ResizeObserver(paint);
  function stop(){if(candidate)last=candidate.recipe;observer.disconnect();invalidate();frame.hidden=true;}
- return {stop,open(p=last){enter();frame.hidden=false;observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;}};
+ return {stop,snapshot:()=>candidate?.recipe??last,restore(p){last=p;},open(p=last){observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;}};
 }

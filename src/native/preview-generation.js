@@ -1,3 +1,4 @@
+import {nwStudioShell} from './studio-shell.js';
 import {nwBankCensus,nwMetropolis} from './waterfront.js';
 import {nwEmptyCanvas} from './engine/world-canvas.js';
 import {nwUpperArchitecture} from './upper-architecture.js';
@@ -748,7 +749,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  make(root,'style',null,`
  :host{display:block;height:100%;font:14px/1.4 system-ui,sans-serif;color:#243d35;background:#faf8f0;--pine:#244b40;--rule:#d4d9c9}
  *{box-sizing:border-box} [hidden]{display:none!important} h2,p{margin:0} h2{font:600 25px Georgia,serif}
- .frame{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+ .frame{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+ .studio-page{grid-row:3;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+ #studio-nav{display:flex;gap:2px;padding:4px;background:#14332b;border-radius:10px;flex-wrap:wrap}
+ .top #studio-nav button{background:transparent;color:#e7eee7;border-color:transparent}
+ .top #studio-nav button:hover{background:#355b50}
+ .top #studio-nav button[aria-pressed=true]{background:#f6e9c9;color:#193c33}
+ .top .row:empty{display:none}.top .row:last-child{margin-left:auto}
+ #studio-feedback{grid-row:2;background:#ffefd5;color:#842f1a;padding:8px 18px}
+ .studio-jump{position:sticky;top:-16px;background:#faf8f0;z-index:1;padding:8px 0}
+ @media(max-width:740px){.top h2{display:none}.top #studio-nav{flex:1 0 100%}.top #studio-nav button{flex:1}.studio-jump{top:-10px}}
  .row,.top,.bottom,.tools,.legend{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
  .top,.bottom{padding:14px 18px;justify-content:space-between}.top{background:#1e4037;color:#fff6de}
  .top small{font-size:10px;letter-spacing:2px;color:#e8c785;font-weight:700}
@@ -785,9 +795,13 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  .stats{max-width:calc(100% - 24px)}
  @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom .summary{font-size:12px;flex-basis:100%}.bottom{justify-content:flex-end}.top button{font-size:12px}.tools .check{font-size:12px}.bottom button.primary{padding:7px}}
  `);
- const frame=row(root,'frame'),top=row(frame,'top'),heading=row(top,'title');
- const edition=make(heading,'small',null,'MAPPOSTUDIO   /   PREVIEW');make(heading,'h2',null,'Generation Studio');
- const actions=row(top),body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
+ const studio=nwStudioShell({root,make,row,button,close:()=>dialog.close(),choose,readPreset,
+  canRead:()=>dialog.open&&!busy()&&view()===current,archiveLimit:NW_ARCHIVE_LIMITS.bytes,terrainLimit:NW_LANDSCAPE_BYTES});
+ const worldPage=studio.page('earth','World','world');
+ const {frame,actions}=studio.page('town','Town','studio-town-tab');
+ const terrainPage=studio.page('terrain','Terrain','mountains');
+ const domainPage=studio.page('domain','Current map','domain');
+ const body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','map');canvas.setAttribute('aria-label','Town preview. Drag to pan and scroll to zoom.');
  const brief=make(stage,'div','preview-count',null,'stats'),legend=row(viewer,'legend'),foot=row(frame,'bottom');
  const msg=make(foot,'div','message',null,'summary');msg.setAttribute('role','status');
@@ -795,7 +809,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  let city=null,camera=null,drag=null,highlight=null,timer,token=0,ready=false,reading=false,p=draft,current;
  const fields={},groups={},locks={},captions={},outputs={};
  const dismiss=()=>dialog.close();
- button(right,'cancel','Cancel',dismiss);
+ const save=studio.savePreset(right,'save',()=>ready?p:null);
  const use=button(right,'use','Use this town',()=>{
   if(!ready||!city||reading)return;
   if(view()!==current||busy())return report('The open city changed. Close the studio and reopen it first.',true);
@@ -827,8 +841,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  make(seeds,'strong',null,'Seeds');
  make(seeds,'p',null,'Random worlds can change geography and grow to fit. Lock land to keep the type, size and seed.','hint');
  const seedControls={};
- const presetsBar=row(side);
- side.insertBefore(presetsBar,more);
+
 
  const biome=select(quickLand,'world-form','Geography',[
   ['valley','River valley'],['alpine','Alpine lake district'],['coast','Coastal estuary'],['flat','Flat town only']
@@ -1228,38 +1241,39 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(p.landscape)base.landscape={...p.landscape};
   adopt(base,recipes.value);
  };
- let worldActive=recipe==='hearth';
- const earth=nwMountEarth({root,make,button,select,row,check,close:dismiss,
-  enter(){worldActive=true;++token;reading=false;invalidate();frame.hidden=true;},
-  leave(){worldActive=false;frame.hidden=false;sync();schedule(p.landscape?.watersheds?100:0,false,true);$('world').focus();},
-  accept(bytes,text){
-   if(view()!==current||busy())return false;
-   dismiss();install(bytes,text,true);return true;
-  }
- });
- button(actions,'world','World',()=>earth.open());
- const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
-  openEarth(p){mountains.stop();earth.open(p);},
-  enter(){++token;reading=false;invalidate();frame.hidden=true;},
-  leave(){frame.hidden=false;schedule(0);$('mountains').focus();},
-  accept(bytes,text){
-   if(view()!==current||busy())return false;
-   dismiss();install(bytes,text,true);return true;
-  }
- });
- const domain=nwMountDomain({root,make,button,select,row,check,source:()=>current,close:dismiss,
-  enter(){++token;reading=false;invalidate();frame.hidden=true;},
-  leave(){frame.hidden=false;schedule(0);$('domain').focus();},
+ let active=null,defaultPage=recipe==='hearth'?'earth':'town';
+ function installLandscape(bytes,text){
+  if(view()!==current||busy())return false;
+  dismiss();install(bytes,text,true);return true;
+ }
+ const shared={root,make,button,select,row,check,savePreset:studio.savePreset,accept:installLandscape};
+ const earth=nwMountEarth({...shared,...worldPage});
+ const mountains=nwMountMountainMakers({...shared,...terrainPage});
+ const domain=nwMountDomain({...shared,...domainPage,source:()=>current,
   accept(bytes,planning){
    if(!nwCurrentPlan(planning,view())||busy())return false;
    dismiss();install(bytes,null);return true;
   }
  });
- if(landscape)mountains.restore(landscape);
- button(paths,'mountains','Terrain planner',()=>mountains.open());
+ if(landscape?.terrain)mountains.restore(landscape.terrain);
+ if(landscape?.earth)earth.restore(landscape.earth);
+ function choose(key,next){
+  if(active==='earth')earth.stop();
+  if(active==='terrain')mountains.stop();
+  if(active==='domain')domain.pause();
+  if(active==='town'){++token;reading=false;invalidate();}
+  active=key;studio.activate(key);
+  if(key==='earth'||key==='town')defaultPage=key;
+  if(key==='earth')earth.open(next);
+  else if(key==='terrain')mountains.open(next);
+  else if(key==='domain')domain.open();
+  else if(next)adopt(next);
+  else{
+   if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;
+   sync();schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);
+  }
+ }
  button(actions,'world-generate','Refresh preview',()=>schedule(0));
- button(paths,'domain','Settle current map',domain.open);
-
  const roll=button(actions,'roll','Randomize town',()=>{
   const held=Object.fromEntries(Object.entries(seedControls).map(([k,v])=>[k,v.lock.checked]));
   randomPreview(held,0);
@@ -1273,7 +1287,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   nwRandomizeStudio(p,'shuffle','all');
   sync();schedule();
  });
- button(actions,'close','Close',dismiss);
+
  make(more,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
  const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes neighborhoods across the town. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
  for(const layer of nwStudioLayers){
@@ -1353,7 +1367,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  };
  function syncHearts(){
   const active=!!p.hearts;
-  edition.textContent='MAPPOSTUDIO   /   PREVIEW';
+
   realism.checked=active;heartPanel.hidden=!active;
   syncCharter();
   household.checked=!!p.household;housePanel.hidden=!p.household;
@@ -1929,7 +1943,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   assignments.textContent=Object.keys(p.stamps).map(k=>nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title).join(' · ');
  }
  which.onchange=()=>{stampSync();if(reading)schedule();};
- const presets=presetsBar;
+
  const jump=select(more,'jump','',[['','Jump to settings…'],...[...nwStudioLayers,'stamps'].map(k=>[k,pretty(k)])]);
  jump.setAttribute('aria-label','Jump to settings');
  more.insertBefore(jump.parentNode,landSettings);
@@ -1938,31 +1952,24 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(!section)return;
   section.open=true;section.scrollIntoView({block:'start'});section.querySelector('summary').focus({preventScroll:true});jump.value='';
  };
- const save=button(presets,'save','Save preset',()=>{
-  if(!ready)return;
-  const blob=new Blob([JSON.stringify(p)],{type:'application/json'});
-  if(blob.size>NW_ARCHIVE_LIMITS.bytes)return report('Preset too large. Remove a stamp pack.',true);
-  const a=make(root,'a');a.download=p.name.replace(/[^a-z0-9_-]+/gi,'-')+'.generation.json';
-  const url=a.href=URL.createObjectURL(blob);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- });
  function loadDraft(studio,next,key){
   if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
   studio.check(next);
   studio.town(next); // Fully admit the new town before discarding the existing draft.
   switchDraft(studio,next,key,pack?null:p);
  }
- file(presets,'preset','Load preset',(text,data)=>{
-  const next=JSON.parse(text);
+ function readPreset(next){
   if(next?.format==='mappo-mountain-preset'){
-   if(data.byteLength>NW_LANDSCAPE_BYTES)throw Error('Terrain preset exceeds 144 KiB.');
    const checked=nwMountainRecipe(next);
-   if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
-   if(checked.formatVersion>=15)earth.open(checked);else mountains.open(checked);return;
+   choose(checked.formatVersion>=15?'earth':'terrain',checked);
+   return;
   }
-  if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Load charters in architecture and packs in Community packs.');
-  if(!pack&&(next?.formatVersion===1||[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58].includes(next?.formatVersion)&&!next.pack))adopt(nwCheckStudioPreset(next));
-  else loadDraft(nwStudioFor(next),next,'custom');
- });
+  if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Open map saves with Open native.');
+  const selected=nwStudioFor(next);
+  if(selected===nwOriginalStudio&&!pack&&(next.formatVersion===1||next.formatVersion>=19)){
+   choose('town',nwCheckStudioPreset(next));
+  }else loadDraft(selected,next,'custom');
+ }
  const guild=make(more,'div','guild-panel');
  more.insertBefore(guild,identity);
  guild.style.cssText='background:#ede8d8;border:1px solid #d3ccb7;padding:9px;border-radius:8px;overflow-wrap:anywhere';
@@ -2542,11 +2549,11 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const observer=new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}});observer.observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
- dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();earth.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;active=null;studio.reset();domain.stop();earth.stop();mountains.stop();++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();if(worldActive){earth.open();return;}if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
+  open(){current=view();dialog.showModal();side.scrollTop=0;choose(defaultPage);},
   advancedOpen:()=>more.open,
-  landscape:mountains.snapshot,
+  landscape:()=>({terrain:mountains.snapshot(),earth:earth.snapshot()}),
   dispose(){domain.stop();earth.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
 }

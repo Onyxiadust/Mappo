@@ -12,20 +12,13 @@ import {nwEncodeNativeDocument} from './engine/world-archive.js';
 import {nwDrawNative,nwFitCamera,nwScreenToWorld,nwWorldToScreen} from './engine/preview-renderer.js';
 import {nwRoofOptions} from './preview-architecture.js';
 
-export function nwMountDomain({root,make,button,select,row,check,source,enter,leave,accept,close}){
- const frame=row(root,'frame'),top=row(frame,'top'),title=row(top,'title');
- frame.hidden=true;
- make(title,'small',null,'ROYAL TOPOGRAPHY   /   RT–09');
- make(title,'h2',null,'The King’s Domain');
- const actions=row(top);
- button(actions,'domain-back','Town generator',()=>{observer.disconnect();frame.hidden=true;drag=null;invalidate();leave();});
- button(actions,'domain-close','Close',close);
+export function nwMountDomain({root,make,button,select,row,check,source,frame,accept}){
  const main=row(frame,'main'),side=row(main,'side'),viewer=row(main,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','domain-map'),badge=make(stage,'div','domain-badge','','stats');
  canvas.setAttribute('aria-label','Current landscape. Drag to pan or draw with the selected tool. Scroll to zoom.');
  const info=make(viewer,'div','domain-report','','legend'),foot=row(frame,'bottom'),status=make(foot,'div','domain-status','','summary');
  status.setAttribute('role','status');
- make(side,'p',null,'Build a copy of the open map. Terrain, water and existing roads stay in place. Red regions are reserved. Returning to town keeps marks until you close Studio. Preview again to approve replacement.','hint');
+ make(side,'p',null,'Build a copy of the open map. Terrain, water and existing roads stay in place. Red regions are reserved. Switching tools keeps marks until you close Studio. Preview again to approve replacement.','hint');
  const capacity=nwPlanningPanel(side,make,'domain-capacity');
  const region=select(side,'domain-region','Build area',[['','Outside existing regions']]);
  const rebuild=check(side,'domain-rebuild','Replan generated properties in this district',false);
@@ -215,8 +208,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,enter,le
  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;paint();};
  const observer=new ResizeObserver(()=>{camera=null;paint();});
  function stop(){observer.disconnect();frame.hidden=true;drag=result=base=null;}
- return {stop,open(){
-  enter();
+ return {stop,pause(){observer.disconnect();drag=null;invalidate();},open(){
   if(base&&base===source()){
    frame.hidden=false;rebuild.checked=false;tool.value='pan';invalidate();observer.observe(canvas);paint();build.focus();return;
   }

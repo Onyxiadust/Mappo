@@ -555,3 +555,18 @@ Owner approved protections, bounded adjustments and local regeneration. Version 
 Rank contours crossed by steep ramps by descending grade and smaller area. Use each footprint at most once, skip overlapping ancestor and descendant changes, and retain nonzero rises. Protect named elevations and their support chains. Separate permission is required to alter wet ground. Recalculate dependent surface heights and reject any increase in ramp grade. Local regeneration replaces only selected scatter seeds. This pass improves existing climbs and preserves existing routes. It cannot bridge a disconnected gap or regenerate an entire edited settlement in place.
 
 Dedicated world-sculpt Chromium and Firefox workers cover bounds, protection, local regeneration and versioned replay. Compare Offshore, Forty Towns and the Great Divide to their RGEO-12 archives and include coverage of flat land, water, unchanged geometry, unmet targets and history.
+
+## RGEO-14 · The Great Unification
+
+Owner approved one Generation Studio with direct navigation, a single file reader and shared preset downloads. Preserve the existing physical planners, older version readers and editor replacement checks. World stays the default. World and terrain drafts survive town pack changes. Current map preserves marks during a visit and revokes permission on exit. Route a preset by format first, then by its validated version. Loading another workspace never converts property, planning square and main building counts into each other.
+
+| Capability | Studio destination | Evidence |
+|---|---|---|
+| World geography, water and manual survey | World | Existing survey, waterways and settlement workers |
+| Regional roads, streets, density, buildings, architecture, scenery and grade changes | World | Existing regional workers through world-sculpt |
+| Town recipes, packs, stamps, section locks and detailed distributions | Town | Existing town and elevation workers |
+| Earlier landscape recipes 1–14, passes and estates | Terrain | Existing terrain and estate replay |
+| Protected growth, regions, consent and source identity | Current map | Existing open-map and replacement checks |
+| Cross-workspace imports, draft retention, malformed input and closing without applying | Shared studio | Dedicated world-studio Chromium and Firefox workers |
+
+Retire the separate navigation and file import paths. Keep distinct planners and native map loading. The preset and archive formats are unchanged. The 1,000-world census remains RGEO-15.
