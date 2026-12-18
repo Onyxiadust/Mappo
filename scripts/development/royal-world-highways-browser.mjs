@@ -70,10 +70,10 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await studio.locator('#route-world').click();
+  await page.locator('#nw-generation-studio').click();await ready();await a('local').uncheck();
   await a('places').waitFor({state:'visible'});await ready();
   assert.equal(JSON.parse(await save()).formatVersion,20);
-  await a('terrain').click();await load(JSON.stringify(plateau));
+  await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/5 of 5 linked/);
   await page.screenshot({path:resolve(directory,'world-highways-'+engine+'.png')});
@@ -82,7 +82,7 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   const text=await save();
   const doc=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,text);
   assert(doc.world.entities.some(e=>e.kind==='road'&&e.payload.class==='ramp'));
-  await a('terrain').click();await load(JSON.stringify(river));
+  await load(JSON.stringify(river));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/37 of 37 linked/);
   // Compare actual route geometry across Node, Firefox and Chromium.
@@ -90,7 +90,7 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   const wet=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,await save());
   assert.equal(routes(wet),routes(reference));
   await page.screenshot({path:resolve(directory,'highway-bridges-'+engine+'.png')});
-  await a('terrain').click();await load(text);await a('places').waitFor({state:'visible'});await ready();
+  await load(text);await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await save(),text);assert.deepEqual(await read(),prior);
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

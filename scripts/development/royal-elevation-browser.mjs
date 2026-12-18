@@ -54,7 +54,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty,part){
   };
   const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
 
-  await suites[part]({page,engine,get,open,read,empty,directory,a,ready,norm});
+  await suites[part]({page,engine,get,open,read,empty,directory,path,errors,a,ready,norm});
   assert.deepEqual(errors,[]);
   console.log('TERRAIN_PASS',part,engine);
  }catch(error){
@@ -62,7 +62,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty,part){
  }finally{await page.close();}
 }
 
-async function gestures({page,engine,get,open,read,empty,directory}){
+async function gestures({page,engine,get,open,read,empty,directory,path,errors}){
  await open({...empty,workspace:{schemaVersion:2,view:{camera:{x:0,y:0,zoom:4},fitOnLoad:false}}});
  await get('terrain-toggle').click();
  const draw=async(size,rise,cancel=false)=>{
@@ -401,7 +401,7 @@ async function gestures({page,engine,get,open,read,empty,directory}){
 }
 
 async function studio({get,ready,a},advanced=true){
- await get('generation-studio').click();await ready();
+ await get('generation-studio').click();await a('earth-back').click();await ready();
  if(advanced)await a('studio-advanced').locator(':scope > summary').click();
 }
 
@@ -414,7 +414,7 @@ async function survey(ctx){
  for(const id of ['roll','world-form','basic-size','basic-relief','basic-water','recipe','target','pattern','wild-land','world-water-roll','world-town-roll']){
   assert(await a(id).isVisible(),id);
  }
- assert.equal(await a('roll').innerText(),'Generate Random World');
+ assert.equal(await a('roll').innerText(),'Randomize town');
  assert.equal(await a('basic-size').inputValue(),'Medium');
  await page.screenshot({path:resolve(directory,'generation-studio-'+engine+'.png')});
  for(const key of ['land','water','town'])await a('hold-'+key).check();
@@ -668,10 +668,13 @@ async function mountains(ctx){
   return !root.getElementById('earth-use').disabled;
  });
  for(const count of [0,20,500]){
-  if(!count)await a('terrain-only').click();
+  if(!count){
+   await a('world').click();await earthReady();
+   await a('earth-auto').uncheck();await a('earth-water').selectOption('none');
+  }
   else await a('target').evaluate((field,n)=>{
    field.value=String(n);field.dispatchEvent(new Event('input'));
-   field.getRootNode().getElementById('terrain-only').click();
+   field.getRootNode().getElementById('world').click();
   },count);
   await earthReady();
   assert.match(await a('earth-legend').innerText(),/0 buildings/);
@@ -695,7 +698,7 @@ async function mountains(ctx){
   field.value='72';field.dispatchEvent(new Event('input'));
  });
  await ready();
- await a('terrain-only').click();await earthReady();
+ await a('world').click();await earthReady();
  await a('earth-form').selectOption('flat');await earthReady();
  assert.match(await a('earth-stats').innerText(),/0 bands/);
  await a('earth-file').setInputFiles({name:'ridge.mountain.json',mimeType:'application/json',buffer:Buffer.from(earthText)});
@@ -707,7 +710,7 @@ async function mountains(ctx){
  await page.evaluate(()=>Mappo.world.reset({replace:true}));
  assert.equal(norm((await read()).project),earthProject);
  await open(existing);
- await get('generation-studio').click();await ready();
+ await get('generation-studio').click();await a('earth-back').click();await ready();
  console.log('INDEPENDENT_EARTH_OK',engine);
 
  await a('mountains').click();
@@ -1064,7 +1067,7 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
  await get('api-example').selectOption('landscape');await get('api-run').click();
  assert.equal(JSON.parse(await get('api-response').textContent()).summary.flow.falls,5);
  await get('api-close').click();assert.deepEqual((await read()).project,before.project);
- await get('generation-studio').click();await ready();
+ await get('generation-studio').click();await a('earth-back').click();await a('world-form').selectOption('flat');await ready();
  if(!await a('studio-advanced').evaluate(e=>e.open))await a('studio-advanced').locator(':scope > summary').click();
  await a('recipe').selectOption('trade');await ready();await a('lock-roads').check();await ready();
  await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();

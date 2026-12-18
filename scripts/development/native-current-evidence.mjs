@@ -1,3 +1,4 @@
+import {resolve} from 'node:path';
 import {proveTerrainGestures,terrainParts} from './royal-elevation-browser.mjs';
 import {qualifyFoundingBrowser,verifyFoundingReceipt} from './royal-world-village-browser.mjs';
 import {qualifyRegionalBrowser,verifyRegionalReceipt} from './royal-world-region-browser.mjs';
@@ -132,7 +133,7 @@ export function joinScoutSessions(chromium,firefox){
  return {...common(chromium),results,representativeRotation};
 }
 export function verifyCurrentWorkers(workers,manifest,identity,build,baseInputs,blockerInputs){assert.deepEqual(workers.map(w=>w.lane).sort(),[...CORE_LANES].sort());assert.equal(workers.length,5);const core=workers.find(w=>w.lane==='scout').payload;for(const k of ['source','runId','attempt'])assert.equal(core[k],identity[k]);assert.deepEqual(core.manifest,manifest);assert.equal(core.mode,'scout');assert.equal(core.version,3);verifyScoutWitnesses(core.results);verifyRotationWitnesses(core.representativeRotation,'scout');assert.equal(build.sha256,manifest.sha256);assert.equal(build.active,true);assert.equal(build.profile,CURRENT_PROFILE);for(const engine of ['chromium','firefox']){verifyCurrentApiReceipt(workers.find(w=>w.lane==='current-api-'+engine).payload,{...build,...identity,...baseInputs,engine});verifyRealityReceipt(workers.find(w=>w.lane==='current-api-'+engine).reality,{...identity,engine,sha256:build.sha256,inputSha256:baseInputs.baseInputSha256});verifyResponsivenessReceipt(workers.find(w=>w.lane==='current-api-'+engine).responsiveness,{...identity,engine,candidateSha256:build.sha256,baselineSha256:'b8845eae9fc04ec467f633671d46529b9e2362c94bfc3fc066657b540a3be9d4',inputSha256:baseInputs.baseInputSha256});verifyCurrentBlockers(workers.find(w=>w.lane==='current-blockers-'+engine).payload,{...build,...identity,...baseInputs,engine},blockerInputs);}return core;}
-export async function combineCurrentWorkflow(directory,identity,values){const {readdir}=await import('node:fs/promises'),{resolve}=await import('node:path');const expected=currentBrowserLanes(),prefix='successor-browser-'+identity.runId+'-'+identity.attempt+'-',dirs=await readdir(directory);assert(dirs.every(d=>d.startsWith(prefix)));verifyCurrentWorkerLanes(dirs.map(d=>d.slice(prefix.length)));
+export async function combineCurrentWorkflow(directory,identity,values){const {readdir}=await import('node:fs/promises');const expected=currentBrowserLanes(),prefix='successor-browser-'+identity.runId+'-'+identity.attempt+'-',dirs=await readdir(directory);assert(dirs.every(d=>d.startsWith(prefix)));verifyCurrentWorkerLanes(dirs.map(d=>d.slice(prefix.length)));
  const scheduledFiles=[];
  for(const lane of expected){
   for(const file of await readdir(resolve(directory,prefix+lane)))scheduledFiles.push({lane,file});

@@ -74,7 +74,7 @@ export async function qualifyFoundingBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await studio.locator('#terrain-only').click();await ready();
+  await page.locator('#nw-generation-studio').click();await ready();
   await load(JSON.stringify(land));
   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='mixed');
   await ready();await a('find').click();const spot=await a('site').innerText();

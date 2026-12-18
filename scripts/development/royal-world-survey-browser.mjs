@@ -60,7 +60,7 @@ export async function qualifySurveyBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await studio.locator('#terrain-only').click();await ready();
+  await page.locator('#nw-generation-studio').click();await ready();
   await a('file').setInputFiles({name:'isles.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(terrain))});
   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='mixed');
   await ready();

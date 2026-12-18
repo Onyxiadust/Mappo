@@ -537,7 +537,7 @@ Save a landscape preset to reproduce the site and layout. Specialized grounds us
 
 ## Generation Studio · Quick start
 
-Choose **Generate Random World** to preview a new river valley, alpine lake district or coastal estuary. **Use this world** installs the finished preview. **Cancel** keeps the open map. For a town without terrain, choose **Flat town only** and use the Town reroll.
+In **Standalone town**, choose **Randomize town** to preview a new river valley, alpine lake district or coastal estuary. **Use this world** installs the finished preview. **Cancel** keeps the open map. For a town without terrain, choose **Flat town only** and use the Town reroll.
 
 - **World size** sets valley dimensions. Random generation can enlarge an unlocked valley to fit the requested town. The preview shows the resulting dimensions in metres.
 - **Terrain** sets mountain density and ruggedness. **Water** adjusts river width, mountain sources and outlet lake size where available. Custom means the detailed values differ from these presets.
@@ -548,7 +548,9 @@ Choose **Generate Random World** to preview a new river valley, alpine lake dist
 
 ### Terrain and settlements
 
-Choose **Generation Studio → Terrain & settlements** for a new uninhabited map. This opens a separate draft. **Back to town** restores the town settings. It does not place the town on the new terrain.
+**Generation Studio** opens one world preview. **Generate world** rerolls the unlocked seeds. Adjust terrain and water directly in the sidebar. Settlements, roads and districts update on that same landscape. Turn off **Settlements** for an uninhabited map or to survey sites manually. Turn it back on to restore automatic planning.
+
+**Save preset** and **Load preset** work across those stages. **Use world** applies the preview. For earlier town recipes with buildings, choose **Standalone town**. **World** restores the world draft.
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
@@ -558,11 +560,11 @@ For seeded counts choose **Water amounts** from Arid through Flooded. Arid gives
 
 The preview shows placed and requested counts. Springs favor high ground. Channels can descend across cliffs or stay level. Lakes prefer depressions and use clear shelves. Coasts stay outside the contour bands. The search can fall short when it cannot find safe sites or when native geometry, work or map capacity limits apply. Try another seed, more space or narrower channels.
 
-**Save terrain preset** records dry settings in version 15 and new water settings in version 17. Earlier version 16 water presets replay their original layout until you change the water controls for amounts, coast shape, mode or width. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
+**Save preset** records dry settings in version 15 and new water settings in version 17. Earlier version 16 water presets replay their original layout until you change the water controls for amounts, coast shape, mode or width. **Load preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use world** opens the generated geometry for editing. Save the resulting map to keep manual changes.
 
 ### Settlement survey
 
-Open **Generation Studio → Terrain & settlements**. Choose a **Settlement survey** preference above the map. The survey is a read-only overlay on your current draft. You can switch it off at any time. It does not place a settlement, change the terrain or add fields to your preset or saved map.
+Open **Generation Studio** with **Settlements** unchecked. Choose a **Settlement survey** preference above the map. The survey is a read-only overlay on your current draft. You can switch it off at any time. It does not place a settlement, change the terrain or add fields to your preset or saved map.
 
 - **Balanced** favors wide clear ground, a large connected area and a shorter level walk to water. Narrow passes receive a lower score.
 - **Waterfront** sorts by the fewest grid steps to a water square on the same surface. A cliff, even one facing a river, can prevent a level approach.
@@ -575,9 +577,9 @@ Grid spacing is shown beneath the map. Partial strips at the edges do not count.
 
 ### First settlements
 
-In **Generation Studio → Terrain & settlements**, generate a landscape or load a terrain preset. Choose **Find a settlement site** to use the balanced recommendation. To choose another site, change the survey preference, browse the matching areas or click a clear square. The minimum width filters recommendations. You can still choose a smaller clear square manually.
+In **Generation Studio** with **Settlements** unchecked, generate a landscape or load a terrain preset. Choose **Find a settlement site** to use the balanced recommendation. To choose another site, change the survey preference, browse the matching areas or click a clear square. The minimum width filters recommendations. You can still choose a smaller clear square manually.
 
-Choose **Settle here** to preview a settlement. Enter the number of buildings you want. The preview shows the number placed and the number of street segments. Use **Show whole map** to see the settlement in context. **Reroll settlement** keeps the site, terrain and water fixed. Lock the settlement seed to keep the same random input as you change the requested size. **Back to survey** discards the preview and returns to the site. **Use this settlement** opens the result in the editor after the usual replacement check.
+Choose **Settle here** to preview a settlement. Enter the number of buildings you want. The preview shows the number placed and the number of street segments. Use **Show whole map** to see the settlement in context. **Reroll settlement** keeps the site, terrain and water fixed. Lock the settlement seed to keep the same random input as you change the requested size. **Back to survey** discards the preview and returns to the site. **Use world** opens the result in the editor after the usual replacement check.
 
 The street network grows on one continuous surface. It can stop at a bank, cliff or world edge. If the search runs out of frontage, try a different settlement seed or site. A shortfall describes this layout's result. It does not establish the maximum population the area could support. The streets do not automatically cross water or climb to other shelves.
 
@@ -748,19 +750,19 @@ Centers sets an upper bound. A sparse village may have none. Density controls ho
 
 ### Automatic settlement planning
 
-In Generation Studio, choose **Plan settlements** to generate a fresh landscape with water and automatically reserve land for settlements. To start with a particular landscape, use **Terrain & settlements**, adjust or load terrain and choose **Plan settlements** there. To fix a primary center, use **Find a settlement site**, choose a clear square and click **Plan around selection**.
+Enable **Settlements** to automatically reserve sites on the current terrain. To fix a primary center, turn off **Settlements**, use **Find a settlement site**, choose a clear square and click **Plan around selection**.
 
 Leave the settlement count empty for Automatic, or enter a positive count. The default estimates one center per 30 hectares of clear land. Rerolling the plan keeps terrain, water and any pin fixed. The numbered list gives the actual width and elevation of each reserve. The first center is the regional center. Other roles reflect relative reserve size. Solid lines trace potential links on level survey squares. Dashed lines indicate unresolved connections. Neither commits a road.
 
-**Save plan preset** preserves the inputs for replay, including the proposed network. **Use settlement plan** applies the terrain and editable settlement boundaries. A native save retains those boundaries. Roads, lots and buildings are later steps. For an individual developed settlement, choose **Settle here** in the survey instead.
+**Save preset** preserves the inputs for replay, including the proposed network. **Use world** applies the terrain and editable settlement boundaries. A native save retains those boundaries. Roads, lots and buildings are later steps. For an individual developed settlement, choose **Settle here** in the survey instead.
 
 ### Automatic regional highways
 
-Choose **Generation Studio → Generate world** to draw new land, water and settlements and generate public roads in one preview. **Plan settlements** opens the reservation stage alone. To route an existing regional preset, load it and turn on **Build regional roads**. Toggle the option off to inspect the underlying plan. Changing this setting preserves all seeds, the pinned center and settlement locations.
+Choose **Generation Studio → Generate world** to draw new land, water and settlements and generate public roads in one preview. Turn off **Regional roads** to see settlement reservations alone. To route an existing regional preset, load it and turn on **Regional roads**. Toggle the option off to inspect the underlying plan. Changing this setting preserves all seeds, the pinned center and settlement locations.
 
-In the road preview, teal shows roads, gold shows bridge decks and purple shows ramps. Red markers identify reserves outside the network of center 1. Check the connected count before applying. A single reserve needs no regional road. A partial network can still be applied and edited. **Use road network** opens the validated result. Save your existing map before confirming replacement.
+In the road preview, teal shows roads, gold shows bridge decks and purple shows ramps. Red markers identify reserves outside the network of center 1. Check the connected count before applying. A single reserve needs no regional road. A partial network can still be applied and edited. **Use world** opens the validated result. Save your existing map before confirming replacement.
 
-**Save plan preset** writes landscape version 20 with roads enabled and version 19 when disabled. Use a native map save to keep later edits. The planner works on sampled terrain. Narrow routes can be missed, and a dashed planning link does not guarantee an admissible crossing. This stage creates no parcels or buildings.
+**Save preset** writes landscape version 20 with roads enabled and version 19 when disabled. Use a native map save to keep later edits. The planner works on sampled terrain. Narrow routes can be missed, and a dashed planning link does not guarantee an admissible crossing. This stage creates no parcels or buildings.
 
 ### Districts and local streets
 
@@ -768,4 +770,4 @@ Choose **Generation Studio → Generate world** to continue through the local st
 
 **Reroll local streets** changes only the local seed. Enter a previous local street seed to reproduce that layout. **Reroll plan** changes the upstream settlement plan. An isolated settlement can have its own streets while remaining disconnected from center 1.
 
-Load an earlier regional preset and enable **Build regional roads** and **Districts and local streets** to add this stage. Turn off local streets for highways alone, or turn off regional roads for reservations alone. **Save plan preset** stores the selected stage in landscape version 21, 20 or 19 respectively. **Use world** installs the validated result. Save the editable map separately to keep manual changes. No parcels or buildings are added by this stage.
+Load an earlier regional preset and enable **Regional roads** and **Districts and local streets** to add this stage. Turn off local streets for highways alone, or turn off regional roads for reservations alone. **Save preset** stores the selected stage in landscape version 21, 20 or 19 respectively. **Use world** installs the validated result. Save the editable map separately to keep manual changes. No parcels or buildings are added by this stage.

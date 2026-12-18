@@ -105,10 +105,14 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await studio.locator('#street-world').click();
+  await page.locator('#nw-generation-studio').click();await ready();
+  await a('generate').click();await ready();
+  assert(await a('form').isVisible()&&await a('water').isVisible()&&await a('places').isVisible());
+  await a('form').selectOption('flat');await ready();
+  assert.equal(JSON.parse(await save()).form,'flat');
   await a('places').waitFor({state:'visible'});await ready();
   assert.equal(JSON.parse(await save()).formatVersion,21);
-  await a('terrain').click();await load(JSON.stringify(plateau));
+  await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
   assert(!await a('local').isChecked());
   await a('local').check();await ready();
@@ -122,7 +126,7 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await a('street-roll').click();await ready();
   assert.notEqual(await a('street-seed').inputValue(),'42');
   await a('local').uncheck();await ready();assert.equal(JSON.parse(await save()).formatVersion,20);
-  await a('terrain').click();await load(text);await a('places').waitFor({state:'visible'});await ready();
+  await load(text);await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await save(),text);assert.deepEqual(await read(),prior);
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

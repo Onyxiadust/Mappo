@@ -62,7 +62,10 @@ export async function qualifyDelugeBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await get('generation-studio').click();await a('terrain-only').click();await ready();
+  await get('generation-studio').click();await ready();
+  await a('earth-file').setInputFiles({name:'dry.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(nwEarthPreset()))});
+  await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='none');
+  await ready();
   await a('earth-form').selectOption('mountains');
   const dry=await save();assert.equal(dry.waters.length,0);
   await a('earth-lock').check();await ready();

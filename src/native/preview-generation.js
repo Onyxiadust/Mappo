@@ -773,7 +773,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
  .stats{position:absolute;left:12px;bottom:12px;background:#173e34ed;color:#fff7db;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none}
  .summary{font-size:13px;flex:1;min-width:120px}.error{color:#a53519;font-weight:600}
- #roll{background:#f0cc82;color:#183b32;border-color:#f0cc82}#roll:hover:not(:disabled){background:#ffe3a5}
+ #earth-generate,#roll{background:#f0cc82;color:#183b32;border-color:#f0cc82}#earth-generate:hover:not(:disabled),#roll:hover:not(:disabled){background:#ffe3a5}
  .seed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:7px 0}
  .seed-row>label:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center}
  .seed-row input[type=number]{width:100%;margin:0;padding:7px 4px;font-variant-numeric:tabular-nums}
@@ -1226,18 +1226,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(p.landscape)base.landscape={...p.landscape};
   adopt(base,recipes.value);
  };
+ let worldActive=recipe==='hearth';
  const earth=nwMountEarth({root,make,button,select,row,check,close:dismiss,
-  enter(){++token;reading=false;invalidate();frame.hidden=true;},
-  leave(){frame.hidden=false;schedule(0);$('terrain-only').focus();},
+  enter(){worldActive=true;++token;reading=false;invalidate();frame.hidden=true;},
+  leave(){worldActive=false;frame.hidden=false;sync();schedule(p.landscape?.watersheds?100:0,false,true);$('world').focus();},
   accept(bytes,text){
    if(view()!==current||busy())return false;
    dismiss();install(bytes,text,true);return true;
   }
  });
- button(start,'street-world','Generate world',()=>earth.randomPlan(true,true),'primary');
- button(start,'route-world','Highways only',()=>earth.randomPlan(true));
- button(start,'plan-world','Plan settlements',()=>earth.randomPlan());
- button(start,'terrain-only','Terrain & settlements',()=>earth.open());
+ button(actions,'world','World',()=>earth.open());
  const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
   openEarth(p){mountains.stop();earth.open(p);},
   enter(){++token;reading=false;invalidate();frame.hidden=true;},
@@ -1260,7 +1258,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  button(actions,'world-generate','Refresh preview',()=>schedule(0));
  button(paths,'domain','Settle current map',domain.open);
 
- const roll=button(actions,'roll','Generate Random World',()=>{
+ const roll=button(actions,'roll','Randomize town',()=>{
   const held=Object.fromEntries(Object.entries(seedControls).map(([k,v])=>[k,v.lock.checked]));
   randomPreview(held,0);
  },'primary');
@@ -2544,7 +2542,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;domain.stop();earth.stop();mountains.stop();frame.hidden=false;++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
+  open(){current=view();dialog.showModal();if(worldActive){earth.open();return;}if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();side.scrollTop=0;schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);},
   advancedOpen:()=>more.open,
   landscape:mountains.snapshot,
   dispose(){domain.stop();earth.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
