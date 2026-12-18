@@ -825,3 +825,9 @@ In World Generator, keep **Regional hubs and connecting routes**, **Buildings an
 Inspect a settlement to see its district mix and civic buildings. Brown signs identify landmarks. Enable **Preview trade signs when inspecting** for the rest. The building label control determines which names are saved. The generators use shoreline distance, elevation, main streets, settlement role and district character to choose trades, roofs and footprints. A civic site occupies an accessible property and counts toward density. Small communities can keep ordinary homes when no suitable civic site fits.
 
 Custom charters, packs and explicit trade, layout or footprint selections take priority over automatic civic placement. Roof choices can be changed independently. Version 27 stores this plan. Save the native map to preserve actual buildings, labels, entrances and roofs. District descriptions and wealth preferences guide generation and are not a live economy.
+
+### The Wild Kingdom
+
+In World Generator, **Wilderness and farmland** is on for new regional plans. Turn it on when opening an older plan. **Wild cover** controls woodland, highland pines, rocks, meadows and shoreline vegetation. **Farmland** favors fields, pastures and orchards on low ground near roads. These are placement preferences. The amount that fits depends on clear land, terrain and the native artwork limits.
+
+Use **Reroll countryside** to try another arrangement while keeping town layouts and buildings fixed. Save a version 28 preset to repeat the result. After applying the map, use the existing scatter and paint tools to edit the scenery. A grove is a scatter source and its underlying color is a separate paint operation. The artwork adds no physical barriers, property owners or access requirements.

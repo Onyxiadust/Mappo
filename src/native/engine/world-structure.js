@@ -50,7 +50,13 @@ function nwWorkMeter(limit){
  let spent=0;
  const meter=Object.freeze({spend(n=1){
   if(!Number.isSafeInteger(n)||n<1)nwFail('work exhausted','INTERNAL_VERIFICATION_DEFECT');
-  if(n>limit-spent)nwFail('work exhausted','RESOURCE_EXHAUSTED',{work:{spent,budget:limit}});
+  if(n>limit-spent){
+   // The public diagnostic contract accepts the ordinary and fixed
+   // research budgets only. Report larger editor meters in the message.
+   if(limit>NW_LIMITS.work&&limit!==NW_RESEARCH_EDIT_WORK)
+    nwFail('work exhausted ('+spent+' of '+limit+')','RESOURCE_EXHAUSTED');
+   nwFail('work exhausted','RESOURCE_EXHAUSTED',{work:{spent,budget:limit}});
+  }
   spent+=n;
  },snapshot(){return Object.freeze({spent,remaining:limit-spent});}});
  NW_NATIVE_WORK_METERS.add(meter);return meter;

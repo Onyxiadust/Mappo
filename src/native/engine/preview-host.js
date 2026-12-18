@@ -208,7 +208,13 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
    HISTORY_BYTES=extended?2*NW_ARCHIVE_LIMITS.bytes:16*1024*1024;
    const count=extended||w.entities.some(e=>e.kind==='terrainBand')?w.entities.length+w.relations.length:0;
    REVIEW_WORK=Math.min(8000000,Math.max(2000000,256*count));
-   APPLY_WORK=2*REVIEW_WORK;
+   // Visual sources are checked against the proposed physical world on
+   // review and again during publication. Use only admitted scene data.
+   if(detached.scatter){
+    const appearance=Math.min(NW_LIMITS.work,50000*detached.scatter.sources.length);
+    REVIEW_WORK+=appearance;
+   }
+   APPLY_WORK=Math.min(16000000,2*REVIEW_WORK);
   }
   used=new Set([...used,...ex]);revision++;accepted=next;pending=null;undoStack=[];redoStack=[];compactHistoryBytes=0;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;lastPreparationWork=null;
   resetIndex();lastIndexReview=null;lastIndexApply=null;facts=nextFacts;adoptionWork=m.snapshot().spent;maintenanceWork=0;lastReviewWork=null;lastApplyWork=null;lastHistoryWork=null;return accepted;

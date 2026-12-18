@@ -541,3 +541,9 @@ Dedicated world-kingdom workers check a five-settlement offshore fixture, indepe
 Owner approved regional architecture and civic integration. Retain the regional survey, network and density controls in the same World Generator. Version 27 uses the fully developed stage of version 26. Assign local roof, trade, footprint and wealth preferences from district and entrance conditions. Select public buildings on suitable occupied frontage and retain their ordinary access, inspection and editing paths. Respect explicit custom design settings and older recipe replay.
 
 The dedicated world-civil browser pair checks the offshore capital, shoreline exchanges, local architecture controls, upstream geometry, access and native archive reopening. Compare full-density Offshore, Forty Towns and Great Divide examples with their RGEO-10 maps. Vegetation and field generation remain in RGEO-12.
+
+## RGEO-12 · The Wild Kingdom
+
+Owner approved countryside generation. Wrap a regional preset from versions 19 through 27 in version 28 with an independent seed, wild cover and farmland controls. Survey after the selected physical stage, including settlement reserves and rural lots. Use dry level patches for native paint and scatter. Keep the physical project and property canvas unchanged. Keep older recipes opt-in and preserve native archive admission. Show the admitted count if the artwork budget shortens the planned sequence.
+
+Dedicated world-wild Chromium and Firefox jobs cover scenery, farming, clearance, independent rerolls, preset replay and reopening. Compare the populated examples to RGEO-11 and check building, parcel and road history on the Great Divide.

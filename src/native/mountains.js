@@ -1,3 +1,5 @@
+import {nwWildCountry} from './wild-country.js';
+import {nwDrawScatterInstances} from './preview-scatter.js';
 import {nwStreetParcels} from './street-parcels.js';
 import {nwLocalStreets} from './local-streets.js';
 import {nwRegionalHighways} from './regional-highways.js';
@@ -105,7 +107,7 @@ function nwShatteredBands(p,noise,point){
 export const NW_LANDSCAPE_LAYERS=Object.freeze(['terrain','water','civilization']);
 const nwLandscapeKeys={terrain:'seed',water:'waterSeed',civilization:'civilizationSeed'};
 export function nwMountainRecipe(p){
- if([19,20,21,22,23,24,25,26,27].includes(p?.formatVersion))return nwRegionRecipe(p);
+ if([19,20,21,22,23,24,25,26,27,28].includes(p?.formatVersion))return nwRegionRecipe(p);
  if(p?.formatVersion===18)return nwFoundingRecipe(p);
  if([15,16,17].includes(p?.formatVersion))return nwReadWaterways(p);
  if(p?.formatVersion===14){
@@ -203,7 +205,7 @@ export function nwLandscapeSeeds(p){
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
- if([19,20,21,22,23,24,25,26,27].includes(p.formatVersion)){
+ if([19,20,21,22,23,24,25,26,27,28].includes(p.formatVersion)){
   if(!['civilization','all'].includes(layer)||p.regionPlan.locked)throw Error('Unlock the plan seed or return to terrain settings.');
   const seed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
   return nwRegionRecipe({...p,regionPlan:{...p.regionPlan,seed:seed===p.regionPlan.seed?(seed+1)>>>0:seed}});
@@ -241,7 +243,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe){
- if([19,20,21,22,23,24,25,26,27].includes(recipe?.formatVersion))return nwMountainBands(nwPlanTerrain(nwRegionRecipe(recipe)));
+ if([19,20,21,22,23,24,25,26,27,28].includes(recipe?.formatVersion))return nwMountainBands(nwPlanTerrain(nwRegionRecipe(recipe)));
  if(recipe?.formatVersion===18)return nwMountainBands(nwFoundingTerrain(nwFoundingRecipe(recipe)));
  if([16,17].includes(recipe?.formatVersion))return nwIndependentBands(nwDryEarth(nwReadWaterways(recipe)));
  if(recipe?.formatVersion===15)return nwIndependentBands(recipe);
@@ -329,6 +331,13 @@ export function nwMountainBands(recipe){
 }
 
 function nwRegionalDraft(base,p,cache){
+ if(p.formatVersion===28){
+  const {wild,wildBase,...raw}=p,prior={...raw,formatVersion:wildBase};
+  const key=JSON.stringify(prior);
+  const city=cache?.physicalKey===key?cache.physical:nwRegionalDraft(base,prior,cache);
+  if(cache)Object.assign(cache,{physicalKey:key,physical:city});
+  return nwWildCountry(city,p);
+ }
  const {parcelSeed,density,buildingSeed,architecture,...upstream}=p.regionPlan;
  const stage=p.stage??p.formatVersion,key=JSON.stringify([p.formatVersion>=26,upstream]);
  let city;
@@ -346,7 +355,7 @@ function nwRegionalDraft(base,p,cache){
  return nwStreetParcels(city,p,cache?.frontage);
 }
 export function nwMountainWorld(recipe){
- if([19,20,21,22,23,24,25,26,27].includes(recipe?.formatVersion)){
+ if([19,20,21,22,23,24,25,26,27,28].includes(recipe?.formatVersion)){
   const region=nwRegionRecipe(recipe);
   return nwRegionalDraft(nwMountainWorld(nwPlanTerrain(region)),region);
  }
@@ -917,7 +926,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  display.onchange=paint;
  let draft=nwEarthPreset(),candidate=null,epoch=0,timer;
  const propertyDefaults={...NW_ARCHITECT_DEFAULTS,labels:true,share:35};
- let last={...draft,formatVersion:27,stage:25,baseVersion:17,width:2000,height:1600,
+ let last={...draft,formatVersion:28,wildBase:27,wild:{seed:42,cover:75,farms:48},stage:25,baseVersion:17,width:2000,height:1600,
   water:{mode:'mixed',seed:42,width:12,count:0,lakes:0,coasts:0,shore:'natural',density:'moderate',locked:false},
   regionPlan:{count:0,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100},architecture:propertyDefaults}};
  const survey=nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint,found});
@@ -1093,6 +1102,22 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  result.setAttribute('role','status');
  const roadInfo=make(region,'p','earth-road-info','','hint');
 
+ const wildOn=check(region,'earth-wild','Wilderness and farmland',true);
+ const wildBox=make(region,'div','earth-wild-tools');
+ const wildSeed=number(wildBox,'wild-seed','Countryside seed',0,4294967295);
+ function wildSlider(key,title){
+  const label=make(wildBox,'label',null,title+' '),out=make(label,'output');
+  const input=make(label,'input','earth-'+key);
+  input.type='range';input.min=0;input.max=100;
+  input.oninput=()=>{out.textContent=input.value+'%';previewPlan(220);};
+  return value=>{if(value!==undefined){input.value=value;out.textContent=value+'%';}return input.valueAsNumber;};
+ }
+ const cover=wildSlider('cover','Wild cover'),farms=wildSlider('farms','Farmland');
+ wildOn.onchange=()=>previewPlan();wildSeed.oninput=()=>previewPlan(220);
+ button(wildBox,'earth-wild-roll','Reroll countryside',()=>{
+  wildSeed.value=crypto.getRandomValues(new Uint32Array(1))[0];previewPlan();
+ });
+ const wildResult=make(wildBox,'p','earth-wild-result');
  const list=make(region,'div','earth-centers');
  list.style.cssText='font-size:13px;line-height:1.6;max-height:26vh;overflow:auto';
  places.oninput=regionSeed.oninput=()=>previewPlan(210);
@@ -1103,13 +1128,15 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   const designs=populate?properties.read():{};
   const custom=streets&&parcels.checked&&(levels[0]!==100||Object.keys(levels).length>1);
   const stage=designs.architecture?25:populate?24:custom?23:streets?(parcels.checked?22:21):roads.checked?20:19;
-  return nwRegionRecipe({...draft,...(kingdom.checked&&roads.checked?{formatVersion:stage===25&&character.checked?27:26,stage}:{formatVersion:stage}),baseVersion:draft.formatVersion,regionPlan:{
+  const physical=nwRegionRecipe({...draft,...(kingdom.checked&&roads.checked?{formatVersion:stage===25&&character.checked?27:26,stage}:{formatVersion:stage}),baseVersion:draft.formatVersion,regionPlan:{
    ...designs,...(populate?{buildingSeed:buildingSeed.valueAsNumber}:{}),
    ...(custom||populate?{density:levels}:{}),
    ...(streets&&parcels.checked?{parcelSeed:parcelSeed.valueAsNumber}:{}),
    ...(streets?{streetSeed:streetSeed.valueAsNumber}:{}),
    count:places.value===''&&!places.validity.badInput?0:places.checkValidity()?places.valueAsNumber:NaN,
    seed:regionSeed.valueAsNumber,locked:fixed.checked,pin}});
+  return wildOn.checked?nwRegionRecipe({...physical,formatVersion:28,wildBase:physical.formatVersion,
+   wild:{seed:wildSeed.valueAsNumber,cover:cover(),farms:farms()}}):physical;
  }
  function beginPlan(point){
   if(!candidate||regional||site)return;
@@ -1122,6 +1149,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   clearTimeout(timer);const ticket=++epoch;
   candidate=null;save.disabled=use.disabled=shuffle.disabled=true;regionSeed.disabled=fixed.checked;release.hidden=!pin;
   const building=roads.checked,streets=building&&localStreets.checked;
+  wildBox.hidden=!wildOn.checked;wildResult.textContent='';
   character.disabled=!kingdom.checked||!properties.read().architecture;
   kingdom.disabled=!building;localStreets.disabled=!building;streetTools.hidden=!streets;localResult.textContent='';
   homes.disabled=!streets||!parcels.checked;homeTools.hidden=!homes.checked;
@@ -1139,6 +1167,9 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
     const p=regionRecipe();shuffle.disabled=fixed.checked;
     // Discard the cached street draft whenever terrain or water changes.
     candidate=nwRegionalDraft(base,p,streetDraft??={});
+    const wild=candidate.summary.wild;
+    if(wild)wildResult.textContent=wild.patches+' patches · '+wild.instances+' trees, shrubs and rocks'+
+     (wild.patches<wild.available?' · Reduced to fit map capacity':'');
     const {centers,links,reason,requested,spacing}=candidate.summary.regionPlan;
     const gaps=links.filter(l=>l.kind==='unresolved').length;
     stats.textContent=centers.length+' of '+requested+' settlements · '+spacing+' m survey';
@@ -1153,7 +1184,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
      message.textContent=[reason,h.reason,h.disconnected.length?'Outside the main network — '+h.disconnected.join(', '):
       centers.length===1?'One settlement. No regional connection needed.':'All centers connected. Roads and reserves are editable.'].filter(Boolean).join(' ');
     }
-    if(building&&p.formatVersion>=26){
+    if(building&&(p.wildBase??p.formatVersion)>=26){
      const h=candidate.summary.highways;
      result.textContent+=' · '+h.components+(h.components===1?' network':' networks')+' · '+h.additional+(h.additional===1?' extra link':' extra links');
      for(const c of centers){
@@ -1168,7 +1199,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
      syncDensity();showService();
      localResult.textContent=d.districts+' districts · '+d.streets+' local streets · '+(d.length/1000).toFixed(2)+' km';
      roadInfo.textContent='Brown streets · Teal highways · Gold bridges · Purple ramps. Choose a settlement under Inspect.';
-     if(p.formatVersion>=26){
+     if((p.wildBase??p.formatVersion)>=26){
       roadInfo.textContent+=' Gold ring marks the capital. Brown markers are hubs. Red markers lie outside the network of center 1.';
      }
      if(d.scale>1)message.textContent+=' Street spacing increased to fit this map.';
@@ -1272,7 +1303,9 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  }
  function load(p){
   regional=false;pin=null;levels={0:100};
-  pending=[19,20,21,22,23,24,25,26,27].includes(p.formatVersion)?nwRegionRecipe(p):p.formatVersion===18?nwFoundingRecipe(p):null;
+  pending=[19,20,21,22,23,24,25,26,27,28].includes(p.formatVersion)?nwRegionRecipe(p):p.formatVersion===18?nwFoundingRecipe(p):null;
+  wildOn.checked=!!pending?.wild;wildSeed.value=pending?.wild?.seed??42;
+  cover(pending?.wild?.cover??75);farms(pending?.wild?.farms??48);
   if(pending?.regionPlan)p=nwPlanTerrain(pending);
   else if(pending)p=nwFoundingTerrain(pending);
   base=site=null;panelMode(false);
@@ -1338,8 +1371,8 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
     }
     use.disabled=save.disabled=false;
     if(pending?.regionPlan){
-     const a=pending.regionPlan,stage=pending.stage??pending.formatVersion;
-     character.checked=pending.formatVersion===27;kingdom.checked=pending.formatVersion>=26;roads.checked=stage>=20;
+     const a=pending.regionPlan,version=pending.wildBase??pending.formatVersion,stage=pending.stage??version;
+     character.checked=version===27;kingdom.checked=version>=26;roads.checked=stage>=20;
      properties.load(a.architecture);homes.checked=stage>=24;buildingSeed.value=a.buildingSeed??42;
      levels={...(a.density??{0:100})};parcels.checked=stage>=22;parcelSeed.value=a.parcelSeed??a.streetSeed??a.seed;
      localStreets.checked=stage>=21;streetSeed.value=a.streetSeed??a.seed;pending=null;
@@ -1368,7 +1401,9 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   }
   const styled=candidate.propertyCanvas;
   const roofs=styled?nwTerrainRoofs(styled,{camera,width:w,height:h,architecture:nwRoofOptions()},candidate.worldId):null;
-  nwDrawNative(ctx,candidate.plan,camera,w,h,null,null,null,null,null,[],nwEstateSurface(styled),null,roofs,null,null,false,display.value);
+  const wild=candidate.wilderness;
+  const scenery=wild?target=>nwDrawScatterInstances(target,wild.instances,wild.project,{camera,width:w,height:h}):null;
+  nwDrawNative(ctx,candidate.plan,camera,w,h,null,null,null,null,wild?.palette??null,[],nwEstateSurface(styled),null,roofs,scenery,null,false,display.value);
   if(local)return;
   if(site){
    const b=candidate.summary.founding.bounds,z=camera.zoom;
@@ -1472,7 +1507,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
    const text=await file.text();
    if(ticket===epoch){
     const input=JSON.parse(text);
-    if(![15,16,17,18,19,20,21,22,23,24,25,26,27].includes(input?.formatVersion))throw Error('Choose a terrain or settlement preset.');
+    if(![15,16,17,18,19,20,21,22,23,24,25,26,27,28].includes(input?.formatVersion))throw Error('Choose a terrain or settlement preset.');
     load(nwMountainRecipe(input));
    }
   }catch(e){if(ticket===epoch){save.disabled=use.disabled=!candidate;message.textContent=e.message;}}

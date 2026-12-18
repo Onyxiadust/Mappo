@@ -84,7 +84,7 @@ export async function qualifyRegionalBrowser(browser,engine,directory){
   const prior=await read();
   await page.locator('#nw-generation-studio').click();await ready();await a('highways').uncheck();
   await a('places').waitFor({state:'visible'});await ready();
-  const auto=JSON.parse(await save());assert.equal(auto.formatVersion,19);assert.equal(auto.regionPlan.count,0);
+  const auto=JSON.parse(await save());assert.equal(auto.wildBase,19);assert.equal(auto.regionPlan.count,0);
   await load(JSON.stringify(land));
   await page.waitForFunction(()=>
    document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-density').value==='exact');

@@ -22,7 +22,7 @@ export function browserDispatch(lanes,tier){
  }
  // Split workers inherit their parent's dispatch priority until remeasured.
  for(const lane of lanes)if(/^current-law-.+-(chromium|firefox)$/.test(lane))
-  times[lane]=/^current-law-(deluge|waterways|world-survey|world-village|world-region|world-highways|world-streets|world-parcels|world-density|world-divide|world-buildings|world-populated|world-properties|world-kingdom|world-civil|terrain)-/.test(lane)?0:times['current-law-'+lane.split('-').at(-1)];
+  times[lane]=/^current-law-(deluge|waterways|world-survey|world-village|world-region|world-highways|world-streets|world-parcels|world-density|world-divide|world-buildings|world-populated|world-properties|world-kingdom|world-civil|world-wild|terrain)-/.test(lane)?0:times['current-law-'+lane.split('-').at(-1)];
  assert.deepEqual([...lanes].sort(),Object.keys(timingRoster()).sort());
  assert.deepEqual([...lanes].sort(),Object.keys(times).sort());
  return [...lanes].sort((a,b)=>times[b]-times[a]||a.localeCompare(b));
@@ -32,7 +32,7 @@ export function browserWaves(lanes,tier){
  const ordered=browserDispatch(lanes,tier);
  if(tier==='grand')return {first:ordered,later:[]};
  // 82 browser sessions + 33 Node shards + the independent reference job.
- assert.equal(ordered.length,166);
+ assert.equal(ordered.length,168);
  return {first:ordered.slice(0,82),later:ordered.slice(82)};
 }
 

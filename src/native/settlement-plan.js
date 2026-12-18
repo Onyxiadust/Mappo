@@ -6,10 +6,19 @@ import {nwStartGeneration} from './generation-foundation.js';
 import {NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 
-export function nwPlanTerrain({regionPlan,baseVersion,stage,...p}){
+export function nwPlanTerrain({regionPlan,baseVersion,stage,wild,wildBase,...p}){
  return nwReadWaterways({...p,formatVersion:baseVersion});
 }
 export function nwRegionRecipe(p){
+ if(p.formatVersion===28){
+  const {wild,wildBase,...raw}=p;
+  if(!Number.isInteger(wildBase)||wildBase<19||wildBase>27||!wild||Object.getPrototypeOf(wild)!==Object.prototype||
+   Object.keys(wild).sort().join()!=='cover,farms,seed'||Object.entries(wild).some(([key,v])=>
+    !Number.isInteger(v)||Object.is(v,-0)||v<0||v>(key==='seed'?4294967295:100)))throw Error('Invalid countryside settings.');
+  const prior=nwRegionRecipe({...raw,formatVersion:wildBase});
+  return Object.freeze({...prior,formatVersion:28,wildBase,wild:Object.freeze({...wild})});
+ }
+ if('wild' in p||'wildBase' in p)throw Error('Countryside settings require preset 28.');
  if(p.formatVersion===26||p.formatVersion===27){
   const {stage,...rest}=p;
   if(p.formatVersion===27&&stage!==25)throw Error('Regional character requires designed properties.');

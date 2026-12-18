@@ -14,12 +14,12 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
 
 // Full draft previews use the same geometry predicates as editor windows.
 // The preview chooses its own grid and never enlarges the public window API.
-export function nwSurveyExtent(project,width,height,size,m){
+export function nwSurveyExtent(project,width,height,size,m,reserves=false){
  if(![width,height,size].every(Number.isSafeInteger)||size<1||Math.min(width,height)<size||Math.max(width,height)>NW_LIMITS.coordinate)
   throw new NwDiagnosticError('INVALID_INPUT','Invalid survey extent',{},'editor');
  const cols=Math.floor(width/size),rows=Math.floor(height/size);
  m.spend(cols*rows);
- return nwScanTerrain(project,{x:-cols*size/2,y:-rows*size/2,size,cols,rows,target:0},m,null,null,true);
+ return nwScanTerrain(project,{x:-cols*size/2,y:-rows*size/2,size,cols,rows,target:0},m,null,reserves?new Set(project.world.entities.filter(e=>e.kind==='settlement').map(e=>e.id)):null,true);
 }
 
 function nwScanTerrain(project,{x,y,size,cols,rows,target},m,ground,blocked,draft){
