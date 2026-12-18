@@ -1,6 +1,7 @@
 // The regional survey owns the lot and frontage. Feed that same entrance
 // frame to the town architects, then publish ordinary editable records.
 import {nwArchitectHouse,nwPropertyRecord,nwArchitectCanvas} from './grand-architects.js';
+import {NW_HILL_LORDS} from './hill-lords.js';
 import {nwPropertyGround,nwGreatEstate} from './great-estates.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,nwDiversityWord} from './engine/town-generator.js';
 import {nwPosePoint} from './engine/world-pose.js';
@@ -36,7 +37,7 @@ export function nwWorldDistricts(city,p){
     distance(a)>c.width*.34?{satellite:true}:
     roll<25?{quarter:'workshop'}:roll<40?{quarter:'commercial'}:
     roll<52?{heart:{kind:'castle'}}:{};
-   districts.set(a.id,d);
+   districts.set(a.id,{...d,height:c.height});
   }
  }
  return districts;
@@ -45,16 +46,24 @@ export function nwWorldDistricts(city,p){
 export function nwWorldProperty(s,districts,p){
  const m=nwCreateStructureMeter(),q=p.regionPlan.architecture;
  const d=s.owner?districts.get(s.owner):{satellite:true};
- const seed=p.regionPlan.buildingSeed,recipe={seed,architecture:q};
+ // A keep can fall back to a manor, a cloister to a chapel. The
+ // ordinary trade planners still own compact sites and charter overrides.
+ const alias=q.trade==='keep'?'manor':q.trade==='abbey'?'temple':null;
+ const seed=p.regionPlan.buildingSeed,recipe={seed,architecture:alias?{...q,trade:alias}:q};
  const c={entry:s.transform,rotation:s.transform.rotation,width:s.width,depth:s.depth,parcel:s.plot};
  const normal=nwArchitectHouse(c,d,recipe,s.index,m);
  const trade=c.design.trade;
  // A great estate needs a full service yard. Reserve the whole holding
  // before fitting wings. Never trim the user's already surveyed parcel.
- let grand;
+ let grand,kind=trade;
+ if(alias&&trade===alias)kind=q.trade;
+ else if(q.trade==='auto'&&d.height>0){
+  if(trade==='manor')kind='keep';
+  if(trade==='temple')kind='abbey';
+ }
  if(trade&&q.stage===3&&q.family==='auto'&&q.layout==='auto'&&!q.pack&&!q.charter&&c.width>=14&&c.depth>=17){
   const candidate={...c,parcel:structuredClone(s.plot)};
-  grand=nwGreatEstate(candidate,trade,seed+s.index);
+  grand=nwGreatEstate(candidate,kind,seed+s.index);
  }
  function fits(shape){
   const members=[];
@@ -69,8 +78,8 @@ export function nwWorldProperty(s,districts,p){
  const shape=grand&&fits(grand)?grand:fits(normal)?normal:null;
  if(!shape)return null;
  const record=nwPropertyRecord(c,d,q,null,shape.wings);
- if(shape===grand)record.family=trade+' estate';
- const label=q.labels&&trade?NW_ESTATE_GUILDS[trade].title:null;
+ if(shape===grand){record.family=kind+' estate';record.trade=kind;}
+ const label=q.labels&&trade?(shape===grand?NW_HILL_LORDS[kind]:NW_ESTATE_GUILDS[trade].title):null;
  return {shape,record,label,grand:shape===grand};
 }
 

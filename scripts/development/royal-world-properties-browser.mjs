@@ -78,6 +78,10 @@ export async function qualifyPropertiesBrowser(browser,engine,directory){
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
+  for(const trade of ['keep','abbey','auto']){
+   await a('arch-trade').selectOption(trade);await ready();
+   assert.equal((await save()).regionPlan.architecture.trade,trade);
+  }
   await a('arch-share').fill('0');await ready();
   assert.equal((await save()).regionPlan.architecture.share,0);
   await a('arch-share').fill('35');await ready();

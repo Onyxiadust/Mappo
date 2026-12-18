@@ -77,7 +77,8 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
   const style=charter?rules[group.value]:q;
   const extra=[...(pack?.forms??[]).map(f=>['pack:'+f.id,'Pack · '+f.title]),...(pack?.districts??[]).map(d=>['district:'+d.id,'District · '+d.title])];
   options(family,charter?choices:[['auto','Automatic'],...choices,...extra],style.family);
-  options(trade,charter?[['inherit','Global trade'],...trades]:trades,style.trade);
+  const regional=prefix==='earth'?[['keep','Hill keep'],['abbey','Cloister']]:[];
+  options(trade,charter?[['inherit','Global trade'],...trades]:[...trades,...regional],style.trade);
   for(const k of ['weight','wealth'])inputs[k].parentNode.hidden=!charter;
   for(const [k,e] of Object.entries(inputs))if(k in style)e.value=style[k];
   for(const k of ['layout','stage','variety'])inputs[k].value=q[k];

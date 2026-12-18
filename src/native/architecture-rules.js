@@ -72,12 +72,13 @@ export function nwValidateCharter(rules,keys=NW_DISTRICTS){
 export const NW_ARCHITECT_DEFAULTS=Object.freeze({family:'auto',complexity:75,variety:85,layout:'auto',trade:'auto',share:60,stage:3,
  profile:'auto',material:'auto',labels:false,charter:null,pack:null});
 export const NW_LANDSCAPE_BYTES=147456;
-export function nwArchitectRecipe(q,p){
+export function nwArchitectRecipe(q,p,regional=false){
  const percent=v=>Number.isInteger(v)&&v>=0&&v<=100&&!Object.is(v,-0);
  const keys=Object.keys(NW_ARCHITECT_DEFAULTS);
  if(!p.homes||!q||Object.getPrototypeOf(q)!==Object.prototype||Object.keys(q).length!==keys.length||!keys.every(k=>Object.hasOwn(q,k))||
   typeof q.family!=='string'||![q.share,q.variety,q.complexity].every(percent)||![1,2,3].includes(q.stage)||
-  !['auto','ell','yard','enclosed'].includes(q.layout)||typeof q.trade!=='string'||q.trade!=='auto'&&!Object.hasOwn(NW_ESTATE_GUILDS,q.trade)||
+  !['auto','ell','yard','enclosed'].includes(q.layout)||typeof q.trade!=='string'||q.trade!=='auto'&&!Object.hasOwn(NW_ESTATE_GUILDS,q.trade)&&
+  !(regional&&['keep','abbey'].includes(q.trade))||
   typeof q.labels!=='boolean'||!['auto','gabled','hipped'].includes(q.profile)||!['auto','tile','stone','slate','thatch'].includes(q.material))
   throw Error('Check architecture, compound and pitched roof settings. Enable home lots first.');
  const districts=q.pack===null?NW_DISTRICTS:nwReadGenerationPack(q.pack).engine.NW_DISTRICTS;

@@ -29,7 +29,7 @@ export function nwRegionRecipe(p){
      !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))
   throw Error('Choose Automatic or a positive settlement count and a whole settlement seed.');
  return Object.freeze({...base,formatVersion:p.formatVersion,baseVersion:base.formatVersion,
-  regionPlan:Object.freeze({...a,...(properties?{architecture:nwArchitectRecipe(a.architecture,{homes:true})}:{}),...(custom?{density:Object.freeze({...a.density})}:{}),pin:a.pin&&Object.freeze([...a.pin])})});
+  regionPlan:Object.freeze({...a,...(properties?{architecture:nwArchitectRecipe(a.architecture,{homes:true},true)}:{}),...(custom?{density:Object.freeze({...a.density})}:{}),pin:a.pin&&Object.freeze([...a.pin])})});
 }
 
 // Use the survey's actual clear cells, including on islands and shelves.

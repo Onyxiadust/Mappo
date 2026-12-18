@@ -807,3 +807,5 @@ Choose **District charter** to control trade, wealth, roofs and footprint prefer
 **Save preset** uses version 25 for these designs. Loading a version 24 preset restores the earlier homes. Select **Existing architecture** to generate them again. Save the native map to keep manual edits.
 
 Large surveyed worlds also get space for decorative buildings and their relationships, up to one additional pair per parcel within the combined 9,216-pair allowance. The editor scales validation work with world size and allows 40 MiB of undo history for expanded worlds. The 20 MiB archive limit still applies.
+
+For a **Hill keep** or **Cloister**, choose the trade under **Design properties**, leave the footprint and layout on automatic, and select the mature growth stage. Wide sites can fit towers or a chapel court. Narrower sites use the related manor or chapel design. The district mix can also choose keeps and cloisters on high ground.
