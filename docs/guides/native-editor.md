@@ -817,3 +817,11 @@ New worlds enable this option under **Settlements**. Turn on regional roads to u
 A gold ring marks the capital of the largest connected group. Brown markers show service centers and red markers identify settlements outside center 1’s network. A pinned settlement keeps its location even when another town becomes the capital. Each separate network chooses its own centers. Select a village under **Inspect** to see the nearest center and the inter-town road distance. Hubs and satellite towns influence street spacing and district character. These roles describe the generated plan and do not recalculate during manual editing.
 
 Save a version 26 landscape preset to reproduce the plan. Loading older regional presets leaves the option off. Switching it on keeps the same survey and reserves while rebuilding roads and downstream development. Native map saves keep the editable results.
+
+### The Civilized World
+
+In World Generator, keep **Regional hubs and connecting routes**, **Buildings and rural homes** and **Design properties** enabled. **Local architecture and civic landmarks** is on in new worlds. Open an older regional preset and turn it on to try the new styles. With regional hubs enabled, switching local architecture off restores version 26 planning.
+
+Inspect a settlement to see its district mix and civic buildings. Brown signs identify landmarks. Enable **Preview trade signs when inspecting** for the rest. The building label control determines which names are saved. The generators use shoreline distance, elevation, main streets, settlement role and district character to choose trades, roofs and footprints. A civic site occupies an accessible property and counts toward density. Small communities can keep ordinary homes when no suitable civic site fits.
+
+Custom charters, packs and explicit trade, layout or footprint selections take priority over automatic civic placement. Roof choices can be changed independently. Version 27 stores this plan. Save the native map to preserve actual buildings, labels, entrances and roofs. District descriptions and wealth preferences guide generation and are not a live economy.

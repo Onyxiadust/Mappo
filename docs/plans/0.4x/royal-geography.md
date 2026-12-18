@@ -535,3 +535,9 @@ Version 25 uses the existing property architects and street survey. A mature tra
 Owner approved RGEO-10. Continue from Reformation X using the existing regional survey. Version 26 records the requested development stage (20 through 25). Older regional recipes replay unchanged. Preserve the accepted primary network and test alternate survey corridors for unreachable pairs or detours costing more than twice the direct candidate, including the original crossing penalties. Verify every added branch with native admission. Rank markets by actual reserve area and road approaches. Use road distance to separate market catchments, assign satellites and show the nearest hub. Keep the pinned site independent of capital selection. Use regional roles for local street spacing and core district preferences.
 
 Dedicated world-kingdom workers check a five-settlement offshore fixture, independent road distance reconstruction, a single town, earlier recipe replay, and applying and reopening an editable map. Keep RGEO-11 district and property reconciliation separate.
+
+## RGEO-11 · The Civilized World
+
+Owner approved regional architecture and civic integration. Retain the regional survey, network and density controls in the same World Generator. Version 27 uses the fully developed stage of version 26. Assign local roof, trade, footprint and wealth preferences from district and entrance conditions. Select public buildings on suitable occupied frontage and retain their ordinary access, inspection and editing paths. Respect explicit custom design settings and older recipe replay.
+
+The dedicated world-civil browser pair checks the offshore capital, shoreline exchanges, local architecture controls, upstream geometry, access and native archive reopening. Compare full-density Offshore, Forty Towns and Great Divide examples with their RGEO-10 maps. Vegetation and field generation remain in RGEO-12.

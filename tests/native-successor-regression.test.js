@@ -301,8 +301,8 @@ test('RS-07 requires the named behavior on the same build and distinguishes out-
  for(const file of new Set(required.map(r=>r.test)))assert(readFileSync(new URL('../'+file,import.meta.url)).length);
  // Pin names, parameters, expected values, selectors, browser and assignment.
  // The lane-independent RE-09 contract stays fixed through redistribution.
- const previous=required.filter(r=>r.feature!=='world-kingdom'&&r.feature!=='world-properties'&&r.feature!=='world-populated'&&r.feature!=='world-buildings'&&r.feature!=='world-divide'&&r.feature!=='world-density'&&r.feature!=='world-parcels'&&r.feature!=='royal-elevation'&&r.feature!=='world-streets'&&r.feature!=='world-highways'&&r.feature!=='world-region'&&r.feature!=='world-village'&&r.feature!=='world-survey'&&r.feature!=='waterways'&&r.feature!=='deluge'&&r.feature!=='royal-canvas-rcv09d');
- assert.equal(digest(required),'4a053abc8b42f36372b4371dfd6c0e202087142a60492126401424bf6cb509ad');
+ const previous=required.filter(r=>r.feature!=='world-civil'&&r.feature!=='world-kingdom'&&r.feature!=='world-properties'&&r.feature!=='world-populated'&&r.feature!=='world-buildings'&&r.feature!=='world-divide'&&r.feature!=='world-density'&&r.feature!=='world-parcels'&&r.feature!=='royal-elevation'&&r.feature!=='world-streets'&&r.feature!=='world-highways'&&r.feature!=='world-region'&&r.feature!=='world-village'&&r.feature!=='world-survey'&&r.feature!=='waterways'&&r.feature!=='deluge'&&r.feature!=='royal-canvas-rcv09d');
+ assert.equal(digest(required),'b17e21c33ef8603400d91c86df1ab78cc97c4fca5286aa1174a5947c72173a2d');
  assert.equal(digest(previous.map(({lane,...row})=>row)),'5d272286254ca259220f276fbb4ae98cd5790a3a53418f7852898f0d86e84672');
  assert.equal(digest(previous),'add0f347df75cc24047e35e55ddeaf5a0c1aa4307c32fcf50d17629bd4809464');
  const build={source:'a'.repeat(40),sha256:'b'.repeat(64),graphSha256:'c'.repeat(64),attempt:'1'};
@@ -310,10 +310,10 @@ test('RS-07 requires the named behavior on the same build and distinguishes out-
  const fixture=r=>({inputKind:'test',inputSha256:digest(keyOf(r)),receiptSha256:digest(r),observed:true});
  const scout=indexRows(required,{...build,runId:'11',tier:'scout'},fixture);
  const grand=indexRows(required,{...build,runId:'12',tier:'grand'},fixture);
- assert.equal(scout.rows.length,2076);assert.equal(grand.rows.length,288);
- assert.equal(scout.omissions.length,288);assert.equal(grand.omissions.length,2076);
+ assert.equal(scout.rows.length,2084);assert.equal(grand.rows.length,288);
+ assert.equal(scout.omissions.length,288);assert.equal(grand.omissions.length,2084);
  const expected={scout,grand};
- assert.equal(verifyBrowserUnion(required,[scout,grand],expected),2364);
+ assert.equal(verifyBrowserUnion(required,[scout,grand],expected),2372);
  for(const index of [scout,grand])assert.throws(()=>verifyBrowserUnion(required,[index],expected),/both tiers/);
  const broken=structuredClone(grand);broken.build.sha256='d'.repeat(64);
  assert.throws(()=>verifyBrowserUnion(required,[scout,broken],expected),/different sha256|wrong build/);

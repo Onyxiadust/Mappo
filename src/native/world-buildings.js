@@ -1,3 +1,4 @@
+import {nwCivicSites} from './civilized-world.js';
 import {nwWorldLot,nwRuralPlot,nwWorldProperty,nwWorldDistricts,nwWorldWing,nwPropertyDocument} from './world-properties.js';
 // The parcel survey supplies the exact front segment and facing. Derive the
 // door and final path endpoint from the native station, never a rounded edge.
@@ -131,6 +132,10 @@ export function nwWorldBuildings(city,p,selected,capacity){
    urban.push(site);
   }
  }
+ if(p.formatVersion===27){
+  for(const s of urban)if(!Object.hasOwn(s,'design'))s.design=nwWorldProperty(s,districts,p);
+  nwCivicSites(urban,city,p,(s,civic)=>nwWorldProperty(s,districts,p,civic));
+ }
  const rural=nwRuralSites(city,world,p).map((s,i)=>({...s,index:capacity+i+1}));
  // The survey is already interleaved by settlement. Space countryside
  // sites through that order so a constrained world can still serve both.
@@ -157,7 +162,8 @@ export function nwWorldBuildings(city,p,selected,capacity){
  function build(n){
   const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
   let outside=0,highWater=base.highWater,wings=0,compounds=0,estates=0,signs=0;
-  const rows=[],labels=new Map();
+  const rows=[],labels=new Map(),landmarks=new Set();
+  const civilization=p.formatVersion===27?counts.map(()=>({uses:{},landmarks:[]})):null;
   for(const s of sites.slice(0,n)){
    const house=id(s,1),path=id(s,2);
    highWater=Math.max(highWater,start+s.index*5);
@@ -181,6 +187,11 @@ export function nwWorldBuildings(city,p,selected,capacity){
    if(architecture){
     const members=[main];
     if(design?.label){main.payload.label=design.label;labels.set(house,design.label);signs++;}
+    if(civilization&&s.owner){
+     const town=civilization[s.center-1],name=s.local.name;
+     town.uses[name]=(town.uses[name]??0)+1;
+     if(design?.civic){town.landmarks.push(design.civic);landmarks.add(house);}
+    }
     if(design?.grand)estates++;
     if(shape.wings?.length)compounds++;
     for(const [k,wing] of (shape.wings??[]).entries()){
@@ -200,6 +211,7 @@ export function nwWorldBuildings(city,p,selected,capacity){
    relations.push({id:id(s,5),kind:'connection',sourceId:path,targetId:s.road.id,payload:{sourcePort:{kind:'endpoint',end:'end'},targetPort:s.station,mode:'pedestrian'}});
   }
   const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
+  if(civilization)buildings.civilization=civilization;
   if(architecture){
    highWater=start+(5+highRow)*span;
    Object.assign(buildings,{wings,compounds,estates,signs,expanded:sites.slice(0,n).filter(s=>s.expanded).length,simplified:rows.filter(r=>r.record.family==='cottage').length,families:[...new Set(rows.map(r=>r.record.family))]});
@@ -222,7 +234,7 @@ export function nwWorldBuildings(city,p,selected,capacity){
    const move=host.previewMove({targetId:id(s,1),dx:-.02*Math.sin(t.rotation)||0,dy:.02*Math.cos(t.rotation)||0});
    host.applyMove(move,move.effects.map(e=>e.id));
   });
-  return {...result,bytes,planning,plan:view.plan,...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels}:{})};
+  return {...result,bytes,planning,plan:view.plan,...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels,...(civilization?{landmarks}:{})}:{})};
  }
  const limits=nwWorldCapacity(world);
  let room=limits.relations-world.relations.length,limit=0;

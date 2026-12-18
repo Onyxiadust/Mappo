@@ -5,6 +5,7 @@ import {nwEmptyCanvas} from './engine/world-canvas.js';
 import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
 
 function nwArchitectDistrict(d){
+ if(d.district)return d.district;
  if(d.satellite)return 'outskirts';
  if(d.heart?.kind==='castle')return 'noble';
  if(d.quarter==='workshop')return 'artisan';
@@ -74,7 +75,7 @@ function nwArchitectOutbuildings(w,h,trade,layout,stage,mirror){
 export function nwArchitectHouse(c,d,p,index,m){
  const q=p.architecture,{key,rule}=nwArchitectRuleFor(q,d);
  const size=(tag,n)=>{m.spend();return nwDiversityWord(p.seed,'buildings','terrain-'+index,tag)%n;};
- const mix=nwArchitectTradeMix[key]??nwArchitectTradeMix.residential;
+ const mix=d.trades??nwArchitectTradeMix[key]??nwArchitectTradeMix.residential;
  const choice=rule&&rule.trade!=='inherit'?rule.trade:q.trade;
  const trade=choice==='auto'?mix[size('trade',mix.length)]:choice;
  const guild=NW_ESTATE_GUILDS[trade];
@@ -82,7 +83,7 @@ export function nwArchitectHouse(c,d,p,index,m){
  const layout=q.layout==='auto'?guild.layouts[size('layout',guild.layouts.length)]:q.layout;
  const turn=c.survey?.turn??0,setback=c.survey?.setback??1.2;
  const sin=Math.abs(Math.sin(turn)),cos=Math.cos(turn);
- const wealth=rule?.wealth??60;
+ const wealth=rule?.wealth??d.wealth??60;
  const fill=.65+.0035*(c.survey?.q.fill??85);
  // Inset all four edges in the rotated frame. Lateral shift at the
  // entrance is shared with the two-segment access solver.
@@ -111,6 +112,7 @@ export function nwArchitectHouse(c,d,p,index,m){
  }
  if(!shape){
   const theme=({merchant:'T',noble:'courtyard',artisan:'L',outskirts:'rectangle',residential:'U'})[key]??'L';
+  if(!rule&&!custom&&family==='auto'&&d.preferred&&size('local-form',100)<q.complexity/2)family=d.preferred;
   if(!rule&&!custom&&family==='auto'&&requested&&size('trade-style',100)<45)family=guild.plans[size('guild-plan',guild.plans.length)];
   shape=nwMasonShape(state,{family,variety:q.variety,complexity:rule?.complexity??q.complexity},-wide/2,wide/2,depth,theme,size,nwArchitectRing,m);
   if(custom?.fit==='outline'&&!rule)state.mason.simplified=true;

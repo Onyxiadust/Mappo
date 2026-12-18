@@ -10,11 +10,12 @@ export function nwPlanTerrain({regionPlan,baseVersion,stage,...p}){
  return nwReadWaterways({...p,formatVersion:baseVersion});
 }
 export function nwRegionRecipe(p){
- if(p.formatVersion===26){
+ if(p.formatVersion===26||p.formatVersion===27){
   const {stage,...rest}=p;
+  if(p.formatVersion===27&&stage!==25)throw Error('Regional character requires designed properties.');
   if(!Number.isInteger(stage)||stage<20||stage>25)throw Error('Choose a regional development stage.');
   const base=nwRegionRecipe({...rest,formatVersion:stage});
-  return Object.freeze({...base,stage,formatVersion:26});
+  return Object.freeze({...base,stage,formatVersion:p.formatVersion});
  }
  const a=p.regionPlan,base=nwPlanTerrain(p);
  const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion>=23,homes=p.formatVersion>=24,properties=p.formatVersion===25;

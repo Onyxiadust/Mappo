@@ -1,6 +1,7 @@
 // The regional survey owns the lot and frontage. Feed that same entrance
 // frame to the town architects, then publish ordinary editable records.
 import {nwArchitectHouse,nwPropertyRecord,nwArchitectCanvas} from './grand-architects.js';
+import {nwCivilDistricts,nwCivilSite} from './civilized-world.js';
 import {NW_HILL_LORDS} from './hill-lords.js';
 import {nwPropertyGround,nwGreatEstate} from './great-estates.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,nwDiversityWord} from './engine/town-generator.js';
@@ -40,15 +41,29 @@ export function nwWorldDistricts(city,p){
    const core=i===0&&c.purpose;
    const use=core&&(c.hub||['Waterfront','Crossroads'].includes(c.purpose))?{quarter:'commercial'}:
     core&&c.purpose==='Farming'?{satellite:true}:core&&c.purpose==='Highland'?{quarter:'workshop'}:d;
-   districts.set(a.id,{...use,height:c.height});
+   const entry={...use,height:c.height};
+   if(p.formatVersion===27){
+    const ring=a.polygons[0].outer;
+    const mean=k=>ring.reduce((n,v)=>n+v[k],0)/ring.length;
+    const mid={x:mean('x'),y:mean('y')};
+    Object.assign(entry,{mid,radius:Math.max(...ring.map(v=>Math.hypot(v.x-mid.x,v.y-mid.y))),center:c.id,core:i===0,roll});
+   }
+   districts.set(a.id,entry);
   }
  }
+ if(p.formatVersion===27)nwCivilDistricts(city,districts);
  return districts;
 }
 
-export function nwWorldProperty(s,districts,p){
- const m=nwCreateStructureMeter(),q=p.regionPlan.architecture;
- const d=s.owner?districts.get(s.owner):{satellite:true};
+export function nwWorldProperty(s,districts,p,civic=null){
+ const m=nwCreateStructureMeter(),base=p.regionPlan.architecture;
+ let d=s.owner?districts.get(s.owner):{satellite:true};
+ if(p.formatVersion===27&&s.owner){
+  s.local??=nwCivilSite(s,d,p);
+  d=s.local;
+  if(base.charter||base.pack)d={district:d.district,height:d.height};
+ }
+ const q=civic?{...base,family:civic.family,trade:civic.trade,share:base.share?100:0}:base;
  // A keep can fall back to a manor, a cloister to a chapel. The
  // ordinary trade planners still own compact sites and charter overrides.
  const alias=q.trade==='keep'?'manor':q.trade==='abbey'?'temple':null;
@@ -82,6 +97,12 @@ export function nwWorldProperty(s,districts,p){
  if(!shape)return null;
  const record=nwPropertyRecord(c,d,q,null,shape.wings);
  if(shape===grand){record.family=kind+' estate';record.trade=kind;}
+ if(d.material&&base.material==='auto')record.material=civic?.material??d.material;
+ if(d.profile&&base.profile==='auto')record.profile=civic?'hipped':d.profile;
+ if(civic){
+  shape.height=civic.height;
+  return {shape,record,civic:civic.title,label:q.labels?civic.title:null,grand:false};
+ }
  const label=q.labels&&trade?(shape===grand?NW_HILL_LORDS[kind]:NW_ESTATE_GUILDS[trade].title):null;
  return {shape,record,label,grand:shape===grand};
 }

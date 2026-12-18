@@ -209,7 +209,7 @@ function highwayStreets(grid,centers,routes,smooth){
 export function nwRegionalHighways(terrain,region,p){
  const grid=nwGreatSurvey(terrain),{centers,links}=region.summary.regionPlan;
  const source=JSON.parse(new TextDecoder().decode(region.bytes)),world=source.project.world;
- const alternatives=p.formatVersion===26?[]:null;
+ const alternatives=p.formatVersion>=26?[]:null;
  const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p),centers,alternatives):[];
  const pipeline=nwStartGeneration('landscape',p);
  function build(routes,smooth){
