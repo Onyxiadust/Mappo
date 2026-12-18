@@ -1,3 +1,4 @@
+import {nwMountGreatSurvey} from './great-survey.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwReadWaterways,nwWaterways} from './waterways.js';
 import {nwDeluge,nwDryEarth} from './deluge.js';
@@ -855,12 +856,14 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  const body=row(frame,'main'),side=row(body,'side'),view=row(body,'view');
  const tools=row(view,'tools'),stage=row(view,'stage'),canvas=make(stage,'canvas','earth-map');
  canvas.style.cursor='default';canvas.setAttribute('aria-label','Uninhabited terrain preview');
- const stats=make(stage,'div','earth-stats','','stats'),legend=make(view,'div','earth-legend','','legend');
+ const footer=make(view,'div');
+ const stats=make(stage,'div','earth-stats','','stats'),legend=make(footer,'div','earth-legend','','legend');
  const bottom=row(frame,'bottom'),message=make(bottom,'div','earth-message','','summary');
  message.setAttribute('role','status');
  const display=select(tools,'earth-display','Preview',[['relief','Relief'],['elevation','Elevation'],['cartographic','Cartographic']]);
  display.onchange=paint;
  let draft=nwEarthPreset(),candidate=null,epoch=0,timer;
+ const survey=nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,paint});
  const ranges={Small:[720,560],Medium:[1200,960],Large:[2000,1600]};
  const shape=select(side,'earth-form','Terrain',Object.entries(nwEarthTypes));
  const size=select(side,'earth-size','World size',[...Object.keys(ranges).map(k=>[k,k]),['Custom','Custom']]);
@@ -947,7 +950,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  shape.onchange=intensity.onchange=lock.onchange=()=>update();
  rough.oninput=()=>update(160);
  function invalidate(){
-  ++epoch;clearTimeout(timer);candidate=null;save.disabled=use.disabled=roll.disabled=true;
+  survey.reset();++epoch;clearTimeout(timer);candidate=null;save.disabled=use.disabled=roll.disabled=true;
   stats.textContent='Updating terrain…';legend.textContent='';message.textContent='';
  }
  function fail(e){stats.textContent='Preview out of date';message.textContent=e.message;}
@@ -991,6 +994,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2,ctx=canvas.getContext('2d');
   const x=draft.width/2,y=draft.height/2,camera=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
   nwDrawNative(ctx,candidate.plan,camera,w,h,null,null,null,null,null,[],null,null,null,null,null,false,display.value);
+  survey.draw(ctx,candidate,camera);
   ctx.save();ctx.strokeStyle='#28463c88';ctx.lineWidth=2;ctx.setLineDash([10,8]);
   ctx.strokeRect(w/2-x*camera.zoom,h/2-y*camera.zoom,2*x*camera.zoom,2*y*camera.zoom);ctx.restore();
  }

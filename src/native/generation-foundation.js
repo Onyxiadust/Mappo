@@ -1,3 +1,4 @@
+import {nwSurveyExtent} from './topography.js';
 import {nwSurveySuitability,nwSurveyWindow,nwShowSurvey} from './land-survey.js';
 // RU-02. One planning boundary for the existing solvers. Never persist
 // planning metadata in an archive or change a legacy recipe on admission.
@@ -72,6 +73,11 @@ export function nwStartGeneration(mode,p,source=null){
 // Keep editor identity outside all serializable data. A reopened document
 // may share the same numeric revision with a different editor.
 const nwSurveyViews=new WeakMap();
+export function nwSurveyDraft(plan,width,height,size,m){
+ const view=nwSurveyViews.get(plan);
+ if(!view||plan.mode!=='landscape')throw Error('Generate terrain before surveying.');
+ return nwSurveyExtent(view.document.project,width,height,size,m);
+}
 const nwPlanSources=new WeakMap();
 export function nwCurrentPlan(plan,view){
  return !!view&&nwPlanSources.get(plan)===view;

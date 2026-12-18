@@ -9,6 +9,21 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
  if(![x,y,size,cols,rows,target].every(Number.isSafeInteger)||size<1||cols<1||rows<1||n>768||target<0||
     Math.max(-x,-y,x+cols*size,y+rows*size)>NW_LIMITS.coordinate)
   throw new NwDiagnosticError('INVALID_INPUT','Choose up to 768 whole sites inside the world',{},'editor');
+ return nwScanTerrain(project,{x,y,size,cols,rows,target},m,ground,blocked,false);
+}
+
+// Full draft previews use the same geometry predicates as editor windows.
+// The preview chooses its own grid and never enlarges the public window API.
+export function nwSurveyExtent(project,width,height,size,m){
+ if(![width,height,size].every(Number.isSafeInteger)||size<1||Math.min(width,height)<size||Math.max(width,height)>NW_LIMITS.coordinate)
+  throw new NwDiagnosticError('INVALID_INPUT','Invalid survey extent',{},'editor');
+ const cols=Math.floor(width/size),rows=Math.floor(height/size);
+ m.spend(cols*rows);
+ return nwScanTerrain(project,{x:-cols*size/2,y:-rows*size/2,size,cols,rows,target:0},m,null,null,true);
+}
+
+function nwScanTerrain(project,{x,y,size,cols,rows,target},m,ground,blocked,draft){
+ const n=cols*rows;
  const entities=new Map(),bands=[];
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);if(e.kind==='terrainBand')bands.push(e);}
  const terrain=ground?.terrain??nwPrepareTerrainBands(bands,m);
@@ -64,7 +79,10 @@ export function nwSurveyTerrain(project,{x,y,size=12,cols=24,rows=16,target=0},m
    case 'junction':index([e.geometry.position],0,c=>{if(contains(c,e.geometry.position))c.occupied=true;});break;
    case 'building':case 'parcel':case 'waterBody':{
     const polygons=nwGeometryWorldPolygons(e,m),key=e.kind==='waterBody'?'water':'occupied';
-    for(const p of polygons)index(p.outer,0,c=>{if(!c[key]&&nwGeometryPolygonsContact([p],box(c),m))c[key]=true;});
+    for(const p of polygons)index(p.outer,0,c=>{if(!c[key]&&nwGeometryPolygonsContact([p],box(c),m)){
+     c[key]=true;
+     if(draft&&key==='water')c.waterKind=e.payload.waterKind;
+    }});
     break;
    }
    case 'road':corridor(nwRoadCentreline(e,entities),e.payload.width,true,blocked&&e.payload.class==='ordinary'&&e.payload.rights==='public'&&!blocked.has(e.id));break;

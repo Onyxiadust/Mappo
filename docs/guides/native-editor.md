@@ -560,6 +560,19 @@ The preview shows placed and requested counts. Springs favor high ground. Channe
 
 **Save terrain preset** records dry settings in version 15 and new water settings in version 17. Earlier version 16 water presets replay their original layout until you change the water controls for amounts, coast shape, mode or width. **Load terrain preset** replays this kind of draft. The main Load preset button accepts older recipes too. **Use this terrain** opens the generated geometry for editing. Save the resulting map to keep manual changes.
 
+### Settlement survey
+
+Open **Generation Studio → Terrain only**. Choose a **Settlement survey** preference above the map. The survey is a read-only overlay on your current draft. You can switch it off at any time. It does not place a settlement, change the terrain or add fields to your preset or saved map.
+
+- **Balanced** favors wide clear ground, a large connected area and a shorter level walk to water. Narrow passes receive a lower score.
+- **Waterfront** sorts by the fewest grid steps to a water square on the same surface. A cliff, even one facing a river, can prevent a level approach.
+- **High ground** shows clear squares above 0 m, highest first.
+- **Open space** favors the widest clear square, then the largest connected area.
+
+Enter a minimum clear width in metres to filter candidate centers. Zero includes every width. Green marks qualifying connected areas. Previous and Next move between their best matching centers. Click any square to inspect it, including water and cliff edges. The dashed outline is the largest centered square of whole, clear grid cells. Connected area includes the whole adjoining dry patch on the same surface. The overall clear area includes all clear squares, even outside your filter.
+
+Grid spacing is shown beneath the map. Partial strips at the edges do not count. A narrow feature can rule out a whole square. Water distance is an estimate to a water-intersecting square along the grid. A survey is not a building count, road route or construction guarantee.
+
 ### Earlier generator versions
 
 The following notes describe the historical recipes. Load a saved preset to replay its version. Earlier instructions referring to named Geography options describe the old interface. Generation Studio now shows landscape types in Geography.

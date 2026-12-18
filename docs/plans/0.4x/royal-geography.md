@@ -463,3 +463,11 @@ Landscape recipe 17 removes the fixed three-channel, single-lake and single-coas
 Native edge length determines maximum shoreline sampling resolution. Shared work accounting bounds placement and the native entity limit bounds total objects. If archive or survey validation runs out of work, retry with a shorter prefix that preserves tributary parents. Distinguish placement shortfalls from budget exhaustion in the preview.
 
 Scout adds current-law-waterways-chromium and current-law-waterways-firefox. All preceding 124 browser assignments and 33 Node shards remain in place.
+
+### Royal Reformation IV · The Great Survey
+
+Inspect the admitted uninhabited draft within the requested dimensions, including empty ground. Reuse the editor's whole-square collision tests and connected terrain patches. Keep the existing editor window contract intact. Sample at 12 m or the longer dimension divided by 96 and rounded up, whichever is larger. This keeps the preview readable. Retry more coarsely only on native work exhaustion. Show the spacing and exclude partial perimeter strips.
+
+Compute square clearance with eight-neighbor distance from obstructions and the boundary. Compute water approaches with four-neighbor travel across the same support, excluding rim cells. Rank one center per qualifying patch, expose all qualifying patches and allow point inspection independent of rank. Keep preferences and filters transient. No new save format, seed, entity, route or settlement.
+
+Add current-law-world-survey-chromium and current-law-world-survey-firefox for the survey checks. Preserve all 126 browser assignments, 33 Node shards and the independent reference job.

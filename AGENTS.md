@@ -1,3 +1,7 @@
+## Royal Reformation · Batch IV · approved December 17, 2026 Pacific
+
+The Great Survey assesses uninhabited terrain drafts. Keep the survey read-only, preserve generation seeds, geometry and saves, expose every qualifying connected area and explain limitations of sampled estimates. Settlement placement remains a later batch. Use the dedicated world-survey shards and a small local sample. No merge or release.
+
 ## Standing generator rule · December 17, 2026 Pacific
 
 Do not introduce arbitrary generator caps. Let the user's request, available geography and native engine constraints determine what fits. Keep defaults and sampling parameters distinct from hard limits. Explain shortfalls and preserve editable results. Document the technical basis for any necessary bound.

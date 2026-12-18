@@ -44,6 +44,7 @@ export async function catalogue(){
   const session=engine==='firefox'?'scout-firefox':'scout';
   const api='current-api-'+engine,law='current-law-'+engine,blockers='current-blockers-'+engine;
   const scout=(lane,stem,feature=stem)=>family('scout',engine,lane,stem+'-'+engine+'.json',feature);
+  for(const field of ['extent','shore','clearance','inspection','preserved'])scout('current-law-world-survey-'+engine,'world-survey')(field,[field]);
   for(const field of ['capacity','islands','density','legacy','shortfall'])scout('current-law-waterways-'+engine,'waterways')(field,[field]);
   for(const field of ['downhill','replay','reroll','locked','dry'])scout('current-law-deluge-'+engine,'deluge')(field,[field]);
   for(const [tier,witnesses] of [['scout',SCOUT_WITNESSES],['grand',cases.grand]]){
