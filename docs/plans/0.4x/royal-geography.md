@@ -601,3 +601,7 @@ Select Living civilization in World to specialize automatic centers by elevation
 On wild drafts, nearby lowland woods and highland stands of the same kind can share one irregular paint and scatter mask. Verify each contour against the clear survey and neighboring plots. Keep separate stands across barriers. Regenerating a preset can change woodland. Opening an existing map preserves its stored masks. A seed edit affects the whole joined wood. A saved edit to its surviving key takes precedence over other member seeds.
 
 Keep the original 1,000 automatic recipes. Exercise four Living regions independently with deterministic replay, native reopening, occupied lots, regional access, forest joins and the five-stand barrier fixture.
+
+## RGEO-20A · Settlement minimum · approved December 18, 2026 Pacific
+
+Every generated settlement must have at least one functional building. Count actual administrative ownership through districts. Exclude decorative wings and unrelated rural buildings. Zero density means minimum population when buildings are enabled. Planning-only exports retain unbuilt sites as regions. Refuse a populated World that cannot house every settlement. Protect the last building during editing. No merge, release or advance to RGEO-21.

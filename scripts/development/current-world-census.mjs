@@ -115,6 +115,15 @@ function evaluate(p){
    check(row.linkedHomes===row.functional,'functional home off main network');
    check(row.linkedHigh===row.high,'upper home off main network');
    const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
+   // Audit actual ownership independently of the planner's totals.
+   const vacant=new Set(entities.filter(e=>e.kind==='settlement').map(e=>e.id));
+   check(vacant.size===c.length,'missing settlement records');
+   const parent=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+   for(const house of buildings)if(house.payload.functionalClass==='access-required'){
+    let id=house.id;
+    while(parent.has(id)){id=parent.get(id);vacant.delete(id);}
+   }
+   check(!vacant.size,'settlement without a functional building');
    Object.assign(row,{target:s.regionPlan.requested,heights:c.map(v=>v.height),compounds:b.compounds,estates:b.estates,signs:b.signs,placed:c.length,links:c.length,linked:h.connected,
     approaches:h.approaches??0,empty:b.counts.filter(v=>!v).length,lots:s.parcels.count,homes:b.count-b.rural,rural:b.rural,
     recovered:b.recovered??0,replannedFrom:s.parcels.replannedFrom??0,
@@ -260,6 +269,38 @@ if(process.argv[2]==='frontier'){
  }
  process.exit(0);
 }
+if(process.argv[2]==='minimum'){
+ const key=process.argv[3],p=request(0,4);
+ p.regionPlan.count=2;
+ p.regionPlan.density=key==='mixed'?{0:100,1:0,2:1}:{0:0};
+ if(key==='living')p.regionPlan.town='living';
+ if(key==='frontage')delete p.regionPlan.town;
+ const city=nwMountainWorld(p),host=nwCreateEditorHost();
+ host.open(city.bytes);
+ const world=host.view().document.project.world;
+ const homes=world.entities.filter(e=>e.kind==='building'&&e.payload.functionalClass==='access-required');
+ const owners=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r]));
+ const towns=world.entities.filter(e=>e.kind==='settlement');
+ assert.equal(towns.length,2);
+ for(const t of towns){
+  const residents=homes.filter(h=>{
+   let id=h.id;
+   while(owners.has(id))id=owners.get(id).targetId;
+   return id===t.id;
+  });
+  assert(residents.length>0);
+  if(key!=='mixed')assert.equal(residents.length,1);
+  if(residents.length===1){
+   const relationId=owners.get(residents[0].id).id;
+   assert.throws(()=>host.previewLand({operation:'admin-detach',relationId}),/at least one functional building/);
+   assert.deepEqual(host.view().document.project.world,world);
+  }
+ }
+ const again=nwCreateEditorHost();again.open(host.save());
+ assert.deepEqual(again.view().document.project.world,world);
+ console.log(key,city.summary.buildings.counts);
+ process.exit(0);
+}
 if(process.argv[2]==='town'){
  const key=process.argv[3],p=request(key==='mountains'?3:0,0);
  if(key==='connection'){
@@ -295,7 +336,8 @@ if(process.argv[2]==='town'){
   const changed=structuredClone(p);changed.regionPlan.town.formatVersion=57;
   assert.throws(()=>nwWorldPreset(changed));
   changed.regionPlan.town=town;changed.regionPlan.density[0]=0;
-  assert.equal(evaluate(changed).homes,0);
+  const minimum=evaluate(changed);
+  assert(minimum.preserved&&minimum.replay&&minimum.homes>=minimum.placed&&!minimum.empty,minimum.reason);
  }
  process.exit(0);
 }

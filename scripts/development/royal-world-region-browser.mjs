@@ -24,7 +24,8 @@ export function checkRegional(){
  const city=plan({}),doc=project(city),r=city.summary.regionPlan;
  assert(r.centers.length>1);assert.equal(terrain(doc),terrain(project(base)));
  assert.equal(doc.world.entities.length-project(base).world.entities.length,r.centers.length);
- assert.equal(doc.world.entities.filter(e=>e.kind==='settlement').length,r.centers.length);
+ assert(!doc.world.entities.some(e=>e.kind==='settlement'));
+ assert.equal(doc.world.entities.filter(e=>e.kind==='region').length,r.centers.length);
  assert.equal(doc.world.relations.length,0);
  const a=nwCreateEditorHost(),b=nwCreateEditorHost();
  a.open(city.bytes);b.open(a.save());assert.deepEqual(a.view().document.project.world,b.view().document.project.world);
@@ -91,12 +92,13 @@ export async function qualifyRegionalBrowser(browser,engine,directory){
   await ready();await a('auto').click();await ready();
   await a('places').fill('5');await ready();
   await a('region-seed').fill('42');await ready();
-  assert.match(await a('region-result').innerText(),/5 settlements/);
+  assert.match(await a('region-result').innerText(),/5 planned regions/);
   await a('region-lock').check();await ready();assert(await a('region-roll').isDisabled());
   await a('region-lock').uncheck();await ready();
   const text=await save();
   const doc=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,text);
-  assert.equal(doc.world.entities.filter(e=>e.kind==='settlement').length,5);
+  assert(!doc.world.entities.some(e=>e.kind==='settlement'));
+  assert.equal(doc.world.entities.filter(e=>e.kind==='region').length,5);
   await page.screenshot({path:resolve(directory,'world-region-'+engine+'.png')});
   await a('region-roll').click();await ready();assert.notEqual(await a('region-seed').inputValue(),'42');
   await a('auto').uncheck();await a('find').click();await a('pin').click();await ready();

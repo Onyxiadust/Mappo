@@ -30,7 +30,7 @@ export function checkDensity(){
  assert(norm(w.relations.filter(r=>ids.has(norm(r.sourceId))))===norm(next.relations));
  const owners=new Map(w.relations.map(r=>[r.sourceId,r.targetId]));
  const c=all.summary.regionPlan.centers[1];
- const town=w.entities.find(e=>e.kind==='settlement'&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(c.outer));
+ const town=w.entities.find(e=>e.kind==='region'&&!owners.has(e.id)&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(c.outer));
  for(const e of lots(w))if(!ids.has(norm(e.id)))assert.equal(owners.get(owners.get(e.id)),town.id);
  for(const density of [{},{0:-1},{0:101},{0:1.5},{0:10,abc:90},{0:10,1:null},[70],null])assert.throws(()=>nwMountainRecipe(set(density)));
  assert.throws(()=>nwMountainRecipe({...sample,formatVersion:22}));

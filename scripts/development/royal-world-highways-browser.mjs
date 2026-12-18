@@ -23,7 +23,7 @@ export function checkHighwayAccess(city){
  const doc=project(city),es=doc.world.entities,h=city.summary.highways,{centers}=city.summary.regionPlan;
  const kinds=k=>es.filter(e=>e.kind===k),nodes=kinds('junction'),roads=kinds('road');
  assert.equal(kinds('building').length+kinds('parcel').length,0);
- assert.equal(kinds('settlement').length,centers.length);
+ assert.equal(kinds('settlement').length,0);assert.equal(kinds('region').length,centers.length);
  assert.equal(roads.length,h.roads);assert.equal(kinds('bridgeSpan').length,h.bridges);
  assert.equal(roads.filter(e=>e.payload.class==='ramp').length,h.ramps);
  assert(h.maxGrade<=25);
@@ -43,7 +43,7 @@ export function checkHighway(){
  checkHighwayAccess(city);
  assert(city.summary.highways.switchbacks>0);assert.equal(city.summary.highways.connected,5);
  assert.deepEqual(city.summary.regionPlan,old.summary.regionPlan);
- assert.equal(norm(project(city).world.entities.filter(e=>['terrainBand','waterBody','settlement'].includes(e.kind))),norm(project(old).world.entities));
+ assert.equal(norm(project(city).world.entities.filter(e=>['terrainBand','waterBody','region'].includes(e.kind))),norm(project(old).world.entities));
  assert.equal(norm(project(nwMountainWorld(city.recipe))),norm(project(city)));
  const wet=nwMountainWorld(river);checkHighwayAccess(wet);
  assert(wet.summary.highways.bridges>0);assert.equal(wet.summary.highways.connected,37);

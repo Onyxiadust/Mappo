@@ -57,8 +57,8 @@ export function checkRegion(){
  checkHighwayAccess(old);checkHighwayAccess(city);
  assert.equal(old.summary.highways.connected,1);assert.equal(city.summary.highways.connected,5);
  assert(city.summary.highways.additional>0);
- const land=c=>norm(checkKingdom(c).world.entities.filter(e=>['terrainBand','waterBody','settlement'].includes(e.kind)));
- assert.equal(land(city),norm(JSON.parse(new TextDecoder().decode(old.bytes)).project.world.entities.filter(e=>['terrainBand','waterBody','settlement'].includes(e.kind))));
+ const land=c=>norm(checkKingdom(c).world.entities.filter(e=>['terrainBand','waterBody','region'].includes(e.kind)));
+ assert.equal(land(city),norm(JSON.parse(new TextDecoder().decode(old.bytes)).project.world.entities.filter(e=>['terrainBand','waterBody','region'].includes(e.kind))));
  const one=nwMountainWorld({...roads,regionPlan:{...roads.regionPlan,count:1}});
  assert.equal(one.summary.regionPlan.centers[0].role,'Independent town');
  assert.throws(()=>nwMountainRecipe({...roads,stage:26}));

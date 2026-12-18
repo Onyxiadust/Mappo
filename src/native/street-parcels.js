@@ -25,7 +25,8 @@ function nwStreetLots(network,p,world,scale){
   ...nwFrontageBox(r.points,r.width/2),points:r.points,radius:r.width/2
  }));
  const through=roads.slice(0,roads.length-local.streets).filter(r=>!r.incline&&!decks.has(r.id));
- const wards=network.plan.areas.filter(e=>e.kind==='region').filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
+ const owned=new Set(world.relations.filter(r=>r.kind==='admin-owner').map(r=>r.sourceId));
+ const wards=network.plan.areas.filter(e=>e.kind==='region'&&owned.has(e.id)).filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
  const existing=network.plan.areas.filter(a=>a.kind==='building'||a.kind==='parcel').map(a=>({
   ...nwFrontageBox(a.polygons.flatMap(p=>p.outer)),polygons:a.polygons
  }));
@@ -171,7 +172,12 @@ export function nwStreetParcels(network,p,cache,scale=1){
   const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
   const counts=network.summary.local.rows.map(()=>0);
   const density=p.regionPlan.density;
-  const targets=eligible?.map((total,i)=>Math.round(total*(density[i+1]??density[0])/100));
+  const targets=eligible?.map((total,i)=>{
+   const chosen=Math.round(total*(density[i+1]??density[0])/100);
+   if(chosen||!total||(p.stage??p.formatVersion)<24)return chosen;
+   // A successful Town core can already supply the founding household.
+   return network.summary.towns?.cores.some(c=>c.center===i+1&&c.homes)?0:1;
+  });
   for(const lot of lots.slice(0,n)){
    // Reserve the same pair of IDs even when skipping a site. Changing
    // one settlement must not renumber the other settlements' records.

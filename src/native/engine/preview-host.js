@@ -27,7 +27,7 @@ import { NwDiagnosticError,nwRequireIndependentVerification,nwDiagnosticCodeIs }
 // Session identity and reversible history are separate and never persisted.
 import { nwGenerateTown } from './town-generator.js';
 import { nwEncodeNativeDocument,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
-import { nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
+import { nwKeepSettlementHomes,nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
 import { nwRenderPlan } from './preview-renderer.js';
 import { nwBuildTranslation } from './world-transformation.js';
 import { NW_LIMITS,nwCreateStructureMeter,nwPhysicalEditMeter,nwCreateResearchEditMeter,nwAssertMonotoneAllocation,nwValidateStructure } from './world-structure.js';
@@ -601,6 +601,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   });
   return connectivity;
   }));
+  nwKeepSettlementHomes(project.world,proposal.project.world,proposal.effects,m);
   const canonicalReview=()=>reviewProof(()=>nwCanonicalWorldBytes(proposal.project,m));
   const reviewScribe=localReview?.scribe??((reuseReviewLaw||broadWriter)&&jurisdiction?.base===base?jurisdiction.scribe:null);
   const encodeReview=()=>nwRequireIndependentVerification(()=>({plan:nwHostFreeze(nwRenderPlan(proposal.project,m)),bytes:reviewScribe?nwWithResearchCanonicalScribe(m,reviewScribe,jurisdiction.scribeReview,canonicalReview):canonicalReview()}));
@@ -827,6 +828,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(researchThousand)lastSealApply=sealed.used;
    const bytes=sealed.encoded;
    if(!(p.packedMove?nwHistoryMatchesBytes(p.packedMove,1,bytes,m):sameBytes(bytes,p.bytes,m)))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed geometry differs from independently verified result');
+   nwKeepSettlementHomes(project.world,next.project.world,next.effects,m);
    if(JSON.stringify(next.effects)!==JSON.stringify(review.effects))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed effects differ');
     if(JSON.stringify(next.policyTransfers??[])!==JSON.stringify(review.policyTransfers??[]))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed policy transfers differ');
    const beforeBytes=nwRequireIndependentVerification(()=>canonicalApply(p.base.document.project));

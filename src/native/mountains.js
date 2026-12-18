@@ -1,3 +1,4 @@
+import {nwSettlementHomes} from './engine/world-relationships.js';
 import {nwWorldTowns,nwWorldUplands} from './preview-generation.js';
 import {nwSculptDraft} from './sculpt.js';
 import {nwWildCountry} from './wild-country.js';
@@ -335,18 +336,38 @@ export function nwMountainBands(recipe){
  return bands;
 }
 
+// Only publish complete settlements. Intermediate reserves stay available
+// to the street and lot planners while they search alternative networks.
 function nwRegionalDraft(base,p,cache){
+ const city=nwRegionalStages(base,p,cache);
+ const doc=JSON.parse(new TextDecoder().decode(city.bytes)),world=doc.project.world;
+ if(city.summary.buildings){
+  const counts=nwSettlementHomes(world,nwCreateStructureMeter());
+  const empty=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)))
+   .flatMap((e,i)=>counts.get(e.id)?[]:[i+1]);
+  if(empty.length)throw Error('No legal building fit at settlement '+empty.join(', ')+'. Choose fewer sites, move a pin or reroll settlements. Every settlement needs at least one building.');
+  return city;
+ }
+ // With buildings deliberately switched off, retain the exact planning
+ // boundaries and ownership hierarchy as regions, including on reset.
+ for(const e of world.entities)if(e.kind==='settlement'){
+  e.kind='region';e.payload={role:'conceptual'};
+ }
+ const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);
+ return {...city,bytes,plan:view.plan,planning,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
+}
+function nwRegionalStages(base,p,cache){
  if(p.formatVersion===29){
   const {sculpt,sculptBase,...raw}=p,prior={...raw,formatVersion:sculptBase};
   const key=JSON.stringify(prior);
-  const original=cache?.originalKey===key?cache.original:nwRegionalDraft(base,prior,cache);
+  const original=cache?.originalKey===key?cache.original:nwRegionalStages(base,prior,cache);
   if(cache)Object.assign(cache,{originalKey:key,original});
   return nwSculptDraft(original,p);
  }
  if(p.formatVersion===28){
   const {wild,wildBase,...raw}=p,prior={...raw,formatVersion:wildBase};
   const key=JSON.stringify(prior);
-  const city=cache?.physicalKey===key?cache.physical:nwRegionalDraft(base,prior,cache);
+  const city=cache?.physicalKey===key?cache.physical:nwRegionalStages(base,prior,cache);
   if(cache)Object.assign(cache,{physicalKey:key,physical:city});
   return nwWildCountry(city,p);
  }
@@ -382,10 +403,10 @@ function nwRegionalDraft(base,p,cache){
    city=nwLocalStreets(city,p);
    // A connected patch can force too many wards onto one island.
    // Compare actual occupations, including Town cores and upper sites,
-   // before caching a network. A deliberate zero-density ward is exempt.
+   // before caching a network, including at minimum density.
    if(nwAutomaticTown(upstream.town)&&!upstream.pin&&(distributed||city.summary.regionPlan.centers.some(c=>c.compact))){
     const populate=network=>nwWorldUplands(nwStreetParcels(network,p),p);
-    const vacant=plan=>plan.summary.buildings.counts.filter((n,i)=>!n&&(density[i+1]??density[0])>0).length;
+    const vacant=plan=>plan.summary.buildings.counts.filter(n=>!n).length;
     let best=populate(city);
     function compare(highways){
      if(highways.summary.regionPlan.centers.length!==best.summary.regionPlan.centers.length)return;
@@ -633,9 +654,9 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const resetLevel=button(densityPanel,'earth-population-reset','Use default',()=>{
   delete levels[focus.value];syncDensity();previewPlan();
  });
- const growthHint=make(densityPanel,'span','earth-growth-hint','Lower density draws a smaller settlement and favors lots near the center. Compact hamlets keep their minimum footprint.');
+ const growthHint=make(densityPanel,'span','earth-growth-hint','Lower density favors central lots. Even at 0%, every settlement keeps at least one functional building.');
  function syncDensity(){
-  growthHint.hidden=!nwAutomaticTown(town);
+  growthHint.hidden=!homes.checked;
   const id=Number(focus.value),custom=id&&Object.hasOwn(levels,id);
   const value=levels[id]??levels[0];
   caption.firstChild.textContent=id?'Settlement density ':'Default density ';
@@ -826,8 +847,9 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
     showSculpt();
     const {centers,links,reason,requested,spacing}=candidate.summary.regionPlan;
     const gaps=links.filter(l=>l.kind==='unresolved').length;
-    stats.textContent=centers.length+' of '+requested+' settlements · '+spacing+' m survey';
-    result.textContent=centers.length+' settlements · '+(links.length-gaps)+' level links · '+gaps+' unresolved';
+    const siteLabel=candidate.summary.buildings?' settlements':' planned regions';
+    stats.textContent=centers.length+' of '+requested+siteLabel+' · '+spacing+' m survey';
+    result.textContent=centers.length+siteLabel+' · '+(links.length-gaps)+' level links · '+gaps+' unresolved';
     legend.textContent='Land '+p.seed+(p.water?' · Water '+p.water.seed:'')+' · Plan '+p.regionPlan.seed;
     for(const c of centers)make(list,'div',null,c.id+' · '+c.role+(c.pinned?' (pinned)':'')+' · '+Math.round(Math.max(...c.outer.map(q=>q.x))-Math.min(...c.outer.map(q=>q.x)))+' m wide · '+c.height+' m elevation');
     message.textContent=reason||'Reserved on clear ground. Save the preset to retain the proposed connections.';
@@ -895,6 +917,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
       if(count<capacity)message.textContent+=' Density selects '+count+' of '+capacity+' eligible lots.';
      }
     }
+    if(!candidate.summary.buildings)message.textContent+=' Unbuilt sites are saved as regions. Enable buildings to create settlements.';
     paint();save.disabled=use.disabled=false;
    }catch(e){candidate=null;roadInfo.textContent='';fail(e);}
   },delay);

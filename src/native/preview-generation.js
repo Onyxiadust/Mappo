@@ -2725,7 +2725,7 @@ function nwRegionalProfile(p,c){
   t.landscape.upperHouseholds=a.architecture.share;
   if(t.settings.target<5)t.places=[];
  }
- t.settings.target=Math.round(t.settings.target*density/100);
+ t.settings.target=Math.max(1,Math.round(t.settings.target*density/100));
  if(automatic&&t.settings.target<5)t.places=[];
  t.seed=(t.seed^a.streetSeed^Math.imul(c.id,2654435761))>>>0;
  return t;

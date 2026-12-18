@@ -27,7 +27,8 @@ export function verifyStreetWorld(before,city){
  assert.deepEqual(city.summary.regionPlan,before.summary.regionPlan);
  const {rows,streets,districts,missing}=city.summary.local;
  assert.deepEqual(missing,[]);
- assert.equal(es.filter(e=>e.kind==='region').length,districts);
+ assert(!es.some(e=>e.kind==='settlement'));
+ assert.equal(es.filter(e=>e.kind==='region').length,districts+rows.length);
  assert.equal(es.filter(e=>e.kind==='road'&&!retained(e)).length,streets);
  assert(!es.some(e=>['parcel','building','accessPath'].includes(e.kind)));
  const owners=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
@@ -36,7 +37,7 @@ export function verifyStreetWorld(before,city){
  for(const c of city.summary.regionPlan.centers){
   const at=junctions.find(e=>e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
   assert(at);
-  const settlement=es.find(e=>e.kind==='settlement'&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(c.outer));
+  const settlement=es.find(e=>e.kind==='region'&&!owners.has(e.id)&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(c.outer));
   assert(settlement&&c.outer.length>4);
   const inside=p=>nwGeometryPointLocation(p,settlement.geometry.polygons,nwCreateStructureMeter());
   assert.equal(inside(c),'inside');

@@ -1,3 +1,7 @@
+## RGEO-20A · Settlement minimum · approved December 18, 2026 Pacific
+
+Every generated settlement must have at least one functional building. Count actual administrative ownership through districts. Exclude decorative wings and unrelated rural buildings. Zero density means minimum population when buildings are enabled. Planning-only exports retain unbuilt sites as regions. Refuse a populated World that cannot house every settlement. Protect the last building during editing. No merge, release or advance to RGEO-21.
+
 ## RGEO-20 · The Living Civilization · approved December 18, 2026 Pacific
 
 Add optional Living civilization towns with historic cores, satellite growth, roadside holdings and local character. Join neighboring forests into natural editable woods, including the owner's five-stand example. Preserve physical clearance, Town overrides, planning limits, archive verification and the automatic census. Qualify the four new World cases separately and publish the offline build, atlas and UX findings. No merge or release.

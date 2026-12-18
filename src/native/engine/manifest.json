@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "71bc027e06a6abaa47cd7d419146ae6aa7b8425e5fd6072093b97c094f580975",
-      "bytes": 131554
+      "sha256": "18265923b0581aec01ad0fef9eef91c24dd92991e1752aa25c81ad0ac1cbb227",
+      "bytes": 131733
     },
     {
       "name": "preview-renderer.js",
@@ -246,8 +246,8 @@
     },
     {
       "name": "world-relationships.js",
-      "sha256": "6152072c42a010206edb85fba04d99692967eb87d95b726f4a637d305020e226",
-      "bytes": 51446
+      "sha256": "983bdd273ba3c152c4e3e44e4871a63654483b55c9d0a23fbd1d04d3cdf1188c",
+      "bytes": 52923
     },
     {
       "name": "world-replication.js",

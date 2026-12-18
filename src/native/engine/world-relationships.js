@@ -13,6 +13,43 @@ import { nwValidateGeometryForReview,nwReviewObstructionMode,nwRecordReviewObstr
 
 const NW_ACCESS_TOL=0.001;
 function nwLawFail(message,code='RELATIONSHIP_CONFLICT',evidence={}){throw new NwDiagnosticError(code,('Native world relationships: '+message).slice(0,1000),evidence,'relationships');}
+// Trace actual buildings through administrative districts. Nearby rural
+// houses, accessory wings and unbuilt parcels cannot establish a town.
+export function nwSettlementHomes(world,m){
+ const owners=new Map(),counts=new Map();
+ for(const r of world.relations){
+  m.spend();
+  if(r.kind==='admin-owner')owners.set(r.sourceId,r.targetId);
+ }
+ for(const e of world.entities){
+  m.spend();
+  if(e.kind==='settlement')counts.set(e.id,0);
+ }
+ for(const e of world.entities){
+  m.spend();
+  if(e.kind!=='building'||e.payload.functionalClass!=='access-required')continue;
+  let id=e.id,steps=0;
+  while(owners.has(id)){
+   m.spend();id=owners.get(id);
+   if(counts.has(id)){counts.set(id,counts.get(id)+1);break;}
+   if(++steps>owners.size)nwLawFail('cyclic administrative ownership');
+  }
+ }
+ return counts;
+}
+
+export function nwKeepSettlementHomes(before,after,effects,m){
+ // Recheck retirement and ownership edits on both Review and Apply.
+ // Translation and other shape-only edits cannot change occupancy.
+ if(!effects.some(e=>(e.kind==='admin-owner'&&['retire','rebind'].includes(e.action))||
+    (e.kind==='building'&&['retire','detach'].includes(e.action))))return;
+ const remaining=nwSettlementHomes(after,m);
+ if(![...remaining.values()].includes(0))return;
+ for(const [id,n] of nwSettlementHomes(before,m)){
+  if(n&&remaining.get(id)===0)nwLawFail('Keep at least one functional building in each settlement. Add a replacement before removing its last building.');
+ }
+}
+
 // Enrich only genuine relationship refusals without existing record evidence.
 function nwLawInvolved(error,ids){
  const d=nwGetDiagnostic(error);

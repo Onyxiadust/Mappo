@@ -41,7 +41,7 @@ export function verifyParcelWorld(base,city){
  for(const [i,l] of lots.entries()){
   const m=nwCreateStructureMeter(),polys=l.geometry.polygons;
   const district=entities.get(owners.get(l.id));assert.equal(district.kind,'region');
-  assert.equal(entities.get(owners.get(district.id)).kind,'settlement');
+  assert.equal(entities.get(owners.get(district.id)).kind,'region');
   for(const q of polys[0].outer)assert.equal(nwGeometryPointLocation(q,district.geometry.polygons,m),'inside');
   for(const r of routes)assert(!nwGeometryPathHitsPolygons(r.points,r.width/2,polys,m));
   for(const a of water)assert(!nwGeometryPolygonsContact(a.polygons,polys,m));
