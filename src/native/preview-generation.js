@@ -1318,15 +1318,29 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   }
  });
  if(landscape?.earth)earth.restore(landscape.earth);
+ // Retain a finished Town preview while inspecting World. In-progress
+ // drafts still cancel, and a change to any recipe input forces a rebuild.
+ let parkedTown=null;
  function choose(key,next){
   if(active==='earth')earth.stop();
   if(active==='domain')domain.pause();
-  if(active==='town'){++token;reading=false;invalidate();}
+  if(active==='town'){
+   ++token;
+   if(ready&&!reading&&city){
+    parkedTown=JSON.stringify(p);
+    ready=false;use.disabled=save.disabled=true;drag=null;
+   }else invalidate();
+   reading=false;
+  }
   active=key;studio.activate(key);
   if(key==='earth'||key==='town')defaultPage=key;
   if(key==='earth')earth.open(next);
   else if(key==='domain')domain.open();
   else if(next)adopt(next);
+  else if(city&&parkedTown!==null&&parkedTown===JSON.stringify(p)){
+   parkedTown=null;
+   ready=true;use.disabled=save.disabled=false;paint();
+  }
   else{
    if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;
    sync();schedule(p.landscape?.watersheds&&p.settings.target<=192?100:0,false,true);
@@ -2083,6 +2097,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   p=next;if(p.hearts)$('guide').checked=true;if(p.landholders)$('lots').checked=true;sync();schedule(0);recipes.value=recipe;
  }
  function invalidate(){
+  parkedTown=null;
   sharedIndex=0;visitShared.disabled=true;climbInfo.textContent='';
   skipIndex=0;visitSkip.disabled=true;reserveInfo.textContent='';showReserves.checked=false;
   rampIndex=0;visitRamp.disabled=true;routeInfo.textContent='';

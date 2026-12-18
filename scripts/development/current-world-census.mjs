@@ -153,6 +153,7 @@ if(process.argv[2]==='frontier'){
   p.regionPlan.density[0]=35;
   const sparse=evaluate(p);
   console.log(full.area,sparse.area,full.homes,sparse.homes);
+  assert.equal(full.terrain,sparse.terrain);
   assert(full.preserved&&sparse.preserved&&full.replay&&sparse.replay);
   assert(sparse.area[0]<full.area[0]&&sparse.homes<full.homes&&sparse.homes>0);
  }else{
