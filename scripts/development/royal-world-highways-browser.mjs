@@ -51,9 +51,10 @@ export function checkHighway(){
  checkHighwayAccess(one);assert.equal(one.summary.highways.roads,0);
  assert.throws(()=>nwMountainRecipe({...plateau,baseVersion:20}));
  assert.equal(nwRollLandscape(plateau,'civilization').formatVersion,20);
+ return project(wet);
 }
 export async function qualifyHighwayBrowser(browser,engine,directory){
- checkHighway();
+ const reference=checkHighway();
  const {source,sha256}=await verifyNativePreview();
  const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -84,6 +85,10 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   await a('terrain').click();await load(JSON.stringify(river));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/37 of 37 linked/);
+  // Compare actual route geometry across Node, Firefox and Chromium.
+  const routes=doc=>norm(doc.world.entities.filter(e=>['road','junction','bridgeSpan'].includes(e.kind)));
+  const wet=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,await save());
+  assert.equal(routes(wet),routes(reference));
   await page.screenshot({path:resolve(directory,'highway-bridges-'+engine+'.png')});
   await a('terrain').click();await load(text);await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await save(),text);assert.deepEqual(await read(),prior);

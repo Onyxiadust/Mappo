@@ -9,7 +9,9 @@ import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic
 
 const nwHighwayWidth=5;
 const nwHighwayPoint=p=>({x:p.x||0,y:p.y||0,z:0});
-const nwHighwayDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Use the same arithmetic on every engine. A last-bit difference in
+// hypot can reorder otherwise tied branches in the route search.
+const nwHighwayDistance=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return Math.sqrt(x*x+y*y);};
 
 function highwayGraph(grid,world,p){
  const {cols,rows,sites,cells,size}=grid,graph=cells.map(()=>[]),bands=new Map(),edges=[];
