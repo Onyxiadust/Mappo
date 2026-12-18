@@ -93,6 +93,7 @@ export function nwCreateApiPlayground(doc,win){
  function guarded(fn){studioPlan=null;try{fn();}catch(error){write({message:String(error.message||error),diagnostic:error.diagnostic||null,lastAttempt:session?.api.edit.lastAttempt()||null});say('Request refused; accepted sandbox retained',true);}finally{render();}}
  function loadExample(){
   const api=session.api,first=kind=>api.world.getEntities(kind)[0]?.id,parcel=first('parcel'),road=first('road'),junction=first('junction');
+  const village=api.world.getGenerationContract().presets.village;
   const table={
    read:['world.getEntities','road'],junction:['edit.preview',{operation:'junction-create',x:200,y:200}],
    'road-width':['edit.preview',{operation:'road-width',targetId:road,width:7}],
@@ -102,7 +103,7 @@ export function nwCreateApiPlayground(doc,win){
    land:['edit.preview',{operation:'land-create',minX:300,minY:300,maxX:320,maxY:320}],
    policy:['edit.preview',{operation:'policy',targetId:parcel,kind:'lock',aspect:'pose',enabled:true}],
    landscape:['world.previewLandscape',{text:JSON.stringify(api.world.getLandscapeContract?.().example)}],
-   studio:['world.previewGeneration',{text:JSON.stringify(api.world.getGenerationContract().presets.village)}],
+   studio:['world.previewGeneration',{text:JSON.stringify({...village,locks:{roads:village.seed}})}],
    invalid:['edit.preview',{operation:'not-supported'}]
   };
   const [name,q]=table[examples.value];method.value=name;request.value=JSON.stringify(q,null,2);reference.checked=examples.value==='vertex';copyText.hidden=true;

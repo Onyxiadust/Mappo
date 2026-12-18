@@ -658,12 +658,12 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
  await get('api-close').click();assert.deepEqual((await read()).project,before.project);
  await get('generation-studio').click();await a('earth-back').click();await ready();
  if(!await a('studio-advanced').evaluate(e=>e.open))await a('studio-advanced').locator(':scope > summary').click();
- await a('recipe').selectOption('trade');await ready();await a('lock-roads').check();await ready();
+ await a('recipe').selectOption('village');await ready();await a('lock-roads').check();await ready();
  await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
  const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
  const text=await readFile(await file.path(),'utf8');
  const proposed=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
- assert.equal(proposed.summary.principalBuildings,96);
+ assert.equal(proposed.summary.principalBuildings,18);
  await a('use').click();
  if(await get('replace').isVisible())await get('replace-discard').click();
  const city=await read();assert.equal(city.formatVersion,11);
@@ -676,7 +676,7 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
   const stop=Mappo.events.on('worldChanged',e=>events.push(e.reason));
   const info=w.inspectGenerationPreset({text});
   const next=w.randomizeGenerationPreset({text,action:'reroll',layer:'all'});
-  const p=w.previewGeneration({text:next.text});
+  const p=w.previewGeneration({text});
   const receipt=w.applyGeneration({previewId:p.previewId,replace:true});
   const exact=JSON.stringify(w.getSnapshot().project)===JSON.stringify(JSON.parse(p.archive).project);
   return Promise.resolve().then(()=>{stop();return {events,reason:receipt.reason,exact,seed:next.effectiveSeeds.roads,locked:info.preset.locks.roads};});

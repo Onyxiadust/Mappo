@@ -384,7 +384,7 @@ This example previews a village, reads its editable map and cancels the replacem
   recipe.settings.pattern = 'radial';
   const before = w.getSnapshot().revision;
   const preview = w.previewGeneration({text: JSON.stringify(recipe)});
-  check(preview.summary.buildings === 18, 'Expected 18 buildings');
+  check(preview.summary.principalBuildings === 18, 'Expected 18 main buildings');
   check(JSON.parse(preview.archive).project.schemaVersion === 12, 'Editable map');
   check(w.getSnapshot().revision === before, 'Preview leaves the city alone');
   return w.cancelGeneration({previewId: preview.previewId});

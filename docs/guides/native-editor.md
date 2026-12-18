@@ -399,7 +399,7 @@ Select a site or another square to read its coordinates, elevation and local dis
 
 ### Settlement hearts on terrain
 
-In Generation Studio, choose **Terrain → Settlement hearts**. Select one to three hearts. Starting from terrain alone enables a climbing road, distributed districts and village lots. Switch back to terrain only or districts only to clear hearts. **Current map** offers the same controls for an additive plan. It needs a public approach or a starter street. Use Preview plan after changing settings.
+In Generation Studio, choose **Current map → Settlement hearts**. Select one to three hearts. The plan needs a public approach or a starter street. Use **Preview plan** after changing settings.
 
 | Heart | Site preference | Civic plot |
 |---|---|---|
@@ -414,11 +414,11 @@ Influence ranges from 25 to 200. Stronger hearts attract more planning squares a
 
 Numbered plots and matching district outlines show each area of influence in the preview. Use Inspect district for a closer look. Each civic building counts toward the property target. Requested estates count separately within that same target. A green uses a parcel without consuming a home. Small civic plots may omit outbuildings. Unsuitable layouts can return fewer homes or refuse a heart request. Try a larger planning area, a longer approach or fewer hearts.
 
-Terrain with hearts use terrain preset v9. Save the terrain preset to reproduce the controls and district influences. Map saves keep the actual editable features. Influence colors and numbers appear only in the preview. Current-map plans use the existing map-copy workflow.
+Save the editable map to keep the features. Influence colors and numbers appear only in the preview.
 
 ### The King’s Roads
 
-In Generation Studio, open **Terrain** or **Current map**. Under **The King’s Roads**, choose Direct or Organic approaches. Starting without hearts adds a market heart. Choose up to three hearts and adjust their strength and positions. Choose any combination of north, east, south and west exits. These are outgoing road directions within the landscape. They do not mark a fixed map border.
+In Generation Studio, open **Current map**. Under **The King’s Roads**, choose Direct or Organic approaches. Starting without hearts adds a market heart. Choose up to three hearts and adjust their strength and positions. Choose any combination of north, east, south and west exits. These are outgoing road directions within the landscape. They do not mark a fixed map border.
 
 The planner attaches each heart to a level approach and a local street. Stronger hearts get wider approaches and longer streets. Direct uses straight approaches. Organic tries a bend and variations in street angle. A requested crossing uses a straight approach between dry banks. Travel between levels still uses the existing climb or pass, including foot ramps if you chose a walking route. An existing map needs an eligible public junction or a starter street. A chosen site limits the search to nearby junctions.
 
@@ -428,29 +428,29 @@ The planner attaches each heart to a level approach and a local street. Stronger
 
 On a landscape, look for orange approaches, teal streets, violet exits and gold bridge spans. Select **Inspect bridge** to cycle through the actual decks or hide the route highlight to see the map artwork. Use **Full map** to return. After opening a plan you can select and edit its native bridge spans. Check the property and estate counts for shortfalls.
 
-The planner may decline a request when it cannot connect every heart or exit safely. Reducing the number of exits, moving a pin or changing the layout can help. Existing approaches restores earlier placement. A network-enabled landscape uses preset v10. Earlier terrain presets and native map formats stay unchanged. Current-map plans still require explicit acceptance or a separate copy.
+The planner may decline a request when it cannot connect every heart or exit safely. Reducing the number of exits, moving a pin or changing the layout can help. Existing approaches restores earlier placement. Current-map plans still require explicit acceptance or a separate copy.
 
 ### The Living Kingdom
 
-In Generation Studio, choose **Terrain** or **Current map**, then select a shape under **The Living Kingdom**. Existing growth keeps the earlier generator. Natural, Circular, Elongated, Crescent, Clustered and Sprawling guide each district along its road. Terrain, dry frontage and protected areas can interrupt the outline.
+In Generation Studio, choose **Current map**, then select a shape under **The Living Kingdom**. Existing growth keeps the earlier generator. Natural, Circular, Elongated, Crescent, Clustered and Sprawling guide each district along its road. Terrain, dry frontage and protected areas can interrupt the outline.
 
 * Raise **Compactness** to pull the district boundary inward. Raise **Frontage density** to favor road access and narrow the space between neighboring properties. Your lot size still applies.
 * **Mixed quarters** favors trade by markets and crossroads, homes around other hearts, and workshops in outlying districts. Choose a single character to emphasize it throughout the plan. Civic plots and requested estates keep their own designs. Teal outlines mark residential districts, orange marks commercial districts and purple marks workshop districts.
 * Request up to three **Outlying districts**. Their centers need at least 80 m of separation from earlier centers. The report distinguishes land set aside from satellites that received a property.
 * **Leave open lots where possible** holds a free frontage plot after the first ordinary property in each district. Green outlines indicate gaps. They stay empty for this plan and remain available for later editing or development.
 
-A smaller or steeper site can fall short of the property or satellite target. Try a longer street, more planning squares or smaller lots. Landscape preset v11 stores the growth settings. Saving a map keeps its editable geometry. District colors and gap markers are preview aids.
+A smaller or steeper site can fall short of the property or satellite target. Try a longer street, more planning squares or smaller lots. Saving a map keeps its editable geometry. District colors and gap markers are preview aids.
 
 ### The Royal Surveyors
 
-In Generation Studio, open **Terrain** or **Current map**. Choose **Balanced frontage**, **Narrow rows** or **Broad plots** under **The Royal Surveyors**. Existing parcels preserves older behavior. The survey applies to ordinary properties, including shop and workshop lots. Hearts, greens and dedicated estates keep their own layout rules.
+In Generation Studio, open **Current map**. Choose **Balanced frontage**, **Narrow rows** or **Broad plots** under **The Royal Surveyors**. Existing parcels preserves older behavior. The survey applies to ordinary properties, including shop and workshop lots. Hearts, greens and dedicated estates keep their own layout rules.
 
 * Raise **Lot contrast** for more variation in frontage. Raise **Street influence** to prefer shorter paths to wider roads. Narrow rows can fit more buildings. Broad plots favor larger holdings.
 * **Front setback** measures from the front parcel line to the door. A shallow lot can reduce the requested 1–5 m depth. **Road alignment** at 100 keeps the facade parallel to the local road segment. Lower values allow small turns, with a bend in the entrance path when needed.
 * **Building fill** adjusts the building inside the available envelope. It is a relative setting. Inspect lot reports the actual footprint percentage.
 * **Favor and clip corners** gives sites near junctions and bends priority and cuts back the exposed front corner. The survey can also widen the back of a lot where there is dry land clear of boundaries, neighbors and driveways.
 
-Choose **Inspect lot** and **Next lot** for individual widths, setbacks, areas and coverage. Teal lines show ordinary boundaries, rust marks lots near road turns or junctions and gold traces paths. Save a landscape preset to retain the controls. Open a map save to edit the actual buildings, paths and parcels.
+Choose **Inspect lot** and **Next lot** for individual widths, setbacks, areas and coverage. Teal lines show ordinary boundaries, rust marks lots near road turns or junctions and gold traces paths. Open a map save to edit the actual buildings, paths and parcels.
 
 ### The Grand Architects
 
@@ -458,7 +458,7 @@ In a new landscape or a plan on your open map, choose **The Grand Architects →
 
 Choose **District charter** to set family preference, weight, complexity, wealth, compound chance, trade and roof style by district character. Save or load the same charter in Town Studio. Load a generation pack for custom building forms and district mixes. Town-specific routes, places and starting presets stay in Town Studio. Load the matching pack before importing a charter that uses extra districts.
 
-Save the landscape preset to reproduce your design, including imported rules. Architecture uses version 13. Existing architecture keeps the previous preset format. A saved map keeps editable buildings with their individual roof settings.
+A saved map keeps editable buildings with their individual roof settings.
 
 ### The Great Estates
 
@@ -466,7 +466,7 @@ Choose an estate and set **Estate grounds → The Great Estates**. On an existin
 
 Farmsteads have a barn, granary and threshing yard. Hill keeps face a central bailey with towers and a rear donjon. Cloisters enclose a garden beside a chapel and vestry. Smithies separate the forge and charcoal store. Trading halls flank a loading court with warehouses. Service buildings can be edited separately without adding driveways. Ground colors and roofs are saved with the map. Grand Architects roof settings take priority when enabled.
 
-Save a landscape preset to reproduce the site and layout. Specialized grounds use version 14. Classic retains the earlier recipe format. Estates count toward the requested properties and the report shows how many fit.
+Estates count toward the requested properties and the report shows how many fit.
 
 ## Generation Studio · Quick start
 
@@ -489,13 +489,13 @@ In **Town**, choose **Randomize town** to preview a new river valley, alpine lak
 - **Settlement** offers starting points, number of main buildings and street pattern. The starting point replaces town settings, including section locks.
 - **Seeds** lets you roll land, water or town separately. The adjacent locks apply to random rolls in this session. Lock land to keep the landscape type, dimensions and seed. A seed preserves the input. Changing other stages can still affect final placement.
 - **Advanced settings** contains terrain and water details, survey, community packs, stamps, section locks and detailed town controls.
-- **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, including its original generator version. Loading clears the three session locks.
+- **Save preset** stores resolved seeds and section locks. **Load preset** restores the recipe, for the supported planner. Loading clears the three session locks.
 
 ### Terrain and settlements
 
 **Generation Studio** opens one world preview. **Generate world** rerolls the unlocked seeds. Adjust terrain and water directly in the sidebar. Settlements, roads and districts update on that same landscape. Turn off **Settlements** for an uninhabited map or to survey sites manually. Turn it back on to restore automatic planning.
 
-**Save preset** and **Load preset** work across those stages. **Use world** applies the preview. For earlier town recipes with buildings, choose **Town**. **World** restores the world draft.
+**Save preset** and **Load preset** work across those stages. **Use world** applies the preview. For a single settlement choose **Town**. **World** restores the world draft.
 
 Choose Random, Plains, Rolling hills, Mountains, Plateaus, Mixed or Flat. Change world size or select Custom for width and height from 240 to 6000 metres. The dashed line shows the generation area. Elevation intensity changes step heights. Ruggedness changes the shape of the contours. Lock seed keeps the current number while you compare settings. Flat creates empty ground with no bands.
 
@@ -532,7 +532,7 @@ The street network grows on one continuous surface. It can stop at a bank, cliff
 
 ### Earlier generator versions
 
-The following notes describe the historical recipes. Load a saved preset to replay its version. Earlier instructions referring to named Geography options describe the old interface. Generation Studio now shows landscape types in Geography.
+The historical notes below explain the stages now included in Town v58. The earlier presets and named generator choices have been retired. Use the current Town controls for new drafts.
 
 ## Generation Studio · The World Forge
 
