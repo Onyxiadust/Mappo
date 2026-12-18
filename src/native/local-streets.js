@@ -59,7 +59,14 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
   if(!i&&!j)continue;
   const key=i+':'+j;
   const x=pitch*(i+(draw(key,'x')-.5)*.43),y=pitch*(j+(draw(key,'y')-.5)*.43);
-  const a={x:round(c.x+x*ux-y*uy),y:round(c.y+x*uy+y*ux)};
+  // Wind outer lanes around the old center. Ports and satellite
+  // villages stretch along the approach, leaving shorter side streets.
+  const radius=Math.hypot(x,y)/half;
+  const bend=c.identity?Math.min(1,radius)*(.26+draw('core','bend')*.32):0;
+  const stretch=c.identity&&(c.satellite||c.identity==='Fishing village')?1.24:1;
+  const u=(x*Math.cos(bend)-y*Math.sin(bend))*stretch;
+  const w=(y*Math.cos(bend)+x*Math.sin(bend))/stretch;
+  const a={x:round(c.x+u*ux-w*uy),y:round(c.y+u*uy+w*ux)};
   if(Math.max(Math.abs(a.x-c.x),Math.abs(a.y-c.y))<=space&&inside(a))nodes.push(a);
  }
  // Fallback rays fill small or obstructed settlements where a complete
@@ -207,7 +214,7 @@ export function nwLocalStreets(network,p){
     row.town=true;
     // A smaller Town core can leave safe frontage on the regional
     // streets. Survey that remainder without replacing the core's wards.
-    if(core.target<core.requested&&rows.length<=limit){
+    if((c.identity||core.target<core.requested)&&rows.length<=limit){
      const sourceId=add('region',{kind:'area',z:0,polygons:[{outer:c.outer,holes:[]}]},{role:'conceptual'});
      relations.push({id:id(),kind:'admin-owner',sourceId,targetId:owner,payload:{}});
      row.districts++;districts++;

@@ -5,7 +5,7 @@ import {nwDiversityWord} from './engine/town-generator.js';
 import {nwSegmentRelation,nwGeometrySegmentsNear,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
-import {nwStartGeneration} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 
 function nwFrontageBox(points,r=0){
  const x=points.map(q=>q.x),y=points.map(q=>q.y);
@@ -42,7 +42,7 @@ function nwStreetLots(network,p,world,scale){
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
   if(!districts.length)continue;
-  const compact=c.compact||p.regionPlan.town==='auto';
+  const compact=c.compact||nwAutomaticTown(p.regionPlan.town);
   const spans=[];
   for(const road of [...streets,...through]){
    for(let k=1;k<road.points.length;k++){
@@ -100,7 +100,7 @@ function nwStreetLots(network,p,world,scale){
      }
      // At a highway edge a full cottage garden can exceed the
      // remaining depth. Keep the same access and a shorter rear yard.
-     if(c.compact&&p.regionPlan.town==='auto'){
+     if(c.compact&&nwAutomaticTown(p.regionPlan.town)){
       for(let x=lo+2.05;!lots.length&&x+2<hi;x+=.25){
        const lot=place(x,2,3.25,1,draw('short-yard'));
        if(lot)lots.push(lot);
@@ -147,7 +147,7 @@ function nwStreetLots(network,p,world,scale){
     }
    }
   }
-  if(p.regionPlan.town==='auto'&&(p.regionPlan.density[c.id]??p.regionPlan.density[0])<100){
+  if(c.identity||p.regionPlan.town==='auto'&&(p.regionPlan.density[c.id]??p.regionPlan.density[0])<100){
    const distance=l=>Math.hypot(l.approach[1].x-c.x,l.approach[1].y-c.y)+l.order*c.width*.2;
    lots.sort((a,b)=>distance(a)-distance(b));
   }else lots.sort((a,b)=>a.order-b.order);
@@ -258,7 +258,7 @@ export function nwStreetParcels(network,p,cache,scale=1){
  // At full density a rejected edit can leave an entire final round
  // vacant. Repartition the same frontage into wider properties once.
  // Only accept a fully occupied, independently admitted alternative.
- const replan=scale===1&&p.regionPlan.town==='auto'&&all?()=>{
+ const replan=scale===1&&nwAutomaticTown(p.regionPlan.town)&&all?()=>{
   const next=nwStreetParcels(network,p,null,1.85);
   const {buildings:b,parcels:a}=next.summary;
   if(b.count-b.rural!==a.count||b.count!==b.available||a.count!==a.available||

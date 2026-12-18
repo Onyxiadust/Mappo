@@ -4,7 +4,7 @@ import {nwArchitectRecipe} from './architecture-rules.js';
 import {nwGreatSurvey} from './great-survey.js';
 import {nwReadWaterways} from './waterways.js';
 import {nwDiversityWord} from './engine/town-generator.js';
-import {nwStartGeneration} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 import {NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 
@@ -17,7 +17,7 @@ export function nwRegionRecipe(p){
   const {town,...regionPlan}=p.regionPlan;
   const base=nwRegionRecipe({...p,regionPlan});
   if(!base.regionPlan.architecture)throw Error('Town plans require designed properties.');
-  return Object.freeze({...base,regionPlan:Object.freeze({...base.regionPlan,town:town==='auto'?town:nwCurrentTownPreset(town)})});
+  return Object.freeze({...base,regionPlan:Object.freeze({...base.regionPlan,town:nwAutomaticTown(town)?town:nwCurrentTownPreset(town)})});
  }
  if(p.formatVersion===29){
   const {sculpt,sculptBase,...raw}=p;
@@ -95,7 +95,7 @@ function reserve(grid,a,capacity,preferHigh,frontier){
  if(!ranked.length)throw Error('No clear ground at this survey resolution. Change the terrain or water.');
  // Favor a habitable high reserve when the requested profile calls for
  // elevated districts. Keep pinned sites and the regional road checks.
- if(preferHigh===true&&a.town&&!a.pin&&(a.town==='auto'||a.town.landscape.summit||a.town.landscape.hillside)){
+ if(preferHigh===true&&a.town&&!a.pin&&(nwAutomaticTown(a.town)||a.town.landscape.summit||a.town.landscape.hillside)){
   const i=ranked.findIndex(s=>s.height>0&&s.span>=size*3&&s.score>=ranked[0].score*.5);
   if(i>0)ranked.unshift(...ranked.splice(i,1));
  }
@@ -167,7 +167,7 @@ function reserve(grid,a,capacity,preferHigh,frontier){
   // A single survey square may be narrower than a road and two
   // setbacks. Give automatic hamlets clear adjoining cells before
   // drawing the ward, without moving a center or claiming another core.
-  if(a.town==='auto'&&!radius){
+  if(nwAutomaticTown(a.town)&&!radius){
    const u=c.i%cols,v=Math.floor(c.i/cols),patch=sites[c.i].patch;
    let best=null;
    for(let x=-2;x<=0;x++)for(let y=-2;y<=0;y++){
@@ -191,7 +191,7 @@ function reserve(grid,a,capacity,preferHigh,frontier){
     continue;
    }
   }
-  if(a.town==='auto'){
+  if(nwAutomaticTown(a.town)){
    const density=a.density[c.id]??a.density[0];
    c.axis=nwGrowthAxis(grid,c);
    c.growth=Math.sqrt(.12+.88*density/100);

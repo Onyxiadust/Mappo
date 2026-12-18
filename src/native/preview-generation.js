@@ -11,7 +11,7 @@ import {nwReserveClimbs} from './royal-reservations.js';
 import {nwMountainRoads} from './mountain-roads.js';
 import {nwSettleShelves} from './terraces.js';
 import {nwRoyalSurvey,nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
-import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
@@ -2682,7 +2682,7 @@ function nwAdmitTown(city,p,doc){
  return {...city,bytes,planning,plan:view.plan,propertyCanvas:doc.canvas};
 }
 function nwRegionalProfile(p,c){
- const a=p.regionPlan,automatic=a.town==='auto';
+ const a=p.regionPlan,automatic=nwAutomaticTown(a.town);
  const t=structuredClone(automatic?nwCurrentTownContract().presets.village:a.town);
  const density=a.density[c.id]??a.density[0];
  t.locks.parcels??=(a.parcelSeed^c.id)>>>0;
@@ -2708,6 +2708,19 @@ function nwRegionalProfile(p,c){
   t.settings.density=72;
   t.settings.openPercent=18;
   t.settings.pattern=c.role==='Capital'?'radial':'organic';
+  if(c.identity){
+   // Keep the first generation tight around the founding junction.
+   // Reserve road frontage for later households and workshops.
+   const [pattern,density,open,area]={
+    'Trading city':['radial',86,10,740],
+    'Fishing village':['linear',72,16,940],
+    'Mountain fortress':['concentric',80,14,860],
+    'Farming village':['branching',58,27,1150]
+   }[c.identity];
+   t.settings.pattern=c.satellite?'organic':pattern;
+   t.settings.density=density;t.settings.openPercent=open;
+   t.settings.target=Math.max(1,Math.round(c.width*c.width/area*(c.satellite?.72:1)));
+  }
   t.labels=a.architecture.labels;
   t.landscape.upperHouseholds=a.architecture.share;
   if(t.settings.target<5)t.places=[];
@@ -2759,7 +2772,7 @@ function nwAttachTown(city,p,c,draft,node){
   if(e===node&&hub)continue;
   const row=copy(e),g=row.geometry;
   if(g.kind==='area')area(g);
-  if(e.kind==='settlement'){if(p.regionPlan.town!=='auto')owner.geometry=g;continue;}
+  if(e.kind==='settlement'){if(!nwAutomaticTown(p.regionPlan.town))owner.geometry=g;continue;}
   if(e.kind==='building'){
    move(g.transform);
    if(row.payload.functionalClass==='decorative')detail.wings++;else detail.homes++;
@@ -2772,7 +2785,7 @@ function nwAttachTown(city,p,c,draft,node){
   if(e.kind==='accessPath')g.points.forEach(move);
   world.entities.push(row);
  }
- if(p.regionPlan.town==='auto')try{nwScreenTownStreets(world,start);}
+ if(nwAutomaticTown(p.regionPlan.town))try{nwScreenTownStreets(world,start);}
  catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
  world.relations.push(...copy(src.relations));
  if(town.canvas){
@@ -2820,7 +2833,7 @@ export function nwWorldTowns(city,p){
     reason=null;break;
    }catch(e){reason=nwRegionalRefusal(e);}
   }catch(e){reason=nwRegionalRefusal(e);}
-  if(!reason||p.regionPlan.town!=='auto')break;
+  if(!reason||!nwAutomaticTown(p.regionPlan.town))break;
   t.settings.target=Math.floor(t.settings.target/2);
   if(t.settings.target<5)t.places=[];
   }

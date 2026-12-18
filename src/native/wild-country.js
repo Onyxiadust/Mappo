@@ -1,26 +1,22 @@
 // RGEO-12. Only the appearance envelope changes after the last physical
 // stage. Survey complete cells, including the unbuilt parts of reserves.
-import {nwNaturalRelief} from './earth.js';
+import {nwGeometryPointLocation,nwGeometryPolygonsContact,nwValidateAreaShape} from './engine/world-geometry.js';
+import {nwNaturalRelief,nwWildLoops,nwWildSimplify} from './earth.js';
 import {nwSurveyExtent} from './topography.js';
 import {nwRankDraft} from './great-survey.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {NW_SCATTER_CURRENT,NW_SCATTER_DOMAIN,NW_SCATTER_LIMITS,nwScatterStream,nwEvaluateScatter} from './engine/world-scatter.js';
 import {nwStartGeneration} from './generation-foundation.js';
 
 function nwWildSurvey(project,p){
  const {width,height}=p;
- // Town parcels and houses are inside their reserve. Keep all rural
- // obstacles and every road, bridge and access path in the survey.
- const owned=new Set(project.world.relations.filter(r=>r.kind==='admin-owner').map(r=>r.sourceId));
- const entities=project.world.entities.filter(e=>!(['parcel','building'].includes(e.kind)&&owned.has(e.id)));
- const ground={...project,world:{...project.world,entities}};
  let size=Math.max(12,Math.ceil(Math.max(width,height)/96));
  for(;;){
   try{
    const m=nwCreateStructureMeter();
-   return nwRankDraft(nwSurveyExtent(ground,width,height,size,m,true),m);
+   return nwRankDraft(nwSurveyExtent(project,width,height,size,m,true),m);
   }catch(e){
    if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')||size>=Math.min(width,height))throw e;
    size=Math.min(size*2,Math.min(width,height));
@@ -122,9 +118,89 @@ function nwWildLandscape(grid,p){
     exclusions:{buildingClearanceMetres:1,roadClearanceMetres:1,pathClearanceMetres:.5,waterClearanceMetres:.5,protectedAreas:true,custom:[]}};
    vegetation++;
   }
-  area+=Math.PI*r*r;plots.push({x:c.x,y:c.y,r,kind,paint,source});
+  area+=Math.PI*r*r;plots.push({patch:c.patch,x:c.x,y:c.y,r,kind,paint,source});
  }
- return plots;
+ return nwJoinWoodlands(plots,grid);
+}
+
+// RGEO-20. Fit one canopy to adjacent groves. Work from the original
+// clear disks on each join so repeated simplification cannot drift.
+export function nwJoinWoodlands(plots,grid){
+ const {size,sites,cols,rows}=grid;
+ const trees=plots.filter(p=>p.kind==='wood'||p.kind==='high');
+ const groups=new Map(trees.map(p=>[p,{members:[p],links:[],plot:p}]));
+ const edges=[];
+ for(const [i,a] of trees.entries())for(const b of trees.slice(i+1)){
+  if(a.patch!==b.patch||a.kind!==b.kind)continue;
+  const d=Math.hypot(a.x-b.x,a.y-b.y),gap=d-a.r-b.r;
+  if(gap<=.82*(a.r+b.r)+size)edges.push({a,b,d,gap});
+ }
+ edges.sort((a,b)=>a.gap-b.gap);
+ function fit(members,links){
+  const left=Math.min(...members.map(p=>p.x-p.r)),right=Math.max(...members.map(p=>p.x+p.r));
+  const bottom=Math.min(...members.map(p=>p.y-p.r)),top=Math.max(...members.map(p=>p.y+p.r));
+  const cx=(left+right)/2,cy=(bottom+top)/2;
+  const pitch=Math.max(size/4,(right-left)/72,(top-bottom)/72);
+  const w=7+Math.ceil((right-left)/pitch),h=7+Math.ceil((top-bottom)/pitch);
+  const field=new Float64Array(w*h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const x=cx+(i-(w-1)/2)*pitch,y=cy+(j-(h-1)/2)*pitch;
+   let value=-Infinity;
+   for(const p of members){
+    const angle=Math.atan2(y-p.y,x-p.x);
+    const r=p.r*(.82+.09*Math.sin(angle*3+p.x)+.065*Math.cos(angle*5+p.y));
+    value=Math.max(value,r-Math.hypot(x-p.x,y-p.y));
+   }
+   for(const {a,b,d} of links){
+    const u=(b.x-a.x)/d,v=(b.y-a.y)/d;
+    const t=Math.max(0,Math.min(1,((x-a.x)*u+(y-a.y)*v)/d));
+    const bend=Math.sin(t*Math.PI),r=(1-t)*a.r+t*b.r;
+    const offset=.14*r*bend*Math.sin(a.x+b.y);
+    value=Math.max(value,r*(.69-.17*bend)-Math.hypot(x-a.x-u*t*d+v*offset,y-a.y-v*t*d-u*offset));
+   }
+   field[j*w+i]=value;
+  }
+  const rings=nwWildLoops({w,h,field,pitch},0);
+  if(rings.length!==1)return;
+  const outer=nwWildSimplify(rings[0],pitch).map(q=>({x:nwWildRound(q.x+cx),y:nwWildRound(q.y+cy)}));
+  const polygons=[{outer,holes:[]}],meter=nwCreateStructureMeter();
+  nwValidateAreaShape({geometry:{kind:'area',polygons}},meter);
+  if(members.some(p=>nwGeometryPointLocation(p,polygons,meter)!=='inside'))return;
+  // Check the final contour, including its interior. An encircled road
+  // or a small island of reserved land must also veto the join.
+  for(let j=Math.floor(bottom/size+rows/2);j<=Math.floor(top/size+rows/2);j++)
+   for(let i=Math.floor(left/size+cols/2);i<=Math.floor(right/size+cols/2);i++){
+    if(sites[j*cols+i]?.patch===members[0].patch)continue;
+    const x=(i-cols/2)*size,y=(j-rows/2)*size;
+    const box=[{x,y},{x:x+size,y},{x:x+size,y:y+size},{x,y:y+size}];
+    if(nwGeometryPolygonsContact(polygons,[{outer:box,holes:[]}],meter))return;
+   }
+  for(const p of plots){
+   if(members.includes(p))continue;
+   const q=groups.get(p)?.plot??p;
+   if(q===p&&(p.x+p.r<left||p.x-p.r>right||p.y+p.r<bottom||p.y-p.r>top))continue;
+   if(nwGeometryPolygonsContact(polygons,q.paint[0].shape.polygons,meter))return;
+  }
+  return {kind:'polygon',polygons};
+ }
+ for(const edge of edges){
+  const a=groups.get(edge.a),b=groups.get(edge.b);
+  if(a===b||a.members.length+b.members.length>10)continue;
+  const members=a.members.concat(b.members),links=[...a.links,...b.links,edge];
+  let shape;
+  try{shape=fit(members,links);}
+  catch(e){if(nwIsCandidateRefusal(e)||nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))continue;throw e;}
+  if(!shape)continue;
+  const first=members.reduce((p,q)=>plots.indexOf(p)<plots.indexOf(q)?p:q);
+  const source={...first.source,operations:[{key:'grove',mode:'paint',shape}]};
+  const plot={...first,keys:members.map(p=>p.source.key),merged:members.length-1,paint:[{kind:first.kind,shape}],source};
+  const group={members,links,plot,first};
+  for(const p of members)groups.set(p,group);
+ }
+ return plots.flatMap(p=>{
+  const group=groups.get(p);
+  return !group?.first?[p]:group.first===p?[group.plot]:[];
+ });
 }
 
 export function nwWildCountry(city,p){
@@ -141,12 +217,12 @@ export function nwWildCountry(city,p){
   const palette=operations.length?nwWildFields(operations):null;
   const scatter=sources.length?{format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources}:null;
   const derived=scatter?nwEvaluateScatter(scatter,project,nwCreateStructureMeter(),palette):{instances:[]};
-  const wild={counts,patches:n,available:plots.length,instances:derived.instances.length,spacing:grid.size};
+  const wild={counts,merged:chosen.reduce((n,p)=>n+(p.merged??0),0),patches:n,available:plots.length,instances:derived.instances.length,spacing:grid.size};
   const result={...city,recipe:p,summary:{...city.summary,wild}};
   if(!n)return result;
   const next=nwAppearanceDocumentCapabilities({...doc,palette,...(scatter?{scatter}:{})},nwCreateStructureMeter());
   const {bytes,view,planning}=pipeline.admit(next);
-  return {...result,bytes,plan:view.plan,planning,wilderness:{sources,palette,instances:derived.instances,project}};
+  return {...result,bytes,plan:view.plan,planning,wilderness:{sources,palette,joined:Object.fromEntries(chosen.filter(p=>p.keys).map(p=>[p.source.key,p.keys])),instances:derived.instances,project}};
  }
  // Keep the longest deterministic prefix admitted by the native meters.
  let lo=0,hi=plots.length,n=hi,best;

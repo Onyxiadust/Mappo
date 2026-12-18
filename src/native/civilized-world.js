@@ -51,14 +51,20 @@ export function nwCivilDistricts(city,districts){
    d.satellite&&c.height>0?'Highland':d.satellite&&d.roll<30?'Workshop':
    d.quarter==='workshop'?'Workshop':d.quarter==='commercial'?'Market':
    d.heart?'Noble':d.roll>=52&&d.roll<62?'Religious':c.height>0?'Highland':'Residential';
-  districts.set(id,{...d,...style(use),bank});
+  districts.set(id,{...d,...style(use),bank,origin:c.identity?c:null});
  }
 }
 
 export function nwCivilSite(s,d,p){
  if(!d.bank)return d;
  const shore=d.bank(s.transform,s.depth*2);
- const use=shore!==null?'Waterfront':d.name==='Waterfront'?'Residential':d.name;
+ let use=shore!==null?'Waterfront':d.name==='Waterfront'?'Residential':d.name;
+ const c=d.origin;
+ const radius=c?Math.hypot(s.transform.x-c.x,s.transform.y-c.y)/c.width:0;
+ if(c&&shore===null){
+  if(radius<.25)use=c.height?'Highland':c.identity==='Trading city'?'Market':c.satellite?'Residential':use;
+  else if(radius>.4)use=c.height?'Highland':c.identity==='Farming village'?'Farming':s.road.width>=5?'Workshop':'Residential';
+ }
  const local={...d,...style(use)};
  const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','local-'+s.index,k);
  // A district specializes without forcing the same occupation onto
@@ -70,7 +76,7 @@ export function nwCivilSite(s,d,p){
   Object.assign(local,style('Residential'),{material,profile});
  }
  if(street&&['Residential','Farming'].includes(use))Object.assign(local,style('Market'));
- local.wealth=Math.min(100,local.wealth+(street?8:0)+draw('wealth')%17-8);
+ local.wealth=Math.min(100,local.wealth+(c?radius<.25?12:radius>.4?-12:0:0)+(street?8:0)+draw('wealth')%17-8);
  local.preferred=local.forms[draw('form')%local.forms.length];
  local.bankDistance=shore;
  return local;
@@ -119,13 +125,16 @@ export function nwCivicSites(sites,city,p,design){
   }
   // Leave a household alongside public buildings in small communities.
   if(group.length<2)continue;
-  if(c.role==='Capital')place('hall');
+  if(c.identity==='Mountain fortress')place('castle');
+  else if(c.identity==='Fishing village')place('quay',s=>s.local.bankDistance!==null);
+  else if(c.identity&&c.satellite)place('crossroads',s=>s.road.width>=5);
+  else if(c.role==='Capital')place('hall');
   else if(c.height>0&&c.hub)place('castle');
   else if(c.hub)place('market');
   else if(c.purpose==='Crossroads')place('crossroads');
   else if(c.height>0)place('temple');
   else if(c.town&&c.purpose==='Waterfront'&&!group.some(s=>s.local.bankDistance!==null))place('market');
-  if(occupied.size+1<group.length)place('quay',s=>s.local.bankDistance!==null);
+  if(c.identity!=='Fishing village'&&occupied.size+1<group.length)place('quay',s=>s.local.bankDistance!==null);
   if(occupied.size+1<group.length)place('temple',s=>s.local.name==='Religious');
   if(occupied.size+1<group.length)place('guild',s=>s.local.name==='Workshop');
   if(occupied.size+1<group.length&&c.role==='Capital')place('market',s=>s.local.name==='Market');

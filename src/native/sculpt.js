@@ -74,8 +74,12 @@ export function nwSculptDraft(city,p){
  }
  let rerolled=0;
  for(const source of doc.scatter?.sources??[]){
-  if(!Object.hasOwn(s.groves,source.key))continue;
-  source.seed=s.groves[source.key];rerolled++;
+  // A saved reroll can refer to a former member of a joined wood.
+  // Prefer an explicit edit of the combined source when both exist.
+  const key=Object.hasOwn(s.groves,source.key)?source.key:
+   city.wilderness?.joined?.[source.key]?.find(k=>Object.hasOwn(s.groves,k));
+  if(!key)continue;
+  source.seed=s.groves[key];rerolled++;
  }
  const report={changes,skipped,area,rerolled,missing:Object.keys(s.groves).length-rerolled,
   before:Math.max(0,...ramps.map(r=>r.grade)),remaining:ramps.filter(r=>r.grade>s.grade).length};

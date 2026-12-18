@@ -7,7 +7,7 @@ import {nwRoadLocateStation,nwRoadSegmentLength,nwGeometryPathHitsPolygons,nwGeo
 import {nwPosePoint} from './engine/world-pose.js';
 import {nwCreateStructureMeter,nwWorldCapacity} from './engine/world-structure.js';
 import {NwDiagnosticError,nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
-import {nwStartGeneration} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 
 function nwHouseSite(road,segment,side,mid,draw,lot){
  const m=nwCreateStructureMeter(),ps=road.points;
@@ -94,7 +94,8 @@ function nwRuralSites(city,world,p){
   if(r.incline||decks.has(r.id))continue;
   let n=0;
   const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','rural:'+serial(r)+':'+n,k)/4294967296;
-  let at=draw('start')*175;
+  const living=p.regionPlan.town==='living';
+  let at=draw('start')*(living?80:175);
   for(let i=1;i<r.points.length;i++){
    const len=nwRoadSegmentLength(r.points[i-1],r.points[i]);
    while(at<len){
@@ -111,14 +112,15 @@ function nwRuralSites(city,world,p){
       }
      }
     }
-    at+=100+draw('spacing')*200;n++;
+    // Pair homesteads along approaches, then leave open country.
+    at+=living&&n%2===0?64+draw('spacing')*24:100+draw('spacing')*200;n++;
    }
    at-=len;
   }
  }
  // Revisit otherwise empty approaches after the spaced-out farm pass.
  // Try one compact holding near the middle of each open stretch.
- if(p.regionPlan.town==='auto'&&p.regionPlan.density[0]>0){
+ if(nwAutomaticTown(p.regionPlan.town)&&p.regionPlan.density[0]>0){
   const used=new Set(sites.map(s=>s.road.id));
   for(const r of regional){
    if(r.incline||decks.has(r.id)||used.has(r.id))continue;
@@ -246,7 +248,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
    relations.push({id:id(s,5),kind:'connection',sourceId:path,targetId:s.road.id,payload:{sourcePort:{kind:'endpoint',end:'end'},targetPort:s.station,mode:'pedestrian'}});
   }
   const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
-  if(p.regionPlan.town==='auto')buildings.recovered=sites.slice(0,n).filter(s=>s.recovered).length;
+  if(nwAutomaticTown(p.regionPlan.town))buildings.recovered=sites.slice(0,n).filter(s=>s.recovered).length;
   if(civilization)buildings.civilization=civilization;
   if(architecture){
    highWater=start+(5+highRow)*span;

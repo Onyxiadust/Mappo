@@ -1,3 +1,4 @@
+import {nwJoinWoodlands} from '../../src/native/wild-country.js';
 import assert from "node:assert/strict";
 import {nwGuildStudio,nwMetropolisDefaults,nwCurrentTownContract} from "../../src/native/preview-generation.js";
 // Current World only. Five cases per worker, with independent seed streams.
@@ -119,11 +120,14 @@ function evaluate(p){
     recovered:b.recovered??0,replannedFrom:s.parcels.replannedFrom??0,
     area:c.map(v=>Math.abs(v.outer.reduce((n,q,i,a)=>n+q.x*a[(i+1)%a.length].y-q.y*a[(i+1)%a.length].x,0))/2),
     populations:b.counts,waterReport:s.water,wings:b.wings});
+   row.wild=s.wild;
+   if(p.regionPlan.town==='living')row.identities=c.map(({identity,satellite,x,y,width},i)=>({
+    identity,satellite,x,y,width,...b.civilization[i]
+   }));
    if(['divide','watershed','fjords'].includes(p.form)){
     row.islets=city.plan.areas.filter(a=>a.waterKind==='ocean').reduce((n,a)=>n+a.polygons[0].holes.length,0);
     row.falls=city.plan.areas.reduce((n,a)=>n+(a.falls?.length??0),0);
     row.tributaries=entities.filter(e=>e.kind==='waterBody'&&e.payload.name.startsWith('Tributary ')).length;
-    row.wild=s.wild;
    }
    check(row.target===row.placed,'settlement shortage');check(row.links===row.linked,'isolated centers');
    check(!row.empty,'empty centers');check(row.homes===row.lots,'unbuilt lots');
@@ -165,6 +169,42 @@ if(process.argv[2]==='relief'){
  assert.deepEqual(reroll.bands,dry.bands);
  assert.notDeepEqual(visual(wet.plan)[1],visual(reroll.plan)[1]);
  console.log(form,seed,dry.bands.length,wet.summary.water.counts);
+ process.exit(0);
+}
+if(process.argv[2]==='living'){
+ // Five neighboring stands measured from the owner's example.
+ const size=5,cols=80,rows=80;
+ const sites=Array.from({length:cols*rows},()=>({patch:1}));
+ const plots=[[93,52,31],[227,58,34],[148,138,64],[233,195,20],[90,276,52]].map(([x,y,r],i)=>{
+  x-=155;y-=183;
+  const outer=Array.from({length:12},(_,j)=>({x:x+r*Math.cos(j*Math.PI/6),y:y+r*Math.sin(j*Math.PI/6)}));
+  return {kind:'wood',patch:1,x,y,r,source:{key:'w'+i},paint:[{shape:{polygons:[{outer,holes:[]}]}}]};
+ });
+ const join=()=>nwJoinWoodlands(plots,{size,cols,rows,sites});
+ const forest=join();
+ assert.equal(forest.length,1);
+ assert.equal(forest[0].merged,4);
+ assert.equal(forest[0].paint[0].shape,forest[0].source.operations[0].shape);
+ assert.deepEqual(join(),forest);
+ sites.fill(null,48*cols,49*cols);
+ assert.equal(join().length,2);
+ const key=process.argv[3],i=['divide','watershed','fjords','plains'].indexOf(key);
+ assert(i>=0);
+ const p=request(0,4);
+ Object.assign(p,{name:'Living '+key,seed:42,width:1200,height:960,form:key,roughness:55});
+ Object.assign(p.water,{seed:42,width:9,count:5,lakes:2,coasts:2,shore:'archipelago',density:'exact'});
+ p.regionPlan.count=i===3?7:3;
+ p.regionPlan.town='living';
+ p.wild.cover=90;
+ const r=evaluate(p);
+ console.log(key,r.status,r.reason,r.identities,r.wild,r.homes,r.rural,r.trace);
+ assert.equal(r.status,'complete');
+ assert(r.wild.merged>0&&r.preserved&&r.replay&&r.identities.every(c=>c.identity));
+ if(key==='plains'){
+  assert.equal(new Set(r.identities.map(c=>c.identity)).size,4);
+  assert(r.identities.some(c=>c.satellite)&&r.rural>0);
+ }
+ writeFileSync('living-'+key+'.json',JSON.stringify({source:process.env.GITHUB_SHA,rows:[{id:1008+i,group:'Living',recipe:p,...r}]}));
  process.exit(0);
 }
 if(process.argv[2]==='natural'){

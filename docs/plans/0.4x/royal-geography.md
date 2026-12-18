@@ -593,3 +593,11 @@ Recover crowded automatic hamlets on fragmented dry land, compare real road acce
 World offers Alpine divide, Wooded watershed and Fjord highlands under Geography. Share a seeded ridge and spur field, graduated elevation steps, sampled downhill drainage and moisture-dependent woodland. An independent Archipelago coast fits irregular island chains inside the coastal water. Keep native bank, terrain, planning and archive checks authoritative. Retain earlier named profiles and Random seed distribution. No schema change, merge or release.
 
 Keep the 1,000 RGEO-18 census recipes separate from new coverage. Require all 1,000 complete. Exercise each new profile with the same full World inputs, inspect the actual maps, check dry and wet terrain identity across water rerolls and verify native save and replay. Publish the offline build, atlas and UX findings.
+
+## RGEO-20 · The Living Civilization
+
+Select Living civilization in World to specialize automatic centers by elevation, shore access and road service. The Town planner tries the founding core first. Local roads and clear frontage accommodate later growth, with separate roadside farms. Satellite layouts follow their approach. Character describes a planning preference. A constrained site can use ordinary housing when the keep, market or quay does not fit.
+
+On wild drafts, nearby lowland woods and highland stands of the same kind can share one irregular paint and scatter mask. Verify each contour against the clear survey and neighboring plots. Keep separate stands across barriers. Regenerating a preset can change woodland. Opening an existing map preserves its stored masks. A seed edit affects the whole joined wood. A saved edit to its surviving key takes precedence over other member seeds.
+
+Keep the original 1,000 automatic recipes. Exercise four Living regions independently with deterministic replay, native reopening, occupied lots, regional access, forest joins and the five-stand barrier fixture.

@@ -18,7 +18,7 @@ import {nwPlotRecipe} from './surveyors.js';
 import {nwGrowthRecipe} from './living-kingdom.js';
 import {nwRoadCharter} from './kings-roads.js';
 import {nwKingdomRecipe} from './kingdom.js';
-import {nwStartGeneration} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 import {nwHillRecipe} from './hill-lords.js';
 import {nwRoofOptions} from './preview-architecture.js';
 import {nwTerraceRecipe} from './terraces.js';
@@ -365,7 +365,7 @@ function nwRegionalDraft(base,p,cache){
    const alternative=nwRegionalHighways(base,balanced,p);
    if(alternative.summary.highways.connected>city.summary.highways.connected)city=alternative;
   }
-  if(stage>=20&&upstream.town==='auto'&&!upstream.pin&&city.summary.highways.disconnected.length){
+  if(stage>=20&&nwAutomaticTown(upstream.town)&&!upstream.pin&&city.summary.highways.disconnected.length){
    const close=nwPlanSettlements(base,p,'connected');
    const current=city.summary.regionPlan.centers;
    if(close.summary.regionPlan.centers.some((c,i)=>c.i!==current[i]?.i)){
@@ -383,7 +383,7 @@ function nwRegionalDraft(base,p,cache){
    // A connected patch can force too many wards onto one island.
    // Compare actual occupations, including Town cores and upper sites,
    // before caching a network. A deliberate zero-density ward is exempt.
-   if(upstream.town==='auto'&&!upstream.pin&&(distributed||city.summary.regionPlan.centers.some(c=>c.compact))){
+   if(nwAutomaticTown(upstream.town)&&!upstream.pin&&(distributed||city.summary.regionPlan.centers.some(c=>c.compact))){
     const populate=network=>nwWorldUplands(nwStreetParcels(network,p),p);
     const vacant=plan=>plan.summary.buildings.counts.filter((n,i)=>!n&&(density[i+1]??density[0])>0).length;
     let best=populate(city);
@@ -635,7 +635,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  });
  const growthHint=make(densityPanel,'span','earth-growth-hint','Lower density draws a smaller settlement and favors lots near the center. Compact hamlets keep their minimum footprint.');
  function syncDensity(){
-  growthHint.hidden=town!=='auto';
+  growthHint.hidden=!nwAutomaticTown(town);
   const id=Number(focus.value),custom=id&&Object.hasOwn(levels,id);
   const value=levels[id]??levels[0];
   caption.firstChild.textContent=id?'Settlement density ':'Default density ';
@@ -684,13 +684,14 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const profile=make(homeTools,'p','earth-town-profile');
  function setTown(value){
   town=value;
-  profile.textContent=value==='auto'?'Automatic towns':value?'Town settings · '+value.name:'Original World recipe';
+  profile.textContent=value==='living'?'Living civilization · Historic centers and roadside growth':value==='auto'?'Automatic towns':value?'Town settings · '+value.name:'Original World recipe';
  }
  setTown(town);
  button(homeTools,'earth-town-copy','Use Town settings',()=>{
   try{setTown(townDraft());previewPlan();}catch(e){profile.textContent=e.message;}
  });
  button(homeTools,'earth-town-auto','Automatic towns',()=>{setTown('auto');previewPlan();});
+ button(homeTools,'earth-town-living','Living civilization',()=>{setTown('living');kingdom.checked=character.checked=true;previewPlan();});
  const signPreview=check(homeTools,'earth-signs','Preview trade signs when inspecting',false);
  signPreview.onchange=()=>paint();
  const properties=nwArchitecturePanel(homeTools,make,button,select,'earth',()=>previewPlan(220));
@@ -820,6 +821,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
     candidate=nwRegionalDraft(base,p,streetDraft??={});
     const wild=candidate.summary.wild;
     if(wild)wildResult.textContent=wild.patches+' patches · '+wild.instances+' trees, shrubs and rocks'+
+     (wild.merged?' · '+wild.merged+' woodland joins':'')+
      (wild.patches<wild.available?' · Reduced to fit map capacity':'');
     showSculpt();
     const {centers,links,reason,requested,spacing}=candidate.summary.regionPlan;
@@ -841,13 +843,13 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
      result.textContent+=' · '+h.components+(h.components===1?' network':' networks')+' · '+h.additional+(h.additional===1?' extra link':' extra links');
      if(h.approaches)result.textContent+=' · '+h.approaches+' narrow hamlet approaches';
      for(const c of centers){
-      list.children[c.id-1].textContent+=' · '+c.purpose+(c.hub?'':' · served by '+c.servedBy+' ('+c.distance+' m by road)');
+      list.children[c.id-1].textContent+=' · '+(c.identity??c.purpose)+(c.hub?'':' · served by '+c.servedBy+' ('+c.distance+' m by road)');
      }
     }
     if(streets){
      const d=candidate.summary.local,selected=focus.value;
      focus.replaceChildren(new Option('Whole region','0'));
-     for(const c of centers)focus.add(new Option(c.id+' · '+c.role+(c.purpose?' · '+c.purpose:''),String(c.id)));
+     for(const c of centers)focus.add(new Option(c.id+' · '+c.role+(c.purpose?' · '+(c.identity??c.purpose):''),String(c.id)));
      if(Number(selected)<=centers.length)focus.value=selected;
      syncDensity();showService();
      localResult.textContent=d.districts+' districts · '+d.streets+' local streets · '+(d.length/1000).toFixed(2)+' km';

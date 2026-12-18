@@ -125,3 +125,5 @@ export function nwPlanningPanel(side,make,id){
   if(active.length)line('Seeds · '+active.map(([k,v])=>k+' '+v+(locked.includes(k)?' (locked)':'')).join(' · '));
  };
 }
+
+export const nwAutomaticTown=town=>town==='auto'||town==='living';

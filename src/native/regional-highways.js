@@ -320,6 +320,12 @@ export function nwRegionalHighways(terrain,region,p,lanes=false){
   'Some approaches failed native clearance checks.':'No viable surveyed crossing or climb for every group.';
  const metrics=fit?.metrics??{roads:0,bridges:0,ramps:0,switchbacks:0,maxGrade:0,length:0};
  const regional=alternatives?{regionPlan:{...region.summary.regionPlan,centers:nwKingdomCenters(centers,fit?.streets??[],grid,group)}}:{};
+ if(regional.regionPlan&&p.regionPlan.town==='living'){
+  for(const c of regional.regionPlan.centers){
+   c.identity=c.height>0?'Mountain fortress':c.purpose==='Waterfront'?'Fishing village':
+    c.purpose==='Crossroads'||c.purpose==='Market'||c.role==='Capital'?'Trading city':'Farming village';
+  }
+ }
  const highways={...metrics,...(alternatives?{additional:accepted.length-primary,components:new Set(group.slice(1)).size}:{}),connected:centers.length-disconnected.length,disconnected,unresolved,reason};
  return {...region,...(fit?{bytes:fit.bytes,plan:fit.plan,planning:fit.planning}:{}),recipe:p,summary:{...region.summary,...regional,routeMetres:metrics.length,ramps:metrics.ramps,bridges:metrics.bridges,highways}};
 }

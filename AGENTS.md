@@ -1,3 +1,7 @@
+## RGEO-20 · The Living Civilization · approved December 18, 2026 Pacific
+
+Add optional Living civilization towns with historic cores, satellite growth, roadside holdings and local character. Join neighboring forests into natural editable woods, including the owner's five-stand example. Preserve physical clearance, Town overrides, planning limits, archive verification and the automatic census. Qualify the four new World cases separately and publish the offline build, atlas and UX findings. No merge or release.
+
 ## RGEO-19 · The Natural Kingdom · approved December 18, 2026 Pacific
 
 World offers Alpine divide, Wooded watershed and Fjord highlands under Geography. Share a seeded ridge and spur field, graduated elevation steps, sampled downhill drainage and moisture-dependent woodland. An independent Archipelago coast fits irregular island chains inside the coastal water. Keep native bank, terrain, planning and archive checks authoritative. Retain earlier named profiles and Random seed distribution. No schema change, merge or release.
