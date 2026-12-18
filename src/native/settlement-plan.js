@@ -10,13 +10,13 @@ export function nwPlanTerrain({regionPlan,baseVersion,...p}){
 }
 export function nwRegionRecipe(p){
  const a=p.regionPlan,base=nwPlanTerrain(p);
- if(p.formatVersion!==19||!a||Object.getPrototypeOf(a)!==Object.prototype||
+ if(![19,20].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
     Object.keys(a).sort().join()!=='count,locked,pin,seed'||typeof a.locked!=='boolean'||
     !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
     Object.is(a.count,-0)||Object.is(a.seed,-0)||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||
      !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))
   throw Error('Choose Automatic or a positive settlement count and a whole settlement seed.');
- return Object.freeze({...base,formatVersion:19,baseVersion:base.formatVersion,
+ return Object.freeze({...base,formatVersion:p.formatVersion,baseVersion:base.formatVersion,
   regionPlan:Object.freeze({...a,pin:a.pin&&Object.freeze([...a.pin])})});
 }
 

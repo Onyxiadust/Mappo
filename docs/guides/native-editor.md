@@ -753,3 +753,11 @@ In Generation Studio, choose **Plan settlements** to generate a fresh landscape 
 Leave the settlement count empty for Automatic, or enter a positive count. The default estimates one center per 30 hectares of clear land. Rerolling the plan keeps terrain, water and any pin fixed. The numbered list gives the actual width and elevation of each reserve. The first center is the regional center. Other roles reflect relative reserve size. Solid lines trace potential links on level survey squares. Dashed lines indicate unresolved connections. Neither commits a road.
 
 **Save plan preset** preserves the inputs for replay, including the proposed network. **Use settlement plan** applies the terrain and editable settlement boundaries. A native save retains those boundaries. Roads, lots and buildings are later steps. For an individual developed settlement, choose **Settle here** in the survey instead.
+
+### Automatic regional highways
+
+Choose **Generation Studio → Generate world** to draw new land, water and settlements and generate public roads in one preview. **Plan settlements** opens the reservation stage alone. To route an existing regional preset, load it and turn on **Build regional roads**. Toggle the option off to inspect the underlying plan. Changing this setting preserves all seeds, the pinned center and settlement locations.
+
+In the road preview, teal shows roads, gold shows bridge decks and purple shows ramps. Red markers identify reserves outside the network of center 1. Check the connected count before applying. A single reserve needs no regional road. A partial network can still be applied and edited. **Use road network** opens the validated result. Save your existing map before confirming replacement.
+
+**Save plan preset** writes landscape version 20 with roads enabled and version 19 when disabled. Use a native map save to keep later edits. The planner works on sampled terrain. Narrow routes can be missed, and a dashed planning link does not guarantee an admissible crossing. This stage creates no parcels or buildings.

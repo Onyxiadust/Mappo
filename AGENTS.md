@@ -1,3 +1,7 @@
+## Royal Reformation · Batch VI · approved December 17, 2026 Pacific
+
+Generate native regional roads after settlement reservations. Preserve geography, water and settlement sites. Verify bridges, grade-limited ramps, switchbacks, connectivity and partial results. Use dedicated world-highways shards. Defer properties and buildings. No merge or release.
+
 ## Royal Reformation · Batch V-B · approved December 17, 2026 Pacific
 
 Plan settlement locations, sizes, relative importance and potential connections automatically on surveyed terrain. Preserve manual selection and single-site generation. Reserve ground before roads and lots. Use dedicated world-region browser shards. No merge or release.

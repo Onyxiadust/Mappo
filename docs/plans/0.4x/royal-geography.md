@@ -487,3 +487,9 @@ Generate terrain, drainage and a survey before reserving settlement land. Versio
 Rank all clear cells using space, patch area, shoreline access, passes and seeded variation. Automatic density targets one center per 30 hectares of clear land, rounded with at least one when feasible. This is a heuristic. Let explicit requests override it. Relax spacing to use available clear squares. Reserve disjoint whole squares of variable width on their own surfaces. Rank centers by size unless the player pins the primary center. Report any native or survey shortfall.
 
 Expand simultaneous four-neighbor searches from all centers on clear same-surface ground. Connect neighboring regions using a minimum spanning forest. Mark unconnected components as unresolved relationships. A line does not establish road width, grade or crossing feasibility. Batch VI must verify approaches and reserve actual transport geometry before assigning lots. Preserve plan metadata in the preset and editable settlement boundaries in the map.
+
+### Royal Reformation VI · Highways and Roads
+
+Landscape version 20 uses the same inputs as version 19 and adds the regional transport stage. Keep the reservation plan fixed. Charge greater travel cost for ramps and water crossings. Search the shared survey from every center and join the least-cost neighboring networks. Preserve junctions at forks, grade transitions, bridge ends and centers. Respect the native 25% road ramp grade limit and require full-width clearance. Try both sides of a switchback and test against adjacent approaches. Retain validated branches when some fail. Report centers outside the main network. Preserve prior preset replay. Buildings and lots remain separate later stages.
+
+Use two dedicated world-highways browser shards for the plateau and river regression cases. Check native connectivity by junction identity, archive round trips, unchanged reserves and the absence of premature development.

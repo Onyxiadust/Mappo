@@ -46,6 +46,7 @@ export async function catalogue(){
   const scout=(lane,stem,feature=stem)=>family('scout',engine,lane,stem+'-'+engine+'.json',feature);
   for(const field of ['terrain','access','replay','apply','shortfall'])scout('current-law-world-village-'+engine,'world-village')(field,[field]);
   for(const field of ['autonomy','corridors','replay','apply','overrides'])scout('current-law-world-region-'+engine,'world-region')(field,[field]);
+  for(const field of ['network','crossings','replay','apply','grades'])scout('current-law-world-highways-'+engine,'world-highways')(field,[field]);
   for(const field of ['extent','shore','clearance','inspection','preserved'])scout('current-law-world-survey-'+engine,'world-survey')(field,[field]);
   for(const field of ['capacity','islands','density','legacy','shortfall'])scout('current-law-waterways-'+engine,'waterways')(field,[field]);
   for(const field of ['downhill','replay','reroll','locked','dry'])scout('current-law-deluge-'+engine,'deluge')(field,[field]);
