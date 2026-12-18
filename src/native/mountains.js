@@ -357,6 +357,15 @@ function nwRegionalDraft(base,p,cache){
  else{
   city=nwPlanSettlements(base,p);
   if(stage>=20)city=nwRegionalHighways(base,city,p);
+  // A high reserve is a preference. Compare connected alternatives
+  // before committing to lots, keeping a user's pin and geography fixed.
+  if(upstream.town&&!upstream.pin&&city.summary.highways.disconnected.length&&
+     city.summary.regionPlan.centers.some(c=>c.height>0)){
+   const {town,...regionPlan}=p.regionPlan;
+   const balanced=nwPlanSettlements(base,{...p,regionPlan});
+   const alternative=nwRegionalHighways(base,balanced,p);
+   if(alternative.summary.highways.connected>city.summary.highways.connected)city=alternative;
+  }
   if(stage>=21){
    if(upstream.town)city=nwWorldTowns(city,p);
    city=nwLocalStreets(city,p);
@@ -828,6 +837,8 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
       if(report){
        const high=report.upper,placed=high.counts?.reduce((a,b)=>a+b,0)??0;
        parcelResult.textContent+=' · '+report.cores.length+' Town layouts · '+placed+' connected hillside and summit homes';
+       if(report.infill.count)parcelResult.textContent+=' · '+report.infill.count+' regional lots fitted by Town';
+       if(report.infill.reason)message.textContent+=' Regional property fit retained. '+report.infill.reason;
        for(const r of report.fallback)list.children[r.center-1].textContent+=' · Regional layout used. '+r.reason;
        for(const r of report.cores)if(r.requested!==r.target)list.children[r.center-1].textContent+=' · Town fit '+r.target+' of '+r.requested;
        if(high.request)message.textContent+=' Upper homes '+placed+' of '+(high.request.terrace+high.request.summit)+'. '+(high.reason??'');
@@ -922,7 +933,9 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
   shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
   width.value=p.width;height.value=p.height;
   size.value=Object.keys(ranges).find(k=>ranges[k][0]===p.width&&ranges[k][1]===p.height)??'Custom';
-  update();
+  // Let the dialog paint and navigation or edits cancel an unopened
+  // preview before starting a full regional build on the UI thread.
+  update(pending?.regionPlan?.town?800:0);
  }
  size.onchange=()=>{
   const dims=ranges[size.value];

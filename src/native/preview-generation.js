@@ -2830,6 +2830,31 @@ function nwWorldClimb(city,p,t,request,centers){
  }
  return {city:result,settlers:s,counts,wings,attempts:s.routes.attempts,ramps:s.routes.ramps,unmet:s.unmet,reason};
 }
+// When the street graph must follow a regional approach, send its actual
+// parcel and access relation through Town's fitter. Existing multi-building
+// estates, signed properties, landmarks and rural sites stay intact.
+function nwFitRegionalFrontage(city,p,t){
+ const {frontage}=city;
+ if(!frontage?.size)return {city,count:0};
+ const {engine,advanced,packs,nwEstateNames}=nwStudioFor(t).town(t,false,false,'options');
+ const regions=new Set([...frontage.values()].map(s=>s.region));
+ const doc=nwTownDocument(city),world=doc.project.world,canvas=doc.canvas??=nwEmptyCanvas();
+ const s={districts:[...regions].map(region=>({region})),civic:{places:[]}};
+ const settlement={charter:[],masons:[],household:{properties:[],attempted:0}};
+ advanced.neighborhood={confluence:true,reclaim:true,living:true,centers:city.summary.regionPlan.centers,custom:!!(t.charter||t.household||t.builders)};
+ const before=canvas.objects;
+ canvas.objects=before.filter(o=>!frontage.has(o.targetId));
+ const result=nwUpperArchitecture(world,s,engine,t.settings.form,advanced,p.regionPlan.buildingSeed,t.settings.mode,t.landscape.upperHouseholds,{packs,canvas,settlement,frontage});
+ const stamped=new Set(result.stamps.map(b=>b.id));
+ for(const o of before)if(stamped.has(o.targetId))canvas.objects.push(o);
+ const {properties,guilds}=result.household;
+ if(t.household?.labels){
+  const names=new Map(properties.map(b=>[b.id,nwEstateNames[b.kind]]));
+  for(const g of guilds)names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
+  for(const e of world.entities)if(names.get(e.id))e.payload.label=names.get(e.id);
+ }
+ return {city:nwAdmitTown(city,p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
+}
 export function nwWorldUplands(city,p){
  const {towns,regionPlan,buildings,parcels,local}=city.summary;
  const counts=buildings.counts.slice(),available=(parcels.eligible??parcels.counts).slice();
@@ -2840,6 +2865,11 @@ export function nwWorldUplands(city,p){
  }
  const centers=regionPlan.centers.filter(c=>counts[c.id-1]);
  const t=centers.length?nwRegionalProfile(p,centers[0]):null;
+ let infill={count:0};
+ if(t&&city.frontage)try{
+  const fit=nwFitRegionalFrontage(city,p,t);
+  ({city,...infill}=fit);wings+=infill.wings??0;
+ }catch(error){infill.reason=nwRegionalRefusal(error);}
  let upper={},settlers={routes:{paths:[]}};
  if(t&&city.plan.areas.some(e=>e.kind==='terrainBand')){
   const request={terrace:0,summit:0};
@@ -2880,8 +2910,8 @@ export function nwWorldUplands(city,p){
  const {project,canvas}=nwTownDocument(city);
  const propertyLabels=new Map(project.world.entities.filter(e=>e.kind==='building'&&e.payload.label).map(e=>[e.id,e.payload.label]));
  const landmarks=new Set([...(city.landmarks??[]),...towns.cores.flatMap(c=>c.landmarks.map(l=>l.id))]);
- const compounds=buildings.compounds+towns.cores.reduce((n,c)=>n+c.compounds,0)+(new Set(settlers.architecture?.household?.properties.map(b=>b.principalId))).size;
- const summary={...city.summary,towns:{...towns,upper,finish},
+ const compounds=buildings.compounds+(infill.compounds??0)+towns.cores.reduce((n,c)=>n+c.compounds,0)+(new Set(settlers.architecture?.household?.properties.map(b=>b.principalId))).size;
+ const summary={...city.summary,towns:{...towns,upper,finish,infill},
   local:{...local,streets:local.streets+towns.roads.length,districts:local.districts+towns.wards.length},
   parcels:{...parcels,count:parcels.count+extra,available:parcels.available+extra,counts:lotCounts,eligible:available},
   buildings:{...buildings,signs:propertyLabels.size,compounds,count:buildings.count+extra,available:buildings.available+extra,counts,wings:buildings.wings+wings}};

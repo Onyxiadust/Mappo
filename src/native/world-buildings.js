@@ -162,7 +162,7 @@ export function nwWorldBuildings(city,p,selected,capacity){
  function build(n){
   const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
   let outside=0,highWater=base.highWater,wings=0,compounds=0,estates=0,signs=0;
-  const rows=[],labels=new Map(),landmarks=new Set();
+  const rows=[],labels=new Map(),landmarks=new Set(),frontage=new Map();
   const civilization=p.formatVersion===27?counts.map(()=>({uses:{},landmarks:[]})):null;
   for(const s of sites.slice(0,n)){
    const house=id(s,1),path=id(s,2);
@@ -185,6 +185,8 @@ export function nwWorldBuildings(city,p,selected,capacity){
     payload:{functionalClass:'access-required',height:shape.height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]}};
    entities.push(main);
    if(architecture){
+    if(p.regionPlan.town&&s.owner&&!design?.civic&&!design?.grand&&!shape.wings?.length&&!design?.label)
+     frontage.set(house,{parcel:s.parcelId,region:s.owner,street:s.road.id,center:s.center});
     const members=[main];
     if(design?.label){main.payload.label=design.label;labels.set(house,design.label);signs++;}
     if(civilization&&s.owner){
@@ -234,7 +236,7 @@ export function nwWorldBuildings(city,p,selected,capacity){
    const move=host.previewMove({targetId:id(s,1),dx:-.02*Math.sin(t.rotation)||0,dy:.02*Math.cos(t.rotation)||0});
    host.applyMove(move,move.effects.map(e=>e.id));
   });
-  return {...result,bytes,planning,plan:view.plan,...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels,...(civilization?{landmarks}:{})}:{})};
+  return {...result,bytes,planning,plan:view.plan,...(frontage.size?{frontage}:{}),...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels,...(civilization?{landmarks}:{})}:{})};
  }
  const limits=nwWorldCapacity(world);
  let room=limits.relations-world.relations.length,limit=0;

@@ -304,6 +304,18 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const e={id:id(),kind,geometry,payload,origin:'generated'};
   world.entities.push(e);return e;
  }
+ const existing=[];
+ if(reserve?.connectedOnly){
+  const byId=new Map(world.entities.map(e=>[e.id,e]));
+  for(const e of world.entities){
+   const lot=e.kind==='parcel'?e.geometry.polygons:null;
+   const points=lot?lot[0].outer:e.kind==='road'?nwRoadCentreline(e,byId):e.kind==='accessPath'?e.geometry.points:null;
+   if(!points)continue;
+   const pad=lot?0:e.payload.width/2;
+   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+   existing.push({lot,points,pad,l:Math.min(...xs)-pad,r:Math.max(...xs)+pad,b:Math.min(...ys)-pad,t:Math.max(...ys)+pad});
+  }
+ }
  const boundaries=bands.map(e=>{
   const ring=e.geometry.polygons[0].outer;
   return {ring:[...ring,ring[0]],x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
@@ -322,6 +334,10 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    if(taken.some(p=>nwGeometryPolygonsContact(p,rect,m)))return false;
    const xs=rect[0].outer.map(p=>p.x),ys=rect[0].outer.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
+   for(const e of existing){
+    if(e.l>r||e.r<l||e.b>t||e.t<b)continue;
+    if(e.lot?nwGeometryPolygonsContact(e.lot,rect,m):nwGeometryPathHitsPolygons(e.points,e.pad,rect,m))return false;
+   }
    for(const ps of corridors){
     if(ps.every(p=>p.x<l-1.3)||ps.every(p=>p.x>r+1.3)||ps.every(p=>p.y<b-1.3)||ps.every(p=>p.y>t+1.3))continue;
     if(nwGeometryPathHitsPolygons(ps,1.3,rect,m))return false;

@@ -108,9 +108,9 @@ function evaluate(p){
   check(row.components===1,'split road network');
   check(row.roads>0&&row.buildings>0,'empty development');
   {
-   const {cores,fallback,upper,finish}=s.towns;
+   const {cores,fallback,upper,finish,infill}=s.towns;
    Object.assign(row,occupation(world),{cores:cores.length,reduced:cores.filter(c=>c.target<c.requested).length,
-    fallback,upper,finish,requestedHomes:cores.reduce((n,c)=>n+c.requested,0)});
+    fallback,upper,finish,infill,requestedHomes:cores.reduce((n,c)=>n+c.requested,0)});
    check(row.linkedHomes===row.functional,'functional home off main network');
    check(row.linkedHigh===row.high,'upper home off main network');
    const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
@@ -143,7 +143,11 @@ function evaluate(p){
 }
 if(process.argv[2]==='town'){
  const key=process.argv[3],p=request(key==='mountains'?3:0,0);
- if(key==='mountains'){
+ if(key==='connection'){
+  const r=evaluate(request(3,11));
+  assert.equal(r.components,1);assert.equal(r.linkedHomes,r.functional);
+  assert(r.replay&&r.preserved&&r.infill.count>0);
+ }else if(key==='mountains'){
   const r=evaluate(p);
   assert.equal(r.preserved,true);assert.equal(r.replay,true);
   assert(r.high>0&&r.high===r.linkedHigh&&r.upper.ramps>0);
