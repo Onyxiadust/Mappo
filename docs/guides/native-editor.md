@@ -779,3 +779,11 @@ Load an earlier regional preset and enable **Regional roads** and **Districts an
 Each parcel belongs to a district and faces a local street. Tight corners and sites without enough clear ground can stay empty. If native editing limits prevent placing all suitable lots, the preview reports the shortfall. **Use world** installs the editable lots. **Save preset** records version 22. Use a native map save to preserve manual changes. Older presets stop at the stage they originally saved. Turn on the additional layers to extend one.
 
 These lots are vacant. Buildings, including scattered rural buildings outside settlements, remain planned work.
+
+### Settlement density
+
+With **Street-front parcels** enabled, use the slider next to **Inspect**. Select **Whole region** to change the default density. Choose a numbered settlement to give it a different density. **Use default** removes that settlement’s override. The other settlements retain their settings.
+
+The percentage controls the share of eligible lots kept in each settlement, rounded to the nearest whole lot. At 0% the settlement keeps its streets and districts. At 100% it keeps every lot that fits the editor’s capacity. Density currently governs vacant lots. It does not create buildings or simulate residents.
+
+**Save preset** stores density choices in landscape preset version 23. Overrides follow settlement numbers if the regional plan is rerolled. The unchanged 100% default without overrides uses version 22. A native map save keeps the resulting geometry.

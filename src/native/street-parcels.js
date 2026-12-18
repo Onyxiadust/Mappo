@@ -83,23 +83,30 @@ function nwStreetLots(network,p){
  return {lots:ordered,rounds};
 }
 
-export function nwStreetParcels(network,p){
+export function nwStreetParcels(network,p,cache){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
- const {lots,rounds}=nwStreetLots(network,p),pipeline=nwStartGeneration('landscape',p);
- function build(n){
+ const layout=cache?.layout??nwStreetLots(network,p);
+ if(cache)cache.layout=layout;
+ const {lots,rounds}=layout,pipeline=nwStartGeneration('landscape',p);
+ function build(n,eligible){
   const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),relations=world.relations.slice();
   const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
   const counts=network.summary.local.rows.map(()=>0);
+  const density=p.regionPlan.density;
+  const targets=eligible?.map((total,i)=>Math.round(total*(density[i+1]??density[0])/100));
   for(const lot of lots.slice(0,n)){
-   const sourceId=id();
+   // Reserve the same pair of IDs even when skipping a site. Changing
+   // one settlement must not renumber the other settlements' records.
+   const sourceId=id(),ownerId=id();
+   if(targets&&counts[lot.center-1]>=targets[lot.center-1])continue;
    entities.push({id:sourceId,kind:'parcel',origin:'generated',geometry:{kind:'area',z:0,polygons:lot.polygons},payload:{role:'independent'}});
-   relations.push({id:id(),kind:'admin-owner',sourceId,targetId:lot.owner,payload:{}});
+   relations.push({id:ownerId,kind:'admin-owner',sourceId,targetId:lot.owner,payload:{}});
    counts[lot.center-1]++;
   }
   const next={...world,entities,relations,allocation:{...world.allocation,namespaces:[ns]}};
-  const parcels={count:n,available:lots.length,counts};
+  const parcels={count:entities.length-world.entities.length,available:lots.length,counts,...(eligible?{eligible}:{})};
   const result={...network,recipe:p,summary:{...network.summary,parcels}};
-  if(!n)return result;
+  if(!parcels.count)return result;
   const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
    const parcel=entities[world.entities.length],outer=parcel.geometry.polygons[0].outer;
    const x=outer.reduce((s,q)=>s+q.x,0)/4,y=outer.reduce((s,q)=>s+q.y,0)/4;
@@ -121,5 +128,10 @@ export function nwStreetParcels(network,p){
   return best;
  }
  const first=Math.min(capacity,rounds[1]??0);
- return fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
+ // Determine capacity before applying density so unused frontage never
+ // spills into another settlement. Reuse it while dragging the slider.
+ const full=cache?.full??fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
+ if(cache)cache.full=full;
+ const {count,counts}=full.summary.parcels;
+ return p.regionPlan.density?build(count,counts):{...full,recipe:p};
 }
