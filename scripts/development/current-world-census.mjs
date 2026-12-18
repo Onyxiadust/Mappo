@@ -115,7 +115,7 @@ function evaluate(p){
    check(row.linkedHigh===row.high,'upper home off main network');
    const c=s.regionPlan.centers,b=s.buildings,h=s.highways;
    Object.assign(row,{target:s.regionPlan.requested,heights:c.map(v=>v.height),compounds:b.compounds,estates:b.estates,signs:b.signs,placed:c.length,links:c.length,linked:h.connected,
-    empty:b.counts.filter(v=>!v).length,lots:s.parcels.count,homes:b.count-b.rural,rural:b.rural,
+    approaches:h.approaches??0,empty:b.counts.filter(v=>!v).length,lots:s.parcels.count,homes:b.count-b.rural,rural:b.rural,
     recovered:b.recovered??0,replannedFrom:s.parcels.replannedFrom??0,
     area:c.map(v=>Math.abs(v.outer.reduce((n,q,i,a)=>n+q.x*a[(i+1)%a.length].y-q.y*a[(i+1)%a.length].x,0))/2),
     populations:b.counts,waterReport:s.water,wings:b.wings});
@@ -142,6 +142,19 @@ function evaluate(p){
  }
  row.totalMs=Math.round(performance.now()-start);
  return row;
+}
+if(process.argv[2]==='hamlet'){
+ const key=process.argv[3],p=request(9,Number(key));
+ const original=JSON.stringify(p),r=evaluate(p);
+ assert.equal(JSON.stringify(p),original);
+ console.log(key,r.status,r.reason,r.approaches,r.homes,r.waterReport);
+ assert(r.replay&&r.preserved&&r.homes===r.lots&&r.placed===20&&!r.empty);
+ assert.equal(r.waterReport.counts.river,6);
+ if(key==='0'||key==='15'){
+  assert.equal(r.status,'complete');
+  assert(r.approaches>0);
+ }
+ process.exit(0);
 }
 if(process.argv[2]==='frontier'){
  const key=process.argv[3],forms=['valleys','canyons','basins','ridges','frontier'];

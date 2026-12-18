@@ -4,11 +4,11 @@ import {nwWildCountry} from './wild-country.js';
 import {nwDrawScatterInstances} from './preview-scatter.js';
 import {nwStreetParcels} from './street-parcels.js';
 import {nwLocalStreets} from './local-streets.js';
-import {nwRegionalHighways} from './regional-highways.js';
+import {nwRegionalHighways,nwReachableSites} from './regional-highways.js';
 import {nwPlanSettlements,nwPlanTerrain,nwRegionRecipe} from './settlement-plan.js';
 import {nwFirstSettlement,nwFoundingRecipe,nwFoundingTerrain} from './first-settlements.js';
 import {nwMountGreatSurvey} from './great-survey.js';
-import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwReadWaterways,nwWaterways} from './waterways.js';
 import {nwDeluge,nwDryEarth} from './deluge.js';
 import {nwEarthPreset,nwEarthTypes,nwEarthKind,nwReadEarth,nwIndependentBands} from './earth.js';
@@ -383,20 +383,30 @@ function nwRegionalDraft(base,p,cache){
    // A connected patch can force too many wards onto one island.
    // Compare actual occupations, including Town cores and upper sites,
    // before caching a network. A deliberate zero-density ward is exempt.
-   if(distributed){
+   if(upstream.town==='auto'&&!upstream.pin&&(distributed||city.summary.regionPlan.centers.some(c=>c.compact))){
     const populate=network=>nwWorldUplands(nwStreetParcels(network,p),p);
     const vacant=plan=>plan.summary.buildings.counts.filter((n,i)=>!n&&(density[i+1]??density[0])>0).length;
-    const close=populate(city),missing=vacant(close);
-    if(missing){
-     const other=nwLocalStreets(nwWorldTowns(distributed,p),p);
-     const spread=populate(other);
-     if(vacant(spread)<missing){
-      if(cache)Object.assign(cache,{key,city:other,frontage:null});
-      return spread;
+    let best=populate(city);
+    function compare(highways){
+     if(highways.summary.regionPlan.centers.length!==best.summary.regionPlan.centers.length)return;
+     const network=nwLocalStreets(nwWorldTowns(highways,p),p),trial=populate(network);
+     const {buildings:b,parcels:a}=trial.summary;
+     if(b.count-b.rural!==a.count||b.count!==b.available||a.count!==a.available)return;
+     if(vacant(trial)>vacant(best)||vacant(trial)===vacant(best)&&
+        trial.summary.highways.connected<=best.summary.highways.connected)return;
+     city=network;best=trial;
+    }
+    if(vacant(best)||best.summary.highways.disconnected.length){
+     try{
+      const region=nwPlanSettlements(base,p,nwReachableSites(base,p));
+      compare(nwRegionalHighways(base,region,p,true));
+     }catch(error){
+      if(!nwIsCandidateRefusal(error)&&!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;
      }
     }
+    if(distributed&&vacant(best))compare(distributed);
     if(cache)Object.assign(cache,{key,city,frontage:null});
-    return close;
+    return best;
    }
    if(cache)Object.assign(cache,{key,city,frontage:null});
   }
@@ -828,6 +838,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
     if(building&&(p.wildBase??p.sculptBase??p.formatVersion)>=26){
      const h=candidate.summary.highways;
      result.textContent+=' · '+h.components+(h.components===1?' network':' networks')+' · '+h.additional+(h.additional===1?' extra link':' extra links');
+     if(h.approaches)result.textContent+=' · '+h.approaches+' narrow hamlet approaches';
      for(const c of centers){
       list.children[c.id-1].textContent+=' · '+c.purpose+(c.hub?'':' · served by '+c.servedBy+' ('+c.distance+' m by road)');
      }

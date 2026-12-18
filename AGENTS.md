@@ -1,3 +1,7 @@
+## RGEO-18 · The Last Frontier · approved December 18, 2026 Pacific
+
+Recover crowded automatic hamlets on fragmented dry land, compare real road access and building occupation, and search for shorter downhill reaches when rivers are missing. Preserve site requests, river widths, locked seeds, pins, manual Town profiles, density choices and native geometry and work limits. Compare with the exact RGEO-17 census. Target at least 990 complete worlds, all 900 ordinary worlds, no unbuilt street lots, fewer vacant centers and no empty worlds. Qualify targeted hamlet regressions separately. No subsequent campaign, merge or release.
+
 ## RGEO-17 · The Living Frontier · approved December 18, 2026 Pacific
 
 World adds branching valleys, forked canyons, irregular basins, asymmetric ridges and Living frontier as opt-in land profiles. Use continuous seeded bearings, secondary formations and the same contour, water and archive checks. Preserve the existing Random distribution. Automatic settlements can follow the local bank or shelf, shrink with density, favor central lots, recover narrow frontage and revisit vacant rural approaches. Respect edited profiles, deliberate open space and existing road and property limits. Compare connected sites only for unpinned automatic plans. Show when editor capacity requires wider plots.

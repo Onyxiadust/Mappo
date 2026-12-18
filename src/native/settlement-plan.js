@@ -108,11 +108,16 @@ function reserve(grid,a,capacity,preferHigh,frontier){
  if(target<1)throw Error('No native settlement capacity remains.');
  // If the first network was isolated, compare a reserve plan on the
  // largest contiguous patch. Keep every requested site and the same seed.
- if(preferHigh==='connected'){
+ if(preferHigh==='connected'||preferHigh instanceof Set){
   const counts=new Map();
   for(const s of ranked)counts.set(s.patch,(counts.get(s.patch)??0)+1);
   const [patch,n]=[...counts].sort((a,b)=>b[1]-a[1])[0];
-  if(n>=target)ranked.splice(0,ranked.length,...ranked.filter(s=>s.patch===patch));
+  const reachable=preferHigh instanceof Set&&preferHigh.size>=target;
+  if(n>=target||reachable){
+   const keep=ranked.filter(s=>n>=target?s.patch===patch:preferHigh.has(s.i));
+   ranked.length=0;
+   for(const s of keep)ranked.push(s);
+  }
  }
  const chosen=[],occupied=new Set(),spacing=Math.sqrt(clearArea/target);
  // Relax spacing to honor explicit requests. Keep one cell available

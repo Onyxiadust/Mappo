@@ -14,7 +14,7 @@ const nwHighwayPoint=p=>({x:p.x||0,y:p.y||0,z:0});
 // hypot can reorder otherwise tied branches in the route search.
 const nwHighwayDistance=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return Math.sqrt(x*x+y*y);};
 
-function highwayGraph(grid,world,p){
+function highwayGraph(grid,world,p,lanes){
  const {cols,rows,sites,cells,size}=grid,graph=cells.map(()=>[]),bands=new Map(),edges=[];
  for(const e of world.entities){
   if(e.kind==='terrainBand')bands.set(e.id,e.payload.parentId);
@@ -81,7 +81,7 @@ function highwayGraph(grid,world,p){
    const step=dy*cols+dx;
    let j=i+step;
    if(sites[j]){
-    if(!dx||!dy||sites[i+dx]&&sites[i+cols])add(i,j,'road');
+    if(!dx||!dy||!lanes&&sites[i+dx]&&sites[i+cols])add(i,j,'road');
    }else if(!dx||!dy){
     while(!sites[j]&&(dx?j%cols<cols-1:j+cols<cells.length))j+=step;
     if(sites[j])crossing(i,j);
@@ -89,6 +89,26 @@ function highwayGraph(grid,world,p){
   }
  }
  return graph;
+}
+
+// A dry patch alone may not have room for all the hamlets. Group
+// patches only across candidate crossings that pass the road survey.
+// Final routes still require full native admission.
+export function nwReachableSites(terrain,p){
+ const grid=nwGreatSurvey(terrain);
+ const world=JSON.parse(new TextDecoder().decode(terrain.bytes)).project.world;
+ const graph=highwayGraph(grid,world,p,true),seen=new Set();
+ let largest=new Set();
+ for(const s of grid.sites){
+  if(!s||seen.has(s.i))continue;
+  const group=new Set([s.i]);
+  for(const i of group){
+   seen.add(i);
+   for(const e of graph[i])group.add(e.i===i?e.j:e.i);
+  }
+  if(group.size>largest.size)largest=group;
+ }
+ return largest;
 }
 
 // Simultaneous shortest paths from every center. Join the least-cost
@@ -206,14 +226,17 @@ function highwayStreets(grid,centers,routes,smooth){
  return fixed;
 }
 
-export function nwRegionalHighways(terrain,region,p){
+export function nwRegionalHighways(terrain,region,p,lanes=false){
  const grid=nwGreatSurvey(terrain),{centers,links}=region.summary.regionPlan;
  const source=JSON.parse(new TextDecoder().decode(region.bytes)),world=source.project.world;
  const alternatives=p.formatVersion>=26?[]:null;
- const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p),centers,alternatives):[];
+ const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p,lanes),centers,alternatives):[];
  const pipeline=nwStartGeneration('landscape',p);
  function build(routes,smooth){
   const streets=highwayStreets(grid,centers,routes,smooth);
+  // On narrow shelves retain orthogonal approaches and enough depth
+  // for a cottage beside the road. Crossings retain full deck width.
+  const hamlets=new Set(centers.filter(c=>c.compact).map(c=>c.i));
   const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),nodes=new Map();
   function add(kind,geometry,payload){
    const id='e:'+ns.namespace+':'+(++ns.highWater);
@@ -223,10 +246,12 @@ export function nwRegionalHighways(terrain,region,p){
    if(!nodes.has(i))nodes.set(i,add('junction',{kind:'point',position:nwHighwayPoint(grid.sites[i])},{}));
    return nodes.get(i);
   }
-  let bridges=0,ramps=0,switchbacks=0,maxGrade=0,length=0;
+  let approaches=0,bridges=0,ramps=0,switchbacks=0,maxGrade=0,length=0;
   for(const e of streets){
    const startId=node(e.i),endId=node(e.j),points=[grid.sites[e.i],...e.bends,grid.sites[e.j]];
-   const road=add('road',{kind:'path',interior:e.bends},{startId,endId,width:nwHighwayWidth,rights:'public',class:e.kind==='ramp'?'ramp':'ordinary'});
+   const narrow=lanes&&e.kind==='road'&&(hamlets.has(e.i)||hamlets.has(e.j));
+   if(narrow)approaches++;
+   const road=add('road',{kind:'path',interior:e.bends},{startId,endId,width:narrow?2.4:nwHighwayWidth,rights:'public',class:e.kind==='ramp'?'ramp':'ordinary'});
    for(let i=1;i<points.length;i++)length+=nwHighwayDistance(points[i-1],points[i]);
    if(e.kind==='ramp'){
     ramps++;if(e.bends.length)switchbacks++;
@@ -241,11 +266,11 @@ export function nwRegionalHighways(terrain,region,p){
   if(entities.length>NW_LIMITS.entities)return null;
   const trial={...world,entities,allocation:{...world.allocation,namespaces:[ns]}};
   const {bytes,view,planning}=pipeline.admit(nwAppearanceDocumentCapabilities({...source,project:{...source.project,world:trial}},nwCreateStructureMeter()));
-  return {bytes,plan:view.plan,planning,streets,metrics:{roads:streets.length,bridges,ramps,switchbacks,maxGrade,length}};
+  return {bytes,plan:view.plan,planning,streets,metrics:{roads:streets.length,...(lanes?{approaches}:{}),bridges,ramps,switchbacks,maxGrade,length}};
  }
  let limited=false;
  function attempt(list){
-  for(const smooth of [true,false]){
+  for(const smooth of (lanes?[false]:[true,false])){
    try{const result=build(list,smooth);if(result)return result;limited=true;}
    catch(e){
     if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))limited=true;

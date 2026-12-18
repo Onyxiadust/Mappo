@@ -168,29 +168,31 @@ export function nwWaterways(p,bands){
    }
   }
   samples.sort((a,b)=>b.z-a.z||b.rank-a.rank);
-  for(const s of samples){
+  // After the full-length channels, revisit unused sources for short
+  // coastal reaches. Keep the same width, outlet and bank checks.
+  for(const coastal of [false,true])for(const s of samples){
    if(counts.river>=requested.river||waters.length>=capacity)break;
    if(s.z<0||s.room<w.width*.55||!dry(s))continue;
    if(lakes.some(l=>{m.spend();return distance(s,l.s)<l.radius+w.width/2;}))continue;
-   if(streams.some(r=>distance(s,r.source)<2*w.width))continue;
+   if(streams.some(r=>distance(s,r.source)<(coastal?1.1:2)*w.width))continue;
    const ends=[];
    // Prefer a confluence on a nearby downhill reach, then try
    // independent exits on each side, nearest suitable edge first.
-   if(streams.length&&random()<.65){
+   if(!coastal&&streams.length&&random()<.65){
     for(const r of streams)for(const v of r.joins){m.spend();ends.push({end:v,parent:r,cost:distance(s,v)});}
     ends.sort((a,b)=>a.cost-b.cost);ends.splice(1);
    }
    const outlets=[];
    for(const sign of [-1,1])for(const horizontal of [true,false]){
     const cross=horizontal?p.height:p.width,along=horizontal?s.y:s.x;
-    const u=Math.max(-cross*.48,Math.min(cross*.48,along+(random()-.5)*cross*.7));
+    const u=Math.max(-cross*.48,Math.min(cross*.48,along+(coastal?0:(random()-.5)*cross*.7)));
     const end=horizontal?nwWetPoint(sign*p.width/2,u):nwWetPoint(u,sign*p.height/2);
     outlets.push({end,cost:distance(s,end)*(.6+random())});
    }
    for(const {end,parent} of [...ends,...outlets.sort((a,b)=>a.cost-b.cost)]){
     const length=distance(s,end),width=parent?w.width*.65:w.width;
-    if(length<width*4||length<span/Math.sqrt(16*Math.max(1,requested.river)))continue;
-    const phase=random()*6.28,bend=.025+.05*random();
+    if(length<width*(coastal?2:4)||length<span/Math.sqrt(16*Math.max(1,requested.river)))continue;
+    const phase=random()*6.28,bend=coastal?.012:.025+.05*random();
     const n=Math.min(NW_LIMITS.vertices/2-1,Math.max(5,Math.floor(length/Math.max(width*2,span*.045))));
     const path=Array.from({length:n+1},(_,i)=>{
      const t=i/n,f=i===n?0:bend*Math.sin(Math.PI*t)*(Math.sin(phase+11*t)+.26*Math.sin(21*t+phase));
