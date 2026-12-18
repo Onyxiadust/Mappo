@@ -1,3 +1,4 @@
+import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwStudioShell} from './studio-shell.js';
 import {nwBankCensus,nwMetropolis} from './waterfront.js';
 import {nwEmptyCanvas} from './engine/world-canvas.js';
@@ -547,6 +548,34 @@ function nwStudioTown(p,measureOnly=false,progressive=false){
  return draftTown(p,measureOnly,null);
 }
 function draftTown(p,measureOnly,guide,drafts,search){
+ const auto=!measureOnly&&!guide&&p.formatVersion>=45&&!p.hearts&&!p.advanced?.outline?.length&&!Object.keys(p.locks).length;
+ if(!auto)return placeTown(p,measureOnly,guide,drafts,search);
+ const fit={homes:0,places:p.places.length};
+ let city;
+ try{city=placeTown(p,false,null,drafts,search,fit);}
+ catch(error){
+  if(!nwDiagnosticCodeIs(error,'GEOMETRIC_CONFLICT')&&!nwDiagnosticCodeIs(error,'CANDIDATE_UNAVAILABLE'))throw error;
+  city=placeTown(p,false,null,drafts,search,{...fit,rebuild:true});
+ }
+ const a=city.settlers;
+ const tiers=s=>new Set(s.districts.filter(d=>d.homes).map(d=>d.height)).size;
+ if(a.placed.terrace&&a.placed.summit&&tiers(a)===1){
+  // A second survey starts on a high summit and follows its parents.
+  // Keep the admitted original if any placement or access is lost.
+  try{
+   const other=placeTown(p,false,null,drafts,{...search,ascent:1,separate:true},{...fit,rebuild:fit.rebuilt});
+   const b=other.settlers;
+   if(tiers(b)>1&&b.routes.homes>=a.routes.homes&&Object.keys(a.placed).every(k=>b.placed[k]>=a.placed[k])){
+    b.reclamation=[b.reclamation,'Linked upper levels'].filter(Boolean).join(' · ');
+    return other;
+   }
+  }catch(error){
+   if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
+  }
+ }
+ return city;
+}
+function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  const pipeline=nwStartGeneration(p.landscape?'world':'flat',p);
  const {form,mode}=p.settings;
  const section=layer=>Object.fromEntries(Object.keys(NW_TOWN_CONTROLS[layer]).map(k=>[k,p.settings[k]]));
@@ -558,7 +587,7 @@ function draftTown(p,measureOnly,guide,drafts,search){
  }
  let advanced=p.hearts?{...p.advanced}:p.advanced;
  for(const key of ['highways','forgotten','frontier','landholders','builders','quarters','masons','household','charter','expansion'])if(p[key])advanced[key]=p[key];
- const land=p.landscape?nwRiverTownPlan(p.landscape,guide):null;
+ const land=p.landscape?nwRiverTownPlan(p.landscape,guide,fit):null;
  if(p.formatVersion>=38){
   const household={...(p.household??{kind:'auto',labels:false,share:p.landscape.upperHouseholds,layout:'auto',guild:'auto',driveway:true})};
   // Feed both the valley and elevated fitters the native decorative mode.
@@ -584,6 +613,7 @@ function draftTown(p,measureOnly,guide,drafts,search){
   const core=Math.max(request.centers,p.places.filter(k=>NW_CROWN_BUILDINGS.includes(k)).length,Math.min(target,6));
   request.target=Math.max(core,quotas.valley);
  }
+ if(fit)fit.homes=request.target;
  let occupy=null;
  if(p.formatVersion>=29&&!measureOnly){
   const room=target-request.target,total=quotas.terrace+quotas.summit;
@@ -603,6 +633,7 @@ function draftTown(p,measureOnly,guide,drafts,search){
   const summit=total?Math.round(room*quotas.summit/total):0;
   const result=occupy?occupy(project):nwSettleShelves(project,p.landscape,land.survey.finish(project.world).after,
    {summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings);
+  if(fit?.changed)result.reclamation=fit.rebuilt?'Rebuilt bank streets':'Refitted valley streets';
   const placed={valley:request.target,terrace:room-summit-result.unmet.terrace,summit:summit-result.unmet.summit};
   const missing=Object.fromEntries(Object.keys(placed).map(k=>[k,Math.max(0,quotas[k]-placed[k])]));
   settlers={...result,requested:quotas,placed,missing,total:placed.valley+placed.terrace+placed.summit,coreExtra:placed.valley-quotas.valley};
@@ -2124,7 +2155,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
      if(book)reserveInfo.textContent='Reserved '+Math.round(book.metres)+' m of links · '+book.probes+' sites tried · '+book.skipped.length+' rejected approaches · '+book.blocked+' valley lot candidates excluded · '+book.records+' planning records';
 
      visitRamp.hidden=!net;visitRamp.disabled=!net?.ramps;
-     if(net)routeInfo.textContent='Valley links · '+net.connected+'/'+a.districts.length+' streets · '+net.homes+'/'+(a.placed.terrace+a.placed.summit)+' raised homes · '+net.ramps+' ramps · '+net.switchbacks+' switchbacks · '+net.passes+' passes · '+net.bridges+' new bridges · '+net.grade.toFixed(2)+'% steepest';
+     if(net)routeInfo.textContent=(a.reclamation?a.reclamation+' · ':'')+'Valley links · '+net.connected+'/'+a.districts.length+' streets · '+net.homes+'/'+(a.placed.terrace+a.placed.summit)+' raised homes · '+net.ramps+' ramps · '+net.switchbacks+' switchbacks · '+net.passes+' passes · '+net.bridges+' new bridges · '+net.grade.toFixed(2)+'% steepest';
      shapeInfo.hidden=!a.architecture;
      if(a.architecture){
       const {count,landmarks,forms}=a.architecture;

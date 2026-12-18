@@ -309,6 +309,8 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   return {ring:[...ring,ring[0]],x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
  }).map(b=>({...b,l:Math.min(...b.x),r:Math.max(...b.x),b:Math.min(...b.y),t:Math.max(...b.y)}));
  function district(g,f,kind,count,localOnly=false){
+  if(q.search?.separate&&districts.length&&districts.every(d=>d.height===g.height)&&
+   districts.every(d=>d.kind!==kind))return 0;
   // A local frame aligned to the rim. An 18 by 12 seed holds a short
   // one-sided lane. Extend it only while the whole envelope stays clear.
   const u=Math.cos(f.angle),v=Math.sin(f.angle);

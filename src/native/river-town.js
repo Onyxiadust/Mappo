@@ -3,7 +3,7 @@ import {nwRoyalSurvey} from './land-survey.js';
 import {nwPlanCapacity} from './planning-ground.js';
 import {nwMountainBands,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
 import {nwCreateStructureMeter} from './engine/world-structure.js';
-import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+import {nwDiagnosticCodeIs,NwDiagnosticError} from './engine/world-diagnostic.js';
 import {nwGeometryPathHitsPolygons,nwGeometrySegmentsNear,nwSegmentRelation,nwPrepareTerrainBands,nwGeometryPointLocation,nwRiverLip,nwGeometryPolygonsContact,nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwRoadCentreline} from './engine/world-geometry.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwPlanAddresses} from './engine/world-structure.js';
@@ -556,13 +556,89 @@ export function nwValleyAxis(q){
  return q.axis==='auto'?automatic:q.axis;
 }
 
-export function nwRiverTownPlan(q,guide=null){
+// Work only on uncommitted street coordinates. Shared junctions move once,
+// before climbing routes, waterfront extensions, parcels or doors exist.
+function nwFitValleyStreets(nodes,edges,axis,along,extent,margin,bodies,m,fit){
+ const cliffs=bodies.filter(b=>b.cliff);
+ const line=e=>[e.a,...e.interior,e.b];
+ const within=p=>Math.abs(p[axis])+20<=extent(axis)&&Math.abs(p[along])+20<=extent(along);
+ function clear(e){
+  const ps=line(e);
+  if(!ps.every(within))return false;
+  return !cliffs.some(b=>!ps.every(p=>p.x<b.minX)&&!ps.every(p=>p.x>b.maxX)&&
+   !ps.every(p=>p.y<b.minY)&&!ps.every(p=>p.y>b.maxY)&&nwGeometryPathHitsPolygons(ps,e.width/2,b.polygons,m));
+ }
+ const conflicts=edges.filter(e=>!clear(e));
+ if(!conflicts.length&&!fit.rebuild)return;
+ fit.changed=true;
+ const all=[...new Set(edges.flatMap(line))],initial=all.map(p=>[p[axis],p[along]]);
+ const end=Math.max(...initial.map(([u,v])=>Math.abs(v)));
+ const side=Math.max(...initial.map(([u])=>Math.abs(u)));
+ const span=extent(along)-20;
+ // Move the offending branch first. Keep each river crossing on its
+ // original banks and test the full swept width of every incident edge.
+ const affected=new Set(conflicts.flatMap(line));
+ function open(){
+  if(!edges.every(clear))return false;
+  const segments=[];
+  for(const e of edges){
+   const ps=line(e);
+   for(let i=1;i<ps.length;i++){
+    const a=ps[i-1],b=ps[i];
+    for(const [c,d,r] of segments){
+     if(a===c||a===d||b===c||b===d)continue;
+     if(nwGeometrySegmentsNear(a,b,c,d,r+e.width/2,m))return false;
+    }
+    segments.push([a,b,e.width/2]);
+   }
+  }
+  return true;
+ }
+ if(!fit.rebuild){
+  const room=side-margin;
+  for(const local of [true,false]){
+   for(let inset=Math.max(0,side-extent(axis)+20);inset<room;inset+=Math.max(1,margin/2)){
+    const scale=1-inset/room;
+    for(const [i,p] of all.entries()){
+     const [u,v]=initial[i];
+     if(local&&!affected.has(p))continue;
+     p[axis]=Math.sign(u)*(margin+(Math.abs(u)-margin)*scale);
+     p[along]=v*Math.min(span/Math.max(end,1),local?1:1/scale)||0;
+    }
+    if(open())return;
+   }
+  }
+ }
+ // Rebuild around a crossing with long, two-sided frontage. Derive
+ // length from the requested homes and the town fitter's 13 m spacing.
+ const width=Math.max(...edges.map(e=>e.width));
+ const offset=margin+24+width/2;
+ const length=Math.min(span,Math.ceil((fit.homes+fit.places)/4)*13+48);
+ for(const v of [0,...new Set(initial.map(a=>a[1]))]){
+  if(Math.abs(v)+length>span)continue;
+  const junctions=[],links=[];
+  for(const sign of [-1,1]){
+   const branch=[0,-1,1].map(k=>({key:'j:bank:'+sign+':'+k,[axis]:sign*offset,[along]:v+k*length||0,z:0}));
+   junctions.push(...branch);
+   for(const b of branch.slice(1))links.push({a:branch[0],b,width,interior:[]});
+  }
+  links.push({a:junctions[0],b:junctions[3],width,interior:[]});
+  if(!links.every(clear))continue;
+  nodes.splice(0,nodes.length,...junctions);
+  edges.splice(0,edges.length,...links.map(e=>({...e,key:'r:'+e.a.key+':'+e.b.key})));
+  fit.rebuilt=true;
+  return;
+ }
+ throw new NwDiagnosticError('CANDIDATE_UNAVAILABLE','No clear bank frontage fits the fixed valley.');
+}
+
+export function nwRiverTownPlan(q,guide=null,fit=null){
  const fixed=Object.hasOwn(q,'spanX');
  const axisForLand=nwValleyAxis(q);
  let axis=axisForLand,along=axis==='x'?'y':'x',center=0;
  const extent=k=>(k==='x'?q.spanX:q.spanY)/2;
  const inside=p=>Math.abs(p.x)<=extent('x')&&Math.abs(p.y)<=extent('y');
- const failSize=()=>{throw Error('Town exceeds the fixed valley. Increase the valley width or height, or request fewer buildings. Geography was preserved.');};
+ const failSize=()=>{throw new NwDiagnosticError('CANDIDATE_UNAVAILABLE','Town exceeds the fixed valley. Increase the valley width or height, or request fewer buildings. Geography was preserved.');};
  let routed=[],crossings=0;
  function checkBounds(){if(fixed&&!routed.every(inside))failSize();}
  const half=q.width/2,drift=(q.winding??0)*.20,margin=half+(q.winding===undefined?24:Math.max(22,drift+8));
@@ -597,6 +673,10 @@ export function nwRiverTownPlan(q,guide=null){
   routed=[...new Set([...points,...(boundary??[])])];
   for(const v of routed){
    m.spend();v[axis]=(v[axis]+(v[axis]<best.c?-shift:shift)-(fixed?best.c:0))||0;
+  }
+  if(fit&&!boundary){
+   nwFitValleyStreets(nodes,edges,axis,along,extent,margin,bodies,m,fit);
+   routed=[...nodes,...edges.flatMap(e=>e.interior)];
   }
   checkBounds();
   if(q.riverKingdom&&!district){
@@ -699,8 +779,8 @@ export function nwRiverTownPlan(q,guide=null){
  const buffer=q.valleyInset===undefined?12:15;
  const bodies=q.winding===undefined?null:reserved.filter(e=>e.kind==='waterBody'||q.valleyInset!==undefined&&e.kind==='terrainBand'&&e.parent===null).map(e=>{
   const ring=e.geometry.polygons[0].outer;
-  return {ring,polygons:e.geometry.polygons,x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
- }).map(({ring,polygons,x,y})=>({ring,polygons,minX:Math.min(...x)-buffer,maxX:Math.max(...x)+buffer,minY:Math.min(...y)-buffer,maxY:Math.max(...y)+buffer}));
+  return {cliff:e.kind==='terrainBand',ring,polygons:e.geometry.polygons,x:ring.map(p=>p.x),y:ring.map(p=>p.y)};
+ }).map(({cliff,ring,polygons,x,y})=>({cliff,ring,polygons,minX:Math.min(...x)-buffer,maxX:Math.max(...x)+buffer,minY:Math.min(...y)-buffer,maxY:Math.max(...y)+buffer}));
  function dry(s){
   if(fixed&&!inside(s))return false;
   if(!bodies)return Math.abs(s[axis]-center)>margin;
