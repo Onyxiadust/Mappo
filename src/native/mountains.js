@@ -964,11 +964,11 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
  places.placeholder='Automatic';
  const regionSeed=number(region,'region-seed','Plan seed',0,4294967295);
  regionSeed.value=42;
- const fixed=check(region,'region-lock','Lock plan seed');
- const shuffle=button(region,'region-roll','Reroll plan',()=>{
+ const fixed=check(region,'earth-region-lock','Lock plan seed');
+ const shuffle=button(region,'earth-region-roll','Reroll plan',()=>{
   regionSeed.value=nwRollLandscape(regionRecipe(),'civilization').regionPlan.seed;previewPlan();
  });
- const release=button(region,'release','Unpin center',()=>{pin=null;previewPlan();});
+ const release=button(region,'earth-release','Unpin center',()=>{pin=null;previewPlan();});
  const result=make(region,'p','earth-region-result');
  result.setAttribute('role','status');
  make(region,'p',null,'Solid lines follow clear ground. Dashed links need investigation. Applying creates editable settlement reserves only. Roads and buildings come later.','hint');
