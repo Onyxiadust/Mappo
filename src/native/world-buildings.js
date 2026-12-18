@@ -1,10 +1,11 @@
+import {nwWorldLot,nwRuralPlot,nwWorldProperty,nwWorldDistricts,nwWorldWing,nwPropertyDocument} from './world-properties.js';
 // The parcel survey supplies the exact front segment and facing. Derive the
 // door and final path endpoint from the native station, never a rounded edge.
 import {nwDiversityWord} from './engine/town-generator.js';
 import {nwRoadLocateStation,nwRoadSegmentLength,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwGeometrySegmentsNear} from './engine/world-geometry.js';
 import {nwPosePoint} from './engine/world-pose.js';
 import {nwCreateStructureMeter,nwWorldCapacity} from './engine/world-structure.js';
-import {nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
+import {NwDiagnosticError,nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
 import {nwStartGeneration} from './generation-foundation.js';
 
 function nwHouseSite(road,segment,side,mid,draw,lot){
@@ -86,7 +87,13 @@ function nwRuralSites(city,world,p){
      const side=draw('side')<.5?1:-1;
      for(const sign of [side,-side]){
       const s=nwHouseSite(r,i,sign,at,draw);
-      if(s&&clear(s)){sites.push(s);break;}
+      if(!s)continue;
+      const candidate=p.formatVersion===25?nwRuralPlot(s,draw):s;
+      if(clear(candidate)){sites.push(candidate);break;}
+      if(p.formatVersion===25){
+       const compact=nwRuralPlot(s,draw,true);
+       if(clear(compact)){sites.push(compact);break;}
+      }
      }
     }
     at+=100+draw('spacing')*200;n++;
@@ -100,11 +107,29 @@ function nwRuralSites(city,world,p){
 export function nwWorldBuildings(city,p,selected,capacity){
  const source=JSON.parse(new TextDecoder().decode(city.bytes)),world=source.project.world;
  const pipeline=nwStartGeneration('landscape',p);
- const urban=[];
- for(const {lot,index} of selected){
+ const architecture=p.regionPlan.architecture,urban=[];
+ const base=world.allocation.namespaces[0],ns=base.namespace;
+ const districts=architecture?nwWorldDistricts(city,p):null;
+ for(const {lot,index,expand} of selected){
   const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','town:'+index,k)/4294967296;
   const s=nwHouseSite(lot.road,lot.segment,lot.side,lot.mid,draw,lot);
-  if(s)urban.push({...s,index});
+  if(s){
+   const parcelId='e:'+ns+':'+(base.highWater-2*(capacity-index)-1);
+   const site={...(architecture?nwWorldLot(s,lot,parcelId):s),index};
+   if(expand){
+    site.design=nwWorldProperty(site,districts,p);
+    if(site.design?.record.requested&&!site.design.grand)expand(wide=>{
+     const next=nwHouseSite(wide.road,wide.segment,wide.side,wide.mid,draw,wide);
+     if(!next)return false;
+     const alternative={...nwWorldLot(next,wide,parcelId),index};
+     const design=nwWorldProperty(alternative,districts,p);
+     if(!design||(!design.grand&&design.shape.wings.length<=site.design.shape.wings.length))return false;
+     Object.assign(site,alternative,{design,expanded:true});
+     return true;
+    });
+   }
+   urban.push(site);
+  }
  }
  const rural=nwRuralSites(city,world,p).map((s,i)=>({...s,index:capacity+i+1}));
  // The survey is already interleaved by settlement. Space countryside
@@ -114,20 +139,58 @@ export function nwWorldBuildings(city,p,selected,capacity){
   if(i<urban.length&&(j===rural.length||i/urban.length<(j+.5)/rural.length))sites.push(urban[i++]);
   else sites.push(rural[j++]);
  }
- const base=world.allocation.namespaces[0],ns=base.namespace;
  // An empty selection returns the pre-parcel archive. Reserve the same
  // address range for its skipped lots before numbering rural buildings.
  const start=base.highWater+(selected.length?0:capacity*2);
  const id=(s,i)=>'e:'+ns+':'+(start+(s.index-1)*5+i);
+ // Allocate each successive wing in its own row of addresses. Skipping
+ // a lot in another town cannot renumber a surviving wing or rural parcel.
+ const span=capacity+rural.length;
+ const extra=(s,i)=>'e:'+ns+':'+(start+(4+i)*span+s.index);
+ let highRow=0;
+ if(architecture)for(const s of sites){
+  if(!Object.hasOwn(s,'design'))s.design=nwWorldProperty(s,districts,p);
+  highRow=Math.max(highRow,1+2*(s.design?.shape.wings.length??0));
+  if(!s.owner)s.parcelId=extra(s,1);
+ }
+ let simple=false;
  function build(n){
   const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
-  let outside=0,highWater=base.highWater;
+  let outside=0,highWater=base.highWater,wings=0,compounds=0,estates=0,signs=0;
+  const rows=[],labels=new Map();
   for(const s of sites.slice(0,n)){
    const house=id(s,1),path=id(s,2);
    highWater=Math.max(highWater,start+s.index*5);
-   entities.push({id:house,kind:'building',origin:'generated',
-    geometry:{kind:'localArea',polygons:[{outer:s.outer,holes:[]}],transform:s.transform},
-    payload:{functionalClass:'access-required',height:s.height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]}});
+   const design=simple?null:s.design;
+   let shape=design?.shape??s;
+   if(architecture&&!design){
+    const w=(s.width-1)/2,h=s.depth-2;
+    shape={height:s.height,outer:[{x:-w,y:0},{x:w,y:0},{x:w,y:h},{x:-w,y:h}]};
+   }
+   if(architecture&&!s.owner){
+    entities.push({id:s.parcelId,kind:'parcel',origin:'generated',geometry:{kind:'area',z:0,polygons:s.plot},payload:{role:'independent'}});
+   }
+   if(s.expanded){
+    const i=entities.findIndex(e=>e.id===s.parcelId),lot=entities[i];
+    entities[i]={...lot,geometry:{...lot.geometry,polygons:s.plot}};
+   }
+   const main={id:house,kind:'building',origin:'generated',
+    geometry:{kind:'localArea',polygons:[{outer:shape.outer,holes:shape.holes??[]}],transform:s.transform},
+    payload:{functionalClass:'access-required',height:shape.height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]}};
+   entities.push(main);
+   if(architecture){
+    const members=[main];
+    if(design?.label){main.payload.label=design.label;labels.set(house,design.label);signs++;}
+    if(design?.grand)estates++;
+    if(shape.wings?.length)compounds++;
+    for(const [k,wing] of (shape.wings??[]).entries()){
+     const e=nwWorldWing(wing,extra(s,2+2*k),s.transform,architecture.labels);
+     members.push(e);entities.push(e);wings++;
+     if(s.owner)relations.push({id:extra(s,3+2*k),kind:'admin-owner',sourceId:e.id,targetId:s.owner,payload:{}});
+    }
+    const record=design?.record??{material:'tile',profile:'gabled',family:'cottage',auxiliaries:[]};
+    rows.push({record,members,parcelId:s.parcelId,plot:s.plot,road:s.road});
+   }
    entities.push({id:path,kind:'accessPath',origin:'generated',geometry:{kind:'freePath',points:s.path},payload:{width:1,rights:'public'}});
    if(s.owner){
     counts[s.center-1]++;
@@ -137,19 +200,29 @@ export function nwWorldBuildings(city,p,selected,capacity){
    relations.push({id:id(s,5),kind:'connection',sourceId:path,targetId:s.road.id,payload:{sourcePort:{kind:'endpoint',end:'end'},targetPort:s.station,mode:'pedestrian'}});
   }
   const buildings={count:n,counts,rural:outside,available:urban.length+rural.length};
+  if(architecture){
+   highWater=start+(5+highRow)*span;
+   Object.assign(buildings,{wings,compounds,estates,signs,expanded:sites.slice(0,n).filter(s=>s.expanded).length,simplified:rows.filter(r=>r.record.family==='cottage').length,families:[...new Set(rows.map(r=>r.record.family))]});
+  }
   const result={...city,recipe:p,summary:{...city.summary,buildings}};
   if(!n)return result;
   // Present canonical order to the archive validator. Native sorting
   // algorithms charge different comparison counts on interleaved IDs.
   const order=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
-  entities.sort(order);relations.sort(order);
+
   const next={...world,entities,relations,allocation:{...world.allocation,namespaces:[{...base,highWater}]}};
-  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
+  if(architecture){
+   const cap=nwWorldCapacity(next);
+   if(entities.length>cap.entities||relations.length>cap.relations)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Property record capacity');
+  }
+  const doc=architecture?nwPropertyDocument(source,next,rows):{...source,project:{...source.project,world:next}};
+  entities.sort(order);relations.sort(order);
+  const {bytes,planning,view}=pipeline.admit(doc,host=>{
    const s=sites[0],t=s.transform;
    const move=host.previewMove({targetId:id(s,1),dx:-.02*Math.sin(t.rotation)||0,dy:.02*Math.cos(t.rotation)||0});
    host.applyMove(move,move.effects.map(e=>e.id));
   });
-  return {...result,bytes,planning,plan:view.plan};
+  return {...result,bytes,planning,plan:view.plan,...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels}:{})};
  }
  const limits=nwWorldCapacity(world);
  let room=limits.relations-world.relations.length,limit=0;
@@ -158,10 +231,15 @@ export function nwWorldBuildings(city,p,selected,capacity){
  for(let n=hi;lo<hi;n=Math.ceil((lo+hi)/2)){
   try{best=build(n);lo=n;}
   catch(e){
-   if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))hi=n-1;
+   if(nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')){
+    if(architecture&&!simple){simple=true;continue;}
+    hi=n-1;
+   }
    else if(nwIsCandidateRefusal(e)){
     const ids=new Set(nwGetDiagnostic(e).affectedRecordIds);
-    const i=sites.findIndex(s=>ids.has(id(s,1))||ids.has(id(s,2)));
+    const i=sites.findIndex(s=>ids.has(id(s,1))||ids.has(id(s,2))||
+     (architecture&&(ids.has(s.parcelId)||s.design?.shape.wings.some((_,k)=>ids.has(extra(s,2+2*k))))));
+    if(i>=lo&&sites[i].design&&!simple){sites[i].design=null;continue;}
     if(i<lo){hi=n-1;continue;}
     sites.splice(i,1);hi--;
    }else throw e;

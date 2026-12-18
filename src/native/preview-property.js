@@ -66,7 +66,7 @@ export function nwShowPropertySurvey(doc,project,id,revision,select){
   add('p','Clear land is an estimate. Roads, access paths, water and a 0.5 m building margin are excluded. '+(q.front?'Orange marks bound paths.':'No bound path to orient the yards.')).style.fontSize='13px';
   if(q.excluded.length)add('p',q.excluded.length+' crossing or ambiguous buildings excluded from selection.').style.color='#873419';
   const list=add('div','');list.style.cssText='display:flex;gap:6px;flex-wrap:wrap;max-height:125px;overflow:auto;margin-bottom:12px';
-  for(const b of q.buildings)action(b.role+' · '+b.area+' m²',[b.id],list);
+  for(const b of q.buildings)action([entities.get(b.id).payload.label,b.role,b.area+' m²'].filter(Boolean).join(' · '),[b.id],list);
   if(!q.buildings.length)add('p','No uniquely contained buildings.',list);
   const all=action('Select property ('+q.selection.length+')',q.selection);
   all.id='nw-property-select';all.style.cssText+=';background:#20473b;color:white;margin-right:8px';

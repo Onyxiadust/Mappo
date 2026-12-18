@@ -10,7 +10,7 @@ import {scoutTimingSummary,timingRoster} from './royal-express-timing.mjs';
 
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
 function inventory(revision){
- if(['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated'].includes(revision))return timingRoster(revision);
+ if(['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated','properties'].includes(revision))return timingRoster(revision);
  return read(new URL('./royal-express-'+revision+'-inventory.json',import.meta.url));
 }
 const weights=read(new URL('./native-node-weights-20261207.json',import.meta.url));
@@ -20,13 +20,13 @@ const pairs={re10:['1 + 5','11 + 13','6 + 16','14 + 9','2 + 12','8 + 15','3 + 7'
 const reference='Successor scout independent references';
 const plan='Plan exact native qualification',complete='Successor scout combined evidence completeness';
 function revisionOf(jobs){
- const revision={33:'re09',45:'re10',51:'re12',102:'re13',158:'rgeo',160:'deluge',162:'waterways',164:'survey',166:'founding',168:'regional',170:'highways',172:'streets',186:'terrain',188:'parcels',190:'density',192:'divide',194:'buildings',196:'populated'}[jobs.length];
+ const revision={33:'re09',45:'re10',51:'re12',102:'re13',158:'rgeo',160:'deluge',162:'waterways',164:'survey',166:'founding',168:'regional',170:'highways',172:'streets',186:'terrain',188:'parcels',190:'density',192:'divide',194:'buildings',196:'populated',198:'properties'}[jobs.length];
  assert(revision,'Unknown qualification roster');
  return revision;
 }
 function workerNames(revision,parallel){
- const names=['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated'].includes(revision)?Array.from({length:33},(_,i)=>String(i+1)):revision==='re13'?Array.from({length:24},(_,i)=>String(i+1)):pairs[revision==='re12'?'re10':revision];
- if(parallel&&!['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated'].includes(revision))names.pop();
+ const names=['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated','properties'].includes(revision)?Array.from({length:33},(_,i)=>String(i+1)):revision==='re13'?Array.from({length:24},(_,i)=>String(i+1)):pairs[revision==='re12'?'re10':revision];
+ if(parallel&&!['rgeo','deluge','waterways','survey','founding','regional','highways','streets','terrain','parcels','density','divide','buildings','populated','properties'].includes(revision))names.pop();
  return [...(parallel?[reference]:[]),...names.map(p=>'Successor scout Node (shard '+p+')'),
  ...Object.keys(inventory(revision)).map(lane=>'Successor scout offline browser witnesses ('+lane+')')];
 }
@@ -59,11 +59,11 @@ export function jobCensus(run){
  result.unknownJobs=jobs.length-known.length;
  if(run.conclusion!=='success')return result;
  if(skipped.length){
-  assert([45,51,102,158,160,162,164,166,168,170,172,186,188,190,192,194,196].includes(jobs.length));
+  assert([45,51,102,158,160,162,164,166,168,170,172,186,188,190,192,194,196,198].includes(jobs.length));
   assert.deepEqual(skipped.map(j=>j[1]).sort(),fast.sort());
   result.skippedFast=skipped.map(j=>j[1]);
  }
- const workers=workerNames(revisionOf(jobs),[102,158,160,162,164,166,168,170,172,186,188,190,192,194,196].includes(jobs.length)&&jobs.some(j=>j[1]===reference));
+ const workers=workerNames(revisionOf(jobs),[102,158,160,162,164,166,168,170,172,186,188,190,192,194,196,198].includes(jobs.length)&&jobs.some(j=>j[1]===reference));
  const required=[plan,...workers,complete];
  assert.equal(result.unknownJobs,0);
  assert.deepEqual(jobs.map(j=>j[1]).sort(),[...required].sort());
@@ -98,7 +98,7 @@ export function censusRun(dir){
  assert.equal(combined.node.tier,'scout');
  const n=combined.node.node;
  const filesAtRun=result.jobs.length>=158?inventoryFiles:inventoryFiles.filter(f=>!f.startsWith('tests/native-workbench-'));
- const assignment=[102,158,160,162,164,166,168,170,172,186,188,190,192,194,196].includes(result.jobs.length)?scoutAssignments(weights,filesAtRun,!result.jobs.some(j=>j[1]===reference)):measuredAssignments(weights,filesAtRun,16);
+ const assignment=[102,158,160,162,164,166,168,170,172,186,188,190,192,194,196,198].includes(result.jobs.length)?scoutAssignments(weights,filesAtRun,!result.jobs.some(j=>j[1]===reference)):measuredAssignments(weights,filesAtRun,16);
  const files=assignment.flatMap(g=>g.files.map(file=>[file,g.shard]));
  assert.equal(n.shards,assignment.length);
  assert.equal(n.files.length,files.length);

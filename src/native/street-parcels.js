@@ -64,7 +64,7 @@ function nwStreetLots(network,p,world){
     const key=row.center+':'+j+':'+side;
     const draw=k=>nwDiversityWord(p.regionPlan.parcelSeed,'parcels',key,k)/4294967296;
     const at=(s,t)=>({x:round(a.x+ux*s-uy*t*side),y:round(a.y+uy*s+ux*t*side)});
-    function place(mid,w,h,taper,order){
+    function place(mid,w,h,taper,order,occupied=lots){
      const m=nwCreateStructureMeter(),front=at(mid,verge);
      const ward=districts.find(d=>nwGeometryPointLocation(front,d.polygons,m)==='inside');
      if(!ward)return false;
@@ -79,10 +79,10 @@ function nwStreetLots(network,p,world){
      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
      if(nearby.some(r=>nwFrontageNear(r,entry)&&
       r.points.some((q,k)=>k&&(r.points!==road.points||k!==segment)&&nwGeometrySegmentsNear(approach[0],approach[1],r.points[k-1],q,r.radius+.5,m))))return false;
-     if(lots.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
+     if(occupied.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
-     return {...box,entry,approach,polygons,owner:ward.id,center:c.id,order,road,segment,side,mid};
+     return {...box,entry,approach,polygons,place,w,h,owner:ward.id,center:c.id,order,road,segment,side,mid};
     }
     if(infill){
      // Slide a minimum 5 by 6 m footprint along gaps, including the
@@ -185,10 +185,39 @@ export function nwStreetParcels(network,p,cache){
  const full=cache?.full??fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
  if(cache)cache.full=full;
  const {count,counts}=full.summary.parcels;
- if(p.formatVersion!==24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
+ if(p.formatVersion<24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
  const selected=[];
  const all=counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
  const city=all?{...full,recipe:p}:build(count,counts,selected);
  if(all)for(let i=0;i<count;i++)selected.push({lot:lots[i],index:i+1});
+ // A density gap may supply a service yard. Recheck the combined
+ // frontage, including the strip between lots, with the original survey.
+ const neighbors=new Map();
+ if(!all&&p.formatVersion===25){
+  const spans=new Map(),taken=new Set(selected.map(r=>r.lot));
+  for(const lot of lots.slice(0,count)){
+   const key=[lot.owner,lot.road.id,lot.segment,lot.side].join('/');
+   if(!spans.has(key))spans.set(key,[]);
+   spans.get(key).push(lot);
+  }
+  for(const group of spans.values()){
+   group.sort((a,b)=>a.mid-b.mid);
+   group.forEach((lot,i)=>{
+    if(taken.has(lot))neighbors.set(lot,[group[i-1],group[i+1]].filter(l=>l&&!taken.has(l)));
+   });
+  }
+  const occupied=selected.map(r=>r.lot);
+  for(const [i,r] of selected.entries())r.expand=accept=>{
+   const a=r.lot;
+   for(const b of neighbors.get(a)){
+    if(taken.has(b))continue;
+    const left=Math.min(a.mid-a.w,b.mid-b.w),right=Math.max(a.mid+a.w,b.mid+b.w);
+    const wide=a.place((left+right)/2,(right-left)/2,Math.min(a.h,b.h),1,a.order,occupied.filter(l=>l!==a&&l.center===a.center));
+    if(wide&&wide.owner===a.owner&&accept(wide)){
+     taken.add(b);occupied[i]=wide;break;
+    }
+   }
+  };
+ }
  return nwWorldBuildings(city,p,selected,count);
 }

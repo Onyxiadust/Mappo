@@ -162,7 +162,8 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
  // Scale the full physical proof with the accepted world, never with
  // untrusted request sizes. Retain the ordinary and research profiles.
  let REVIEW_WORK=researchDoubleWork?4000000:2000000,APPLY_WORK=REVIEW_WORK*2;
- const HISTORY_BYTES=16*1024*1024,HISTORY_ENTRIES=32;
+ let HISTORY_BYTES=16*1024*1024;
+ const HISTORY_ENTRIES=32;
  const editMeter=limit=>{const m=researchDoubleWork&&limit===8000000?nwCreateResearchEditMeter():nwPhysicalEditMeter(limit);return researchGridSize===null?m:nwSetResearchGridSize(m,researchGridSize);};
  function fresh(excluded){
   for(let i=0;i<16;i++){const n=entropy();if(typeof n!=='string'||!/^[a-f0-9]{32}$/.test(n))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Invalid secure namespace');if(!used.has(n)&&!excluded.has(n)){excluded.add(n);return n;}}
@@ -179,7 +180,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
  // Preflight and publication use identical admission rules, with fresh work
  // meters and index scopes. No preflight result is trusted by open().
  function decodeForOpen(bytes){
-  const m=nwCreateStructureMeter();
+  const m=editorQualifiedProfile&&bytes?.byteLength>NW_ARCHIVE_LIMITS.bytes/4?nwPhysicalEditMeter(12000000):nwCreateStructureMeter();
   return admissionProof(m,()=>nwDecodeNativeDocument(bytes,m));
  }
  function projectBytes(project){
@@ -204,8 +205,9 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
    // A terrain support pass or an expanded survey requires full
    // geometry validation. Flat cities retain the original edit profile.
    const extended=w.entities.length>NW_LIMITS.entities||w.relations.length>NW_LIMITS.relations;
+   HISTORY_BYTES=extended?2*NW_ARCHIVE_LIMITS.bytes:16*1024*1024;
    const count=extended||w.entities.some(e=>e.kind==='terrainBand')?w.entities.length+w.relations.length:0;
-   REVIEW_WORK=Math.min(6000000,Math.max(2000000,256*count));
+   REVIEW_WORK=Math.min(8000000,Math.max(2000000,256*count));
    APPLY_WORK=2*REVIEW_WORK;
   }
   used=new Set([...used,...ex]);revision++;accepted=next;pending=null;undoStack=[];redoStack=[];compactHistoryBytes=0;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;lastPreparationWork=null;
@@ -858,7 +860,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(!accepted)throw new NwDiagnosticError('INVALID_INPUT','No accepted world');
    const document={...accepted.document,savedAt:now()};
    if(workspace!==undefined)document.workspace=workspace;
-   const m=nwCreateStructureMeter(),scribe=editorQualifiedProfile?(jurisdiction?.base===accepted?jurisdiction.scribe:null)??[...undoStack,...redoStack].find(e=>e.scribe)?.scribe:null;
+   const m=editorQualifiedProfile&&accepted.document.project.world.entities.length>NW_LIMITS.entities?nwPhysicalEditMeter(12000000):nwCreateStructureMeter(),scribe=editorQualifiedProfile?(jurisdiction?.base===accepted?jurisdiction.scribe:null)??[...undoStack,...redoStack].find(e=>e.scribe)?.scribe:null;
    // Reuse bytes only after the unchanged fresh archive envelope/law gate.
    return admissionProof(m,()=>scribe?nwWithResearchCanonicalScribe(m,scribe,{calls:0,reused:0,bytes:0},()=>nwEncodeNativeDocument(document,m)):nwEncodeNativeDocument(document,m));
   }

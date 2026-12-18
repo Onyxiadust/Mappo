@@ -124,13 +124,15 @@ export function nwArchitectHouse(c,d,p,index,m){
 }
 
 export function nwRecordProperty(c,d,p,kind,wings,building,world){
- const q=p.architecture;
- c.record={...nwArchitectRoofFor(q,d),...(c.design??{family:kind,requested:false,simplified:false,layout:null,trade:null}),
-  auxiliaries:wings.map(v=>v.key)};
- if(q.labels&&c.design?.trade&&!['merchant','smithy'].includes(c.design.trade)){
+ c.record=nwPropertyRecord(c,d,p.architecture,kind,wings);
+ if(p.architecture.labels&&c.design?.trade&&!['merchant','smithy'].includes(c.design.trade)){
   const e=world.entities.find(v=>v.id===building);
   e.payload.label=NW_ESTATE_GUILDS[c.design.trade].main;
  }
+}
+export function nwPropertyRecord(c,d,q,kind,wings){
+ return {...nwArchitectRoofFor(q,d),...(c.design??{family:kind,requested:false,simplified:false,layout:null,trade:null}),
+  auxiliaries:wings.map(v=>v.key)};
 }
 export function nwArchitectureSummary(world,taken,districts,m){
  const rows=taken.filter(c=>c.record),buildings=world.entities.filter(e=>e.kind==='building');

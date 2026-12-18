@@ -1,3 +1,4 @@
+import {nwArchitectRecipe} from './architecture-rules.js';
 import {nwGreatSurvey} from './great-survey.js';
 import {nwReadWaterways} from './waterways.js';
 import {nwDiversityWord} from './engine/town-generator.js';
@@ -10,7 +11,7 @@ export function nwPlanTerrain({regionPlan,baseVersion,...p}){
 }
 export function nwRegionRecipe(p){
  const a=p.regionPlan,base=nwPlanTerrain(p);
- const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion>=23,homes=p.formatVersion===24;
+ const local=p.formatVersion>=21,lots=p.formatVersion>=22,custom=p.formatVersion>=23,homes=p.formatVersion>=24,properties=p.formatVersion===25;
  if(custom){
   const levels=a?.density;
   if(!levels||Object.getPrototypeOf(levels)!==Object.prototype||!Object.hasOwn(levels,'0')||
@@ -18,8 +19,8 @@ export function nwRegionRecipe(p){
     Number(k)>=0&&Number(k)<=NW_LIMITS.entities&&Number.isInteger(v)&&!Object.is(v,-0)&&v>=0&&v<=100))
    throw Error('Choose a whole settlement density from 0 to 100%.');
  }
- if(![19,20,21,22,23,24].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
-    Object.keys(a).sort().join()!== (homes?'buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':custom?'count,density,locked,parcelSeed,pin,seed,streetSeed':lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
+ if(![19,20,21,22,23,24,25].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
+    Object.keys(a).sort().join()!== (properties?'architecture,buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':homes?'buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':custom?'count,density,locked,parcelSeed,pin,seed,streetSeed':lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
     homes&&(!Number.isInteger(a.buildingSeed)||Object.is(a.buildingSeed,-0)||a.buildingSeed<0||a.buildingSeed>4294967295)||
     lots&&(!Number.isInteger(a.parcelSeed)||Object.is(a.parcelSeed,-0)||a.parcelSeed<0||a.parcelSeed>4294967295)||
     local&&(!Number.isInteger(a.streetSeed)||Object.is(a.streetSeed,-0)||a.streetSeed<0||a.streetSeed>4294967295)||typeof a.locked!=='boolean'||
@@ -28,7 +29,7 @@ export function nwRegionRecipe(p){
      !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))
   throw Error('Choose Automatic or a positive settlement count and a whole settlement seed.');
  return Object.freeze({...base,formatVersion:p.formatVersion,baseVersion:base.formatVersion,
-  regionPlan:Object.freeze({...a,...(custom?{density:Object.freeze({...a.density})}:{}),pin:a.pin&&Object.freeze([...a.pin])})});
+  regionPlan:Object.freeze({...a,...(properties?{architecture:nwArchitectRecipe(a.architecture,{homes:true})}:{}),...(custom?{density:Object.freeze({...a.density})}:{}),pin:a.pin&&Object.freeze([...a.pin])})});
 }
 
 // Use the survey's actual clear cells, including on islands and shelves.

@@ -4,7 +4,7 @@ import {nwSurveySuitability,nwSurveyWindow,nwShowSurvey} from './land-survey.js'
 // planning metadata in an archive or change a legacy recipe on admission.
 import {nwRouteHearts} from './kings-roads.js';
 import {nwPlanningGround,nwPlanCapacity,nwPlanningBlocks} from './planning-ground.js';
-import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
+import {nwCreateStructureMeter,nwPhysicalEditMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwEncodeNativeDocument} from './engine/world-archive.js';
 import {nwCreateEditorHost} from './engine/preview-host.js';
 import {nwTownAdmission,NW_TOWN_CONTROLS} from './engine/town-generator.js';
@@ -28,7 +28,7 @@ export function nwStartGeneration(mode,p,source=null){
  const bounds=mode==='world'&&p.formatVersion>=20?Object.freeze({width:p.landscape.spanX,height:p.landscape.spanY}):null;
  const intent=Object.freeze({...(bounds?{bounds}:{}),mode,revision:source?.revision??null,seeds,locked,requested,before,protectedIds,reservedRegions});
  if(town)nwPlanCapacity(world,requested.mainBuildings*3,requested.mainBuildings*2,'Town');
- const indexed=mode==='landscape'&&[18,19,20,21,22,23,24].includes(p.formatVersion)||town&&(p.formatVersion>=3||requested.mainBuildings>40);
+ const indexed=mode==='landscape'&&[18,19,20,21,22,23,24,25].includes(p.formatVersion)||town&&(p.formatVersion>=3||requested.mainBuildings>40);
  const initial=existing||town?nwPlanningGround(world):null;
  function ground(project){return initial??nwPlanningGround(project.world);}
  function settle(project,recipe,land,scope=null){
@@ -51,7 +51,7 @@ export function nwStartGeneration(mode,p,source=null){
     if(JSON.stringify(retained.get(e.id))!==JSON.stringify(e))throw Error('Plan would change a protected record.');
    }
   }
-  const m=nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(doc,m);
+  const m=after.entities>NW_LIMITS.entities?nwPhysicalEditMeter(12000000):nwCreateStructureMeter(),encode=()=>nwEncodeNativeDocument(doc,m);
   const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();
   host.open(bytes);
   if(checkEditor)checkEditor(host);

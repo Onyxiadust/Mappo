@@ -117,11 +117,14 @@ export function nwGreatEstate(c,kind,seed){
 }
 
 export function nwEstateGround(world,start,c,m){
- const {kind,drop,wet,level,road,bank}=c.site;
+ return nwPropertyGround(world.entities.slice(start+1,-1),c.parcel,c.site,m,start);
+}
+export function nwPropertyGround(buildings,parcel,site,m,start=0){
+ const {kind,drop,wet,level,road,bank}=site;
  const [title,color,material,profile]=nwEstateStyles[kind],members=[];
- for(const e of world.entities.slice(start+1,-1)){
+ for(const e of buildings){
   const ps=nwGeometryWorldPolygons(e,m);
-  if(nwClassifyOccupiedArea(ps,c.parcel,m)!=='contained'||members.some(a=>nwGeometryPolygonsContact(a,ps,m)))
+  if(nwClassifyOccupiedArea(ps,parcel,m)!=='contained'||members.some(a=>nwGeometryPolygonsContact(a,ps,m)))
    throw Error('Estate wings need more clearance.');
   members.push(ps);
  }

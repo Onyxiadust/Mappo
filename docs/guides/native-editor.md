@@ -797,3 +797,13 @@ With buildings disabled, **Save preset** stores density choices in landscape pre
 ### Large populated maps
 
 The editor reserves additional space for surveyed lots. Each parcel adds room for its footprint and one relationship, up to 9,216 additional pairs. The base allowances remain 9,216 entities and 10,240 relationships. The archive still has a 20 MiB limit. High density, complicated shorelines and very large edits can still exhaust the available space or validation work. The preview reports the number of buildings placed.
+
+### Design properties in the World Generator
+
+With buildings enabled, choose **Design properties** under **The Grand Architects**. New worlds start with a 35% compound chance. This requests a trade property. The actual number of wings depends on frontage, depth, growth stage and layout. At lower settlement densities, a compound can grow into unused frontage in the same district if the wider lot passes the survey. Rural holdings can include farmyards. The main building has road access and its outbuildings are independently editable decorative buildings.
+
+Choose **District charter** to control trade, wealth, roofs and footprint preferences by district. Use **Inspect** and **Preview trade signs when inspecting** to see the labels before applying. The preview toggle only changes the view. The label checkbox controls which names go into the map. In the editor, survey a property from a building or parcel to find its other buildings.
+
+**Save preset** uses version 25 for these designs. Loading a version 24 preset restores the earlier homes. Select **Existing architecture** to generate them again. Save the native map to keep manual edits.
+
+Large surveyed worlds also get space for decorative buildings and their relationships, up to one additional pair per parcel within the combined 9,216-pair allowance. The editor scales validation work with world size and allows 40 MiB of undo history for expanded worlds. The 20 MiB archive limit still applies.

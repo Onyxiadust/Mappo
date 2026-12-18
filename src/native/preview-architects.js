@@ -145,3 +145,31 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
  load();
  return {load,read};
 }
+
+export function nwDrawTradeSigns(ctx,rows,width,height){
+  ctx.save();
+  ctx.font='bold 15px Georgia, serif';ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.lineWidth=1.5;ctx.setLineDash([]);
+  const placed=[],limit=Math.min(320,width-32);
+  for(const row of rows){
+   let title=row.text;
+   if(ctx.measureText(title).width>limit){
+    const chars=Array.from(title);
+    while(chars.length&&ctx.measureText(chars.join('')+'…').width>limit)chars.pop();
+    title=chars.join('')+'…';
+   }
+   const w=ctx.measureText(title).width+20,x=Math.max(w/2+4,Math.min(width-w/2-4,row.point.x));
+   const y=[-row.rise,row.rise,-row.rise-34,row.rise+34].map(d=>row.point.y+d)
+    .find(y=>y>=17&&y<=height-17&&!placed.some(r=>Math.abs(r.x-x)<(w+r.w)/2+5&&Math.abs(r.y-y)<33));
+   if(y===undefined)continue;
+   placed.push({x,y,w,title,selected:row.selected});
+   ctx.strokeStyle='#4c3b23';ctx.beginPath();ctx.moveTo(row.point.x,row.point.y);ctx.lineTo(x,y);ctx.stroke();
+   ctx.fillStyle='#ffedbb';ctx.beginPath();ctx.arc(row.point.x,row.point.y,3.5,0,2*Math.PI);ctx.fill();ctx.stroke();
+  }
+  for(const {x,y,w,title,selected} of placed){
+   ctx.fillStyle=selected?'#8b4b20':'#263f35';ctx.strokeStyle='#f5d596';
+   ctx.beginPath();ctx.roundRect(x-w/2,y-13,w,26,6);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff5da';ctx.fillText(title,x,y+1);
+  }
+  ctx.restore();
+}
