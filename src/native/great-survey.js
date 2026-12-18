@@ -195,6 +195,6 @@ export function nwMountGreatSurvey({tools,footer,canvas,make,row,select,button,p
   active=site.i;index=choices.findIndex(s=>s.patch===site.patch);dirty=false;
   return site;
  }
- return {reset,draw,preview,restore};
+ return {reset,draw,preview,restore,selected:()=>bar.hidden?null:grid?.sites[active]};
 
 }

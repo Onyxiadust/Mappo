@@ -1,3 +1,7 @@
+## Royal Reformation · Batch V-B · approved December 17, 2026 Pacific
+
+Plan settlement locations, sizes, relative importance and potential connections automatically on surveyed terrain. Preserve manual selection and single-site generation. Reserve ground before roads and lots. Use dedicated world-region browser shards. No merge or release.
+
 ## Royal Reformation · Batch V · approved December 17, 2026 Pacific
 
 The First Settlements adds a settlement preview to surveyed terrain drafts. Keep existing terrain, water and the selected point fixed when rerolling civilization. Preserve functional access, editable geometry and earlier presets. Report actual placement and shortfalls. Use the two dedicated world-village shards. No merge or release.

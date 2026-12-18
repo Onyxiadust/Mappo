@@ -479,3 +479,11 @@ Landscape version 18 wraps the original terrain recipe (15–17) with a clear su
 Grow until the requested count, the available connected frontage or a native resource limit is reached. Report the result. A shorter validated prefix can survive archive work exhaustion. Each preview covers a single site and surface. Later work can connect separate settlements. The map format remains unchanged.
 
 Scout adds current-law-world-village-chromium and current-law-world-village-firefox. Keep the previous 128 browser assignments and 33 Node shards stable.
+
+### Royal Reformation V-B · Autonomous Settlement Planning
+
+Generate terrain, drainage and a survey before reserving settlement land. Version 19 wraps an independent version 15–17 terrain recipe with a plan seed, lock, count (zero means automatic) and optional pinned center. No change to the native map format. Preserve version 18 for a single developed settlement.
+
+Rank all clear cells using space, patch area, shoreline access, passes and seeded variation. Automatic density targets one center per 30 hectares of clear land, rounded with at least one when feasible. This is a heuristic. Let explicit requests override it. Relax spacing to use available clear squares. Reserve disjoint whole squares of variable width on their own surfaces. Rank centers by size unless the player pins the primary center. Report any native or survey shortfall.
+
+Expand simultaneous four-neighbor searches from all centers on clear same-surface ground. Connect neighboring regions using a minimum spanning forest. Mark unconnected components as unresolved relationships. A line does not establish road width, grade or crossing feasibility. Batch VI must verify approaches and reserve actual transport geometry before assigning lots. Preserve plan metadata in the preset and editable settlement boundaries in the map.

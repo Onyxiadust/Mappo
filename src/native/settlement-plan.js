@@ -1,0 +1,147 @@
+import {nwGreatSurvey} from './great-survey.js';
+import {nwReadWaterways} from './waterways.js';
+import {nwDiversityWord} from './engine/town-generator.js';
+import {nwStartGeneration} from './generation-foundation.js';
+import {NW_LIMITS} from './engine/world-structure.js';
+import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
+
+export function nwPlanTerrain({regionPlan,baseVersion,...p}){
+ return nwReadWaterways({...p,formatVersion:baseVersion});
+}
+export function nwRegionRecipe(p){
+ const a=p.regionPlan,base=nwPlanTerrain(p);
+ if(p.formatVersion!==19||!a||Object.getPrototypeOf(a)!==Object.prototype||
+    Object.keys(a).sort().join()!=='count,locked,pin,seed'||typeof a.locked!=='boolean'||
+    !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
+    Object.is(a.count,-0)||Object.is(a.seed,-0)||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||
+     !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))
+  throw Error('Choose Automatic or a positive settlement count and a whole settlement seed.');
+ return Object.freeze({...base,formatVersion:19,baseVersion:base.formatVersion,
+  regionPlan:Object.freeze({...a,pin:a.pin&&Object.freeze([...a.pin])})});
+}
+
+// Use the survey's actual clear cells, including on islands and shelves.
+// Automatic density is a preference in square metres per center.
+function reserve(grid,a,capacity){
+ const {size,cols,sites,clearArea}=grid;
+ const draw=(s,key)=>nwDiversityWord(a.seed,'roads',String(s.i),key)/4294967296;
+ const ranked=sites.filter(Boolean).map(s=>({...s,rank:s.score*(.7+.6*draw(s,'appeal'))}))
+  .sort((u,v)=>v.rank-u.rank||u.i-v.i);
+ if(!ranked.length)throw Error('No clear ground at this survey resolution. Change the terrain or water.');
+ if(a.pin){
+  const k=ranked.findIndex(s=>s.x===a.pin[0]&&s.y===a.pin[1]);
+  if(k<0)throw Error('The pinned center must be a clear survey square.');
+  ranked.unshift(...ranked.splice(k,1));
+ }
+ const requested=a.count||Math.max(1,Math.round(clearArea/300000));
+ const target=Math.min(requested,capacity,ranked.length);
+ if(target<1)throw Error('No native settlement capacity remains.');
+ const chosen=[],occupied=new Set(),spacing=Math.sqrt(clearArea/target);
+ // Relax spacing to honor explicit requests. Keep one cell available
+ // for every remaining center before reserving additional rings.
+ for(let gap=Math.max(1,Math.round(.64*spacing/size));;gap=Math.max(1,Math.floor(gap/2))){
+  const blocked=new Set();
+  function exclude(s){
+   const u=s.i%cols,v=Math.floor(s.i/cols);
+   for(let y=Math.max(0,v-gap+1);y<=Math.min(grid.rows-1,v+gap-1);y++)
+    for(let x=Math.max(0,u-gap+1);x<=Math.min(cols-1,u+gap-1);x++)
+     if((u-x)**2+(v-y)**2<gap*gap)blocked.add(y*cols+x);
+  }
+  chosen.forEach(exclude);
+  for(const s of ranked){
+   if(occupied.has(s.i)||blocked.has(s.i))continue;
+   const radius=Math.floor(Math.min(s.span/size,spacing/size*(.18+.34*draw(s,'scale')))/2);
+   let r=0;
+   occupied.add(s.i);
+   rings:for(let d=1;d<=radius;d++){
+    const ring=[];
+    for(let y=-d;y<=d;y++)for(let x=-d;x<=d;x++){
+     if(Math.max(Math.abs(x),Math.abs(y))!==d)continue;
+     const j=s.i+y*cols+x;
+     if(sites[j]?.patch!==s.patch||occupied.has(j))break rings;
+     ring.push(j);
+    }
+    if(ranked.length-occupied.size-ring.length<target-chosen.length-1)break;
+    for(const j of ring)occupied.add(j);
+    r=d;
+   }
+   chosen.push({...s,width:(2*r+1)*size,pinned:!!a.pin&&!chosen.length});
+   if(chosen.length===target)break;
+   exclude(s);
+  }
+  if(chosen.length===target||gap===1)break;
+ }
+ chosen.sort((s,t)=>Number(t.pinned)-Number(s.pinned)||t.width-s.width||t.rank-s.rank||s.i-t.i);
+ const centers=chosen.map((s,k)=>({id:k+1,i:s.i,x:s.x,y:s.y,height:s.height,width:s.width,
+  role:k===0?'Regional center':s.width>=chosen[0].width*.7?'Town':s.width>=chosen[0].width*.35?'Village':'Hamlet',
+  pinned:s.pinned,shore:s.shore,walk:s.walk===null?null:s.walk*size}));
+ return {centers,requested};
+}
+
+// Meeting wavefronts provide actual level approaches between neighboring
+// centers. Retain a minimum spanning forest of those candidate corridors.
+function corridors(grid,centers){
+ const {sites,cols}=grid,owner=[],prev=[],dist=[],queue=[],edges=new Map();
+ const xy=i=>[sites[i].x,sites[i].y];
+ for(const c of centers){queue.push(c.i);owner[c.i]=c.id;dist[c.i]=0;}
+ for(let k=0;k<queue.length;k++){
+  const i=queue[k];
+  for(const j of [i-cols,i+cols,i%cols?i-1:-1,i%cols<cols-1?i+1:-1]){
+   if(sites[j]?.patch!==sites[i].patch)continue;
+   if(!owner[j]){owner[j]=owner[i];prev[j]=i;dist[j]=dist[i]+1;queue.push(j);}
+   else if(owner[i]<owner[j]){
+    const key=owner[i]+'-'+owner[j],cost=dist[i]+dist[j]+1;
+    if(!edges.has(key)||edges.get(key).cost>cost)edges.set(key,{i,j,cost});
+   }
+  }
+ }
+ const parent=centers.map((_,k)=>k);
+ parent.push(centers.length);
+ function root(n){while(parent[n]!==n){parent[n]=parent[parent[n]];n=parent[n];}return n;}
+ function trace(i){const path=[];for(;i!==undefined;i=prev[i])path.push(xy(i));return path;}
+ const links=[];
+ for(const {i,j} of [...edges.values()].sort((a,b)=>a.cost-b.cost||a.i-b.i)){
+  const from=owner[i],to=owner[j],a=root(from),b=root(to);
+  if(a===b)continue;
+  parent[b]=a;
+  links.push({from,to,kind:'level',points:[...trace(i).reverse(),...trace(j)]});
+ }
+ // A separate component has no proven level approach. A dotted chord
+ // records a relationship only, never a claim that a crossing fits.
+ for(const c of centers)if(root(c.id)!==root(1)){
+  parent[root(c.id)]=root(1);
+  links.push({from:1,to:c.id,kind:'unresolved',points:[xy(centers[0].i),xy(c.i)]});
+ }
+ return links;
+}
+
+export function nwPlanSettlements(base,p){
+ const source=JSON.parse(new TextDecoder().decode(base.bytes)),initial=source.project.world;
+ const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length);
+ const pipeline=nwStartGeneration('landscape',p);
+ function admit(list){
+  const allocation={...initial.allocation.namespaces[0]};
+  const entities=initial.entities.slice();
+  for(const {x,y,width} of list){
+   const h=width/2;
+   const outer=[{x:x-h,y:y-h},{x:x+h,y:y-h},{x:x+h,y:y+h},{x:x-h,y:y+h}];
+   entities.push({kind:'settlement',id:'e:'+allocation.namespace+':'+(++allocation.highWater),
+    geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{},origin:'generated'});
+  }
+  const world={...initial,entities,allocation:{...initial.allocation,namespaces:[allocation]}};
+  return pipeline.admit({...source,project:{...source.project,world}});
+ }
+ let fit,lo=1,hi=centers.length;
+ while(lo<=hi){
+  const n=hi===centers.length?hi:Math.floor((lo+hi)/2);
+  try{fit={...admit(centers.slice(0,n)),n};lo=n+1;}
+  catch(e){if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))throw e;hi=n-1;}
+ }
+ if(!fit)throw Error('The native work budget cannot admit any settlement reserves.');
+ const reason=fit.n<centers.length?'Native validation work budget reached.':requested>fit.n?
+  (fit.n===grid.counts.clear?'No more clear survey squares.':'Native map capacity reached.'):'';
+ centers.length=fit.n;
+ const regionPlan={requested,centers,links:corridors(grid,centers),spacing:grid.size,reason};
+ return {...base,bytes:fit.bytes,planning:fit.planning,plan:fit.view.plan,recipe:p,
+  summary:{...base.summary,regionPlan,seeds:{...base.summary.seeds,civilization:p.regionPlan.seed}}};
+}

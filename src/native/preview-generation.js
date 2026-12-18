@@ -1234,6 +1234,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    dismiss();install(bytes,text,true);return true;
   }
  });
+ button(start,'plan-world','Plan settlements',()=>earth.randomPlan(),'primary');
  button(start,'terrain-only','Terrain & settlements',()=>earth.open());
  const mountains=nwMountMountainMakers({root,make,button,select,row,close:dismiss,
   openEarth(p){mountains.stop();earth.open(p);},

@@ -745,3 +745,11 @@ The preview shows how many main buildings belonged to groups before and after th
 Choose **The Royal Metropolis** under Geography. **Next city center** cycles through busy junctions. Rings mark the center and buildings that grew taller. A line traces the route from a secondary center to the core. Zoom out to follow longer routes. The count includes main buildings within a 95 m walk, with overlapping areas assigned to the nearer center.
 
 Centers sets an upper bound. A sparse village may have none. Density controls how far growth reaches and whether low buildings at the core can gain a second extra storey. The number of addresses stays fixed. Main streets may widen by a metre where access permits. Choose **The Riverlands · v57** for the previous layout without these changes.
+
+### Automatic settlement planning
+
+In Generation Studio, choose **Plan settlements** to generate a fresh landscape with water and automatically reserve land for settlements. To start with a particular landscape, use **Terrain & settlements**, adjust or load terrain and choose **Plan settlements** there. To fix a primary center, use **Find a settlement site**, choose a clear square and click **Plan around selection**.
+
+Leave the settlement count empty for Automatic, or enter a positive count. The default estimates one center per 30 hectares of clear land. Rerolling the plan keeps terrain, water and any pin fixed. The numbered list gives the actual width and elevation of each reserve. The first center is the regional center. Other roles reflect relative reserve size. Solid lines trace potential links on level survey squares. Dashed lines indicate unresolved connections. Neither commits a road.
+
+**Save plan preset** preserves the inputs for replay, including the proposed network. **Use settlement plan** applies the terrain and editable settlement boundaries. A native save retains those boundaries. Roads, lots and buildings are later steps. For an individual developed settlement, choose **Settle here** in the survey instead.
