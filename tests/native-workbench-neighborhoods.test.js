@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('Living neighborhood | mixed street layouts, access and replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwNeighborhoodDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwNeighborhoodDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:40,townVersion:1,landscape:{...nwNeighborhoodDefaults(),seed:42,form:'valley'}};
  for(const neighborhood of [0,false,null,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,neighborhood}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:39}));
@@ -37,7 +37,7 @@ test('Living neighborhood | mixed street layouts, access and replay',async()=>{
 });
 
 test('Organic city | occupied contour streets and replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwOrganicCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwOrganicCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:41,townVersion:1,landscape:{...nwOrganicCityDefaults(),seed:42,form:'valley'}};
  for(const organicCity of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,organicCity}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:40}));
@@ -57,7 +57,7 @@ test('Organic city | occupied contour streets and replay',async()=>{
 });
 
 test('Decorative accessories | independent wings and functional main buildings',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwDecorativeCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwDecorativeCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:42,townVersion:1,landscape:{...nwDecorativeCityDefaults(),seed:42,form:'valley'}};
  for(const decorativeAccessories of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,decorativeAccessories}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:41}));
@@ -96,7 +96,7 @@ test('Decorative accessories | independent wings and functional main buildings',
 });
 
 test('Mountain links | connected summit routes preserve decorative wings',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwLinkedCityDefaults,nwFitWildValley,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwLinkedCityDefaults,nwFitWildValley,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:75,formatVersion:43,townVersion:1,landscape:{...nwLinkedCityDefaults(),seed:75,form:'valley',hillside:40,summit:20}};
  Object.assign(p.landscape,nwFitWildValley(p));
  for(const mountainLinks of [1,false,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,mountainLinks}}));

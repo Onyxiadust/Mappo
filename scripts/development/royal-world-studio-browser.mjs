@@ -3,7 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyNativePreview} from './native-playable.mjs';
-import {nwStudioDefaults} from '../../src/native/preview-generation.js';
+import {nwStudioDefaults,nwCurrentTownContract} from '../../src/native/preview-generation.js';
 import {NW_MOUNTAIN_DEFAULTS} from '../../src/native/mountains.js';
 
 export function verifyStudioReceipt(r,id){
@@ -40,17 +40,21 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('earth-jump').selectOption('sculpt');
   assert(await a('earth-sculpt').evaluate(el=>el.getRootNode().activeElement===el));
   await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
-  const town={...nwStudioDefaults(),name:'Stone Orchard',seed:736};
+  const town={...nwCurrentTownContract().presets.village,name:'Stone Orchard',seed:736};
   await load(town);await show('town');assert.deepEqual(await save('save'),town);
   const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
-  await load(terrain);await show('terrain');assert.deepEqual(await save('mountain-save'),terrain);
+  for(const retired of [terrain,nwStudioDefaults()]){
+   await load(retired);await a('studio-feedback').waitFor({state:'visible'});
+   assert.match(await a('studio-feedback').innerText(),/retired/);
+   await show('town');assert.deepEqual(await save('save'),town);
+  }
+  assert.equal(await a('studio-terrain').count(),0);
   await a('domain').click();await show('domain');
   assert(!(await a('domain-agree').isChecked()));assert(await a('domain-use').isDisabled());
   await load(world);await show('earth');assert.deepEqual(await save('earth-save'),world);
   await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});
   assert.deepEqual(await save('earth-save'),world);
-  await a('mountains').click();await show('terrain');assert.deepEqual(await save('mountain-save'),terrain);
-  await a('mountain-back').click();await show('town');assert.deepEqual(await save('save'),town);
+  await a('earth-back').click();await show('town');assert.deepEqual(await save('save'),town);
   await a('world').click();await show('earth');assert.deepEqual(await save('earth-save'),world);
   await a('earth-close').click();assert.deepEqual(await map(),original);
   assert.deepEqual(errors,[]);

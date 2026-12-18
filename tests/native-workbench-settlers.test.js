@@ -5,7 +5,7 @@ import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview
 import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
 
 test('First Settlers | elevated homes keep local access and dry support under replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwSettlerDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwSettlerDefaults}=await import('../src/native/preview-generation.js');
  const {nwGeometryWorldPolygons}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),formatVersion:27,townVersion:1,landscape:nwSettlerDefaults()};
@@ -32,7 +32,7 @@ test('First Settlers | elevated homes keep local access and dry support under re
 });
 
 test('First Settlers | validate shares and account for the valley core',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwSettlerDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwSettlerDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:27,townVersion:1,landscape:nwSettlerDefaults()};
  for(const hillside of [-1,91,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,hillside}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:26}));
@@ -47,7 +47,7 @@ test('First Settlers | validate shares and account for the valley core',async()=
 });
 
 test('Mountain Roads | native valley reachability and measured switchback grades',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:28,townVersion:1,landscape:nwMountainRoadDefaults()};
  const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
  const w=h.view().document.project.world,g=nwPlanningGround(w);
@@ -72,7 +72,7 @@ test('Mountain Roads | native valley reachability and measured switchback grades
 });
 
 test('Mountain Roads | grade limits and partial links survive preset replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwMountainRoadDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:28,townVersion:1,landscape:{...nwMountainRoadDefaults(),form:'coast',roadGrade:18}};
  for(const roadGrade of [4,26,15.1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,roadGrade}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:27}));
@@ -85,7 +85,7 @@ test('Mountain Roads | grade limits and partial links survive preset replay',asy
 });
 
 test('Royal Reservations | approaches precede lots and preserve terrain and water',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReservationDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReservationDefaults}=await import('../src/native/preview-generation.js');
  const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),formatVersion:29,townVersion:1,landscape:{...nwReservationDefaults(),seed:46,form:'coast'}};
@@ -105,7 +105,7 @@ test('Royal Reservations | approaches precede lots and preserve terrain and wate
 });
 
 test('Royal Reservations | reject invalid flags and replay reserved approaches',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReservationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReservationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:29,townVersion:1,landscape:{...nwReservationDefaults(),seed:55,form:'coast'}};
  for(const reserveClimbs of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reserveClimbs}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:28}));
@@ -116,7 +116,7 @@ test('Royal Reservations | reject invalid flags and replay reserved approaches',
 });
 
 test('Climbing City | shared ramps serve reopened public streets',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwClimbingDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwClimbingDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:30,townVersion:1,landscape:{...nwClimbingDefaults(),seed:44,form:'alpine'}};
  for(const sharedClimbs of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,sharedClimbs}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:29}));
@@ -144,7 +144,7 @@ test('Climbing City | shared ramps serve reopened public streets',async()=>{
 });
 
 test('Contour Streets | fitted lots retain access and valley junctions',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwFrontageDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwFrontageDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwGeometryWorldPolygons,nwGeometryPointLocation,nwRoadLocateStation,nwRoadCentreline}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),formatVersion:31,townVersion:1,landscape:{...nwFrontageDefaults(),seed:42,form:'valley'}};

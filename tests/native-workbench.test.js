@@ -472,7 +472,7 @@ test('RV-05 a wheel can overtake a queued restore and only the final quiet frame
 test('IX-C covers all Master Masons families, with open courts, ridges, hips and valleys',async()=>{
  const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
  const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
- const {nwStudioDefaults,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
  const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),formatVersion:11,generator:3,seed:16,hearts:[{kind:'market',position:[25,25],strength:100}],places:[],
@@ -624,7 +624,82 @@ test('RT-01 corridor width, physical occupancy and road isolation',()=>{
  assert.equal(s.cells[3].roadSteps,null);assert.equal(s.patches.length,2);
 });
 
-import {nwMountainBands,nwMountainRecipe,nwMountainWorld,NW_MOUNTAIN_DEFAULTS} from '../src/native/mountains.js';
+import {nwArchitectCanvas} from '../src/native/grand-architects.js';
+import {nwMountainPass} from '../src/native/mountain-pass.js';
+import {NW_NATURAL_FORMS,nwNaturalOrder} from '../src/native/natural-order.js';
+import {nwEmptyProject} from '../src/native/engine/world-structure.js';
+import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from '../src/native/engine/preview-host.js';
+import {NW_APP_VERSION} from '../src/native/version.js';
+import {nwLandscapeSeeds} from '../src/native/mountains.js';
+// Build historical editable fixtures for the low-level terrain and property
+// tests here. The standalone Studio no longer assembles Terrain maps.
+function nwMountainWorld(recipe){
+ const p=nwMountainRecipe(recipe),land=p.formatVersion<15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const bands=land?.bands??nwMountainBands(p);
+ return nwBuildLandscape(p,bands,land);
+}
+function nwBuildLandscape(p,bands,land){
+ const pipeline=nwStartGeneration('landscape',p);
+ const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
+ const id=i=>'e:'+ns+':'+(i+1);
+ project.world.entities=bands.map(({name,outer,parent,deltaMm},i)=>({
+  id:id(i),kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
+  payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
+ }));
+ let flow=null;
+ const waters=land?.waters??[];
+ for(const {name,waterKind,geometry} of waters)
+  project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
+ const ground=pipeline.ground(project);
+ if(land){
+  const heights=land.path.map(v=>ground.terrain.surface(v).heightMm);
+  if(!heights.every((h,i)=>Number.isFinite(h)&&(!i||h<=heights[i-1]))||heights[0]-heights.at(-1)!==p.rise*p.levels*1000)
+   throw Error('River endpoints do not form a downhill path.');
+  flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
+ }
+ project.world.allocation.namespaces[0].highWater=project.world.entities.length;
+ if(p.travel)nwMountainPass(project,p,ground);
+ const {settlement,terraces,roads}=pipeline.settle(project,p,ground);
+ const time=new Date().toISOString();
+ const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
+  createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project,...(p.architecture||p.grounds&&terraces.estates.length?{canvas:nwArchitectCanvas(project,terraces.architecture,null,terraces.estates)}:{})},nwCreateStructureMeter());
+ const {bytes,view,planning}=pipeline.admit(doc);
+ const {plan,document}=view,b=plan.bounds;
+ const size=Math.ceil(Math.max(b.maxX-b.minX,b.maxY-b.minY)/20);
+ const survey=nwSurveyTerrain(document.project,{x:Math.floor((b.maxX+b.minX)/2)-10*size,
+  y:Math.floor((b.maxY+b.minY)/2)-10*size,size,cols:20,rows:20});
+ if(flow){
+  const falls=plan.areas.find(a=>a.waterKind==='river')?.falls??[];
+  if(falls.length!==p.levels||falls.reduce((n,f)=>n+Math.abs(f.riseMm),0)!==(flow.source-flow.outlet)*1000)
+   throw Error('Incomplete river descent. Change the seed or width.');
+  flow.falls=falls.length;
+ }
+ let route=null;
+ if(p.travel){
+  const ramps=plan.roads.filter(r=>r.incline);
+  route={ramps:ramps.length,grade:Math.max(...ramps.map(r=>r.grade)),length:0,bends:0};
+  if(roads){
+   route.branches=roads.branches;
+   route.bridges=roads.branches.filter(b=>b.deck).length;
+  }
+  if(route.grade>p.grade)throw Error('Route exceeds the selected grade limit.');
+  for(const r of plan.roads){
+   route.bends+=r.points.length-2;
+   for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
+  }
+ }
+ const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
+  routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
+  squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
+  ...(p.architecture?{compounds:terraces.architecture.compounds,requestedCompounds:terraces.architecture.requested,
+   auxiliaryBuildings:terraces.architecture.wings,simplified:terraces.architecture.simplified,roofCount:terraces.architecture.wings+terraces.placed}:{}),
+  ...(p.plots?{surveyed:terraces.lots.length,corners:terraces.lots.filter(l=>l.corner).length,yardGain:terraces.lots.reduce((n,l)=>n+l.gain,0)}:{}),
+  ...(p.growth?{satellites:terraces.satellites,plannedSatellites:terraces.plannedSatellites,requestedSatellites:p.growth.satellites,openLots:terraces.gaps.length}:{}),
+  ...(roads?{bridges:route.bridges,approaches:p.hearts.length,exits:p.arteries.exits.length}:{}),requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
+ return {bytes,planning,plan,survey,bands,...(document.canvas?{canvas:document.canvas}:{}),recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
+}
+
+import {nwMountainBands,nwMountainRecipe,NW_MOUNTAIN_DEFAULTS} from '../src/native/mountains.js';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles',()=>{
@@ -1079,7 +1154,7 @@ test('RT-10 | API landscape preview, consent, stale replacement, cancel and dete
  assert.equal(next.effectiveSeeds.terrain,info.effectiveSeeds.terrain);
  assert.notEqual(next.effectiveSeeds.water,info.effectiveSeeds.water);
  const a=w.previewLandscape({text}),b=w.previewLandscape({text:next.text});
- assert(Object.isFrozen(a.summary.seeds));assert.equal(a.summary.flow.falls,info.preset.levels);
+ assert(Object.isFrozen(a.summary.seeds));assert.equal(a.summary.water.counts.river,1);
  assert.throws(()=>w.applyGeneration({previewId:a.previewId,replace:true}),/expired/);
  assert.throws(()=>w.applyGeneration({previewId:b.previewId,replace:false}),/replacement/);
  w.cancelGeneration({previewId:b.previewId});
@@ -1096,7 +1171,7 @@ import {nwStartGeneration,nwCurrentPlan} from '../src/native/generation-foundati
 import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
 import {NW_LIMITS as ruLimits} from '../src/native/engine/world-structure.js';
 test('RU-02 | flat source keeps zero seed overrides and separates counts from square targets',async()=>{
- const {nwStudioContract,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwStudioContract,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
  const p=structuredClone(nwStudioContract().presets.village);
  p.locks={roads:0,parcels:123};
  const draft=nwStartGeneration('flat',p);
@@ -1246,14 +1321,13 @@ test('RU-04 | current-map site and exceptions preserve authored records and the 
 test('RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const {api}=nwCreatePlaygroundSession(),w=api.world;
- assert(w.getLandscapeContract().versions.includes(9));
+ assert(!w.getLandscapeContract().versions.includes(9));
  w.generate({preset:'small',seed:123,name:'Existing',replace:true});
  const text=JSON.stringify(ruRealm([ruAnchor('temple')]));
- const a=w.previewLandscape({text});
- assert.equal(a.summary.hearts,1);
- w.applyGeneration({previewId:a.previewId,replace:true});
- w.reset({replace:true});
- assert.deepEqual(JSON.parse(w.getGenerationPreset()).hearts,[ruAnchor('temple')]);
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:text}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
 });
 
 const ruRoads=(base,layout='organic',water='auto',exits=[])=>({...base,formatVersion:10,arteries:{layout,water,exits}});
@@ -1395,11 +1469,12 @@ test('RU-06 | quarter choices change native buildings and respect current map re
 test('RU-06 | landscape API keeps the selected growth controls through apply and reset',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const w=nwCreatePlaygroundSession().api.world,p=ruLiving(rtTerrace(),{quarter:'commercial'});
- assert(w.getLandscapeContract().versions.includes(11));
+ assert(!w.getLandscapeContract().versions.includes(11));
  w.generate({preset:'small',seed:123,name:'Existing',replace:true});
- const a=w.previewLandscape({text:JSON.stringify(p)});
- w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
- assert.deepEqual(JSON.parse(w.getGenerationPreset()).growth,p.growth);
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:JSON.stringify(p)}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
 });
 
 const ruSurvey=(base,plots={})=>({...base,formatVersion:12,plotBase:base.formatVersion,plots:{
@@ -1474,11 +1549,12 @@ test('RU-07 | surveying a current map respects denied ground and keeps the origi
 test('RU-07 | landscape API preserves the survey plan through apply and reset',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const w=nwCreatePlaygroundSession().api.world,p=ruSurvey(ruLiving(rtTerrace()));
- assert(w.getLandscapeContract().versions.includes(12));
+ assert(!w.getLandscapeContract().versions.includes(12));
  w.generate({preset:'small',seed:123,name:'Existing',replace:true});
- const a=w.previewLandscape({text:JSON.stringify(p)});
- assert(a.summary.surveyed>0);w.applyGeneration({previewId:a.previewId,replace:true});w.reset({replace:true});
- assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:JSON.stringify(p)}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
 });
 
 import {NW_ARCHITECT_DEFAULTS,nwDefaultCharter} from '../src/native/architecture-rules.js';
@@ -1620,7 +1696,7 @@ test('RU-10 | a civilization reroll holds the estuary and roof edits preserve th
 });
 
 test('River towns | one world contains the complete town, descending water and editable crossings on both banks',async()=>{
- const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const {nwRiverDefaults}=await import('../src/native/river-town.js');
@@ -1652,14 +1728,14 @@ test('River towns | one world contains the complete town, descending water and e
 
 test('River towns | preview, consent, application and reset replay both landscape and settlement',async()=>{
  const {nwStudioContract}=await import('../src/native/preview-generation.js');
- const {nwRiverDefaults}=await import('../src/native/river-town.js');
- const p={...nwStudioContract().presets.village,formatVersion:19,townVersion:1,landscape:nwRiverDefaults()};
+ const {nwMetropolisDefaults}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioContract().presets.village,formatVersion:58,townVersion:1,landscape:nwMetropolisDefaults(),locks:{roads:42}};
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const w=nwCreatePlaygroundSession().api.world,text=JSON.stringify(p);
  w.generate({preset:'small',seed:123,name:'Existing',replace:true});
  const original=w.getSnapshot().project,proposal=w.previewGeneration({text});
  assert.deepEqual(w.getSnapshot().project,original);
- assert.equal(proposal.summary.buildings,18);
+ assert.equal(proposal.summary.principalBuildings,18);
  w.applyGeneration({previewId:proposal.previewId,replace:true});
  const first=w.getSnapshot().project;
  assert.deepEqual(first,JSON.parse(proposal.archive).project);
@@ -1669,7 +1745,7 @@ test('River towns | preview, consent, application and reset replay both landscap
 });
 
 test('World Forge | geography precedes population, respects bounds and survives replay',async()=>{
- const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwForgeDefaults}=await import('../src/native/river-town.js');
  const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
@@ -1704,7 +1780,7 @@ test('World Forge | geography precedes population, respects bounds and survives 
 });
 
 test('World Forge | retained terrain cannot be edited under the same ID',async()=>{
- const {nwStudioDefaults,nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
  const {nwForgeDefaults}=await import('../src/native/river-town.js');
  const host=nwMountainHost();
  host.open(nwStudioTown({...nwStudioDefaults(),formatVersion:20,townVersion:1,landscape:nwForgeDefaults()}).bytes);
@@ -1737,7 +1813,7 @@ test('Mountain Gods | continuous ridge contours enclose distinct summits on conn
 });
 
 test('Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwRangeDefaults}=await import('../src/native/river-town.js');
  const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
@@ -1787,7 +1863,7 @@ test('Shaping the Earth | broadened contours preserve the field and split at low
 });
 
 test('Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay',async()=>{
- const {nwStudioDefaults,nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwEarthDefaults,NW_EARTH_FORMS}=await import('../src/native/river-town.js');
  const p={...nwStudioDefaults(),formatVersion:22,townVersion:1,landscape:nwEarthDefaults()};
  for(const change of [{formation:'__proto__'},{formation:1},{breadth:-1},{breadth:1.1},{breadth:101},{breadth:null}]){
@@ -1823,7 +1899,7 @@ test('Shaping the Earth | dry buffered summit sites, signed formations, fixed wa
 });
 
 test('Watershed | native mountain springs descend to real confluences and a lake or coastal outlet',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwWatershedDefaults}=await import('../src/native/river-town.js');
  const {nwGeometryPointLocation,nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
  const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
@@ -1871,7 +1947,7 @@ test('Watershed | native mountain springs descend to real confluences and a lake
 });
 
 test('Royal Land Survey | dry connected sites precede streets and exclude occupied tiles',async()=>{
- const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
  const {nwWatershedDefaults}=await import('../src/native/river-town.js');
  const {nwRoyalSurvey}=await import('../src/native/land-survey.js');
  const base={...nwStudioDefaults(),formatVersion:23,townVersion:1,landscape:nwWatershedDefaults()};
@@ -1909,7 +1985,7 @@ test('Royal Land Survey | dry connected sites precede streets and exclude occupi
 
 test('Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing',async()=>{
  const {nwWildDefaults}=await import('../src/native/river-town.js');
- const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:24,townVersion:1,landscape:{...nwWildDefaults(),spanX:960,spanY:1080}};
  for(const change of [{density:-1},{density:101},{branching:1.1},{ruggedness:101},{breadth:null},{waterSeed:-1},{streams:2}]){
   assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...change}}));
@@ -1938,7 +2014,7 @@ test('Untamed Earth | seeded contours, fixed geography, independent streams and 
 });
 
 test('Winding Waters | native mountain forks meet the valley river above real crossings and an outlet',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
  const {nwWindingDefaults}=await import('../src/native/river-town.js');
  const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
@@ -1978,7 +2054,7 @@ test('Winding Waters | native mountain forks meet the valley river above real cr
 });
 
 test('Winding Waters | six-level headwater edits fit the normal review and history budgets',async()=>{
- const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
  const {nwWindingDefaults}=await import('../src/native/river-town.js');
  const p={...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape:{...nwWindingDefaults(),seed:46,form:'alpine',levels:6,rise:24,breadth:96,winding:100}};
  const h=nwMountainHost();h.open(nwStudioTown(p).bytes);
@@ -1990,7 +2066,7 @@ test('Winding Waters | six-level headwater edits fit the normal review and histo
 
 test('Winding Waters | bank clearance follows the actual shoreline on both sides',async()=>{
  const {nwWindingDefaults,nwRiverTownPlan}=await import('../src/native/river-town.js');
- const {nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
  const landscape={...nwWindingDefaults(),seed:43};
  const {dry}=nwRiverTownPlan(landscape);
  const a=nwStudioTown({...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape});
@@ -2007,7 +2083,7 @@ test('Winding Waters | bank clearance follows the actual shoreline on both sides
 });
 
 test('Living Landscape | dry raised shelves near the town and an open valley across seeds',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
  const {nwLivingDefaults,nwValleyAxis,nwRiverTownPlan}=await import('../src/native/river-town.js');
  const base={...nwStudioDefaults(),formatVersion:26,townVersion:1,landscape:nwLivingDefaults()};
  for(const valleyInset of [-1,100.01,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,valleyInset}}));

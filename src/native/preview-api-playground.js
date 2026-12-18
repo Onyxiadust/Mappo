@@ -5,7 +5,7 @@ import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwFitCamera,nwDrawNative} from './preview-renderer.js';
 
 // Private sandbox adapter. No main editor host, facade, storage or DOM references.
-export function nwCreatePlaygroundSession(){
+export function nwCreatePlaygroundSession({townContract,readTown,buildTown}={}){
  const host=nwCreateEditorHost();let pending=null;
  const accepted=(view,reason)=>{pending=null;integration.publish(reason);return view;};
  function requestReview(q){
@@ -29,7 +29,7 @@ export function nwCreatePlaygroundSession(){
   const displacement={targetId:q.targetId,dx:q.dx,dy:q.dy};
   return pending=op==='translate-direct'?host.previewMove(displacement):op==='translate-access'?host.previewAccess(displacement):op==='translate-adaptive'?host.previewClearance({...displacement,operation:'adaptive-move'}):host.previewCoordinated(q);
  }
- const integration=nwCreatePublicApi({requestAuthorityAudit:host.authorityAudit?(id=>host.authorityAudit(id)):null,requestAdministrativeImpact:host.administrativeImpact?(q=>host.administrativeImpact(q)):null,normalizeLawIntent:host.normalizeLawIntent?(q=>host.normalizeLawIntent(q)):null,
+ const integration=nwCreatePublicApi({townContract,readTown,buildTown,requestAuthorityAudit:host.authorityAudit?(id=>host.authorityAudit(id)):null,requestAdministrativeImpact:host.administrativeImpact?(q=>host.administrativeImpact(q)):null,normalizeLawIntent:host.normalizeLawIntent?(q=>host.normalizeLawIntent(q)):null,
   view:()=>host.view(),requestReview,isReviewCurrent:r=>host.isReviewCurrent(r),
   requestApply:(r,ids)=>{try{return accepted(host.applyMove(r,ids),'apply');}finally{pending=null;}},
   requestCancel:()=>{host.cancelMove();pending=null;},
@@ -52,7 +52,7 @@ export function nwCreateApiPlayground(doc,win){
  const inputs=make('section'),outputs=make('section');layout.append(inputs,outputs);
  const label=(title,e)=>{const l=make('label',null,title);l.append(e);return l;};
  const examples=make('select','nw-api-example');
- for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['studio','Preview a Studio town'],['landscape','Preview an alpine river'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
+ for(const [value,title] of [['read','Read road records'],['junction','Create junction'],['road-width','Change road width'],['move','Translate a junction'],['rotate','Rotate parcel'],['vertex','Insert parcel vertex'],['land','Create parcel'],['policy','Lock parcel pose'],['studio','Preview a Studio town'],['landscape','Preview a World river'],['invalid','Unsupported request']]){const o=make('option',null,title);o.value=value;examples.append(o);}
  const method=make('select','nw-api-method');for(const name of ['edit.preview','world.getEntities','world.getSnapshot','world.getEntity','edit.history','edit.lastAttempt','edit.diagnosticJournal','world.exportArchive','world.previewGeneration','world.previewLandscape','world.getGenerationContract']){const o=make('option',null,name);o.value=name;method.append(o);}
  const request=make('textarea','nw-api-request');request.rows=12;request.spellcheck=false;request.maxLength=65536;
  const reference=make('input','nw-api-reference');reference.type='checkbox';

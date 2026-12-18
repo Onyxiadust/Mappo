@@ -3,7 +3,7 @@
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
-import {nwMountainWorld} from '../../src/native/mountains.js';
+import {nwWorldPreset,nwMountainWorld} from '../../src/native/mountains.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 import {nwWorldCapacity} from '../../src/native/engine/world-structure.js';
 import {NW_ARCHITECT_DEFAULTS} from '../../src/native/architecture-rules.js';
@@ -55,7 +55,7 @@ function components(entities){
  return new Set([...parents.keys()].map(root)).size;
 }
 function evaluate(p){
- const generate=nwMountainWorld,row={},start=performance.now();
+ const generate=q=>nwMountainWorld(nwWorldPreset(q)),row={},start=performance.now();
  let phase='generate';
  try{
   const city=generate(p);row.ms=Math.round(performance.now()-start);
@@ -85,7 +85,9 @@ function evaluate(p){
   row.preserved=hash(core(doc))===hash(core(again.view().document));
   phase='replay';
   const norm=d=>hash(JSON.stringify(core(d)).replace(/[0-9a-f]{32}/g,'namespace'));
-  row.replay=norm(doc)===norm(decode(generate(JSON.parse(JSON.stringify(p))).bytes));
+  const replay=generate(JSON.parse(JSON.stringify(p)));
+  row.replay=norm(doc)===norm(decode(replay.bytes));
+  if(!row.replay)row.secondShape=hash(visual(replay.plan));
   if(!row.preserved||!row.replay)throw Error('Archive or replay mismatch');
   row.status=issues.length?'partial':'complete';row.reason=issues.join(', ');
  }catch(e){

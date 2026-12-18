@@ -12,7 +12,7 @@ import {nwSettleShelves} from './terraces.js';
 import {nwMicroSurvey,NW_MICRO_LOTS} from './land-survey.js';
 import {nwStartGeneration,nwPlanningPanel,nwCurrentPlan} from './generation-foundation.js';
 import {nwMountDomain} from './preview-domain.js';
-import {nwMountainRecipe,nwMountMountainMakers,nwMountEarth} from './mountains.js';
+import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
 import {NW_ESTATE_GUILDS,NW_ESTATE_WINGS,NW_MASON_NAMES,nwBaseTownEngine} from './engine/town-generator.js';
@@ -86,6 +86,17 @@ function nwStudioFor(p){
 export const nwStudioLayers=nwOriginalStudio.layers;
 export const nwStudioDefaults=nwOriginalStudio.defaults;
 export const nwStudioContract=nwOriginalStudio.contract;
+export function nwCurrentTownContract(){
+ const contract=nwStudioContract();
+ for(const p of Object.values(contract.presets)){
+  p.townVersion=p.formatVersion;p.formatVersion=58;p.landscape=nwMetropolisDefaults();
+ }
+ return {...contract,formatVersion:58};
+}
+export function nwCurrentTownPreset(p){
+ if(p?.formatVersion!==58)throw Error('Choose a current Town v58 preset. Older town presets are retired. Editable maps still open normally.');
+ return nwCheckStudioPreset(p);
+}
 export function nwCheckStudioPreset(p){return nwStudioFor(p).check(p);}
 export const nwSettlerDefaults=()=>({...nwLivingDefaults(),hillside:20,summit:10});
 export const nwMountainRoadDefaults=()=>({...nwSettlerDefaults(),roadGrade:24});
@@ -120,7 +131,10 @@ export const nwConfluenceDefaults=()=>({...nwRiverKingdomDefaults(),confluence:t
 export const nwHeightMasonDefaults=()=>({...nwUpperDefaults(),upperMasons:true});
 export const nwUpperDefaults=()=>({...nwCivicDefaults(),upperArchitecture:true});
 const nwSurveyWorlds=new WeakMap();
-export function nwStudioTown(p){return nwStudioFor(p).town(p);}
+// Component stages are also exercised independently by the engine suite.
+// Studio and the public API admit complete current presets only.
+export function nwTownStage(p){return nwStudioFor(p).town(p);}
+export function nwStudioTown(p){return nwTownStage(nwCurrentTownPreset(p));}
 
 // Explicit resizing only. Measure a detached valley trial with the same
 // street seeds. The final plan still reserves and validates relief first.
@@ -131,7 +145,7 @@ export function nwFitWildValley(p){
  const direction=p.formatVersion>=26?nwValleyAxis(p.landscape):axis;
  const bounds={spanX:6000,spanY:6000};
  const trial=p.formatVersion>=25?nwStudioFor(p).town({...p,landscape:{...p.landscape,axis:direction,...bounds}},true):
-  nwStudioTown({...p,formatVersion:20,landscape:{form,axis,width,levels,rise,seed,...bounds}});
+  nwTownStage({...p,formatVersion:20,landscape:{form,axis,width,levels,rise,seed,...bounds}});
  const {project}=JSON.parse(new TextDecoder().decode(trial.bytes));
  let x=0,y=0;
  function measure(t){x=Math.max(x,Math.abs(t.x));y=Math.max(y,Math.abs(t.y));}
@@ -182,12 +196,12 @@ export function nwMountGenerationStudio(doc,{classic,view,busy,blocked,install})
   panel?.dispose();panel=next;panel.open();
  }
  function switchDraft(studio,draft,recipe,restore){
-  if(!studio)change(nwOriginalStudio,previous??nwStudioDefaults(),'custom');
+  if(!studio)change(nwOriginalStudio,previous??nwCurrentTownContract().presets.hearth,'custom');
   else change(studio,draft,recipe,restore);
  }
  launch.onclick=()=>{
   if(busy()){blocked();return;}
-  if(panel)panel.open();else change(nwOriginalStudio,{...nwStudioDefaults(),landscape:nwMetropolisDefaults()},'hearth');
+  if(panel)panel.open();else change(nwOriginalStudio,nwCurrentTownContract().presets.hearth,'hearth');
  };
 }
 
@@ -840,7 +854,6 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   canRead:()=>dialog.open&&!busy()&&view()===current,archiveLimit:NW_ARCHIVE_LIMITS.bytes,terrainLimit:NW_LANDSCAPE_BYTES});
  const worldPage=studio.page('earth','World','world');
  const {frame,actions}=studio.page('town','Town','studio-town-tab');
- const terrainPage=studio.page('terrain','Terrain','mountains');
  const domainPage=studio.page('domain','Current map','domain');
  const body=row(frame,'main'),side=row(body,'side'),viewer=row(body,'view'),tools=row(viewer,'tools');
  const stage=row(viewer,'stage'),canvas=make(stage,'canvas','map');canvas.setAttribute('aria-label','Town preview. Drag to pan and scroll to zoom.');
@@ -885,7 +898,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
 
 
  const biome=select(quickLand,'world-form','Geography',[
-  ['valley','River valley'],['alpine','Alpine lake district'],['coast','Coastal estuary'],['flat','Flat town only']
+  ['valley','River valley'],['alpine','Alpine lake district'],['coast','Coastal estuary']
  ]);
  const landSettings=make(more,'details','world-settings');
  make(landSettings,'summary',null,'Terrain and water');
@@ -1142,13 +1155,12 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const landHint=make(landSettings,'p',null,'','hint');
  course.onchange=()=>{p.landscape.axis=course.value;schedule();};
  biome.onchange=()=>{
-  if(biome.value==='flat'){delete p.landscape;seedControls.land.lock.checked=seedControls.water.lock.checked=false;}
-  else p.landscape={...(p.landscape??nwMetropolisDefaults()),form:biome.value};
+  p.landscape.form=biome.value;
   syncLand();schedule();
  };
  function syncLand(){
   houseDriveway.parentElement.hidden=!!p.landscape?.decorativeAccessories;
-  biome.value=p.landscape?.form??'flat';landSettings.hidden=!p.landscape;
+  biome.value=p.landscape.form;
   if(p.landscape){
    civicChoice.parentNode.hidden=!p.landscape.civicCenter;
    civicChoice.value=p.landscape.civicCenter??'auto';
@@ -1289,24 +1301,20 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  }
  const shared={root,make,button,select,row,check,savePreset:studio.savePreset,accept:installLandscape};
  const earth=nwMountEarth({...shared,...worldPage});
- const mountains=nwMountMountainMakers({...shared,...terrainPage});
  const domain=nwMountDomain({...shared,...domainPage,source:()=>current,
   accept(bytes,planning){
    if(!nwCurrentPlan(planning,view())||busy())return false;
    dismiss();install(bytes,null);return true;
   }
  });
- if(landscape?.terrain)mountains.restore(landscape.terrain);
  if(landscape?.earth)earth.restore(landscape.earth);
  function choose(key,next){
   if(active==='earth')earth.stop();
-  if(active==='terrain')mountains.stop();
   if(active==='domain')domain.pause();
   if(active==='town'){++token;reading=false;invalidate();}
   active=key;studio.activate(key);
   if(key==='earth'||key==='town')defaultPage=key;
   if(key==='earth')earth.open(next);
-  else if(key==='terrain')mountains.open(next);
   else if(key==='domain')domain.open();
   else if(next)adopt(next);
   else{
@@ -2001,14 +2009,14 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  }
  function readPreset(next){
   if(next?.format==='mappo-mountain-preset'){
-   const checked=nwMountainRecipe(next);
-   choose(checked.formatVersion>=15?'earth':'terrain',checked);
+   choose('earth',nwWorldPreset(next));
    return;
   }
   if(next?.format!=='mappo-generation-preset')throw Error('Choose a town or landscape preset. Open map saves with Open native.');
+  nwCurrentTownPreset(next);
   const selected=nwStudioFor(next);
-  if(selected===nwOriginalStudio&&!pack&&(next.formatVersion===1||next.formatVersion>=19)){
-   choose('town',nwCheckStudioPreset(next));
+  if(selected===nwOriginalStudio&&!pack){
+   choose('town',next);
   }else loadDraft(selected,next,'custom');
  }
  const guild=make(more,'div','guild-panel');
@@ -2590,12 +2598,12 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  const observer=new ResizeObserver(()=>{if(dialog.open){camera=null;paint();}});observer.observe(canvas);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
- dialog.addEventListener('close',()=>{if(dialog.open)return;active=null;studio.reset();domain.stop();earth.stop();mountains.stop();++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;active=null;studio.reset();domain.stop();earth.stop();++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
   open(){current=view();dialog.showModal();side.scrollTop=0;choose(defaultPage);},
   advancedOpen:()=>more.open,
-  landscape:()=>({terrain:mountains.snapshot(),earth:earth.snapshot()}),
-  dispose(){domain.stop();earth.stop();mountains.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
+  landscape:()=>({earth:earth.snapshot()}),
+  dispose(){domain.stop();earth.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };
 }
 

@@ -6,7 +6,7 @@ import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} fr
 import {NW_LIMITS as ruLimits} from '../src/native/engine/world-structure.js';
 
 test('Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:44,townVersion:1,landscape:{...nwInhabitedDefaults(),seed:48}};
  for(const inhabitedValley of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,inhabitedValley}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:43}));
@@ -40,7 +40,7 @@ test('Inhabited valley | dry lake frontage, occupied approaches and curved mount
 });
 
 test('Living streets | river infill, high street contours and driveway-free courtyard wings',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwLivingStreetDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwLivingStreetDefaults,nwInhabitedDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:45,townVersion:1,landscape:{...nwLivingStreetDefaults(),form:'alpine',seed:44}};
  for(const livingStreets of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,livingStreets}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:44}));
@@ -68,7 +68,7 @@ test('Living streets | river infill, high street contours and driveway-free cour
 });
 
 test('Living mountains | rebuild detached terrain, protect access and retain constrained worlds',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReconstructionDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReconstructionDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:46,townVersion:1,landscape:nwReconstructionDefaults()};
  for(const reconstruct of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reconstruct}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:45}));
@@ -94,7 +94,7 @@ test('Living mountains | rebuild detached terrain, protect access and retain con
 });
 
 test('Mountain architects | occupied rims, short bends and graded shortcuts',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwMountainArchitectDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwMountainArchitectDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:47,townVersion:1,landscape:{...nwMountainArchitectDefaults(),seed:46,form:'coast'}};
  for(const architectShelves of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,architectShelves}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:46}));
@@ -120,7 +120,7 @@ test('Mountain architects | occupied rims, short bends and graded shortcuts',asy
 });
 
 test('Architectural reclamation | yard-aware bends and independent upper wings',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReclamationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReclamationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:48,townVersion:1,landscape:{...nwReclamationDefaults(),seed:44,form:'alpine'}};
  for(const reclaimYards of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reclaimYards}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:47}));
@@ -144,7 +144,7 @@ test('Architectural reclamation | yard-aware bends and independent upper wings',
 });
 
 test('Great consolidation | occupied hillside branch and closer neighborhoods',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwConsolidationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwConsolidationDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:49,townVersion:1,landscape:{...nwConsolidationDefaults(),seed:47,form:'alpine'}};
  for(const consolidate of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,consolidate}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:48}));

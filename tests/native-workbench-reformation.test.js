@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('Great reformation | rank finished coastal districts while retaining access and the brook',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReformDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReformDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:53,townVersion:1,landscape:{...nwReformDefaults(),form:'coast',seed:43}};
  for(const reform of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,reform}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:52}));

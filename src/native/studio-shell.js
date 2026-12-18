@@ -64,11 +64,11 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
    page.tab.setAttribute('aria-pressed',String(name===key));
   }
   // Keep the established automation and keyboard targets for each context.
-  const prefix=key==='terrain'?'mountain':key;
+  const prefix=key;
   pages.get('town').tab.id=key==='town'?'studio-town-tab':prefix+'-back';
   picker.id=key==='town'?'preset':prefix+'-file';
   browse.id=key==='town'?'preset-browse':prefix+'-load';
-  cancel.id=key==='town'?'close':key==='terrain'?'mountain-cancel':prefix+'-close';
+  cancel.id=key==='town'?'close':prefix+'-close';
  }
  function savePreset(parent,id,getRecipe){
   return button(parent,id,'Save preset',()=>{

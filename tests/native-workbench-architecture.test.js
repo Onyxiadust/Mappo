@@ -5,7 +5,7 @@ import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview
 import {NW_ARCHITECT_DEFAULTS,nwDefaultCharter} from '../src/native/architecture-rules.js';
 
 test('Upper architecture | selected footprints reach terraces and preserve civic sites',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwUpperDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwUpperDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:35,townVersion:1,landscape:{...nwUpperDefaults(),seed:42,form:'valley',civicCenter:'river'}};
  for(const upperArchitecture of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,upperArchitecture}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:34}));
@@ -36,7 +36,7 @@ test('Upper architecture | selected footprints reach terraces and preserve civic
 });
 
 test('Highland masons | controls, district preferences and upper entrance preservation',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwHeightMasonDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwHeightMasonDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwDefaultCharter}=await import('../src/native/architecture-rules.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:36,townVersion:11,generator:3,
   hearts:['market','green'].map(kind=>({kind,strength:100,position:null})),
@@ -79,7 +79,7 @@ test('Highland masons | controls, district preferences and upper entrance preser
 });
 
 test('Upper households | native wings share access and preserve civic lots',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwLivingHouseDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwLivingHouseDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:37,townVersion:1,landscape:{...nwLivingHouseDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'summit'}};
@@ -119,7 +119,7 @@ test('Upper households | native wings share access and preserve civic lots',asyn
 });
 
 test('Great estates | shared charters, growth and stamps at both heights',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwGreatHeightDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwGreatHeightDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:38,townVersion:1,landscape:{...nwGreatHeightDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'river'}};
  for(const estateStage of [null,4,-1,1.1])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,estateStage}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:37}));
@@ -151,7 +151,7 @@ test('Great estates | shared charters, growth and stamps at both heights',async(
 });
 
 test('Universal architect | one household fitter across all elevations',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwUniversalDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwUniversalDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwGeometryWorldPolygons,nwClassifyOccupiedArea}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),seed:42,formatVersion:39,townVersion:1,landscape:{...nwUniversalDefaults(),seed:42,form:'valley',upperHouseholds:100,civicCenter:'river'}};

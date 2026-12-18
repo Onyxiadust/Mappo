@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('Serpentine roads | bend coastal approaches with unchanged crossings and bound doors',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwSerpentineDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwSerpentineDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:56,townVersion:1,landscape:{...nwSerpentineDefaults(),form:'coast',seed:43}};
  for(const serpentine of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,serpentine}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:55}));

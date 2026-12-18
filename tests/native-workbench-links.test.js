@@ -4,7 +4,7 @@ import {nwCreateStructureMeter} from '../src/native/engine/world-structure.js';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('Missing Links | provisional repairs preserve requested levels and reopen on public roads',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwRepairDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwRepairDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:32,townVersion:1,landscape:{...nwRepairDefaults(),seed:51,form:'valley'}};
  for(const repairGaps of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,repairGaps}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:31}));
@@ -33,7 +33,7 @@ test('Missing Links | provisional repairs preserve requested levels and reopen o
 });
 
 test('Waterfront | dry extensions and bridgehead frontage preserve climbs and water',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwWaterfrontDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwWaterfrontDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
  const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
  const p={...nwStudioDefaults(),formatVersion:33,townVersion:1,landscape:{...nwWaterfrontDefaults(),seed:42,form:'valley'}};
@@ -60,7 +60,7 @@ test('Waterfront | dry extensions and bridgehead frontage preserve climbs and wa
 });
 
 test('Civic centers | summit, river and pass assignments survive reopening',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwCivicDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCivicDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:34,townVersion:1,labels:true,landscape:{...nwCivicDefaults(),seed:42,form:'valley'}};
  for(const civicCenter of [undefined,true,'ridge',0])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,civicCenter}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:33}));

@@ -5,7 +5,7 @@ import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview
 import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
 
 test('Great consolidation | replay near history work limit preserves terrain',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwConsolidationDefaults}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwConsolidationDefaults}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:49,townVersion:1,landscape:{...nwConsolidationDefaults(),seed:44,form:'alpine'}};
  function run(){
   const a=nwStudioTown(p),h=nwMountainHost();h.open(a.bytes);
@@ -19,7 +19,7 @@ test('Great consolidation | replay near history work limit preserves terrain',as
 });
 
 test('Living watersheds | occupied coves and native downhill flow survive reopening',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwWatershedCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwWatershedCityDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:50,townVersion:1,landscape:{...nwWatershedCityDefaults(),seed:44,form:'alpine'}};
  for(const watersheds of [undefined,0,false])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,watersheds}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:49}));
@@ -37,7 +37,7 @@ test('Living watersheds | occupied coves and native downhill flow survive reopen
 });
 
 test('River kingdom | continuous spring to river and occupied shoreline streets',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwRiverKingdomDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwRiverKingdomDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
  const {nwPlanningGround}=await import('../src/native/planning-ground.js');
  const p={...nwStudioDefaults(),formatVersion:51,townVersion:1,landscape:{...nwRiverKingdomDefaults(),form:'alpine',seed:59}};
@@ -61,7 +61,7 @@ test('River kingdom | continuous spring to river and occupied shoreline streets'
 });
 
 test('Great confluence | joint infill preserves occupied banks and functional access',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwConfluenceDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwConfluenceDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:52,townVersion:1,landscape:{...nwConfluenceDefaults(),form:'valley',seed:48}};
  for(const confluence of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,confluence}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:51}));

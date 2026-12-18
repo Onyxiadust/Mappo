@@ -849,6 +849,8 @@ test('Royal Embassy keeps previews detached, honors locks and replaces only the 
  const {api}=nwCreatePlaygroundSession(),w=api.world;
  const contract=w.getGenerationContract(),p=structuredClone(contract.presets.village);
  assert(Object.isFrozen(contract.presets.hearth.settings));
+ assert.equal(p.formatVersion,58);
+ assert.equal(contract.formatVersion,58);
  assert.equal(w.getGenerationPreset(),null);
  w.generate({name:'Original',preset:'small',seed:8,replace:true});
  const original=w.getSnapshot(),events=[];
@@ -862,7 +864,7 @@ test('Royal Embassy keeps previews detached, honors locks and replaces only the 
  assert.throws(()=>w.randomizeGenerationPreset({text,action:'shuffle',layer:'roads'}));
  const review=api.edit.preview({operation:'junction-create',x:250,y:250});
  const a=w.previewGeneration({text});
- assert.equal(a.summary.buildings,18);
+ assert.equal(a.summary.principalBuildings,18);
  assert(Object.isFrozen(a.summary.districts));
  assert.deepEqual(w.getSnapshot(),original);
  api.edit.cancel(review.reviewId);
@@ -887,14 +889,19 @@ test('Royal Embassy keeps previews detached, honors locks and replaces only the 
  const norm=o=>JSON.stringify(o).replace(/[a-f0-9]{32}/g,'ID');
  assert.equal(norm(w.getSnapshot().project),norm(JSON.parse(c.archive).project));
  assert.notEqual(w.getSnapshot().project.world.id,JSON.parse(c.archive).project.world.id);
- w.generate({text,replace:true});assert.equal(w.getEntities('building').length,18);
+ w.generate({text,replace:true});assert.equal(w.getEntities('building').length,a.summary.buildings);
  w.importArchive({text:c.archive,replace:true});
  assert.equal(w.getGenerationPreset(),null);assert.throws(()=>w.reset({replace:true}));
 });
 
+// Exercise the foundation stages of Town in isolation. Only the nested
+// townVersion is being varied here. The installed public API requires v58.
+import {nwStudioContract,nwCheckStudioPreset,nwTownStage} from '../src/native/preview-generation.js';
+const baseTownStage={townContract:nwStudioContract,readTown:nwCheckStudioPreset,buildTown:nwTownStage};
+
 test('Heart of the Realm preserves competing anchors, exact consent and recipe replay',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Original',preset:'small',seed:8,replace:true});
  const preset=structuredClone(w.getGenerationContract().presets.hearth);
  const p={...preset,formatVersion:4,generator:3,
@@ -936,7 +943,7 @@ test('Heart of the Realm preserves competing anchors, exact consent and recipe r
 
 test('King’s Highways keeps the route plan in v5 and applies the exact editable roads',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const before=w.getSnapshot().project;
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:5,generator:3,
@@ -973,7 +980,7 @@ test('King’s Highways keeps the route plan in v5 and applies the exact editabl
 
 test('Forgotten Streets v6 preserves frontage, optional highways and reset',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:6,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1011,7 +1018,7 @@ test('Forgotten Streets v6 preserves frontage, optional highways and reset',asyn
 
 test('Organic Frontier v7 preserves drawn bounds, open budgets, optional road layers and reset',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:7,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1054,7 +1061,7 @@ test('Organic Frontier v7 preserves drawn bounds, open budgets, optional road la
 
 test('Landholders v8 surveys parcels without moving roads, supports all realism layers and replays',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:8,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1102,7 +1109,7 @@ test('Landholders v8 surveys parcels without moving roads, supports all realism 
 
 test('Master Builders v9 controls preserve streets, parcels, explicit forms and replay',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:9,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1153,7 +1160,7 @@ test('Master Builders v9 controls preserve streets, parcels, explicit forms and 
 
 test('Turning a front keeps the original station and meets both faces squarely',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:9,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1185,7 +1192,7 @@ test('Turning a front keeps the original station and meets both faces squarely',
 
 test('Living Quarters v10 changes district character while preserving quotas and replay',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:10,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1339,7 +1346,7 @@ test('Property survey restores membership from archives and dispatches individua
 
 test('Master Masons v11 fits all families, honors fixed footprints and replays 64 option sets',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:11,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null},
@@ -1415,7 +1422,7 @@ test('Master Masons v11 fits all families, honors fixed footprints and replays 6
 
 test('The Household v12 keeps a distinct functional route for both doors and replays property membership',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:12,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:110,districts:{},forms:{},streets:null},
@@ -1473,7 +1480,7 @@ test('The Household v12 keeps a distinct functional route for both doors and rep
 
 test('The Household v13 gives only the principal a path and keeps unserved buildings in the survey',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:13,generator:3,
   advanced:{shape:'natural',outline:[],compactness:50,scale:110,districts:{},forms:{},streets:null},
@@ -1511,7 +1518,7 @@ test('The Household v13 gives only the principal a path and keeps unserved build
 test('Inner Court v14 verifies open space, rotations, access, parcel membership and replay',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const {nwEstateIndex}=await import('../src/native/property-survey.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:14,generator:3,seed:77,
   advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
@@ -1574,7 +1581,7 @@ test('Inner Court v14 verifies open space, rotations, access, parcel membership 
 test('Guilds v15 match estates to trades, fit auxiliaries and replay pairs and courts',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const {nwEstateIndex}=await import('../src/native/property-survey.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:15,generator:3,seed:77,
   advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
@@ -1625,7 +1632,7 @@ test('Guilds v15 match estates to trades, fit auxiliaries and replay pairs and c
 test('Growing Estate v16 preserves each earlier phase, lot, access and pitched roof',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
  const {nwEstateIndex}=await import('../src/native/property-survey.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:16,generator:3,seed:77,
   advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
@@ -1681,7 +1688,7 @@ test('Growing Estate v16 preserves each earlier phase, lot, access and pitched r
 
 test('Architectural Charter v17 assigns district designs, roofs and households and replays exactly',async()=>{
  const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
- const w=nwCreatePlaygroundSession().api.world;
+ const w=nwCreatePlaygroundSession(baseTownStage).api.world;
  w.generate({name:'Before',preset:'small',seed:5,replace:true});
  const p={...structuredClone(w.getGenerationContract().presets.hearth),formatVersion:17,generator:3,seed:77,
   advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
@@ -1733,7 +1740,7 @@ test('Architectural Charter v17 assigns district designs, roofs and households a
 
 test('The Great Expansion covers every metropolitan roof and preserves a moved outbuilding through history',async()=>{
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
- const {nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
  const preset=JSON.parse(await readFile(new URL('./fixtures/crownreach-max.generation.json',import.meta.url),'utf8'));
  for(const q of [{...preset,expansion:false},{...preset,formatVersion:17},{...preset,charter:null}])assert.throws(()=>nwCheckStudioPreset(q));

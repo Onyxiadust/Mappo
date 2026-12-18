@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
 
 test('War on empty land | fill a coastal gap after charging for newly vacant land',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwReclaimDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwReclaimDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const p={...nwStudioDefaults(),formatVersion:54,townVersion:1,landscape:{...nwReclaimDefaults(),form:'coast',seed:43}};
  for(const infillLand of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,infillLand}}));
  assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:53}));
@@ -38,7 +38,7 @@ test('Riverlands | a dry waterfront neighborhood cannot jump across a river',asy
 });
 
 test('Riverlands | preserve valley access, bridge approaches and native archive replay',async()=>{
- const {nwStudioTown,nwStudioDefaults,nwRiverlandsDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwRiverlandsDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
  const {nwBankCensus}=await import('../src/native/waterfront.js');
  const p={...nwStudioDefaults(),formatVersion:57,townVersion:1,landscape:nwRiverlandsDefaults()};
  for(const riverlands of [false,1,undefined])assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,riverlands}}));

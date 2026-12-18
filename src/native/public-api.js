@@ -1,7 +1,8 @@
+import {nwEarthPreset} from './earth.js';
 import {NW_LANDSCAPE_BYTES} from './architecture-rules.js';
-import {nwMountainRecipe,nwMountainWorld,nwLandscapeSeeds,nwRollLandscape,NW_LANDSCAPE_LAYERS,NW_MOUNTAIN_DEFAULTS} from './mountains.js';
+import {nwWorldPreset,nwMountainWorld,nwLandscapeSeeds,nwRollLandscape,NW_LANDSCAPE_LAYERS} from './mountains.js';
 import {nwPropertySurvey} from './property-survey.js';
-import {nwStudioContract,nwStudioLayers,nwCheckStudioPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
+import {nwCurrentTownContract,nwStudioLayers,nwCurrentTownPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
 import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
 import {NW_THEME_UPDATE_CONTRACT,nwValidateThemeUpdate,nwThemeUpdateRows,nwThemeUpdateDefaultSelection} from './engine/world-theme-updates.js';
 import {NW_SCATTER_PRESET_CONTRACT,nwReadScatterPreset,nwScatterPresetEligible} from './engine/world-scatter-preset.js';
@@ -98,7 +99,7 @@ function nwPublicLandPolicyIntent(q){
  }
  return null;
 }
-export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApply,requestCancel,requestHistory,getHistory,getWork,requestGenerate,requestOpen,requestSave,requestAuthorityAudit=null,requestAdministrativeImpact=null,normalizeLawIntent=null,onError=()=>{},onFault=()=>{}}){
+export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=nwCurrentTownPreset,buildTown=nwStudioTown,view,requestReview,isReviewCurrent,requestApply,requestCancel,requestHistory,getHistory,getWork,requestGenerate,requestOpen,requestSave,requestAuthorityAudit=null,requestAdministrativeImpact=null,normalizeLawIntent=null,onError=()=>{},onFault=()=>{}}){
  const listeners=new Set(),journal=nwCreateDiagnosticJournal();let active=null,sequence=0,namespace=null,lastAttempt=null,generation=null,lastFault=null;
  function current(){const v=view();if(!v)nwPublicFail('no accepted world','INVALID_INPUT');return v;}
  function vertexReference(v=current()){return Object.freeze({session:v.session,revision:v.revision});}
@@ -123,7 +124,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
  function readPreset(text){
   if(typeof text!=='string'||!text.length||/[\uD800-\uDFFF]/u.test(text))nwPublicFail('generation preset JSON text required');
   if(text.length>NW_ARCHIVE_LIMITS.bytes||new TextEncoder().encode(text).length>NW_ARCHIVE_LIMITS.bytes)nwPublicFail('generation preset exceeds the archive limit','RESOURCE_EXHAUSTED');
-  try{return nwCheckStudioPreset(JSON.parse(text));}
+  try{return readTown(JSON.parse(text));}
   catch(error){
    if(nwGetDiagnostic(error))throw error;
    nwPublicFail(error instanceof SyntaxError?'invalid preset JSON':String(error.message).slice(0,250));
@@ -137,7 +138,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
  }
  function landscapeRequest(text,fn){
   if(typeof text!=='string'||text.length>NW_LANDSCAPE_BYTES||new TextEncoder().encode(text).length>NW_LANDSCAPE_BYTES)nwPublicFail('expected landscape JSON up to 144 KiB');
-  try{return fn(nwMountainRecipe(JSON.parse(text)));}
+  try{return fn(nwWorldPreset(JSON.parse(text)));}
   catch(error){
    if(nwGetDiagnostic(error))throw error;
    nwPublicFail(error instanceof SyntaxError?'invalid landscape JSON':String(error.message).slice(0,250));
@@ -161,7 +162,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
  }
  function previewTown(q){
   const {text}=nwPublicExactFields(q,['text']),base=current(),p=readPreset(text);
-  const {bytes,settlement:s,points}=nwStudioTown(p);
+  const {bytes,settlement:s,points}=buildTown(p);
   const previewId=nwSecureNamespace();
   const result=nwPublicCopy({previewId,baseRevision:base.revision,requiresConsent:true,
    text:JSON.stringify(p),archive:new TextDecoder('utf-8',{fatal:true}).decode(bytes),
@@ -190,11 +191,11 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    const {text,replace}=nwPublicExactFields(q,['text','replace']);
    replacementRequired(replace);
    const p=readPreset(text);
-   return acceptTown(nwStudioTown(p).bytes,JSON.stringify(p));
+   return acceptTown(buildTown(p).bytes,JSON.stringify(p));
   }
   const spec=generationInput(q,reset);
   if(reset&&spec.landscape)return acceptTown(landscapeRequest(spec.text,nwMountainWorld).bytes,spec.text,true);
-  if(reset&&spec.text)return acceptTown(nwStudioTown(readPreset(spec.text)).bytes,spec.text);
+  if(reset&&spec.text)return acceptTown(buildTown(readPreset(spec.text)).bytes,spec.text);
   const base=view(),result=requestGenerate(spec);
   active=null;lastAttempt=null;generation=Object.freeze({...spec});
   return receipt(result,base?.revision??0,'generate');
@@ -291,9 +292,9 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    ...(NW_TERRAIN_ADMISSION?{
     getLandscapeContract(){
-     return nwPublicCopy({format:NW_MOUNTAIN_DEFAULTS.format,versions:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
-      example:{...NW_MOUNTAIN_DEFAULTS,formatVersion:8,baseVersion:3,form:'alpine',flow:16,pool:60,
-       waterSeed:1204,civilizationSeed:23,locks:{terrain:true,water:false,civilization:false}}});
+     return nwPublicCopy({format:nwEarthPreset().format,versions:[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
+      example:{...nwEarthPreset(),formatVersion:17,form:'mountains',locked:true,
+       water:{mode:'rivers',seed:1204,width:10,count:1,lakes:0,coasts:0,shore:'natural',density:'exact',locked:false}}});
     },
     inspectLandscapePreset(q){return landscapeRequest(nwPublicExactFields(q,['text']).text,landscapeInfo);},
     rerollLandscapePreset(q){
@@ -303,7 +304,7 @@ export function nwCreatePublicApi({view,requestReview,isReviewCurrent,requestApp
     },
     previewLandscape(q){return previewLandscape(q);}
    }:{}),
-   getGenerationContract(){return nwPublicCopy(nwStudioContract());},
+   getGenerationContract(){return nwPublicCopy(townContract());},
    inspectGenerationPreset(q){return presetInfo(readPreset(nwPublicExactFields(q,['text']).text));},
    getGenerationPreset(){return generation?.text??null;},
    randomizeGenerationPreset(q){
