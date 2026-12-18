@@ -1110,7 +1110,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
     stats.textContent=centers.length+' of '+requested+' settlements · '+spacing+' m survey';
     result.textContent=centers.length+' settlements · '+(links.length-gaps)+' level links · '+gaps+' unresolved';
     legend.textContent='Land '+p.seed+(p.water?' · Water '+p.water.seed:'')+' · Plan '+p.regionPlan.seed;
-    for(const c of centers)make(list,'div',null,c.id+' · '+c.role+(c.pinned?' (pinned)':'')+' · '+c.width+' m wide · '+c.height+' m elevation');
+    for(const c of centers)make(list,'div',null,c.id+' · '+c.role+(c.pinned?' (pinned)':'')+' · '+Math.round(Math.max(...c.outer.map(q=>q.x))-Math.min(...c.outer.map(q=>q.x)))+' m wide · '+c.height+' m elevation');
     message.textContent=reason||'Reserved on clear ground. Save the preset to retain the proposed connections.';
     if(building){
      const h=candidate.summary.highways;
@@ -1299,7 +1299,7 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
   const x=draft.width/2,y=draft.height/2,camera=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
   const detail=candidate.summary.local&&candidate.summary.regionPlan.centers[Number(focus.value)-1];
   if(detail){
-   const pad=detail.width*.62;
+   const pad=detail.reach*1.12;
    Object.assign(camera,nwFitCamera({minX:detail.x-pad,minY:detail.y-pad,maxX:detail.x+pad,maxY:detail.y+pad},w,h));
   }
   const local=site&&!overview.checked;
@@ -1355,10 +1355,12 @@ export function nwMountEarth({root,make,button,select,row,check,enter,leave,acce
    }
    ctx.setLineDash([]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 22px sans-serif';
    for(const c of centers){
-    const {x,y}=pos(c.x,c.y),d=c.width*camera.zoom;
+    const {x,y}=pos(c.x,c.y);
     if(detail)continue;
     ctx.fillStyle=candidate.summary.local?'#e4aa3911':'#e4aa3955';ctx.strokeStyle='#845615';ctx.lineWidth=2;
-    ctx.fillRect(x-d/2,y-d/2,d,d);ctx.strokeRect(x-d/2,y-d/2,d,d);
+    ctx.beginPath();
+    for(const q of c.outer){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
+    ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle=network?.disconnected.includes(c.id)?'#b73327':c.id===1?'#9c4428':'#173e38';
     ctx.beginPath();ctx.arc(x,y,c.id===1?23:17,0,2*Math.PI);ctx.fill();
     ctx.fillStyle='#fff';ctx.fillText(String(c.id),x,y);

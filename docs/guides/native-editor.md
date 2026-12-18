@@ -752,6 +752,8 @@ Centers sets an upper bound. A sparse village may have none. Density controls ho
 
 Enable **Settlements** to automatically reserve sites on the current terrain. To fix a primary center, turn off **Settlements**, use **Find a settlement site**, choose a clear square and click **Plan around selection**.
 
+Settlement boundaries grow outward from their centers on clear ground. The plan seed varies orientation, proportions and inlets. Growth stops at occupied cells, water and changes in elevation. Districts and streets follow the actual boundary. Loading an older regional preset regenerates its settlements with these shapes. Open a native map save to preserve the original outlines.
+
 Leave the settlement count empty for Automatic, or enter a positive count. The default estimates one center per 30 hectares of clear land. Rerolling the plan keeps terrain, water and any pin fixed. The numbered list gives the actual width and elevation of each reserve. The first center is the regional center. Other roles reflect relative reserve size. Solid lines trace potential links on level survey squares. Dashed lines indicate unresolved connections. Neither commits a road.
 
 **Save preset** preserves the inputs for replay, including the proposed network. **Use world** applies the terrain and editable settlement boundaries. A native save retains those boundaries. Roads, lots and buildings are later steps. For an individual developed settlement, choose **Settle here** in the survey instead.

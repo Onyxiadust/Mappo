@@ -1,8 +1,8 @@
-// Reformation VII. Reserve squares are unions of whole clear survey cells.
+// Reformation VII. Settlement outlines follow the clear survey cells.
 // Keep the full local road inside that surface. Never split a highway or
 // borrow a bridge landing without checking its actual corridor.
 import {nwDiversityWord} from './engine/town-generator.js';
-import {nwRoadCentreline,nwValidateRoadCorridorContact} from './engine/world-geometry.js';
+import {nwGeometrySegmentsNear,nwGeometryPointLocation,nwRoadCentreline,nwValidateRoadCorridorContact} from './engine/world-geometry.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwStartGeneration} from './generation-foundation.js';
@@ -14,27 +14,29 @@ function nwBlockDistance(a,b){
 
 // Clip a service area to all closer hubs. The center and every additional
 // hub are reachable junctions, so every district contains a street.
-function nwWardOutline(c,hub,hubs){
- const half=c.width/2;
- let ring=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>({x:c.x+x*half,y:c.y+y*half}));
+function nwWardOutline(ring,hub,hubs){
  for(const other of hubs){
   if(other===hub)continue;
   const side=p=>(other.x-hub.x)*(p.x-(other.x+hub.x)/2)+(other.y-hub.y)*(p.y-(other.y+hub.y)/2);
-  const next=[];
+  const next=[];let crossings=0;
   for(const [i,a] of ring.entries()){
    const b=ring[(i+1)%ring.length],u=side(a),v=side(b);
    if(u<=0)next.push(a);
+   if((u<=0)!==(v<=0))crossings++;
    if(u*v<0)next.push({x:(a.x+(b.x-a.x)*(u/(u-v)))||0,y:(a.y+(b.y-a.y)*(u/(u-v)))||0});
   }
+  // More than two crossings may disconnect a concave district.
+  if(crossings>2)return null;
   ring=next;
  }
- return ring.filter((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])>.012);
+ return ring.some((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])<=.012)?null:ring;
 }
 
 function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
- const half=c.width/2,margin=Math.min(half*.4,5),space=half-margin;
- const nearby=roads.filter(r=>r.minX<c.x+half&&r.maxX>c.x-half&&r.minY<c.y+half&&r.maxY>c.y-half);
+ const half=c.width/2,space=c.reach,shape=[{outer:c.outer,holes:[]}];
+ const inside=a=>nwGeometryPointLocation(a,shape,nwCreateStructureMeter())==='inside';
+ const nearby=roads.filter(r=>r.minX<c.x+space&&r.maxX>c.x-space&&r.minY<c.y+space&&r.maxY>c.y-space);
  const center={x:c.x,y:c.y,id:baseNodes.get(c.x+','+c.y)};
  const gates=[];
  for(const r of nearby){
@@ -45,7 +47,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  // compass direction. A smaller pitch gives central districts more streets.
  const v=gates[0]??{x:c.x+draw('free','x')-.5,y:c.y+draw('free','y')-.5};
  const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
- const pitch=Math.min(space*.89,scale*(c.role==='Regional center'?34:c.height?43:39));
+ const pitch=Math.min(half*.78,scale*(c.role==='Regional center'?34:c.height?43:39));
  const extent=Math.ceil(1.42*space/pitch);
  const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
  const round=x=>Math.round(x*1000)/1000||0;
@@ -54,7 +56,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
   const key=i+':'+j;
   const x=pitch*(i+(draw(key,'x')-.5)*.43),y=pitch*(j+(draw(key,'y')-.5)*.43);
   const a={x:round(c.x+x*ux-y*uy),y:round(c.y+x*uy+y*ux)};
-  if(Math.max(Math.abs(a.x-c.x),Math.abs(a.y-c.y))<=space)nodes.push(a);
+  if(Math.max(Math.abs(a.x-c.x),Math.abs(a.y-c.y))<=space&&inside(a))nodes.push(a);
  }
  // Fallback rays fill small or obstructed settlements where a complete
  // block cannot fit. Clip their length to the inside of the reserve.
@@ -78,6 +80,8 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  }
  function join(a,b){
   const length=nwBlockDistance(a,b);
+  const clearance=nwCreateStructureMeter();
+  if(c.outer.some((q,i)=>nwGeometrySegmentsNear(a,b,q,c.outer[(i+1)%c.outer.length],width/2,clearance)))return false;
   const road={id:provisional(),kind:'road',geometry:{kind:'path',interior:[]},
    payload:{startId:node(a),endId:node(b),width,class:'ordinary',rights:'public'}};
   const m=nwCreateStructureMeter();
@@ -99,10 +103,15 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  // In an isolated reserve too narrow for two rows of lots between
  // parallel streets, a diagonal grid can consume all viable frontage.
  // Run a single seeded axis through the center instead.
- if(!nearby.length&&space<2*(width/2+.65+6)&&space>5&&half>width/2+.65+6){
+ if(!nearby.length&&half<2*(width/2+.65+6)&&half>width/2+.65+6){
   const horizontal=draw('free','axis')<.5;
-  for(const d of [-space,space])join(center,{x:round(c.x+(horizontal?d:0)),y:round(c.y+(horizontal?0:d))});
-  return {chosen,wards:[nwWardOutline(c,center,[center])]};
+  for(const side of [-1,1]){
+   for(let length=half-width/2-.1;length>width/2;length*=.9){
+    const d=side*length;
+    if(join(center,{x:round(c.x+(horizontal?d:0)),y:round(c.y+(horizontal?0:d))}))break;
+   }
+  }
+  if(chosen.length)return {chosen,wards:[c.outer]};
  }
  // Near neighbors only. Sort the edges once, then grow a connected
  // tree outward. Add useful alternate routes after reachability.
@@ -128,31 +137,36 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale){
  }
  for(const [index,e] of pairs.entries())if(!e.tried&&seen.has(e.a)&&seen.has(e.b)&&e.d<pitch*1.23&&draw(index,'loop')<.65)join(e.a,e.b);
  if(!chosen.length){
-  const directions=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
-  for(const [i,j] of directions){
-   const x=ux*i-uy*j,y=uy*i+ux*j,k=space/Math.max(Math.abs(x),Math.abs(y));
-   const b={x:round(c.x+k*x),y:round(c.y+k*y)};
-   nodes.push(b);
-   if(join(center,b))break;
+  // Try the longest clear reach first, shortening to clear the rim.
+  const directions=[...c.outer].sort((a,b)=>nwBlockDistance(c,b)-nwBlockDistance(c,a));
+  rays:for(const q of directions){
+   for(let f=.9;f*nwBlockDistance(q,c)>width/2;f*=.8){
+    const b={x:round(c.x+(q.x-c.x)*f),y:round(c.y+(q.y-c.y)*f)};
+    if(join(center,b))break rays;
+   }
   }
  }
  const hubs=[center];
  const gap=scale*(c.role==='Regional center'?80:100);
- for(const a of seen)if(hubs.every(b=>nwBlockDistance(a,b)>gap))hubs.push(a);
- const wards=hubs.map(h=>nwWardOutline(c,h,hubs));
+ let wards=[c.outer];
+ for(const a of seen)if(hubs.every(b=>nwBlockDistance(a,b)>gap)){
+  // Existing districts only need the new bisector.
+  const cells=hubs.map((h,i)=>nwWardOutline(wards[i],h,[a]));
+  cells.push(nwWardOutline(c.outer,a,hubs));
+  if(cells.every(r=>r&&r.length>=3)){hubs.push(a);wards=cells;}
+ }
  return {chosen,wards};
 }
 
 export function nwLocalStreets(network,p){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
- const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map(),owners=new Map();
+ const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map();
+ // The seed point need not coincide with the polygon's centroid.
+ const owners=world.entities.filter(e=>e.kind==='settlement')
+  .sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)));
  for(const e of entities.values()){
   if(e.kind==='junction'){
    const {x,y}=e.geometry.position;baseNodes.set(x+','+y,e.id);
-  }
-  if(e.kind==='settlement'){
-   const [a,,b]=e.geometry.polygons[0].outer;
-   owners.set((a.x+b.x)/2+','+(a.y+b.y)/2,e.id);
   }
   if(e.kind!=='road')continue;
   const points=nwRoadCentreline(e,entities),x=points.map(v=>v.x),y=points.map(v=>v.y),pad=e.payload.width/2;
@@ -167,7 +181,7 @@ export function nwLocalStreets(network,p){
   }
   const rows=[];let length=0,streets=0,districts=0;
   for(const c of centers){
-   const owner=owners.get(c.x+','+c.y);
+   const owner=owners[c.id-1]?.id;
    if(!owner)throw Error('Missing settlement reserve.');
    const row={center:c.id,roads:0,districts:0};
    rows.push(row);

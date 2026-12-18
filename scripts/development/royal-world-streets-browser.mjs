@@ -1,3 +1,5 @@
+import {nwGeometryPointLocation,nwGeometrySegmentsNear} from '../../src/native/engine/world-geometry.js';
+import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -34,7 +36,10 @@ export function verifyStreetWorld(before,city){
  for(const c of city.summary.regionPlan.centers){
   const at=junctions.find(e=>e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
   assert(at);
-  const settlement=es.find(e=>e.kind==='settlement'&&e.geometry.polygons[0].outer[0].x===c.x-c.width/2&&e.geometry.polygons[0].outer[0].y===c.y-c.width/2);
+  const settlement=es.find(e=>e.kind==='settlement'&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(c.outer));
+  assert(settlement&&c.outer.length>4);
+  const inside=p=>nwGeometryPointLocation(p,settlement.geometry.polygons,nwCreateStructureMeter());
+  assert.equal(inside(c),'inside');
   const wards=es.filter(e=>e.kind==='region'&&owners.get(e.id)===settlement.id);
   assert(wards.length>0);assert.equal(wards.length,rows[c.id-1].districts);
   let area=0;
@@ -42,10 +47,14 @@ export function verifyStreetWorld(before,city){
    const ring=w.geometry.polygons[0].outer;
    for(const [i,p] of ring.entries()){
     const q=ring[(i+1)%ring.length];area+=(p.x*q.y-p.y*q.x)/2;
-    assert(Math.max(Math.abs(p.x-c.x),Math.abs(p.y-c.y))<=c.width/2+.00001);
+    // A cut vertex can round to either side of the original edge.
+    assert(inside(p)!=='outside'||c.outer.some((q,k)=>nwGeometrySegmentsNear(p,p,q,c.outer[(k+1)%c.outer.length],1e-7,nwCreateStructureMeter())));
    }
   }
-  assert(Math.abs(area-c.width*c.width)<.01);
+  const expected=c.outer.reduce((sum,p,i)=>{
+   const q=c.outer[(i+1)%c.outer.length];return sum+(p.x*q.y-p.y*q.x)/2;
+  },0);
+  assert(Math.abs(area-expected)<.01);
   const reached=new Set([at.id]);
   for(let n=-1;n!==reached.size;){
    n=reached.size;
@@ -55,10 +64,9 @@ export function verifyStreetWorld(before,city){
   assert(active.length>0);assert.equal(active.length,rows[c.id-1].roads);
   for(const e of active){
    assert(!all.has(e.id));all.add(e.id);
-   for(const id of [e.payload.startId,e.payload.endId]){
-    const p=junctions.find(j=>j.id===id).geometry.position;
-    assert(Math.max(Math.abs(p.x-c.x),Math.abs(p.y-c.y))+e.payload.width/2<=c.width/2);
-   }
+   const [a,b]=[e.payload.startId,e.payload.endId].map(id=>junctions.find(j=>j.id===id).geometry.position);
+   assert.equal(inside(a),'inside');assert.equal(inside(b),'inside');
+   assert(!c.outer.some((p,i)=>nwGeometrySegmentsNear(a,b,p,c.outer[(i+1)%c.outer.length],e.payload.width/2,nwCreateStructureMeter())));
   }
  }
  assert.equal(all.size,streets);

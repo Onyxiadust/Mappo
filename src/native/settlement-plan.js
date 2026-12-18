@@ -85,7 +85,67 @@ function reserve(grid,a,capacity){
  const centers=chosen.map((s,k)=>({id:k+1,i:s.i,x:s.x,y:s.y,height:s.height,width:s.width,
   role:k===0?'Regional center':s.width>=chosen[0].width*.7?'Town':s.width>=chosen[0].width*.35?'Village':'Hamlet',
   pinned:s.pinned,shore:s.shore,walk:s.walk===null?null:s.walk*size}));
+ // Squares reserve space for the requested centers only. Grow each
+ // outline separately, leaving other centers and their core cells intact.
+ for(const c of centers){
+  const radius=(c.width/size-1)/2;
+  for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++)occupied.delete(c.i+y*cols+x);
+  Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));
+ }
  return {centers,requested};
+}
+
+// A radial fan allows inlets while keeping the center connected. Each
+// triangle must fit entirely on unclaimed cells of this dry surface.
+// Checking its bounding rectangle is conservative at diagonal shores.
+function nwSettlementOutline(c,grid,occupied,draw){
+ const {cols,rows,sites,size}=grid,u=c.i%cols,v=Math.floor(c.i/cols);
+ const half=c.width/2,patch=sites[c.i].patch;
+ const used=new Set();
+ function clear(a,b,claim=false){
+  const cell=t=>Math.floor(t/size+.5);
+  const left=u+cell(Math.min(0,a.x,b.x)),right=u+cell(Math.max(0,a.x,b.x));
+  const low=v+cell(Math.min(0,a.y,b.y)),high=v+cell(Math.max(0,a.y,b.y));
+  if(left<0||right>=cols||low<0||high>=rows)return false;
+  for(let y=low;y<=high;y++)for(let x=left;x<=right;x++){
+   const j=y*cols+x;
+   if(sites[j]?.patch!==patch||occupied.has(j))return false;
+   if(claim)used.add(j);
+  }
+  return true;
+ }
+ const turn=2*Math.PI,angle=turn*draw('orientation'),phase=turn*draw('lobes');
+ const n=12+Math.floor(draw('outline')*7),stretch=1+.38*draw('stretch');
+ const rays=Array.from({length:n},(_,i)=>{
+  const t=turn*(i+.4*(draw('angle'+i)-.5))/n;
+  const r=half*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
+  const x=r*stretch*Math.cos(t),y=r/stretch*Math.sin(t);
+  return {x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};
+ });
+ const point=(r,f)=>({x:Math.round(r.x*f*1000)/1000,y:Math.round(r.y*f*1000)/1000});
+ // Start inside the reserved core. Extend a ray only if both incident
+ // triangles remain clear. A centimetre margin keeps adjacent towns apart.
+ const ring=rays.map(r=>point(r,Math.min(1,(half-.02)/Math.max(Math.abs(r.x),Math.abs(r.y)))));
+ for(const [i,r] of rays.entries()){
+  const fits=q=>clear(ring[(i+n-1)%n],q)&&clear(q,ring[(i+1)%n]);
+  let lo=0,hi=1;
+  if(fits(point(r,1)))lo=1;
+  else while((hi-lo)*Math.max(Math.abs(r.x),Math.abs(r.y))>.005){
+   const mid=(lo+hi)/2;
+   if(fits(point(r,mid)))lo=mid;else hi=mid;
+  }
+  const setback=lo<1?1-.09*draw('shore'+i):1;
+  const q=point(r,Math.max(0,lo*setback-.02/Math.max(Math.abs(r.x),Math.abs(r.y))));
+  if(fits(q))ring[i]=q;
+ }
+ for(const [i,q] of ring.entries()){
+  if(!clear(q,ring[(i+1)%n],true))throw Error('Settlement extends beyond its surveyed ground.');
+ }
+ for(const j of used)occupied.add(j);
+ const round=t=>Math.round(t*1000)/1000||0;
+ const outer=ring.map(q=>({x:round(c.x+q.x),y:round(c.y+q.y)}));
+ const reach=Math.max(...ring.flatMap(q=>[Math.abs(q.x),Math.abs(q.y)]));
+ return {outer,reach};
 }
 
 // Meeting wavefronts provide actual level approaches between neighboring
@@ -132,9 +192,7 @@ export function nwPlanSettlements(base,p){
  function admit(list){
   const allocation={...initial.allocation.namespaces[0]};
   const entities=initial.entities.slice();
-  for(const {x,y,width} of list){
-   const h=width/2;
-   const outer=[{x:x-h,y:y-h},{x:x+h,y:y-h},{x:x+h,y:y+h},{x:x-h,y:y+h}];
+  for(const {outer} of list){
    entities.push({kind:'settlement',id:'e:'+allocation.namespace+':'+(++allocation.highWater),
     geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},payload:{},origin:'generated'});
   }

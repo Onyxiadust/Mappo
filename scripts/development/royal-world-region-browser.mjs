@@ -33,11 +33,20 @@ export function checkRegional(){
  assert.notDeepEqual(other.summary.regionPlan.centers,r.centers);assert.equal(terrain(project(other)),terrain(doc));
  const used=new Set();
  for(const c of r.centers){
-  let count=0;
-  for(const s of grid.sites)if(s&&Math.abs(s.x-c.x)<c.width/2&&Math.abs(s.y-c.y)<c.width/2){
-   assert.equal(s.patch,grid.sites[c.i].patch);assert(!used.has(s.i));used.add(s.i);count++;
+  // Check every survey cell under the radial triangles, including those
+  // beyond the initial core. Neighbors cannot occupy the same cell.
+  const patch=grid.sites[c.i].patch,own=new Set();
+  assert(c.outer.length>4);
+  for(const [i,p] of c.outer.entries()){
+   const q=c.outer[(i+1)%c.outer.length];
+   assert((p.x-c.x)*(q.y-c.y)>(q.x-c.x)*(p.y-c.y));
+   const xs=[p.x,q.x,c.x],ys=[p.y,q.y,c.y];
+   for(const [j,s] of grid.cells.entries())if(s.x+grid.size>Math.min(...xs)&&s.x<Math.max(...xs)&&
+    s.y+grid.size>Math.min(...ys)&&s.y<Math.max(...ys)){
+    assert.equal(s.kind,'clear');assert.equal(s.patch,patch);assert(!used.has(j));own.add(j);
+   }
   }
-  assert.equal(count,(c.width/grid.size)**2);
+  assert(own.has(c.i));for(const i of own)used.add(i);
  }
  assert.equal(r.links.length,r.centers.length-1);
  for(const l of r.links){

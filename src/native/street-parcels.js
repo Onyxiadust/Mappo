@@ -1,7 +1,7 @@
 // Survey local streets first, then ordinary through roads inside the reserve.
-// Their districts are convex cells contained in dry, level reserves.
+// Their districts are cells contained in dry, level reserves.
 import {nwDiversityWord} from './engine/town-generator.js';
-import {nwGeometrySegmentsNear,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
+import {nwSegmentRelation,nwGeometrySegmentsNear,nwGeometryPointLocation,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact} from './engine/world-geometry.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwStartGeneration} from './generation-foundation.js';
@@ -32,7 +32,7 @@ function nwStreetLots(network,p,world){
   wi+=row.districts;
   groups.push(lots);
   const c=network.summary.regionPlan.centers[row.center-1];
-  const reserve=nwFrontageBox([c],c.width/2);
+  const reserve=nwFrontageBox(c.outer);
   const nearby=routes.filter(r=>nwFrontageNear(r,reserve));
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
@@ -70,6 +70,9 @@ function nwStreetLots(network,p,world){
      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
      if(!outer.every(q=>nwGeometryPointLocation(q,ward.polygons,m)==='inside'))return false;
+     // Four inside corners alone cannot exclude an inlet cutting a lot.
+     const rim=ward.polygons[0].outer;
+     if(rim.some((q,i)=>outer.some((v,k)=>nwSegmentRelation(q,rim[(i+1)%rim.length],v,outer[(k+1)%4],m)!=='disjoint')))return false;
      const polygons=[{outer,holes:[]}],box=nwFrontageBox(outer);
      if(nearby.some(r=>nwFrontageNear(r,box)&&nwGeometryPathHitsPolygons(r.points,r.radius,polygons,m)))return false;
      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
