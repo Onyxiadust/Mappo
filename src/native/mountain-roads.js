@@ -113,6 +113,10 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   // A dry approach cannot enter a wet polygon without crossing its bank.
   function clear(a,b,rim=null,bridge=false){
    const l=Math.min(a.x,b.x),h=Math.max(a.x,b.x),lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y);
+   // The bounding box of a diagonal road can cover many unrelated
+   // rims. Reject edges lying wholly outside its padded strip. Keep
+   // borderline pairs for the original segment and endpoint tests.
+   const dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
    let wet=false;
    stamp++;
    for(let i=cell(l);i<=cell(h);i++)for(let j=cell(lo);j<=cell(hi);j++)for(const e of cells.get(i*100000+j)??[]){
@@ -124,6 +128,8 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
      continue;
     }
     if(a.id&&(a.id===e.first||a.id===e.last)||b.id&&(b.id===e.first||b.id===e.last))continue;
+    const u=dx*(e.a.y-a.y)-dy*(e.a.x-a.x),v=dx*(e.b.y-a.y)-dy*(e.b.x-a.x);
+    if(u*v>0&&Math.min(u*u,v*v)>len2*(e.pad+1e-7)**2)continue;
     if(close(a,b,e.a,e.b,e.pad)){
      if(bridge&&e.kind==='water')wet=true;
      else return false;
@@ -248,8 +254,10 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
     if(!b.id&&(Math.abs(b.x-a.x)>radius+1||Math.abs(b.y-a.y)>radius+1))continue;
     if(done.has(b))continue;
     if(regional&&layer!==undefined&&shelf.has(b)&&layer!==shelf.get(b))continue;
+    const previousCost=costs.get(b)??Infinity;
+    if(best>=previousCost)continue;
     const length=dist(a,b),cost=best+length+(passes.has(b)?0:5);
-    if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=(costs.get(b)??Infinity))continue;
+    if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=previousCost)continue;
     const edge=clear(a,b,null,!!b.id);
     if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
    }

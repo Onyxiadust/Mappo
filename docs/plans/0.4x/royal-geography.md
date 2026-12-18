@@ -570,3 +570,11 @@ Owner approved one Generation Studio with direct navigation, a single file reade
 | Cross-workspace imports, draft retention, malformed input and closing without applying | Shared studio | Dedicated world-studio Chromium and Firefox workers |
 
 Retire the separate navigation and file import paths. Keep distinct planners and native map loading. The preset and archive formats are unchanged. The 1,000-world census remains RGEO-15.
+
+## RGEO-16 · Mountain Reclamation
+
+Approved all four corrections. In the Town pipeline, test the complete street corridor against fixed cliffs before reserving climbs. Move the affected branches first. If necessary, refit the graph along the valley, then try a connected crossing with frontage on both banks. Recompute streets, climbs, switchbacks, parcels, buildings and access through the existing planners. Preserve fixed dimensions, terrain seeds and placement requests. The independent native archive checks remain authoritative.
+
+For a summit civic center or a majority of homes above the valley, compare an alternative connected arrangement when terrace and summit homes share one elevation. Require no reduction in any placement category or the number of connected upper homes. Keep valley-led waterfront priorities, user boundaries, anchors and section locks. No new preset or archive format.
+
+Run the exact RGEO-15 mountain requests with the original generation, replay and archive checks on 150 dedicated shards. The Mountain Reclamation workflow runs on relevant branch changes marked `[mountain-replay]`. Report timeouts and failed attempts separately, including every case that changed from complete to partial. Targets are at least 95 complete cases per group, no road/cliff rejections and at most five valley refusals.

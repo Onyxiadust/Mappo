@@ -854,3 +854,11 @@ Choose **Inspect contour** to highlight one outline. **Protect this contour** pr
 Under **Wilderness and farmland**, choose a local scenery patch and use **Reroll selected grove**. This changes the scatter seed within the highlighted footprint. **Clear local rerolls** restores the original pattern. Global generation changes can move or remove the selected sites. Save a preset to retain these local choices.
 
 These tools work on the generator preview. **Use world** follows the usual map replacement flow. Save manual work before replacing a map. Use Terrain and Scatter for direct changes to an open map. A protected contour is a generation preference, not a permanent editor lock.
+
+## Mountain towns in Generation Studio
+
+Load a mountain town preset in **Generation Studio → Load preset**. Town now checks that valley streets and their widths fit beside the cliffs before placing lots. Where possible, the planner shifts a branch, fits the streets along the valley or rebuilds around a crossing. Check **Valley links** for the selected repair and the number of elevated homes with a route down.
+
+When the civic center is on a summit or most homes are requested above the valley, the planner also looks for separate occupied elevations for hillside and summit homes. A second layout can take longer to compare. It must retain the home counts and access of the first layout. If only one upper elevation works, that layout can still be used.
+
+This applies to automatically planned mountain towns from Living Streets onward. Custom settlement anchors, explicit outlines and locked sections keep their existing planning rules. Existing maps are unchanged. Generating again from the same settings can produce different street and building layouts.

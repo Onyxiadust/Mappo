@@ -482,16 +482,20 @@ function nwFinishBends(city,q){
  return city;
 }
 function nwStudioTown(p,measureOnly=false,progressive=false){
+ // Only competing layouts for this one request can share climb proposals.
+ const climbs=p.formatVersion>=50?new Map():null;
+ return compareTown(p,measureOnly,progressive);
+function compareTown(p,measureOnly=false,progressive=false){
  nwCheckStudioPreset(p);
  if(!measureOnly&&p.formatVersion>=46){
   if(p.formatVersion>=47){
    const {architectShelves,reclaimYards,consolidate,watersheds,riverKingdom,confluence,reform,infillLand,kingdoms,serpentine,riverlands,metropolis,...prior}=p.landscape;
    const fixed=p.hearts||p.advanced?.outline?.length||Object.keys(p.locks).length||!prior.valleyInset||
     p.settings.target>192||p.pack||Object.keys(p.stamps).length;
-   if(fixed)return nwStudioTown({...p,formatVersion:46,landscape:prior});
+   if(fixed)return compareTown({...p,formatVersion:46,landscape:prior});
    if(reform){
     const {reform:flag,infillLand:fill,kingdoms:stack,serpentine:wind,riverlands:bank,metropolis:metro,...landscape}=p.landscape;
-    const base=nwStudioTown({...p,landscape,formatVersion:52});
+    const base=compareTown({...p,landscape,formatVersion:52});
     const world=city=>nwSurveyWorlds.get(city.survey).world;
     return nwReformTown(base,world,guide=>{
      const drafts=new Map();
@@ -512,7 +516,7 @@ function nwStudioTown(p,measureOnly=false,progressive=false){
       // Compare expensive outliers only. Keep all placement and access
       // commitments ahead of proximity, including the reserved valley core.
       if(shortage(a)||v.gap>120||v.groups>6){
-       const priorCity=nwStudioTown(confluence?{...p,formatVersion:51,landscape:{...baseline.landscape,watersheds,riverKingdom}}:{...p,formatVersion:50,landscape:{...baseline.landscape,watersheds}});
+       const priorCity=compareTown(confluence?{...p,formatVersion:51,landscape:{...baseline.landscape,watersheds,riverKingdom}}:{...p,formatVersion:50,landscape:{...baseline.landscape,watersheds}});
        const b=priorCity.settlers,u=b.watersheds?.before;
        if(b.total>=a.total&&b.routes.homes>=a.routes.homes&&
         (shortage(a)&&!shortage(b)||u&&(v.gap>u.gap+20||v.groups>u.groups+2))){
@@ -524,7 +528,7 @@ function nwStudioTown(p,measureOnly=false,progressive=false){
      return result;
     }catch(error){
      if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
-     const old=nwStudioTown(confluence?{...p,formatVersion:51,landscape:{...baseline.landscape,watersheds,riverKingdom}}:riverKingdom?{...p,formatVersion:50,landscape:{...baseline.landscape,watersheds}}:baseline);
+     const old=compareTown(confluence?{...p,formatVersion:51,landscape:{...baseline.landscape,watersheds,riverKingdom}}:riverKingdom?{...p,formatVersion:50,landscape:{...baseline.landscape,watersheds}}:baseline);
      old.settlers.waterFallback=error.message.slice(0,160);
      return old;
     }
@@ -534,11 +538,11 @@ function nwStudioTown(p,measureOnly=false,progressive=false){
    }catch(error){
     if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
     if(consolidate){
-     const old=nwStudioTown({...p,formatVersion:48,landscape:{...prior,architectShelves,reclaimYards}});
+     const old=compareTown({...p,formatVersion:48,landscape:{...prior,architectShelves,reclaimYards}});
      old.settlers.consolidationFallback=error.message.slice(0,160);
      return old;
     }
-    const old=nwStudioTown({...p,formatVersion:46,landscape:prior});
+    const old=compareTown({...p,formatVersion:46,landscape:prior});
     old.settlers.shelves={edges:[],links:[],fallback:error.message.slice(0,160)};
     return old;
    }
@@ -559,7 +563,11 @@ function draftTown(p,measureOnly,guide,drafts,search){
  }
  const a=city.settlers;
  const tiers=s=>new Set(s.districts.filter(d=>d.homes).map(d=>d.height)).size;
- if(a.placed.terrace&&a.placed.summit&&tiers(a)===1){
+ // Valley-led layouts retain their frontage priorities. A summit center
+ // or an upper majority explicitly places the focus above the valley.
+ const high=a.requested.summit+a.requested.terrace;
+ const mountain=p.landscape.civicCenter==='summit'||high>a.requested.valley;
+ if(mountain&&a.placed.terrace&&a.placed.summit&&tiers(a)===1){
   // A second survey starts on a high summit and follows its parents.
   // Keep the admitted original if any placement or access is lost.
   try{
@@ -618,7 +626,7 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  if(p.formatVersion>=29&&!measureOnly){
   const room=target-request.target,total=quotas.terrace+quotas.summit;
   const summit=total?Math.round(room*quotas.summit/total):0;
-  occupy=nwReserveClimbs(land,input,{...p.landscape,search,...(guide?{rebuilding:true,gather:guide.gather===true}:{})},{summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings);
+  occupy=nwReserveClimbs(land,input,{...p.landscape,search,...(guide?{rebuilding:true,gather:guide.gather===true}:{})},{summit,terrace:room-summit},pipeline.intent.seeds.sections.buildings,climbs);
  }
  const town=nwGenerateCrownTown(input,request,section('roads'),section('parcels'),form,mode,packs,p.places,custom,nwCreateStructureMeter(),pipeline.intent.seeds.sections,advanced,p.hearts,land);
  const {settlement,scatter}=town,points=settlement.landmarks??[];
@@ -731,6 +739,8 @@ function placeTown(p,measureOnly,guide,drafts,search,fit=null){
  return {bytes,planning,...(settlers?{settlers}:{}),...(survey?{survey}:{}),...(watershed?{watershed}:{}),...(p.formatVersion>=22?{summits:nwSummitSurvey(project.world)}:{}),...(land?{crossings}:{}),plan:view.plan,scene:nwPngScene(view),settlement,points,
   lots:project.world.entities.filter(e=>e.kind==='parcel').map(e=>e.geometry.polygons[0].outer),
   locations:[...settlement.sites,...points.filter(l=>l.space)]};
+}
+
 }
 
 }

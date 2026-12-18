@@ -6,7 +6,7 @@ import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwGeometryPathHitsPolygons} from './engine/world-geometry.js';
 import {nwSettleShelves} from './terraces.js';
 
-export function nwReserveClimbs(land,input,q,needs,seed){
+export function nwReserveClimbs(land,input,q,needs,seed,memo=null){
  const {route,dry,expand}=land;
  const key=p=>p.x+','+p.y;
  let network,draft,extend,baseEdges,baseNodes;
@@ -26,6 +26,28 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    {startId:ids.get(e.a.key),endId:ids.get(e.b.key),width:e.width,class:'ordinary',rights:'public'});
   land.finish(project);
   w.allocation=structuredClone(w.allocation);
+  // The competing waterfront strategies can ask for identical upper
+  // streets. Compare the entire ordered temporary graph, including the
+  // terrain and water, independently of its transient address prefix.
+  const identity=memo&&JSON.stringify([w.entities,needs,seed,q.spanX,q.spanY,q.rise,
+   q.roadGrade,q.sharedClimbs,q.repairGaps,q.mountainLinks,q.rebuilding,q.gather,
+   q.consolidate,q.reform,q.search?.ascent,q.search?.separate,q.reclaimYards,
+   q.architectShelves,q.inhabitedValley,q.fittedFrontage,q.livingStreets])
+   .replaceAll('e:'+ns.namespace+':','e:');
+  const saved=memo?.get(identity);
+  if(saved){
+   // Restore the pre-frontage proposal. The normal address remapper below
+   // binds the detached roads to this draft's actual bands and junctions.
+   draft=structuredClone(saved.before);
+   const proposal=draft;
+   proposal.plan.populate=()=>{
+    const {world,districts}=structuredClone(saved.after);
+    Object.assign(proposal.w,world);
+    proposal.result.districts=districts;
+   };
+   if(q.waterfront)land.quay=nwWaterfront(draft,network,q,extend);
+   return;
+  }
   const survey=land.survey.finish(w).after;
   function propose(copy,settings){
    const plan={base:copy.world.entities.length};
@@ -73,6 +95,15 @@ export function nwReserveClimbs(land,input,q,needs,seed){
    selected.repair={before,after:selected.routes.homes,gain:selected.routes.homes-before,
     isolated:selected.districts.filter(d=>!d.connected).reduce((s,d)=>s+d.homes,0),
     shortage:selected.unmet.summit+selected.unmet.terrace,search};
+   if(memo){
+    const {w:world,owner,plan}=draft,{base,corridors,populate}=plan;
+    const before=structuredClone({w:world,owner,result:selected,plan:{base,corridors}});
+    plan.populate=()=>{
+     populate();
+     const after=structuredClone({world,districts:selected.districts});
+     memo.set(identity,{before,after});
+    };
+   }
   }
  }
  land.route=(net,b,m)=>{route(net,b,m);network=net;extend=!b;baseNodes=net.nodes.length;baseEdges=net.edges.length;reserve()};
