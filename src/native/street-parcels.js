@@ -98,6 +98,14 @@ function nwStreetLots(network,p,world,scale){
       const lot=place(x,2,4.5,1,draw('cottage'));
       if(lot)lots.push(lot);
      }
+     // At a highway edge a full cottage garden can exceed the
+     // remaining depth. Keep the same access and a shorter rear yard.
+     if(c.compact&&p.regionPlan.town==='auto'){
+      for(let x=lo+2.05;!lots.length&&x+2<hi;x+=.25){
+       const lot=place(x,2,3.25,1,draw('short-yard'));
+       if(lot)lots.push(lot);
+      }
+     }
      continue;
     }
     if(infill){

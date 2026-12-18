@@ -352,7 +352,7 @@ function nwRegionalDraft(base,p,cache){
  }
  const {parcelSeed,density,buildingSeed,architecture,...upstream}=p.regionPlan;
  const stage=p.stage??p.formatVersion,key=JSON.stringify([p.formatVersion>=26,upstream,upstream.town?[density,buildingSeed,parcelSeed,architecture]:null]);
- let city;
+ let city,distributed;
  if(cache&&stage>=21&&cache.key===key)city={...cache.city,recipe:p};
  else{
   city=nwPlanSettlements(base,p);
@@ -371,12 +371,33 @@ function nwRegionalDraft(base,p,cache){
    if(close.summary.regionPlan.centers.some((c,i)=>c.i!==current[i]?.i)){
     const trial=nwRegionalHighways(base,close,p);
     if(trial.summary.highways.connected>city.summary.highways.connected&&
-       trial.summary.regionPlan.centers.length===current.length)city=trial;
+       trial.summary.regionPlan.centers.length===current.length){
+     distributed=city;
+     city=trial;
+    }
    }
   }
   if(stage>=21){
    if(upstream.town)city=nwWorldTowns(city,p);
    city=nwLocalStreets(city,p);
+   // A connected patch can force too many wards onto one island.
+   // Compare actual occupations, including Town cores and upper sites,
+   // before caching a network. A deliberate zero-density ward is exempt.
+   if(distributed){
+    const populate=network=>nwWorldUplands(nwStreetParcels(network,p),p);
+    const vacant=plan=>plan.summary.buildings.counts.filter((n,i)=>!n&&(density[i+1]??density[0])>0).length;
+    const close=populate(city),missing=vacant(close);
+    if(missing){
+     const other=nwLocalStreets(nwWorldTowns(distributed,p),p);
+     const spread=populate(other);
+     if(vacant(spread)<missing){
+      if(cache)Object.assign(cache,{key,city:other,frontage:null});
+      return spread;
+     }
+    }
+    if(cache)Object.assign(cache,{key,city,frontage:null});
+    return close;
+   }
    if(cache)Object.assign(cache,{key,city,frontage:null});
   }
  }

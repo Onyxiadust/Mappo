@@ -146,6 +146,7 @@ jobs:
           assert.equal(rows[319].empty,0);
           assert(rows[900].empty<16);
           assert(empty<559);
+          assert(empty<=72);
           assert(rows.slice(0,900).every(r=>r.empty===0));
           assert(rows.every(r=>r.homes===r.lots));
           const complete=start=>rows.slice(start,start+100).filter(r=>r.status==='complete').length;
