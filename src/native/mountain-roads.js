@@ -36,7 +36,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
  function addPath(ps,radius,kind,band=null,ends=[]){
   for(let i=1;i<ps.length;i++){
    const a=ps[i-1],b=ps[i],pad=r+radius+.12;
-   const edge={a,b,kind,band,pad,first:i===1?ends[0]:null,last:i===ps.length-1?ends[1]:null,
+   const edge={a,b,ax:a.x,ay:a.y,bx:b.x,by:b.y,kind,band,pad,first:i===1?ends[0]:null,last:i===ps.length-1?ends[1]:null,
     l:Math.min(a.x,b.x)-pad,h:Math.max(a.x,b.x)+pad,bottom:Math.min(a.y,b.y)-pad,top:Math.max(a.y,b.y)+pad};
    segments.push(edge);if(kind==='rim')rims.push(edge);
   }
@@ -112,12 +112,16 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   for(const e of obstacles)e.seen=0;
   let stamp=0;
   // A dry approach cannot enter a wet polygon without crossing its bank.
+  // Junctions, ridge samples and portal feet have different object
+  // shapes. Read their coordinates once per corridor, outside the
+  // obstacle loop. Endpoint exemptions still depend on junction identity.
   function clear(a,b,rim=null,bridge=false){
-   const l=Math.min(a.x,b.x),h=Math.max(a.x,b.x),lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y);
+   const ax=a.x,ay=a.y,bx=b.x,by=b.y,from=a.id,to=b.id;
+   const l=Math.min(ax,bx),h=Math.max(ax,bx),lo=Math.min(ay,by),hi=Math.max(ay,by);
    // The bounding box of a diagonal road can cover many unrelated
    // rims. Reject edges lying wholly outside its padded strip. Keep
    // borderline pairs for the original segment and endpoint tests.
-   const dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+   const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
    let wet=false;
    stamp++;
    for(let i=cell(l);i<=cell(h);i++)for(let j=cell(lo);j<=cell(hi);j++)for(const e of cells.get(i*100000+j)??[]){
@@ -128,8 +132,8 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
      if(nwSegmentRelation(a,b,e.a,e.b,m)!=='cross')return false;
      continue;
     }
-    if(a.id&&(a.id===e.first||a.id===e.last)||b.id&&(b.id===e.first||b.id===e.last))continue;
-    const u=dx*(e.a.y-a.y)-dy*(e.a.x-a.x),v=dx*(e.b.y-a.y)-dy*(e.b.x-a.x);
+    if(from&&(from===e.first||from===e.last)||to&&(to===e.first||to===e.last))continue;
+    const u=dx*(e.ay-ay)-dy*(e.ax-ax),v=dx*(e.by-ay)-dy*(e.bx-ax);
     if(u*v>0&&Math.min(u*u,v*v)>len2*(e.pad+1e-7)**2)continue;
     if(close(a,b,e.a,e.b,e.pad)){
      if(bridge&&e.kind==='water')wet=true;
@@ -219,7 +223,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   }
   for(const a of start){costs.set(a,0);open.add(a)}
   if(regional)for(const p of start)shelf.set(p,d.support);
-  const goals=new Set(targets),options=[...targets,...nodes];
+  const goals=new Set(targets);
   // Build the nearby list lazily in the original tie order. The cell
   // covers every possible source in it. Targets have a longer reach.
   const radius=repair?130:pass?85:65,nearby=new Map(),passes=new Set(saddles);
@@ -232,6 +236,17 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    }
    return nearby.get(key);
   }
+  // Multiple switchbacks share the same takeoff or landing. Keep
+  // distinct graph nodes and route costs, but test each directed dry
+  // corridor only once within this immutable obstacle survey. Junctions
+  // and bridges are never interchangeable with unbound survey points.
+  const positions=new Map(),groups=new Map();
+  for(const n of nodes){
+   const key=n.x+','+n.y;
+   if(!positions.has(key))positions.set(key,{index:positions.size});
+   groups.set(n,positions.get(key));
+  }
+  const options=[...targets,...nodes].map(b=>({b,x:b.x,y:b.y,id:b.id,group:groups.get(b),penalty:passes.has(b)?0:5}));
   while(open.size&&done.size<(regional?960:360)){
    let a,best=Infinity;
    for(const n of open)if(costs.get(n)<best){a=n;best=costs.get(n)}
@@ -251,15 +266,25 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    const portal=portals.get(a);
    if(portal)offer(a,portal.to,best+portal.length+10,portal);
    const layer=regional?shelf.get(a):null;
-   for(const b of local(a)){
-    if(!b.id&&(Math.abs(b.x-a.x)>radius+1||Math.abs(b.y-a.y)>radius+1))continue;
+   const source=groups.get(a);
+   // A signed length records clear (+) or blocked (-). Zero is
+   // untested. Eligible spans are at least three metres long.
+   const tests=source?(source.tests??=new Float64Array(positions.size)):new Float64Array(positions.size);
+   const ax=a.x,ay=a.y;
+   for(const option of local(a)){
+    const {b,id,group,penalty}=option;
+    const dx=option.x-ax,dy=option.y-ay;
+    if(!id&&(Math.abs(dx)>radius+1||Math.abs(dy)>radius+1))continue;
     if(done.has(b))continue;
     if(regional&&layer!==undefined&&shelf.has(b)&&layer!==shelf.get(b))continue;
     const previousCost=costs.get(b)??Infinity;
     if(best>=previousCost)continue;
-    const length=dist(a,b),cost=best+length+(passes.has(b)?0:5);
-    if(length<3||length>(repair?b.id?500:130:b.id?pass?310:200:pass?85:65)||cost>=previousCost)continue;
-    const edge=clear(a,b,null,!!b.id);
+    const test=group?tests[group.index]:0;
+    if(test<0)continue;
+    const length=test||Math.hypot(dx,dy),cost=best+length+penalty;
+    if(length<3||length>(id?repair?500:pass?310:200:radius)||cost>=previousCost)continue;
+    const edge=test?{}:clear(a,b,null,!!id);
+    if(group&&!test)tests[group.index]=edge?length:-length;
     if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
    }
   }

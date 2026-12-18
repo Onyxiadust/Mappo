@@ -153,6 +153,8 @@ if(process.argv[2]==='hamlet'){
  if(key==='0'||key==='15'){
   assert.equal(r.status,'complete');
   assert(r.approaches>0);
+  assert.equal(r.linkedHomes,r.functional);
+  assert.equal(r.linkedHigh,r.high);
  }
  process.exit(0);
 }
