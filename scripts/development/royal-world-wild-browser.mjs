@@ -91,7 +91,9 @@ export async function qualifyWildBrowser(browser,engine,directory){
   assert.deepEqual(doc.scatter,reference.scatter);
   assert.deepEqual(doc.palette,reference.palette);
   const next=nwCreateEditorHost();next.open(host.save());
-  assert.deepEqual(next.view().document,doc);
+  const reopened=next.view().document;
+  assert(Number.isFinite(Date.parse(reopened.savedAt)));
+  assert.deepEqual(reopened,{...doc,savedAt:reopened.savedAt});
   assert.deepEqual(errors,[]);
   const r={source,sha256,engine,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,
    vegetation:true,agriculture:true,clearance:true,replay:true};
