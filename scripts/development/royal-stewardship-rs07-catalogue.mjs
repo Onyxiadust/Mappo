@@ -49,6 +49,7 @@ export async function catalogue(){
   for(const field of ['terrain','access','replay','apply','shortfall'])scout('current-law-world-village-'+engine,'world-village')(field,[field]);
   for(const field of ['autonomy','corridors','replay','apply','overrides'])scout('current-law-world-region-'+engine,'world-region')(field,[field]);
   for(const field of ['network','crossings','replay','apply','grades'])scout('current-law-world-highways-'+engine,'world-highways')(field,[field]);
+  for(const field of ['capacity','editing','history','reopen'])scout('current-law-world-divide-'+engine,'world-divide')(field,[field]);
   for(const field of ['isolation','range','replay','reset'])scout('current-law-world-density-'+engine,'world-density')(field,[field]);
   for(const field of ['frontage','ownership','replay','preservation','editing'])scout('current-law-world-parcels-'+engine,'world-parcels')(field,[field]);
   for(const field of ['streets','districts','replay','apply','preservation'])scout('current-law-world-streets-'+engine,'world-streets')(field,[field]);

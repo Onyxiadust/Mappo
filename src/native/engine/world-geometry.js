@@ -155,10 +155,37 @@ function nwGeoCheckRingExact(r,sign,m,filtered=true){
   if(adjacent?rel!=='touch':rel!=='disjoint')nwGeoFail('non-simple ring');
  }
 }
-function nwGeoInRing(p,r,m){
+// Private to this validation pass. Bucket both endpoints inclusively with
+// the same monotone mapping used by queries. A horizontal winding ray
+// cannot meet edges from any other bucket. Keep the original edge order.
+function nwTerrainEdgeIndex(ring,box,m){
+ const n=Math.ceil(Math.sqrt(ring.length)),height=box.maxY-box.minY;
+ const slot=y=>Math.max(0,Math.min(n-1,Math.floor((y-box.minY)/height*n)));
+ const buckets=Array.from({length:n},()=>{m.spend();return [];});
+ const edges=ring.map((a,i)=>{
+  const b=ring[(i+1)%ring.length],bounds=nwGeoBox([a,b],m);
+  for(let j=slot(bounds.minY);j<=slot(bounds.maxY);j++){m.spend();buckets[j].push(i);}
+  return bounds;
+ });
+ function visit(box,pad,fn){
+  const low=slot(box.minY-pad-1e-8),high=slot(box.maxY+pad+1e-8);
+  for(let j=low;j<=high;j++){
+   m.spend();
+   for(const i of buckets[j]){
+    m.spend();
+    // An edge spanning several buckets is needed only on first contact.
+    if(j!==low&&slot(edges[i].minY)<j)continue;
+    if(nwGeoBoxesMeet(box,edges[i],pad))fn(i);
+   }
+  }
+ }
+ return {edges,at:y=>buckets[slot(y)],visit};
+}
+function nwGeoInRing(p,r,m,index=null){
  let winding=0;
- for(let i=0;i<r.length;i++){
-  m.spend();const a=r[i],b=r[(i+1)%r.length];
+ const ids=index?.at(p.y);
+ for(let j=0;j<(ids?.length??r.length);j++){
+  m.spend();const i=ids?ids[j]:j,a=r[i],b=r[(i+1)%r.length];
   if(p.y<Math.min(a.y,b.y)||p.y>Math.max(a.y,b.y))continue;
   const o=nwGeoOrient(a,b,p,m);
   if(o===0&&nwGeoOn(a,b,p))return 'boundary';
@@ -1169,9 +1196,17 @@ function nwTerrainAreaInside(polygons,band,m,conflict){
  let inside;
  for(const polygon of polygons){
   m.spend();
-  for(const edge of nwGeoRings(polygon))if(nwGeoRingsMeet(edge,ring,m))conflict();
+  // Reject only disjoint boxes here. Test every possible contact
+  // exactly, including holes and a cliff wholly enclosed by the area.
+  const box=nwGeoBox(polygon.outer,m);
+  band.index.visit(box,0,j=>{
+   for(const edge of nwGeoRings(polygon))for(let i=0;i<edge.length;i++){
+    m.spend();
+    if(nwGeoSegment(edge[i],edge[(i+1)%edge.length],ring[j],ring[(j+1)%ring.length],m)!=='disjoint')conflict();
+   }
+  });
   if(nwGeoInPolygon(ring[0],polygon,m)!=='outside')conflict();
-  const here=nwGeoInRing(polygon.outer[0],ring,m)==='inside';
+  const here=nwGeoInRing(polygon.outer[0],ring,m,band.index)==='inside';
   if(inside!==undefined&&inside!==here)conflict();
   inside=here;
  }
@@ -1181,13 +1216,11 @@ function nwTerrainLineInside(points,radius,band,m,conflict){
  const ring=band.ring;
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i],box=nwGeoBox([a,b],m);
-  for(let j=0;j<ring.length;j++){
-   m.spend();
-   const c=ring[j],d=ring[(j+1)%ring.length];
-   if(nwGeoBoxesMeet(box,nwGeoBox([c,d],m),radius)&&nwGeoSegmentsNear(a,b,c,d,radius,m))conflict();
-  }
+  band.index.visit(box,radius,j=>{
+   if(nwGeoSegmentsNear(a,b,ring[j],ring[(j+1)%ring.length],radius,m))conflict();
+  });
  }
- return nwGeoInRing(points[0],ring,m)==='inside';
+ return nwGeoInRing(points[0],ring,m,band.index)==='inside';
 }
 // An incline is one continuous grade between two level junctions.
 // Require exactly one transverse crossing of their common rim. The rest
@@ -1209,7 +1242,7 @@ function nwValidateIncline(e,entities,model,bands,m){
    const ring=band.ring;
    for(let j=0;j<ring.length;j++){
     m.spend();const c=ring[j],d=ring[(j+1)%ring.length];
-    if(!nwGeoBoxesMeet(box,nwGeoBox([c,d],m),radius))continue;
+    if(!nwGeoBoxesMeet(box,band.index.edges[j],radius))continue;
     if(band.id===child.bandId&&nwGeoSegment(p,q,c,d,m)==='cross'){
      crossings++;
      if(nwGeoPointNearSegment(p,c,d,radius,m)||nwGeoPointNearSegment(q,c,d,radius,m))fail('move the landing or bend clear of the rim');
@@ -1266,7 +1299,7 @@ function nwTerrainSupports(entities,relations,model,m){
   const rect=ring.length===4&&ring.every((p,i)=>{m.spend();const q=ring[(i+1)%4];return p.x===q.x||p.y===q.y;});
   let depth=1,parent=e.payload.parentId;
   while(parent!==null){m.spend();parent=entities.get(parent).payload.parentId;depth++;}
-  return {id:e.id,ring,box,rect,depth};
+  return {id:e.id,ring,box,rect,depth,index:nwTerrainEdgeIndex(ring,box,m)};
  });
  const supports=new Map();
  function check(e,box,radius,probe){
@@ -1295,7 +1328,7 @@ function nwTerrainSupports(entities,relations,model,m){
    case 'junction':{
     const point=e.geometry.position;
     check(e,nwGeoBox([point],m),0,(band,fail)=>{
-     const where=nwGeoInRing(point,band.ring,m);
+     const where=nwGeoInRing(point,band.ring,m,band.index);
      if(where==='boundary')fail();
      return where==='inside';
     });break;

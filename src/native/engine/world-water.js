@@ -131,7 +131,12 @@ export function nwWaterCorridorOverlaps(points,radius,polygons,m){
   for(let k=0;k<polygons.length;k++){
    m.spend();if(!nwWaterBoxesMeet(box,boxes[k],radius,m))continue;const p=polygons[k];
    if(nwGeometryPointLocation(a,[p],m)!=='outside'||nwGeometryPointLocation(b,[p],m)!=='outside')return true;
-   for(const ring of [p.outer,...p.holes])for(let j=0;j<ring.length;j++)if(nwWaterSegmentsNear(a,b,ring[j],ring[(j+1)%ring.length],radius,m))return true;
+   // Most banks of a large lake are far from this specific segment.
+   // Keep the swept radius and rounding allowance even for a point cap.
+   for(const ring of [p.outer,...p.holes])for(let j=0;j<ring.length;j++){
+    const c=ring[j],d=ring[(j+1)%ring.length];
+    if(nwWaterBoxesMeet(box,nwWaterBounds([c,d],m),radius,m)&&nwWaterSegmentsNear(a,b,c,d,radius,m))return true;
+   }
   }
  }return false;
 }

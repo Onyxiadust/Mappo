@@ -39,8 +39,29 @@ function band(value,m){
  const entity=Object.freeze({id:r.id,kind:r.kind,origin:r.origin,geometry,payload:Object.freeze(p)});
  nwValidateAreaShape(entity,m);return entity;
 }
+function bounds(row,m){
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ for(const p of row.geometry.polygons[0].outer){
+  m.spend();left=Math.min(left,p.x);right=Math.max(right,p.x);bottom=Math.min(bottom,p.y);top=Math.max(top,p.y);
+ }
+ return {left,right,bottom,top};
+}
+function separate(a,b){
+ return a.right<b.left||a.left>b.right||a.top<b.bottom||a.bottom>b.top;
+}
 function boundaryContact(a,b,m){
- for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){m.spend();if(nwSegmentRelation(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length],m)!=='disjoint')return true;}return false;
+ const edges=b.map((p,j)=>{
+  m.spend();const q=b[(j+1)%b.length];
+  return {p,q,left:Math.min(p.x,q.x),right:Math.max(p.x,q.x),bottom:Math.min(p.y,q.y),top:Math.max(p.y,q.y)};
+ });
+ for(let i=0;i<a.length;i++){
+  m.spend();const p=a[i],q=a[(i+1)%a.length];
+  const box={left:Math.min(p.x,q.x),right:Math.max(p.x,q.x),bottom:Math.min(p.y,q.y),top:Math.max(p.y,q.y)};
+  for(const edge of edges){
+   m.spend();if(!separate(box,edge)&&nwSegmentRelation(p,q,edge.p,edge.q,m)!=='disjoint')return true;
+  }
+ }
+ return false;
 }
 function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
  const rows=array(values,0,NW_NATIVE_LIMITS.entities,m).map(v=>band(v,m));
@@ -49,7 +70,7 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
  for(const row of rows){
   m.spend();const ancestors=new Set([row.id]);let cursor=row,depth=1,absolute=row.payload.deltaMm;
   while(cursor.payload.parentId!==null){m.spend();const id=cursor.payload.parentId;if(ancestors.has(id))fail('terrain parent cycle');cursor=byId.get(id);if(!cursor)fail('missing terrain parent');ancestors.add(id);if(++depth>ELEVATION_DEPTH)fail('terrain nesting depth');absolute+=cursor.payload.deltaMm;}
-  height(absolute);ancestors.delete(row.id);info.set(row.id,{depth,absolute,ancestors});
+  height(absolute);ancestors.delete(row.id);info.set(row.id,{depth,absolute,ancestors,box:bounds(row,m)});
  }
  // Exact boundaries plus an interior witness prove strict containment for simple rings.
  // All ancestor pairs are checked; unrelated polygons may not touch or contain one another.
@@ -58,12 +79,15 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
   const parent=ai.ancestors.has(b.id)?b:bi.ancestors.has(a.id)?a:null;
   if(parent){const child=parent===a?b:a,pr=parent.geometry.polygons[0].outer,cr=child.geometry.polygons[0].outer;
    if(boundaryContact(pr,cr,m)||nwGeometryPointLocation(cr[0],parent.geometry.polygons,m)!=='inside')fail('child must be strictly contained','GEOMETRIC_CONFLICT');
-  }else if(nwGeometryPolygonsContact(a.geometry.polygons,b.geometry.polygons,m))fail('unrelated bands must be disjoint','GEOMETRIC_CONFLICT');
+  }else if(!separate(ai.box,bi.box)&&nwGeometryPolygonsContact(a.geometry.polygons,b.geometry.polygons,m))fail('unrelated bands must be disjoint','GEOMETRIC_CONFLICT');
  }
  rows.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
  return Object.freeze({bands:Object.freeze(rows),surface(value,queryMeter=nwCreateStructureMeter()){
   const p=point(value,queryMeter);let deepest=null;
-  for(const row of rows){queryMeter.spend();const loc=nwGeometryPointLocation(p,row.geometry.polygons,queryMeter),i=info.get(row.id);
+  for(const row of rows){
+   queryMeter.spend();const i=info.get(row.id),b=i.box;
+   if(p.x<b.left||p.x>b.right||p.y<b.bottom||p.y>b.top)continue;
+   const loc=nwGeometryPointLocation(p,row.geometry.polygons,queryMeter);
    if(loc==='boundary'){const parent=row.payload.parentId;return Object.freeze({kind:'cliff',bandId:row.id,parentId:parent,parentHeightMm:parent===null?0:info.get(parent).absolute,bandHeightMm:i.absolute});}
    if(loc==='inside'&&(!deepest||i.depth>info.get(deepest.id).depth))deepest=row;
   }

@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "74bacbffc44d6d02c9bf183dfa2099bcdd8481ca8c5bb4e2f34e2330b725ad79",
-      "bytes": 75106
+      "sha256": "92e2a686f0db60e39654802cd79386ef98e7934e2593c7773b901750fb96c995",
+      "bytes": 76590
     },
     {
       "name": "world-group-delta.js",
@@ -326,13 +326,13 @@
     },
     {
       "name": "world-water.js",
-      "sha256": "22b845a2e7da8ad67d285491322a9852c7a17351818660defd42db8cde7c56b1",
-      "bytes": 65643
+      "sha256": "228a64e1f19895c9ad0577ae9f7cb49bcdfb4b737318c9d630e79420e1c7ba6c",
+      "bytes": 66592
     },
     {
       "name": "world-terrain.js",
-      "sha256": "f922d8c5e8e247916c1156655ab002ee30d869bed5dfe76926dda7e045022665",
-      "bytes": 6864
+      "sha256": "d3a6da98207706c20c1999e2b4a3a9e7e6a86a850a2a822065a2f3bd072582fa",
+      "bytes": 7726
     }
   ],
   "fluency": {
