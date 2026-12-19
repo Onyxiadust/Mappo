@@ -58,7 +58,9 @@ export async function qualifyWaterwaysBrowser(browser,engine,directory){
   await a('file').setInputFiles({name:'old.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='mixed');
   assert.deepEqual((await save()).p,old);
-  await a('form').selectOption('mixed');await a('size').selectOption('Large');
+  await a('form').selectOption('mixed');
+  await a('open-world').click();await a('size').selectOption('Large');
+  await a('quick').click();await a('open-water').click();
   await a('shore').selectOption('islands');
   for(const k of ['count','lakes','coasts'])await a(k).fill(String(water[k]));
   const first=await save();
