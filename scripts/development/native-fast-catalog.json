@@ -835,7 +835,11 @@
         "junction-local dead-end cap requires actual incidence, straight geometry and open rays",
         "elevation detached signed millimetres and nested cliff queries",
         "elevation detached strict hierarchy and invalid topology",
-        "elevation detached surface oracle on integer rectangular terraces"
+        "elevation detached surface oracle on integer rectangular terraces",
+        "RV2 draft reuses exact terrain comparisons only within one job and preserves work limits",
+        "RV2 survey rows match exact terrain heights, edges and work charges",
+        "RV2 road clearance agrees with exact integer projection and preserves tangency",
+        "RV2 parcel midpoint checks preserve holes, shared edges and slivers"
       ],
       "deferred": [
         "Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law"
