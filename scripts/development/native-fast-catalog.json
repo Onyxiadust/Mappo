@@ -1347,7 +1347,8 @@
         "Reformation | geography rolls, held seeds and earlier portable recipes",
         "Formation of Earth | land-only profiles, bounds, replay and editable height history",
         "Royal Cartographers | terrain preferences preserve neutral contours and integral elevations",
-        "Royal Cartographers | each hydrology preference changes a fixed survey and replays"
+        "Royal Cartographers | each hydrology preference changes a fixed survey and replays",
+        "Royal Cartographers | v30 replays an adjusted regional plan without changing its base"
       ],
       "deferred": []
     },

@@ -68,7 +68,6 @@ function nwStudioHint(root,field){
     return 'Wait for a valid preview before rerolling this layer.';
    }
   }
-  if(id==='earth-save'&&!get('earth-use').disabled)return 'Reset the advanced adjustments to save a preset, or use the world and save your map.';
   if(id==='earth-tune-links')return 'Enable regional hubs and connecting routes to add shortcuts.';
   if(id==='earth-kingdom')return 'Choose Regional roads or a later stage in Build through.';
   if(id==='earth-character'&&!get('earth-kingdom').checked)return 'Enable regional hubs first.';

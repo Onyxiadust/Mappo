@@ -296,7 +296,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    ...(NW_TERRAIN_ADMISSION?{
     getLandscapeContract(){
-     return nwPublicCopy({format:nwEarthPreset().format,versions:[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
+     return nwPublicCopy({format:nwEarthPreset().format,versions:[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
       example:{...nwEarthPreset(),formatVersion:17,form:'mountains',locked:true,
        water:{mode:'rivers',seed:1204,width:10,count:1,lakes:0,coasts:0,shore:'natural',density:'exact',locked:false}}});
     },

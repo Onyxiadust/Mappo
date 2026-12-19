@@ -260,3 +260,27 @@ test('Royal Cartographers | each hydrology preference changes a fixed survey and
   assert.deepEqual(read(65),read(65));
  }
 });
+
+test('Royal Cartographers | v30 replays an adjusted regional plan without changing its base',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwWorldPreset,nwMountainWorld,nwRollLandscape,nwMountainBands}=await import('../src/native/mountains.js');
+ const base={...nwEarthPreset(),formatVersion:28,baseVersion:15,wildBase:26,stage:20,
+  regionPlan:{count:3,pin:null,seed:42,locked:false},wild:{seed:42,cover:75,farms:48}};
+ const adjustments={height:20,steepness:10,cluster:30,peaks:60,treeDensity:-30,groveSize:40,joining:55,
+  spacing:35,sizes:10,links:40,crossings:25};
+ const tuned={...base,formatVersion:30,tuningBase:28,adjustments};
+ assert.deepEqual(nwWorldPreset(base),base);
+ assert.deepEqual(nwWorldPreset(tuned),tuned);
+ assert.deepEqual(nwRollLandscape(tuned,'civilization').adjustments,adjustments);
+ assert.throws(()=>nwWorldPreset({...base,adjustments}));
+ for(const invalid of [{},{bad:10},{height:101},{spacing:'5'},{height:0},{links:3},null]){
+  assert.throws(()=>nwWorldPreset({...tuned,adjustments:invalid}));
+ }
+ for(const tuningBase of [14,30,1e9])assert.throws(()=>nwWorldPreset({...tuned,tuningBase}));
+ const a=nwMountainWorld(tuned),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.recipe,tuned);
+ assert.deepEqual(nwMountainBands(tuned),a.bands);
+ assert.deepEqual(a.summary.regionPlan,b.summary.regionPlan);
+ assert.deepEqual(a.summary.highways,b.summary.highways);
+ assert.deepEqual(a.summary.wild,b.summary.wild);
+});
