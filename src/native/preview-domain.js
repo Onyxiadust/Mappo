@@ -67,7 +67,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,frame,ac
  }
  function number(id,label,max,value,min=1){
   const e=make(make(grid,'label',null,label),'input','domain-'+id);
-  e.type='number';e.min=min;e.max=max;e.step=1;e.value=value;return e;
+  e.type='number';e.min=min;e.max=max;e.step=1;e.defaultValue=String(value);return e;
  }
  const homes=number('homes','Properties · 1–60',60,12),target=number('target','Squares · 1–200',200,100);
  const seed=number('seed','Seed',4294967295,42,0),estates=number('estates','Estates · 0–6',6,0,0);
@@ -105,6 +105,7 @@ export function nwMountDomain({root,make,button,select,row,check,source,frame,ac
  });
  button(tools,'domain-fit','Fit map',()=>{camera=null;paint();});
  const downloads=row(foot);
+ button(downloads,'domain-reset-draft','Reset draft',resetDraft);
  button(downloads,'domain-original','Save original',()=>save(nwEncodeNativeDocument(base.document),'original'));
  const copy=button(downloads,'domain-copy','Save plan as copy',()=>{if(result)save(result.bytes,'domain');});
  const agree=check(foot,'domain-agree','Replace the open map and reset history',false);
@@ -240,15 +241,23 @@ export function nwMountDomain({root,make,button,select,row,check,source,frame,ac
   tool.value='pan';paint();
  };
  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;paint();};
+ function resetDraft(){
+  pages.reset();camera=street=anchor=drag=null;reserves=[];region.value='';
+  for(const field of [homes,target,seed,estates])field.value=field.defaultValue;
+  lots.selectedIndex=estate.selectedIndex=0;
+  hearts.load();roads.load();growth.load();plots.load();architects.load();
+  grounds.value='classic';tool.value='pan';siting.value='distributed';rebuild.checked=false;
+  invalidate();paint();
+ }
  const observer=new ResizeObserver(()=>{camera=null;paint();});
  function stop(){observer.disconnect();frame.hidden=true;drag=result=base=null;}
  return {stop,pause(){observer.disconnect();drag=null;invalidate();},open(){
   if(base&&base===source()){
    frame.hidden=false;rebuild.checked=false;tool.value='pan';invalidate();observer.observe(canvas);paint();build.focus();return;
   }
-  pages.reset();base=source();frame.hidden=false;camera=street=anchor=null;reserves=[];side.scrollTop=0;
+  base=source();frame.hidden=false;
   region.replaceChildren(new Option('Outside existing regions',''));
   for(const a of base.plan.areas)if(a.kind==='region')region.add(new Option('Region '+a.id.split(':').at(-1),a.id));
-  hearts.load();roads.load();growth.load();plots.load();architects.load();grounds.value='classic';tool.value='pan';siting.value='distributed';rebuild.checked=false;invalidate();observer.observe(canvas);paint();build.focus();
+  resetDraft();observer.observe(canvas);build.focus();
  }};
 }

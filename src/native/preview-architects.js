@@ -36,7 +36,7 @@ export function nwArchitectureLabel(a,i){
 }
 export function nwArchitecturePanel(side,make,button,select,prefix,change){
  const id=k=>prefix+'-arch-'+k,choices=Object.entries(NW_MASON_NAMES);
- const mode=select(side,id('mode'),'The Grand Architects',[['off','Existing architecture'],['custom','Design properties'],['charter','District charter']]);
+ const mode=select(side,id('mode'),'Architecture',[['off','Existing architecture'],['custom','Design properties'],['charter','District charter']]);
  const box=make(side,'div',id('controls'));
  const pretty=k=>k[0].toUpperCase()+k.slice(1);
  const tabs=make(box,'div'),groups=make(box,'div'),tools=make(box,'div','',null,'row');

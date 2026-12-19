@@ -53,6 +53,20 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('studio-toggle').click();
   assert(await a('earth-setup').isHidden()&&await a('earth-map').isVisible());
   await a('studio-toggle').click();
+  await a('earth-build').hover();
+  await a('studio-tip').waitFor({state:'visible'});
+  assert.match(await a('studio-tip').innerText(),/Earlier layers/);
+  await page.keyboard.press('Escape');await show('earth');
+  await a('earth-build').selectOption('0');
+  await a('earth-form').selectOption('flat');
+  await a('earth-open-terrain').click();
+  await a('studio-help-toggle').click();
+  assert.match(await a('studio-help').innerText(),/other than Flat/);
+  await page.keyboard.press('Escape');
+  assert(await a('studio-help').isHidden());
+  await a('domain').click();await show('domain');
+  await a('world').click();await show('earth');
+  await a('earth-reset').click();
   await a('earth-in').click();await a('earth-fit').click();
   assert.deepEqual(await save('earth-save'),world);
   await a('earth-open-advanced').click();
@@ -72,6 +86,11 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   }
   await sections('town',['terrain','survey','layout','properties','civic','seeds']);
   assert.deepEqual(await save('save'),town);
+  await a('target').fill('501');
+  await a('town-open-seeds').click();await a('hold-town').check();
+  await a('town-reset').click();
+  assert(!(await a('hold-town').isChecked()));
+  assert.deepEqual(await save('save'),town);
   const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
   for(const retired of [terrain,nwStudioDefaults()]){
    await load(retired);await a('studio-feedback').waitFor({state:'visible'});
@@ -82,6 +101,9 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('domain').click();await show('domain');
   assert(!(await a('domain-agree').isChecked()));assert(await a('domain-use').isDisabled());
   await sections('domain',['survey','centers','roads','growth','lots','design']);
+  await a('studio-help-toggle').click();
+  assert.match(await a('studio-help').innerText(),/Choose Preview plan/);
+  await a('studio-help-close').click();
   await a('domain-preview').click();
   await a('domain-agree').check();assert(await a('domain-use').isEnabled());
   await a('domain-compare').click();assert(await a('domain-use').isDisabled());
@@ -89,6 +111,11 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert(!await a('domain-agree').isChecked());assert(await a('domain-use').isDisabled());
   await a('domain-density-slider').fill('47');assert.equal(await a('domain-density').inputValue(),'47');
   await a('domain-density').fill('68');assert.equal(await a('domain-density-slider').inputValue(),'68');
+  assert.deepEqual(await map(),original);
+  await a('domain-homes').fill('31');await a('domain-reset-draft').click();
+  assert.equal(await a('domain-homes').inputValue(),'12');
+  assert.equal(await a('domain-growth').inputValue(),'off');
+  assert(await a('domain-use').isDisabled()&&await a('domain-copy').isDisabled());
   assert.deepEqual(await map(),original);
   await load(world);await show('earth');assert.deepEqual(await save('earth-save'),world);
   await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});

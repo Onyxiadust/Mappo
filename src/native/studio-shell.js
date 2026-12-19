@@ -1,3 +1,4 @@
+import {nwStudioHelp} from './studio-help.js';
 // The workspace owns navigation and file lifetime. Individual planners
 // retain their own validated units, consent rules and rendering state.
 export function nwStudioShell({root,make,row,button,close,choose,readPreset,canRead,archiveLimit,terrainLimit}){
@@ -15,6 +16,7 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
   toggle.setAttribute('aria-expanded',String(!hidden));
   toggle.textContent=hidden?'Show settings':'Hide settings';
  });
+ const closeHelp=nwStudioHelp({root,shell,files,make,button});
  const browse=button(files,'preset-browse','Load preset',()=>picker.click());
  const cancel=button(files,'close','Close',close);
  const note=make(shell,'div','studio-feedback');
@@ -27,7 +29,7 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
   for(const button of buttons)button.disabled=false;
  }
  function reset(){
-  unlock();
+  closeHelp();unlock();
   ticket++;note.hidden=true;note.textContent='';browse.disabled=false;
  }
  function error(e){

@@ -623,3 +623,9 @@ Town keeps geography, size, relief, water, recipe, building count and street lay
 Current map keeps build area, map gestures, property count and seed at hand. Open Land survey for squares and capacity, Settlement centers for siting, Roads for approaches, Growth for density, Parcels for lots and Buildings for architecture and estates. Saving a copy stays available beside the explicit replacement controls. Comparing against the original disables replacement. Changing a plan clears consent.
 
 Use linked sliders and exact input for landscape percentages, relative mix weights, influence, growth and parcel proportions. Keep seeds, counts, dimensions and precise positions numeric. The controls write the same recipes. No change to geometry, preset or archive formats.
+
+## RGEO-21D · Generation Studio help and reset · December 19, 2026
+
+Hover or focus a supported control for a short hint. Help lists reasons for unavailable actions in the visible workspace. Escape dismisses the hint or help first. Ranges keep their exact entry fields. Architecture, land seed locks, individual grove edits and the default density action use explicit labels.
+
+Reset draft affects only the active workflow. World and Town restore the session’s opening recipe or the last preset loaded into that workflow, including its saved locks. Switching tabs does not establish a new reset point. Resetting Town clears temporary seed holds. Current map restores initial settings and removes proposed marks, preview and replacement consent. Clear marks remains available separately. Reset never installs a map, edits history or changes an archive format.

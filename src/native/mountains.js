@@ -563,7 +563,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const roughLabel=make(landPanel,'label',null,'Ruggedness'),percent=make(roughLabel,'output');
  const rough=make(roughLabel,'input','earth-roughness');rough.type='range';rough.min=0;rough.max=100;
  const seed=number(world.panel,'seed','Land seed',0,4294967295),line=row(world.panel);
- const lock=check(line,'earth-lock','Lock seed');
+ const lock=check(line,'earth-lock','Lock land seed');
  const roll=button(line,'earth-roll','Reroll land',()=>{
   seed.value=nwRollLandscape(read(),'terrain').seed;update();
  });
@@ -653,7 +653,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  const population=make(caption,'input','earth-population');
  population.type='range';population.min=0;population.max=100;population.step=1;
  population.style.cssText='min-width:150px;margin:4px 0 0';
- const resetLevel=button(densityPanel,'earth-population-reset','Use default',()=>{
+ const resetLevel=button(densityPanel,'earth-population-reset','Use default density',()=>{
   delete levels[focus.value];syncDensity();previewPlan();
  });
  const growthHint=make(densityPanel,'span','earth-growth-hint','At 0%, each settlement keeps at least one functional building.');
@@ -752,13 +752,13 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
   wildSeed.value=crypto.getRandomValues(new Uint32Array(1))[0];previewPlan();
  });
  const wildResult=make(wildBox,'p','earth-wild-result');
- const grove=select(wildBox,'earth-grove','Local scenery',[]);
+ const grove=select(wildBox,'earth-grove','Grove to edit',[]);
  let groveSeeds={},protectedBands=new Set();
  const changeGrove=button(wildBox,'earth-grove-roll','Reroll selected grove',()=>{
   if(!grove.value)return;
   groveSeeds[grove.value]=crypto.getRandomValues(new Uint32Array(1))[0];previewPlan();
  });
- const restoreGroves=button(wildBox,'earth-grove-reset','Clear local rerolls',()=>{groveSeeds={};previewPlan();});
+ const restoreGroves=button(wildBox,'earth-grove-reset','Reset all groves',()=>{groveSeeds={};previewPlan();});
  grove.onchange=()=>{changeGrove.disabled=!grove.value;paint();};
  const sculptOn=check(shaping,'earth-sculpt','Ease steep ramps by reshaping terrain');
  const sculptBox=make(shaping,'div','earth-sculpt-tools');
@@ -838,7 +838,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
   candidate=null;save.disabled=use.disabled=shuffle.disabled=true;regionSeed.disabled=fixed.checked;release.hidden=!pin;
   const building=level()>=2,streets=level()>=3;
   syncSections();
-  townMode.disabled=!properties.read().architecture;
+  townMode.disabled=refreshTown.disabled=!properties.read().architecture;
   sculptBox.hidden=!sculptOn.checked;sculptResult.textContent='';
   wildBox.hidden=!wildOn.checked;wildResult.textContent='';
   character.disabled=!kingdom.checked||!properties.read().architecture;
@@ -943,7 +943,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  let opened;
  button(bottom,'earth-reset','Reset draft',()=>{
   if(opened)load(opened);
- }).title='Restore the world settings from when this draft opened';
+ });
  const save=savePreset(bottom,'earth-save',()=>candidate?.recipe);
  const use=button(bottom,'earth-use','Use world',()=>{
   if(candidate&&!accept(candidate.bytes,JSON.stringify(candidate.recipe)))message.textContent='The open map changed. Reopen Generation Studio.';
@@ -1013,7 +1013,7 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
    density:density.value,shore:shore.value}});
  }
  function load(p){
-  sections.reset();cameraTools.reset();regional=false;pin=null;levels={0:100};
+  sections.reset();cameraTools.reset();focus.value='0';regional=false;pin=null;levels={0:100};
   pending=[19,20,21,22,23,24,25,26,27,28,29].includes(p.formatVersion)?nwRegionRecipe(p):p.formatVersion===18?nwFoundingRecipe(p):null;
   const sculpt=pending?.sculpt;
   sculptOn.checked=!!(sculpt?.height||sculpt?.area);
@@ -1237,5 +1237,13 @@ export function nwMountEarth({townDraft,root,make,button,select,row,check,frame,
  }
  const observer=new ResizeObserver(paint);
  function stop(){if(candidate)last=candidate.recipe;observer.disconnect();invalidate();frame.hidden=true;}
- return {stop,snapshot:()=>candidate?.recipe??last,restore(p){last=p;},open(p=last){opened=structuredClone(p);observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;}};
+ return {
+  stop,snapshot:()=>candidate?.recipe??last,restore(p){last=p;},
+  beginSession(){opened=null;},
+  open(next){
+   const p=next??last;
+   if(next||!opened)opened=structuredClone(p);
+   observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;
+  }
+ };
 }

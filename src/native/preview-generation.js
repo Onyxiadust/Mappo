@@ -815,7 +815,16 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  make(root,'style',null,`
  :host{display:block;height:100%;font:14px/1.4 system-ui,sans-serif;color:#243d35;background:#faf8f0;--pine:#244b40;--rule:#d4d9c9}
  *{box-sizing:border-box} [hidden]{display:none!important} h2,p{margin:0} h2{font:600 25px Georgia,serif}
- .frame{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+ .frame{position:relative;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+ #studio-tip,#studio-help{position:absolute;z-index:8;border-radius:8px;box-shadow:0 6px 24px #12342833;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+ #studio-tip{background:#15392f;color:#fffdf1;padding:9px 12px;pointer-events:none;width:max-content;max-width:min(325px,95%)}
+ #studio-help{right:14px;top:68px;max-height:calc(100% - 82px);width:min(356px,95%);background:#fffdf5;border:1px solid var(--rule);padding:17px;overflow:auto}
+ #studio-help button{float:right;padding:4px 7px}
+ #studio-help strong{font:600 18px Georgia,serif;display:block;margin:4px 0 12px}
+ #studio-help p{margin:10px 0}
+ #studio-help p:last-child{margin-bottom:0;border-top:1px solid var(--rule);padding-top:10px}
+ #studio-help-toggle{border-color:#ffffff66;background:#ffffff10;color:#fffdf1}
+ #studio-help-toggle:hover{background:#396452}
  .studio-page{grid-row:3;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
  #studio-nav{display:flex;gap:2px;padding:4px;background:#14332b;border-radius:10px;flex-wrap:wrap}
  .top #studio-nav button{background:transparent;color:#e7eee7;border-color:transparent}
@@ -927,6 +936,13 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  let city=null,camera=null,drag=null,highlight=null,timer,token=0,ready=false,reading=false,p=draft,current;
  const fields={},groups={},locks={},captions={},outputs={};
  const dismiss=()=>dialog.close();
+ let townStart,startRecipe;
+ function rememberTown(){
+  townStart=structuredClone(p);startRecipe=recipes.value;
+ }
+ button(right,'town-reset','Reset draft',()=>{
+  pages.reset();adopt(structuredClone(townStart),startRecipe);
+ });
  const save=studio.savePreset(right,'save',()=>ready?p:null);
  const use=button(right,'use','Use this town',()=>{
   if(!ready||!city||reading)return;
@@ -1395,7 +1411,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   if(key==='earth'||key==='town')defaultPage=key;
   if(key==='earth')earth.open(next);
   else if(key==='domain')domain.open();
-  else if(next)adopt(next);
+  else if(next){adopt(next);rememberTown();}
   else if(city&&parkedTown!==null&&parkedTown===JSON.stringify(p)){
    parkedTown=null;
    ready=true;use.disabled=save.disabled=false;paint();
@@ -2201,7 +2217,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(d.options)$('hint-'+layer).textContent=d.options[s[key]]?.hint??hint[layer];
    if(d.requires)fields[key].parentNode.hidden=!road[d.requires]||key==='loops'&&!!advanced.streets&&lattice();
   }
-  if(s.target>500&&delay){report('Large town · Choose Refresh to build the preview.');brief.textContent=stats.textContent='Preview out of date';return;}
+  if(s.target>500&&delay){report('Large town · Choose Refresh preview to build the town.');brief.textContent=stats.textContent='Preview out of date';return;}
   report('Updating preview…');
   const generation=token;
   let steps;
@@ -2683,7 +2699,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{if(dialog.open)return;active=null;studio.reset();domain.stop();earth.stop();++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
-  open(){current=view();dialog.showModal();side.scrollTop=0;choose(defaultPage);},
+  open(){current=view();rememberTown();earth.beginSession();dialog.showModal();side.scrollTop=0;choose(defaultPage);},
   advancedOpen:()=>pages.current(),
   landscape:()=>({earth:earth.snapshot()}),
   dispose(){domain.stop();earth.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
