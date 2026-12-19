@@ -31,25 +31,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty,part){
   };
   const read=()=>page.evaluate(nwReadMountedArchive);
   const a=id=>get('studio').locator('#'+id);
-  const ready=async()=>{
-   // A live comparison can paint at most seven temporary previews.
-   // Each must make progress within the existing 12 s action deadline.
-   let stage=0;
-   for(let i=0;i<8;i++){
-    const result=await page.waitForFunction(previous=>{
-     const root=document.querySelector('#nw-studio>div').shadowRoot;
-     const use=root.getElementById('use');
-     if(use?.disabled===false)return 'ready';
-     const current=Number(use?.dataset.contender);
-     if(current>previous&&root.getElementById('save')?.disabled&&
-      root.getElementById('stats')?.textContent.includes('Comparing'))return current;
-    },stage);
-    const status=await result.jsonValue();await result.dispose();
-    if(status==='ready')return;
-    assert(status>stage&&status<=7);stage=status;
-   }
-   assert.fail('No final preview after the competing towns');
-  };
+  const ready=()=>page.waitForFunction(()=>!document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-use').disabled);
   const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
 
   await suites[part]({page,engine,get,open,read,empty,directory,path,errors,a,ready,norm});
@@ -398,136 +380,55 @@ async function gestures({page,engine,get,open,read,empty,directory,path,errors})
  console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
 }
 
-async function studio({get,ready,a}){
- await get('generation-studio').click();await a('earth-back').click();await ready();
- assert(await a('town-sections').isVisible());
+async function studio({get,a}){
+ await get('generation-studio').click();
+ assert(await a('studio-earth').isVisible());
+ assert.equal(await a('studio-nav').count(),0);
+ assert.equal(await a('studio-domain').count(),0);
+ assert.equal(await a('studio-town').count(),0);
 }
 
 async function survey(ctx){
- const {page,a,engine,directory}=ctx;
+ const {page,a,engine,directory,ready}=ctx;
  await studio(ctx);
- assert.equal(await a('world-form').inputValue(),'valley');
- assert.equal(await a('world-layout').count(),0);
- assert(await a('town-page-seeds').isHidden());
- for(const id of ['roll','world-form','basic-size','basic-relief','basic-water','recipe','target','pattern']){
-  assert(await a(id).isVisible(),id);
- }
- assert.equal(await a('roll').innerText(),'Randomize town');
- assert.equal(await a('basic-size').inputValue(),'Medium');
+ await a('earth-build').selectOption('0');await ready();
+ await a('earth-survey').selectOption('balanced');
  await page.screenshot({path:resolve(directory,'generation-studio-'+engine+'.png')});
- await a('town-open-seeds').click();
- for(const id of ['wild-land','world-water-roll','world-town-roll'])assert(await a(id).isVisible(),id);
- for(const key of ['land','water','town'])await a('hold-'+key).check();
- assert(await a('roll').isDisabled());
- for(const key of ['land','water','town'])await a('hold-'+key).uncheck();
- await a('town-quick').click();await a('town-open-survey').click();
- const total=(await a('stats').innerText()).match(/(\d+) buildings \(72 main \+ (\d+) detached\).*terrain bands.*bridge/);
- assert(total&&+total[1]===72+Number(total[2])&&+total[2]>0);
- const surveyTitle=a('royal-survey').locator('summary');
- await surveyTitle.click();
- assert.equal(await a('survey-show').isChecked(),false);
- await a('survey-type').selectOption('summit');
- await a('survey-phase').selectOption('before');
- assert.match(await a('survey-site').innerText(),/squares/);
- await a('survey-visit').click();
- assert.equal(await a('survey-show').isChecked(),true);
- await a('micro-scan').click();
- assert.match(await a('micro-count').innerText(),/patches with fits .* samples/);
- assert.equal(await a('survey-show').isChecked(),false);
- await a('micro-kind').selectOption('house');
- await a('micro-rim').click();
- assert.match(await a('micro-site').innerText(),/Top fit/);
- await a('micro-grid').click();await a('micro-boxes').click();
- await a('micro-clear').click();
- assert.equal(await a('micro-site').innerText(),'');
- await a('fit').click();await surveyTitle.click();
+ await a('studio-toggle').click();assert(await a('earth-setup').isHidden());
+ await a('studio-toggle').click();await ready();
+ assert.equal(await a('earth-build').inputValue(),'0');
+ assert.equal(await a('earth-town-copy').count(),0);
 }
 
-async function coast(ctx){
- const {page,a,ready}=ctx;
- await studio(ctx);
- await a('world-form').selectOption('coast');await ready();
- await a('town-open-terrain').click();
- assert.equal(await a('world-seed').inputValue(),'42');
- assert.equal(await a('world-center').inputValue(),'auto');
- await a('world-center').selectOption('river');await ready();
- assert.match(await a('world-civic-info').innerText(),/center/);
- assert.match(await a('world-upper-info').innerText(),/upper properties/);
- assert.match(await a('world-house-info').innerText(),/Valley households .* fitted .*Upper households .* fitted.*Decorative wings/);
- if(await a('world-bend').isEnabled()){await a('world-bend').click();assert.match(await a('world-bend-info').innerText(),/Street 1/);}
- if(await a('world-neighbors').isEnabled()){
-  await a('world-neighbors').click();assert.match(await a('world-house-info').innerText(),/Neighbors 1/);
- }
- if(await a('world-house').isEnabled()){await a('world-house').click();assert.match(await a('world-house-info').innerText(),/buildings on this parcel/);}
- assert.match(await a('stats').innerText(),/roads reshaped/);
- assert.match(await a('stats').innerText(),/Waterfront groups/);
- assert.match(await a('stats').innerText(),/City centers: [1-4]/);
- await a('world-metro').click();
- await a('world-metro').click();
- assert.match(await a('world-quarter-info').innerText(),/Center [12] of [1-4] .*roads to the core/);
- if(await a('world-bank').isEnabled()){
-  await a('world-bank').click();
-  assert.match(await a('world-quarter-info').innerText(),/Waterfront 1 of .*near bridge approaches/);
- }
- if(await a('world-curve').isEnabled()){
-  await a('world-curve').click();
-  assert.match(await a('world-quarter-info').innerText(),/Road 1 of .*fixed entrances/);
- }
- await a('world-mountain').click();
- assert.match(await a('world-quarter-info').innerText(),/Mountain neighborhood 1 .* at .* m/);
- await a('world-civic').click();
- assert.match(await a('world-quarter-info').innerText(),/Valley floor/);
- assert.match(await a('world-shore-info').innerText(),/valley doors/);
- if(await a("world-shore").isEnabled()){await a("world-shore").click();assert.match(await a("world-quarter-info").innerText(),/from door to bank/);}
- assert.match(await a('world-repair-info').innerText(),/Valley access .*local only/);
- if(await a('world-descent').isEnabled()){await a('world-descent').click();assert.match(await a('world-quarter-info').innerText(),/ramps to the valley/);}
- if(await a('world-repair').isEnabled()){
-  await a('world-repair').click();assert.match(await a('world-quarter-info').innerText(),/Repaired/);
- }
- await a('world-property').click();
- assert.match(await a('world-quarter-info').innerText(),/frontage .*road edge to door/);
- assert.match(await a('world-climb-info').innerText(),/Shared ramps/);
- assert.match(await a('world-reserve-info').innerText(),/Reserved .* sites tried/);
- await a('world-reserve-show').click();
- assert.equal(await a('world-reserve-show').isChecked(),true);
- if(await a('world-shared').isEnabled()){
-  await a('world-shared').click();assert.match(await a('world-quarter-info').innerText(),/Shared climb/);
- }
- assert.match(await a('world-route-info').innerText(),/Valley links/);
- await a('world-ramp').click();assert.match(await a('world-quarter-info').innerText(),/% grade/);
- await a('world-roadGrade').fill('18');await ready();
- assert.match(await a('world-allocation').innerText(),/Hillside 15\/15/);
- await a('world-quarter').click();assert.match(await a('world-quarter-info').innerText(),/homes/);
- await a('world-hillside').fill('25');await ready();
- assert.equal(await a('world-hillside-slider').inputValue(),'25');
- assert.match(await a('stats').innerText(),/dry high-ground groups/);
- await a('world-valleyInset').fill('80');await ready();
- assert.match(await a('flow-readout').innerText(),/2 tributaries/);
- await a('world-inspect').click();assert.match(await a('flow-readout').innerText(),/Mountain fork 1.*source/);
- await a('world-winding-slider').fill('90');await ready();
- assert.equal(await a('world-winding').inputValue(),'90');
- await a('world-sources').fill('1');await ready();
- const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
- const riverText=await readFile(await riverFile.path(),'utf8');
- const riverRecipe=JSON.parse(riverText);
+// Exercise the supported coastal recipe directly through the compatibility API.
+async function coast({page,read}){
+ const existing=await read();
+ const riverRecipe=await page.evaluate(()=>{
+  const w=Mappo.world,p=structuredClone(w.getGenerationContract().presets.hearth);
+  Object.assign(p.landscape,{form:'coast',civicCenter:'river',roadGrade:18,hillside:25,valleyInset:80,winding:90,sources:1});
+  const text=JSON.stringify(p),trial=w.previewGeneration({text});
+  w.cancelGeneration({previewId:trial.previewId});
+  return w.inspectGenerationPreset({text}).preset;
+ });
+ assert.deepEqual((await read()).project,existing.project);
  assert.equal(riverRecipe.formatVersion,58);assert.equal(riverRecipe.landscape.metropolis,true);assert.equal(riverRecipe.landscape.riverlands,true);assert.equal(riverRecipe.landscape.serpentine,true);assert.equal(riverRecipe.landscape.kingdoms,true);assert.equal(riverRecipe.landscape.infillLand,true);assert.equal(riverRecipe.landscape.reform,true);assert.equal(riverRecipe.landscape.confluence,true);assert.equal(riverRecipe.landscape.riverKingdom,true);assert.equal(riverRecipe.landscape.watersheds,true);assert.equal(riverRecipe.landscape.consolidate,true);assert.equal(riverRecipe.landscape.reclaimYards,true);assert.equal(riverRecipe.landscape.architectShelves,true);assert.equal(riverRecipe.landscape.reconstruct,true);assert.equal(riverRecipe.landscape.livingStreets,true);assert.equal(riverRecipe.landscape.inhabitedValley,true);assert.equal(riverRecipe.landscape.mountainLinks,true);assert.equal(riverRecipe.landscape.decorativeAccessories,true);assert.equal(riverRecipe.landscape.organicCity,true);assert.equal(riverRecipe.landscape.neighborhood,true);assert.equal(riverRecipe.landscape.universal,true);assert.equal(riverRecipe.landscape.estateStage,3);assert.equal(riverRecipe.landscape.upperHouseholds,60);assert.equal(riverRecipe.landscape.upperMasons,true);assert.equal(riverRecipe.landscape.upperArchitecture,true);assert.equal(riverRecipe.landscape.civicCenter,'river');assert.equal(riverRecipe.landscape.waterfront,true);assert.equal(riverRecipe.landscape.repairGaps,true);assert.equal(riverRecipe.landscape.fittedFrontage,true);assert.equal(riverRecipe.landscape.sharedClimbs,true);assert.equal(riverRecipe.landscape.reserveClimbs,true);assert.equal(riverRecipe.landscape.roadGrade,18);assert.equal(riverRecipe.landscape.hillside,25);assert.equal(riverRecipe.landscape.valleyInset,80);assert.equal(riverRecipe.landscape.winding,90);
  assert.equal(riverRecipe.landscape.sources,1);
 }
 
-// A rejected preset must leave the open map and the pending v58 preview intact.
+// A rejected preset must leave the open map and the pending World preview intact.
 async function legacy({page,get,a,ready,read}){
  const original=await read();
  await studio({get,a,ready});
- assert.equal(await a('world-form').locator('option[value=flat]').count(),0);
+ await a('earth-build').selectOption('0');await ready();
  const save=async()=>{
-  const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
+  const [file]=await Promise.all([page.waitForEvent('download'),a('earth-save').click()]);
   return JSON.parse(await readFile(await file.path(),'utf8'));
  };
- const recipe=await save();
+ const world=await save(),recipe=await page.evaluate(()=>Mappo.world.getGenerationContract().presets.hearth);
  assert.equal(recipe.formatVersion,58);
  for(let version=1;version<58;version++){
   const text=JSON.stringify({...recipe,formatVersion:version});
-  await a('preset').setInputFiles({name:'retired.json',mimeType:'application/json',buffer:Buffer.from(text)});
+  await a('earth-file').setInputFiles({name:'retired.json',mimeType:'application/json',buffer:Buffer.from(text)});
   await a('studio-feedback').waitFor({state:'visible'});
   assert.match(await a('studio-feedback').innerText(),/retired/);
   assert(await page.evaluate(text=>{
@@ -537,23 +438,27 @@ async function legacy({page,get,a,ready,read}){
     .every(fn=>{try{fn();return false;}catch(e){return /retired/.test(e.message);}});
   },text));
  }
- assert.deepEqual(await save(),recipe);assert.deepEqual((await read()).project,original.project);
+ assert.deepEqual(await save(),world);assert.deepEqual((await read()).project,original.project);
 }
 
 async function watershed({page,get,a,ready,read,engine}){
  const existing=await read();
  await studio({get,a,ready});
- await a('world-form').selectOption('coast');await ready();
- await a('town-open-seeds').click();
- await a('world-waterSeed').fill('84');await ready();
- const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
- const text=await readFile(await file.path(),'utf8'),recipe=JSON.parse(text);
- assert.equal(recipe.formatVersion,58);assert.equal(recipe.landscape.waterSeed,84);
- assert(recipe.landscape.watersheds);
- await a('world-form').selectOption('valley');await ready();
- await a('preset').setInputFiles({name:'coast.generation.json',mimeType:'application/json',buffer:Buffer.from(text)});
- await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('world-form').value==='coast');
- await ready();assert.equal(await a('world-waterSeed').inputValue(),'84');
+ const recipe=await page.evaluate(()=>Mappo.world.getGenerationContract().presets.hearth);
+ Object.assign(recipe.landscape,{form:'coast',waterSeed:84});
+ const text=JSON.stringify(recipe);
+ // Isolate profile transfer from the cost of an unrelated regional build.
+ await a('earth-build').selectOption('0');
+ await a('earth-form').selectOption('flat');
+ for(const kind of ['coast','lakes','rivers'])await a('earth-enable-'+kind).uncheck();
+ await ready();
+ await a('earth-build').selectOption('5');
+ await a('earth-places').fill('1');await ready();
+ await a('earth-file').setInputFiles({name:'coast.generation.json',mimeType:'application/json',buffer:Buffer.from(text)});
+ await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-town-mode').value==='copy');
+ await ready();
+ const [file]=await Promise.all([page.waitForEvent('download'),a('earth-save').click()]);
+ assert.deepEqual(JSON.parse(await readFile(await file.path(),'utf8')).regionPlan.town,recipe);
  const entire=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
  const entities=JSON.parse(entire.archive).project.world.entities;
  for(const kind of ['terrainBand','waterBody','road','parcel','accessPath','building'])assert(entities.some(e=>e.kind===kind));
@@ -565,30 +470,7 @@ async function mountains(ctx){
  const {page,a,ready,read,get,open,engine,directory,norm}=ctx;
  const existing=await read();
  await studio(ctx);
- const inspectLand=async id=>{
-  await a(id+'-survey').locator('summary').click();
-  await a(id+'-growth').click();
-  assert.match(await a(id+'-summary').innerText(),/Expansion · .*clear/);
-  await a(id+'-grid').click();
-  assert.match(await a(id+'-site').innerText(),/^\(/);
-  await a(id+'-high').click();
-  assert.match(await a(id+'-summary').innerText(),/High ground/);
-  await a(id+'-local').click();
-  assert.match(await a(id+'-summary').innerText(),/10 m squares/);
-  await a(id+'-reset').click();
-  await a(id+'-centers').click();
-  assert.match(await a(id+'-summary').innerText(),/Centers/);
-  await a(id+'-survey').locator('summary').click();
- };
- await ready();
- await a('town-open-survey').click();
- await a('town-capacity').locator('summary').click();
- assert.match(await a('town-capacity').innerText(),/Town and landscape/);
- assert.match(await a('town-capacity').innerText(),/9216 entities/);
- await a('town-capacity').locator('summary').click();
- await inspectLand('town-capacity');
- // The same terrain can be opened with no settlement or alongside
- // prospective town drafts. Never generate the 500 buildings here.
+ // Rejected settlement profiles cannot alter a terrain-only World.
  let earthProject,earthText;
  const earthReady=async()=>page.waitForFunction(()=>{
   const root=document.querySelector('#nw-studio>div').shadowRoot;
@@ -596,13 +478,16 @@ async function mountains(ctx){
  });
  for(const count of [0,20,500]){
   if(!count){
-   await a('world').click();await earthReady();
-   await a('earth-build').selectOption('0');await a('earth-water').selectOption('none');
+   await a('earth-build').selectOption('0');for(const kind of ['coast','lakes','rivers'])await a('earth-enable-'+kind).uncheck();
   }
-  else await a('target').evaluate((field,n)=>{
-   field.value=String(n);field.dispatchEvent(new Event('input'));
-   field.getRootNode().getElementById('world').click();
-  },count);
+  else{
+   const recipe=await page.evaluate(()=>Mappo.world.getGenerationContract().presets.hearth);
+   recipe.settings.target=count;
+   if(count>192)Object.assign(recipe,{townVersion:3,advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null}});
+   await a('earth-file').setInputFiles({name:'profile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
+   await a('studio-feedback').waitFor({state:'visible'});
+   assert.match(await a('studio-feedback').innerText(),/Settlement profiles require/);
+  }
   await earthReady();
   assert.match(await a('earth-legend').innerText(),/0 buildings/);
   if(!count){
@@ -618,15 +503,8 @@ async function mountains(ctx){
   assert(project.world.entities.length>0&&project.world.entities.every(e=>e.kind==='terrainBand'));
   if(!count){earthProject=norm(project);earthText=text;}
   else{assert.equal(norm(project),earthProject);assert.equal(text,earthText);}
-  if(count!==500){await a('earth-back').click();await ready();}
  }
- await a('earth-back').evaluate(button=>{
-  const root=button.getRootNode();button.click();
-  const field=root.getElementById('target');
-  field.value='72';field.dispatchEvent(new Event('input'));
- });
- await ready();
- await a('world').click();await earthReady();
+ await a('earth-quick').click();
  await a('earth-form').selectOption('flat');await earthReady();
  assert.match(await a('earth-stats').innerText(),/0 bands/);
  await a('earth-file').setInputFiles({name:'ridge.mountain.json',mimeType:'application/json',buffer:Buffer.from(earthText)});
@@ -638,7 +516,7 @@ async function mountains(ctx){
  await page.evaluate(()=>Mappo.world.reset({replace:true}));
  assert.equal(norm((await read()).project),earthProject);
  await open(existing);
- await get('generation-studio').click();await a('earth-back').click();await ready();
+ await studio({get,a});await a('earth-build').selectOption('0');await ready();
  console.log('INDEPENDENT_EARTH_OK',engine);
 
  assert.equal(await a('mountains').count(),0);
@@ -662,22 +540,11 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
  await get('api-example').selectOption('landscape');await get('api-run').click();
  assert.equal(JSON.parse(await get('api-response').textContent()).summary.water.counts.river,1);
  await get('api-close').click();assert.deepEqual((await read()).project,before.project);
- await get('generation-studio').click();await a('earth-back').click();await ready();
- await a('town-open-civic').click();
- // Transfer the exact API Playground proposal, including its road lock.
- // The standalone Studio witness covers an unlocked village separately.
- await a('preset').setInputFiles({name:'village.generation.json',mimeType:'application/json',buffer:Buffer.from(reply.text)});
- await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('lock-roads').checked);
- await ready();
- assert.equal(await a('target').inputValue(),'18');
- await a('section-landmarks').locator('summary').click();await a('labels').check();await ready();
- const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
- const text=await readFile(await file.path(),'utf8');
+ const text=JSON.stringify({...JSON.parse(reply.text),labels:true});
  const proposed=await page.evaluate(text=>Mappo.world.previewGeneration({text}),text);
  assert.equal(proposed.summary.principalBuildings,18);
  assert.deepEqual(JSON.parse(text),{...JSON.parse(reply.text),labels:true});
- await a('use').click();
- if(await get('replace').isVisible())await get('replace-discard').click();
+ await page.evaluate(previewId=>Mappo.world.applyGeneration({previewId,replace:true}),proposed.previewId);
  const city=await read();assert.equal(city.formatVersion,11);
  assert.equal(norm(city.project),norm(JSON.parse(proposed.archive).project));
  assert.deepEqual(JSON.parse(await page.evaluate(()=>Mappo.world.getGenerationPreset())),JSON.parse(text));

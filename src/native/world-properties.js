@@ -22,7 +22,7 @@ export function nwRuralPlot(s,draw,compact=false){
 // peripheral holdings draw from the existing district trade/roof rules.
 export function nwWorldDistricts(city,p){
  const districts=new Map(),seed=p.regionPlan.seed;
- const wards=city.plan.areas.filter(a=>a.kind==='region').filter(a=>!city.summary.towns?.wards.includes(a.id)).sort((a,b)=>+a.id.split(':').at(-1)-b.id.split(':').at(-1));
+ const wards=city.refill?[city.refill.area]:city.plan.areas.filter(a=>a.kind==='region').filter(a=>!city.summary.towns?.wards.includes(a.id)).sort((a,b)=>+a.id.split(':').at(-1)-b.id.split(':').at(-1));
  let at=0;
  for(const row of city.summary.local.rows){
   const c=city.summary.regionPlan.centers[row.center-1];

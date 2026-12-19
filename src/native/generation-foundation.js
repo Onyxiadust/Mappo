@@ -1,5 +1,4 @@
 import {nwSurveyExtent} from './topography.js';
-import {nwSurveySuitability,nwSurveyWindow,nwShowSurvey} from './land-survey.js';
 // RU-02. One planning boundary for the existing solvers. Never persist
 // planning metadata in an archive or change a legacy recipe on admission.
 import {nwRouteHearts} from './kings-roads.js';
@@ -82,48 +81,6 @@ export function nwSurveyDraft(plan,width,height,size,m){
 const nwPlanSources=new WeakMap();
 export function nwCurrentPlan(plan,view){
  return !!view&&nwPlanSources.get(plan)===view;
-}
-
-export function nwPlanningPanel(side,make,id){
- const box=make(side,'details',id),label=make(box,'summary'),body=make(box,'div',null,null,'hint');
- box.hidden=true;
- const survey=make(side,'details',id+'-survey');
- make(survey,'summary',null,'Survey land');
- const report=make(survey,'div',null,null,'hint');
- survey.hidden=true;
- return plan=>{
-  survey.hidden=!plan;survey.open=false;report.replaceChildren();
-  survey.ontoggle=()=>{
-   if(!survey.open||!plan||report.childElementCount)return;
-   const view=nwSurveyViews.get(plan);
-   const load=point=>nwSurveySuitability(view.document.project,nwSurveyWindow(view.plan.bounds,point,point?10:null));
-   load.detail=true;
-   try{nwShowSurvey(report,make,id,load);}
-   catch{report.replaceChildren();make(report,'p',null,'Survey unavailable for this preview.');}
-  };
-  box.hidden=!plan;body.replaceChildren();
-  if(!plan)return;
-  const {mode,before,after,seeds,locked,counts:c,requested:q}=plan;
-  const tight=after.freeEntities<NW_LIMITS.entities*.05||after.freeRelations<NW_LIMITS.relations*.05;
-  label.textContent=(tight?'Low capacity':'Map capacity')+' · '+after.freeEntities+' entities left';
-  const line=s=>make(body,'p',null,s);
-  line(({flat:'Flat town',world:'Town and landscape',landscape:'New landscape',existing:'Open map · revision '+plan.revision})[mode]+' · '+c.bands+' terrain bands · '+c.waters+' water bodies');
-  if(c.parcels)line('Base capacity · '+NW_LIMITS.entities+' entities · '+NW_LIMITS.relations+' relationships, plus survey space for '+c.parcels+' lots.');
-  line(after.entities+' / '+(after.entities+after.freeEntities)+' entities · '+after.relations+' / '+(after.relations+after.freeRelations)+' relationships');
-  line(after.freeEntities+' entities and '+after.freeRelations+' relationships remain. These counts do not guarantee usable land or editing capacity.');
-  const slots=Math.min(Math.floor(after.freeEntities/3),Math.floor(after.freeRelations/4));
-  line('At most '+slots+' more simple terrace properties by record count alone, before new roads, districts or wings.');
-  if(mode==='existing'){
-   line('Before planning · '+before.entities+' entities · '+before.relations+' relationships');
-   line(plan.reservedRegions.length+' reserved regions on the original map · '+plan.protectedIds.length+' records covered by locks or denials');
-  }
-  if(q.mainBuildings)line('Requested · '+q.mainBuildings+' main buildings');
-  if(q.squares)line('Requested · '+q.squares+' planning squares · '+q.properties+' properties including '+q.estates+' estates');
-  line('Whole map · '+c.buildings+' buildings including '+c.auxiliary+' decorative · '+c.parcels+' parcels · '+c.roads+' roads');
-  const entries=mode==='world'?{land:seeds.terrain,...seeds.sections}:mode==='flat'?seeds.sections:{terrain:seeds.terrain,water:seeds.water,civilization:seeds.civilization};
-  const active=Object.entries(entries).filter(([,seed])=>seed!==null);
-  if(active.length)line('Seeds · '+active.map(([k,v])=>k+' '+v+(locked.includes(k)?' (locked)':'')).join(' · '));
- };
 }
 
 export const nwAutomaticTown=town=>town==='auto'||town==='living';

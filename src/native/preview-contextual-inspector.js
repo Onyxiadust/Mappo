@@ -23,7 +23,10 @@ export function nwCreateContextualInspector(doc,{aside,details}){
  more.append(make('summary',null,'More commands'),secondary);actions.append(primary,more);
  const primaryIds=new Set(['vertices','frontage','road-shape','road-topology','focus','copy','stamp','duplicate','retire']);
  const picker=make('details','nw-selection-picker');picker.append(make('summary',null,'Find or filter selection'));
- for(const id of ['nw-kind','nw-entity']){const e=doc.getElementById(id);picker.append(e.closest('label')||e);}
+ const kind=doc.getElementById('nw-kind'),entity=doc.getElementById('nw-entity');
+ kind.title='Automatic selects visible objects. Settlement selects the whole settlement even over buildings and roads. Building selects roofs and building names.';
+ aside.insertBefore(kind.closest('label')||kind,details);
+ picker.append(entity.closest('label')||entity);
  const clear=doc.getElementById('nw-clear');picker.append(clear);
  const id=doc.getElementById('nw-selected-id');details.insertBefore(id,details.children[1]||null);
  aside.insertBefore(facts,details);aside.insertBefore(actions,details);aside.insertBefore(picker,details);

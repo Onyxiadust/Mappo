@@ -70,7 +70,7 @@ export async function qualifyDelugeBrowser(browser,engine,directory){
   const dry=await save();assert.equal(dry.waters.length,0);
   await a('earth-open-world').click();
   await a('earth-lock').check();await ready();
-  await a('earth-water').selectOption('mixed');await ready();
+  for(const kind of ['coast','lakes','rivers'])await a('earth-enable-'+kind).check();await ready();
   assert.match(await a('earth-message').innerText(),/2\/2 channels · [1-9]\d* falls/);
   await a('earth-quick').click();await a('earth-open-water').click();
   await a('earth-water-lock').check();await ready();

@@ -26,7 +26,7 @@ function nwStreetLots(network,p,world,scale){
  }));
  const through=roads.slice(0,roads.length-local.streets).filter(r=>!r.incline&&!decks.has(r.id));
  const owned=new Set(world.relations.filter(r=>r.kind==='admin-owner').map(r=>r.sourceId));
- const wards=network.plan.areas.filter(e=>e.kind==='region'&&owned.has(e.id)).filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
+ const wards=network.refill?[network.refill.area]:network.plan.areas.filter(e=>e.kind==='region'&&owned.has(e.id)).filter(a=>!network.summary.towns?.wards.includes(a.id)).sort(allocated);
  const existing=network.plan.areas.filter(a=>a.kind==='building'||a.kind==='parcel').map(a=>({
   ...nwFrontageBox(a.polygons.flatMap(p=>p.outer)),polygons:a.polygons
  }));
@@ -81,6 +81,7 @@ function nwStreetLots(network,p,world,scale){
      const rim=ward.polygons[0].outer;
      if(rim.some((q,i)=>outer.some((v,k)=>nwSegmentRelation(q,rim[(i+1)%rim.length],v,outer[(k+1)%4],m)!=='disjoint')))return false;
      const polygons=[{outer,holes:[]}],box=nwFrontageBox(outer);
+     if(network.refill?.unsafe(polygons))return false;
      if(nearby.some(r=>nwFrontageNear(r,box)&&nwGeometryPathHitsPolygons(r.points,r.radius,polygons,m)))return false;
      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
      if(nearby.some(r=>nwFrontageNear(r,entry)&&
@@ -176,7 +177,7 @@ export function nwStreetParcels(network,p,cache,scale=1){
    const chosen=Math.round(total*(density[i+1]??density[0])/100);
    if(chosen||!total||(p.stage??p.formatVersion)<24)return chosen;
    // A successful Town core can already supply the founding household.
-   return network.summary.towns?.cores.some(c=>c.center===i+1&&c.homes)?0:1;
+   return !network.refill&&network.summary.towns?.cores.some(c=>c.center===i+1&&c.homes)?0:1;
   });
   for(const lot of lots.slice(0,n)){
    // Reserve the same pair of IDs even when skipping a site. Changing

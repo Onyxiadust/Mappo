@@ -171,7 +171,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
   for(const s of urban)if(!Object.hasOwn(s,'design'))s.design=nwWorldProperty(s,districts,p);
   nwCivicSites(urban,city,p,(s,civic)=>nwWorldProperty(s,districts,p,civic));
  }
- const rural=nwRuralSites(city,world,p).map((s,i)=>({...s,index:capacity+i+1}));
+ const rural=city.refill?[]:nwRuralSites(city,world,p).map((s,i)=>({...s,index:capacity+i+1}));
  // The survey is already interleaved by settlement. Space countryside
  // sites through that order so a constrained world can still serve both.
  const sites=[];

@@ -121,6 +121,15 @@ function nwBay(p,bands,side,index,pieces,random,m){
  return nwWetArea(shore,holes);
 }
 
+// Subsets without a legacy mode use the same seeded targets as a mixed
+// survey, with excluded channels set to zero in the portable recipe.
+export function nwWaterSelection(p,enabled){
+ let state=p.water.seed;
+ const targets=nwWaterTargets(p,()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;});
+ return nwReadWaterways({...p,water:{...p.water,density:'exact',
+  count:enabled.rivers?targets.river:0,lakes:enabled.lakes?targets.lake:0,coasts:enabled.coast?targets.ocean:0}});
+}
+
 export function nwWaterways(p,bands,tune={}){
  const natural=nwNaturalRelief(p.form);
  const w=p.water,span=Math.min(p.width,p.height),m=nwCreateStructureMeter();

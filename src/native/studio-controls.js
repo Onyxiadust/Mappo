@@ -25,7 +25,7 @@ export function nwStudioSlider(make,field,title){
 export function nwStudioSections({side,make,button,prefix='earth'}){
  const menu=make(side,'div',prefix+'-sections',null,'studio-sections');
  make(menu,'h3',null,'Customize');
- const back=button(side,prefix+'-quick','← Quick setup',()=>show(null),'section-back');
+ const back=button(side,prefix+'-quick','Back',()=>show(null),'section-back');
  const groups=[];
  let active;
  function show(current){

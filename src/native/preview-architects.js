@@ -149,7 +149,7 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
  return {load,read};
 }
 
-export function nwDrawTradeSigns(ctx,rows,width,height){
+export function nwDrawTradeSigns(ctx,rows,width,height,roofs=[]){
   ctx.save();
   ctx.font='bold 15px Georgia, serif';ctx.textBaseline='middle';ctx.textAlign='center';
   ctx.lineWidth=1.5;ctx.setLineDash([]);
@@ -163,9 +163,9 @@ export function nwDrawTradeSigns(ctx,rows,width,height){
    }
    const w=ctx.measureText(title).width+20,x=Math.max(w/2+4,Math.min(width-w/2-4,row.point.x));
    const y=[-row.rise,row.rise,-row.rise-34,row.rise+34].map(d=>row.point.y+d)
-    .find(y=>y>=17&&y<=height-17&&!placed.some(r=>Math.abs(r.x-x)<(w+r.w)/2+5&&Math.abs(r.y-y)<33));
+    .find(y=>y>=17&&y<=height-17&&!roofs.some(r=>Math.abs(r.x-x)<w/2+r.dx+2&&Math.abs(r.y-y)<15+r.dy)&&!placed.some(r=>Math.abs(r.x-x)<(w+r.w)/2+5&&Math.abs(r.y-y)<33));
    if(y===undefined)continue;
-   placed.push({x,y,w,title,selected:row.selected});
+   placed.push({id:row.id,x,y,w,title,selected:row.selected});
    ctx.strokeStyle='#4c3b23';ctx.beginPath();ctx.moveTo(row.point.x,row.point.y);ctx.lineTo(x,y);ctx.stroke();
    ctx.fillStyle='#ffedbb';ctx.beginPath();ctx.arc(row.point.x,row.point.y,3.5,0,2*Math.PI);ctx.fill();ctx.stroke();
   }
@@ -175,4 +175,5 @@ export function nwDrawTradeSigns(ctx,rows,width,height){
    ctx.fillStyle='#fff5da';ctx.fillText(title,x,y+1);
   }
   ctx.restore();
+  return placed;
 }

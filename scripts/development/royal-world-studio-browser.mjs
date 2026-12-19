@@ -20,7 +20,8 @@ export async function qualifyStudioBrowser(browser,engine,directory){
  const show=async key=>{
   await a('studio-'+key).waitFor({state:'visible'});
   assert.equal(await root.locator('.studio-page:visible').count(),1);
-  assert.equal(await root.locator('#studio-nav [aria-pressed=true]').getAttribute('aria-controls'),'studio-'+key);
+  assert.equal(await root.locator('#studio-nav,#studio-domain,[id^="domain-"]').count(),0);
+  assert.equal(await a('studio-toggle').getAttribute('aria-controls'),'studio-earth');
  };
  const save=async id=>{
   const [file]=await Promise.all([page.waitForEvent('download'),a(id).click()]);
@@ -38,6 +39,25 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.locator('#nw-generation-studio').click();await show('earth');
   const world=await save('earth-save');assert.equal(world.formatVersion,28);
   assert.equal(await a('earth-build').inputValue(),'5');
+  // Test the Studio preview before acceptance. The seed 42 stable and the
+  // second settlement are distinct targets on the 1200 x 960 default map.
+  const preview=a('earth-map'),selection=a('earth-selection');
+  const at=async(x,y)=>{
+   const box=await preview.boundingBox(),{width,height}=await preview.evaluate(c=>({width:c.width,height:c.height}));
+   const scale=Math.min((width-64)/1200,(height-64)/960);
+   const px=box.x+box.width*(.5+x*scale/width),py=box.y+box.height*(.5-y*scale/height);
+   await page.mouse.move(px,py);
+   assert(await selection.isVisible());
+   await page.mouse.click(px,py);
+  };
+  await at(70,-382);
+  assert.match(await selection.textContent(),/^Selected · Building /);
+  await at(85,-366);
+  assert.match(await selection.textContent(),/^Selected · Settlement 2 /);
+  assert.equal(await a('earth-focus').inputValue(),'2');
+  assert.deepEqual(await map(),original);
+  await a('earth-focus').selectOption('0');
+  assert(await selection.isHidden());
   assert.equal(await a('earth-build').locator('option').count(),6);
   for(const [width,height] of [[1600,900],[1366,768]]){
    await page.setViewportSize({width,height});
@@ -53,6 +73,15 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('studio-toggle').click();
   assert(await a('earth-setup').isHidden()&&await a('earth-map').isVisible());
   await a('studio-toggle').click();
+  assert.equal(await a('earth-quick').textContent(),'Back');
+  assert.equal(await a('earth-water').locator('input:checked').count(),3);
+  const originalForm=await a('earth-form').inputValue();
+  await a('earth-form').click();
+  await a('studio-options').getByText('Branching valleys',{exact:true}).hover();
+  assert.match(await a('studio-meaning').innerText(),/Side valleys/);
+  assert.equal(await a('earth-form').inputValue(),originalForm);
+  await page.keyboard.press('Escape');
+  assert(await a('studio-options').isHidden());
   await a('earth-build').hover();
   await a('studio-tip').waitFor({state:'visible'});
   assert.match(await a('studio-tip').innerText(),/Earlier layers/);
@@ -84,8 +113,6 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.match(await a('studio-help').innerText(),/other than Flat/);
   await page.keyboard.press('Escape');
   assert(await a('studio-help').isHidden());
-  await a('domain').click();await show('domain');
-  await a('world').click();await show('earth');
   await a('earth-reset').click();
   await a('earth-in').click();await a('earth-fit').click();
   assert.deepEqual(await save('earth-save'),world);
@@ -94,54 +121,42 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert(await a('earth-sculpt').evaluate(el=>el.getRootNode().activeElement===el));
   await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
   const town={...nwCurrentTownContract().presets.village,name:'Stone Orchard',seed:736};
-  await load(town);await show('town');assert.deepEqual(await save('save'),town);
-  async function sections(prefix,keys){
-   const menu=a(prefix+'-sections');
-   assert(await menu.evaluate(({parentNode:p})=>p.scrollHeight<=p.clientHeight&&p.scrollWidth<=p.clientWidth));
-   for(const key of keys){
-    await a(prefix+'-open-'+key).click();
-    assert(await a(prefix+'-page-'+key).isVisible());
-    await a(prefix+'-quick').click();
-   }
-  }
-  await sections('town',['terrain','survey','layout','properties','civic','seeds']);
-  assert.deepEqual(await save('save'),town);
-  await a('target').fill('501');
-  await a('town-open-seeds').click();await a('hold-town').check();
-  await a('town-reset').click();
-  assert(!(await a('hold-town').isChecked()));
-  assert.deepEqual(await save('save'),town);
+  assert.equal(await a('studio-earth').getAttribute('aria-label'),'World');
+  for(const id of ['studio-town','earth-back','earth-town-copy','town-sections'])assert.equal(await a(id).count(),0);
+  // Terrain-only imports must never switch the user to a hidden editor.
+  await load(tuned);
+  const terrainOnly=await save('earth-save');
+  await load(town);await a('studio-feedback').waitFor({state:'visible'});
+  assert.match(await a('studio-feedback').innerText(),/Settlement profiles require/);
+  assert.deepEqual(await save('earth-save'),terrainOnly);
+  await load({...world,regionPlan:{...world.regionPlan,count:1}});
+  const base=await save('earth-save');
+  await load(town);await show('earth');
+  const profiled=await save('earth-save');
+  assert.deepEqual(profiled,{...base,regionPlan:{...base.regionPlan,town}});
+  await a('earth-open-civilization').click();
+  assert.equal(await a('earth-town-mode').inputValue(),'copy');
+  await a('earth-town-mode').selectOption('living');
+  assert.equal((await save('earth-save')).regionPlan.town,'living');
+  await a('earth-town-mode').selectOption('auto');
+  assert.equal((await save('earth-save')).regionPlan.town,'auto');
+  await load(profiled);assert.deepEqual(await save('earth-save'),profiled);
   const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
   for(const retired of [terrain,nwStudioDefaults()]){
    await load(retired);await a('studio-feedback').waitFor({state:'visible'});
    assert.match(await a('studio-feedback').innerText(),/retired/);
-   await show('town');assert.deepEqual(await save('save'),town);
+   await show('earth');assert.deepEqual(await save('earth-save'),profiled);
   }
   assert.equal(await a('studio-terrain').count(),0);
-  await a('domain').click();await show('domain');
-  assert(!(await a('domain-agree').isChecked()));assert(await a('domain-use').isDisabled());
-  await sections('domain',['survey','centers','roads','growth','lots','design']);
   await a('studio-help-toggle').click();
-  assert.match(await a('studio-help').innerText(),/Choose Preview plan/);
+  assert.match(await a('studio-help').innerText(),/World help/);
   await a('studio-help-close').click();
-  await a('domain-preview').click();
-  await a('domain-agree').check();assert(await a('domain-use').isEnabled());
-  await a('domain-compare').click();assert(await a('domain-use').isDisabled());
-  await a('domain-open-growth').click();await a('domain-growth').selectOption('natural');
-  assert(!await a('domain-agree').isChecked());assert(await a('domain-use').isDisabled());
-  await a('domain-density-slider').fill('47');assert.equal(await a('domain-density').inputValue(),'47');
-  await a('domain-density').fill('68');assert.equal(await a('domain-density-slider').inputValue(),'68');
-  assert.deepEqual(await map(),original);
-  await a('domain-homes').fill('31');await a('domain-reset-draft').click();
-  assert.equal(await a('domain-homes').inputValue(),'12');
-  assert.equal(await a('domain-growth').inputValue(),'off');
-  assert(await a('domain-use').isDisabled()&&await a('domain-copy').isDisabled());
   assert.deepEqual(await map(),original);
   await load(world);await show('earth');assert.deepEqual(await save('earth-save'),world);
   await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});
   assert.deepEqual(await save('earth-save'),world);
-  await a('earth-back').click();await show('town');assert.deepEqual(await save('save'),town);
-  await a('world').click();await show('earth');assert.deepEqual(await save('earth-save'),world);
+  await a('earth-close').click();await root.waitFor({state:'hidden'});
+  await page.locator('#nw-generation-studio').click();await show('earth');assert.deepEqual(await save('earth-save'),world);
   await a('earth-close').click();assert.deepEqual(await map(),original);
   assert.deepEqual(errors,[]);
   const r={source,sha256,engine,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,

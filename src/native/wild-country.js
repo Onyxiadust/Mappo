@@ -8,6 +8,7 @@ import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {NW_SCATTER_CURRENT,NW_SCATTER_DOMAIN,NW_SCATTER_LIMITS,nwScatterStream,nwEvaluateScatter} from './engine/world-scatter.js';
+import {nwValidatePaletteShape} from './engine/world-palette.js';
 import {nwStartGeneration} from './generation-foundation.js';
 
 function nwWildSurvey(project,p){
@@ -207,10 +208,12 @@ export function nwWildCountry(city,p,tune={}){
  const doc=JSON.parse(new TextDecoder().decode(city.bytes)),{project}=doc;
  const grid=nwWildSurvey(project,p),plots=nwWildLandscape(grid,p,tune),pipeline=nwStartGeneration('landscape',p);
  function build(n){
+  const forestLayers=new Map();
   const chosen=plots.slice(0,n),sources=[...(doc.scatter?.sources??[])],operations=[],counts={};
   for(const {kind,paint,source} of chosen){
    counts[kind]=(counts[kind]??0)+1;
    if(source)sources.push(source);
+   if(source&&(kind==='wood'||kind==='high'))forestLayers.set(source.key,'plot'+operations.length);
    for(const row of paint)operations.push({key:'plot'+operations.length,mode:'paint',shape:row.shape,
     binding:{slot:'ground.fill',libraryKey:'wild',recipeKey:row.kind}});
   }
@@ -222,7 +225,7 @@ export function nwWildCountry(city,p,tune={}){
   if(!n)return result;
   const next=nwAppearanceDocumentCapabilities({...doc,palette,...(scatter?{scatter}:{})},nwCreateStructureMeter());
   const {bytes,view,planning}=pipeline.admit(next);
-  return {...result,bytes,plan:view.plan,planning,wilderness:{sources,palette,joined:Object.fromEntries(chosen.filter(p=>p.keys).map(p=>[p.source.key,p.keys])),instances:derived.instances,project}};
+  return {...result,bytes,plan:view.plan,planning,wilderness:{forestLayers,sources,palette,joined:Object.fromEntries(chosen.filter(p=>p.keys).map(p=>[p.source.key,p.keys])),instances:derived.instances,project}};
  }
  // Keep the longest deterministic prefix admitted by the native meters.
  let lo=0,hi=plots.length,n=hi,best;
@@ -235,4 +238,60 @@ export function nwWildCountry(city,p,tune={}){
   n=Math.floor((lo+hi)/2);
  }
  return best;
+}
+
+
+// Forest edits stay separate from the accepted map and preset. Moving a
+// handle only changes the ground preview. Keep the original scattered trees
+// for undo and defer a fresh distribution until a deliberate reroll.
+export function nwForestOutline(city,key,polygons){
+ const wild=city.wilderness,layer=wild?.forestLayers.get(key);
+ if(!layer)throw Error('Choose a forest.');
+ const shape={kind:'polygon',polygons};
+ nwValidatePaletteShape(shape,nwCreateStructureMeter());
+ const drafts=new Map(city.forestDrafts);
+ drafts.set(key,shape);
+ return {...city,forestDrafts:drafts};
+}
+
+function forestPaint(palette,changes){
+ return {...palette,paintLayers:palette.paintLayers.map(layer=>layer.key!=='wild'?layer:{
+  ...layer,operations:layer.operations.map(op=>changes.has(op.key)?{...op,shape:changes.get(op.key)}:op)
+ })};
+}
+
+export function nwForestPreview(city){
+ const wild=city.wilderness;
+ if(!city.forestDrafts?.size)return wild;
+ const paint=new Map();
+ for(const [key,shape] of city.forestDrafts)paint.set(wild.forestLayers.get(key),shape);
+ const instances=wild.instances.filter(tree=>{
+  const shape=city.forestDrafts.get(tree.sourceKey);
+  return !shape||nwGeometryPointLocation({x:tree.x,y:tree.y},shape.polygons,nwCreateStructureMeter())==='inside';
+ });
+ return {...wild,palette:forestPaint(wild.palette,paint),instances};
+}
+
+// A right-click commits only the chosen grove. Use world also folds any
+// pending outline edits into the map, retaining their existing seeds.
+export function nwCommitForests(city,key=null,seed=null){
+ if(key===null&&!city.forestDrafts?.size)return city;
+ const wild=city.wilderness,doc=JSON.parse(new TextDecoder().decode(city.bytes));
+ const drafts=new Map(city.forestDrafts),paint=new Map();
+ for(const k of key===null?[...drafts.keys()]:[key]){
+  const layer=wild.forestLayers.get(k),source=doc.scatter.sources.find(s=>s.key===k);
+  const ground=doc.palette.paintLayers.find(l=>l.key==='wild')?.operations.find(o=>o.key===layer);
+  if(!source||!ground||source.operations[0]?.key!=='grove')throw Error('Forest is no longer available.');
+  if(drafts.has(k)){
+   const shape=drafts.get(k);
+   source.operations[0].shape=shape;paint.set(layer,shape);drafts.delete(k);
+  }
+  if(k===key)source.seed=source.seed===seed?(seed+1)>>>0:seed;
+ }
+ doc.palette=forestPaint(doc.palette,paint);
+ const {instances}=nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette);
+ const {bytes,view,planning}=nwStartGeneration('landscape',city.recipe).admit(doc);
+ const summary={...city.summary,wild:{...city.summary.wild,instances:instances.length}};
+ return {...city,bytes,plan:view.plan,planning,summary,forestDrafts:drafts,
+  wilderness:{...wild,sources:doc.scatter.sources,palette:doc.palette,instances,project:doc.project}};
 }

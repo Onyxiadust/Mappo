@@ -93,3 +93,54 @@ export function nwInspectEntity(project,id,m=nwCreateStructureMeter()){
  for(const r of w.policies.rules){m.spend();if(r.targetId===id)rules.push({actor:r.actor,action:r.action,decision:r.decision});}
  return {id:entity.id,kind:entity.kind,origin:entity.origin,geometry:entity.geometry,payload:entity.payload,relations,locks,rules};
 }
+
+// A small screen-space target on both sides of the line. Keep all other
+// candidates available for overlap cycling, including shared boundaries.
+export function nwSettlementEdgeHits(plan,p,camera,allowed,hits,m=nwCreateStructureMeter()){
+ // Keep the original five-pixel priority over road and parcel hits.
+ // A wider halo on open ground must not mask roads or buildings.
+ const near=[],limit=12/camera.zoom,directRoof=hits.some(h=>h.kind==='building');
+ let tiny=null;
+ for(const a of plan.areas){
+  if(a.kind==='building'&&camera.zoom<1&&allowed.has(a.id)&&!directRoof){
+   // At world fit a whole roof can occupy one CSS pixel. Allow rounding
+   // to the nearest pixel while retaining exact polygon hits at all scales.
+   for(const polygon of a.polygons){
+    let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+    for(const v of polygon.outer){m.spend();l=Math.min(l,v.x);r=Math.max(r,v.x);b=Math.min(b,v.y);t=Math.max(t,v.y);}
+    if(Math.min(r-l,t-b)*camera.zoom>5)continue;
+    const d=Math.hypot(p.x-(l+r)/2,p.y-(t+b)/2)*camera.zoom;
+    if(d<=1.6&&(!tiny||d<tiny.d))tiny={id:a.id,d};
+   }
+  }
+  if(a.kind!=='settlement'||!allowed.has(a.id))continue;
+  let distance=Infinity;
+  for(const polygon of a.polygons)for(const ring of [polygon.outer,...polygon.holes]){
+   for(let i=0;i<ring.length;i++){
+    m.spend();distance=Math.min(distance,nwInspectDistance(p,ring[i],ring[(i+1)%ring.length]));
+   }
+  }
+  if(distance<=limit)near.push({id:a.id,kind:a.kind,distance});
+ }
+ near.sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+ const ids=new Set(near.map(a=>a.id)),roofs=[],strong=[],objects=[],inside=[],ground=[];
+ const enclosed=new Set(hits.filter(h=>h.kind==='settlement').map(h=>h.id));
+ for(const hit of hits){
+  if(ids.has(hit.id))continue;
+  if(hit.kind==='building')roofs.push(hit);
+  else if(hit.kind==='settlement')inside.push(hit);
+  else if(hit.kind==='region'||hit.kind==='terrainBand')ground.push(hit);
+  else objects.push(hit);
+ }
+ if(tiny)roofs.push({id:tiny.id,kind:'building'});
+ const halo=[];
+ for(const {id,kind,distance} of near){
+  const hit={id,kind};
+  if(distance*camera.zoom<=5)strong.push(hit);
+  else if(enclosed.has(hit.id))inside.push(hit);
+  else halo.push(hit);
+ }
+ // A nearby outline outside the pointer must not beat an enclosing settlement.
+ // A roof is a direct polygon hit. Neither junction padding nor a nearby border should steal it.
+ return roofs.concat(strong,objects,inside,halo,ground);
+}

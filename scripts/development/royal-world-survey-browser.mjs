@@ -76,7 +76,7 @@ export async function qualifySurveyBrowser(browser,engine,directory){
   await a('minimum').fill('0');await a('survey').selectOption('high');
   assert.match(await a('site').innerText(),/elevation [1-9]/);
   await a('survey').selectOption('space');assert.equal(await save(),before);
-  await a('survey').selectOption('shore');await a('water').selectOption('none');await ready();
+  await a('survey').selectOption('shore');for(const kind of ['coast','lakes','rivers'])await a('enable-'+kind).uncheck();await ready();
   assert.match(await a('site').innerText(),/No reachable shore/);
   await a('survey').selectOption('off');assert(await a('survey-bar').isHidden());
   assert.deepEqual(errors,[]);

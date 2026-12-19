@@ -1,0 +1,152 @@
+// A Studio-only rebuild. The draft keeps its recipe and its world identity.
+// Only streets explicitly recorded by the local generators can be retired.
+import {nwCreateStructureMeter} from './engine/world-structure.js';
+import {nwGeometryPointLocation,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwGeometryPolygonsContact,nwSegmentRelation} from './engine/world-geometry.js';
+import {nwSettlementHomes} from './engine/world-relationships.js';
+import {nwEvaluateScatter} from './engine/world-scatter.js';
+import {nwStartGeneration} from './generation-foundation.js';
+import {nwLocalStreets} from './local-streets.js';
+import {nwStreetParcels} from './street-parcels.js';
+
+function localIds(city,center){
+ if(city.rebuiltStreets?.has(center))return city.rebuiltStreets.get(center);
+ const ids=new Set(city.streetGroups?.get(center));
+ const towns=city.summary.towns;
+ let i=0;
+ for(const core of towns?.cores??[]){
+  if(core.center===center)for(const id of towns.roads.slice(i,i+core.streets))ids.add(id);
+  i+=core.streets;
+ }
+ return ids;
+}
+function bounds(polygons){
+ let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
+ for(const p of polygons)for(const v of p.outer){l=Math.min(l,v.x);b=Math.min(b,v.y);r=Math.max(r,v.x);t=Math.max(t,v.y);}
+ return {l,b,r,t,x:(l+r)/2,y:(t+b)/2};
+}
+function overlaps(a,b){return a.l<=b.r&&a.r>=b.l&&a.b<=b.t&&a.t>=b.b;}
+function trim(city,doc,area,center){
+ const w=doc.project.world,ids=new Set(),inside=p=>nwGeometryPointLocation(p,area.polygons,nwCreateStructureMeter())==='inside';
+ const owner=city.ownership,held=[];
+ for(const a of city.plan.areas)if(a.kind==='building'){
+  if(owner.members.get(a.id)===area.id&&inside(bounds(a.polygons)))ids.add(a.id);
+  else held.push({...bounds(a.polygons),polygons:a.polygons});
+ }
+ for(const a of city.plan.areas)if(a.kind==='parcel'){
+  let parent=a.id;
+  while(owner.links.has(parent)&&!owner.towns.has(parent))parent=owner.links.get(parent).targetId;
+  const box=bounds(a.polygons);
+  if(parent===area.id&&inside(box)&&!held.some(v=>overlaps(box,v)&&nwGeometryPolygonsContact(a.polygons,v.polygons,nwCreateStructureMeter())))ids.add(a.id);
+ }
+ for(const r of w.relations)if(r.kind==='access-binding'&&ids.has(r.sourceId))ids.add(r.targetId);
+ const locals=localIds(city,center.id),keep=new Set(),nodes=new Set(),graph=new Map(),ends=new Map();
+ const roads=w.entities.filter(e=>e.kind==='road');
+ for(const r of roads){
+  const pair=[r.payload.startId,r.payload.endId];ends.set(r.id,pair);
+  if(!locals.has(r.id))continue;
+  for(const id of pair){
+   nodes.add(id);if(!graph.has(id))graph.set(id,[]);
+   graph.get(id).push(r.id);
+  }
+ }
+ // Keep links used by surviving homes, bridges and streets extending beyond
+ // the outline. Connect their junctions back to the regional entry point.
+ for(const r of w.relations)if(!ids.has(r.sourceId)&&!ids.has(r.targetId)){
+  keep.add(r.sourceId);keep.add(r.targetId);
+ }
+ for(const e of w.entities)if(e.kind==='bridgeSpan')for(const i of e.geometry.intervals)keep.add(i.carrierId);
+ for(const r of city.plan.roads)if(!locals.has(r.id)||r.incline||r.points.some(p=>!inside(p)))keep.add(r.id);
+ const hub=w.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===center.x&&e.geometry.position.y===center.y);
+ const root=hub?.id??nodes.values().next().value;
+ const previous=new Map([[root,null]]),queue=[root];
+ for(const at of queue)for(const road of graph.get(at)??[])for(const to of ends.get(road)){
+  if(previous.has(to))continue;
+  previous.set(to,{at,road});queue.push(to);
+ }
+ for(const road of roads)if(keep.has(road.id))for(let id of ends.get(road.id)){
+  while(previous.get(id)){
+   const step=previous.get(id);keep.add(step.road);id=step.at;
+  }
+ }
+ for(const r of roads){
+  if(locals.has(r.id)&&!keep.has(r.id))ids.add(r.id);
+  else for(const id of ends.get(r.id))nodes.delete(id);
+ }
+ for(const id of nodes)if(id!==root&&!keep.has(id))ids.add(id);
+ w.entities=w.entities.filter(e=>!ids.has(e.id));
+ w.relations=w.relations.filter(r=>!ids.has(r.sourceId)&&!ids.has(r.targetId));
+ if(doc.canvas)for(const key of ['objects','regions'])doc.canvas[key]=doc.canvas[key].filter(r=>!ids.has(r.targetId));
+ return new Set([...locals].filter(id=>!ids.has(id)));
+}
+function guard(plan){
+ const obstacles=[],rims=[];
+ for(const a of plan.areas){
+  if(['waterBody','building','parcel'].includes(a.kind))obstacles.push({...bounds(a.polygons),polygons:a.polygons});
+  if(a.kind==='terrainBand')for(const p of a.polygons)for(const ring of [p.outer,...p.holes])ring.forEach((a,i)=>{
+   const b=ring[(i+1)%ring.length];rims.push({a,b,l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),b0:Math.min(a.y,b.y),t:Math.max(a.y,b.y)});
+  });
+ }
+ const paths=plan.paths.filter(p=>p.kind==='accessPath');
+ return {
+  blocked(a,b,width){
+   const m=nwCreateStructureMeter(),d=width/2,box={l:Math.min(a.x,b.x)-d,r:Math.max(a.x,b.x)+d,b:Math.min(a.y,b.y)-d,t:Math.max(a.y,b.y)+d};
+   return obstacles.some(o=>overlaps(box,o)&&nwGeometryPathHitsPolygons([a,b],d,o.polygons,m))||
+    paths.some(p=>p.points.some((q,i)=>i&&nwGeometrySegmentsNear(a,b,p.points[i-1],q,d+p.width/2,m)))||
+    rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&nwGeometrySegmentsNear(a,b,r.a,r.b,d,m));
+  },
+  unsafe(polygons){
+   const m=nwCreateStructureMeter(),box=bounds(polygons),ring=polygons[0].outer;
+   return obstacles.some(o=>overlaps(box,o)&&nwGeometryPolygonsContact(polygons,o.polygons,m))||
+    rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&ring.some((q,i)=>nwSegmentRelation(r.a,r.b,q,ring[(i+1)%ring.length],m)!=='disjoint'));
+  }
+ };
+}
+export function nwRegenerateSettlement(city,id,seed){
+ const number=city.ownership?.towns.get(id),area=city.plan.areas.find(a=>a.id===id&&a.kind==='settlement');
+ if(!number||!area)throw Error('Choose a populated settlement.');
+ if(area.polygons.length!==1||area.polygons[0].holes.length)throw Error('Regeneration needs one continuous outline without holes.');
+ const doc=JSON.parse(new TextDecoder().decode(city.bytes)),centers=city.summary.regionPlan.centers.slice(),original=centers[number-1];
+ const kept=trim(city,doc,area,original),world=doc.project.world,outer=area.polygons[0].outer;
+ const inside=p=>nwGeometryPointLocation(p,area.polygons,nwCreateStructureMeter())==='inside';
+ const distance=p=>Math.hypot(p.x-original.x,p.y-original.y);
+ const attached=new Set();
+ for(const e of world.entities)if(kept.has(e.id)){attached.add(e.payload.startId);attached.add(e.payload.endId);}
+ const nodes=world.entities.filter(e=>e.kind==='junction'&&attached.has(e.id)).map(e=>({...e.geometry.position,id:e.id})).filter(inside).sort((a,b)=>distance(a)-distance(b));
+ const anchor=inside(original)?original:nodes[0];
+ if(!anchor)throw Error('Include a street junction in the outline to connect the new streets.');
+ const reach=Math.max(...outer.map(p=>Math.hypot(p.x-anchor.x,p.y-anchor.y)));
+ const size=bounds(area.polygons);
+ if(reach>Math.max(city.recipe.width,city.recipe.height)*2)throw Error('Keep the outline within the world survey.');
+ centers[number-1]={...original,x:anchor.x,y:anchor.y,outer,reach,width:Math.max(10,Math.min(size.r-size.l,size.t-size.b))};
+ const formatVersion=city.recipe.wildBase??city.recipe.sculptBase??city.recipe.formatVersion;
+ const p={...city.recipe,formatVersion,regionPlan:{...city.recipe.regionPlan,streetSeed:seed,parcelSeed:seed,buildingSeed:seed}};
+ const base=nwStartGeneration('landscape',p).admit(doc);
+ const refill={center:number,area,anchors:nodes,...guard(base.view.plan)};
+ const network={...city,refill,bytes:base.bytes,plan:base.view.plan,summary:{...city.summary,regionPlan:{...city.summary.regionPlan,centers}}};
+ const streets=nwLocalStreets(network,p);
+ const fresh=streets.streetGroups.get(number)??[];
+ if(!fresh.length)throw Error('No connected local street fits. Extend the outline around a junction.');
+ const built=nwStreetParcels(streets,p);
+ if(!built.summary.buildings?.counts[number-1]||built.summary.buildings.count!==built.summary.parcels.count)
+  throw Error('No complete set of homes fits these streets. Try another layout or widen the outline.');
+ const final=JSON.parse(new TextDecoder().decode(built.bytes)),project=final.project;
+ const homes=nwSettlementHomes(project.world,nwCreateStructureMeter());
+ if([...homes.values()].includes(0))throw Error('Every settlement needs a functional building.');
+ const labels=new Map(),active=new Set();
+ for(const e of project.world.entities){
+  active.add(e.id);
+  if(e.kind==='building'&&e.payload.label)labels.set(e.id,e.payload.label);
+ }
+ const rebuiltStreets=new Map(city.rebuiltStreets);
+ rebuiltStreets.set(number,new Set([...kept,...fresh]));
+ const wilderness=city.wilderness?{...city.wilderness,project,instances:final.scatter?nwEvaluateScatter(final.scatter,project,nwCreateStructureMeter(),final.palette).instances:[]}:null;
+ const landmarks=new Set([...(city.landmarks??[]),...(built.landmarks??[])].filter(id=>active.has(id)));
+ const summary={...city.summary,buildings:{...city.summary.buildings}};
+ if(summary.buildings.civilization){
+  summary.buildings.civilization=summary.buildings.civilization.slice();
+  summary.buildings.civilization[number-1]=built.summary.buildings.civilization?.[number-1]??{uses:{},landmarks:[]};
+ }
+ return {world:project.world,streets:fresh.length,homes:built.summary.buildings.count,
+  city:{...city,bytes:built.bytes,plan:built.plan,planning:built.planning,rebuiltStreets,propertyLabels:labels,
+   propertyCanvas:final.canvas,landmarks,wilderness,summary}};
+}

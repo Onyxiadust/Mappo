@@ -35,7 +35,20 @@ test('camera fits and inverts Y exactly once; render reads native geometry',()=>
  const calls=[];const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>calls.push([k,...args])),set:(o,k,v)=>(o[k]=v,true)});
  nwDrawNative(ctx,a.plan,camera,1600,800);
  assert.equal(calls.filter(c=>c[0]==='stroke').length,a.plan.areas.length+a.plan.roads.length+a.plan.paths.length+a.plan.junctions.length);
- assert.equal(calls.filter(c=>c[0]==='arc'&&c[3]>=4.5&&c[3]<=6).length,a.plan.junctions.length);
+ // A fill and stroke may reuse one path or draw two identical circles.
+ const marks={fill:[],stroke:[]};
+ let circle=null;
+ for(const [op,...args] of calls){
+  if(op==='beginPath')circle=null;
+  if(op==='arc')circle=args;
+  if(circle&&(op==='fill'||op==='stroke'))marks[op].push(circle);
+ }
+ const expected=a.plan.junctions.map(({position})=>{
+  const {x,y}=nwWorldToScreen(position,camera,1600,800);
+  return [x,y,Math.max(4.5,Math.min(6,camera.zoom*.4)),0,2*Math.PI];
+ });
+ assert.deepEqual(marks.fill,expected);
+ assert.deepEqual(marks.stroke,expected);
  assert(calls.some(c=>c[0]==='fill'&&c[1]==='evenodd'));
 });
 test('native standalone is deterministic, self-contained and executable syntax',async()=>{
@@ -584,7 +597,9 @@ test('Abolition of Eight: clipboard and stamp accept 16 roots and distant placem
 });
 
 async function compiledHistoryRuntime(freezePrototype=false){
- let html=await buildNativePreview();if(freezePrototype){const {quickeningFreezeHtml}=await import('../scripts/development/royal-memory-baseline.mjs');html=quickeningFreezeHtml(html);}
+ const current=import.meta.resolve('../src/native/preview-host.js')===import.meta.resolve('../src/native/engine/preview-host.js');
+ let html=current&&!freezePrototype?await (await import('../scripts/development/native-playable.mjs')).buildPlayable():await buildNativePreview();
+ if(freezePrototype){const {quickeningFreezeHtml}=await import('../scripts/development/royal-memory-baseline.mjs');html=quickeningFreezeHtml(html);}
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1],anchor='\nnwMountPreview();\n})();';
  assert.equal(script.split(anchor).length,2);
  // Execute the real concatenated script in the same JS realm. Replace only
@@ -738,4 +753,215 @@ test('Packed long-session observations preserve signed zero, undefined, holes, m
  for(const change of [s=>s.revision++,s=>s.project.world.entities[0].geometry.y=0,s=>delete s.project.world.entities[0].metadata.extra,s=>s.project.world.entities[0].metadata.tags.reverse(),s=>s.project.world.entities[0].metadata.text='changed',s=>s.project.world.entities[0].metadata.sparse[0]=undefined,s=>delete s.project.world.entities[0].metadata.sparse[1],s=>s.project.world.entities[0].metadata.special[0]=0,s=>s.project.world.relations.push({id:'new'})]){state=structuredClone(original);change(state);await assert.rejects(()=>w.unchanged('before'),/differs/);assert.deepEqual(w.failure().actual,state);assert.deepEqual(w.failure().expected,original);}
  state=structuredClone(original);state.project.world.allocation.highWater=9;state.revision=2;await w.capture('allocated');assert((await w.project('before','allocated')).exact);await assert.rejects(()=>w.project('before'),/differs/);assert.throws(()=>w.retain(['missing']));const retained=w.retain(['allocated']);assert.equal(retained.retained,1);assert(retained.storedBytes>0);assert((await w.unchanged('allocated')).exact);await assert.rejects(()=>w.project('before'),/Unknown/);
  const prior=globalThis.window;try{globalThis.window={Mappo:{world:{getSnapshot:()=>structuredClone(state)}}};const {nwInstallSnapshotWitness}=await import('../scripts/development/native-browser-helpers.mjs'),transport=await nwInstallSnapshotWitness({evaluate:async(fn,arg)=>fn(arg)},{packed:true});assert.deepEqual(await transport.capture('live',true),state);assert((await transport.unchanged('live')).exact);}finally{if(prior===undefined)delete globalThis.window;else globalThis.window=prior;}
+});
+
+import {nwSettlementEdgeHits} from '../src/native/preview-inspection.js';
+import {nwCheckSettlementBoundary} from '../src/native/preview-settlement.js';
+
+test('Settlement edge selection uses screen distance, honors filtering and preserves overlap cycling',()=>{
+ const area={id:'s',kind:'settlement',polygons:[{outer:[{x:0,y:0},{x:40,y:0},{x:40,y:40},{x:0,y:40}],holes:[]}]};
+ const hits=[{kind:'road',id:'r'},{kind:'settlement',id:'s'}];
+ const pick=(zoom,allowed=['s'])=>nwSettlementEdgeHits({areas:[area]},{x:20,y:2},{zoom},new Set(allowed),hits);
+ assert.deepEqual(pick(2).map(h=>h.id),['s','r']);
+ assert.deepEqual(pick(3),hits);
+ assert.deepEqual(pick(2,[]),hits);
+ assert.equal(nwSettlementEdgeHits({areas:[area]},{x:20,y:-2},{zoom:2},new Set(['s']),[])[0].id,'s');
+});
+
+test('Settlement reshape retains an occupied home through its district and allows shared edges',()=>{
+ const area=(id,kind,x,w)=>({id,kind,polygons:[{outer:[{x,y:0},{x:x+w,y:0},{x:x+w,y:10},{x,y:10}],holes:[]}]});
+ const world={entities:['home','shed','other'].map(id=>({kind:'building',id,payload:{functionalClass:id==='shed'?'decorative':'access-required'}})),
+  relations:[['home','district'],['district','s'],['shed','s'],['other','neighbor']].map(([sourceId,targetId])=>({kind:'admin-owner',sourceId,targetId}))};
+ const before={areas:[area('s','settlement',0,20),area('neighbor','settlement',25,10),area('home','building',4,3),area('shed','building',10,1),area('other','building',13,2)]};
+ const check=(x,w)=>nwCheckSettlementBoundary(world,before,{areas:[area('s','settlement',x,w)]},'s');
+ check(0,25);
+ check(6,12);
+ assert.throws(()=>check(7,12),/functional building/);
+ assert.throws(()=>check(0,26),/overlap/);
+});
+
+test('Settlement picking favors open interiors, keeps road access and gives borders a 12 px target',()=>{
+ const s={kind:'settlement',id:'s'},terrain={kind:'terrainBand',id:'t'},region={kind:'region',id:'r'},road={kind:'road',id:'a'};
+ const areas=[{...s,polygons:[{outer:[{x:0,y:0},{x:80,y:0},{x:80,y:80},{x:0,y:80}],holes:[]}]}];
+ for(const zoom of [.55,1.55,3]){
+  const pick=(pixels,hits)=>nwSettlementEdgeHits({areas},{x:40,y:pixels/zoom},{zoom},new Set(['s']),hits).map(h=>h.id);
+  assert.deepEqual(pick(-11,[terrain]),['s','t']);
+  assert.deepEqual(pick(-13,[terrain]),['t']);
+  assert.deepEqual(pick(16,[terrain,region,s]),['s','t','r']);
+  assert.deepEqual(pick(9,[road,region,s]),['a','s','r']);
+  assert.deepEqual(pick(-9,[road]),['a','s']);
+ }
+});
+
+test('A direct roof hit wins over a nearby junction and settlement border at world fit',()=>{
+ const s={id:'s',kind:'settlement'},j={id:'j',kind:'junction'},b={id:'b',kind:'building'};
+ const areas=[{...s,polygons:[{outer:[{x:0,y:0},{x:80,y:0},{x:80,y:80},{x:0,y:80}],holes:[]}]}];
+ const hits=nwSettlementEdgeHits({areas},{x:40,y:8},{zoom:.4},new Set(['s','j','b']),[j,b,s]);
+ assert.deepEqual(hits,[b,s,j]);
+});
+
+test('At world fit a one-pixel roof tolerates rounding without bypassing filters or closer views',()=>{
+ const roof={kind:'building',id:'house'},j={kind:'junction',id:'crossing'};
+ const areas=[{...roof,polygons:[{outer:[{x:0,y:0},{x:3,y:0},{x:3,y:3},{x:0,y:3}],holes:[]}]}];
+ const pick=(zoom,ids)=>nwSettlementEdgeHits({areas},{x:3.25,y:1},{zoom},new Set(ids),[j]);
+ assert.deepEqual(pick(.4,['house']),[roof,j]);
+ assert.deepEqual(pick(.4,[]),[j]);
+ assert.deepEqual(pick(2,['house']),[j]);
+});
+
+test('Studio vertex drag changes only the draft settlement and survives opening the resulting world',async()=>{
+ const {nwStudioReshapeSettlement}=await import('../src/native/mountains.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const editor=nwCreateEditorHost(),initial=editor.generate(opts),source={bytes:editor.save(),plan:initial.plan};
+ const border=initial.plan.areas.find(a=>a.kind==='settlement'),polygons=structuredClone(border.polygons);
+ polygons[0].outer[0].x-=2;
+ const edited=nwStudioReshapeSettlement(source,border.id,polygons);
+ const world=bytes=>nwCreateEditorHost().open(bytes).document.project.world;
+ const before=world(source.bytes),after=world(edited.bytes);
+ const rest=w=>w.entities.filter(e=>e.id!==border.id);
+ assert.deepEqual(rest(after),rest(before));
+ assert.deepEqual(after.relations,before.relations);
+ assert.deepEqual(after.entities.find(e=>e.id===border.id).geometry.polygons,polygons);
+ assert.deepEqual(before.entities.find(e=>e.id===border.id).geometry.polygons,border.polygons);
+ const invalid=structuredClone(polygons);
+ invalid[0].outer[0]=invalid[0].outer[1];
+ assert.throws(()=>nwStudioReshapeSettlement(edited,border.id,invalid));
+ assert.deepEqual(world(edited.bytes),after);
+});
+
+test('Studio boundary crossings release buildings, restore districts and protect the last home',async()=>{
+ const {nwStudioReshapeSettlement:reshape}=await import('../src/native/mountains.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const h=nwCreateEditorHost(),view=h.generate(opts),draft={bytes:h.save()};
+ const town=view.plan.areas.find(e=>e.kind==="settlement"),before=nwCreateEditorHost().open(draft.bytes).document.project.world;
+ const clip=x=>town.polygons.map(p=>({...p,outer:p.outer.map(v=>({...v,x:Math.min(v.x,x)}))}));
+ const read=d=>nwCreateEditorHost().open(d.bytes).document.project.world;
+ const assignments=w=>new Map(w.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+ const trimmed=reshape(draft,town.id,clip(85)),after=read(trimmed);
+ const lost=before.relations.filter(r=>!after.relations.some(q=>q.id===r.id));
+ assert(lost.length>0);
+ assert.deepEqual(trimmed.transfers,{joined:0,left:lost.length});
+ assert(lost.every(r=>r.kind==='admin-owner'&&before.entities.some(e=>e.id===r.sourceId&&e.kind==='building')));
+ assert.deepEqual(after.entities.filter(e=>e.id!==town.id),before.entities.filter(e=>e.id!==town.id));
+ const restored=reshape(trimmed,town.id,town.polygons);
+ assert.deepEqual(restored.transfers,{joined:lost.length,left:0});
+ assert.deepEqual(assignments(read(restored)),assignments(before));
+ assert.throws(()=>reshape(trimmed,town.id,clip(0)),/at least one.*functional building/);
+ assert.deepEqual(read(trimmed),after);
+});
+
+test('Studio expansion takes in outlying buildings from another town without moving the parcel or district',async()=>{
+ const {nwStudioReshapeSettlement:reshape}=await import('../src/native/mountains.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const host=nwCreateEditorHost(),v=host.generate(opts);
+ const town=v.plan.areas.find(a=>a.kind==='settlement');
+ const apply=intent=>{
+  const r=host.previewLand(intent);
+  host.applyMove(r,r.effects.map(e=>e.id));
+  return r.effects[0].id;
+ };
+ // Start with homes still assigned through a district beyond the first outline.
+ apply({operation:'container-reshape',targetId:town.id,minX:-10,maxX:85,minY:-22,maxY:66});
+ const id=apply({operation:'container-create',containerKind:'settlement',minX:154,maxX:180,minY:-22,maxY:66});
+ const before=host.view(),old=before.plan.areas.find(a=>a.id===id).polygons;
+ const next=old.map(p=>({...p,outer:p.outer.map(v=>v.x===154?{...v,x:85}:v)}));
+ const edited=reshape({bytes:host.save()},id,next);
+ const after=nwCreateEditorHost().open(edited.bytes).document.project.world;
+ const links=after.relations.filter(r=>r.kind==='admin-owner'&&r.targetId===id);
+ assert(links.length>0);
+ assert.equal(links.length,edited.transfers.joined);
+ const prior=new Map(before.document.project.world.relations.map(r=>[r.id,r]));
+ for(const r of links){
+  assert.deepEqual(r,{...prior.get(r.id),targetId:id});
+  assert.equal(after.entities.find(e=>e.id===r.sourceId).kind,'building');
+ }
+ assert.throws(()=>reshape(edited,id,old),/at least one.*functional building/);
+});
+
+test('Studio insertion on the closing edge preserves ownership and corner removal updates it',async()=>{
+ const {nwStudioReshapeSettlement:reshape}=await import('../src/native/mountains.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const h=nwCreateEditorHost(),view=h.generate(opts),source={bytes:h.save()};
+ const town=view.plan.areas.find(e=>e.kind==='settlement'),polygons=structuredClone(town.polygons);
+ const outer=polygons[0].outer,first=outer[0],last=outer.at(-1);
+ outer.push({x:(first.x+last.x)/2,y:(first.y+last.y)/2});
+ const added=reshape(source,town.id,polygons);
+ assert.deepEqual(added.transfers,{joined:0,left:0});
+ const outline=draft=>nwCreateEditorHost().open(draft.bytes).plan.areas.find(e=>e.id===town.id).polygons;
+ assert.deepEqual(outline(added),polygons);
+ outer.pop();
+ const restored=reshape(added,town.id,polygons);
+ assert.deepEqual(outline(restored),town.polygons);
+ outer.pop();
+ const triangle=reshape(restored,town.id,polygons);
+ assert(triangle.transfers.left>0);
+ outer.pop();
+ assert.throws(()=>reshape(triangle,town.id,polygons),/polygon/);
+ assert.equal(outline(triangle)[0].outer.length,3);
+});
+
+test('Studio settlement regeneration rebuilds local streets and homes only within the selected draft',async()=>{
+ const {nwMountainWorld,nwStudioReshapeSettlement}=await import('../src/native/mountains.js');
+ const {nwRegenerateSettlement}=await import('../src/native/studio-regenerate.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const generate=count=>nwMountainWorld({...nwEarthPreset(),form:'flat',formatVersion:24,baseVersion:15,width:720,height:560,
+  regionPlan:{count,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:35}}});
+ for(const count of [1,2]){
+  const original=generate(count),id=original.ownership.towns.keys().next().value;
+  const outline=structuredClone(original.plan.areas.find(a=>a.id===id).polygons);
+  outline[0].outer[0].x+=.2;
+  const draft=nwStudioReshapeSettlement(original,id,outline),bytes=draft.bytes.slice();
+  const before=JSON.parse(new TextDecoder().decode(bytes)).project.world;
+  const r=nwRegenerateSettlement(draft,id,282);
+  assert(r.homes>0&&r.streets>0);
+  assert.deepEqual(draft.bytes,bytes);
+  assert.deepEqual(draft.recipe,r.city.recipe);
+  const oldIds=new Set(before.entities.map(e=>e.id)),after=new Map(r.world.entities.map(e=>[e.id,e]));
+  const local=new Set(draft.streetGroups.get(1));
+  assert([...local].some(key=>!after.has(key)));
+  for(const e of before.entities){
+   const owner=original.ownership.members.get(e.id);
+   if(owner&&owner!==id||e.kind==='road'&&!local.has(e.id)||e.kind==='settlement')assert.deepEqual(after.get(e.id),e);
+  }
+  const inside=p=>nwGeometryPointLocation(p,outline,nwCreateStructureMeter())==='inside';
+  for(const a of r.city.plan.areas)if(!oldIds.has(a.id)&&['parcel','building'].includes(a.kind))assert(a.polygons.every(p=>p.outer.every(inside)));
+  for(const road of r.city.plan.roads)if(!oldIds.has(road.id))assert(road.points.every(inside));
+  assert.throws(()=>nwRegenerateSettlement(draft,'missing',42),/populated settlement/);
+  assert.deepEqual(draft.bytes,bytes);
+ }
+});
+
+test('Studio forest drafts defer replanting and commit independently of adjacent woods and settlements',async()=>{
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwForestOutline,nwForestPreview,nwCommitForests}=await import('../src/native/wild-country.js');
+ const city=nwMountainWorld({...nwEarthPreset(),form:'flat',formatVersion:28,wildBase:24,baseVersion:15,width:720,height:560,
+  wild:{seed:42,cover:90,farms:0},regionPlan:{count:2,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:35}}});
+ const [a,b]=city.wilderness.forestLayers.keys();
+ const decode=c=>JSON.parse(new TextDecoder().decode(c.bytes));
+ const original=decode(city);
+ const grove=(doc,key)=>doc.scatter.sources.find(s=>s.key===key);
+ const ground=(palette,key)=>palette.paintLayers.find(l=>l.key==='wild').operations.find(o=>o.key===city.wilderness.forestLayers.get(key));
+ const edit=key=>{
+  const polygons=structuredClone(grove(original,key).operations[0].shape.polygons);
+  polygons[0].outer[0].x+=0.2;
+  return polygons;
+ };
+ const pa=edit(a),pb=edit(b);
+ assert.throws(()=>nwForestOutline(city,a,[{outer:[],holes:[]}]));
+ const draft=nwForestOutline(nwForestOutline(city,a,pa),b,pb);
+ assert.equal(draft.bytes,city.bytes);
+ assert.deepEqual(ground(nwForestPreview(draft).palette,a).shape.polygons,pa);
+ const next=nwCommitForests(draft,a,37);
+ assert.deepEqual([...next.forestDrafts.keys()],[b]);
+ assert.deepEqual(next.wilderness.instances.filter(t=>t.sourceKey!==a),city.wilderness.instances.filter(t=>t.sourceKey!==a));
+ assert.deepEqual(decode(city),original);
+ const expected=structuredClone(original);
+ grove(expected,a).seed=37;
+ grove(expected,a).operations[0].shape.polygons=ground(expected.palette,a).shape.polygons=pa;
+ assert.deepEqual(decode(next),expected);
+ grove(expected,b).operations[0].shape.polygons=ground(expected.palette,b).shape.polygons=pb;
+ assert.deepEqual(decode(nwCommitForests(next)),expected);
 });

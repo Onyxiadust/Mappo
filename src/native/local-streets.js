@@ -32,7 +32,7 @@ function nwWardOutline(ring,hub,hubs){
  return ring.some((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])<=.012)?null:ring;
 }
 
-function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
+function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact,refill){
  const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
  const half=c.width/2,space=c.reach,shape=[{outer:c.outer,holes:[]}];
  const inside=a=>nwGeometryPointLocation(a,shape,nwCreateStructureMeter())==='inside';
@@ -54,6 +54,12 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
  const pitch=Math.min(half*.78,scale*spacing);
  const extent=Math.ceil(1.42*space/pitch);
  const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
+ // When protected streets already occupy the hub, also grow branches
+ // from their connected junctions. Never replace an existing junction.
+ if(refill)for(const entry of refill.anchors){
+  if(entry.id===center.id)continue;
+  nodes.push(entry);seen.add(entry);
+ }
  const round=x=>Math.round(x*1000)/1000||0;
  for(let j=-extent;j<=extent;j++)for(let i=-extent;i<=extent;i++){
   if(!i&&!j)continue;
@@ -73,6 +79,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
  // block cannot fit. Clip their length to the inside of the reserve.
  const width=compact&&half<=6?1.5:Math.min(3.6,half*.46);
  const lookup=new Map();
+ if(refill)for(const a of seen)if(a.id)lookup.set(a.id,entities.get(a.id));
  for(const {road} of nearby)for(const k of [road.payload.startId,road.payload.endId])lookup.set(k,entities.get(k));
  // Query nearby streets only. The margin accounts for both swept widths.
  const blocks=new Map();
@@ -91,8 +98,10 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
  }
  function join(a,b){
   const length=nwBlockDistance(a,b);
+  if(refill&&(length<4||a.id&&b.id&&entities.has(a.id)&&entities.has(b.id)))return false;
   const clearance=nwCreateStructureMeter();
   if(c.outer.some((q,i)=>nwGeometrySegmentsNear(a,b,q,c.outer[(i+1)%c.outer.length],width/2,clearance)))return false;
+  if(refill?.blocked(a,b,width))return false;
   const road={id:provisional(),kind:'road',geometry:{kind:'path',interior:[]},
    payload:{startId:node(a),endId:node(b),width,class:'ordinary',rights:'public'}};
   const m=nwCreateStructureMeter();
@@ -170,6 +179,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact){
    }
   }
  }
+ if(refill)return {chosen,wards:[]};
  const hubs=[center];
  const gap=scale*(c.role==='Capital'?70:c.role==='Regional center'||c.hub?80:100);
  let wards=[c.outer];
@@ -203,13 +213,14 @@ export function nwLocalStreets(network,p){
   function add(kind,geometry,payload){
    const row={id:id(),kind,geometry,payload,origin:'generated'};items.push(row);return row.id;
   }
-  const rows=[];let length=0,streets=0,districts=0;
+  const rows=[],streetGroups=new Map();let length=0,streets=0,districts=0;
   for(const c of centers){
    const owner=owners[c.id-1]?.id;
    if(!owner)throw Error('Missing settlement reserve.');
    const row={center:c.id,roads:0,districts:0};
    rows.push(row);
-   const core=network.summary.towns?.cores.find(t=>t.center===c.id);
+   if(network.refill&&network.refill.center!==c.id)continue;
+   const core=network.refill?null:network.summary.towns?.cores.find(t=>t.center===c.id);
    if(core){
     row.town=true;
     // A smaller Town core can leave safe frontage on the regional
@@ -222,7 +233,7 @@ export function nwLocalStreets(network,p){
     continue;
    }
    if(rows.length>limit)continue;
-   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale,c.compact);
+   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale,c.compact,network.refill);
    const ids=new Map();
    function node(a){
     if(entities.has(a.id))return a.id;
@@ -231,12 +242,14 @@ export function nwLocalStreets(network,p){
    }
    // A regional junction can serve lots even when no branch fits.
    if(!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
+   const group=[];streetGroups.set(c.id,group);
    for(const e of block.chosen){
     const startId=node(e.a),endId=node(e.b);
-    add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'});
+    group.push(add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'}));
     streets++;row.roads++;length+=e.length;
    }
    if(items.length+block.wards.length>NW_LIMITS.entities)return null;
+   if(network.refill){row.districts=1;continue;}
    for(const outer of block.wards){
     const sourceId=add('region',{kind:'area',z:0,polygons:[{outer,holes:[]}]},{role:'conceptual'});
     relations.push({id:id(),kind:'admin-owner',sourceId,targetId:owner,payload:{}});
@@ -259,7 +272,7 @@ export function nwLocalStreets(network,p){
    host.previewLand({operation:'container-reshape',targetId:ward.id,polygons});
   });
   const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads&&!r.town).map(r=>r.center)};
-  return {...network,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
+  return {...network,streetGroups,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
  }
  const span=Math.max(...centers.map(c=>c.width));
  // Increase pitch only to fit actual engine budgets or recover a
