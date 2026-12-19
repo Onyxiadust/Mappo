@@ -61,6 +61,17 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
   const town={...nwCurrentTownContract().presets.village,name:'Stone Orchard',seed:736};
   await load(town);await show('town');assert.deepEqual(await save('save'),town);
+  async function sections(prefix,keys){
+   const menu=a(prefix+'-sections');
+   assert(await menu.evaluate(({parentNode:p})=>p.scrollHeight<=p.clientHeight&&p.scrollWidth<=p.clientWidth));
+   for(const key of keys){
+    await a(prefix+'-open-'+key).click();
+    assert(await a(prefix+'-page-'+key).isVisible());
+    await a(prefix+'-quick').click();
+   }
+  }
+  await sections('town',['terrain','survey','layout','properties','civic','seeds']);
+  assert.deepEqual(await save('save'),town);
   const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
   for(const retired of [terrain,nwStudioDefaults()]){
    await load(retired);await a('studio-feedback').waitFor({state:'visible'});
@@ -70,6 +81,15 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.equal(await a('studio-terrain').count(),0);
   await a('domain').click();await show('domain');
   assert(!(await a('domain-agree').isChecked()));assert(await a('domain-use').isDisabled());
+  await sections('domain',['survey','centers','roads','growth','lots','design']);
+  await a('domain-preview').click();
+  await a('domain-agree').check();assert(await a('domain-use').isEnabled());
+  await a('domain-compare').click();assert(await a('domain-use').isDisabled());
+  await a('domain-open-growth').click();await a('domain-growth').selectOption('natural');
+  assert(!await a('domain-agree').isChecked());assert(await a('domain-use').isDisabled());
+  await a('domain-density-slider').fill('47');assert.equal(await a('domain-density').inputValue(),'47');
+  await a('domain-density').fill('68');assert.equal(await a('domain-density-slider').inputValue(),'68');
+  assert.deepEqual(await map(),original);
   await load(world);await show('earth');assert.deepEqual(await save('earth-save'),world);
   await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});
   assert.deepEqual(await save('earth-save'),world);

@@ -1,3 +1,4 @@
+import {nwStudioSections,nwStudioSlider} from './studio-controls.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwStudioShell} from './studio-shell.js';
 import {nwPlanningGround} from './planning-ground.js';
@@ -822,8 +823,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  .top #studio-nav button[aria-pressed=true]{background:#f6e9c9;color:#193c33}
  .top .row:empty{display:none}.top .row:last-child{margin-left:auto}
  #studio-feedback{grid-row:2;background:#ffefd5;color:#842f1a;padding:8px 18px}
- .studio-jump{position:sticky;top:-16px;background:#faf8f0;z-index:1;padding:8px 0}
- @media(max-width:740px){.top h2{display:none}.top #studio-nav{flex:1 0 100%}.top #studio-nav button{flex:1}.studio-jump{top:-10px}}
+ @media(max-width:740px){.top h2{display:none}.top #studio-nav{flex:1 0 100%}.top #studio-nav button{flex:1}}
  .row,.top,.bottom,.tools,.legend{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
  .top,.bottom{padding:14px 18px;justify-content:space-between}.top{background:#1e4037;color:#fff6de}
  .top small{font-size:10px;letter-spacing:2px;color:#e8c785;font-weight:700}
@@ -854,31 +854,58 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  .seed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:7px 0}
  .seed-row>label:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center}
  .seed-row input[type=number]{width:100%;margin:0;padding:7px 4px;font-variant-numeric:tabular-nums}
- #seed-panel,#basic-town{padding:4px 0 10px}#studio-advanced{margin-top:12px}
+ #basic-town{padding:0}
+ #basic-town .grid,#commission .grid{margin:5px 0 0;row-gap:3px}
+ #basic-town strong{margin:0 0 6px}
+ #basic-town select,#basic-town input,#commission select{margin:3px 0}
+ #commission{background:#e7eee3;padding:10px;border-radius:9px;margin-bottom:10px}
+ #town-sections h3,#domain-sections h3{margin:10px 0 4px}
  .studio-wide .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  .studio-wide .main>.side{display:none}
  #earth-growth-hint{flex-basis:100%;font-size:12px;color:#546958}
  #studio-earth .tools>.row{gap:3px 8px}
  #studio-earth .tools>.row>label:not(.check){min-width:165px}
  #studio-earth .tools>.row{min-width:min(100%,250px)}
+ .side section>details>summary{font-size:16px}
+ .side section>details>summary span{max-width:52%;overflow-wrap:anywhere}
+ .side section>details>summary:after{display:block;clear:both;content:''}
+ .side section>p,.side section>strong+div,.side section>.check{margin-block:9px}
+ .side section>strong{display:block}
+ .side section .grid>.tune{grid-column:1/-1}
+ .side section label.tune{margin:4px 0}
+ .side .section-back{box-shadow:0 -10px 0 #faf8f0}
+ .side #domain-warning{padding:8px;background:#ffefd5;color:#842f1a}
+ #domain-setup .row{margin-block:9px}
+ #domain-setup>.check{margin-bottom:8px}
+ #town-page-seeds .seed-row{gap:5px}
+ #town-page-seeds .seed-row input[type=number]{width:100%}
  .studio-pair{display:grid;grid-template-columns:minmax(70px,1fr) 82px;gap:12px;align-items:center}
  .studio-pair input{width:100%;min-width:0}
  input[type=range]{accent-color:var(--pine);cursor:pointer}
  .map-zoom{position:absolute;right:12px;bottom:12px;gap:0;box-shadow:0 2px 8px #18372930}
  .map-zoom button{min-width:36px;border-radius:0;font-size:15px;padding:7px}
- #earth-sections h3{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#626f60;margin:16px 0 6px}
- #earth-sections .section-link{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;width:100%;padding:12px 2px;background:none;border:0;border-top:1px solid var(--rule);border-radius:0;text-align:left;font-size:14px}
- #earth-sections .section-link:hover{background:#e9eee3}
+ .studio-sections h3{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#626f60;margin:16px 0 6px}
+ .studio-sections .section-link{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;width:100%;padding:12px 2px;background:none;border:0;border-top:1px solid var(--rule);border-radius:0;text-align:left;font-size:14px}
+ .studio-sections .section-link:hover{background:#e9eee3}
  .section-link:after{content:'›';font:20px Georgia;color:var(--pine)}
  .section-link span{font-size:12px;font-weight:400;text-align:right;color:#566d60}
  #studio-earth .side section{padding:8px 0}
  #studio-earth .side .check,#studio-earth .side .row,#studio-earth .side p{margin-block:9px}
- #studio-earth .side .section-back{position:sticky;top:-16px;width:100%;margin:6px 0;background:#e6eddf;z-index:1}
+ .side .section-back{position:sticky;top:-16px;width:100%;margin:6px 0;background:#e6eddf;z-index:1}
  #studio-earth .stats{max-width:calc(100% - 160px)}
- #studio-earth .side section strong{display:block;margin:10px 0}
+ .side section strong{display:block;margin:10px 0}
  #studio-earth .side section .check+label:not(.check){margin-top:9px}
- @media(max-height:810px){
-  #earth-sections .section-link{padding:8px 2px}
+ @media(max-height:850px){
+  .studio-sections .section-link{padding:7px 2px}
+  #town-sections .section-link,#domain-sections .section-link{padding:5px 2px;font-size:13px}
+  #town-sections .section-link span,#domain-sections .section-link span{font-size:11px}
+  #studio-town .side,#studio-domain .side{padding-block:9px}
+  #commission{padding:6px 9px;margin-bottom:6px}
+  #basic-town strong{margin:0 0 2px}
+  #basic-town select,#basic-town input,#commission select{margin:2px 0;padding-block:5px}
+  #domain-setup .grid,#domain-setup .row{margin:4px 0}
+  #domain-setup .hint{margin:4px 0}
+  #town-sections h3,#domain-sections h3{margin:6px 0 4px}
   .top,.bottom,.tools{padding:8px 14px}
   #earth-setup select,#earth-setup input{margin:2px 0 5px}
  }
@@ -914,31 +941,31 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   input.oninput=()=>{p[id]=type==='number'?input.valueAsNumber:input.value;schedule();};return input;
  };
  const start=make(side,'nav','commission');
- const more=make(side,'details','studio-advanced');
- more.open=advancedOpen;
- make(more,'summary',null,'Advanced settings');
- const stats=make(more,'p','stats',null,'hint');
+
 
  start.setAttribute('aria-label','Start a map');
- start.style.cssText='background:#e7eee3;padding:12px;border-radius:9px;margin-bottom:12px';
+
  make(start,'strong',null,'Landscape');
  const quickLand=row(start,'grid');
  const settlement=make(side,'section','basic-town');
- side.insertBefore(settlement,more);
  make(settlement,'strong',null,'Settlement');
  const basics=row(settlement,'grid');
- const seeds=make(side,'section','seed-panel');
- side.insertBefore(seeds,more);
- make(seeds,'strong',null,'Seeds');
- make(seeds,'p',null,'Random worlds can change geography and grow to fit. Lock land to keep the type, size and seed.','hint');
+ const pages=nwStudioSections({side,make,button,prefix:'town'});
+ const landSettings=pages.section('terrain','Terrain and water','Relief and rivers').panel;
+ const surveyPage=pages.section('survey','Land survey','Capacity and sites').panel;
+ const layoutPage=pages.section('layout','Town layout','Boundary and roads').panel;
+ const propertyPage=pages.section('properties','Properties','Parcels, buildings and stamps').panel;
+ const civicPage=pages.section('civic','Districts','Character and landmarks').panel;
+ const seedPage=pages.section('seeds','Seeds and presets','Locks and packs');
+ const seeds=seedPage.panel;
+ const stats=make(surveyPage,'p','stats',null,'hint');
+ make(seeds,'p',null,'Hold a seed for this session. Holding land also keeps the geography and size. Loading a preset clears these holds.','hint');
  const seedControls={};
 
 
  const biome=select(quickLand,'world-form','Geography',[
   ['valley','River valley'],['alpine','Alpine lake district'],['coast','Coastal estuary']
  ]);
- const landSettings=make(more,'details','world-settings');
- make(landSettings,'summary',null,'Terrain and water');
  const scales=[
   ['size','World size',['spanX','spanY'],[['Small',380,700],['Medium',460,840],['Large',780,1320]]],
   ['relief','Terrain',['density','ruggedness'],[['Gentle',35,25],['Moderate',62,55],['Rugged',82,80]]],
@@ -963,10 +990,14 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  civicChoice.onchange=()=>{p.landscape.civicCenter=civicChoice.value;schedule();};
  const formation=select(landSettings,'world-formation','Landform',Object.entries(NW_EARTH_FORMS));
  formation.onchange=()=>{p.landscape.formation=formation.value;schedule();};
- const dimensions=row(landSettings,'grid'),landInputs={};
+ const dimensions=row(landSettings,'grid'),landInputs={},landSliders=[];
  for(const [key,title,min,max] of [['estateStage','Estate growth stage',0,3],['upperHouseholds','Household candidates (%)',0,100],['hillside','Hillside homes (%)',0,100],['summit','Summit homes (%)',0,100],['roadGrade','Maximum road grade (%)',5,25],['valleyInset','Valley enclosure (%)',0,100],['winding','River bends (%)',0,100],['sources','Mountain sources',1,2],['lakeSize','Outlet lake size (%)',0,100],['density','Mountain density (%)',0,100],['branching','Branching (%)',0,100],['streams','Brooks per range',0,2],['fill','Basin fill (%)',0,90],['waterSeed','Water seed',0,4294967295],['breadth','Summit breadth (%)',0,100],['peaks','Peaks per range',2,6],['rangeWidth','Range width (m)',120,900],['ruggedness','Ruggedness (%)',0,100],['spanX','Valley width (m)',240,6000],['spanY','Valley height (m)',240,6000],['width','River width (m)',6,32],['levels','Levels',3,6],['rise','Step (m)',1,60],['seed','Land seed',0,4294967295]]){
   const e=landInputs[key]=make(make(dimensions,'label',null,title),'input',key==='summit'?'world-summitShare':'world-'+key);
   e.type='number';e.min=min;e.max=max;e.step=1;
+  if(title.includes('(%)')){
+   e.parentNode.classList.add('tune');
+   landSliders.push(nwStudioSlider(make,e,title));
+  }
   e.oninput=()=>{p.landscape[key]=e.valueAsNumber;schedule();};
  }
  let quarterIndex=0;
@@ -1210,16 +1241,17 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    flowTools.hidden=!Object.hasOwn(p.landscape,'waterSeed');
    landHint.textContent='The land seed shapes the slopes. Water follows those slopes. Streets and buildings adapt to the available ground.';
    for(const [k,e] of Object.entries(landInputs)){
-    e.parentNode.hidden=!Object.hasOwn(p.landscape,k)||k==='lakeSize'&&p.landscape.form==='coast';e.value=p.landscape[k]??'';
+    e.closest('label').hidden=!Object.hasOwn(p.landscape,k)||k==='lakeSize'&&p.landscape.form==='coast';e.value=p.landscape[k]??'';
    }
   }
+  for(const sync of landSliders)sync();
   use.textContent=p.landscape?'Use this world':'Use this town';
  }
- const paths=row(more);
- const impact=make(more,'p','town-impact','','hint');
- const capacity=nwPlanningPanel(more,make,'town-capacity');
- const surveyBox=make(more,'details','royal-survey');
- make(surveyBox,'summary',null,'Royal Land Survey');
+ const paths=row(seeds);
+ const impact=make(seeds,'p','town-impact','','hint');
+ const capacity=nwPlanningPanel(surveyPage,make,'town-capacity');
+ const surveyBox=make(surveyPage,'details','royal-survey');
+ make(surveyBox,'summary',null,'Find a building site');
  const stages=row(surveyBox);
  const phase=select(stages,'survey-phase','Survey',[['after','Open now'],['before','Before streets']]);
  const terrain=select(stages,'survey-type','Ground',[['all','All ground'],['summit','Summits'],['terrace','Terraces'],['depression','Depressions'],['valley','Valley']]);
@@ -1319,7 +1351,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   siteNumber=0;showSurvey(city?.survey);
   if(overlay.checked&&selectedSite)browseSite(0);else paint();
  };
- const identity=row(more);
+ const identity=row(seeds);
  createInput(identity,'Town / preset name','name','text',80);createInput(identity,'Seed','seed','number',4294967295);
  const recipes=select(settlement,'recipe','Starting point',[['custom','Custom town'],...Object.keys(nwStudioRecipes).map(k=>{
   const r=nwStudioStart(k);return [k,r.name+' · '+r.settings.target+' buildings'];
@@ -1388,12 +1420,13 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   sync();schedule();
  });
 
- make(more,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
+ make(seeds,'p',null,'Locks keep a section’s settings and seed when you reroll or shuffle. Placement still follows available land.','hint');
  const hint={settlement:'Civic buildings count toward the total. Open sites leave room for later edits.',parcels:'Adjust the usable space along the street and behind each building.',buildings:'Mixed lets neighborhoods favor different shapes. Stamps take priority where they fit.',districts:'Mixed distributes neighborhoods across the town. Choose one to give the entire town that character.',landmarks:'Public spaces reserve extra land. Only buildings can keep a saved map label.'};
  for(const layer of nwStudioLayers){
-  const g=groups[layer]=make(more,'details','section-'+layer),summary=make(g,'summary',null,pretty(layer));
+  const page=['settlement','roads'].includes(layer)?layoutPage:['parcels','buildings'].includes(layer)?propertyPage:civicPage;
+  const g=groups[layer]=make(page,'details','section-'+layer),summary=make(g,'summary',null,pretty(layer));
   captions[layer]=make(summary,'span');
-  g.open=layer==='settlement'||layer==='roads';
+  g.open=['settlement','parcels','districts'].includes(layer);
   const line=row(g,'locks');
   const lock=locks[layer]=check(line,'lock-'+layer,'Lock');
   make(line,'small','seed-'+layer);
@@ -1952,7 +1985,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   const box=group==='forms'?groups.buildings:groups.districts;
   const label=check(box,'weight-'+group,title);
   const block=make(box,'div'),summary=make(block,'p',null,null,'hint'),list=row(block,'mix');
-  const keys=Object.keys(NW_TOWN_REGISTRY[group]);
+  const keys=Object.keys(NW_TOWN_REGISTRY[group]),sliders=[];
   label.onchange=()=>{
    advanced[group]=label.checked?Object.fromEntries(keys.map(k=>[k,1])):{};
    if(label.checked)p.settings[field]=fields[field].value='mixed';
@@ -1961,6 +1994,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   for(const key of keys){
    const l=make(list,'label',null,NW_TOWN_REGISTRY[group][key].title),input=make(l,'input',group+'-'+key);
    input.type='number';input.min=0;input.max=100;
+   l.classList.add('tune');sliders.push(nwStudioSlider(make,input,l.firstChild.textContent));
    input.oninput=()=>{
     const weights=advanced[group];
     if(input.valueAsNumber===0)delete weights[key];else weights[key]=input.valueAsNumber;
@@ -1972,6 +2006,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    const weights=advanced[group],sum=Object.values(weights).reduce((a,b)=>a+b,0);
    label.checked=Object.keys(weights).length>0;block.hidden=!label.checked;fields[field].disabled=label.checked;
    for(const key of keys)$(group+'-'+key).value=weights[key]??0;
+   for(const sync of sliders)sync();
    summary.textContent=keys.filter(k=>weights[k]).map(k=>NW_TOWN_REGISTRY[group][k].title+' '+Math.round(weights[k]*100/sum)+'%').join(' · ');
   });
  }
@@ -1984,7 +2019,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   for(const f of [...sliders,...mixes])f();
  }
 
- const stamps=make(more,'details','stamps');make(stamps,'summary',null,'Custom stamps');
+ const stamps=make(propertyPage,'details','stamps');make(stamps,'summary',null,'Custom stamps');
  const which=select(stamps,'which','Assign to',NW_TOWN_REGISTRY.stampTargets.map(k=>[k,nwStudioTitles[k]||NW_TOWN_REGISTRY.districts[k].title+' district']));
  const stampInfo=make(stamps,'p','stamp-info',null,'hint'),stampActions=row(stamps);
  const file=(parent,id,title,callback)=>{
@@ -2044,14 +2079,6 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  }
  which.onchange=()=>{stampSync();if(reading)schedule();};
 
- const jump=select(more,'jump','',[['','Jump to settings…'],...[...nwStudioLayers,'stamps'].map(k=>[k,pretty(k)])]);
- jump.setAttribute('aria-label','Jump to settings');
- more.insertBefore(jump.parentNode,landSettings);
- jump.onchange=()=>{
-  const section=jump.value==='stamps'?stamps:groups[jump.value];
-  if(!section)return;
-  section.open=true;section.scrollIntoView({block:'start'});section.querySelector('summary').focus({preventScroll:true});jump.value='';
- };
  function loadDraft(studio,next,key){
   if(busy()||view()!==current)throw Error('Reopen Generation Studio before loading.');
   studio.check(next);
@@ -2070,8 +2097,8 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    choose('town',next);
   }else loadDraft(selected,next,'custom');
  }
- const guild=make(more,'div','guild-panel');
- more.insertBefore(guild,identity);
+ const guild=make(seeds,'div','guild-panel');
+
  guild.style.cssText='background:#ede8d8;border:1px solid #d3ccb7;padding:9px;border-radius:8px;overflow-wrap:anywhere';
  make(guild,'strong',null,pack?pack.name:'Community packs');
  make(guild,'p',null,pack?'Pack active · Saved presets include this pack.':'Try community designs in the preview. Your open city stays unchanged.','hint');
@@ -2090,18 +2117,19 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
   const line=row(seeds,'seed-row'),label=input.parentNode;
   label.firstChild.textContent=title;
   line.append(label);
-  const lock=check(line,'hold-'+key,'Lock');
-  lock.setAttribute('aria-label','Lock '+key+' seed');
+  const lock=check(line,'hold-'+key,'Hold');
+  lock.setAttribute('aria-label','Hold '+key+' seed for this session');
   const b=button(line,id,'Reroll',()=>{
    nwRollWorld(p,{land:key!=='land',water:key!=='water',town:key!=='town'},false);
    sync();schedule();
   });
   b.setAttribute('aria-label','Reroll '+key+' only');
-  seedControls[key]={line,lock,button:b};
+  seeds.insertBefore(line,paths);seedControls[key]={line,lock,button:b};
   lock.onchange=()=>syncRolls();
  }
- const rebuild=button(right,'rebuild','Refresh preview',()=>schedule(0),'primary');rebuild.hidden=true;
- make(more,'p',null,'Preset files include seeds, section locks and assigned stamps. Loading a preset clears the three temporary seed locks.','hint');
+ seeds.insertBefore(identity,guild);
+ make(seeds,'p',null,'Saved presets include seeds, section locks and assigned stamps.','hint');
+ pages.reset(advancedOpen);
  function syncRolls(){
   const townFree=nwStudioLayers.some(k=>!Object.hasOwn(p.locks,k));
   for(const [key,{line,lock,button}] of Object.entries(seedControls)){
@@ -2109,6 +2137,9 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(line.hidden)lock.checked=false;
    button.disabled=lock.checked||key==='town'&&!townFree;
   }
+  const held=Object.values(seedControls).filter(v=>v.lock.checked).length;
+  const locked=Object.keys(p.locks).length;
+  seedPage.description.textContent=held||locked?held+' held · '+locked+' locked':'Holds, locks and packs';
   roll.disabled=seedControls.land.lock.checked&&(seedControls.water.line.hidden||seedControls.water.lock.checked)&&seedControls.town.button.disabled;
  }
  function sync(){
@@ -2170,8 +2201,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
    if(d.options)$('hint-'+layer).textContent=d.options[s[key]]?.hint??hint[layer];
    if(d.requires)fields[key].parentNode.hidden=!road[d.requires]||key==='loops'&&!!advanced.streets&&lattice();
   }
-  rebuild.hidden=!(s.target>500&&delay);
-  if(!rebuild.hidden){report('Large town · Choose Refresh to build the preview.');brief.textContent=stats.textContent='Preview out of date';return;}
+  if(s.target>500&&delay){report('Large town · Choose Refresh to build the preview.');brief.textContent=stats.textContent='Preview out of date';return;}
   report('Updating preview…');
   const generation=token;
   let steps;
@@ -2213,6 +2243,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
     landInputs.upperHouseholds.disabled=!!p.household;
     if(p.household)landInputs.upperHouseholds.value=p.household.share;
     else if(p.landscape?.upperHouseholds!==undefined)landInputs.upperHouseholds.value=p.landscape.upperHouseholds;
+    for(const sync of landSliders)sync();
     const main=city.settlers?.total??s.target;
     stats.textContent=(t.household?(main+t.household.properties.length)+' buildings ('+main+' main + '+t.household.properties.length+' detached)':main+' buildings')+'  ·  '+city.planning.counts.roads+' streets  ·  '+t.open.length+' open sites'+(t.junctionMix?'  ·  '+t.junctionMix.intersections+' intersections  ·  '+t.junctionMix.deadEnds+' dead ends':'');
     if(city.settlers){
@@ -2653,7 +2684,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  dialog.addEventListener('close',()=>{if(dialog.open)return;active=null;studio.reset();domain.stop();earth.stop();++token;reading=false;invalidate();city=null;drag=null;legend.replaceChildren();});
  return {
   open(){current=view();dialog.showModal();side.scrollTop=0;choose(defaultPage);},
-  advancedOpen:()=>more.open,
+  advancedOpen:()=>pages.current(),
   landscape:()=>({earth:earth.snapshot()}),
   dispose(){domain.stop();earth.stop();++token;invalidate();observer.disconnect();dialog.close();dialog.remove();}
  };

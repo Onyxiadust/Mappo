@@ -615,3 +615,11 @@ Quick setup keeps geography, waterways, settlement count and Build through toget
 World holds size and land seed. Terrain and Water tune physical features. Nature controls woodland, farms and individual groves. Civilization contains regional hubs, Town profile, architecture and results. Advanced holds plan and layer seeds and road grading. Town profile copies a snapshot only on request. Reroll world respects seed locks. Reset draft restores the recipe from opening World or loading a preset. Use world remains the explicit commit.
 
 Use ranges with readings for visual proportions. Pair ranges with exact entry for target grade and architecture values. Keep dimensions, physical limits, counts and seeds numeric. Use menus for exclusive choices and checkboxes for independent flags. Hide settings expands the preview across all three workflows. Drag and wheel navigate World. Fit restores the frame for the current focus. Town and Current map retain their detailed layouts, existing preset formats and replacement safeguards.
+
+## RGEO-21C · Town and Current map · December 18, 2026
+
+Town keeps geography, size, relief, water, recipe, building count and street layout in quick setup. Terrain and water contains physical controls and tours. Land survey contains the results, capacity and site finder. Town layout groups settlement and roads. Properties groups parcels, buildings and stamps. Districts includes landmarks. Seeds and presets collects temporary holds, shuffle, saved section lock summaries, naming and packs. A single Refresh preview action covers large towns. Temporary holds clear on preset import. Section locks continue to travel with the recipe.
+
+Current map keeps build area, map gestures, property count and seed at hand. Open Land survey for squares and capacity, Settlement centers for siting, Roads for approaches, Growth for density, Parcels for lots and Buildings for architecture and estates. Saving a copy stays available beside the explicit replacement controls. Comparing against the original disables replacement. Changing a plan clears consent.
+
+Use linked sliders and exact input for landscape percentages, relative mix weights, influence, growth and parcel proportions. Keep seeds, counts, dimensions and precise positions numeric. The controls write the same recipes. No change to geometry, preset or archive formats.

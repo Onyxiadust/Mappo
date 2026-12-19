@@ -9,7 +9,11 @@ export function nwStudioSlider(make,field,title){
  for(const key of ['min','max','step'])slider[key]=field[key];
  slider.setAttribute('aria-label',title);
  pair.append(field);
- const sync=()=>{if(field.value!==''&&field.validity.valid)slider.value=field.value;};
+ const sync=()=>{
+  slider.disabled=field.disabled;
+  if(field.value!==''&&field.validity.valid)slider.value=field.value;
+ };
+ sync();
  field.addEventListener('input',sync);
  slider.oninput=()=>{
   field.value=slider.value;
@@ -18,10 +22,10 @@ export function nwStudioSlider(make,field,title){
  return sync;
 }
 
-export function nwStudioSections({side,make,button}){
- const menu=make(side,'div','earth-sections');
+export function nwStudioSections({side,make,button,prefix='earth'}){
+ const menu=make(side,'div',prefix+'-sections',null,'studio-sections');
  make(menu,'h3',null,'Customize');
- const back=button(side,'earth-quick','← Quick setup',()=>show(null),'section-back');
+ const back=button(side,prefix+'-quick','← Quick setup',()=>show(null),'section-back');
  const groups=[];
  let active;
  function show(current){
@@ -33,16 +37,16 @@ export function nwStudioSections({side,make,button}){
   active=current;
  }
  function section(key,title,summary){
-  const panel=make(side,'section','earth-page-'+key);
-  const link=button(menu,'earth-open-'+key,title,()=>show(group),'section-link');
-  const group={panel,link};
+  const panel=make(side,'section',prefix+'-page-'+key);
+  const link=button(menu,prefix+'-open-'+key,title,()=>show(group),'section-link');
+  const group={panel,link,key};
   link.setAttribute('aria-controls',panel.id);
   const description=make(link,'span',null,summary);
   make(panel,'strong',null,title);
   groups.push(group);
   return {panel,description};
  }
- return {section,reset:()=>show(null)};
+ return {section,current:()=>active?.key,reset:key=>show(groups.find(g=>g.key===key))};
 }
 
 // Apply the same transform to drawing and survey hit testing.

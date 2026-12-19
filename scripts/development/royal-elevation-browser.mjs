@@ -398,27 +398,29 @@ async function gestures({page,engine,get,open,read,empty,directory,path,errors})
  console.log('Royal Sculptor trial passed',engine,'exchange, inherited height, undo/redo, copy, delete, rotate, scale, Q and vertex drag');
 }
 
-async function studio({get,ready,a},advanced=true){
+async function studio({get,ready,a}){
  await get('generation-studio').click();await a('earth-back').click();await ready();
- if(advanced)await a('studio-advanced').locator(':scope > summary').click();
+ assert(await a('town-sections').isVisible());
 }
 
 async function survey(ctx){
  const {page,a,engine,directory}=ctx;
- await studio(ctx,false);
+ await studio(ctx);
  assert.equal(await a('world-form').inputValue(),'valley');
  assert.equal(await a('world-layout').count(),0);
- assert.equal(await a('studio-advanced').evaluate(e=>e.open),false);
- for(const id of ['roll','world-form','basic-size','basic-relief','basic-water','recipe','target','pattern','wild-land','world-water-roll','world-town-roll']){
+ assert(await a('town-page-seeds').isHidden());
+ for(const id of ['roll','world-form','basic-size','basic-relief','basic-water','recipe','target','pattern']){
   assert(await a(id).isVisible(),id);
  }
  assert.equal(await a('roll').innerText(),'Randomize town');
  assert.equal(await a('basic-size').inputValue(),'Medium');
  await page.screenshot({path:resolve(directory,'generation-studio-'+engine+'.png')});
+ await a('town-open-seeds').click();
+ for(const id of ['wild-land','world-water-roll','world-town-roll'])assert(await a(id).isVisible(),id);
  for(const key of ['land','water','town'])await a('hold-'+key).check();
  assert(await a('roll').isDisabled());
  for(const key of ['land','water','town'])await a('hold-'+key).uncheck();
- await a('studio-advanced').locator(':scope > summary').click();
+ await a('town-quick').click();await a('town-open-survey').click();
  const total=(await a('stats').innerText()).match(/(\d+) buildings \(72 main \+ (\d+) detached\).*terrain bands.*bridge/);
  assert(total&&+total[1]===72+Number(total[2])&&+total[2]>0);
  const surveyTitle=a('royal-survey').locator('summary');
@@ -445,7 +447,7 @@ async function coast(ctx){
  const {page,a,ready}=ctx;
  await studio(ctx);
  await a('world-form').selectOption('coast');await ready();
- await a('world-settings').locator('summary').click();
+ await a('town-open-terrain').click();
  assert.equal(await a('world-seed').inputValue(),'42');
  assert.equal(await a('world-center').inputValue(),'auto');
  await a('world-center').selectOption('river');await ready();
@@ -497,11 +499,13 @@ async function coast(ctx){
  assert.match(await a('world-allocation').innerText(),/Hillside 15\/15/);
  await a('world-quarter').click();assert.match(await a('world-quarter-info').innerText(),/homes/);
  await a('world-hillside').fill('25');await ready();
+ assert.equal(await a('world-hillside-slider').inputValue(),'25');
  assert.match(await a('stats').innerText(),/dry high-ground groups/);
  await a('world-valleyInset').fill('80');await ready();
  assert.match(await a('flow-readout').innerText(),/2 tributaries/);
  await a('world-inspect').click();assert.match(await a('flow-readout').innerText(),/Mountain fork 1.*source/);
- await a('world-winding').fill('90');await ready();
+ await a('world-winding-slider').fill('90');await ready();
+ assert.equal(await a('world-winding').inputValue(),'90');
  await a('world-sources').fill('1');await ready();
  const [riverFile]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
  const riverText=await readFile(await riverFile.path(),'utf8');
@@ -540,7 +544,7 @@ async function watershed({page,get,a,ready,read,engine}){
  const existing=await read();
  await studio({get,a,ready});
  await a('world-form').selectOption('coast');await ready();
- await a('world-settings').locator('summary').click();
+ await a('town-open-seeds').click();
  await a('world-waterSeed').fill('84');await ready();
  const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
  const text=await readFile(await file.path(),'utf8'),recipe=JSON.parse(text);
@@ -577,6 +581,7 @@ async function mountains(ctx){
   await a(id+'-survey').locator('summary').click();
  };
  await ready();
+ await a('town-open-survey').click();
  await a('town-capacity').locator('summary').click();
  assert.match(await a('town-capacity').innerText(),/Town and landscape/);
  assert.match(await a('town-capacity').innerText(),/9216 entities/);
@@ -658,7 +663,7 @@ async function embassy({page,a,ready,read,get,engine,directory,norm}){
  assert.equal(JSON.parse(await get('api-response').textContent()).summary.water.counts.river,1);
  await get('api-close').click();assert.deepEqual((await read()).project,before.project);
  await get('generation-studio').click();await a('earth-back').click();await ready();
- if(!await a('studio-advanced').evaluate(e=>e.open))await a('studio-advanced').locator(':scope > summary').click();
+ await a('town-open-civic').click();
  // Transfer the exact API Playground proposal, including its road lock.
  // The standalone Studio witness covers an unlocked village separately.
  await a('preset').setInputFiles({name:'village.generation.json',mimeType:'application/json',buffer:Buffer.from(reply.text)});
