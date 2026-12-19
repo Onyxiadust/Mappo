@@ -115,7 +115,7 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
   await page.locator('#nw-generation-studio').click();await ready();
-  await a('parcels').uncheck();await ready();
+  await a('build').selectOption('3');await ready();
   await a('generate').click();await ready();
   assert(await a('form').isVisible()&&await a('water').isVisible()&&await a('places').isVisible());
   await a('form').selectOption('flat');await ready();
@@ -124,8 +124,8 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   assert.equal(JSON.parse(await save()).stage,21);
   await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
-  assert(!await a('local').isChecked());
-  await a('local').check();await ready();
+  assert.equal(await a('build').inputValue(),'2');
+  await a('build').selectOption('3');await ready();
   assert.match(await a('streets').innerText(),/districts .*local streets/);
   const text=await save();assert.equal(JSON.parse(text).regionPlan.streetSeed,42);
   const doc=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,text);
@@ -133,9 +133,10 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await page.screenshot({path:resolve(directory,'world-streets-'+engine+'.png')});
   await a('focus').selectOption('2');
   await page.screenshot({path:resolve(directory,'street-detail-'+engine+'.png')});
+  await a('open-advanced').click();
   await a('street-roll').click();await ready();
   assert.notEqual(await a('street-seed').inputValue(),'42');
-  await a('local').uncheck();await ready();assert.equal(JSON.parse(await save()).formatVersion,20);
+  await a('build').selectOption('2');await ready();assert.equal(JSON.parse(await save()).formatVersion,20);
   await load(text);await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await save(),text);assert.deepEqual(await read(),prior);
   await a('use').click();

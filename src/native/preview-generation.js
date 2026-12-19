@@ -792,7 +792,7 @@ const nwHouseholdNames={shed:'Storage shed',workshop:'Workshop',stable:'Stable',
 const nwEstateNames={...nwHouseholdNames,lodge:'Gate lodge',...Object.fromEntries(Object.entries(NW_ESTATE_WINGS).map(([k,[name]])=>[k,name]))};
 function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape,advancedOpen=false){
  const dialog=doc.createElement('dialog');dialog.id='nw-studio';dialog.setAttribute('aria-label','Generation Studio');
- dialog.style.cssText='width:min(1400px,96vw);max-width:none;height:min(910px,95dvh);max-height:none;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px #10261b70;margin:auto';
+ dialog.style.cssText='width:min(1920px,98vw);max-width:none;height:97dvh;max-height:none;padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px #10261b70;margin:auto';
  const shell=doc.createElement('div');shell.style.height='100%';dialog.append(shell);doc.body.append(dialog);
  const root=shell.attachShadow({mode:'open'}),$=id=>root.getElementById(id);
  const make=(parent,tag,id,text,cls)=>{
@@ -828,7 +828,7 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  .top,.bottom{padding:14px 18px;justify-content:space-between}.top{background:#1e4037;color:#fff6de}
  .top small{font-size:10px;letter-spacing:2px;color:#e8c785;font-weight:700}
  .bottom{border-top:1px solid var(--rule);background:#f5f2e8}
- .main{display:grid;grid-template-columns:clamp(315px,29%,390px) minmax(0,1fr);min-height:0}
+ .main{display:grid;grid-template-columns:clamp(330px,26%,375px) minmax(0,1fr);min-height:0}
  .side{overflow:auto;padding:16px;border-right:1px solid var(--rule);scrollbar-width:thin}
  button,input,select{font:inherit;color:inherit;accent-color:var(--pine)}
  button,input:not([type=checkbox],[type=range]),select{background:#fffef9;border:1px solid #becbbf;border-radius:7px;padding:7px 10px;min-width:0}
@@ -855,6 +855,33 @@ function nwStudioDialog(doc,view,busy,install,switchDraft,draft,recipe,landscape
  .seed-row>label:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center}
  .seed-row input[type=number]{width:100%;margin:0;padding:7px 4px;font-variant-numeric:tabular-nums}
  #seed-panel,#basic-town{padding:4px 0 10px}#studio-advanced{margin-top:12px}
+ .studio-wide .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .studio-wide .main>.side{display:none}
+ #earth-growth-hint{flex-basis:100%;font-size:12px;color:#546958}
+ #studio-earth .tools>.row{gap:3px 8px}
+ #studio-earth .tools>.row>label:not(.check){min-width:165px}
+ #studio-earth .tools>.row{min-width:min(100%,250px)}
+ .studio-pair{display:grid;grid-template-columns:minmax(70px,1fr) 82px;gap:12px;align-items:center}
+ .studio-pair input{width:100%;min-width:0}
+ input[type=range]{accent-color:var(--pine);cursor:pointer}
+ .map-zoom{position:absolute;right:12px;bottom:12px;gap:0;box-shadow:0 2px 8px #18372930}
+ .map-zoom button{min-width:36px;border-radius:0;font-size:15px;padding:7px}
+ #earth-sections h3{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#626f60;margin:16px 0 6px}
+ #earth-sections .section-link{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;width:100%;padding:12px 2px;background:none;border:0;border-top:1px solid var(--rule);border-radius:0;text-align:left;font-size:14px}
+ #earth-sections .section-link:hover{background:#e9eee3}
+ .section-link:after{content:'›';font:20px Georgia;color:var(--pine)}
+ .section-link span{font-size:12px;font-weight:400;text-align:right;color:#566d60}
+ #studio-earth .side section{padding:8px 0}
+ #studio-earth .side .check,#studio-earth .side .row,#studio-earth .side p{margin-block:9px}
+ #studio-earth .side .section-back{position:sticky;top:-16px;width:100%;margin:6px 0;background:#e6eddf;z-index:1}
+ #studio-earth .stats{max-width:calc(100% - 160px)}
+ #studio-earth .side section strong{display:block;margin:10px 0}
+ #studio-earth .side section .check+label:not(.check){margin-top:9px}
+ @media(max-height:810px){
+  #earth-sections .section-link{padding:8px 2px}
+  .top,.bottom,.tools{padding:8px 14px}
+  #earth-setup select,#earth-setup input{margin:2px 0 5px}
+ }
  .side strong{font:600 19px Georgia,serif}.side strong+label{margin-top:8px}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .stats{max-width:calc(100% - 24px)}

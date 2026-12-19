@@ -83,14 +83,15 @@ export async function qualifyRegionalBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await ready();await a('highways').uncheck();
+  await page.locator('#nw-generation-studio').click();await ready();await a('build').selectOption('1');
   await a('places').waitFor({state:'visible'});await ready();
   const auto=JSON.parse(await save());assert.equal(auto.wildBase,19);assert.equal(auto.regionPlan.count,0);
   await load(JSON.stringify(land));
   await page.waitForFunction(()=>
    document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-density').value==='exact');
-  await ready();await a('auto').click();await ready();
+  await ready();await a('build').selectOption('1');await ready();
   await a('places').fill('5');await ready();
+  await a('open-advanced').click();
   await a('region-seed').fill('42');await ready();
   assert.match(await a('region-result').innerText(),/5 planned regions/);
   await a('region-lock').check();await ready();assert(await a('region-roll').isDisabled());
@@ -101,8 +102,8 @@ export async function qualifyRegionalBrowser(browser,engine,directory){
   assert.equal(doc.world.entities.filter(e=>e.kind==='region').length,5);
   await page.screenshot({path:resolve(directory,'world-region-'+engine+'.png')});
   await a('region-roll').click();await ready();assert.notEqual(await a('region-seed').inputValue(),'42');
-  await a('auto').uncheck();await a('find').click();await a('pin').click();await ready();
-  assert(JSON.parse(await save()).regionPlan.pin);await a('release').click();await ready();
+  await a('build').selectOption('0');await a('find').click();await a('pin').click();await ready();
+  assert(JSON.parse(await save()).regionPlan.pin);await a('quick').click();await a('open-civilization').click();await a('release').click();await ready();
   await load(text);await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await save(),text);assert.deepEqual(await read(),prior);
   await a('use').click();

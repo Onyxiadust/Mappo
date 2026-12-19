@@ -62,12 +62,13 @@ export async function qualifyWildBrowser(browser,engine,directory){
   await page.locator('#nw-generation-studio').click();await ready();
   await a('file').setInputFiles({name:'wild.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
-  assert(await a('buildings').isChecked());
+  assert.equal(await a('build').inputValue(),'5');
   const save=async()=>{
    const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
+  await a('open-nature').click();
   await a('wild').uncheck();await ready();
   const original=await save();assert.equal(original.formatVersion,27);
   // Compare the same JS engine on both sides of the landscape pass.

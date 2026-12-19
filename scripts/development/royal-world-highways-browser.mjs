@@ -70,15 +70,15 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await ready();await a('local').uncheck();
+  await page.locator('#nw-generation-studio').click();await ready();await a('build').selectOption('2');
   await a('places').waitFor({state:'visible'});await ready();
   assert.equal(JSON.parse(await save()).stage,20);
   await load(JSON.stringify(plateau));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/5 of 5 linked/);
   await page.screenshot({path:resolve(directory,'world-highways-'+engine+'.png')});
-  await a('highways').uncheck();await ready();assert.equal(JSON.parse(await save()).formatVersion,19);
-  await a('highways').check();await ready();
+  await a('build').selectOption('1');await ready();assert.equal(JSON.parse(await save()).formatVersion,19);
+  await a('build').selectOption('2');await ready();
   const text=await save();
   const doc=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,text);
   assert(doc.world.entities.some(e=>e.kind==='road'&&e.payload.class==='ramp'));

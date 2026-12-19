@@ -1,3 +1,4 @@
+import {nwStudioSlider} from './studio-controls.js';
 import {NW_MASON_NAMES,NW_ESTATE_GUILDS,NW_DISTRICTS} from './engine/town-generator.js';
 import {nwDefaultCharter,nwValidateCharter,nwReadGenerationPack,NW_ARCHITECT_DEFAULTS} from './architecture-rules.js';
 import {nwDrawArchitecture,nwRoofOptions} from './preview-architecture.js';
@@ -43,10 +44,10 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
  const notice=make(box,'p',id('notice'),'','hint');
  let pack=null,rules=null,keys=NW_DISTRICTS,ticket=0;
  const group=select(tabs,id('district'),'District character',keys.map(k=>[k,pretty(k)]));
- const inputs={};
+ const inputs={},sync=[];
  function add(key,title,values){
   const e=values?select(groups,id(key),title,values):make(make(groups,'label',null,title+' · 0–100'),'input',id(key));
-  if(!values){e.type='number';e.step=1;e.min=0;e.max=100;}
+  if(!values){e.type='number';e.step=1;e.min=0;e.max=100;sync.push(nwStudioSlider(make,e,title));}
   inputs[key]=e;
   const update=()=>{
    const k=group.value;
@@ -79,9 +80,10 @@ export function nwArchitecturePanel(side,make,button,select,prefix,change){
   options(family,charter?choices:[['auto','Automatic'],...choices,...extra],style.family);
   const regional=prefix==='earth'?[['keep','Hill keep'],['abbey','Cloister']]:[];
   options(trade,charter?[['inherit','Global trade'],...trades]:[...trades,...regional],style.trade);
-  for(const k of ['weight','wealth'])inputs[k].parentNode.hidden=!charter;
+  for(const k of ['weight','wealth'])inputs[k].closest('label').hidden=!charter;
   for(const [k,e] of Object.entries(inputs))if(k in style)e.value=style[k];
   for(const k of ['layout','stage','variety'])inputs[k].value=q[k];
+  for(const refresh of sync)refresh();
   labels.checked=q.labels;
   save.hidden=copy.hidden=!charter;
   precedence.textContent=(charter?'District roof rules override global choices. Automatic uses local defaults. Layout, stage and variation remain global.':

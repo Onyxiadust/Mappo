@@ -9,6 +9,12 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
  let active,ticket=0;
  const files=row(top),picker=make(files,'input','preset');
  picker.type='file';picker.hidden=true;picker.accept='.json,application/json';
+ const toggle=button(files,'studio-toggle','Hide settings',()=>{
+  const page=pages.get(active).frame;
+  const hidden=page.classList.toggle('studio-wide');
+  toggle.setAttribute('aria-expanded',String(!hidden));
+  toggle.textContent=hidden?'Show settings':'Hide settings';
+ });
  const browse=button(files,'preset-browse','Load preset',()=>picker.click());
  const cancel=button(files,'close','Close',close);
  const note=make(shell,'div','studio-feedback');
@@ -59,6 +65,9 @@ export function nwStudioShell({root,make,row,button,close,choose,readPreset,canR
  }
  function activate(key){
   reset();active=key;
+  pages.get(key).frame.classList.remove('studio-wide');
+  toggle.setAttribute('aria-controls',pages.get(key).frame.id);
+  toggle.setAttribute('aria-expanded','true');toggle.textContent='Hide settings';
   for(const [name,page] of pages){
    page.actions.hidden=page.frame.hidden=name!==key;
    page.tab.setAttribute('aria-pressed',String(name===key));

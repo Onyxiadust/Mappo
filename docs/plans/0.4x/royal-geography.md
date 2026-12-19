@@ -607,3 +607,11 @@ Keep the original 1,000 automatic recipes. Exercise four Living regions independ
 Every generated settlement must have at least one functional building. Count actual administrative ownership through districts. Exclude decorative wings and unrelated rural buildings. Zero density means minimum population when buildings are enabled. Planning-only exports retain unbuilt sites as regions. Refuse a populated World that cannot house every settlement. Protect the last building during editing. No merge, release or advance to RGEO-21.
 
 The first building must also reach the settlement on the map. Reject a Town attachment whose functional doorsteps all fall outside the boundary. Try other junctions and the existing local frontage fallback. Audit building footprints against their administrative settlement in the census and minimum-density fixtures.
+
+## RGEO-21B · Generation Studio · December 18, 2026
+
+Quick setup keeps geography, waterways, settlement count and Build through together. The six stops are terrain and water, planned regions, regional roads, districts and streets, parcels, and buildings. Density applies from parcels onward. At zero density populated settlements still need a functional building. Selecting a settlement changes the scope of density. Use default removes its override.
+
+World holds size and land seed. Terrain and Water tune physical features. Nature controls woodland, farms and individual groves. Civilization contains regional hubs, Town profile, architecture and results. Advanced holds plan and layer seeds and road grading. Town profile copies a snapshot only on request. Reroll world respects seed locks. Reset draft restores the recipe from opening World or loading a preset. Use world remains the explicit commit.
+
+Use ranges with readings for visual proportions. Pair ranges with exact entry for target grade and architecture values. Keep dimensions, physical limits, counts and seeds numeric. Use menus for exclusive choices and checkboxes for independent flags. Hide settings expands the preview across all three workflows. Drag and wheel navigate World. Fit restores the frame for the current focus. Town and Current map retain their detailed layouts, existing preset formats and replacement safeguards.

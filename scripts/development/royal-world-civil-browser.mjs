@@ -52,12 +52,13 @@ export async function qualifyCivilBrowser(browser,engine,directory){
   await page.locator('#nw-generation-studio').click();await ready();
   await a('file').setInputFiles({name:'civil.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
-  assert(await a('buildings').isChecked());
+  assert.equal(await a('build').inputValue(),'5');
   const save=async()=>{
    const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
+  await a('open-civilization').click();
   await a('character').uncheck();await ready();
   assert.equal((await save()).formatVersion,26);
   await a('character').check();await ready();

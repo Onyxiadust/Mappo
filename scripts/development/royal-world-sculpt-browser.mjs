@@ -64,23 +64,26 @@ export async function qualifySculptBrowser(browser,engine,directory){
   await page.locator('#nw-generation-studio').click();await ready();
   await a('file').setInputFiles({name:'sculpt.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
-  assert(await a('buildings').isChecked());
+  assert.equal(await a('build').inputValue(),'5');
   const save=async()=>{
    const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
+  await a('open-advanced').click();
   await a('sculpt').uncheck();await ready();assert.deepEqual(await save(),originalPreset);
   await a('sculpt').check();await ready();
   assert.match(await a('sculpt-result').innerText(),/2300 m²/);
   await a('contour').selectOption('Mixed 18');await a('protect').check();await ready();
   assert.match(await a('sculpt-result').innerText(),/0 contours changed/);
   await a('protect').uncheck();await ready();
+  await a('quick').click();await a('open-nature').click();
   await a('grove').selectOption({index:1});await a('grove-roll').click();await ready();
   const edited=await save();assert.equal(Object.keys(edited.sculpt.groves).length,1);
   await a('file').setInputFiles({name:'edited.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(edited))});
   await ready();assert.deepEqual(await save(),edited);
   const reference=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive),JSON.stringify(edited));
+  await a('open-advanced').click();
   await a('sculpt-result').scrollIntoViewIfNeeded();
   await page.screenshot({path:resolve(directory,'sculpt-'+engine+'.png')});
   await a('use').click();

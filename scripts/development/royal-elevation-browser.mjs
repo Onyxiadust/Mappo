@@ -592,7 +592,7 @@ async function mountains(ctx){
  for(const count of [0,20,500]){
   if(!count){
    await a('world').click();await earthReady();
-   await a('earth-auto').uncheck();await a('earth-water').selectOption('none');
+   await a('earth-build').selectOption('0');await a('earth-water').selectOption('none');
   }
   else await a('target').evaluate((field,n)=>{
    field.value=String(n);field.dispatchEvent(new Event('input'));
@@ -602,6 +602,7 @@ async function mountains(ctx){
   assert.match(await a('earth-legend').innerText(),/0 buildings/);
   if(!count){
    await a('earth-form').selectOption('mountains');await earthReady();
+   await a('earth-open-world').click();
    await a('earth-lock').check();await earthReady();assert(await a('earth-roll').isDisabled());
    await page.screenshot({path:resolve(directory,'terrain-only-'+engine+'.png')});
   }

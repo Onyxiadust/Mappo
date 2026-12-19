@@ -37,7 +37,26 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   const original=await map();
   await page.locator('#nw-generation-studio').click();await show('earth');
   const world=await save('earth-save');assert.equal(world.formatVersion,28);
-  await a('earth-jump').selectOption('sculpt');
+  assert.equal(await a('earth-build').inputValue(),'5');
+  assert.equal(await a('earth-build').locator('option').count(),6);
+  for(const [width,height] of [[1600,900],[1366,768]]){
+   await page.setViewportSize({width,height});
+   assert(await a('earth-setup').evaluate(({parentNode:p})=>p.scrollHeight<=p.clientHeight&&p.scrollWidth<=p.clientWidth));
+  }
+  for(const key of ['world','terrain','water','nature','civilization','advanced']){
+   await a('earth-open-'+key).click();
+   assert(await a('earth-page-'+key).isVisible());
+   assert(await a('earth-quick').evaluate(el=>el.getRootNode().activeElement===el));
+   await a('earth-quick').click();
+   assert(await a('earth-open-'+key).evaluate(el=>el.getRootNode().activeElement===el));
+  }
+  await a('studio-toggle').click();
+  assert(await a('earth-setup').isHidden()&&await a('earth-map').isVisible());
+  await a('studio-toggle').click();
+  await a('earth-in').click();await a('earth-fit').click();
+  assert.deepEqual(await save('earth-save'),world);
+  await a('earth-open-advanced').click();
+  await a('earth-sculpt').focus();
   assert(await a('earth-sculpt').evaluate(el=>el.getRootNode().activeElement===el));
   await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
   const town={...nwCurrentTownContract().presets.village,name:'Stone Orchard',seed:736};
