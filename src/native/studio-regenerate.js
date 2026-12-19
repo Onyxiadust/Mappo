@@ -19,7 +19,7 @@ function localIds(city,center){
  }
  return ids;
 }
-function bounds(polygons){
+function studioRegenerationBounds(polygons){
  let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
  for(const p of polygons)for(const v of p.outer){l=Math.min(l,v.x);b=Math.min(b,v.y);r=Math.max(r,v.x);t=Math.max(t,v.y);}
  return {l,b,r,t,x:(l+r)/2,y:(t+b)/2};
@@ -29,13 +29,13 @@ function trim(city,doc,area,center){
  const w=doc.project.world,ids=new Set(),inside=p=>nwGeometryPointLocation(p,area.polygons,nwCreateStructureMeter())==='inside';
  const owner=city.ownership,held=[];
  for(const a of city.plan.areas)if(a.kind==='building'){
-  if(owner.members.get(a.id)===area.id&&inside(bounds(a.polygons)))ids.add(a.id);
-  else held.push({...bounds(a.polygons),polygons:a.polygons});
+  if(owner.members.get(a.id)===area.id&&inside(studioRegenerationBounds(a.polygons)))ids.add(a.id);
+  else held.push({...studioRegenerationBounds(a.polygons),polygons:a.polygons});
  }
  for(const a of city.plan.areas)if(a.kind==='parcel'){
   let parent=a.id;
   while(owner.links.has(parent)&&!owner.towns.has(parent))parent=owner.links.get(parent).targetId;
-  const box=bounds(a.polygons);
+  const box=studioRegenerationBounds(a.polygons);
   if(parent===area.id&&inside(box)&&!held.some(v=>overlaps(box,v)&&nwGeometryPolygonsContact(a.polygons,v.polygons,nwCreateStructureMeter())))ids.add(a.id);
  }
  for(const r of w.relations)if(r.kind==='access-binding'&&ids.has(r.sourceId))ids.add(r.targetId);
@@ -81,7 +81,7 @@ function trim(city,doc,area,center){
 function guard(plan){
  const obstacles=[],rims=[];
  for(const a of plan.areas){
-  if(['waterBody','building','parcel'].includes(a.kind))obstacles.push({...bounds(a.polygons),polygons:a.polygons});
+  if(['waterBody','building','parcel'].includes(a.kind))obstacles.push({...studioRegenerationBounds(a.polygons),polygons:a.polygons});
   if(a.kind==='terrainBand')for(const p of a.polygons)for(const ring of [p.outer,...p.holes])ring.forEach((a,i)=>{
    const b=ring[(i+1)%ring.length];rims.push({a,b,l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),b0:Math.min(a.y,b.y),t:Math.max(a.y,b.y)});
   });
@@ -95,7 +95,7 @@ function guard(plan){
     rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&nwGeometrySegmentsNear(a,b,r.a,r.b,d,m));
   },
   unsafe(polygons){
-   const m=nwCreateStructureMeter(),box=bounds(polygons),ring=polygons[0].outer;
+   const m=nwCreateStructureMeter(),box=studioRegenerationBounds(polygons),ring=polygons[0].outer;
    return obstacles.some(o=>overlaps(box,o)&&nwGeometryPolygonsContact(polygons,o.polygons,m))||
     rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&ring.some((q,i)=>nwSegmentRelation(r.a,r.b,q,ring[(i+1)%ring.length],m)!=='disjoint'));
   }
@@ -115,7 +115,7 @@ export function nwRegenerateSettlement(city,id,seed){
  const anchor=inside(original)?original:nodes[0];
  if(!anchor)throw Error('Include a street junction in the outline to connect the new streets.');
  const reach=Math.max(...outer.map(p=>Math.hypot(p.x-anchor.x,p.y-anchor.y)));
- const size=bounds(area.polygons);
+ const size=studioRegenerationBounds(area.polygons);
  if(reach>Math.max(city.recipe.width,city.recipe.height)*2)throw Error('Keep the outline within the world survey.');
  centers[number-1]={...original,x:anchor.x,y:anchor.y,outer,reach,width:Math.max(10,Math.min(size.r-size.l,size.t-size.b))};
  const formatVersion=city.recipe.wildBase??city.recipe.sculptBase??city.recipe.formatVersion;
