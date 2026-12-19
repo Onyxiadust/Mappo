@@ -26,7 +26,7 @@ function nwScanTerrain(project,{x,y,size,cols,rows,target},m,ground,blocked,draf
  const n=cols*rows;
  const entities=new Map(),bands=[];
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);if(e.kind==='terrainBand')bands.push(e);}
- const terrain=ground?.terrain??nwPrepareTerrainBands(bands,m);
+ const terrain=ground?.terrain??nwPrepareTerrainBands(bands,m,{scanRows:true});
  const cells=Array.from({length:n},(_,i)=>({x:x+i%cols*size,y:y+Math.floor(i/cols)*size}));
  // Rasterize into bounded buckets immediately. Include both sides of grid lines.
  function index(points,r,visit){

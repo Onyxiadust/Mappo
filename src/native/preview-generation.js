@@ -1,3 +1,4 @@
+import {nwFinishStudioSteps} from './studio-progress.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwStudioShell} from './studio-shell.js';
 import {nwPlanningGround} from './planning-ground.js';
@@ -857,6 +858,18 @@ function nwStudioDialog(doc,view,busy,install){
  .tools,.legend{padding:10px 14px;background:#f7f7ef}.legend{gap:6px}.legend button{font-size:12px;padding:4px 7px;border-left:4px solid var(--ink,#9a794a)}
  .tools button:first-of-type{margin-left:auto}.stage{position:relative;overflow:hidden}
  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+ #earth-progress{position:absolute;z-index:6;bottom:54px;left:50%;transform:translateX(-50%);width:min(510px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:15px;align-items:center;background:#173e34;color:#fffdf1;padding:15px 18px;border:1px solid #ffffff40;border-radius:12px;box-shadow:0 5px 20px #163a3238}
+ #earth-progress.local{max-width:430px;padding:12px 14px}
+ #earth-progress-stage,#earth-progress-detail,#earth-elapsed{display:block}
+ #earth-progress-detail,#earth-elapsed{color:#d4e3d9;font-size:12px}
+ #earth-progress-metrics{text-align:right;font-variant-numeric:tabular-nums;min-width:44px}
+ #earth-progress-metrics strong{font-size:17px;color:#f5d490}
+ #earth-progress-track{height:7px;background:#ffffff30;overflow:hidden;border-radius:5px;margin-top:9px}
+ #earth-progress-track div{height:100%;background:#f2cd80;border-radius:5px}
+ #earth-cancel{align-self:end;margin-bottom:4px;background:transparent;color:white;border:1px solid #ffffff70}
+ #earth-cancel:hover{background:#386357}
+ @media(prefers-reduced-motion:no-preference){#earth-progress-track div{transition:width .16s ease-out}}
+ @media(max-width:600px){#earth-progress{bottom:44px;padding:10px;gap:7px;font-size:12px}}
  .stats{position:absolute;left:12px;bottom:12px;background:#173e34ed;color:#fff7db;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none}
  .summary{font-size:13px;flex:1;min-width:120px}.error{color:#a53519;font-weight:600}
  #earth-generate{background:#f0cc82;color:#183b32;border-color:#f0cc82}#earth-generate:hover:not(:disabled){background:#ffe3a5}
@@ -890,6 +903,7 @@ function nwStudioDialog(doc,view,busy,install){
  #studio-earth .side section{padding:8px 0}
  #studio-earth .side .check,#studio-earth .side .row,#studio-earth .side p{margin-block:9px}
  .side .section-back{position:sticky;top:-16px;width:100%;margin:6px 0;background:#e6eddf;z-index:1}
+ #studio-earth .stats:empty{display:none}
  #studio-earth .stats{max-width:calc(100% - 160px)}
  .side section strong{display:block;margin:10px 0}
  #studio-earth .side section .check+label:not(.check){margin-top:9px}
@@ -1119,9 +1133,16 @@ function nwRegionalRefusal(error){
  if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
  return error.message.slice(0,160);
 }
-export function nwWorldTowns(city,p){
+export function nwWorldTowns(city,p,stepped=false){
+ const steps=nwWorldTownsSteps(city,p);
+ return stepped?steps:nwFinishStudioSteps(steps);
+}
+function* nwWorldTownsSteps(city,p){
  const towns={cores:[],fallback:[],wards:[],roads:[]};
+ const total=city.summary.regionPlan.centers.length;
+ let index=0;
  for(const c of city.summary.regionPlan.centers){
+  yield [30+Math.floor(17*index/total),'Building settlements','Settlement '+(++index)+' of '+total];
   const t=nwRegionalProfile(p,c);
   if(!t.settings.target)continue;
   let reason='No street junction';
@@ -1221,7 +1242,11 @@ function nwFitRegionalFrontage(city,p,t){
  }
  return {city:nwAdmitTown(city,p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
 }
-export function nwWorldUplands(city,p){
+export function nwWorldUplands(city,p,stepped=false){
+ const steps=nwWorldUplandsSteps(city,p);
+ return stepped?steps:nwFinishStudioSteps(steps);
+}
+function* nwWorldUplandsSteps(city,p){
  const {towns,regionPlan,buildings,parcels,local}=city.summary;
  const counts=buildings.counts.slice(),available=(parcels.eligible??parcels.counts).slice();
  let wings=0;
@@ -1247,6 +1272,7 @@ export function nwWorldUplands(city,p){
    request.terrace+=high-top;request.summit+=top;
   }
   if(request.terrace||request.summit)try{
+   yield [65,'Finding hillside sites','Checking slopes and street access'];
    const result=nwWorldClimb(city,p,t,request,centers);
    ({city,settlers=settlers,...upper}=result);
    for(const [i,n] of upper.counts.entries()){counts[i]+=n;available[i]+=n;}
@@ -1256,6 +1282,7 @@ export function nwWorldUplands(city,p){
  }
  const extra=counts.reduce((a,b)=>a+b,0)-buildings.count+buildings.rural;
  const lotCounts=parcels.counts.map((n,i)=>n+counts[i]-buildings.counts[i]);
+ yield [79,'Finishing streets and districts'];
  const finish={bends:0,widened:0,growth:0,rejected:[]};
  if(t){
   const landmarks=new Set(towns.cores.flatMap(c=>c.landmarks.map(v=>v.id)));

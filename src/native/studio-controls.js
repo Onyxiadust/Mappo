@@ -51,11 +51,13 @@ export function nwStudioSections({side,make,button,prefix='earth'}){
 
 // Apply the same transform to drawing and survey hit testing.
 export function nwStudioCamera({canvas,stage,row,button,paint}){
- let factor=1,dx=0,dy=0,drag,frame;
+ let factor=1,dx=0,dy=0,drag,frame,worldZoom=1,initial=true;
  const controls=row(stage,'map-zoom');
- function reset(){factor=1;dx=dy=0;}
+ function reset(){initial=true;factor=1;dx=dy=0;drag=null;}
  function zoom(scale,x=0,y=0){
-  const next=Math.min(8,Math.max(.5,factor*scale));
+  // Limits are relative to the world and renderer, never to a selected outline.
+  const next=Math.min(10000/worldZoom,Math.max(.125,factor*scale));
+  if(next===factor)return;
   dx=x+(dx-x)*next/factor;dy=y+(dy-y)*next/factor;
   factor=next;redraw();
  }
@@ -64,7 +66,7 @@ export function nwStudioCamera({canvas,stage,row,button,paint}){
  }
  button(controls,'earth-out','−',()=>zoom(.8)).setAttribute('aria-label','Zoom out');
  button(controls,'earth-in','+',()=>zoom(1.25)).setAttribute('aria-label','Zoom in');
- button(controls,'earth-fit','Fit',()=>{reset();paint();});
+ button(controls,'earth-fit','Fit',()=>{reset();initial=false;paint();});
  canvas.onwheel=e=>{
   e.preventDefault();
   zoom(e.deltaY<0?1.15:1/1.15,e.offsetX-canvas.clientWidth/2,e.offsetY-canvas.clientHeight/2);
@@ -82,7 +84,15 @@ export function nwStudioCamera({canvas,stage,row,button,paint}){
  };
  canvas.addEventListener('click',e=>{if(drag?.moved)e.stopImmediatePropagation();drag=null;},true);
  canvas.onpointercancel=()=>{drag=null;};
- function apply(camera){
+ function apply(camera,target){
+  worldZoom=camera.zoom;
+  // Convert the automatic close-up to the same transform as manual navigation.
+  if(initial&&target){
+   factor=target.zoom/worldZoom;
+   dx=(camera.x-target.x)*target.zoom*canvas.clientWidth/canvas.width;
+   dy=(target.y-camera.y)*target.zoom*canvas.clientHeight/canvas.height;
+  }
+  initial=false;
   camera.zoom*=factor;
   camera.x-=dx*canvas.width/canvas.clientWidth/camera.zoom;
   camera.y+=dy*canvas.height/canvas.clientHeight/camera.zoom;

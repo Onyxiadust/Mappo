@@ -51,15 +51,28 @@ export function nwRankDraft(grid,m=nwCreateStructureMeter()){
  return {...grid,sites};
 }
 
+// Each planning identity is bound to one admitted, immutable editor view.
+// Keep only its latest extent. Rerolls with new terrain get a fresh identity.
+const nwDraftSurveys=new WeakMap();
 export function nwGreatSurvey(candidate){
- const {width,height}=candidate.recipe;
+ const {width,height}=candidate.recipe,plan=candidate.planning;
+ const prior=nwDraftSurveys.get(plan);
+ if(prior&&plan.mode==='landscape'&&prior.width===width&&prior.height===height)return prior.grid;
  // A 12 m neighborhood sample is useful at town scale. Wider worlds
  // start near one square per ten preview pixels. If geometry work runs
  // out, retry at a coarser resolution and publish the actual spacing.
  let size=Math.max(12,Math.ceil(Math.max(width,height)/96));
  for(;;){
   const m=nwCreateStructureMeter();
-  try{return nwRankDraft(nwSurveyDraft(candidate.planning,width,height,size,m),m);}
+  try{
+   const grid=nwRankDraft(nwSurveyDraft(plan,width,height,size,m),m);
+   // The scan freezes cells, patches, ramps and counts. Freeze the derived
+   // rankings too before sharing with settlement, road and preview callers.
+   grid.sites.forEach(Object.freeze);
+   Object.freeze(grid.sites);Object.freeze(grid);
+   nwDraftSurveys.set(plan,{width,height,grid});
+   return grid;
+  }
   catch(e){
    if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')||size>=Math.min(width,height))throw e;
    size=Math.min(Math.min(width,height),size*2);

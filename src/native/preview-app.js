@@ -1,3 +1,4 @@
+import {nwStudioWorkerEntry} from './mountains.js';
 import {nwCheckSettlementBoundary,nwDrawSettlementBorders} from './preview-settlement.js';
 import {nwDrawTradeSigns} from './preview-architects.js';
 import {nwShowPropertySurvey} from './preview-property.js';
@@ -170,6 +171,7 @@ export function nwLandRingAddition(polygons,points,ring,polygonIndex=polygons.le
 }
 import {nwMountTerrainPanel,nwTerrainTranslation} from './preview-terrain.js';
 export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
+ if(!doc&&typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope)return nwStudioWorkerEntry();
  const el=id=>doc.getElementById(id),canvas=el('nw-map'),ctx=canvas.getContext('2d');
  // Keep the frozen standalone template unchanged. Mount the readable
  // failure summary around its existing, still available technical evidence.

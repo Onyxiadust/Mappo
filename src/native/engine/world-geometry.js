@@ -8,10 +8,10 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // NW-01c B: native geometry and flat physical interaction stage.
 // Structural validation is mandatory first. No mutation, legacy imports or
 // accepted-world authority. Coordinates refer to represented binary64 values.
-import { nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
+import { nwIsNativeWorkMeter, nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
 import { nwPureFact } from './world-facts.js';
 
-export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
+export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwTerrainRowLocator,nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
 
 export const NW_GEOMETRY_LIMITS=Object.freeze({edge:0.01,area:0.0001,exactSurcharge:8});
 const nwGeoBits=new DataView(new ArrayBuffer(8));
@@ -191,17 +191,43 @@ function nwTerrainEdgeIndex(ring,box,m){
  }
  return {edges,at:y=>buckets[slot(y)],visit};
 }
-function nwGeoInRing(p,r,m,index=null){
+// Survey-only. Prepared bands have one immutable outer ring and no holes.
+// Keep the last horizontal scan line per ring, including horizontal edges
+// and both endpoints. Near exhaustion use the original single-charge walk.
+function nwTerrainRowLocator(){
+ const lines=new WeakMap();
+ return (p,polygons,m)=>{
+  const r=polygons[0].outer;
+  if(r.length<8||!nwIsNativeWorkMeter(m)||m.snapshot().remaining<1+r.length*(2+NW_GEOMETRY_LIMITS.exactSurcharge))
+   return nwGeometryPointLocation(p,polygons,m);
+  nwGeoPoint(p);m.spend();
+  let line=lines.get(r);
+  if(!line||line.y!==p.y){
+   const ids=[];
+   for(let i=0;i<r.length;i++){
+    const a=r[i],b=r[(i+1)%r.length];
+    if(p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y))ids.push(i);
+   }
+   line={y:p.y,ids};lines.set(r,line);
+  }
+  return nwGeoInRing(p,r,m,null,line.ids);
+ };
+}
+function nwGeoInRing(p,r,m,index=null,scan=null){
  let winding=0;
- const ids=index?.at(p.y);
+ const ids=scan??index?.at(p.y);
  for(let j=0;j<(ids?.length??r.length);j++){
-  m.spend();const i=ids?ids[j]:j,a=r[i],b=r[(i+1)%r.length];
+  const i=ids?ids[j]:j,a=r[i],b=r[(i+1)%r.length];
+  // Retain the exact scan cost through the first boundary hit, including
+  // skipped edges. Existing spatial indexes charge only their candidates.
+  m.spend(scan?i-(j?ids[j-1]:-1):1);
   if(p.y<Math.min(a.y,b.y)||p.y>Math.max(a.y,b.y))continue;
   const o=nwGeoOrient(a,b,p,m);
   if(o===0&&nwGeoOn(a,b,p))return 'boundary';
   if(a.y<=p.y&&b.y>p.y&&o>0)winding++;
   if(a.y>p.y&&b.y<=p.y&&o<0)winding--;
  }
+ if(scan){const tail=r.length-1-(ids.at(-1)??-1);if(tail)m.spend(tail);}
  return winding===0?'outside':'inside';
 }
 function nwGeoRingsMeet(a,b,m){
@@ -449,6 +475,17 @@ function nwGeoPointNearSegment(p,a,b,r,m){
  if(r>=0&&(p.x-Math.max(a.x,b.x)>r||Math.min(a.x,b.x)-p.x>r||
     p.y-Math.max(a.y,b.y)>r||Math.min(a.y,b.y)-p.y>r))return false;
  m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
+ // A point farther than r from the infinite line also misses the segment.
+ // Retain the original work charge. Both cross products use two rounded
+ // differences and one product. Bound cancellation by their unsigned sum,
+ // with room for the subtraction, length and radius rounding. Only reject
+ // strict separation at ordinary scales. Tangency, tiny products and
+ // degenerate lines fall through to the exact endpoint/projection test.
+ const dx=b.x-a.x,dy=b.y-a.y;
+ const left=dx*(p.y-a.y),right=dy*(p.x-a.x);
+ const lengthSquared=dx*dx+dy*dy,bound=r*Math.sqrt(lengthSquared);
+ const scale=Math.abs(left)+Math.abs(right)+bound;
+ if(r>=0&&lengthSquared>1e-240&&scale>1e-100&&scale<1e100&&Math.abs(left-right)>bound+64*Number.EPSILON*scale)return false;
  const v=nwGeoVec(a,b),w=nwGeoVec(a,p),length=nwGeoDot(v,v),dot=nwGeoDot(v,w);
  const radius=nwGeoDyadic(r),r2=radius*radius;
  if(dot<=0n)return nwGeoDot(w,w)<=r2;
@@ -1007,8 +1044,12 @@ function nwCensusMidpoint(a,b,edges,m){
  let winding=0;
  for(const [c,d] of edges){
   m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
-  const cx=2n*nwGeoDyadic(c.x),cy=2n*nwGeoDyadic(c.y),dx=2n*nwGeoDyadic(d.x),dy=2n*nwGeoDyadic(d.y);
+  // The exact midpoint lies between the endpoint heights. Skip an edge
+  // only when that entire interval is strictly outside its vertical span.
+  if(Math.max(a.y,b.y)<Math.min(c.y,d.y)||Math.min(a.y,b.y)>Math.max(c.y,d.y))continue;
+  const cy=2n*nwGeoDyadic(c.y),dy=2n*nwGeoDyadic(d.y);
   if(y<cy&&y<dy||y>cy&&y>dy)continue;
+  const cx=2n*nwGeoDyadic(c.x),dx=2n*nwGeoDyadic(d.x);
   const sign=nwGeoSign((dx-cx)*(y-cy)-(dy-cy)*(x-cx));
   if(!sign&&(x>=cx&&x<=dx||x>=dx&&x<=cx)){
    return nwGeoDot(nwGeoVec(a,b),nwGeoVec(c,d))>0n?'same':'opposite';

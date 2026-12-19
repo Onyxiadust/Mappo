@@ -1,3 +1,4 @@
+import {nwFinishStudioSteps} from './studio-progress.js';
 // A Studio-only rebuild. The draft keeps its recipe and its world identity.
 // Only streets explicitly recorded by the local generators can be retired.
 import {nwCreateStructureMeter} from './engine/world-structure.js';
@@ -101,7 +102,11 @@ function guard(plan){
   }
  };
 }
-export function nwRegenerateSettlement(city,id,seed){
+export function nwRegenerateSettlement(city,id,seed,stepped=false){
+ const steps=nwRegenerateSettlementSteps(city,id,seed);
+ return stepped?steps:nwFinishStudioSteps(steps);
+}
+function* nwRegenerateSettlementSteps(city,id,seed){
  const number=city.ownership?.towns.get(id),area=city.plan.areas.find(a=>a.id===id&&a.kind==='settlement');
  if(!number||!area)throw Error('Choose a populated settlement.');
  if(area.polygons.length!==1||area.polygons[0].holes.length)throw Error('Regeneration needs one continuous outline without holes.');
@@ -120,15 +125,19 @@ export function nwRegenerateSettlement(city,id,seed){
  centers[number-1]={...original,x:anchor.x,y:anchor.y,outer,reach,width:Math.max(10,Math.min(size.r-size.l,size.t-size.b))};
  const formatVersion=city.recipe.wildBase??city.recipe.sculptBase??city.recipe.formatVersion;
  const p={...city.recipe,formatVersion,regionPlan:{...city.recipe.regionPlan,streetSeed:seed,parcelSeed:seed,buildingSeed:seed}};
+ yield [15,'Checking regional connections'];
  const base=nwStartGeneration('landscape',p).admit(doc);
  const refill={center:number,area,anchors:nodes,...guard(base.view.plan)};
  const network={...city,refill,bytes:base.bytes,plan:base.view.plan,summary:{...city.summary,regionPlan:{...city.summary.regionPlan,centers}}};
+ yield [35,'Rebuilding local streets'];
  const streets=nwLocalStreets(network,p);
  const fresh=streets.streetGroups.get(number)??[];
  if(!fresh.length)throw Error('No connected local street fits. Extend the outline around a junction.');
+ yield [50,'Fitting lots and homes',fresh.length+' new street segments'];
  const built=nwStreetParcels(streets,p);
  if(!built.summary.buildings?.counts[number-1]||built.summary.buildings.count!==built.summary.parcels.count)
   throw Error('No complete set of homes fits these streets. Try another layout or widen the outline.');
+ yield [87,'Checking homes and vegetation'];
  const final=JSON.parse(new TextDecoder().decode(built.bytes)),project=final.project;
  const homes=nwSettlementHomes(project.world,nwCreateStructureMeter());
  if([...homes.values()].includes(0))throw Error('Every settlement needs a functional building.');

@@ -965,3 +965,95 @@ test('Studio forest drafts defer replanting and commit independently of adjacent
  grove(expected,b).operations[0].shape.polygons=ground(expected.palette,b).shape.polygons=pb;
  assert.deepEqual(decode(nwCommitForests(next)),expected);
 });
+
+test('Studio camera uses selection as an initial view and keeps world zoom and pan independent',async t=>{
+ const {nwStudioCamera}=await import('../src/native/studio-controls.js');
+ const canvas={width:1600,height:1200,clientWidth:800,clientHeight:600,
+  addEventListener(){},setPointerCapture(){},hasPointerCapture(){return true;}};
+ const buttons={},world={x:0,y:0,zoom:1};
+ let target,view,frame;
+ function paint(){view={...world};camera.apply(view,target);}
+ const camera=nwStudioCamera({canvas,row:()=>({}),button:(_,id,label,click)=>{
+  buttons[id]=click;return {setAttribute(){}};
+ },paint});
+ const prior=globalThis.requestAnimationFrame;
+ globalThis.requestAnimationFrame=fn=>{frame=fn;return 1;};
+ t.after(()=>{if(prior===undefined)delete globalThis.requestAnimationFrame;else globalThis.requestAnimationFrame=prior;});
+ for(target of [{x:200,y:-80,zoom:5},{x:-450,y:380,zoom:40}]){
+  camera.reset();paint();assert.deepEqual(view,target);
+  for(let i=0;i<24;i++)buttons['earth-out']();
+  frame();assert.ok(view.zoom<world.zoom);
+  const before=view;
+  canvas.onpointerdown({button:0,clientX:0,clientY:0});
+  canvas.onpointermove({clientX:50,clientY:25});frame();
+  assert.ok(Math.abs((before.x-view.x)*view.zoom-100)<1e-6);
+  assert.ok(Math.abs((view.y-before.y)*view.zoom-50)<1e-6);
+  buttons['earth-fit']();paint();assert.deepEqual(view,world);
+  for(let i=0;i<20;i++)buttons['earth-in']();
+  frame();assert.ok(view.zoom>target.zoom);
+ }
+});
+
+test('Studio progress yields before work, blocks stale results and finishes only after drawing',async t=>{
+ const {nwStudioProgress,nwFinishStudioSteps}=await import('../src/native/studio-progress.js');
+ const nodes=new Map(),frames=[];
+ const make=(parent,tag,id)=>{
+  const node={id,attrs:{},style:{},classList:{toggle(){}},
+   setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+  if(id)nodes.set(id,node);
+  return node;
+ };
+ const prior=globalThis.requestAnimationFrame;
+ globalThis.requestAnimationFrame=fn=>frames.push(fn);
+ const stage=make(),track=()=>nodes.get('earth-progress-track').attrs['aria-valuenow'];
+ let cancel,aborts=0,work=0;
+ const progress=nwStudioProgress(stage,make,(box,id,label,fn)=>{cancel=fn;return make(box,'button',id);},()=>aborts++);
+ t.after(()=>{progress.clear();if(prior)globalThis.requestAnimationFrame=prior;else delete globalThis.requestAnimationFrame;});
+ function* build(){
+  yield [15,'Surveying'];work++;
+  yield [80,'Drawing'];work++;
+  return 'complete';
+ }
+ const old=progress.start('World');
+ const first=old.run(build());
+ assert.equal(work,0);assert.equal(track(),'15');
+ const next=progress.start('Replacement');
+ frames.shift()();await assert.rejects(first,/Superseded/);
+ assert.equal(work,0);assert.equal(track(),'0');
+ const pending=next.run(build());
+ cancel();frames.shift()();await assert.rejects(pending,/Superseded/);
+ assert.equal(aborts,1);assert.equal(work,0);assert.equal(stage.attrs['aria-busy'],undefined);
+ const final=progress.start('Local',true);
+ const active=final.run(build());
+ frames.shift()();await new Promise(resolve=>setTimeout(resolve,25));
+ assert.equal(track(),'80');assert.equal(work,1);
+ frames.shift()();assert.equal(await active,'complete');
+ assert.equal(track(),'80');final.finish('Ready');assert.equal(track(),'100');
+ assert.equal(nwFinishStudioSteps(build()),'complete');assert.equal(work,4);
+});
+
+test('Studio survey reopens a transferred terrain from its own archive and preserves the survey grid',async()=>{
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwRestoreStudioSurvey}=await import('../src/native/generation-foundation.js');
+ const {nwGreatSurvey}=await import('../src/native/great-survey.js');
+ const terrain=nwMountainWorld({...nwEarthPreset(),width:360,height:280,form:'flat'});
+ const copy=structuredClone(terrain);
+ assert.throws(()=>nwGreatSurvey(copy),/Generate terrain/);
+ assert.equal(nwRestoreStudioSurvey(copy),copy);
+ const expected=nwGreatSurvey(terrain);
+ const restored=nwGreatSurvey(copy);
+ assert.deepEqual(restored,expected);
+ assert.notEqual(restored,expected);
+ assert.equal(nwGreatSurvey({...copy}),restored);
+ const site=restored.sites.find(Boolean);
+ assert.throws(()=>{site.score=0;},TypeError);
+ assert.throws(()=>{restored.sites.reverse();},TypeError);
+ assert.throws(()=>{restored.size=1;},TypeError);
+ const smaller=nwGreatSurvey({...copy,recipe:{...copy.recipe,width:240}});
+ assert.ok(smaller.cols<restored.cols);
+ assert.notEqual(nwGreatSurvey(copy),restored);
+ assert.deepEqual(nwGreatSurvey(nwRestoreStudioSurvey(copy)),expected);
+ const broken=structuredClone(terrain);broken.bytes=new Uint8Array();
+ assert.throws(()=>nwGreatSurvey(nwRestoreStudioSurvey(broken)));
+});

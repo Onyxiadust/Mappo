@@ -1,3 +1,4 @@
+import {nwFinishStudioSteps} from './studio-progress.js';
 // RGEO-12. Only the appearance envelope changes after the last physical
 // stage. Survey complete cells, including the unbuilt parts of reserves.
 import {nwGeometryPointLocation,nwGeometryPolygonsContact,nwValidateAreaShape} from './engine/world-geometry.js';
@@ -274,7 +275,11 @@ export function nwForestPreview(city){
 
 // A right-click commits only the chosen grove. Use world also folds any
 // pending outline edits into the map, retaining their existing seeds.
-export function nwCommitForests(city,key=null,seed=null){
+export function nwCommitForests(city,key=null,seed=null,stepped=false){
+ const steps=nwForestSteps(city,key,seed);
+ return stepped?steps:nwFinishStudioSteps(steps);
+}
+function* nwForestSteps(city,key,seed){
  if(key===null&&!city.forestDrafts?.size)return city;
  const wild=city.wilderness,doc=JSON.parse(new TextDecoder().decode(city.bytes));
  const drafts=new Map(city.forestDrafts),paint=new Map();
@@ -289,7 +294,9 @@ export function nwCommitForests(city,key=null,seed=null){
   if(k===key)source.seed=source.seed===seed?(seed+1)>>>0:seed;
  }
  doc.palette=forestPaint(doc.palette,paint);
+ yield [25,'Placing trees and plants'];
  const {instances}=nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette);
+ yield [61,'Checking forest placement'];
  const {bytes,view,planning}=nwStartGeneration('landscape',city.recipe).admit(doc);
  const summary={...city.summary,wild:{...city.summary.wild,instances:instances.length}};
  return {...city,bytes,plan:view.plan,planning,summary,forestDrafts:drafts,

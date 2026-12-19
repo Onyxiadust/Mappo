@@ -742,3 +742,21 @@ test('Royal Engineers retain private bytes and charge shared frozen roof state o
  assert.deepEqual(usage,nwHistoryStorage(entries,m,true));
  assert.throws(()=>nwHistoryStorage([entry({})],m));
 });
+
+test('Studio shoreline edits create and retire a bridge, reject flooding and preserve the original draft',async()=>{
+ const {nwStudioReshapeLake}=await import('../src/native/mountains.js');
+ const f=city(),lake=f.water(40,10,20,10,'lake'),road=f.road(),home=f.building(43,32);
+ const host=nwCreateActiveEditorHost(),bytes=nwEncodeActiveDocument(f.d);
+ host.open(bytes);
+ const source={plan:host.view().plan,bytes,recipe:{seed:42}};
+ const shape=(y,h)=>[{outer:ring(40,y,20,h),holes:[]}];
+ const entities=c=>JSON.parse(new TextDecoder().decode(c.bytes)).project.world.entities;
+ const bridged=nwStudioReshapeLake(source,lake.id,shape(-10,30));
+ assert.ok(entities(bridged).some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals[0].carrierId===road.id));
+ assert.throws(()=>nwStudioReshapeLake(bridged,lake.id,shape(-10,50)),/building overlaps water/i);
+ assert.throws(()=>nwStudioReshapeLake(source,road.id,shape(10,10)),/Choose a lake/);
+ const dry=nwStudioReshapeLake(bridged,lake.id,shape(10,10));
+ assert.ok(!entities(dry).some(e=>e.kind==='bridgeSpan'));
+ assert.deepEqual(entities(dry).find(e=>e.id===home.id),entities(source).find(e=>e.id===home.id));
+ assert.deepEqual(entities(source).find(e=>e.id===lake.id).geometry.polygons,shape(10,10));
+});

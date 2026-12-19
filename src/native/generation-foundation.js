@@ -73,8 +73,19 @@ export function nwStartGeneration(mode,p,source=null){
 // Keep editor identity outside all serializable data. A reopened document
 // may share the same numeric revision with a different editor.
 const nwSurveyViews=new WeakMap();
+// Structured cloning does not carry the private survey view across realms.
+// Reopen the archive only if this realm actually needs to survey it.
+export function nwRestoreStudioSurvey(terrain){
+ if(!nwSurveyViews.has(terrain.planning))nwSurveyViews.set(terrain.planning,()=>{
+  const host=nwCreateEditorHost();
+  host.open(terrain.bytes);
+  return host.view();
+ });
+ return terrain;
+}
 export function nwSurveyDraft(plan,width,height,size,m){
- const view=nwSurveyViews.get(plan);
+ let view=nwSurveyViews.get(plan);
+ if(typeof view==='function'){view=view();nwSurveyViews.set(plan,view);}
  if(!view||plan.mode!=='landscape')throw Error('Generate terrain before surveying.');
  return nwSurveyExtent(view.document.project,width,height,size,m);
 }

@@ -304,3 +304,105 @@ test('elevation detached surface oracle on integer rectangular terraces',()=>{
   else{const r=hits.at(-1);eqSurface(model,x,y,r?eid(r.n):null,r?.abs??0);}count++;
  }assert.equal(count,1749);
 });
+
+test('RV2 draft reuses exact terrain comparisons only within one job and preserves work limits',async()=>{
+ const {nwTerrainDraftSteps,nwCreateTerrainPreparation}=await import('../src/native/engine/world-terrain.js');
+ const geometry=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ let shapes=0,pairs=0;
+ const prepare=nwCreateTerrainPreparation({...geometry,
+  nwValidateAreaShape(...args){shapes++;return geometry.nwValidateAreaShape(...args);},
+  nwSegmentRelation(...args){pairs++;return geometry.nwSegmentRelation(...args);}
+ });
+ const rows=[eb(1,er(0,0,100,100),100),eb(2,er(10,10,10,10),20,eid(1))];
+ const cold=meter();prepare(rows,cold);
+ const cost=cold.snapshot().spent;
+ function failure(){
+  const m=meter(cost-1);
+  assert.throws(()=>prepare(rows,m),/work exhausted/);
+  return m.snapshot();
+ }
+ const exhausted=failure();
+ function* job(){
+  const m=meter();prepare(rows,m);assert.equal(m.snapshot().spent,cost);
+  yield 1;
+  const changed=structuredClone(rows);changed[1].payload.deltaMm=40;
+  const exact=meter(cost);
+  eqSurface(prepare(changed,exact),15,15,eid(2),140);
+  assert.equal(exact.snapshot().remaining,0);
+  yield 2;
+  assert.deepEqual(failure(),exhausted);
+  changed[1].payload.parentId=null;
+  assert.throws(()=>prepare(changed),/disjoint/);
+  changed[1].payload.parentId=eid(1);
+  changed[1].geometry.polygons[0].outer[0].x=0;
+  assert.throws(()=>prepare(changed),/strictly contained/);
+  changed[1].geometry.polygons[0].outer[0].x=20;
+  assert.throws(()=>prepare(changed),/edge|ring/);
+  throw Error('stop job');
+ }
+ const steps=nwTerrainDraftSteps(job());
+ assert.equal(steps.next().value,1);
+ function checkCold(){
+  const before=[shapes,pairs];prepare(rows);
+  assert.equal(shapes,before[0]+2);assert.ok(pairs>before[1]);
+ }
+ checkCold();
+ const before=[shapes,pairs];
+ assert.equal(steps.next().value,2);
+ assert.deepEqual([shapes,pairs],before);
+ assert.throws(()=>steps.next(),/stop job/);
+ checkCold();
+});
+
+test('RV2 survey rows match exact terrain heights, edges and work charges',async()=>{
+ const {nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const outer=[[0,0],[8,0],[10,2],[10,10],[7,10],[7,5],[4,5],[4,10],[0,10],[-2,2]].map(([x,y])=>ep(x,y));
+ const bands=[eb(1,outer,120),eb(2,outer.map(p=>ep(1+p.x/5,1+p.y/5)),-30,eid(1))];
+ const plain=nwPrepareTerrainBands(bands),indexed=nwPrepareTerrainBands(bands,meter(),{scanRows:true});
+ for(const y of [-1,0,1,1.4,2,3,5,8,10,11,5,0]){
+  for(let x=-3;x<=11;x+=.25){
+   const a=meter(),b=meter(),p=ep(x,y);
+   assert.deepEqual(indexed.surface(p,b),plain.surface(p,a));
+   assert.deepEqual(b.snapshot(),a.snapshot());
+   const limit=a.snapshot().spent-1;
+   const left=meter(limit),right=meter(limit);
+   assert.throws(()=>plain.surface(p,left),/work exhausted/);
+   assert.throws(()=>indexed.surface(p,right),/work exhausted/);
+   assert.deepEqual(right.snapshot(),left.snapshot());
+  }
+ }
+});
+
+test('RV2 road clearance agrees with exact integer projection and preserves tangency',async()=>{
+ const {nwGeometrySegmentsNear:near}=await import('../src/native/engine/world-geometry.js');
+ const meter=nwCreateStructureMeter();
+ const hit=(q,a,b,r)=>near(q,q,a,b,r,meter);
+ // Independent integer reference for both end caps and the open segment.
+ for(const [x,y] of [[3,4],[-4,3],[12,-5],[0,8],[7,0],[0,0]]){
+  const a=p(0,0),b=p(x,y),length=x*x+y*y;
+  for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++)for(const r of [0,1,3,5]){
+   const dot=i*x+j*y;
+   const expected=dot<=0?i*i+j*j<=r*r:dot>=length?(i-x)**2+(j-y)**2<=r*r:
+    (i*y-j*x)**2<=r*r*length;
+   assert.equal(hit(p(i,j),a,b,r),expected);
+  }
+ }
+ const a=p(0,0),b=p(30,40),q=p(11,23);
+ for(const scale of [2**-510,1,1024]){
+  const at=point=>p(point.x*scale,point.y*scale);
+  assert.equal(hit(at(q),at(a),at(b),5*scale),true);
+  assert.equal(hit(at(q),at(b),at(a),(5-2**-50)*scale),false);
+ }
+});
+
+test('RV2 parcel midpoint checks preserve holes, shared edges and slivers',async()=>{
+ const {nwClassifyOccupiedArea:classify}=await import('../src/native/engine/world-geometry.js');
+ const land=[poly(rect(0,0,10,10),[rect(3,3,4,4).reverse()])];
+ const check=(x,y,w,h)=>classify([poly(rect(x,y,w,h))],land);
+ assert.equal(check(4,4,2,2),'disjoint');
+ assert.equal(check(3,3,4,4),'boundary-contact');
+ assert.equal(check(0,0,3,10),'contained');
+ assert.equal(check(10,0,1,1),'boundary-contact');
+ assert.equal(check(10-2**-49,0,1,1),'partial-overlap');
+});

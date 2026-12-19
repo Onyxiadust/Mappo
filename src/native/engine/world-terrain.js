@@ -1,7 +1,7 @@
 // RE-01. Shared metered hierarchy for native admission and surface queries.
 import {NW_NATIVE_LIMITS,NW_NATIVE_ADDRESS_PATTERN} from './world-primitives.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
-import {nwCreateStructureMeter} from './world-structure.js';
+import {nwCreateStructureMeter,nwIsNativeWorkMeter} from './world-structure.js';
 // Private helpers stay scoped in the flat offline bundle.
 const nwTerrainModel=(()=>{
 const ELEVATION_MAX_MM=NW_NATIVE_LIMITS.coordinate*1000;
@@ -27,9 +27,35 @@ function nwTerrainMetres(text){
 }
 function nwTerrainRelativeMm(absoluteMm,parentMm){return height(height(absoluteMm)-height(parentMm));}
 function point(value,m){const p=record(value,['x','y'],m);for(const k of ['x','y'])if(typeof p[k]!=='number'||!Number.isFinite(p[k])||Math.abs(p[k])>NW_NATIVE_LIMITS.coordinate)fail('coordinate outside envelope');return Object.freeze(p);}
+// RV2-04. Keep two roster orders (draft and canonical archive) only for
+// synchronous work inside one generator. No scope survives a yield to UI code.
+// Each predicate factory owns its entries. Never retain an editor or a meter.
+let active=null;
+function* nwTerrainDraftSteps(steps){
+ const cache=new WeakMap();
+ for(;;){
+  const previous=active;
+  let step;
+  try{active=cache;step=steps.next();}
+  finally{active=previous;}
+  if(step.done)return step.value;
+  yield step.value;
+ }
+}
+function sameRing(a,b){
+ if(a.length!==b.length)return false;
+ for(let i=0;i<a.length;i++)if(!Object.is(a[i].x,b[i].x)||!Object.is(a[i].y,b[i].y))return false;
+ return true;
+}
+// Replay only successful pure checks. If a budget is tight, run the original
+// predicates so even the failing charge and its diagnostic remain identical.
+function reuse(m,cost){
+ if(!cost||m.snapshot().remaining<cost)return false;
+ m.spend(cost);return true;
+}
 // Geometry binds its predicates once, keeping terrain independent of its caller.
-function nwCreateTerrainPreparation({nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation}){
-function band(value,m){
+function nwCreateTerrainPreparation({nwTerrainRowLocator,nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation}){
+function band(value,m,entries,index,costs){
  const r=record(value,['id','kind','origin','geometry','payload'],m),g=record(r.geometry,['kind','z','polygons'],m),p=record(r.payload,['name','parentId','deltaMm'],m);
  address(r.id);if(r.kind!=='terrainBand'||!['generated','authored','imported','duplicated','reconstructed'].includes(r.origin))fail('terrain kind or origin');
  if(g.kind!=='area'||g.z!==0)fail('planar area required');if(typeof p.name!=='string'||!p.name.trim()||p.name.length>256)fail('terrain name');if(p.parentId!==null)address(p.parentId);height(p.deltaMm);if(p.deltaMm===0)fail('nonzero rise required');
@@ -37,13 +63,20 @@ function band(value,m){
  const outer=Object.freeze(array(poly.outer,3,NW_NATIVE_LIMITS.vertices,m).map(v=>point(v,m)));
  const geometry=Object.freeze({kind:'area',z:0,polygons:Object.freeze([Object.freeze({outer,holes:Object.freeze([])})])});
  const entity=Object.freeze({id:r.id,kind:r.kind,origin:r.origin,geometry,payload:Object.freeze(p)});
- nwValidateAreaShape(entity,m);return entity;
+ if(!entries){nwValidateAreaShape(entity,m);return entity;}
+ const prior=entries.find(e=>e.rings[index]&&sameRing(outer,e.rings[index]));
+ const before=m.snapshot().spent;
+ if(!reuse(m,prior?.costs[index]))nwValidateAreaShape(entity,m);
+ costs.push(m.snapshot().spent-before);
+ return entity;
 }
 function boundaryContact(a,b,m){
  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){m.spend();if(nwSegmentRelation(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length],m)!=='disjoint')return true;}return false;
 }
-function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
- const rows=array(values,0,NW_NATIVE_LIMITS.entities,m).map(v=>band(v,m));
+function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false}={}){
+ const entries=active&&nwIsNativeWorkMeter(m)?active.get(nwPrepareTerrainBands)??[]:null;
+ const costs=[];
+ const rows=array(values,0,NW_NATIVE_LIMITS.entities,m).map((v,i)=>band(v,m,entries,i,costs));
  const byId=new Map(),info=new Map();for(const row of rows){m.spend();if(byId.has(row.id))fail('duplicate terrain ID');byId.set(row.id,row);}
  // Iterative bounded parent walk, no unbounded recursion or hidden meter.
  for(const row of rows){
@@ -51,19 +84,33 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
   while(cursor.payload.parentId!==null){m.spend();const id=cursor.payload.parentId;if(ancestors.has(id))fail('terrain parent cycle');cursor=byId.get(id);if(!cursor)fail('missing terrain parent');ancestors.add(id);if(++depth>ELEVATION_DEPTH)fail('terrain nesting depth');absolute+=cursor.payload.deltaMm;}
   height(absolute);ancestors.delete(row.id);info.set(row.id,{depth,absolute,ancestors});
  }
- // Exact boundaries plus an interior witness prove strict containment for simple rings.
- // All ancestor pairs are checked; unrelated polygons may not touch or contain one another.
- for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
-  m.spend();const a=rows[i],b=rows[j];const ai=info.get(a.id),bi=info.get(b.id);
-  const parent=ai.ancestors.has(b.id)?b:bi.ancestors.has(a.id)?a:null;
-  if(parent){const child=parent===a?b:a,pr=parent.geometry.polygons[0].outer,cr=child.geometry.polygons[0].outer;
-   if(boundaryContact(pr,cr,m)||nwGeometryPointLocation(cr[0],parent.geometry.polygons,m)!=='inside')fail('child must be strictly contained','GEOMETRIC_CONFLICT');
-  }else if(nwGeometryPolygonsContact(a.geometry.polygons,b.geometry.polygons,m))fail('unrelated bands must be disjoint','GEOMETRIC_CONFLICT');
+ // IDs, parent chains and elevations are always validated above. Pair tests
+ // depend only on ordered rings and ancestry. Compare detached values exactly.
+ const prior=entries?.find(e=>e.rings.length===rows.length&&rows.every((r,i)=>
+  r.id===e.ids[i]&&r.payload.parentId===e.parents[i]&&sameRing(r.geometry.polygons[0].outer,e.rings[i])));
+ if(!reuse(m,prior?.pairs)){
+  const before=entries?m.snapshot().spent:0;
+  // Exact boundaries plus an interior witness prove strict containment for simple rings.
+  // All ancestor pairs are checked; unrelated polygons may not touch or contain one another.
+  for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+   m.spend();const a=rows[i],b=rows[j];const ai=info.get(a.id),bi=info.get(b.id);
+   const parent=ai.ancestors.has(b.id)?b:bi.ancestors.has(a.id)?a:null;
+   if(parent){const child=parent===a?b:a,pr=parent.geometry.polygons[0].outer,cr=child.geometry.polygons[0].outer;
+    if(boundaryContact(pr,cr,m)||nwGeometryPointLocation(cr[0],parent.geometry.polygons,m)!=='inside')fail('child must be strictly contained','GEOMETRIC_CONFLICT');
+   }else if(nwGeometryPolygonsContact(a.geometry.polygons,b.geometry.polygons,m))fail('unrelated bands must be disjoint','GEOMETRIC_CONFLICT');
+  }
+  if(entries&&!prior&&rows.length){
+   entries.unshift({rings:rows.map(r=>r.geometry.polygons[0].outer),ids:rows.map(r=>r.id),
+    parents:rows.map(r=>r.payload.parentId),costs,pairs:m.snapshot().spent-before});
+   if(entries.length>2)entries.pop();
+   active.set(nwPrepareTerrainBands,entries);
+  }
  }
  rows.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
+ const locate=scanRows&&nwTerrainRowLocator?nwTerrainRowLocator():nwGeometryPointLocation;
  return Object.freeze({bands:Object.freeze(rows),surface(value,queryMeter=nwCreateStructureMeter()){
   const p=point(value,queryMeter);let deepest=null;
-  for(const row of rows){queryMeter.spend();const loc=nwGeometryPointLocation(p,row.geometry.polygons,queryMeter),i=info.get(row.id);
+  for(const row of rows){queryMeter.spend();const loc=locate(p,row.geometry.polygons,queryMeter),i=info.get(row.id);
    if(loc==='boundary'){const parent=row.payload.parentId;return Object.freeze({kind:'cliff',bandId:row.id,parentId:parent,parentHeightMm:parent===null?0:info.get(parent).absolute,bandHeightMm:i.absolute});}
    if(loc==='inside'&&(!deepest||i.depth>info.get(deepest.id).depth))deepest=row;
   }
@@ -72,8 +119,9 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter()){
 }
  return nwPrepareTerrainBands;
 }
- return Object.freeze({nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
+ return Object.freeze({nwTerrainDraftSteps,nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
 })();
 export const nwCreateTerrainPreparation=nwTerrainModel.nwCreateTerrainPreparation;
 export const nwTerrainRelativeMm=nwTerrainModel.nwTerrainRelativeMm;
 export const nwTerrainMetres=nwTerrainModel.nwTerrainMetres;
+export const nwTerrainDraftSteps=nwTerrainModel.nwTerrainDraftSteps;
