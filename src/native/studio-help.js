@@ -1,6 +1,13 @@
 // Keep help local to the dialog. Look up the current state on demand so
 // imported presets, holds and preview changes do not leave stale hints.
 const nwStudioHints={
+ 'earth-tune-spacing':'The planner relaxes spacing when it needs room to fit your requested count.',
+ 'earth-tune-sizes':'Larger reserves leave more room for lots. Use Default density to change how many eligible lots receive homes.',
+ 'earth-tune-links':'Adds shortcuts where a second route saves travel. Terrain and crossing rules still apply.',
+ 'earth-tune-crossings':'Favor direct routes to reduce the extra cost of bridges and ramps. Safety checks still apply.',
+ 'earth-tune-joining':'Nearby groves can merge where the gap stays clear of roads, buildings and water.',
+ 'earth-tune-length':'Favors nearer or more distant outlets. Elevation and bank clearance limit the final path.',
+ 'earth-tune-branching':'Favor downhill joins where possible. Natural profiles already prefer joins.',
  'earth-build':'Choose the last layer to generate. Earlier layers are included. Sites remain planned regions until you add buildings.',
  'earth-places':'Leave this blank for automatic placement. The terrain may limit how many sites fit.',
  'earth-population':'Whole region sets the default. Inspect a settlement to override it. At 0% each populated settlement still gets a functional building.',
@@ -61,6 +68,8 @@ function nwStudioHint(root,field){
     return 'Wait for a valid preview before rerolling this layer.';
    }
   }
+  if(id==='earth-save'&&!get('earth-use').disabled)return 'Reset the advanced adjustments to save a preset, or use the world and save your map.';
+  if(id==='earth-tune-links')return 'Enable regional hubs and connecting routes to add shortcuts.';
   if(id==='earth-kingdom')return 'Choose Regional roads or a later stage in Build through.';
   if(id==='earth-character'&&!get('earth-kingdom').checked)return 'Enable regional hubs first.';
   if(['earth-character','earth-town-mode','earth-town-copy'].includes(id))return 'Choose Design properties or District charter under Architecture first.';

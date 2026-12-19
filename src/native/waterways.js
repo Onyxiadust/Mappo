@@ -121,7 +121,7 @@ function nwBay(p,bands,side,index,pieces,random,m){
  return nwWetArea(shore,holes);
 }
 
-export function nwWaterways(p,bands){
+export function nwWaterways(p,bands,tune={}){
  const natural=nwNaturalRelief(p.form);
  const w=p.water,span=Math.min(p.width,p.height),m=nwCreateStructureMeter();
  let state=w.seed;
@@ -178,14 +178,15 @@ export function nwWaterways(p,bands){
    const size=Math.sqrt(p.width*p.height/Math.min(capacity,requested.lake))*.19;
    // A depression gets first choice. Subsequent lakes compete on
    // available space as well as elevation, including outlying shelves.
-   const score=s=>Math.min(s.room,size)*s.rank*(s.z<0?2:1);
+   const score=s=>Math.min(s.room,size)*s.rank*(s.z<0?2:1)*
+    (1+(tune.lakePosition??0)/100*(Math.max(Math.abs(s.x)/p.width,Math.abs(s.y)/p.height)*2-.5));
    samples.sort((a,b)=>score(b)-score(a));
    const deepest=samples.reduce((best,s)=>s.z<best.z?s:best,samples[0]);
    if(deepest?.z<0)samples.unshift(...samples.splice(samples.indexOf(deepest),1));
    for(const s of samples){
     if(counts.lake>=requested.lake||waters.length>=capacity)break;
     if(s.z>0||!dry(s))continue;
-    let radius=Math.min(size*(.5+.5*random()),s.room*.94);
+    let radius=Math.min(size*(.5+.5*random())*(1+(tune.lakeSize??0)/175),s.room*.94);
     for(const other of lakes){m.spend();radius=Math.min(radius,distance(s,other.s)-other.radius);}
     if(radius<=NW_GEOMETRY_LIMITS.edge*6)continue;
     const phase=random()*6.28;
@@ -210,7 +211,9 @@ export function nwWaterways(p,bands){
    const ends=[];
    // Prefer a confluence on a nearby downhill reach, then try
    // independent exits on each side, nearest suitable edge first.
-   if(!coastal&&streams.length&&(natural||random()<.65)){
+   const branch=tune.branching??0,baseChance=natural?1:.65;
+   const chance=baseChance+branch/100*(branch<0?baseChance:1-baseChance);
+   if(!coastal&&streams.length&&(chance===1||random()<chance)){
     for(const r of streams)for(const v of r.joins){m.spend();ends.push({end:v,parent:r,cost:distance(s,v)});}
     ends.sort((a,b)=>a.cost-b.cost);ends.splice(natural?4:1);
    }
@@ -219,7 +222,7 @@ export function nwWaterways(p,bands){
     const cross=horizontal?p.height:p.width,along=horizontal?s.y:s.x;
     const u=Math.max(-cross*.48,Math.min(cross*.48,along+(coastal?0:(random()-.5)*cross*.7)));
     const end=horizontal?nwWetPoint(sign*p.width/2,u):nwWetPoint(u,sign*p.height/2);
-    outlets.push({end,cost:distance(s,end)*(.6+random())});
+    outlets.push({end,cost:distance(s,end)*(.6+random())-(tune.length??0)/100*distance(s,end)*1.8});
    }
    // Try downhill junctions before independent outlets. Prefer a
    // receiver on an existing shore over a distant dry map boundary.
@@ -230,7 +233,7 @@ export function nwWaterways(p,bands){
    for(const {end,parent} of [...ends,...outlets.sort((a,b)=>a.cost-b.cost)]){
     const length=distance(s,end),width=parent?w.width*.65:w.width;
     if(length<width*(coastal?2:4)||length<span/Math.sqrt(16*Math.max(1,requested.river)))continue;
-    const phase=random()*6.28,bend=coastal?.012:.025+.05*random();
+    const phase=random()*6.28,bend=(coastal?.012:.025+.05*random())*(1+(tune.winding??0)/100);
     const n=Math.min(NW_LIMITS.vertices/2-1,Math.max(5,Math.floor(length/Math.max(width*2,span*.045))));
     // Follow the lowest of three nearby cross-section samples. Keep
     // the selected offset continuous and taper it at the confluence.

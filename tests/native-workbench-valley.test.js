@@ -233,3 +233,30 @@ test('Formation of Earth | land-only profiles, bounds, replay and editable heigh
   assert.throws(()=>nwMountainRecipe({...base,...bad}));
  }
 });
+
+test('Royal Cartographers | terrain preferences preserve neutral contours and integral elevations',async()=>{
+ const {nwEarthPreset,nwEarthTypes}=await import('../src/native/earth.js');
+ const {nwMountainBands}=await import('../src/native/mountains.js');
+ for(const form of Object.keys(nwEarthTypes)){
+  const p={...nwEarthPreset(),form};
+  assert.deepEqual(nwMountainBands(p,{height:0,cluster:0,steepness:0,peaks:0}),nwMountainBands(p));
+  for(const v of [-100,100]){
+   const bands=nwMountainBands(p,{height:v,cluster:v,steepness:v,peaks:v});
+   assert.equal(bands.length===0,form==='flat',form);
+   assert(bands.every(b=>Number.isInteger(b.deltaMm)));
+  }
+ }
+});
+
+test('Royal Cartographers | each hydrology preference changes a fixed survey and replays',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwWaterways}=await import('../src/native/waterways.js');
+ const p={...nwEarthPreset(),form:'flat',formatVersion:17,water:{mode:'mixed',width:8,density:'exact',count:4,
+  lakes:4,coasts:0,seed:42,locked:false,shore:'natural'}};
+ for(const key of ['length','winding','branching','lakeSize','lakePosition']){
+  const read=value=>nwWaterways(p,[],{[key]:value}).waters;
+  assert.deepEqual(read(0),nwWaterways(p,[]).waters);
+  assert.notDeepEqual(read(-100),read(100),key);
+  assert.deepEqual(read(65),read(65));
+ }
+});

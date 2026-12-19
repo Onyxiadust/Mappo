@@ -37,7 +37,7 @@ function nwWildFields(operations){
 const nwWildMixes={wood:{oak:65,pine:17,shrub:18},high:{pine:80,rock:12,shrub:8},scree:{rock:78,pine:12,shrub:10},
  bank:{shrub:60,oak:28,rock:12},orchard:{oak:100}};
 const nwWildRound=n=>Math.round(n*1000)/1000||0;
-function nwWildLandscape(grid,p){
+function nwWildLandscape(grid,p,tune){
  const {seed,cover,farms}=p.wild;
  const draw=(i,k)=>nwScatterStream('wild',seed,i,k,0x9e3779b9)/4294967296;
  const {sites,size,cells}=grid,plots=[];
@@ -65,7 +65,7 @@ function nwWildLandscape(grid,p){
   const roll=draw(c.i,2);
   const kind=farm?(roll<.52?'grain':roll<.78?'pasture':'orchard'):zone?zone.kind:bank?'bank':
    c.height>0?(roll<.28?'scree':'high'):roll<.23?'meadow':'wood';
-  const r=Math.min(c.span/2-.6,scale*(farm?.047:.085)*(.52+.68*draw(c.i,3)));
+  const r=Math.min(c.span/2-.6,scale*(farm?.047:.085*(1+(tune.groveSize??0)/170))*(.52+.68*draw(c.i,3)));
   if(r<5)continue;
   const score=r*(.4+draw(c.i,4))*(farm?1.4:bank?1.1:1);
   // Avoid the usual bias towards only the largest flat clearings.
@@ -113,19 +113,19 @@ function nwWildLandscape(grid,p){
    const operations=[{key:'grove',mode:'paint',shape:mask}];
    const density=zone?Math.max(.12,Math.min(1,cover/100*(.65+zone.moisture*.7-zone.alt*.27))):.38+.0062*cover;
    source={key,name:kind+' '+(vegetation+1),algorithm:NW_SCATTER_CURRENT,seed,
-    cellMetres:Math.min(100,Math.max(3.5,r/6,6*factor)),density:orchard?1:density,
+    cellMetres:Math.min(100,Math.max(3.5,r/6,6*factor/(1+Math.max(0,tune.treeDensity??0)/200))),density:orchard?1:Math.min(1,density*(1+(tune.treeDensity??0)/120)),
     minSpacingMetres:0,operations,variants,suppressed:[],
     exclusions:{buildingClearanceMetres:1,roadClearanceMetres:1,pathClearanceMetres:.5,waterClearanceMetres:.5,protectedAreas:true,custom:[]}};
    vegetation++;
   }
   area+=Math.PI*r*r;plots.push({patch:c.patch,x:c.x,y:c.y,r,kind,paint,source});
  }
- return nwJoinWoodlands(plots,grid);
+ return nwJoinWoodlands(plots,grid,tune.joining);
 }
 
 // RGEO-20. Fit one canopy to adjacent groves. Work from the original
 // clear disks on each join so repeated simplification cannot drift.
-export function nwJoinWoodlands(plots,grid){
+export function nwJoinWoodlands(plots,grid,joining=0){
  const {size,sites,cols,rows}=grid;
  const trees=plots.filter(p=>p.kind==='wood'||p.kind==='high');
  const groups=new Map(trees.map(p=>[p,{members:[p],links:[],plot:p}]));
@@ -133,7 +133,7 @@ export function nwJoinWoodlands(plots,grid){
  for(const [i,a] of trees.entries())for(const b of trees.slice(i+1)){
   if(a.patch!==b.patch||a.kind!==b.kind)continue;
   const d=Math.hypot(a.x-b.x,a.y-b.y),gap=d-a.r-b.r;
-  if(gap<=.82*(a.r+b.r)+size)edges.push({a,b,d,gap});
+  if(gap<=(.82*(a.r+b.r)+size)*(1+joining/100))edges.push({a,b,d,gap});
  }
  edges.sort((a,b)=>a.gap-b.gap);
  function fit(members,links){
@@ -203,9 +203,9 @@ export function nwJoinWoodlands(plots,grid){
  });
 }
 
-export function nwWildCountry(city,p){
+export function nwWildCountry(city,p,tune={}){
  const doc=JSON.parse(new TextDecoder().decode(city.bytes)),{project}=doc;
- const grid=nwWildSurvey(project,p),plots=nwWildLandscape(grid,p),pipeline=nwStartGeneration('landscape',p);
+ const grid=nwWildSurvey(project,p),plots=nwWildLandscape(grid,p,tune),pipeline=nwStartGeneration('landscape',p);
  function build(n){
   const chosen=plots.slice(0,n),sources=[...(doc.scatter?.sources??[])],operations=[],counts={};
   for(const {kind,paint,source} of chosen){

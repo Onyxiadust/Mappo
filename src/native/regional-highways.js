@@ -14,7 +14,7 @@ const nwHighwayPoint=p=>({x:p.x||0,y:p.y||0,z:0});
 // hypot can reorder otherwise tied branches in the route search.
 const nwHighwayDistance=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return Math.sqrt(x*x+y*y);};
 
-function highwayGraph(grid,world,p,lanes){
+function highwayGraph(grid,world,p,lanes,preference=0){
  const {cols,rows,sites,cells,size}=grid,graph=cells.map(()=>[]),bands=new Map(),edges=[];
  for(const e of world.entities){
   if(e.kind==='terrainBand')bands.set(e.id,e.payload.parentId);
@@ -46,7 +46,8 @@ function highwayGraph(grid,world,p,lanes){
  function add(i,j,kind,bends=[],rise=0){
   const points=[sites[i],...bends,sites[j]];
   const length=points.slice(1).reduce((n,v,k)=>n+nwHighwayDistance(points[k],v),0);
-  const cost=length*(kind==='bridge'?3:kind==='ramp'?1.6:1)+(kind==='road'?0:size);
+  const usual=length*(kind==='bridge'?3:kind==='ramp'?1.6:1)+(kind==='road'?0:size);
+  const cost=preference?length+(usual-length)*(1-preference/100):usual;
   const edge={i,j,kind,bends,length,cost,rise};
   graph[i].push(edge);graph[j].push(edge);return edge;
  }
@@ -226,11 +227,11 @@ function highwayStreets(grid,centers,routes,smooth){
  return fixed;
 }
 
-export function nwRegionalHighways(terrain,region,p,lanes=false){
+export function nwRegionalHighways(terrain,region,p,lanes=false,tune={}){
  const grid=nwGreatSurvey(terrain),{centers,links}=region.summary.regionPlan;
  const source=JSON.parse(new TextDecoder().decode(region.bytes)),world=source.project.world;
  const alternatives=p.formatVersion>=26?[]:null;
- const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p,lanes),centers,alternatives):[];
+ const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p,lanes,tune.crossings),centers,alternatives):[];
  const pipeline=nwStartGeneration('landscape',p);
  function build(routes,smooth){
   const streets=highwayStreets(grid,centers,routes,smooth);
@@ -296,7 +297,7 @@ export function nwRegionalHighways(terrain,region,p,lanes=false){
  }
  const primary=accepted.length;
  if(alternatives?.length&&!limited){
-  const extra=nwKingdomLinks(centers,accepted,alternatives);
+  const extra=nwKingdomLinks(centers,accepted,alternatives,tune.links);
   if(extra.length){
    const joined=accepted.concat(extra),trial=attempt(joined);
    if(trial){fit=trial;accepted=joined;}

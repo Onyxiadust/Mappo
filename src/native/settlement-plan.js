@@ -87,7 +87,7 @@ function nwGrowthAxis(grid,c){
  if(strength<.09)return null;
  return {angle:.5*Math.atan2(2*xy,xx-yy),strength,bank};
 }
-function reserve(grid,a,capacity,preferHigh,frontier){
+function reserve(grid,a,capacity,preferHigh,frontier,tune){
  const {size,cols,sites,clearArea}=grid;
  const draw=(s,key)=>nwDiversityWord(a.seed,'roads',String(s.i),key)/4294967296;
  const ranked=sites.filter(Boolean).map(s=>({...s,rank:s.score*(.7+.6*draw(s,'appeal'))}))
@@ -123,7 +123,7 @@ function reserve(grid,a,capacity,preferHigh,frontier){
  const chosen=[],occupied=new Set(),spacing=Math.sqrt(clearArea/target);
  // Relax spacing to honor explicit requests. Keep one cell available
  // for every remaining center before reserving additional rings.
- for(let gap=Math.max(1,Math.round(.64*spacing/size));;gap=Math.max(1,Math.floor(gap/2))){
+ for(let gap=Math.max(1,Math.round(.64*spacing/size*(1+(tune.spacing??0)/150)));;gap=Math.max(1,Math.floor(gap/2))){
   const blocked=new Set();
   function exclude(s){
    const u=s.i%cols,v=Math.floor(s.i/cols);
@@ -134,7 +134,7 @@ function reserve(grid,a,capacity,preferHigh,frontier){
   chosen.forEach(exclude);
   for(const s of ranked){
    if(occupied.has(s.i)||blocked.has(s.i))continue;
-   const radius=Math.floor(Math.min(s.span/size,spacing/size*(.18+.34*draw(s,'scale')))/2);
+   const radius=Math.floor(Math.min(s.span/size,spacing/size*(.18+.34*draw(s,'scale')**(2**((tune.sizes??0)/60))))/2);
    let r=0;
    occupied.add(s.i);
    rings:for(let d=1;d<=radius;d++){
@@ -295,9 +295,9 @@ function corridors(grid,centers){
  return links;
 }
 
-export function nwPlanSettlements(base,p,preferHigh=true){
+export function nwPlanSettlements(base,p,preferHigh=true,tune={}){
  const source=JSON.parse(new TextDecoder().decode(base.bytes)),initial=source.project.world;
- const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh,nwNaturalRelief(p.form)||['frontier','canyons','valleys','ridges','basins'].includes(p.form));
+ const grid=nwGreatSurvey(base),{centers,requested}=reserve(grid,p.regionPlan,NW_LIMITS.entities-initial.entities.length,preferHigh,nwNaturalRelief(p.form)||['frontier','canyons','valleys','ridges','basins'].includes(p.form),tune);
  const pipeline=nwStartGeneration('landscape',p);
  function admit(list){
   const allocation={...initial.allocation.namespaces[0]};

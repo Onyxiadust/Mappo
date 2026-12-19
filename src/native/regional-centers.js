@@ -39,7 +39,8 @@ function search(graph,sources,stop,limit=Infinity){
 // Spend an extra corridor only when the detour costs more than twice
 // the proposed route, including the existing bridge and climb penalties.
 // Compare on the shared cell graph, so shared trunks aren't charged twice.
-export function nwKingdomLinks(centers,accepted,alternatives){
+export function nwKingdomLinks(centers,accepted,alternatives,density=0){
+ if(density===-100)return [];
  const graph=new Map(),used=new Set(),extra=[];
  function add(route){
   for(const e of route.path)if(!used.has(e)){
@@ -49,7 +50,7 @@ export function nwKingdomLinks(centers,accepted,alternatives){
  accepted.forEach(add);
  for(const r of alternatives){
   const a=centers[r.from-1].i,b=centers[r.to-1].i;
-  if(search(graph,[[a,a]],b,2*r.cost).dist.has(b))continue;
+  if(search(graph,[[a,a]],b,(2-density/100)*r.cost).dist.has(b))continue;
   add(r);extra.push(r);
  }
  return extra;

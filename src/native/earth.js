@@ -75,7 +75,7 @@ export function nwEarthKind(p){
 // The land seed chooses a continuous bearing, an asymmetric trunk and
 // independent side branches. Sample the signed relief once, before water
 // or planning. Older named profiles and the original random stream stay put.
-function nwFrontierField(kind,random,rough){
+function nwFrontierField(kind,random,rough,tune){
  const angle=random()*2*Math.PI,cs=Math.cos(angle),sn=Math.sin(angle);
  const phase=random()*2*Math.PI,offset=(random()-.5)*.36;
  const canyon=kind==='canyons',valley=kind==='valleys',ridge=kind==='ridges';
@@ -83,9 +83,9 @@ function nwFrontierField(kind,random,rough){
  const arms=[],knolls=[];
  const width=canyon?.105:valley?.20:.14+random()*.09;
  const height=canyon?4.7:valley?2.35:4.4+random()*1.4;
- const side=random()<.5?-1:1,n=2+Math.floor(random()*3);
+ const side=random()<.5?-1:1,n=Math.max(1,Math.round((2+Math.floor(random()*3))*tune.frequency));
  for(let i=0;i<n;i++){
-  const x=-.62+(i+random()*.45)*1.22/n,y=trunk(x),sign=i%2?side:-side;
+  const x=tune.spread*(-.62+(i+random()*.45)*1.22/n),y=trunk(x),sign=i%2?side:-side;
   const bearing=sign*(.56+random()*1.32);
   arms.push({x,y,u:Math.cos(bearing),v:Math.sin(bearing),length:.31+random()*.42,w:width*(.55+random()*.3)});
  }
@@ -124,16 +124,16 @@ export const nwNaturalRelief=kind=>['divide','watershed','fjords'].includes(kind
 // Build a drainage divide and its descending spurs in the same frame.
 // A broad skirt joins their foothills. Adjacent spurs leave channels
 // between them instead of adding independent peaks over the valleys.
-function nwNaturalField(kind,random,rough){
+function nwNaturalField(kind,random,rough,tune){
  const bearing=random()*Math.PI*2,cos=Math.cos(bearing),sin=Math.sin(bearing);
  const phase=random()*Math.PI*2,side=random()<.5?-1:1;
  const fjord=kind==='fjords',wood=kind==='watershed';
  const offset=fjord?.32:wood?.24:(random()-.5)*.38;
  const crest=x=>offset+.12*Math.sin(3.8*x+phase)+.05*Math.cos(x*8-phase);
- const high=wood?3.1:fjord?4.5:5.75,n=4+Math.floor(random()*3);
+ const high=wood?3.1:fjord?4.5:5.75,n=Math.round((4+Math.floor(random()*3))*tune.frequency);
  const width=wood?.29:fjord?.24:.32;
  const arms=Array.from({length:n},(_,i)=>{
-  const x=-.75+(i+.18+.64*random())*1.5/n;
+  const x=tune.spread*(-.75+(i+.18+.64*random())*1.5/n);
   const sign=fjord||i%2?-1:1;
   return {x,sign,run:(fjord?.82:.32)+random()*.36,lean:(random()-.5)*.84,
    width:.105+random()*.095,strength:.52+random()*.38,bend:random()*6.28};
@@ -159,7 +159,7 @@ function nwNaturalField(kind,random,rough){
 
 // Wind a crest through a two-dimensional field. Each spur has its own
 // direction and summit height. No axes or sites are reserved for a town.
-function nwEarthField(p,kind){
+function nwEarthField(p,kind,tune){
  let state=p.seed;
  function random(){
   let z=state=(state+0x9e3779b9)>>>0;
@@ -168,15 +168,15 @@ function nwEarthField(p,kind){
   return ((z^z>>>15)>>>0)/4294967296;
  }
  const rough=p.roughness/100,peaks=[],phase=random()*Math.PI*2;
- const frontier=nwNaturalRelief(kind)?nwNaturalField(kind,random,rough):['valleys','canyons','basins','ridges','frontier'].includes(kind)?nwFrontierField(kind,random,rough):null;
- const count=frontier?0:{plains:3,hills:11,mountains:3,plateaus:4,mixed:6}[kind]+Math.floor(random()*3);
+ const frontier=nwNaturalRelief(kind)?nwNaturalField(kind,random,rough,tune):['valleys','canyons','basins','ridges','frontier'].includes(kind)?nwFrontierField(kind,random,rough,tune):null;
+ const count=frontier?0:Math.round(tune.frequency*({plains:3,hills:11,mountains:3,plateaus:4,mixed:6}[kind]+Math.floor(random()*3)));
  for(let k=0;k<count;k++){
   const type=kind==='mixed'?['mountains','plateaus','hills','hills','basin','mountains'][k%6]:kind;
   const range=type==='mountains',table=type==='plateaus';
   let x,y;
   for(let j=0;j<24;j++){
-   x=(random()-.5)*1.55;y=(random()-.5)*1.55;
-   if(peaks.every(v=>Math.hypot(v.x-x,v.y-y)>(range?.6:.32)))break;
+   x=(random()-.5)*1.55*tune.spread;y=(random()-.5)*1.55*tune.spread;
+   if(peaks.every(v=>Math.hypot(v.x-x,v.y-y)>(range?.6:.32)*tune.spread))break;
   }
   let angle=random()*Math.PI*2;
   const steps=range?4+Math.floor(random()*5):1;
@@ -203,26 +203,34 @@ function nwEarthField(p,kind){
    if(q.cut)low=Math.max(low,z);else high=Math.max(high,z);
   }
   const edge=Math.min(1,(1-Math.max(Math.abs(u),Math.abs(v)))*8);
-  field[j*w+i]=(frontier?frontier(x,y):high-low)*edge;
+  const z=frontier?frontier(x,y):high-low;
+  // Shape shoulders around the profile's own crest. A mountain-scale
+  // exponent would erase the last contour on low plains.
+  const crest=kind==='plains'?1.3:kind==='hills'||kind==='plateaus'?3:6;
+  field[j*w+i]=(tune.slope===1?z:Math.sign(z)*crest*Math.pow(Math.abs(z)/crest,tune.slope))*edge;
  }
  return {field,w,h,pitch:1};
 }
 
-export function nwIndependentBands(recipe){
+export function nwIndependentBands(recipe,settings={}){
  const p=nwReadEarth(recipe),kind=nwEarthKind(p);
  if(kind==='flat')return [];
- const source=nwEarthField(p,kind);
+ const source=nwEarthField(p,kind,{
+  frequency:1+(settings.peaks??0)/200,
+  spread:1-(settings.cluster??0)/350,
+  slope:1+(settings.steepness??0)/200
+ });
  // Retry only an otherwise empty landscape. Keep the original field,
  // contour levels and seed, varying how much of a narrow saddle survives.
  for(const tolerance of [1.42,.85,.45,2]){
-  const result=nwAdmitContours(p,kind,source,tolerance);
+  const result=nwAdmitContours(p,kind,source,tolerance,settings);
   if(result.length)return result;
  }
  throw Error('No usable contours. Reroll the land seed.');
 }
-function nwAdmitContours(p,kind,source,tolerance){
+function nwAdmitContours(p,kind,source,tolerance,settings){
  const rows=[];
- const step={low:4,medium:10,high:20}[p.intensity]*(kind==='plains'?.25:kind==='hills'?.5:1);
+ const step=(1+(settings.height??0)/200)*{low:4,medium:10,high:20}[p.intensity]*(kind==='plains'?.25:kind==='hills'?.5:1);
  for(const sign of [1,-1]){
   const grid=sign===1?source:{...source,field:source.field.map(z=>-z)};
   let previous=[];
@@ -235,7 +243,7 @@ function nwAdmitContours(p,kind,source,tolerance){
     if(level&&!parent)continue;
     const id='e:00000000000000000000000000000001:'+(rows.length+1);
     const row={id,kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
-     payload:{name:(sign<0?'Basin':nwEarthTypes[kind])+' '+(rows.length+1),parentId:parent?.id??null,deltaMm:sign*step*(nwNaturalRelief(kind)?[400,650,900,1100,1300,1450][level]:1000)}};
+     payload:{name:(sign<0?'Basin':nwEarthTypes[kind])+' '+(rows.length+1),parentId:parent?.id??null,deltaMm:sign*Math.round(step*(nwNaturalRelief(kind)?[400,650,900,1100,1300,1450][level]:1000))}};
     rows.push(row);current.push(row);
    }
    previous=current;
