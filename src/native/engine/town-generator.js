@@ -2380,7 +2380,11 @@ function nwFitHouse(s,entry,n,form,size,m,masons,reserve=null){
  const fraction=tag=>s.crown ? .98 : Math.min(.99,(s.scale??1)*(s.mass??1)*(NW_QUARTERS[s.district]?.compact ? .57+size(tag,14)/100 : .79+size(tag,19)/100));
  // The 6.5 m valley core can extend past a shallow shelf. Measure
  // both sides of the door before projecting the side walls.
- const core=compact?Math.min(6.5,.90*reach('y',-1.5),.90*reach('y',1.5)):6.5;
+ // A wide regional parcel can still be shallow behind a setback door.
+ // Projecting side walls beyond its rear edge can produce a negative
+ // span and invalidate the entire regional architecture pass.
+ const shallow=s.elevated===false&&!compact&&reach('y',0)<=6.5;
+ const core=compact||shallow?Math.min(6.5,.90*reach('y',-1.5),.90*reach('y',1.5)):6.5;
  const side=sign=>fraction('span:'+sign)*Math.min(reach('x',0,sign),reach('x',core,sign));
  const span=sign=>reserve?.sign===sign?Math.min(reserve.limit,side(sign)):side(sign);
  const l=-span(-1),r=span(1),w=r-l;

@@ -425,3 +425,40 @@ test('RGEO-22B | diagonal outlet terminates at the edge and road width counts',a
  path.geometry.points[1].x=119.5;
  nwCheckWorldBox({entities:[path]},p);
 });
+
+test('RGEO-22C/D | Stress keeps roadside architecture and connects the full hillside request',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
+ const {rv2Recipe}=await import('../scripts/development/rv2-recipes.mjs');
+ const city=nwMountainWorld(rv2Recipe('stress',nwEarthPreset,NW_ARCHITECT_DEFAULTS));
+ const {infill}=city.summary.towns;
+ assert.equal(infill.reason,undefined);
+ assert(infill.count>0&&infill.wings>0);
+ const host=nwMountainHost(),{document}=host.open(city.bytes);
+ const {entities}=document.project.world;
+ const buildings=entities.filter(e=>e.kind==='building');
+ assert.equal(entities.filter(e=>e.kind==='settlement').length,20);
+ assert(buildings.length>=1139);
+ assert(city.summary.buildings.count>=716);
+ assert.equal(buildings.length,city.summary.buildings.count+city.summary.buildings.wings);
+ const {upper}=city.summary.towns;
+ assert.deepEqual(upper.request,{terrace:60,summit:28});
+ assert.deepEqual(upper.unmet,{terrace:0,summit:0});
+ assert.equal(upper.counts.reduce((sum,n)=>sum+n,0),88);
+ assert(city.summary.buildings.count>=734+60);
+ const ground=nwPlanningGround(document.project.world);
+ const parents=new Set(ground.bands.map(b=>b.payload.parentId));
+ const access=new Set(document.project.world.relations.filter(r=>r.kind==='access-binding').map(r=>r.sourceId));
+ let terraces=0;
+ for(const b of buildings){
+  if(b.payload.functionalClass!=='access-required')continue;
+  const {x,y}=b.geometry.transform,site=ground.at({x,y});
+  if(site.heightMm>0&&parents.has(site.bandId)){
+   assert(!site.wet&&access.has(b.id));
+   terraces++;
+  }
+ }
+ assert(terraces>=60);
+ assert.deepEqual(nwMountainHost().open(host.save()).document.project,document.project);
+});

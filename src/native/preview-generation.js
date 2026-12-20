@@ -1246,8 +1246,19 @@ function* nwBuildTownCores(city,p,local,group){
  return {...city,summary:{...city.summary,towns}};
 }
 function nwWorldClimb(city,p,t,request,centers,pass){
+ // A larger proposal can conflict with a neighboring settlement or
+ // exceed archive capacity. Retry the original layout from clean input.
+ const surveyOptions={ascent:1,rims:true};
+ try{return nwClimbDraft(city,p,t,request,centers,pass,surveyOptions);}
+ catch(error){
+  if(!surveyOptions.usedRim||nwDiagnosticCodeIs(error,'INTERNAL_VERIFICATION_DEFECT'))throw error;
+  nwRegionalRefusal(error);
+  return nwClimbDraft(city,p,t,request,centers,pass,{ascent:1});
+ }
+}
+function nwClimbDraft(city,p,t,request,centers,pass,search){
  const doc=pass.read(city),{world}=doc.project,base=world.entities.length;
- const q={...t.landscape,spanX:p.width,spanY:p.height,repairPass:true,search:{ascent:1}};
+ const q={...t.landscape,spanX:p.width,spanY:p.height,repairPass:true,search};
  const serial=e=>Number(e.id.split(':').at(-1));
  const rows=world.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).sort((a,b)=>serial(a)-serial(b));
  const indices=new Map(rows.map((e,i)=>[e.id,i]));
@@ -1259,6 +1270,7 @@ function nwWorldClimb(city,p,t,request,centers,pass){
   return outer.every(v=>Math.hypot(v.x-c.x,v.y-c.y)<=Math.max(c.reach,c.width)+30);
  },ownerAt:f=>owners[nearest(f).id-1].id};
  const s=nwSettleShelves(doc.project,q,survey,request,p.regionPlan.buildingSeed,reserve);
+ if(reserve.usedRim)search.usedRim=true;
  const counts=city.summary.regionPlan.centers.map(()=>0);
  if(!s.districts.length)return {city,counts,reason:'No connected shelf fit',attempts:s.routes.attempts};
  reserve.populate();

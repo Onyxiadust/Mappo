@@ -647,3 +647,19 @@ Generated settlement outlines expand around the full footprints of owned buildin
 Local verification reopened 18 generated worlds covering 80 settlements. The audit checked 8,726 owned building and parcel footprints, 977 roads and 16,841 scatter instances. No out-of-frame objects, overlapping settlement interiors, empty settlements, missing functional access bindings or outside owned footprints were found. To reproduce, run `node scripts/development/region-bounds-audit.mjs default small medium mountains large wooded stress` and run the same command with 17, 77 and 12 in place of default, using small, medium, mountains and wooded for each. Both Firefox and Chromium completed the offline Small, Medium and Stress runs. All 14 targeted tests passed.
 
 Previously accepted out-of-bounds layouts may produce different counts or fallback designs from the same recipe. A generated envelope may include open ground between occupied sites. Existing hand-edited outlines are never expanded during local regeneration.
+
+## RGEO-22C · Shallow regional lots
+
+On the default Stress recipe, the earlier 1,139 buildings comprised 716 principal buildings and 423 secondary structures. RGEO-22B had 734 and 27 respectively. After the earlier property pass hit its work budget, the simpler layout sent 660 properties through roadside fitting. A wide parcel lacked the assumed 6.5 m depth behind its entrance. Projecting past the rear boundary produced a negative span, rejecting the entire roadside pass.
+
+Regional fitting now checks available depth at the door and uses the existing shallow-lot calculation when needed. No work limits, validation rules, density inputs or settlement boundaries changed. The resulting layout has 734 principal buildings and 464 secondary structures, including 437 wings from the recovered roadside pass. The hillside request still has 60 unmet terrace sites.
+
+The valley regression test checks the Stress world through save and reopen. Both offline browsers produced 1,198 buildings in 20 settlements. The RGEO-22B audit repeated across 18 worlds and 80 settlements with 9,163 owned footprints, 977 roads and 16,844 scatter instances passing.
+
+## RGEO-22D · Connected hillside frontage
+
+The Stress recipe filled 28 summit sites but missed 60 terrace sites. The existing survey and center-based retries found no eligible terrace approach within settlement reach. After those passes, World now samples along the inside of terrain rims, prioritizing low approaches near junctions. It uses the remaining route budget, caps samples at 2,048 and retains the ordinary terrain, water, reach, street, access and archive checks. If fitting the larger layout fails, retry the original plan. No change to manual outlines or saved formats.
+
+On the default Stress recipe all 60 terrace homes survived save and reopen. Their access paths connected through roads to the existing network. Settlements 8, 15, 16 and 19 received 12, 17, 28 and 3 homes respectively. Both offline browsers produced 794 principal buildings and 492 secondary structures in total, with the 28 summit sites retained. Other seeds may have unsuitable ground or no valid route.
+
+The RGEO-22B audit across 18 worlds checked 80 settlements, 9,362 owned building and parcel footprints, 1,029 roads and 16,744 scatter instances. All checks passed. The Stress and seed 12 Wooded cases changed counts. The other 16 retained their recorded audit counts.

@@ -677,6 +677,40 @@ function nwPlanShelves(project,q,survey,request,seed,reserve,connect){
       }
      }
     }
+    // A broad terrace can pass close to town while its centroid is far
+    // outside the allowed reach. Sample parallel to the outer rim on
+    // the occupied (left) side, 13 m in for the 12 m starter lane.
+    // Use only remaining route trials and the normal full district checks.
+    if(reserve.connectedOnly&&reserve.withinReach&&needs.terrace&&probes<limit&&q.search?.rims){
+     let samples=2048;
+     const strips=[];
+     surveyRims:for(const e of bands){
+      if(!high.has(e.id))continue;
+      const ring=e.geometry.polygons[0].outer;
+      for(const [i,a] of ring.entries()){
+       const b=ring[(i+1)%ring.length],dx=b.x-a.x,dy=b.y-a.y;
+       const length=Math.hypot(dx,dy),steps=Math.ceil(length/24);
+       for(let j=0;j<steps;j++){
+        if(!samples--)break surveyRims;
+        const t=(j+.5)/steps;
+        const f={x:a.x+t*dx-13*dy/length||0,y:a.y+t*dy+13*dx/length||0};
+        if(!reserve.withinReach(f,[f]))continue;
+        const at=ground.at(f);
+        if(at.wet||at.bandId!==e.id||at.heightMm<=0)continue;
+        const g={id:e.id,height:at.heightMm/1000,type:'terrace',coarse:false};
+        f.angle=Math.atan2(dy,dx);
+        strips.push({g,f,rank:close(f,valley)+g.height*3});
+       }
+      }
+     }
+     strips.sort((a,b)=>a.rank-b.rank);
+     for(const {g,f} of strips){
+      if(!needs.terrace||probes>=limit)break;
+      const n=district(g,f,'terrace',needs.terrace);
+      needs.terrace-=n;
+      if(n){reserve.usedRim=true;neighbors();}
+     }
+    }
     search.retriedHomes=retried;
     search.links=remaining-needs.terrace-needs.summit;
     search.linkTrials=probes-prior;
