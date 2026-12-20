@@ -60,9 +60,9 @@ function envelope(points,p){
   const vertices=[],m=nwCreateStructureMeter();
   for(const {x,y,r} of points){
    const l=Math.max(-p.width/2,Math.floor((x-r)/step)*step);
-   const h=Math.min(p.width/2,Math.ceil((x+r)/step)*step);
+   const h=Math.min(p.width/2,Math.ceil((x+r)/step)*step)||0;
    const b=Math.max(-p.height/2,Math.floor((y-r)/step)*step);
-   const t=Math.min(p.height/2,Math.ceil((y+r)/step)*step);
+   const t=Math.min(p.height/2,Math.ceil((y+r)/step)*step)||0;
    vertices.push({x:l,y:b},{x:h,y:t},{x:l,y:t},{x:h,y:b});
   }
   vertices.sort((a,b)=>a.x-b.x||a.y-b.y);
@@ -126,6 +126,13 @@ function nwOutlineBend(a,b,segments){
  }
  return {a,point:{x:(a.x+b.x)/2-v*depth||0,y:(a.y+b.y)/2+u*depth||0},saved:h*depth};
 }
+// At a clipped world edge a street can be exactly tangent to the frame.
+// Both endpoints must still clear the edge by the full half-width.
+function nwOutlineClear(a,b,c,d,r,p,m){
+ if(c.x===d.x&&Math.abs(c.x)===p.width/2&&Math.max(Math.abs(a.x),Math.abs(b.x))+r<=p.width/2)return true;
+ if(c.y===d.y&&Math.abs(c.y)===p.height/2&&Math.max(Math.abs(a.y),Math.abs(b.y))+r<=p.height/2)return true;
+ return !nwGeometrySegmentsNear(a,b,c,d,r,m);
+}
 function nwSculptSettlement(group,p,groups){
  const {points,segments,e}=group;
  const old=e.geometry.polygons[0].outer;
@@ -155,7 +162,7 @@ function nwSculptSettlement(group,p,groups){
   const polygons=[{outer,holes:[]}],m=nwCreateStructureMeter();
   if(group.parts.some(parts=>nwClassifyOccupiedArea(parts,polygons,m)!=='contained'))continue;
   if(group.lines.some(({route,r})=>nwGeometryPointLocation(route[0],polygons,m)!=='inside'||
-   route.slice(1).some((b,j)=>outer.some((a,i)=>nwGeometrySegmentsNear(route[j],b,a,outer[(i+1)%outer.length],r,m)))))continue;
+   route.slice(1).some((b,j)=>outer.some((a,i)=>!nwOutlineClear(route[j],b,a,outer[(i+1)%outer.length],r,p,m)))))continue;
   return polygons;
  }
 }
@@ -207,11 +214,23 @@ export function nwFitWorldOutlines(world,p,city,only=null,finish=false){
  }
  let changed=false;
  for(const {e,points,expand} of groups.values())if(expand){
-  const polygons=envelope(points.concat(e.geometry.polygons.flatMap(part=>part.outer.map(v=>({...v,r:0})))),p);
-  for(const other of groups.values())if(other.e!==e){
-   const state=nwClassifyOccupiedArea(polygons,other.e.geometry.polygons,nwCreateStructureMeter());
-   if(state==='contained'||state==='partial-overlap')
-    throw new NwDiagnosticError('GEOMETRIC_CONFLICT','Settlement expansion would overlap another settlement.');
+  const original=e.geometry.polygons.flatMap(part=>part.outer.map(v=>({...v,r:0})));
+  let polygons=envelope(points.concat(original),p);
+  function overlapsNeighbor(){
+   for(const other of groups.values())if(other.e!==e){
+    const state=nwClassifyOccupiedArea(polygons,other.e.geometry.polygons,nwCreateStructureMeter());
+    if(state==='contained'||state==='partial-overlap')return true;
+   }
+   return false;
+  }
+  if(overlapsNeighbor()){
+   // In the final fit the full road and property footprint is known.
+   // Keep 5 cm of the 1 m margin and drop unused reserve land on a tight fit.
+   if(finish){
+    const center=city.summary.regionPlan.centers.find(c=>ids[c.id-1]===e.id);
+    polygons=envelope([...points.map(v=>({...v,r:v.r-.95})),{x:center.x,y:center.y,r:1}],p);
+   }
+   if(!finish||overlapsNeighbor())throw new NwDiagnosticError('GEOMETRIC_CONFLICT','Settlement expansion would overlap another settlement.');
   }
   es.set(e.id,{...e,geometry:{...e.geometry,polygons}});
   groups.get(e.id).e=es.get(e.id);
@@ -278,11 +297,28 @@ export function nwTrimLocalStreets(streets,hub,relations,p){
   caps.set(endId,{x:a.x+t*(b.x-a.x)||0,y:a.y+t*(b.y-a.y)||0,z:b.z});
   keep.add(startId);
  }
+ // Clipping an exit can strand an otherwise valid spur. Never retain a
+ // detached component or discard a route needed by an occupied property.
+ if(remove.size&&hub){
+  const neighbors=new Map();
+  for(const {id,payload:{startId:a,endId:b}} of roads)if(!remove.has(id)){
+   if(!neighbors.has(a))neighbors.set(a,[]);
+   if(!neighbors.has(b))neighbors.set(b,[]);
+   neighbors.get(a).push(b);neighbors.get(b).push(a);
+  }
+  const connected=new Set([hub.id]);
+  for(const id of connected)for(const next of neighbors.get(id)??[])connected.add(next);
+  for(const road of roads)if(!remove.has(road.id)&&!connected.has(road.payload.startId)){
+   if(relations.some(link=>link.targetId===road.id||link.sourceId===road.id))outside('street');
+   remove.add(road.id);remove.add(road.payload.startId);remove.add(road.payload.endId);
+  }
+ }
  for(const [id,v] of caps){
   if(keep.has(id))outside('shared junction');
   byId.get(id).geometry.position=v;
  }
  for(const e of byId.values())if(e.kind==='junction'&&!keep.has(e.id)&&!caps.has(e.id)&&(cutNodes.has(e.id)||!nwOnMap(p,e.geometry.position)))remove.add(e.id);
+ if(relations.some(link=>remove.has(link.sourceId)||remove.has(link.targetId)))outside("referenced street");
  for(const [original,row] of streets)if(remove.has(row.id))streets.delete(original);
  return remove;
 }

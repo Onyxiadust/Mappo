@@ -477,7 +477,9 @@ function* nwRegionalStages(base,p,cache,tune){
   return result;
  }
  const levels=p.regionPlan.density;
- if((p.stage??p.formatVersion)>=24&&levels){
+ // Pre-Town architecture widens properties into vacant frontage during parcel planning.
+ // Plan at the requested density so those opportunities remain visible.
+ if((p.stage??p.formatVersion)>=24&&levels&&(p.regionPlan.town||!p.regionPlan.architecture)){
   const full={...p,regionPlan:{...p.regionPlan,density:{0:100}}};
   const key=cache&&nwRegionalCacheKey(full,nwPhysicalTuning(tune));
   const city=cache&&cache.capacityKey===key?cache.capacity:yield* nwCompleteRegion(base,full,cache,tune);

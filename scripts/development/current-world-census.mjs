@@ -119,6 +119,7 @@ function evaluate(p){
    // Audit actual ownership independently of the planner's totals.
    const vacant=new Map(entities.filter(e=>e.kind==='settlement').map(e=>[e.id,e.geometry.polygons]));
    check(vacant.size===c.length,'missing settlement records');
+   check([...vacant.values()].every(parts=>parts.every(part=>part.outer.length<=16)),'settlement vertex limit');
    const parent=new Map(world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
    for(const house of buildings)if(house.payload.functionalClass==='access-required'){
     let id=house.id;

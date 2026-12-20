@@ -511,3 +511,19 @@ test('RGEO-23 | a generated L-shaped settlement keeps a broad inward bend and fe
  assert.equal(nwGeometryPointLocation({x:65,y:65},land,nwCreateStructureMeter()),'outside');
  for(const lot of lots)assert.equal(nwClassifyOccupiedArea(lot.geometry.polygons,land),'contained');
 });
+
+test('RGEO-29A | clipping a street removes its detached spur only when unoccupied',async()=>{
+ const {nwTrimLocalStreets}=await import('../src/native/world-bounds.js');
+ const node=(id,x)=>({id,kind:'junction',geometry:{position:{x,y:0,z:0}}});
+ const road=(id,startId,endId,interior=[])=>({id,kind:'road',payload:{startId,endId,width:4},geometry:{interior}});
+ const hub=node('hub',0);
+ const rows=[node('a',5),node('b',20),node('c',30),road('main','hub','a'),
+  road('exit','a','b',[{x:60,y:0,z:0}]),road('spur','b','c')];
+ const streets=new Map(rows.map(e=>[e.id,e])),p={width:100,height:100};
+ for(const targetId of ['spur','c']){
+  assert.throws(()=>nwTrimLocalStreets(streets,hub,[{sourceId:'home',targetId}],p),/boundary/);
+  assert.equal(streets.size,rows.length);
+ }
+ nwTrimLocalStreets(streets,hub,[],p);
+ assert.deepEqual([...streets.keys()],['a','main']);
+});
