@@ -79,7 +79,8 @@ function band(value,m,entries,index,costs){
 function boundaryContact(a,b,m){
  // A validated child ring can only touch parent edges that reach its box.
  // Strict comparisons retain every tangent edge for exact testing.
- if(a.length*b.length>=256){
+ // Keep standalone terrain and older town planners on their original work schedule.
+ if(active&&a.length*b.length>=256){
   let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
   for(const v of b){
    m.spend();

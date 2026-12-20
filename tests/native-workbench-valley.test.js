@@ -530,6 +530,8 @@ test('RGEO-29A | clipping a street removes its detached spur only when unoccupie
 
 test('RGEO-29B | terrain pruning preserves exact tangent and crossing checks',async()=>{
  const {nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const {nwTerrainDraftSteps}=await import('../src/native/engine/world-terrain.js');
+ const prepare=rows=>nwTerrainDraftSteps((function*(){return nwPrepareTerrainBands(rows);})()).next().value;
  const band=(id,r,x,parentId=null)=>({
   id:'e:'+'a'.repeat(32)+':'+id,kind:'terrainBand',origin:'generated',
   payload:{name:'Tier',deltaMm:1000,parentId},
@@ -539,6 +541,6 @@ test('RGEO-29B | terrain pruning preserves exact tangent and crossing checks',as
   })}]}
  });
  const parent=band(1,100,0);
- for(const x of [0,79])nwPrepareTerrainBands([parent,band(2,20,x,parent.id)]);
- for(const x of [80,81,130])assert.throws(()=>nwPrepareTerrainBands([parent,band(2,20,x,parent.id)]),/strictly contained/);
+ for(const x of [0,79])prepare([parent,band(2,20,x,parent.id)]);
+ for(const x of [80,81,130])assert.throws(()=>prepare([parent,band(2,20,x,parent.id)]),/strictly contained/);
 });

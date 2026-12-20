@@ -166,7 +166,8 @@ function evaluate(p){
    row.secondLots=replay.summary.parcels.count;
    row.secondReplannedFrom=replay.summary.parcels.replannedFrom??0;
   }
-  if(!row.preserved||!row.replay)throw Error('Archive or replay mismatch');
+  if(!row.preserved)throw Error('Archive changed on reopening');
+  if(!row.replay)throw Error('Replay mismatch: '+row.lots+' lots vs '+row.secondLots);
   row.status=issues.length?'partial':'complete';row.reason=issues.join(', ');
  }catch(e){
   row.status=phase==='generate'&&/no clear|capacity|could not|cannot|no .*fit|not enough|budget|no .*site|no .*ground|no .*route|insufficient/i.test(e.message)?'refused':'invalid';
