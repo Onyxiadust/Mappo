@@ -1793,7 +1793,7 @@ function nwRouteTown(input,field,m){
     if(styled)for(const i of members){
      m.spend();
      const e=project.world.entities[i];
-     roofs.push({targetId:e.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,e.payload.height)}}});
+     roofs.push({targetId:e.id,settings:{generatedRoofFields:['profile','material','visualHeightMetres'],roof:{profile,material,visualHeightMetres:Math.min(30,e.payload.height)}}});
     }
     const {x,y}=specs[index].geometry.transform;
     rows.push({...(key?{key,parcelId:project.world.entities[parcelIndex].id}:{}),district,x,y,principalId:ids[0],memberIds:ids.slice(1),styled});

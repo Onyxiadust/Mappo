@@ -759,3 +759,19 @@ All five settings panels share a one-entry cache for the previous validated auto
 A local Firefox comparison at 1600 × 1000 used the default Medium world, seed 42. One run per build measured the time from slider input until comparison controls were visible. Across the five selections median first preview time changed from 889 to 791 ms. Two returns to the same setting per panel gave a pooled median of 804 versus 7 ms. These are local observations, not timing guarantees. The cached views matched the first results pixel for pixel. The same workflow also passed with workers disabled.
 
 The integrated review applied settlement 1 at 25%, forest 1 at 15%, lake 4 at 82%, road 33 at 4 m and river 2 at 92%. The five settings were retained when revisiting their panels. The native save opened with 475 entities and 458 relationships and matched after saving again except for the timestamp. The browser regression also checks the five undo steps and original map. No schema or preset changes.
+
+## Deferred proposals after RGEO-29C · December 20, 2026
+
+The owner paused Royal Geography to focus on the main editor’s interface and navigation. These five proposals are parked for later review. Their numbers reserve the sequence and do not imply implementation approval.
+
+| Batch | Proposal | Intended behavior in Generation Studio |
+|---|---|---|
+| RGEO-30 | The Living Rivers | Drag river control points, insert and remove vertices, reshape courses and update affected crossings. |
+| RGEO-31 | The Living Roads | Drag roads and junctions and reconcile driveways and bridges. |
+| RGEO-32 | The Moving Kingdom | Move entire settlements, forests and lakes and reconnect affected infrastructure. |
+| RGEO-33 | The Cartographer’s Brush | Draw new settlements, forests, lakes, rivers and roads directly on the generated map. |
+| RGEO-34 | The Adaptive World | Reconcile nearby geography, vegetation, properties and infrastructure after local edits. |
+
+Preview the change before applying it. Highlight conflicts in red, preserve unaffected geography and provide undo. Never silently destroy authored work, leave a settlement empty or disconnect infrastructure. Preserve performance and validation budgets.
+
+Resume from the qualified RGEO-29C checkpoint at 11897ae2998979158e67c6528fce420387e6f713, taking subsequent editor changes into account.

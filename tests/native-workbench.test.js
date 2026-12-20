@@ -2175,3 +2175,266 @@ test('RV3-08 | survey bins preserve the full scan across holes, corners and mixe
  // Includes fit order, distances, rotation, frontage and the original work charges.
  assert.equal(hash.digest('hex'),'ef7a2ee2664d9f0f10a39ea739bdbdeb719a862266d8de8e4084fc6495f079bc');
 });
+
+test('RCH-01 through 03 | cosmetic census, field inheritance, physical isolation and native history',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCharacterCount,nwEmptyCanvas,nwCanvasContext,nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Royal Character'});
+ h.open(h.save()); // Compare the same canonical archive ordering before and after.
+ const project=h.view().document.project,before=structuredClone(project),entities=project.world.entities;
+ const houses=entities.filter(e=>e.kind==='building'),[first,second]=houses;
+ const town=entities.find(e=>e.kind==='settlement'),region=entities.find(e=>e.kind==='region');
+ for(const e of [town,region])assert.equal(nwCharacterCount(project,e.id),houses.length);
+ const canvas=nwEmptyCanvas();
+ const base={color:[{value:'#ac483aff'}],material:[{value:'tile'}],profile:[{value:'gabled'}],visualHeightMetres:{value:8,variation:2}};
+ const local={material:[{value:'slate'}],profile:[{value:'flat',weight:0},{value:'hipped',weight:10}]};
+ canvas.objects=[{targetId:town.id,settings:{character:base}},{targetId:region.id,settings:{character:local}},
+  {targetId:first.id,settings:{roof:{color:'#121212ff',profile:'auto',visualHeightMetres:0}}}];
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ const style=()=>h.previewCanvasAppearance({text:JSON.stringify(canvas),expectedRevision:h.view().revision});
+ const roof=id=>{const d=h.view().document;return nwAppearanceRoof(nwCanvasContext(d.canvas,d.project),id);};
+ style();assert.equal(h.view().document.canvas,undefined);h.cancelMove();
+ apply(style());assert.deepEqual(h.view().document.project,before);
+ assert.deepEqual(roof(first.id),{color:'#121212ff',profile:'auto',material:'slate',visualHeightMetres:0});
+ const drawn=houses.map(e=>roof(e.id));
+ assert.equal(drawn[1].profile,'hipped');assert.equal(drawn[1].color,'#ac483aff');
+ assert(drawn.slice(1).every(r=>r.visualHeightMetres>=6&&r.visualHeightMetres<=10));
+ const save=h.save();h.undo();assert.equal(h.view().document.canvas,undefined);
+ h.redo();assert.deepEqual(houses.map(e=>roof(e.id)),drawn);
+ h.open(save);assert.deepEqual(houses.map(e=>roof(e.id)),drawn);assert.deepEqual(h.view().document.project,before);
+ apply(h.previewMove({targetId:region.id,dx:200,dy:0}));
+ assert.equal(nwCharacterCount(h.view().document.project,region.id),0);
+ assert.equal(roof(second.id).material,'tile');assert.equal(roof(second.id).profile,'gabled');
+ assert.equal(roof(first.id).color,'#121212ff');
+ h.undo();assert.deepEqual(houses.map(e=>roof(e.id)),drawn);
+ for(const invalid of [{material:[]},{profile:[{value:'flat',weight:0}]},{color:[{value:'#ffffff00'}]},
+  {material:[{value:'tile'},{value:'tile'}]},{visualHeightMetres:{value:29,variation:2}},{density:1}]){
+  const x=structuredClone(canvas);x.objects[0].settings.character=invalid;
+  assert.throws(()=>nwValidateCanvas(x,project));
+ }
+ const bad=structuredClone(canvas);bad.objects[0].targetId=second.id;assert.throws(()=>nwValidateCanvas(bad,project));
+});
+test('RCH-01 | holes, shared edges, multipart territories and moved footprints',async()=>{
+ const {nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const box=(x,y,w)=>[{x,y},{x:x+w,y},{x:x+w,y:y+w},{x,y:y+w}];
+ const region={kind:'region',id:'ward',geometry:{kind:'area',polygons:[{outer:box(0,0,20),holes:[box(4,4,4).reverse()]},{outer:box(30,0,10),holes:[]}]}};
+ const homes=[[6,6],[0,10],[35,5],[21,5]].map(([x,y],id)=>({id,kind:'building',geometry:{kind:'area',polygons:[{outer:box(x-1,y-1,2),holes:[]}]}}));
+ const p={world:{entities:[region,...homes]}};
+ assert.equal(nwCharacterCount(p,'ward'),2);
+ homes[0].geometry.polygons[0].outer=box(11,11,2);
+ assert.equal(nwCharacterCount(p,'ward'),3);
+});
+test('RCH-03 | independent, proportional, stable choices with minimal churn',async()=>{
+ const {nwCharacterResolve}=await import('../src/native/engine/world-canvas.js');
+ const rows=[{value:'tile',weight:2},{value:'slate',weight:1},{value:'stone',weight:1}];
+ let hits=0;
+ for(let i=0;i<10000;i++){
+  const pick=material=>nwCharacterResolve('home:'+i,{material}).material;
+  const a=pick(rows),b=pick([{value:'tile',weight:3},...rows.slice(1)]);
+  assert.equal(a,pick([...rows].reverse()));assert(a===b||b==='tile');
+  if(a==='tile')hits++;
+ }
+ assert(hits>4800&&hits<5200);
+});
+test('RCH-02 | generated defaults yield per field and explicit edits survive a new character',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwArchitectCanvas}=await import('../src/native/grand-architects.js');
+ const {nwCanvasContext,nwMarkRoofOverride}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Districts'});
+ const p=h.view().document.project,homes=p.world.entities.filter(e=>e.kind==='building');
+ const s=nwArchitectCanvas(p,{wings:0,properties:homes.map(()=>({profile:'flat',material:'tile',auxiliaries:[]}))});
+ const town=p.world.entities.find(e=>e.kind==='settlement');
+ const save=()=>{
+  h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision}),[]);
+  h.open(h.save());
+  const d=h.view().document;
+  return nwAppearanceRoof(nwCanvasContext(d.canvas,d.project),homes[0].id);
+ };
+ const original=save();
+ assert.equal(original.profile,'flat');
+ s.objects.push({targetId:town.id,settings:{character:{profile:[{value:'gabled'}],material:[{value:'stone'}]}}});
+ assert.deepEqual(save(),{...original,profile:'gabled',material:'stone'});
+ nwMarkRoofOverride(s.objects[0].settings,'material');
+ assert.deepEqual(save(),{...original,profile:'gabled'});
+ s.objects.pop();
+ assert.deepEqual(save(),original);
+});
+test('RCH-04 | a dragged share stays fixed and all displayed percentages total 100',async()=>{
+ const {nwPaletteShares}=await import('../src/native/preview-workbench.js');
+ assert.deepEqual(nwPaletteShares([1,1,1]),[34,33,33]);
+ assert.deepEqual(nwPaletteShares([70,20,10],0,40),[40,40,20]);
+ assert.deepEqual(nwPaletteShares([0,100,0],1,0),[50,0,50]);
+ for(let n=2;n<=32;n++)for(const value of [0,1,32,50,99,100]){
+  const weights=Array.from({length:n},(_,i)=>i%4);
+  const shares=nwPaletteShares(weights,n-1,value);
+  assert.equal(shares[n-1],value);
+  assert.equal(shares.reduce((a,b)=>a+b),100);
+  assert(shares.every(x=>Number.isInteger(x)&&x>=0));
+ }
+});
+
+test('RCH-08 | regional influence selects one stable subset across fields without altering physical data',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwEmptyCanvas,nwCanvasContext,nwValidateCanvas,nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Regional influence'});h.open(h.save());
+ const p=h.view().document.project,es=p.world.entities,homes=es.filter(e=>e.kind==='building');
+ const town=es.find(e=>e.kind==='settlement'),region=es.find(e=>e.kind==='region');
+ assert.equal(nwCharacterCount(p,region.id),homes.length);
+ const base={color:[{value:'#aabbccff'}],material:[{value:'tile'}],profile:[{value:'flat'}],visualHeightMetres:{value:5}};
+ const local={material:[{value:'slate'}],profile:[{value:'gabled'}],visualHeightMetres:{value:10}};
+ const state=nwEmptyCanvas();
+ state.objects=[{targetId:town.id,settings:{character:base}},{targetId:region.id,settings:{character:local}}];
+ const apply=()=>h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:h.view().revision}),[]);
+ function regional(){
+  const d=h.view().document,ctx=nwCanvasContext(d.canvas,d.project);
+  const ids=[];
+  for(const e of homes){
+   const r=nwAppearanceRoof(ctx,e.id),on=r.material==='slate';
+   assert.equal(r.profile,on?'gabled':'flat');
+   assert.equal(r.visualHeightMetres,on?10:5);
+   assert.equal(r.color,'#aabbccff');
+   if(on)ids.push(e.id);
+  }
+  return ids;
+ }
+ apply();assert.equal(regional().length,homes.length);
+ let prior=[];
+ for(const percent of [0,25,50,75,100]){
+  local.influence=percent;apply();
+  const selected=regional();
+  assert.equal(selected.length,Math.round(homes.length*percent/100));
+  assert(prior.every(id=>selected.includes(id)));prior=selected;
+  assert.deepEqual(h.view().document.project,p);
+  if(percent===50){
+   const bytes=h.save();h.undo();h.redo();assert.deepEqual(regional(),selected);
+   h.open(bytes);assert.deepEqual(regional(),selected);
+  }
+ }
+ local.influence=50;apply();
+ const chosen=regional()[0];
+ state.objects.push({targetId:chosen,settings:{roof:{material:'stone'}}});
+ apply();
+ const roof=nwAppearanceRoof(nwCanvasContext(h.view().document.canvas,p),chosen);
+ assert.equal(roof.material,'stone');assert.equal(roof.profile,'gabled');
+ for(const influence of [-1,101,NaN,'50'])assert.throws(()=>nwValidateCanvas({...state,objects:[{targetId:region.id,settings:{character:{...local,influence}}}]},p));
+ for(const [targetId,character] of [[town.id,{...base,influence:45}],[region.id,{influence:40}]]){
+  assert.throws(()=>nwValidateCanvas({...state,objects:[{targetId,settings:{character}}]},p));
+ }
+});
+test('RCH-09 | built-in and rolled presets round-trip in one reversible appearance edit',async()=>{
+ const {nwCharacterPresets,nwRandomCharacter,nwCharacterCapture}=await import('../src/native/preview-character-presets.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwEmptyCanvas,nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
+ const host=nwCreateEditorHost();
+ host.generate({preset:'small',seed:42,name:'Architecture presets'});host.open(host.save());
+ const project=host.view().document.project,entities=project.world.entities;
+ const region=entities.find(e=>e.kind==='region'),house=entities.find(e=>e.kind==='building');
+ const single={targetId:house.id,settings:{roof:{color:'#aa1122ff',material:'tile'}}};
+ let seed=9;
+ const draw=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ const looks=nwCharacterPresets();
+ assert.equal(new Set(looks.map(r=>r.name)).size,6);
+ const samples=Array.from({length:32},()=>nwRandomCharacter(draw));
+ assert.equal(new Set(samples.map(s=>JSON.stringify(s))).size,32);
+ for(const settings of [...looks.map(r=>r.settings),...samples]){
+  const value=nwCharacterCapture({...settings,influence:0});
+  assert.deepEqual(value,settings);
+  const state=nwEmptyCanvas();
+  state.objects=[single,{targetId:region.id,settings:{character:{...value,influence:50}}}];
+  nwValidateCanvas(state,project);
+  if(!samples.includes(settings)||settings===samples[0]){
+   const prior=host.view().document.canvas;
+   host.applyMove(host.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:host.view().revision}),[]);
+   const applied=host.view().document.canvas;
+   assert.deepEqual(applied.objects.find(o=>o.targetId===house.id),single);
+   host.undo();assert.deepEqual(host.view().document.canvas,prior);
+   host.redo();assert.deepEqual(host.view().document.canvas,applied);
+   host.open(host.save());assert.deepEqual(host.view().document.canvas,applied);
+   assert.deepEqual(host.view().document.project,project);
+  }
+ }
+});
+test('RCH-09 | named presets preserve inherited fields and exclude regional influence',async()=>{
+ const {nwCharacterLibrary}=await import('../src/native/preview-character-presets.js');
+ let data;
+ const store=()=>({getItem:()=>data,setItem:(key,value)=>{data=value;}});
+ const saved=nwCharacterLibrary(store);
+ assert(!saved.save('Empty',{influence:0}));
+ assert(saved.save(' Slate ',{material:[{value:'slate'}],influence:75}));
+ assert(!saved.save('slate',{profile:[{value:'flat'}]}));
+ const [row]=nwCharacterLibrary(store).read();
+ assert.deepEqual(row,{name:'Slate',settings:{material:[{value:'slate'}]}});
+ assert(saved.remove(row));assert.deepEqual(saved.read(),[]);
+});
+test('RCH-10 | repeated draws reuse weighted choices across 3261 homes and invalidate on geometry or appearance edits',async()=>{
+ const {nwCanvasContext,nwEmptyCanvas,nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const {nwCharacterPresets}=await import('../src/native/preview-character-presets.js');
+ function area(id,kind,x,y,w){
+  const outer=[{x,y},{x:x+w,y},{x:x+w,y:y+w},{x,y:y+w}];
+  return {id,kind,geometry:{kind:'area',polygons:[{outer,holes:[]}]}};
+ }
+ const homes=Array.from({length:3261},(_,i)=>area('b'+i,'building',i%60*10,Math.floor(i/60)*10,5));
+ const project={world:{entities:Object.freeze([area('town','settlement',0,0,600),area('ward','region',0,0,600),...homes])}};
+ const looks=nwCharacterPresets(),state=nwEmptyCanvas();
+ state.objects=[{targetId:'town',settings:{character:looks[0].settings}},
+  {targetId:'ward',settings:{character:{...looks[5].settings,influence:50}}}];
+ const c=nwCanvasContext(state,project);
+ const draw=context=>homes.map(e=>nwAppearanceRoof(context,e.id));
+ const roofs=draw(c);
+ assert.equal(roofs.filter(r=>r.visualHeightMetres>=10).length,1631);
+ const cached=c.character.get('b0').resolved;
+ assert(cached);
+ nwAppearanceRoof(c,'b0').color='#ffffffff';
+ assert.deepEqual(draw(c),roofs);
+ assert.equal(c.character.get('b0').resolved,cached);
+ const paused=structuredClone(state);
+ paused.objects[1].settings.character.influence=0;
+ assert(draw(nwCanvasContext(paused,project)).every(r=>r.visualHeightMetres<=9));
+ const moved={world:{entities:Object.freeze(project.world.entities.map(e=>e.id==='b0'?area('b0','building',700,700,5):e))}};
+ assert.equal(nwCharacterCount(moved,'town'),3260);
+ assert.deepEqual(nwAppearanceRoof(nwCanvasContext(state,moved),'b0'),{});
+ assert.deepEqual(draw(c),roofs);
+});
+test('RCH-10 | clean host reopens layered town, region and hand edits after undo and redo',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCanvasContext,nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const {nwCharacterPresets}=await import('../src/native/preview-character-presets.js');
+ const host=nwCreateEditorHost(),fresh=nwCreateEditorHost();
+ host.generate({preset:'large',seed:42,name:'Character qualification'});
+ host.open(host.save());
+ const original=host.view().document.project,entities=original.world.entities;
+ const homes=entities.filter(e=>e.kind==='building'),id=kind=>entities.find(e=>e.kind===kind).id;
+ const state=nwEmptyCanvas(),looks=nwCharacterPresets();
+ state.objects=[{targetId:id('settlement'),settings:{character:looks[4].settings}},
+  {targetId:id('region'),settings:{character:{...looks[1].settings,influence:37}}},
+  {targetId:homes[0].id,settings:{roof:{color:'#112233ff',visualHeightMetres:0}}}];
+ const draw=h=>{
+  const {canvas,project}=h.view().document,c=nwCanvasContext(canvas,project);
+  return homes.map(e=>nwAppearanceRoof(c,e.id));
+ };
+ function apply(){
+  const change=host.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:host.view().revision});
+  host.applyMove(change,change.effects.map(e=>e.id));
+ }
+ apply();
+ const roofs=draw(host);
+ assert.equal(roofs[0].color,'#112233ff');
+ assert.equal(roofs[0].visualHeightMetres,0);
+ state.objects.splice(1,1);apply();
+ const inherited=draw(host);
+ assert.notDeepEqual(inherited,roofs);
+ host.undo();assert.deepEqual(draw(host),roofs);
+ host.redo();assert.deepEqual(draw(host),inherited);
+ host.undo();fresh.open(host.save());
+ assert.deepEqual(fresh.view().document.canvas,host.view().document.canvas);
+ assert.deepEqual(draw(fresh),roofs);
+ assert.deepEqual(fresh.view().document.project,original);
+});

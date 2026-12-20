@@ -139,7 +139,7 @@ for(const engine of selected){
    await get('nw-kind').selectOption('parcel');await get('nw-entity').selectOption(id);await get('nw-tool-select').click();
    const pending=await page.evaluate(id=>window.Mappo.edit.preview({operation:'translate',targetId:id,dx:1,dy:0}),id);
    const press=async key=>{await get('nw-map').focus();await page.keyboard.press(key);};
-   await press('v');assert.equal(await get('nw-vertex-mode').inputValue(),'points');assert.equal(await get('nw-tool-vertices').getAttribute('aria-pressed'),'true');
+   await press('v');assert.equal(await get('nw-vertex-mode').inputValue(),'points');assert.equal(await get('nw-tool-select').getAttribute('aria-pressed'),'true');
    assert.equal(await get('nw-selected-id').textContent(),id);assert(await get('nw-apply').isDisabled());
    assert.equal(await page.evaluate(r=>{try{window.Mappo.edit.apply(r.reviewId,r.effects.map(e=>e.id));return 'accepted';}catch(e){return e.diagnostic?.code;}},pending),'STALE_REVIEW');
    await press('v');assert.equal(await get('nw-vertex-mode').inputValue(),'off');assert.equal(await get('nw-tool-select').getAttribute('aria-pressed'),'true');assert.equal(await get('nw-selected-id').textContent(),id);

@@ -165,7 +165,7 @@ export function nwArchitectCanvas(project,architecture,existing,estates){
   let i=buildings.length-rows.length-architecture.wings;
   for(const r of rows)for(let j=0;j<=r.auxiliaries.length;j++){
    const e=buildings[i++];
-   canvas.objects.push({targetId:e.id,settings:{roof:{profile:r.profile,material:r.material,visualHeightMetres:Math.min(30,e.payload.height)}}});
+   canvas.objects.push({targetId:e.id,settings:{generatedRoofFields:['profile','material','visualHeightMetres'],roof:{profile:r.profile,material:r.material,visualHeightMetres:Math.min(30,e.payload.height)}}});
   }
  }
  for(const e of estates??[]){
@@ -174,7 +174,7 @@ export function nwArchitectCanvas(project,architecture,existing,estates){
   canvas.objects.push({targetId:entities[start].id,settings:{surfaces:{'ground.parcel':{color,variation:1}}}});
   if(!architecture)for(let j=1;j<=1+e.auxiliaries.length;j++){
    const b=entities[start+j];
-   canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:b.payload.height}}});
+   canvas.objects.push({targetId:b.id,settings:{generatedRoofFields:['profile','material','visualHeightMetres'],roof:{profile,material,visualHeightMetres:b.payload.height}}});
   }
  }
  return canvas;

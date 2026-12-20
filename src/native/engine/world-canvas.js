@@ -5,7 +5,7 @@ import {nwValidateScatterState} from './world-scatter.js';
 import {nwGeometryWorldPolygons,nwGeometryPointLocation} from './world-geometry.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 export const NW_CANVAS_DOMAIN='mappo.canvas-appearance/1';
-export const NW_CANVAS_SCHEMA={"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"urn:mappostudio:canvas-appearance:1:rcv08a-review","$comment":"RCV08A REVIEW DRAFT. Authoring precheck only; semantic, metered contextual and archive admission are mandatory. No runtime implementation authorized.","type":"object","properties":{"format":{"const":"mappo-canvas-state"},"formatVersion":{"const":1},"requiredDomains":{"const":["mappo.canvas-appearance/1"]},"defaults":{"$ref":"#/$defs/city"},"regions":{"type":"array","maxItems":9216,"items":{"type":"object","properties":{"regionId":{"$ref":"#/$defs/entityId"},"settings":{"$ref":"#/$defs/scoped"}},"required":["regionId","settings"],"additionalProperties":false}},"objects":{"type":"array","maxItems":9216,"items":{"type":"object","properties":{"targetId":{"$ref":"#/$defs/entityId"},"settings":{"$ref":"#/$defs/scoped"}},"required":["targetId","settings"],"additionalProperties":false}}},"required":["format","formatVersion","requiredDomains","defaults","regions","objects"],"additionalProperties":false,"$defs":{"opaqueColor":{"type":"string","pattern":"^#[0-9a-f]{6}ff$"},"entityId":{"type":"string","pattern":"^e:[0-9a-f]{32}:[1-9][0-9]{0,15}$"},"ground":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"road":{"type":"object","properties":{"material":{"enum":["worn-stone","packed-earth"]},"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"rimColor":{"$ref":"#/$defs/opaqueColor"},"rimInsetMetres":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"bridge":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"rimColor":{"$ref":"#/$defs/opaqueColor"},"rimInsetMetres":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"water":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"bankColor":{"$ref":"#/$defs/opaqueColor"},"bankStrength":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"roof":{"type":"object","properties":{"profile":{"enum":["auto","flat","gabled","hipped"]},"material":{"enum":["auto","tile","slate","thatch","stone"]},"color":{"$ref":"#/$defs/opaqueColor"},"visualHeightMetres":{"type":"number","minimum":0,"maximum":30}},"required":[],"additionalProperties":false,"minProperties":1},"lighting":{"type":"object","properties":{"directionDegrees":{"type":"number","minimum":0,"maximum":360},"intensity":{"type":"number","minimum":0,"maximum":1},"color":{"$ref":"#/$defs/opaqueColor"},"shadows":{"type":"boolean"}},"required":[],"additionalProperties":false,"minProperties":1},"surfaces":{"type":"object","properties":{"ground.background":{"$ref":"#/$defs/ground"},"ground.settlement":{"$ref":"#/$defs/ground"},"ground.region":{"$ref":"#/$defs/ground"},"ground.parcel":{"$ref":"#/$defs/ground"},"road":{"$ref":"#/$defs/road"},"path":{"$ref":"#/$defs/road"},"water.river":{"$ref":"#/$defs/water"},"water.lake":{"$ref":"#/$defs/water"},"water.ocean":{"$ref":"#/$defs/water"},"bridge.wood":{"$ref":"#/$defs/bridge"},"bridge.stone":{"$ref":"#/$defs/bridge"},"bridge.iron":{"$ref":"#/$defs/bridge"}},"required":[],"additionalProperties":false,"minProperties":1},"scoped":{"type":"object","properties":{"surfaces":{"$ref":"#/$defs/surfaces"},"roof":{"$ref":"#/$defs/roof"}},"required":[],"additionalProperties":false,"minProperties":1},"city":{"type":"object","properties":{"surfaces":{"$ref":"#/$defs/surfaces"},"roof":{"$ref":"#/$defs/roof"},"lighting":{"$ref":"#/$defs/lighting"}},"required":[],"additionalProperties":false}}};
+export const NW_CANVAS_SCHEMA={"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"urn:mappostudio:canvas-appearance:1:rcv08a-review","$comment":"Canvas appearance with optional Royal Character fields. Semantic, contextual and archive admission are also required.","type":"object","properties":{"format":{"const":"mappo-canvas-state"},"formatVersion":{"const":1},"requiredDomains":{"const":["mappo.canvas-appearance/1"]},"defaults":{"$ref":"#/$defs/city"},"regions":{"type":"array","maxItems":9216,"items":{"type":"object","properties":{"regionId":{"$ref":"#/$defs/entityId"},"settings":{"$ref":"#/$defs/scoped"}},"required":["regionId","settings"],"additionalProperties":false}},"objects":{"type":"array","maxItems":9216,"items":{"type":"object","properties":{"targetId":{"$ref":"#/$defs/entityId"},"settings":{"$ref":"#/$defs/objectSettings"}},"required":["targetId","settings"],"additionalProperties":false}}},"required":["format","formatVersion","requiredDomains","defaults","regions","objects"],"additionalProperties":false,"$defs":{"opaqueColor":{"type":"string","pattern":"^#[0-9a-f]{6}ff$"},"entityId":{"type":"string","pattern":"^e:[0-9a-f]{32}:[1-9][0-9]{0,15}$"},"ground":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"road":{"type":"object","properties":{"material":{"enum":["worn-stone","packed-earth"]},"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"rimColor":{"$ref":"#/$defs/opaqueColor"},"rimInsetMetres":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"bridge":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"rimColor":{"$ref":"#/$defs/opaqueColor"},"rimInsetMetres":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"water":{"type":"object","properties":{"color":{"$ref":"#/$defs/opaqueColor"},"variation":{"type":"number","minimum":0,"maximum":1},"bankColor":{"$ref":"#/$defs/opaqueColor"},"bankStrength":{"type":"number","minimum":0,"maximum":1}},"required":[],"additionalProperties":false,"minProperties":1},"roof":{"type":"object","properties":{"profile":{"enum":["auto","flat","gabled","hipped"]},"material":{"enum":["auto","tile","slate","thatch","stone"]},"color":{"$ref":"#/$defs/opaqueColor"},"visualHeightMetres":{"type":"number","minimum":0,"maximum":30}},"required":[],"additionalProperties":false,"minProperties":1},"lighting":{"type":"object","properties":{"directionDegrees":{"type":"number","minimum":0,"maximum":360},"intensity":{"type":"number","minimum":0,"maximum":1},"color":{"$ref":"#/$defs/opaqueColor"},"shadows":{"type":"boolean"}},"required":[],"additionalProperties":false,"minProperties":1},"surfaces":{"type":"object","properties":{"ground.background":{"$ref":"#/$defs/ground"},"ground.settlement":{"$ref":"#/$defs/ground"},"ground.region":{"$ref":"#/$defs/ground"},"ground.parcel":{"$ref":"#/$defs/ground"},"road":{"$ref":"#/$defs/road"},"path":{"$ref":"#/$defs/road"},"water.river":{"$ref":"#/$defs/water"},"water.lake":{"$ref":"#/$defs/water"},"water.ocean":{"$ref":"#/$defs/water"},"bridge.wood":{"$ref":"#/$defs/bridge"},"bridge.stone":{"$ref":"#/$defs/bridge"},"bridge.iron":{"$ref":"#/$defs/bridge"}},"required":[],"additionalProperties":false,"minProperties":1},"scoped":{"type":"object","properties":{"surfaces":{"$ref":"#/$defs/surfaces"},"roof":{"$ref":"#/$defs/roof"}},"required":[],"additionalProperties":false,"minProperties":1},"city":{"type":"object","properties":{"surfaces":{"$ref":"#/$defs/surfaces"},"roof":{"$ref":"#/$defs/roof"},"lighting":{"$ref":"#/$defs/lighting"}},"required":[],"additionalProperties":false},"character":{"type":"object","properties":{"color":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","properties":{"value":{"$ref":"#/$defs/opaqueColor"},"weight":{"type":"number","minimum":0,"maximum":100}},"required":["value"],"additionalProperties":false,"minProperties":1}},"profile":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"object","properties":{"value":{"enum":["flat","gabled","hipped"]},"weight":{"type":"number","minimum":0,"maximum":100}},"required":["value"],"additionalProperties":false,"minProperties":1}},"material":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","properties":{"value":{"enum":["tile","slate","thatch","stone"]},"weight":{"type":"number","minimum":0,"maximum":100}},"required":["value"],"additionalProperties":false,"minProperties":1}},"visualHeightMetres":{"type":"object","properties":{"value":{"type":"number","minimum":0,"maximum":30},"variation":{"type":"number","minimum":0,"maximum":15}},"required":["value"],"additionalProperties":false,"minProperties":1},"influence":{"type":"number","minimum":0,"maximum":100}},"required":[],"additionalProperties":false,"minProperties":1},"objectSettings":{"type":"object","properties":{"surfaces":{"$ref":"#/$defs/surfaces"},"roof":{"$ref":"#/$defs/roof"},"character":{"$ref":"#/$defs/character"},"generatedRoofFields":{"type":"array","minItems":1,"maxItems":3,"uniqueItems":true,"items":{"enum":["profile","material","visualHeightMetres"]}}},"required":[],"additionalProperties":false,"minProperties":1}}};
 function nwCanvasFreeze(x){if(x&&typeof x==='object'){for(const v of Object.values(x))nwCanvasFreeze(v);Object.freeze(x);}return x;}
 nwCanvasFreeze(NW_CANVAS_SCHEMA);
 export const NW_CANVAS_LIMITS=Object.freeze({combinedRecords:9216,relations:10240,archiveBytes:20971520,historyEntries:32,historyBytes:16777216,inspectionWork:6000000,reviewWork:2000000,applyWork:4000000});
@@ -39,14 +39,160 @@ export function nwCanonicalCanvas(s,m=nwCreateStructureMeter()){const c=nwCanvas
 export function nwCanvasEmpty(s){return !Object.keys(s.defaults).length&&!s.regions.length&&!s.objects.length;}
 export function nwCanvasSameOrder(state,palette){const ids=new Set((palette?.regions??[]).map(r=>r.regionId)),a=state.regions.filter(r=>ids.has(r.regionId)).map(r=>r.regionId),common=new Set(a),wanted=(palette?.regions??[]).filter(r=>common.has(r.regionId)).map(r=>r.regionId);return a.every((id,i)=>id===wanted[i]);}
 export function nwCanvasSyncOrder(state,palette){if(!state)return state;const ids=new Set((palette?.regions??[]).map(r=>r.regionId)),rows=new Map(state.regions.filter(r=>ids.has(r.regionId)).map(r=>[r.regionId,r])),ordered=(palette?.regions??[]).filter(r=>rows.has(r.regionId)).map(r=>rows.get(r.regionId));let i=0;return {...state,regions:state.regions.map(r=>ids.has(r.regionId)?ordered[i++]:r)};}
+// Royal Character uses geometry alone. Never write derived membership into
+// admin-owner, building payloads, or the saved list of individual overrides.
+const NW_CHARACTER_INDEX=new WeakMap();
+function nwCharacterBounds(polygons){
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ for(const p of polygons)for(const v of p.outer){
+  left=Math.min(left,v.x);right=Math.max(right,v.x);
+  bottom=Math.min(bottom,v.y);top=Math.max(top,v.y);
+ }
+ return {left,right,bottom,top};
+}
+function nwCharacterCenter(polygons){
+ const {left,right,bottom,top}=nwCharacterBounds(polygons);
+ return {x:(left+right)/2,y:(bottom+top)/2};
+}
+function nwCharacterIndex(project,m=null){
+ const entities=project.world.entities;
+ let index=NW_CHARACTER_INDEX.get(entities);
+ if(!m&&index)return index;
+ const scopes=new Map(),homes=[];
+ for(const e of entities){
+  m?.spend();
+  if(e.kind==='region'||e.kind==='settlement')scopes.set(e.id,e);
+  if(e.kind==='building')homes.push({id:e.id,point:nwCharacterCenter(nwGeometryWorldPolygons(e,m??nwCreateStructureMeter()))});
+ }
+ homes.sort((a,b)=>a.point.x-b.point.x);
+ index={scopes,homes,counts:new Map(),rankings:new Map()};
+ if(!m&&Object.isFrozen(entities))NW_CHARACTER_INDEX.set(entities,index);
+ return index;
+}
+function nwCharacterVisit(index,id,visit,m=null){
+ const e=index.scopes.get(id);
+ if(!e)nwCanvasFail('settlement or region required');
+ const polygons=e.geometry.polygons,{left,right,bottom,top}=nwCharacterBounds(polygons);
+ const {homes}=index;
+ let lo=0,hi=homes.length;
+ while(lo<hi){const mid=(lo+hi)>>>1;if(homes[mid].point.x<left)lo=mid+1;else hi=mid;}
+ let count=0;
+ for(let i=lo;i<homes.length&&homes[i].point.x<=right;i++){
+  m?.spend();
+  const h=homes[i];
+  if(h.point.y<bottom||h.point.y>top)continue;
+  if(nwGeometryPointLocation(h.point,polygons,m??nwCreateStructureMeter())==='outside')continue;
+  count++;visit?.(h.id,e.kind);
+ }
+ index.counts.set(id,count);
+ return count;
+}
+export function nwCharacterCount(project,id){
+ const index=nwCharacterIndex(project);
+ return index.counts.get(id)??nwCharacterVisit(index,id);
+}
+function nwCharacterCheck(character){
+ for(const key of ['profile','material','color']){
+  const rows=character[key];if(!rows)continue;
+  if(!rows.length||!rows.some(r=>(r.weight??1)>0)||new Set(rows.map(r=>r.value)).size!==rows.length)
+   nwCanvasFail('expected distinct choices and a positive weight');
+ }
+ const h=character.visualHeightMetres;
+ if(h&&((h.variation??0)>Math.min(h.value,30-h.value)))nwCanvasFail('visual height variation exceeds range');
+}
+// Each choice has a stable independent draw. Increasing one weight can
+// only move houses toward that choice. No dependence on enumeration order.
+function nwCharacterUnit(id,key,value){
+ const text=id+'|'+key+'|'+value;
+ let h=2166136261;
+ for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+ h=Math.imul(h^(h>>>16),0x7feb352d);
+ h=Math.imul(h^(h>>>15),0x846ca68b);
+ return (((h^(h>>>16))>>>0)+.5)/4294967296;
+}
+export function nwCharacterResolve(id,character){
+ const out={};
+ for(const key of ['color','material','profile']){
+  const rows=character[key];if(!rows)continue;
+  let best=Infinity;
+  for(const {value,weight=1} of rows){
+   if(!weight)continue;
+   const score=Math.log(-Math.log(nwCharacterUnit(id,key,value)))-Math.log(weight);
+   if(score<best||score===best&&value<out[key]){best=score;out[key]=value;}
+  }
+ }
+ const h=character.visualHeightMetres;
+ if(h)out.visualHeightMetres=h.value+(h.variation??0)*(2*nwCharacterUnit(id,'height','')-1);
+ return out;
+}
+// A region uses the same ranked subset for every field. Increasing the
+// percentage only adds buildings. Geometry changes get a fresh index.
+export function nwInfluenceCount(count,percent){
+ return Math.round(count*percent/100);
+}
+function nwCharacterRank(index,key){
+ let ranked=index.rankings.get(key);
+ if(!ranked){
+  const rows=[];
+  nwCharacterVisit(index,key,id=>rows.push({id,score:nwCharacterUnit(id,'influence',key)}));
+  rows.sort((a,b)=>a.score-b.score||(a.id<b.id?-1:a.id>b.id?1:0));
+  ranked=rows.map(r=>r.id);
+  index.rankings.set(key,ranked);
+ }
+ return ranked;
+}
+function nwCharacterLayers(project,objects){
+ const layers=new Map();
+ // Object rows are canonical by ID. In overlapping scopes of the same
+ // kind the last ID wins per field, independent of world traversal order.
+ for(const [key,settings] of objects){
+  if(!settings.character)continue;
+  const {influence=100,...fields}=settings.character;
+  if(!influence)continue;
+  const index=nwCharacterIndex(project);
+  function assign(id,kind){
+   let row=layers.get(id);
+   if(!row){row={settlement:{},region:{},resolved:null};layers.set(id,row);}
+   Object.assign(row[kind],fields);
+  }
+  if(influence===100)nwCharacterVisit(index,key,assign);
+  else{
+   const ranked=nwCharacterRank(index,key),n=nwInfluenceCount(ranked.length,influence);
+   for(let i=0;i<n;i++)assign(ranked[i],'region');
+  }
+ }
+ return layers;
+}
+// The generator's roof is a fallback. A hand edit promotes just the
+// touched field to an explicit override, even if its value is unchanged.
+export function nwMarkRoofOverride(settings,key){
+ if(!settings?.generatedRoofFields)return;
+ const rest=settings.generatedRoofFields.filter(k=>k!==key);
+ if(rest.length)settings.generatedRoofFields=rest;else delete settings.generatedRoofFields;
+}
 function nwCanvasTarget(e,settings){
+ const fields=settings.generatedRoofFields;
+ if(fields&&(!fields.length||new Set(fields).size!==fields.length||fields.some(k=>!Object.hasOwn(settings.roof??{},k))))
+  nwCanvasFail('generated fields must identify distinct roof values');
+ if(settings.character){
+  if(!['region','settlement'].includes(e?.kind))nwCanvasFail('character requires a region or settlement');
+  if(settings.character.influence!==undefined&&(e.kind!=='region'||Object.keys(settings.character).length===1))
+   nwCanvasFail('influence requires a region with local appearance settings');
+  nwCharacterCheck(settings.character);
+ }
  const family={settlement:'ground.settlement',region:'ground.region',parcel:'ground.parcel',road:'road',accessPath:'path',waterBody:'water.'+e?.payload?.waterKind,bridgeSpan:'bridge.'+(e?.payload?.appearance??'wood')}[e?.kind];
  if(!e||settings.roof&&e.kind!=='building'||settings.surfaces&&(!family||Object.keys(settings.surfaces).some(k=>k!==family)))nwCanvasFail('incompatible or missing target');
 }
 export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palette=null,scatter=null){
  if(!nwIsNativeWorkMeter(m))nwCanvasFail('native meter required');const s=nwCanvasStructural(state,NW_CANVAS_SCHEMA,m),es=new Map(project.world.entities.map(e=>{m.spend();return[e.id,e];}));let surfaces=0,roofs=0,lights=0;
- const count=settings=>{surfaces+=Object.keys(settings.surfaces??{}).length;roofs+=settings.roof?1:0;lights+=settings.lighting?1:0;};count(s.defaults);
+ const count=settings=>{surfaces+=Object.keys(settings.surfaces??{}).length;roofs+=settings.roof||settings.character?1:0;lights+=settings.lighting?1:0;};count(s.defaults);
  for(const [rows,key]of [[s.regions,'regionId'],[s.objects,'targetId']]){const seen=new Set();for(const row of rows){m.spend();const e=es.get(row[key]);if(seen.has(row[key])||!e)nwCanvasFail('duplicate/missing target');seen.add(row[key]);if(key==='regionId'){if(e.kind!=='region')nwCanvasFail('region required');}else nwCanvasTarget(e,row.settings);count(row.settings);}}
+ // Charge spatial work on admission regardless of any warm display cache.
+ let census;
+ for(const row of s.objects)if(row.settings.character){
+  census??=nwCharacterIndex(project,m);
+  nwCharacterVisit(census,row.targetId,null,m);
+ }
  if(!nwCanvasSameOrder(s,palette))nwCanvasFail('region priority conflicts with Palette');s.objects.sort((a,b)=>a.targetId<b.targetId?-1:a.targetId>b.targetId?1:0);
  const empty=nwCanvasEmpty(s),records=empty?0:1+(Object.keys(s.defaults).length?1:0)+s.regions.length+s.objects.length+surfaces+roofs+lights,paletteRecords=palette?nwPaletteAppearanceRecordCount(palette,project,m):0,scatterRecords=scatter?nwValidateScatterState(scatter,project,m,palette).records:0,attachedRoofs=s.objects.filter(r=>r.settings.roof).length;
  // Each validated building can have one object roof and each parcel
@@ -58,11 +204,23 @@ export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palett
 }
 export function nwCanvasChanges(before,after){const a=before??nwEmptyCanvas(),b=after??nwEmptyCanvas(),out=[];if(JSON.stringify(a.defaults)!==JSON.stringify(b.defaults))out.push('defaults');for(const [kind,key]of [['regions','regionId'],['objects','targetId']]){const aa=new Map(a[kind].map(r=>[r[key],r])),bb=new Map(b[kind].map(r=>[r[key],r])),ids=kind==='objects'?[...new Set([...aa.keys(),...bb.keys()])].sort():[...bb.keys(),...[...aa.keys()].filter(k=>!bb.has(k))];for(const id of ids)if(JSON.stringify(aa.get(id))!==JSON.stringify(bb.get(id))||kind==='regions'&&a.regions.findIndex(r=>r.regionId===id)!==b.regions.findIndex(r=>r.regionId===id))out.push((kind==='regions'?'region:':'object:')+id);}return out;}
 const NW_CANVAS_CONTEXTS=new WeakMap();
-export function nwCanvasContext(state,project,palette=null){if(!state)return null;let by=NW_CANVAS_CONTEXTS.get(state);if(!by){by=new WeakMap();NW_CANVAS_CONTEXTS.set(state,by);}let c=by.get(project);if(c&&c.palette===palette)return c;const es=new Map(project.world.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter(),regions=state.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));c={state,project,palette,es,regions,objects:new Map(state.objects.map(r=>[r.targetId,r.settings]))};c.cells=nwCanvasBuildCells(c,m);by.set(project,c);return c;}
-export function nwCanvasPoint(c,targetId){const e=c?.es.get(targetId);if(!e)return null;const m=nwCreateStructureMeter(),points=nwGeometryWorldPolygons(e,m).flatMap(p=>p.outer);return {x:(Math.min(...points.map(p=>p.x))+Math.max(...points.map(p=>p.x)))/2,y:(Math.min(...points.map(p=>p.y))+Math.max(...points.map(p=>p.y)))/2};}
+export function nwCanvasContext(state,project,palette=null){if(!state)return null;let by=NW_CANVAS_CONTEXTS.get(state);if(!by){by=new WeakMap();NW_CANVAS_CONTEXTS.set(state,by);}let c=by.get(project);if(c&&c.palette===palette)return c;const es=new Map(project.world.entities.map(e=>[e.id,e])),m=nwCreateStructureMeter(),regions=state.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));c={state,project,palette,es,regions,objects:new Map(state.objects.map(r=>[r.targetId,r.settings]))};c.character=nwCharacterLayers(project,c.objects);c.cells=nwCanvasBuildCells(c,m);by.set(project,c);return c;}
+export function nwCanvasPoint(c,targetId){const e=c?.es.get(targetId);if(!e)return null;return nwCharacterCenter(nwGeometryWorldPolygons(e,nwCreateStructureMeter()));}
 export function nwCanvasResolved(c,family,targetId,point,category='surfaces',stop=null){
  if(!c)return {};const result={},set=settings=>Object.assign(result,category==='surfaces'?settings?.surfaces?.[family]:settings?.[category]);set(c.state.defaults);
- const m=nwCreateStructureMeter();if(point)for(const r of c.regions){if(r.regionId===stop)break;if(nwGeometryPointLocation(point,r.polygons,m)!=='outside')set(r.settings);}if(!stop&&targetId)set(c.objects.get(targetId));return result;
+ const m=nwCreateStructureMeter();if(point)for(const r of c.regions){if(r.regionId===stop)break;if(nwGeometryPointLocation(point,r.polygons,m)!=='outside')set(r.settings);}if(!stop&&targetId){
+  const layers=category==='roof'&&c.character?.get(targetId);
+  const settings=c.objects.get(targetId);
+  set(settings);
+  if(layers){
+   // Layers belong to this canvas/project pair. Reuse the weighted draw on
+   // redraw, keeping explicit overrides and the mutable return object separate.
+   const inherited=layers.resolved??=nwCharacterResolve(targetId,{...layers.settlement,...layers.region});
+   for(const [key,value] of Object.entries(inherited))
+    if(!Object.hasOwn(settings?.roof??{},key)||settings.generatedRoofFields?.includes(key))result[key]=value;
+  }
+ }
+ return result;
 }
 // Project-derived metadata changes are independently repeated in Review/Apply.
 export function nwCanvasAfterPhysical(state,before,after,intent,effects,m,addresses=[]){

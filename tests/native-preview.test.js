@@ -425,6 +425,9 @@ test('RL-A4 context picking preserves selected lower layers and adds or cycles o
  const hits=[{id:'building',kind:'building'},{id:'parcel',kind:'parcel'},{id:'region',kind:'region'},{id:'settlement',kind:'settlement'}];
  const current=['region','other'],before=structuredClone({hits,current});
  assert.equal(nwContextSelection(current,hits),current);
+ const road=[{id:'street',kind:'road'},hits[3]];
+ assert.deepEqual(nwContextSelection(['settlement'],road),['street']);
+ assert.deepEqual(nwContextSelection(['settlement'],road,false,true),['settlement']);
  assert.deepEqual(nwContextSelection(['other'],hits),['building']);
  assert.deepEqual(nwContextSelection(current,[]),[]);
  assert.equal(nwNextOverlap(hits,['region']),'settlement');

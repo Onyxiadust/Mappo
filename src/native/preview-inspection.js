@@ -64,11 +64,12 @@ export function nwBoxNativeCandidates(plan,a,b,kind='auto',m=nwCreateStructureMe
  }
  return hits.sort((a,b)=>{m.spend();return kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||(a.id<b.id?-1:a.id>b.id?1:0);});
 }
-// Preserve selected lower layers/groups and the target of a pending Review.
+// Ordinary right-clicks follow the top hit. Preserve groups and explicit overlap choices.
 // Proposed retirement or movement can remove the accepted target from hits.
-export function nwContextSelection(current,hits,reviewPending=false){
+export function nwContextSelection(current,hits,reviewPending=false,cycled=false){
  if(reviewPending)return current;
  const ids=new Set(current);
+ if(current.length===1&&!cycled&&hits[0]?.id!==current[0])return hits.length?[hits[0].id]:[];
  if(hits.some(h=>ids.has(h.id))||!current.length&&!hits.length)return current;
  return hits.length?[hits[0].id]:[];
 }

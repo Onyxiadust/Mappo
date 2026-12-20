@@ -66,8 +66,8 @@
     },
     {
       "name": "town-generator.js",
-      "sha256": "7bfa03299dd7fc35e77f2bed404b8713f4f9314e18200e18f56c2f1d41b40e30",
-      "bytes": 144755
+      "sha256": "5060eb9109796e3dce44900949fcd470cd4a934202f4a4edd18af985853ebe6a",
+      "bytes": 144819
     },
     {
       "name": "world-access-inventory.js",
@@ -131,8 +131,8 @@
     },
     {
       "name": "world-canvas.js",
-      "sha256": "f5df557c37709387f2d1fbb0f2e2e68e573881114dffffc3544341e84eb21458",
-      "bytes": 19711
+      "sha256": "3c239fac9a3dfb09b4ba2c90642bf0402081eaaa96f3d708542d1b693da85b8b",
+      "bytes": 27848
     },
     {
       "name": "world-clearance.js",

@@ -593,7 +593,17 @@
         "Living Landscape | dry raised shelves near the town and an open valley across seeds",
         "Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots",
         "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map",
-        "RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types"
+        "RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types",
+        "RCH-01 through 03 | cosmetic census, field inheritance, physical isolation and native history",
+        "RCH-01 | holes, shared edges, multipart territories and moved footprints",
+        "RCH-03 | independent, proportional, stable choices with minimal churn",
+        "RCH-02 | generated defaults yield per field and explicit edits survive a new character",
+        "RCH-04 | a dragged share stays fixed and all displayed percentages total 100",
+        "RCH-08 | regional influence selects one stable subset across fields without altering physical data",
+        "RCH-09 | built-in and rolled presets round-trip in one reversible appearance edit",
+        "RCH-09 | named presets preserve inherited fields and exclude regional influence",
+        "RCH-10 | repeated draws reuse weighted choices across 3261 homes and invalidate on geometry or appearance edits",
+        "RCH-10 | clean host reopens layered town, region and hand edits after undo and redo"
       ],
       "deferred": []
     },

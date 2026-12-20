@@ -10,17 +10,35 @@ export function nwCreateEditorCommands({context,definitions,onRefused=()=>{}}){
   return Object.freeze({id,label:d.label,visible,enabled:visible&&!reason,reason});
  }
  return Object.freeze({ids:Object.freeze([...entries.keys()]),describe,token:()=>stamp(context()),
-  run(id,expected=null){
+  run(id,expected=null,origin=null){
    const c=context();if(expected!==null&&expected!==stamp(c)){onRefused('Selection or world changed; reopen commands');return false;}
    const action=describe(id,c);if(!action||!action.enabled){onRefused(action?.reason||'Command unavailable');return false;}
-   entries.get(id).run(c);return true;
+   entries.get(id).run(c,origin);return true;
   }
  });
+}
+
+// Keep these commands available to the object card and keyboard shortcuts.
+const excludedContextCommands=new Set(['groups','land','workspace','api-playground','related','retire','road-shape','protections']);
+
+// Point-based creation belongs on compatible map surfaces. Other commands
+// already check object capabilities in their shared definitions.
+function fitsContext(id,kind){
+ if(!kind)return true;
+ if(id==='road-create')return kind==='background';
+ if(id==='start-road')return ['background','road','junction','region','settlement'].includes(kind);
+ if(id.startsWith('insert-')||id==='paste'||id==='stamp'){
+  if(kind==='parcel')return !id.startsWith('insert-')||id.startsWith('insert-building');
+  if(kind==='settlement')return id!=='insert-settlement';
+  return kind==='background'||kind==='region';
+ }
+ return true;
 }
 
 export function nwCreateCommandButtons(doc,parent,prefix,commands,run){
  const buttons=[];
  for(const id of commands.ids){
+  if(prefix==='nw-context-'&&excludedContextCommands.has(id))continue;
   if((id.startsWith('insert-')||['edit-settlement-boundary','select-overlap','add-overlap','vertex-insert-context','add-hole-context','add-part-context','split-road-context'].includes(id))&&prefix!=='nw-context-')continue;
   let button=doc.getElementById(prefix+id);
   if(!button){button=doc.createElement('button');button.id=prefix+id;}
@@ -29,9 +47,10 @@ export function nwCreateCommandButtons(doc,parent,prefix,commands,run){
  }
  const reasons=doc.createElement('p');reasons.id=prefix+'reasons';reasons.className='nw-command-reasons';parent.append(reasons);
  return Object.freeze({buttons,
-  refresh(){
+  refresh(kind){
    const unavailable=[];
    for(const button of buttons){
+    if(!fitsContext(button.dataset.command,kind)){button.hidden=true;button.disabled=true;continue;}
     const a=commands.describe(button.dataset.command);button.hidden=!a.visible;button.disabled=!a.enabled;button.textContent=a.label;button.title=a.reason||a.label;
     button.setAttribute('aria-describedby',reasons.id);
     if(a.visible&&!a.enabled)unavailable.push(a.label+': '+a.reason);
@@ -43,7 +62,7 @@ export function nwCreateCommandButtons(doc,parent,prefix,commands,run){
 
 export function nwCreateCommandMenu(doc,win){
  const menu=doc.getElementById('nw-context-menu'),canvas=doc.getElementById('nw-map');let commands=null,surface=null,token=null,insertToggle=null,insertGroup=null;
- let anchorX=0,anchorY=0;
+ let anchorX=0,anchorY=0,origin=null;
  function position(){
   menu.style.boxSizing='border-box';
   menu.style.maxHeight=Math.max(1,win.innerHeight-8)+'px';menu.style.overflowY='auto';
@@ -51,7 +70,7 @@ export function nwCreateCommandMenu(doc,win){
   menu.style.left=Math.max(4,Math.min(anchorX,win.innerWidth-r.width-4))+'px';
   menu.style.top=Math.max(4,Math.min(anchorY,win.innerHeight-r.height-4))+'px';
  }
- const close=()=>{menu.hidden=true;token=null;if(insertGroup){insertGroup.hidden=true;insertToggle.setAttribute('aria-expanded','false');}};
+ const close=()=>{menu.hidden=true;token=null;origin=null;if(insertGroup){insertGroup.hidden=true;insertToggle.setAttribute('aria-expanded','false');}};
  const enabledButtons=()=>[...(insertToggle&&!insertToggle.hidden&&!insertToggle.disabled?[insertToggle]:[]),...surface.buttons.filter(b=>!b.hidden&&!b.disabled&&(!b.dataset.command.startsWith('insert-')||!insertGroup?.hidden))];
  function focus(index){const enabled=enabledButtons();if(!enabled.length)return;for(const b of [...surface.buttons,insertToggle].filter(Boolean))b.tabIndex=-1;const b=enabled[(index+enabled.length)%enabled.length];b.tabIndex=0;b.focus({preventScroll:true});
   // Keep keyboard navigation inside the menu's own scrollport. Moving focus
@@ -70,7 +89,7 @@ export function nwCreateCommandMenu(doc,win){
   focus(e.key==='Home'?0:e.key==='End'?enabled.length-1:i+(e.key==='ArrowDown'?1:-1));
  });
  return Object.freeze({close,
-  connect(registry){commands=registry;surface=nwCreateCommandButtons(doc,menu,'nw-context-',commands,id=>{const expected=token;close();canvas.focus({preventScroll:true});commands.run(id,expected);});for(const b of surface.buttons)b.setAttribute('role','menuitem');
+  connect(registry){commands=registry;surface=nwCreateCommandButtons(doc,menu,'nw-context-',commands,id=>{const expected=token,point=origin;close();canvas.focus({preventScroll:true});commands.run(id,expected,point);});for(const b of surface.buttons)b.setAttribute('role','menuitem');
     insertToggle=doc.createElement('button');insertToggle.id='nw-context-insert';insertToggle.textContent='Insert ▸';insertToggle.setAttribute('role','menuitem');insertToggle.setAttribute('aria-haspopup','menu');insertToggle.setAttribute('aria-expanded','false');
     insertGroup=doc.createElement('div');insertGroup.id='nw-context-insert-submenu';insertGroup.setAttribute('role','menu');insertGroup.setAttribute('aria-label','Insert');insertGroup.hidden=true;insertGroup.style.paddingLeft='12px';
     for(const b of surface.buttons.filter(b=>b.dataset.command.startsWith('insert-')))insertGroup.append(b);
@@ -78,7 +97,7 @@ export function nwCreateCommandMenu(doc,win){
      const item=enabledButtons().findIndex(b=>insertGroup.contains(b));
      focus(item<0?0:item);});
    },
-  open(x,y){if(!commands)return;token=commands.token();surface.refresh();insertGroup.hidden=true;insertToggle.setAttribute('aria-expanded','false');const items=surface.buttons.filter(b=>b.dataset.command.startsWith('insert-'));insertToggle.hidden=!items.some(b=>!b.hidden);insertToggle.disabled=!items.some(b=>!b.hidden&&!b.disabled);anchorX=x;anchorY=y;menu.hidden=false;position();focus(0);}
+  open(x,y,kind,point=null){if(!commands)return;origin=point;token=commands.token();surface.refresh(kind);insertGroup.hidden=true;insertToggle.setAttribute('aria-expanded','false');const items=surface.buttons.filter(b=>b.dataset.command.startsWith('insert-'));insertToggle.hidden=!items.some(b=>!b.hidden);insertToggle.disabled=!items.some(b=>!b.hidden&&!b.disabled);anchorX=x;anchorY=y;menu.hidden=false;position();focus(0);}
  });
 }
 

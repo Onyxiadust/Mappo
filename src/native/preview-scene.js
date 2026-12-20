@@ -69,7 +69,7 @@ function nwCanvasPhysicalOutlines(ctx,plan,camera,width,height,selected,hover,li
 const NW_ROOF_PASSES=new WeakMap();
 export const NW_ROOF_CACHE_LIMIT=4096;
 export const NW_ROOF_THRESHOLDS=Object.freeze({maximum:0,balanced:6,performance:16});
-export function nwRoofPass(scene,view,appearance){
+export function nwRoofPass(scene,view,appearance,roofDraft=null){
  const {camera,width,height,quality,architecture}=view;
  const key=JSON.stringify([view.previewArchitecture,architecture]);
  let cache=NW_ROOF_PASSES.get(scene);
@@ -100,7 +100,8 @@ export function nwRoofPass(scene,view,appearance){
   }
   // The maximum authored height is 30 m. Include shadows entering the
   // viewport even if every footprint vertex is outside it.
-  const pad=appearance?30:architecture.roofHeight;
+  const editingRoof=roofDraft?.targetId===a.id&&!view.previewArchitecture;
+  const pad=appearance||editingRoof?30:architecture.roofHeight;
   if(row.x1+pad<left||row.x0-pad>right||row.y1+pad<bottom||row.y0-pad>top){stats.culled++;return;}
   if(!row.options){
    row.options=architecture;
@@ -112,6 +113,16 @@ export function nwRoofPass(scene,view,appearance){
      lightColor:(l.color??'#fff1d0ff').slice(0,7),roofShadows:l.shadows??true};
    }
   }
+  // Override just this frame's row. Keep accepted roof options and the
+  // spatial appearance index reusable as the pointer moves across choices.
+  if(editingRoof){
+   const {key,value}=roofDraft;
+   row={...row,fill:undefined,options:{...row.options}};
+   if(key==='color')row.color=value;
+   else if(key==='profile')row.options.roofProfile=value;
+   else if(key==='material')row.options.roofMaterial=value;
+   else if(key==='visualHeightMetres')row.options.roofHeight=value;
+  }
   active.set(a,row);
   return row;
  }
@@ -122,7 +133,7 @@ export function nwRoofPass(scene,view,appearance){
     if(a.imagery)continue;
     const row=prepare(a);
     if(!row||row.span<limit)continue;
-    if(appearance)nwDrawArchitecture(target,[a],{...view,architecture:row.options},scene.worldId,phase);
+    if(appearance||roofDraft?.targetId===a.id)nwDrawArchitecture(target,[a],{...view,architecture:row.options},scene.worldId,phase);
     else visible.push(a);
    }
    stats.entries=cache.entries.size;
@@ -131,7 +142,7 @@ export function nwRoofPass(scene,view,appearance){
   }
   const row=active.get(areas[0]);
   if(!row)return false;
-  const painted=nwDrawArchitecture(target,areas,appearance?{...view,architecture:row.options,roofColor:row.color}:view,scene.worldId,phase);
+  const painted=nwDrawArchitecture(target,areas,appearance||roofDraft?.targetId===areas[0].id?{...view,architecture:row.options,roofColor:row.color}:view,scene.worldId,phase);
   if(painted)stats.detailed++;
   return painted;
  }
@@ -144,7 +155,7 @@ export function nwRoofPass(scene,view,appearance){
  draw.stats=stats;
  return draw;
 }
-export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false}={}){
+export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false,roofDraft=null}={}){
  const {camera,width,height,mode}=view,physical=mode==='physical',plan=nwParcelPresentation(physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
  const decorate=!physical&&!overview;
@@ -160,7 +171,7 @@ export function nwRenderPresentation(ctx,{scene,view},{selected=null,live=null,h
  }
  const water=(target,bodies)=>nwAppearanceWaterLayers(target,appearance,view,waterOptions=>nwDrawWaterScene(target,bodies,{...view,waterOptions},scene.worldId));
  const carrier=(target,record,kind,incident)=>{const source=kind==='junction'?(incident??[]).slice().sort((a,b)=>a.id<b.id?-1:1)[0]:record,family=kind==='junction'||kind==='road'?'road':kind==='path'?'path':'bridge.'+(record.appearance??'wood');return nwAppearanceLayers(target,appearance,family,source?.id,view,options=>nwDrawCarrier(target,record,kind,view,scene.worldId,incident,options));};
- const architecture=roofs&&view.architecture.roofDetail?nwRoofPass(scene,view,appearance):null;
+ const architecture=roofs&&view.architecture.roofDetail?nwRoofPass(scene,view,appearance,roofDraft):null;
  // Preserve the existing compositor and its exact pass order. An adapter,
  // rather than new physical geometry, owns artistic/inspection composition.
  nwDrawNative(ctx,plan,camera,width,height,selected,preview,hover,marquee,physical?null:scene.palette,scene.entities,decorate&&view.groundDetail?ground:null,decorate&&view.waterDetail?water:null,architecture,!physical&&view.scatterDetail&&scene.scatter&&scene.project?((target)=>nwDrawScatter(target,scene.scatter,scene.project,scene.palette,view)):null,decorate&&view.roadDetail?carrier:null,overview,terrainMode);

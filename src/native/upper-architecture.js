@@ -83,7 +83,7 @@ export function nwUpperArchitecture(world,s,engine,form,advanced,seed,mode=null,
    const memberIds=wings.map(b=>b.id),members=[e,...memberIds.map(id=>entities.get(id))];
    const {wealth,material,profile}=advanced.charter[district];
    if(!row.site)e.payload.height=Math.max(3,e.payload.height+Math.round((wealth-50)/16));
-   for(const b of row.site?members.slice(1):members)estate.canvas.objects.push({targetId:b.id,settings:{roof:{profile,material,visualHeightMetres:Math.min(30,b.payload.height)}}});
+   for(const b of row.site?members.slice(1):members)estate.canvas.objects.push({targetId:b.id,settings:{generatedRoofFields:['profile','material','visualHeightMetres'],roof:{profile,material,visualHeightMetres:Math.min(30,b.payload.height)}}});
    if(advanced.neighborhood){
     const builder=estate.settlement.builders?.find(b=>b.id===principalId);
     if(builder){
