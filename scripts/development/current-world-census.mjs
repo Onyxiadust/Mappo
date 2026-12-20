@@ -161,7 +161,11 @@ function evaluate(p){
   const norm=d=>hash(JSON.stringify(core(d)).replace(/[0-9a-f]{32}/g,'namespace'));
   const replay=generate(JSON.parse(JSON.stringify(p)));
   row.replay=norm(doc)===norm(decode(replay.bytes));
-  if(!row.replay)row.secondShape=hash(visual(replay.plan));
+  if(!row.replay){
+   row.secondShape=hash(visual(replay.plan));
+   row.secondLots=replay.summary.parcels.count;
+   row.secondReplannedFrom=replay.summary.parcels.replannedFrom??0;
+  }
   if(!row.preserved||!row.replay)throw Error('Archive or replay mismatch');
   row.status=issues.length?'partial':'complete';row.reason=issues.join(', ');
  }catch(e){

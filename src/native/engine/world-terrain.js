@@ -77,6 +77,27 @@ function band(value,m,entries,index,costs){
  return entity;
 }
 function boundaryContact(a,b,m){
+ // A validated child ring can only touch parent edges that reach its box.
+ // Strict comparisons retain every tangent edge for exact testing.
+ if(a.length*b.length>=256){
+  let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+  for(const v of b){
+   m.spend();
+   left=Math.min(left,v.x);right=Math.max(right,v.x);
+   low=Math.min(low,v.y);high=Math.max(high,v.y);
+  }
+  for(let i=0;i<a.length;i++){
+   m.spend();
+   const u=a[i],v=a[(i+1)%a.length];
+   if(Math.max(u.x,v.x)<left||Math.min(u.x,v.x)>right||
+      Math.max(u.y,v.y)<low||Math.min(u.y,v.y)>high)continue;
+   for(let j=0;j<b.length;j++){
+    m.spend();
+    if(nwSegmentRelation(u,v,b[j],b[(j+1)%b.length],m)!=='disjoint')return true;
+   }
+  }
+  return false;
+ }
  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){m.spend();if(nwSegmentRelation(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length],m)!=='disjoint')return true;}return false;
 }
 function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false}={}){

@@ -527,3 +527,18 @@ test('RGEO-29A | clipping a street removes its detached spur only when unoccupie
  nwTrimLocalStreets(streets,hub,[],p);
  assert.deepEqual([...streets.keys()],['a','main']);
 });
+
+test('RGEO-29B | terrain pruning preserves exact tangent and crossing checks',async()=>{
+ const {nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const band=(id,r,x,parentId=null)=>({
+  id:'e:'+'a'.repeat(32)+':'+id,kind:'terrainBand',origin:'generated',
+  payload:{name:'Tier',deltaMm:1000,parentId},
+  geometry:{kind:'area',z:0,polygons:[{holes:[],outer:Array.from({length:32},(_,i)=>{
+   const angle=i*Math.PI/16;
+   return {x:x+r*Math.cos(angle),y:r*Math.sin(angle)};
+  })}]}
+ });
+ const parent=band(1,100,0);
+ for(const x of [0,79])nwPrepareTerrainBands([parent,band(2,20,x,parent.id)]);
+ for(const x of [80,81,130])assert.throws(()=>nwPrepareTerrainBands([parent,band(2,20,x,parent.id)]),/strictly contained/);
+});

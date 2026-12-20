@@ -1370,7 +1370,8 @@
         "RGEO-22B | diagonal outlet terminates at the edge and road width counts",
         "RGEO-22C/D | Stress keeps roadside architecture and connects the full hillside request",
         "RGEO-23 | a generated L-shaped settlement keeps a broad inward bend and few handles",
-        "RGEO-29A | clipping a street removes its detached spur only when unoccupied"
+        "RGEO-29A | clipping a street removes its detached spur only when unoccupied",
+        "RGEO-29B | terrain pruning preserves exact tangent and crossing checks"
       ],
       "deferred": []
     },
