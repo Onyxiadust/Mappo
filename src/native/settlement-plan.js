@@ -192,12 +192,9 @@ function reserve(grid,a,capacity,preferHigh,frontier,tune){
    }
   }
   if(nwAutomaticTown(a.town)){
-   const density=a.density[c.id]??a.density[0];
+   // Site suitability and the available land determine the footprint.
    c.axis=nwGrowthAxis(grid,c);
-   // Keep the same three-cell founding room as a compact hamlet.
-   // A narrower outline can lose the only legal street frontage.
-   c.growth=Math.max(Math.min(1,3*size/c.width),Math.sqrt(.12+.88*density/100));
-   if(density<100||frontier)c.follow=true;
+   if(frontier)c.follow=true;
   }
   Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));
  }
@@ -228,7 +225,7 @@ function nwSettlementOutline(c,grid,occupied,draw){
  const n=12+Math.floor(draw('outline')*7),stretch=direction?1+.61*direction.strength:1+.38*draw('stretch');
  const rays=Array.from({length:n},(_,i)=>{
   const t=turn*(i+.4*(draw('angle'+i)-.5))/n;
-  const r=half*(c.growth??1)*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
+  const r=half*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
   const x=r*stretch*Math.cos(t),y=r/stretch*Math.sin(t);
   return {x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};
  });

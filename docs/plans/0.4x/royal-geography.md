@@ -715,3 +715,47 @@ Level roads use Lane (3 m), Street (6 m), Avenue (10 m) and custom width. These 
 Curvature adjusts the original interior points around the line between the junctions. Originally straight segments start at zero. Existing bends start at 50%. The private draft uses the editor's road review to check width, geometry, access and bridge repairs. Reject edits that change other roads, junctions or bridge identities. Keep manually adjusted segments when regenerating a settlement. Each accepted change rechecks the map and vegetation before publication.
 
 The generated Small regression covers a bend, width, road surface, archive reopening, junction and relationship identity, reset and ramp conversion. The bridge fixture covers map edge and deck width refusals. Firefox and Chromium checks exercise selection, the size dropdown, sliders, swatches, staging, application, reset, dismissal and undo.
+
+## RGEO-24F · Settlement-wide density
+
+Build the full street network and fit each settlement to its usable land before applying population density. Select a repeatable sequence of sites spread across that network. Round the occupied share per settlement, retaining at least one principal building even at 0%. Increasing density fills intervening sites, preserving earlier homes. Keep each home's lot, access and accessory buildings together. Rural homes remain independent.
+
+A density-only edit reuses the fitted layout and restores reserved sites from the draft. An edited boundary or an explicit regeneration can require a new layout. Apply the same distribution to the rebuilt sites. Terrain, access, collision and containment checks still apply. The initial sparse layout pays the cost of fitting a full settlement. Reuse the capacity plan for subsequent density changes. Draft reserves stay out of map saves.
+
+For the default Medium world, the first settlement has 21, 43 and 85 homes at 25%, 50% and 100%. The second keeps its 73 homes during local edits. The stress identity fixture verifies identical output across both namespaces, fixed roads and outlines, and a reduction from 1,286 to 1,270 total buildings when the last settlement changes to 70%.
+
+## RGEO-25 · The Living Canvas · December 20, 2026
+
+Generation Studio offers Preview changes for settlements, forests, lakes, rivers and roads. The existing direct actions remain available. A preview runs the local edit through its normal geometry checks and renders a separate result at the current camera. Show current and Show proposed switch between layouts. The settings describe the proposal while the map totals describe the committed draft.
+
+Apply preview publishes the checked result without rerolling and records one Studio undo. Discard restores the original settings. Changing a field invalidates the proposal. Closing the settings or leaving the selection drops unapplied edits. The editor, recipes and Schema 12 remain unchanged until their usual explicit actions. Automatic slider updates are deferred.
+
+The World Studio browser scenario exercises comparison, discard, Escape, Apply and undo against the default second settlement. Local Firefox review also covered a 25% first settlement, 15% forest density, 82% lake size, 92% river width and Earth road surface.
+
+## RGEO-26 · Living Settlements · December 20, 2026
+
+Editing a settlement in Generation Studio automatically stages its local settings after 180 ms without another change. New input cancels an outdated request. Slider focus stays in the panel and Apply remains disabled while checking. Discard, Escape, switching targets or leaving Studio invalidate queued work. One seed per panel session makes successive layout previews comparable. The source is always the applied draft.
+
+For an unchanged outline, density and lot cap edits reuse existing sites. A name-only edit preserves the physical layout. Other layout settings can rebuild local streets and properties. Compare and Apply reuse the checked result. Undo restores the prior draft. Other panels retain manual preview. No persistence changes.
+
+The default Medium settlement 1 shows 1, 21, 43, 64 and 85 homes at 0, 25, 50, 75 and 100 percent. Firefox review also covered a 12-home cap, street density, wealth, commerce, farming, settlement type, rapid replacement, discard and undo. The browser scenario exercises settlement 2 and verifies the last request, keyboard focus, unchanged editor and map restoration.
+
+## RGEO-27 · Living Wilderness · December 20, 2026
+
+Forest density, tree size, pine share, lake size and shoreline irregularity now use the same 180 ms preview delay and cancellation behavior as settlement controls. The current grove seed is reused during automatic adjustments. Explicit forest regeneration still rolls a seed. A rejected shoreline leaves the draft untouched, keeps Discard available and disables Apply until a valid preview is ready. Roads and rivers retain manual previews.
+
+In the Firefox Medium world with seed 42, Forest 1 went from 130 plants and rocks to 21 at 15% density and zero at 0%. Lake 4 was checked at 82% and 120% size and at 15% and 85% irregularity. A different lake rejected expansion over a building and accepted the subsequent 92% preview. Both panels passed comparison, repeatability, discard, reset, apply and undo checks. The Studio browser test covers both panels, and the forest draft test checks seed retention and adjacent forest independence. No save or preset changes.
+
+## RGEO-28 · Living Networks · December 20, 2026
+
+Road width, curvature, type and surface and river width, meandering and bank irregularity now use the shared automatic preview queue. After 180 ms without a newer input, the existing road or water transaction checks the proposed change. Apply compares the controls with the original panel values so a previewed width cannot be mistaken for the applied width. Invalid previews leave Apply disabled and Discard available. No save or preset changes.
+
+Local Firefox review used the default Medium world. Road 33 accepted a 4 m width and a 6 m street with an earth surface. A 24 m width and driveway conflicts were rejected. Road 16 accepted a 12% bend, and Road 13 accepted a foot ramp. River 2 was tested with 92% and 145% width, 65% and 100% meandering, and 85% bank irregularity. The Studio browser scenario includes rapid changes, rejection recovery, comparison, discard, exact application and undo. The atlas compares these features at matching camera positions.
+
+## RGEO-29 · The Responsive World · December 20, 2026
+
+All five settings panels share a one-entry cache for the previous validated automatic preview. Reuse requires the same panel target, source draft and complete settings. Manual regeneration stays independent. The cached frame follows the same camera, display mode and dimensions checks as other close-ups. Leaving or reopening a panel releases its cached result. New automatic requests wait 120 ms after input and avoid a second scheduling delay. Unseen values retain the existing validation and cancellation path.
+
+A local Firefox comparison at 1600 × 1000 used the default Medium world, seed 42. One run per build measured the time from slider input until comparison controls were visible. Across the five selections median first preview time changed from 889 to 791 ms. Two returns to the same setting per panel gave a pooled median of 804 versus 7 ms. These are local observations, not timing guarantees. The cached views matched the first results pixel for pixel. The same workflow also passed with workers disabled.
+
+The integrated review applied settlement 1 at 25%, forest 1 at 15%, lake 4 at 82%, road 33 at 4 m and river 2 at 92%. The five settings were retained when revisiting their panels. The native save opened with 475 entities and 458 relationships and matched after saving again except for the timestamp. The browser regression also checks the five undo steps and original map. No schema or preset changes.

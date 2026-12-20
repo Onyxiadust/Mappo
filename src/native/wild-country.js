@@ -343,7 +343,8 @@ function* nwForestSteps(city,key,seed,settings){
    nwSetForestMix(source,base,settings);
    forestSettings.set(k,{base,values:{...settings}});
   }
-  if(k===key)source.seed=source.seed===seed?(seed+1)>>>0:seed;
+  // A null seed changes the settings without rerolling the grove.
+  if(k===key&&seed!==null)source.seed=source.seed===seed?(seed+1)>>>0:seed;
  }
  doc.palette=forestPaint(doc.palette,paint);
  yield [25,'Placing trees and plants'];

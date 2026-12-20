@@ -56,8 +56,130 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.match(await selection.textContent(),/^Selected · Settlement 2 /);
   assert.equal(await a('earth-focus').inputValue(),'2');
   assert.deepEqual(await map(),original);
+  // RGEO-25: compare the artwork without selection handles or panel text.
+  const pixels=()=>preview.evaluate(c=>c.toDataURL());
+  const before=await pixels();
+  const stageQuarter=async()=>{
+   await a('earth-local-density').fill('25');
+   await a('earth-local-compare').waitFor({state:'visible'});
+   assert.match(await selection.innerText(),/^Proposed/);
+   assert(await a('earth-undo-boundary').isHidden());
+   assert(await pixels()!==before);
+  };
+  // Start a road rebuild, cancel it with newer input, and verify that the
+  // latest density is the only proposal presented. Keep keyboard control.
+  const density=a('earth-local-density'),roads=a('earth-local-roads');
+  await roads.fill('80');
+  assert(await a('earth-local-apply').isDisabled());
+  await a('earth-progress').waitFor({state:'visible'});
+  await roads.fill('50');
+  await density.focus();
+  await density.fill('70');
+  await stageQuarter();
+  assert.match(await a('earth-local-status').innerText(),/^18 homes/);
+  assert(await density.evaluate(el=>el.getRootNode().activeElement===el));
+  await a('earth-local-compare').click();
+  assert(await pixels()===before);
+  await a('earth-local-discard').click();
+  assert(await a('earth-undo-boundary').isHidden());
+  assert(await pixels()===before);
+  await roads.fill('75');
+  await a('earth-local-discard').click();
+  assert.equal(await roads.inputValue(),'50');
+  await stageQuarter();
+  await page.keyboard.press('Escape');
+  assert(await root.isVisible()&&await a('earth-local-card').isHidden());
+  assert(await pixels()===before);
+  await a('earth-focus').selectOption('0');
+  await at(85,-366);
+  await stageQuarter();
+  const staged=await pixels();
+  await a('earth-local-apply').click();
+  assert(await pixels()===staged);
+  await a('earth-undo-boundary').click();
+  assert(await pixels()===before);
+  assert(await a('earth-undo-boundary').isHidden());
+  assert.deepEqual(await map(),original);
   await a('earth-focus').selectOption('0');
   assert(await selection.isHidden());
+  // RGEO-27/28: each panel starts from the applied draft and accepts only
+  // the latest slider value. Compare, discard, replay, apply and undo.
+  for(const [kind,x,y,field,value] of [
+   ['forest',-50,325,'density','15'],['lake',-335,-320,'size','82'],
+   ['river',510,141,'width','92'],['road',347,-321,'width','4']
+  ]){
+   await at(x,y);
+   assert(await a('earth-'+kind+'-fields').isVisible());
+   const initial=await pixels(),slider=a('earth-'+kind+'-'+field);
+   const originalValue=await slider.inputValue();
+   const update=async()=>{
+    await slider.focus();
+    await slider.fill(kind==='road'?'6':'65');
+    await slider.fill(value);
+    await a('earth-local-compare').waitFor({state:'visible'});
+    assert(await slider.evaluate(el=>el.getRootNode().activeElement===el));
+    assert(await a('earth-undo-boundary').isHidden());
+    assert.equal(Number(await slider.inputValue()),Number(value));
+    return pixels();
+   };
+   if(kind==='road'){
+    await slider.fill('24');
+    await a('earth-local-status').filter({hasText:/Preview unavailable/}).waitFor({state:'visible',timeout:15000});
+    assert(await a('earth-local-apply').isDisabled());
+    assert(await pixels()===initial);
+   }
+   const proposed=await update();
+   assert(proposed!==initial);
+   await a('earth-local-compare').click();
+   assert(await pixels()===initial);
+   await a('earth-local-discard').click();
+   assert.equal(await slider.inputValue(),originalValue);
+   assert(await update()===proposed);
+   await a('earth-local-apply').click();
+   assert(await pixels()===proposed);
+   await a('earth-undo-boundary').click();
+   assert(await pixels()===initial);
+   assert(await a('earth-undo-boundary').isHidden());
+   assert.deepEqual(await map(),original);
+   await a('earth-focus').selectOption('0');
+  }
+  // RGEO-29: stack edits in one draft. Each automatic preview can reuse
+  // its exact previous result without starting a second generation job.
+  const network=[
+   ['local-density',85,-366,25],['forest-density',-50,325,15],
+   ['lake-size',-335,-320,82],['road-width',347,-321,4],['river-width',510,141,92]
+  ];
+  const overview=await pixels();
+  for(const [control,x,y,value] of network){
+   await at(x,y);
+   const field=a('earth-'+control),start=await field.inputValue();
+   await field.fill(String(value));
+   await a('earth-local-compare').waitFor({state:'visible'});
+   const result=await pixels();
+   await field.fill(start);
+   assert(await a('earth-local-compare').isHidden());
+   const reused=await field.evaluate((el,v)=>{
+    el.value=v;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    return !!el.getRootNode().getElementById('earth-local-compare').offsetWidth;
+   },value);
+   assert(reused,control+' should reuse its last checked layout');
+   assert(await pixels()===result);
+   await a('earth-local-apply').click();
+   assert(await pixels()===result);
+   await a('earth-focus').selectOption('0');
+  }
+  assert(await pixels()!==overview);
+  for(const [control,x,y,value] of network){
+   await at(x,y);
+   assert.equal(Number(await a('earth-'+control).inputValue()),value);
+   await a('earth-focus').selectOption('0');
+  }
+  for(const _ of network)await a('earth-undo-boundary').click();
+  assert(await a('earth-undo-boundary').isHidden());
+  await a('earth-focus').selectOption('0');
+  assert(await pixels()===overview);
+  assert.deepEqual(await map(),original);
   assert.equal(await a('earth-build').locator('option').count(),6);
   for(const [width,height] of [[1600,900],[1366,768]]){
    await page.setViewportSize({width,height});

@@ -273,7 +273,8 @@ if(process.argv[2]==='frontier'){
   console.log(full.area,sparse.area,full.homes,sparse.homes);
   assert.equal(full.terrain,sparse.terrain);
   assert(full.preserved&&sparse.preserved&&full.replay&&sparse.replay);
-  assert(sparse.area[0]<full.area[0]&&sparse.homes<full.homes&&sparse.homes>0);
+  assert.deepEqual(sparse.area,full.area);
+  assert(sparse.homes<full.homes&&sparse.homes>0);
  }else{
   assert(forms.includes(key));p.form=key;
   const r=evaluate(p);

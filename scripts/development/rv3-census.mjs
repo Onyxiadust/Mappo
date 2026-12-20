@@ -108,7 +108,7 @@ if(mode==='archive'){
   const city=nwMountainWorld(original);
   const result={label:digit,buildings:city.plan.areas.filter(a=>a.kind==='building').length,digest:digest(city.bytes)};
   emit(result);
-  assert.equal(result.buildings,1139);
+  assert.equal(result.buildings,1286);
   if(reference)assert.equal(result.digest,reference.digest);
   reference=result;
   // RV3-11B. The first building move used to exhaust Apply during Undo
@@ -118,7 +118,15 @@ if(mode==='archive'){
   const changed=nwMountainWorld(edited);
   const density={label:digit+'-density',buildings:changed.plan.areas.filter(a=>a.kind==='building').length,digest:digest(changed.bytes)};
   emit(density);
-  assert.equal(density.buildings,1158);
+  // Density can only remove homes in the target settlement. Earlier
+  // generations used a different network and could grow when thinned.
+  const before=city.summary.buildings.counts,expected=before.slice();
+  expected[expected.length-1]=Math.max(1,Math.round(before.at(-1)*.7));
+  assert.deepEqual(changed.summary.buildings.counts,expected);
+  assert.deepEqual(changed.plan.roads,city.plan.roads);
+  const outlines=c=>c.plan.areas.filter(a=>a.kind==='settlement').map(a=>a.polygons);
+  assert.deepEqual(outlines(changed),outlines(city));
+  assert.equal(density.buildings,1270);
   if(editedReference)assert.equal(density.digest,editedReference.digest);
   editedReference=density;
  }

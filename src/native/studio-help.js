@@ -12,7 +12,7 @@ const nwStudioHints={
  "earth-enable-rivers":"Adds river channels from eligible sources to outlets or existing streams.",
  "earth-build":"Determines the last layer generated. Earlier layers are included. Unbuilt sites remain planned regions.",
  "earth-places":"Sets the requested number of settlements. A blank value lets available terrain determine the count.",
- "earth-population":"Controls the share of eligible lots that receive buildings. Even at 0%, each settlement keeps a functional building.",
+ "earth-population":"Spreads homes across the entire street network. Higher density fills gaps without moving the boundary. At 0%, one home remains.",
  "earth-focus":"Sets the area shown in the preview and the scope of density changes.",
  "earth-population-reset":"Restores the regional density for this settlement.",
  "earth-generate":"Changes unlocked terrain, water and settlement seeds. Pins and locked seeds stay fixed.",

@@ -7,6 +7,31 @@ import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 
+// One seeded order per settlement, independent of the requested percentage.
+// Start near the middle, then favor sites far from the nearest occupied
+// frontage. A small fixed bias breaks symmetry without using a square grid.
+export function nwSpreadSites(sites,count,seed){
+ if(count>=sites.length)return sites;
+ if(!count)return [];
+ let x=0,y=0;
+ for(const p of sites){x+=p.x;y+=p.y;}
+ x/=sites.length;y/=sites.length;
+ const rows=sites.map((p,i)=>({p,near:Infinity,bias:.8+.4*nwDiversityWord(seed,'parcels','spread',String(i))/4294967296}));
+ const result=[];
+ while(result.length<count){
+  let best=-Infinity,pick;
+  for(const r of rows){
+   if(r.used)continue;
+   const d=(r.p.x-x)**2+(r.p.y-y)**2;
+   const score=result.length?Math.min(r.near,d)*r.bias:-d;
+   if(result.length)r.near=Math.min(r.near,d);
+   if(score>best){best=score;pick=r;}
+  }
+  pick.used=true;result.push(pick.p);x=pick.p.x;y=pick.p.y;
+ }
+ return result;
+}
+
 function nwFrontageBox(points,r=0){
  let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
  for(const {x,y} of points){
@@ -189,7 +214,7 @@ function nwStreetLots(network,p,world,scale,layouts){
     }
    }
   }
-  if(c.identity||p.regionPlan.town==='auto'&&(p.regionPlan.density[c.id]??p.regionPlan.density[0])<100){
+  if(c.identity){
    const distance=l=>Math.hypot(l.approach[1].x-c.x,l.approach[1].y-c.y)+l.order*c.width*.2;
    lots.sort((a,b)=>distance(a)-distance(b));
   }else lots.sort((a,b)=>a.order-b.order);
@@ -229,11 +254,20 @@ export function nwStreetParcels(network,p,cache,scale=1,layouts=null){
   const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),relations=world.relations.slice();
   const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
   const counts=network.summary.local.rows.map(()=>0);
+  const skip=new Set();
+  if(targets){
+   const sites=counts.map(()=>[]);
+   for(const lot of lots.slice(0,n))sites[lot.center-1].push({...lot.approach[1],lot});
+   sites.forEach((group,i)=>{
+    const keep=new Set(nwSpreadSites(group,targets[i],p.regionPlan.parcelSeed));
+    for(const site of group)if(!keep.has(site))skip.add(site.lot);
+   });
+  }
   for(const lot of lots.slice(0,n)){
    // Reserve the same pair of IDs even when skipping a site. Changing
    // one settlement must not renumber the other settlements' records.
    const sourceId=id(),ownerId=id();
-   if(targets&&counts[lot.center-1]>=targets[lot.center-1])continue;
+   if(skip.has(lot))continue;
    if(selected)selected.push({lot,index:(ns.highWater-world.allocation.namespaces[0].highWater)/2});
    entities.push({id:sourceId,kind:'parcel',origin:'generated',geometry:{kind:'area',z:0,polygons:lot.polygons},payload:{role:'independent'}});
    relations.push({id:ownerId,kind:'admin-owner',sourceId,targetId:lot.owner,payload:{}});

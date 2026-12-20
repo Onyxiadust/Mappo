@@ -965,6 +965,14 @@ test('Studio forest drafts defer replanting and commit independently of adjacent
  grove(expected,b).operations[0].shape.polygons=ground(expected.palette,b).shape.polygons=pb;
  assert.deepEqual(decode(nwCommitForests(next)),expected);
  const base=grove(original,a),settings={density:82,size:125,pine:100};
+ // RGEO-27: settings preserve the original seed and other forest drafts.
+ const live=nwCommitForests(draft,a,null,false,settings);
+ assert.equal(grove(decode(live),a).seed,base.seed);
+ assert.deepEqual([...live.forestDrafts.keys()],[b]);
+ assert.deepEqual(live.wilderness.instances.filter(i=>i.sourceKey!==a),city.wilderness.instances.filter(i=>i.sourceKey!==a));
+ const liveReset=nwCommitForests(live,a,null,false,nwForestDefaults(base));
+ assert.deepEqual(grove(decode(liveReset),a),{...base,operations:grove(decode(live),a).operations});
+ assert.deepEqual(decode(city),original);
  const mixed=nwCommitForests(draft,a,91,false,settings);
  const source=grove(decode(mixed),a);
  assert.equal(source.density,.82);
@@ -1086,21 +1094,39 @@ test('RV2 settlement retries keep occupied frontage and rural sites independent'
  const {nwMountainWorld}=await import('../src/native/mountains.js');
  const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
- // RV2-06 fixtures. One uses several junction attempts and fallback wards.
- // The second leaves only the founding household at each settlement.
+ // Low occupancy must retain the same full-size network, including the
+ // core attempts, rural approaches and the previous density's households.
  for(const [town,seed,density,cores,counts,rural] of [
-  ['living',42,40,1,[21,15,5],3],['auto',55,0,0,[1,1,1],2]
+  ['living',42,40,3,[22,20,9],2],['auto',55,0,2,[1,1,1],2]
  ]){
-  const city=nwMountainWorld({...nwEarthPreset(),form:'flat',width:720,height:560,
+  const build=level=>nwMountainWorld({...nwEarthPreset(),form:'flat',width:720,height:560,
    formatVersion:27,stage:25,baseVersion:15,regionPlan:{town,count:3,pin:null,seed,locked:false,
-    streetSeed:seed,parcelSeed:seed,buildingSeed:seed,density:{0:density},
+    streetSeed:seed,parcelSeed:seed,buildingSeed:seed,density:{0:level},
     architecture:{...NW_ARCHITECT_DEFAULTS,labels:true,share:35}}});
-  const result=city.summary;
+  const city=build(density),full=build(100),result=city.summary;
   assert.equal(result.towns.cores.length,cores);
   assert.equal(result.towns.fallback.length,3-cores);
   assert.deepEqual(result.buildings.counts,counts);
   assert.equal(result.buildings.rural,rural);
   assert.equal(result.parcels.count,result.buildings.count-rural);
+  const roads=c=>c.plan.roads.map(r=>[r.width,r.points]);
+  const boundaries=c=>c.plan.areas.filter(a=>a.kind==='settlement').map(a=>a.polygons);
+  const homes=(c,i)=>JSON.parse(new TextDecoder().decode(c.bytes)).project.world.entities
+   .filter(e=>e.kind==='building'&&e.payload.functionalClass==='access-required'&&
+    c.ownership.towns.get(c.ownership.members.get(e.id))===i).map(e=>e.geometry.transform);
+  assert.deepEqual(roads(city),roads(full));
+  assert.deepEqual(boundaries(city),boundaries(full));
+  assert.deepEqual(homes(city),homes(full));
+  const quarter=build(25);
+  for(const [i,n] of full.summary.buildings.counts.entries()){
+   const available=homes(full,i+1),chosen=homes(quarter,i+1);
+   assert.equal(chosen.length,Math.max(1,Math.round(n/4)));
+   for(const h of chosen)assert(available.some(q=>q.x===h.x&&q.y===h.y));
+   if(chosen.length>=10)for(const axis of ['x','y']){
+    const span=points=>Math.max(...points.map(q=>q[axis]))-Math.min(...points.map(q=>q[axis]));
+    assert(span(chosen)>=.75*span(available),'quarter density must reach both sides of the settlement');
+   }
+  }
   const reopened=nwCreateEditorHost().open(city.bytes);
   assert.deepEqual(reopened.plan.roads,city.plan.roads);
   assert.deepEqual(reopened.plan.areas,city.plan.areas);
@@ -1132,4 +1158,25 @@ test('RGEO-24A | local type, lot cap and density are independent and keep the or
  assert.deepEqual(document.project.world.entities.find(e=>e.id===id).geometry.polygons,
   original.plan.areas.find(a=>a.id===id).polygons);
  assert.throws(()=>run({roads:101}),/Invalid settlement setting/);
+ const change=(draft,density)=>nwRegenerateSettlement(draft,id,999,false,
+  {...base,type:'auto',limit:0,density},true);
+ const low=change(original,25),medium=change(low.city,50),restored=change(medium.city,100);
+ assert(low.densityOnly&&medium.densityOnly&&restored.densityOnly);
+ assert.deepEqual(low.city.plan.roads,original.plan.roads);
+ assert.deepEqual(restored.city.plan.areas,original.plan.areas);
+ const ids=c=>c.plan.areas.filter(a=>a.kind==='building').map(a=>a.id);
+ assert(ids(low.city).every(key=>ids(medium.city).includes(key)));
+ assert(medium.homes>low.homes);
+ // RGEO-26: occupancy and name edits must not start a new street plan.
+ const edit=(source,values)=>nwRegenerateSettlement(source,id,123,false,{...base,type:'auto',...values},true);
+ const capped=edit(original,{limit:3});
+ assert.equal(capped.homes,3);
+ assert.deepEqual(capped.city.plan.roads,original.plan.roads);
+ assert.deepEqual(edit(capped.city,{limit:0}).city.plan.areas,original.plan.areas);
+ const renamed=edit(original,{limit:0,name:'Wild Hollow'});
+ assert.deepEqual(renamed.city.bytes,original.bytes);
+ assert.equal(renamed.city.settlementSettings.get(id).name,'Wild Hollow');
+ assert.throws(()=>edit(original,{limit:301}),/Invalid settlement setting/);
+ assert.throws(()=>edit(original,{name:'x'.repeat(49)}),/Invalid settlement profile/);
+ assert.deepEqual(original.bytes,bytes);
 });

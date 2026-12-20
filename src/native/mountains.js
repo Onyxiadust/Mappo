@@ -5,7 +5,7 @@ import {nwStudioRunner,nwServeStudio} from './studio-worker.js';
 import {nwRestoreStudioSurvey,nwEnableStudioReuse,nwOpenStudioDraft} from './generation-foundation.js';
 import {nwStudioProgress,nwFinishStudioSteps} from './studio-progress.js';
 import {nwEvaluateScatter} from './engine/world-scatter.js';
-import {nwRegenerateSettlement} from './studio-regenerate.js';
+import {nwRegenerateSettlement,nwOccupiedDraft} from './studio-regenerate.js';
 import {nwVertexInsertionHit} from './preview-vertices.js';
 import {nwCheckSettlementBoundary} from './preview-settlement.js';
 import {nwStudioSections,nwStudioSlider,nwStudioCamera} from './studio-controls.js';
@@ -476,6 +476,21 @@ function* nwRegionalStages(base,p,cache,tune){
   }
   return result;
  }
+ const levels=p.regionPlan.density;
+ if((p.stage??p.formatVersion)>=24&&levels){
+  const full={...p,regionPlan:{...p.regionPlan,density:{0:100}}};
+  const key=cache&&nwRegionalCacheKey(full,nwPhysicalTuning(tune));
+  const city=cache&&cache.capacityKey===key?cache.capacity:yield* nwCompleteRegion(base,full,cache,tune);
+  if(cache)Object.assign(cache,{capacityKey:key,capacity:city});
+  if(city.summary.buildings&&city.summary.regionPlan.centers.some(c=>(levels[c.id]??levels[0])<100)){
+   yield [81,'Spreading homes across the settlement'];
+   return nwOccupiedDraft(city,p,levels);
+  }
+  return {...city,recipe:p};
+ }
+ return yield* nwCompleteRegion(base,p,cache,tune);
+}
+function* nwCompleteRegion(base,p,cache,tune){
  const city=yield* nwPopulatedRegion(base,p,cache,tune);
  if(!city.summary.buildings)return city;
  const doc=JSON.parse(new TextDecoder().decode(city.bytes));
@@ -490,8 +505,8 @@ function* nwPopulatedRegion(base,p,cache,tune){
  if(cache&&stage>=21&&cache.key===key)city={...cache.city,recipe:p};
  else{
   // Town cores consume the local seeds and architecture. The regional
-  // network stops immediately before those choices. Density still affects
-  // settlement footprints, including the selection of alternate sites.
+  // network stops immediately before those choices. Occupancy is chosen
+  // only after the full network and settlement footprints are fitted.
   const {streetSeed,...sites}=upstream;
   const roadsKey=stage>=21&&cache?JSON.stringify([p.formatVersion,nwPhysicalTuning(tune),sites,density]):null;
   const prior=cache?.network;
@@ -706,6 +721,10 @@ function* nwSettlementEditSteps(source,id,polygons){
  const changes=nwStudioTransfers(view.plan,ownership,id,polygons,original);
  const joined=changes.filter(c=>c.targetId).length,left=changes.length-joined;
  const summary={joined,left};
+ const changedOutlines=new Set(source.changedOutlines).add(id);
+ const reserves=new Map(source.reserves);
+ reserves.delete(id);
+ source={...source,changedOutlines,reserves};
  if(!changes.length)return {...source,bytes:host.save(),plan:host.view().plan,transfers:summary};
  const doc=host.view().document,world=doc.project.world;
  const updates=new Map(),additions=new Map(),effects=[];
@@ -965,7 +984,7 @@ function nwDrawStudioScene(scene,ctx,camera,w,h,mode){
  return {wild,styled};
 }
 
-function* nwLocalStudioSteps({kind,source,entity,seed,polygons,settings}){
+function* nwLocalStudioSteps({kind,source,entity,seed,polygons,settings,preserve}){
  if(kind==='road')return {city:yield* nwStudioRoadSteps(source,entity,settings)};
  if(kind==='river')return {city:yield* nwRiverEditSteps(source,entity,settings)};
  if(kind==='lake-outline')return {city:yield* nwLakeEditSteps(source,entity,polygons,settings)};
@@ -973,9 +992,9 @@ function* nwLocalStudioSteps({kind,source,entity,seed,polygons,settings}){
  if(kind==='forest-outline')return {city:nwForestOutline(source,entity,polygons)};
  if(kind==='forest')return {city:yield* nwCommitForests(source,entity,seed,true,settings)};
  if(kind==='settlement'){
-  const {world,city,homes,streets}=yield* nwRegenerateSettlement(source,entity,seed,true,settings);
+  const {world,city,homes,streets,densityOnly}=yield* nwRegenerateSettlement(source,entity,seed,true,settings,preserve);
   const ownership=nwStudioOwners(world);
-  return {city:{...city,ownership,initialOwners:ownership},homes,streets};
+  return {city:{...city,ownership,initialOwners:ownership},homes,streets,densityOnly};
  }
  throw Error('Unknown Studio operation.');
 }
@@ -1048,6 +1067,11 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  const terrainCache={};
  const runner=nwStudioRunner((scene,image,{mode,camera})=>{
+  if((rebuilding==='preview'||rebuilding==='live')&&camera){
+   // Retain the original close-up for comparison without rendering it again.
+   comparisonFrame=detailFrame;
+   detailFrame=null;
+  }
   releaseFrames();
   if(camera)detailFrame={scene,image,mode,camera};
   else overviewFrame={scene,image,mode};
@@ -1055,20 +1079,22 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const progress=nwStudioProgress(stage,make,button,cancelGeneration,runner.abort);
  let pendingImage=null,drawing=null;
  function supersedeLocal(){
+  stopLive();
   if(rebuilding)localLock(false);
  }
  let streetVersion=0;
  function localLock(on){
   rebuilding=on;
   bottom.inert=!!on;
-  card.inert=!!on;
+  card.inert=!!on&&on!=='live';
  }
  function cancelGeneration(){
+  if(rebuilding==='live'){discardLocal();return;}
   ++epoch;clearTimeout(timer);
   if(rebuilding){
-   const editing=rebuilding==='outline';
+   const editing=rebuilding==='outline',previewing=rebuilding==='preview';
    localLock(false);if(pendingImage)paint();else highlight();
-   message.textContent=editing?'Edit cancelled. Outline unchanged.':'Regeneration cancelled. Layout unchanged.';
+   message.textContent=previewing?'Preview cancelled. Map unchanged.':editing?'Edit cancelled. Outline unchanged.':'Regeneration cancelled. Layout unchanged.';
    canvas.focus({preventScroll:true});return;
   }
   if(completed){load(completed.recipe,completed);return;}
@@ -1256,7 +1282,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const resetLevel=button(densityPanel,'earth-population-reset','Use default density',()=>{
   delete levels[focus.value];syncDensity();previewPlan();
  });
- const growthHint=make(densityPanel,'span','earth-growth-hint','At 0%, each settlement keeps at least one functional building.');
+ const growthHint=make(densityPanel,'span','earth-growth-hint','Homes spread across the settlement. At 0%, one home remains.');
  function syncDensity(){
   growthHint.hidden=level()<5;
   const id=Number(focus.value),custom=id&&Object.hasOwn(levels,id);
@@ -1273,6 +1299,11 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const town=civ?.[Number(focus.value)-1];
   civicReport.textContent=town?[...Object.keys(town.uses),...town.landmarks].join(' · '):
    civ?civ.reduce((n,t)=>n+t.landmarks.length,0)+' civic landmarks · Inspect a settlement for districts and landmarks.':'';
+  if(candidate?.summary.distributed&&civ){
+   const selected=Number(focus.value);
+   const active=[...candidate.landmarks??[]].filter(id=>!selected||candidate.ownership.towns.get(candidate.ownership.members.get(id))===selected);
+   civicReport.textContent=active.length+' civic landmarks';
+  }
   civicReport.hidden=!civicReport.textContent;
   const c=candidate?.summary.regionPlan?.centers[Number(focus.value)-1];
   service.textContent=c?.purpose&&!c.hub?'Served by '+c.servedBy+' · '+c.distance+' m by road':'';
@@ -1344,7 +1375,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   ranges.set(key,{input,display,wrap});
  }
  localRange('limit','Size · new lot cap','Limits new principal buildings inside the current outline. Auto uses all available space. Outbuildings are counted separately.',301);
- localRange('density','Building density','Fills this share of eligible lots up to the cap. At least one home is required.');
+ localRange('density','Building density','Spreads homes across the whole settlement up to the lot cap. Higher density fills gaps. At least one home remains.');
  localRange('roads','Road density','Higher values bring local streets closer together. Regional roads stay in place.');
  localRange('commerce','Commercial activity','Higher values favor market properties and merchants relative to other uses.');
  localRange('farms','Agricultural activity','Higher values favor farm properties within this settlement.');
@@ -1396,39 +1427,202 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   sample.style.cssText='background:'+color+';width:100%;min-width:0;height:31px;padding:0;border:1px solid #26392b44;border-radius:6px;outline-offset:1px';
   swatches.set(key,sample);
  }
- const cardHint=make(card,'p',null,'Only new streets, lots and buildings inside this outline change.','hint');
- const applyLocal=button(card,'earth-local-apply','Regenerate settlement',()=>{
+ const cardHint=make(card,'p','earth-local-status','Only new streets, lots and buildings inside this outline change.','hint');
+ cardHint.setAttribute('role','status');
+ // A proposal owns one validated result. Only Apply can publish it to the draft.
+ let proposal=null,comparisonFrame=null;
+ const previewLocal=button(card,'earth-local-preview','Preview changes',()=>submitLocal(true));
+ previewLocal.style.cssText='width:100%;margin-bottom:6px';
+ previewLocal.dataset.hint='Checks the settings and shows a temporary map. Apply keeps that exact result.';
+ const comparison=row(card);
+ comparison.hidden=true;
+ comparison.style.cssText='gap:5px;margin-bottom:6px';
+ const compare=button(comparison,'earth-local-compare','Show current',()=>{
+  proposal.visible=!proposal.visible;
+  showComparison();
+ });
+ compare.dataset.hint='Switches between the current layout and the proposed layout at the same zoom.';
+ function discardLocal(){
+  stopLive();dropProposal();openLocal(chosen);
+ }
+ const discard=button(comparison,'earth-local-discard','Discard',discardLocal);
+ discard.dataset.hint='Restores the current layout and settings without adding an undo step.';
+ const applyLocal=button(card,'earth-local-apply','Regenerate settlement',()=>submitLocal(false),'primary');
+ function submitLocal(preview){
   if(!cardTarget||cardTarget.source!==candidate||rebuilding||dragPoint)return;
-  if(cardTarget.road){
-   if(chosen?.road!==cardTarget.road)return;
-   const values=readLocal(),previous=candidate.roadSettings?.get(chosen.road)?.values??nwRoadDefaults(chosen.record);
-   if(Object.keys(values).every(k=>values[k]===previous[k])){
-    cardHint.textContent='The road already uses these settings.';return;
+  const settings=readLocal();
+  const feature=cardTarget.road?'road':cardTarget.river?'river':cardTarget.lake?'lake':null;
+  if(feature){
+   if(chosen?.[feature]!==cardTarget[feature])return;
+   // The painted road may already have the proposed width. Compare with
+   // the applied panel values, never the record under the preview cursor.
+   if(JSON.stringify(settings)===cardTarget.original){
+    cardHint.textContent='The '+feature+' already uses these settings.';return;
    }
-   changeOutline(null,'Road updated',values);
-  }else if(cardTarget.river){
-   if(chosen?.river!==cardTarget.river)return;
-   const values=readLocal(),previous=candidate.riverSettings?.get(chosen.river)??NW_RIVER_DEFAULTS;
-   if(Object.keys(values).every(k=>values[k]===previous[k])){
-    cardHint.textContent='The river already uses these settings.';return;
-   }
-   changeOutline(null,'River updated',values);
-  }else if(cardTarget.lake){
-   if(chosen?.lake!==cardTarget.lake)return;
-   const values=readLocal(),previous=candidate.lakeSettings?.get(chosen.lake)?.values??NW_LAKE_DEFAULTS;
-   if(values.size===previous.size&&values.roughness===previous.roughness){
-    cardHint.textContent='The lake already uses these settings.';return;
-   }
-   changeOutline(null,'Shoreline updated',values);
-  }else regenerateHere({...cardTarget,settings:readLocal()});
- },'primary');
+  }
+  if(preview)return stageLocal(cardTarget,settings);
+  if(proposal){
+   if(proposal.target!==cardTarget||proposal.key!==JSON.stringify(settings)){dropProposal();return;}
+   const {town,forest,lake,river,road}=cardTarget,next=proposal.city;
+   dropProposal(false,next);
+   remember(town??null,!!(town||forest),forest,lake,river,road);
+   candidate=next;inspection.source=next;
+   if(road||river||lake)survey.reset();
+   if(town){refreshTotals();showService();}
+   if(!town&&next.wilderness)showForestStats();
+   paint();if(chosen)openLocal(chosen);
+   message.textContent='Preview applied. Undo restores the previous layout.';
+   return;
+  }
+  if(cardTarget.road||cardTarget.river||cardTarget.lake)
+   changeOutline(null,cardTarget.road?'Road updated':cardTarget.river?'River updated':'Shoreline updated',settings);
+  else regenerateHere({...cardTarget,settings});
+ }
+ async function stageLocal(target,settings,automatic=false){
+  const {source,entity,road,river,lake,forest}=target;
+  const kind=road?'road':river?'river':lake?'lake-outline':forest?'forest':'settlement';
+  const job=progress.start('Checking preview',true);
+  localLock(automatic?'live':'preview');
+  try{
+   // The live timer has already yielded to input. Manual previews still
+   // give the progress panel a frame before starting the work.
+   if(automatic)job.report(5,'Checking proposed changes');
+   else await job.step(5,'Checking proposed changes');
+   const result=await localPreview(job,{kind,source,entity:forest??entity,settings,polygons:null,
+    seed:automatic&&forest?null:target.previewSeed??crypto.getRandomValues(new Uint32Array(1))[0],preserve:true});
+   if(!job.current())return;
+   localLock(false);
+   if(automatic)stopLive();
+   applyLocal.disabled=false;
+   if(cardTarget!==target||JSON.stringify(readLocal())!==JSON.stringify(settings)){progress.clear();dropProposal();return;}
+   presentProposal({target,city:result.city,key:JSON.stringify(settings),automatic,
+    summary:localSummary.textContent,label:applyLocal.textContent,hint:applyLocal.dataset.hint,note:cardHint.textContent,
+    detail:road?Number(settings.width.toFixed(3))+' m · '+(settings.type==='footRamp'?'Foot ramp':settings.type==='ramp'?'Road ramp':NW_ROAD_TONES[settings.surface][0])+' · ':
+     river?Number((source.channels.get(river).width*settings.width/100).toFixed(3))+' m channel · ':
+     forest?result.city.wilderness.instances.filter(i=>i.sourceKey===forest).length+' plants and rocks · ':
+     lake?settings.size+'% size · ':result.homes==null?'':result.homes+(result.homes===1?' home · ':' homes · ')});
+   job.finish('Preview ready');
+   if(!automatic)compare.focus({preventScroll:true});
+  }catch(error){
+   if(!job.current())return;
+   progress.clear();localLock(false);dropProposal();
+   if(automatic){
+    // Keep Discard available while the user corrects an invalid shoreline.
+    applyLocal.textContent='Preview unavailable';
+   }else if(target.original&&target.original!==JSON.stringify(settings))applyLocal.disabled=true;
+   let reason=error.message;
+   if(road&&reason.includes('access route intersects road outside terminal'))
+    reason='The road would cross a driveway away from its entrance. Try a smaller change to the bend or width.';
+   if(road&&reason.includes('junction corridor contact'))
+    reason='There is not enough room at a junction. Try a narrower road or a smaller bend.';
+   cardHint.textContent='Preview unavailable. '+reason;
+   if(pendingImage)paint();
+  }
+ }
+ function presentProposal(next){
+  proposal=next;proposal.visible=true;
+  applyLocal.disabled=false;
+  previewLocal.hidden=true;comparison.hidden=false;
+  applyLocal.textContent='Apply preview';
+  applyLocal.dataset.hint='Keeps this proposed layout as one undoable change.';
+  showComparison();
+ }
+ function showComparison(){
+  localSummary.textContent=(proposal.visible?'Current · ':'')+proposal.summary;
+  compare.textContent=proposal.visible?'Show current':'Show proposed';
+  cardHint.textContent=proposal.visible?proposal.detail+'Proposed · Not applied':'Current map · Preview paused';
+  paint();
+ }
+ function dropProposal(redraw=true,keep=candidate){
+  if(comparisonFrame){
+   if(comparisonFrame.scene===keep){
+    detailFrame?.image.close?.();
+    detailFrame=comparisonFrame;
+   }else comparisonFrame.image.close?.();
+   comparisonFrame=null;
+  }
+  if(!proposal)return;
+  const {label,hint,note}=proposal;
+  localSummary.textContent=proposal.summary;
+  proposal=null;comparison.hidden=true;previewLocal.hidden=false;
+  applyLocal.textContent=label;applyLocal.dataset.hint=hint;cardHint.textContent=note;
+  if(redraw&&inspection?.source===candidate)paint();
+ }
+ // Retain at most one previous automatic result in this open panel. The
+ // target object binds the exact source draft, selected feature and seed.
+ // A frame moves with its scene and still has to pass artwork's camera checks.
+ let previousPreview=null;
+ function clearPrevious(){
+  previousPreview?.frame?.image.close?.();
+  previousPreview=null;
+ }
+ function switchPreview(target,key){
+  const hit=previousPreview?.entry.target===target&&previousPreview.entry.key===key?previousPreview:null;
+  if(hit)previousPreview=null;
+  if(proposal?.automatic&&proposal.target===target){
+   clearPrevious();
+   let saved=null;
+   if(detailFrame?.scene===proposal.city){saved=detailFrame;detailFrame=null;}
+   else if(comparisonFrame?.scene===proposal.city){saved=comparisonFrame;comparisonFrame=null;}
+   previousPreview={entry:proposal,frame:saved};
+  }
+  dropProposal(!hit);
+  if(!hit)return false;
+  comparisonFrame=detailFrame;
+  detailFrame=hit.frame;
+  presentProposal(hit.entry);
+  return true;
+ }
+ // Each change starts from the applied map. Forest edits keep the existing
+ // scatter seed. Settlement layout changes share one seed per panel session.
+ let live=null;
+ function stopLive(){
+  if(!live)return;
+  clearTimeout(live.timer);
+  if(rebuilding==='live'){progress.clear();localLock(false);}
+  const {label,note}=live;
+  live=null;
+  compare.hidden=false;comparison.hidden=true;previewLocal.hidden=false;
+  applyLocal.disabled=false;applyLocal.textContent=label;
+  cardHint.textContent=note;
+ }
+ const liveHint='Changes preview automatically. Regional roads and the outline stay fixed.';
+ function enableLive(){
+  cardTarget.original=JSON.stringify(readLocal());
+  cardTarget.note=cardHint.textContent;
+ }
+ function queueLive(){
+  const target=cardTarget;
+  if(!target?.original||target.source!==candidate||dragPoint)return;
+  const settings=readLocal(),key=JSON.stringify(settings);
+  if(key===live?.key||key===proposal?.key)return;
+  stopLive();
+  if(switchPreview(target,key))return;
+  applyLocal.disabled=false;
+  cardHint.textContent=target.note;
+  if(key===target.original)return;
+  const request=live={key,label:applyLocal.textContent,note:target.note};
+  comparison.hidden=false;compare.hidden=true;previewLocal.hidden=true;
+  applyLocal.disabled=true;applyLocal.textContent='Updating preview…';
+  cardHint.textContent='Checking changes to '+cardTitle.textContent+'…';
+  request.timer=setTimeout(()=>{
+   if(live!==request)return;
+   if(cardTarget!==target||target.source!==candidate||rebuilding||dragPoint){stopLive();return;}
+   stageLocal(target,settings,true);
+  },120);
+ }
+ card.addEventListener('input',queueLive);
+ card.addEventListener('change',queueLive);
+ samples.addEventListener('click',queueLive);
  applyLocal.style.width='100%';
  applyLocal.dataset.hint='Rebuilds this settlement with the displayed settings. Undo restores the previous layout.';
- const resetLocal=button(card,'earth-local-reset','Reset to defaults',()=>fillLocal(null));
+ const resetLocal=button(card,'earth-local-reset','Reset to defaults',()=>{stopLive();dropProposal();fillLocal(null);queueLive();});
  resetLocal.style.cssText='margin-top:5px;width:100%;border:0;background:transparent';
  resetLocal.dataset.hint='Restores the world defaults in this panel. The map stays unchanged until regeneration.';
  let cardTarget=null;
- function dismissCard(){
+ function dismissCard(redraw=true){
+  stopLive();clearPrevious();applyLocal.disabled=false;
+  dropProposal(redraw);
   card.hidden=true;cardTarget=null;densityPanel.style.visibility='';
  }
  function readLocal(){
@@ -1458,26 +1652,26 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    else syncRoadSize();
    tones.hidden=values.type==='footRamp';
    chooseTone(values.surface);
-   cardHint.textContent=base.incline?'Ramps must meet grade limits. Foot ramps use the path surface.':'Junctions stay fixed. Changes must preserve building access and crossings.';
+   cardHint.textContent=base.incline?'Changes preview automatically. Ramps must meet grade limits. Foot ramps use the path surface.':'Changes preview automatically. Junctions, entrances and crossings stay connected.';
    return;
   }
   if(river){
    const values=settings??NW_RIVER_DEFAULTS;
    for(const [key,{input,display}] of riverRanges){input.value=values[key];display();}
-   cardHint.textContent='Outlets and tributaries stay connected. Bridges adjust to the banks.';
+   cardHint.textContent='Changes preview automatically. Outlets and tributaries stay connected. Bridges adjust to the banks.';
    return;
   }
   if(lake){
    const values=settings??NW_LAKE_DEFAULTS;
    for(const [key,{input,display}] of lakeRanges){input.value=values[key];display();}
-   cardHint.textContent='Water connections stay fixed. Bridges adjust to the new shore.';
+   cardHint.textContent='Changes preview automatically. Water connections stay fixed. Bridges adjust to the new shore.';
    return;
   }
   if(forest){
    const base=source.forestSettings?.get(forest)?.base??source.wilderness.sources.find(s=>s.key===forest);
    const values=settings??nwForestDefaults(base);
    for(const [key,{input,display}] of forestRanges){input.value=values[key];display();}
-   cardHint.textContent='Tree mix applies only to trees. Actual counts depend on available space.';
+   cardHint.textContent='Changes preview automatically. Tree mix affects only trees. Placement depends on available space.';
    return;
   }
   const {density,architecture}=source.recipe.regionPlan;
@@ -1490,9 +1684,10 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    input.value=key==='limit'?settings?.limit||301:settings?.[key]??(key==='density'?density[town]??density[0]:50);
    display();
   }
-  cardHint.textContent='Regional roads and the outline stay fixed.';
+  cardHint.textContent=liveHint;
  }
  function openLocal(target){
+  stopLive();clearPrevious();applyLocal.disabled=false;
   const {forest,lake,river,road}=target;
   const basin=lake&&inspection?.lakes.find(a=>a.lake===lake);
   if(road?!target.record:river?!candidate?.channels?.has(river):lake?!basin:forest?!candidate?.wilderness?.forestLayers.has(forest):
@@ -1509,8 +1704,9 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    localSummary.textContent=Number(length.toFixed(1))+' m long · '+(record.incline?'Incline':'Level road');
    applyLocal.textContent='Apply road';
    applyLocal.dataset.hint='Checks this segment against its neighbors, crossings and entrances before applying the settings.';
-   resetLocal.dataset.hint='Restores the original width, bends, road type and surface in this panel.';
+   resetLocal.dataset.hint='Previews the original width, bends, road type and surface.';
    fillLocal(candidate.roadSettings?.get(road)?.values);
+   enableLive();
    card.hidden=false;card.scrollTop=0;return;
   }
   if(river){
@@ -1521,8 +1717,9 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    localSummary.textContent=Math.min(candidate.recipe.width/2-Math.abs(end.x),candidate.recipe.height/2-Math.abs(end.y))<1e-6?'Map edge outlet':'Tributary';
    applyLocal.textContent='Apply river';
    applyLocal.dataset.hint='Checks the new channel against water connections, road crossings and buildings before changing the map.';
-   resetLocal.dataset.hint='Restores the generated river settings in this panel. The channel changes only on Apply.';
+   resetLocal.dataset.hint='Previews the original channel width, bends and banks.';
    fillLocal(candidate.riverSettings?.get(river));
+   enableLive();
    card.hidden=false;card.scrollTop=0;return;
   }
   if(lake){
@@ -1533,35 +1730,38 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    applyLocal.dataset.hint='Reshapes this lake after checking crossings, water connections and nearby buildings.';
    resetLocal.dataset.hint='Restores the settings from the last manual shoreline edit or the original lake.';
    fillLocal(candidate.lakeSettings?.get(lake)?.values);
+   enableLive();
    card.hidden=false;card.scrollTop=0;return;
   }
   applyLocal.textContent='Regenerate '+kind;
   applyLocal.dataset.hint=forest?'Replants this forest inside its outline. Other forests retain their plants.':'Rebuilds this settlement with the displayed settings. Undo restores the previous layout.';
-  resetLocal.dataset.hint=forest?'Restores this forest’s original settings. Replanting waits until regeneration.':'Restores the world defaults in this panel. The map stays unchanged until regeneration.';
+  resetLocal.dataset.hint=forest?'Previews the original forest settings inside the current outline.':'Restores the world defaults in this panel. The map stays unchanged until regeneration.';
   if(forest){
    cardTarget={source:candidate,forest};
    cardTitle.textContent='Forest '+([...candidate.wilderness.forestLayers.keys()].indexOf(forest)+1);
    const n=nwForestPreview(candidate).instances.filter(v=>v.sourceKey===forest).length;
    localSummary.textContent=n+' plants and rocks';
    fillLocal(candidate.forestSettings?.get(forest)?.values);
+   enableLive();
    card.hidden=false;card.scrollTop=0;return;
   }
   const {entity,town}=target;
-  cardTarget={source:candidate,entity,town};
+  cardTarget={source:candidate,entity,town,previewSeed:crypto.getRandomValues(new Uint32Array(1))[0]};
   cardTitle.textContent='Settlement '+town;
   densityPanel.style.visibility='hidden';
   const count=[...candidate.ownership.members.values()].filter(owner=>owner===entity).length;
   localSummary.textContent=count+' building'+(count===1?'':'s')+' including outbuildings';
   fillLocal(candidate.settlementSettings?.get(entity));
+  enableLive();
   card.hidden=false;card.scrollTop=0;
  }
  root.addEventListener('pointerdown',e=>{
-  if(card.hidden||card.contains(e.target)||e.target.closest('#studio-options'))return;
+  if((rebuilding&&rebuilding!=='live')||e.target.closest('#earth-progress')||card.hidden||card.contains(e.target)||e.target.closest('#studio-options'))return;
   if(e.target===canvas&&(closestControl(e)||edgeHit(e)))return;
   dismissCard();
  },true);
  root.addEventListener('keydown',e=>{
-  if(!card.hidden&&e.key==='Escape'&&!dragPoint&&root.getElementById('studio-options')?.hidden!==false){
+  if((!rebuilding||rebuilding==='live')&&!card.hidden&&e.key==='Escape'&&!dragPoint&&root.getElementById('studio-options')?.hidden!==false){
    e.preventDefault();e.stopImmediatePropagation();dismissCard();canvas.focus({preventScroll:true});
   }
  },true);
@@ -1630,7 +1830,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
     paint();showForestStats();if(target.settings)openLocal(target);
     message.textContent='Forest regenerated · '+count+' plants and rocks. Use world keeps this layout.';
    }else{
-    const result=await localPreview(job,{kind:'settlement',source,entity,seed,settings});
+    const result=await localPreview(job,{kind:'settlement',source,entity,seed,settings,preserve:!!target.settings});
     await job.step(96,'Drawing the settlement',result.homes+' homes');
     localLock(false);remember(town,true);
     candidate=result.city;
@@ -1638,7 +1838,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
     else{focus.value=String(town);focus.onchange();}
     refreshTotals();
     if(target.settings)openLocal(target);
-    message.textContent=(settings?.name||'Settlement '+town)+' · '+result.streets+' new street segment'+(result.streets===1?'':'s')+' · '+result.homes+' new lots and homes. Use world keeps this layout.';
+    showService();
+    message.textContent=result.densityOnly?result.homes+' homes · Streets and boundary unchanged.':(settings?.name||'Settlement '+town)+' · '+result.streets+' new street segment'+(result.streets===1?'':'s')+' · '+result.homes+' new lots and homes. Use world keeps this layout.';
    }
    job.finish(forest?'Forest ready':'Settlement ready');
   }catch(error){
@@ -1674,6 +1875,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  },true);
  const undoBoundary=button(bottom,'earth-undo-boundary','Undo outline',()=>{
   if(rebuilding||dragPoint||!boundaryHistory.length)return;
+  dismissCard(false);
   const last=boundaryHistory.pop();
   candidate=last.source;updateUndo();
   if(last.lake||last.river||last.road){
@@ -1700,7 +1902,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   outlineView=null;
   boundaryHistory.length=0;updateUndo();clearInspection();
  }
- function editableOutline(){return !!(!rebuilding&&inspection&&chosen&&(chosen.lake||chosen.forest||chosen.entity&&chosen.town));}
+ function editableOutline(){return !!(!live&&!proposal&&!rebuilding&&inspection&&chosen&&(chosen.lake||chosen.forest||chosen.entity&&chosen.town));}
  function controls(){
   if(!editableOutline())return [];
   const points=[];
@@ -1870,8 +2072,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   badge.hidden=!active;canvas.style.cursor=hovered?'pointer':'grab';
   if(!active){badge.textContent='';return;}
   const points=controls();
-  let label=(active===chosen?'Selected · ':'')+active.label;
-  if(active===chosen&&(active.entity||active.forest)){
+  let label=(proposal?(proposal.visible?'Proposed · ':'Current · '):active===chosen?'Selected · ':'')+active.label;
+  if(!proposal&&active===chosen&&(active.entity||active.forest)){
    if(active.town||active.forest||active.lake)label+=' · '+points.length+' vertices'+
     (selectedVertex?' · Remove vertex or press Delete':' · Click edge to add · Drag vertex'+(active.lake?'':' · Right-click to regenerate'));
    else if(!active.river&&!active.road)label+=' · Use world to edit';
@@ -1906,7 +2108,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   if(dragPoint)canvas.style.cursor='grabbing';
  }
  function clearInspection(keepCard=false){
-  if(!keepCard)dismissCard();
+  if(!keepCard)dismissCard(false);
   hideMenu();cancelPoint();
   inspection=chosen=hovered=selectedVertex=insertHint=null;highlight();
  }
@@ -2326,7 +2528,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
        stats.textContent+=' · '+(houses.count+(houses.wings??0))+' buildings';
        parcelResult.textContent+=' · '+(houses.count-houses.rural)+' on lots · '+houses.rural+' rural';
        if(houses.recovered)parcelResult.textContent+=' ('+houses.recovered+' on previously empty approaches)';
-       if(houses.families){
+       if(houses.families&&!candidate.summary.distributed){
         parcelResult.textContent+=' · '+houses.compounds+' compounds including '+houses.estates+' great estates · '+houses.wings+' outbuildings · '+houses.signs+' trade signs';
         if(houses.expanded)parcelResult.textContent+=' · '+houses.expanded+' widened properties';
         if(houses.simplified)message.textContent+=' Some designs were simplified to preserve occupancy.';
@@ -2335,7 +2537,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
        if(houses.count<houses.available)message.textContent+=' Editor capacity allows '+houses.count+' of '+houses.available+' buildings.';
       }
       const report=candidate.summary.towns;
-      if(report){
+      if(report&&!candidate.summary.distributed){
        const high=report.upper,placed=high.counts?.reduce((a,b)=>a+b,0)??0;
        parcelResult.textContent+=' · '+report.cores.length+' Town layouts · '+placed+' connected hillside and summit homes';
        if(report.infill.count)parcelResult.textContent+=' · '+report.infill.count+' regional lots fitted by Town';
@@ -2617,6 +2819,9 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function artwork(scene,ctx,camera,w,h,moving){
   const from=fitted(scene,w,h);
   const fit=camera.x===from.x&&camera.y===from.y&&camera.zoom===from.zoom;
+  if(proposal&&detailFrame?.scene!==scene&&comparisonFrame?.scene===scene){
+   [detailFrame,comparisonFrame]=[comparisonFrame,detailFrame];
+  }
   if(!validFrame(detailFrame,scene,w,h)){detailFrame?.image.close?.();detailFrame=null;}
   const exact=detailFrame&&camera.x===detailFrame.camera.x&&camera.y===detailFrame.camera.y&&camera.zoom===detailFrame.camera.zoom;
   if(exact)ctx.drawImage(detailFrame.image,0,0);
@@ -2651,10 +2856,12 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const prior=inspection?.source===candidate?chosen:null;
   if(overlay.width!==w)overlay.width=w;
   if(overlay.height!==h)overlay.height=h;
-  if(!refining)clearInspection(cardTarget?.source===candidate&&(cardTarget?.forest??cardTarget?.entity)===(prior?.forest??prior?.entity));
+  if(!refining)clearInspection(cardTarget?.source===candidate&&(cardTarget?.forest??cardTarget?.entity)===(prior?.forest??prior?.road??prior?.lake??prior?.river??prior?.entity));
+  // Keep the committed source, recipe and cancellation snapshot independent of the view.
+  const scene=proposal?.visible&&proposal.target.source===candidate?proposal.city:candidate;
   const worldZoom=camera.zoom;
   let target;
-  const detail=candidate.summary.local&&candidate.summary.regionPlan.centers[Number(focus.value)-1];
+  const detail=scene.summary.local&&scene.summary.regionPlan.centers[Number(focus.value)-1];
   if(detail){
    const pad=detail.reach*1.12;
    target=nwFitCamera({minX:detail.x-pad,minY:detail.y-pad,maxX:detail.x+pad,maxY:detail.y+pad},w,h);
@@ -2662,16 +2869,18 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   if(outlineView)target=nwFitCamera(outlineView,w,h);
   const local=site&&!overview.checked;
   if(local){
-   const b=candidate.summary.founding.bounds,pad=Math.max(8,.1*Math.max(b.maxX-b.minX,b.maxY-b.minY));
+   const b=scene.summary.founding.bounds,pad=Math.max(8,.1*Math.max(b.maxX-b.minX,b.maxY-b.minY));
    target=nwFitCamera({minX:b.minX-pad,minY:b.minY-pad,maxX:b.maxX+pad,maxY:b.maxY+pad},w,h);
   }
   cameraTools.apply(camera,target);
   const wide=camera.zoom<=worldZoom*1.5;
-  const {wild,styled}=artwork(candidate,ctx,camera,w,h,moving===true);
+  ctx.save();
+  const {wild,styled}=artwork(scene,ctx,camera,w,h,moving===true);
+  ctx.restore();
   completed.camera=camera;completed.mode=display.value;
   if(local)return;
   if(site){
-   const b=candidate.summary.founding.bounds,z=camera.zoom;
+   const b=scene.summary.founding.bounds,z=camera.zoom;
    ctx.save();ctx.strokeStyle='#9e471d';ctx.lineWidth=3;
    ctx.strokeRect(w/2+(b.minX-camera.x)*z-8,h/2-(b.maxY-camera.y)*z-8,(b.maxX-b.minX)*z+16,(b.maxY-b.minY)*z+16);
    ctx.restore();
@@ -2690,7 +2899,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    }
    return {path,left,right,top,bottom,x:(left+right)/2,y:(top+bottom)/2};
   }
-  for(const record of candidate.plan.roads){
+  for(const record of scene.plan.roads){
    const path=new Path2D();
    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
    for(const q of record.points){
@@ -2700,38 +2909,38 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    inspection.roads.push({record,path,left,right,top,bottom,road:record.id,entity:record.id,
     stroke:Math.max(3,record.width*camera.zoom),label:'Road '+(inspection.roads.length+1)});
   }
-  for(const a of candidate.plan.areas)if(a.waterKind==='river'&&candidate.channels?.has(a.id)){
+  for(const a of scene.plan.areas)if(a.waterKind==='river'&&scene.channels?.has(a.id)){
    inspection.rivers.push({...footprint(a.polygons),river:a.id,entity:a.id,polygons:a.polygons,label:'River '+(inspection.rivers.length+1)});
   }
-  for(const a of candidate.plan.areas)if(a.kind==='waterBody'&&a.waterKind==='lake'){
+  for(const a of scene.plan.areas)if(a.kind==='waterBody'&&a.waterKind==='lake'){
    inspection.lakes.push({...footprint(a.polygons),lake:a.id,entity:a.id,polygons:a.polygons,label:'Lake '+(inspection.lakes.length+1)});
   }
   if(regional){
-   const {centers,links}=candidate.summary.regionPlan;
+   const {centers,links}=scene.summary.regionPlan;
    ctx.save();ctx.lineWidth=4;
-   const network=candidate.summary.highways;
+   const network=scene.summary.highways;
    const outline=(points,color)=>{
     ctx.beginPath();for(const q of points){const v=pos(q.x,q.y);ctx.lineTo(v.x,v.y);}
     ctx.closePath();ctx.strokeStyle=color;ctx.stroke();
    };
-   if(sculptOn.checked)for(const b of candidate.bands){
+   if(sculptOn.checked)for(const b of scene.bands){
     if(contour.value===b.name)outline(b.outer,protectedBands.has(b.name)?'#163ba3':'#bb2854');
-    else if(!contour.value&&candidate.summary.sculpt?.changes.some(c=>c.name===b.name))outline(b.outer,'#bb2854');
+    else if(!contour.value&&scene.summary.sculpt?.changes.some(c=>c.name===b.name))outline(b.outer,'#bb2854');
    }
    const patch=wild?.sources.find(g=>g.key===grove.value);
-   if(patch)outline((candidate.forestDrafts?.get(patch.key)??patch.operations[0].shape).polygons[0].outer,'#bb2854');
-   if(!styled&&candidate.summary.local){
+   if(patch)outline((scene.forestDrafts?.get(patch.key)??patch.operations[0].shape).polygons[0].outer,'#bb2854');
+   if(!styled&&scene.summary.local){
     const colors=['#c478423f','#4f998342','#dbb44b45','#9673b240','#5d86bc45'];
     let i=0;
-    for(const a of candidate.plan.areas)if(a.kind==='region'){
+    for(const a of scene.plan.areas)if(a.kind==='region'){
      ctx.beginPath();
      for(const q of a.polygons[0].outer){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
      ctx.closePath();ctx.fillStyle=colors[i++%colors.length];ctx.fill();
      ctx.strokeStyle='#725a3c99';ctx.lineWidth=2;ctx.stroke();
     }
    }
-   if(!styled&&candidate.summary.parcels){
-    for(const a of candidate.plan.areas)if(a.kind==='parcel'){
+   if(!styled&&scene.summary.parcels){
+    for(const a of scene.plan.areas)if(a.kind==='parcel'){
      ctx.beginPath();
      for(const q of a.polygons[0].outer){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
      ctx.closePath();ctx.fillStyle='#fff4c8cc';ctx.fill();
@@ -2739,8 +2948,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
     }
    }
    if(!styled&&network){
-    for(const road of [...candidate.plan.roads,...candidate.plan.paths.filter(e=>e.kind==='bridgeSpan')]){
-     const tone=candidate.roadSettings?.get(road.id)?.values.surface;
+    for(const road of [...scene.plan.roads,...scene.plan.paths.filter(e=>e.kind==='bridgeSpan')]){
+     const tone=scene.roadSettings?.get(road.id)?.values.surface;
      if(tone&&tone!=='auto')continue;
      ctx.strokeStyle=road.incline?'#834d96':road.kind==='bridgeSpan'?'#cf7912':road.width<5?'#865431':'#244d50';
      ctx.lineWidth=Math.max(road.width<5?2:4,road.width*camera.zoom);
@@ -2749,15 +2958,15 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
      ctx.stroke();
     }
    }
-   if(!styled&&candidate.summary.buildings){
+   if(!styled&&scene.summary.buildings){
     ctx.strokeStyle='#634327';ctx.lineWidth=Math.max(1,camera.zoom);
-    for(const path of candidate.plan.paths)if(path.kind==='accessPath'){
+    for(const path of scene.plan.paths)if(path.kind==='accessPath'){
      ctx.beginPath();
      for(const q of path.points){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
      ctx.stroke();
     }
     ctx.fillStyle='#aa6542';ctx.lineWidth=1;
-    for(const a of candidate.plan.areas)if(a.kind==='building'){
+    for(const a of scene.plan.areas)if(a.kind==='building'){
      ctx.beginPath();
      for(const q of a.polygons[0].outer){const p=pos(q.x,q.y);ctx.lineTo(p.x,p.y);}
      ctx.closePath();ctx.fill();ctx.stroke();
@@ -2771,47 +2980,47 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    }
    for(const source of wild?.sources??[]){
     if(!wild.forestLayers?.has(source.key))continue;
-    const polygons=(candidate.forestDrafts?.get(source.key)??source.operations[0].shape).polygons;
+    const polygons=(scene.forestDrafts?.get(source.key)??source.operations[0].shape).polygons;
     inspection.forests.push({...footprint(polygons),forest:source.key,polygons,label:'Forest '+(inspection.forests.length+1)});
    }
    let number=0;
-   for(const a of candidate.plan.areas)if(a.kind==='building'){
+   for(const a of scene.plan.areas)if(a.kind==='building'){
     number++;
     const shape=footprint(a.polygons);
     if(shape.right<0||shape.bottom<0||shape.left>w||shape.top>h)continue;
-    const name=candidate.propertyLabels?.get(a.id);
-    const owner=candidate.ownership?.towns.get(candidate.ownership.members.get(a.id));
+    const name=scene.propertyLabels?.get(a.id);
+    const owner=scene.ownership?.towns.get(scene.ownership.members.get(a.id));
     inspection.buildings.push({...shape,entity:a.id,label:'Building '+number+(name?' · '+name:'')+
      (owner?' · Settlement '+owner:' · Independent')});
    }
-   if(detail&&!wide&&(signPreview.checked||candidate.landmarks?.size)&&candidate.propertyLabels){
+   if(detail&&!wide&&(signPreview.checked||scene.landmarks?.size)&&scene.propertyLabels){
     const rows=[];
-    for(const a of candidate.plan.areas){
-     const selected=candidate.landmarks?.has(a.id);
+    for(const a of scene.plan.areas){
+     const selected=scene.landmarks?.has(a.id);
      if(!selected&&!signPreview.checked)continue;
-     const text=candidate.propertyLabels.get(a.id);
+     const text=scene.propertyLabels.get(a.id);
      if(!text)continue;
      const points=a.polygons[0].outer.map(q=>pos(q.x,q.y)),xs=points.map(p=>p.x),ys=points.map(p=>p.y);
      const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;
      if(x>=0&&x<=w&&y>=0&&y<=h)rows.push({id:a.id,text,selected,point:{x,y},rise:Math.min(90,(Math.max(...ys)-Math.min(...ys))/2+22)});
     }
-    if(candidate.landmarks)rows.sort((a,b)=>Number(b.selected)-Number(a.selected));
+    if(scene.landmarks)rows.sort((a,b)=>Number(b.selected)-Number(a.selected));
     inspection.signs=nwDrawTradeSigns(ctx,rows,w,h);
    }
    ctx.setLineDash([]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 22px sans-serif';
    // A saved profile can replace the original reserve with a different
    // footprint. Draw and pick the same boundary that Use world will open.
-   const settlements=candidate.plan.areas.filter(a=>a.kind==='settlement')
+   const settlements=scene.plan.areas.filter(a=>a.kind==='settlement')
     .sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)));
    for(const c of centers){
     const {x,y}=pos(c.x,c.y),area=settlements[c.id-1];
     const {path}=footprint(area?.polygons??[{outer:c.outer,holes:[]}]);
-    const pref=candidate.settlementSettings?.get(area?.id);
+    const pref=scene.settlementSettings?.get(area?.id);
     const role=pref?.type&&pref.type!=='auto'?pref.type[0].toUpperCase()+pref.type.slice(1):c.role;
     const item={town:c.id,x,y,path,polygons:area?.polygons,entity:area?.id,label:(pref?.name||'Settlement '+c.id)+' · '+role};
     inspection.towns.push(item);
     if(detail&&!wide)continue;
-    ctx.fillStyle=candidate.summary.local?'#e4aa3911':'#e4aa3955';ctx.strokeStyle='#845615';ctx.lineWidth=2;
+    ctx.fillStyle=scene.summary.local?'#e4aa3911':'#e4aa3955';ctx.strokeStyle='#845615';ctx.lineWidth=2;
     ctx.fill(path,'evenodd');ctx.stroke(path);
     const capital=c.role==='Capital',main=c.hub??(c.id===1);
     ctx.fillStyle=network?.disconnected.includes(c.id)?'#b73327':main?'#9c4428':'#173e38';
@@ -2826,7 +3035,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
     inspection.buildings.find(b=>b.entity===prior.entity)):inspection.towns.find(t=>t.town===detail?.id);
    highlight();
   }else{
-   survey.draw(ctx,candidate,camera);
+   survey.draw(ctx,scene,camera);
    chosen=prior?.road?inspection.roads.find(a=>a.road===prior.road):prior?.river?inspection.rivers.find(a=>a.river===prior.river):inspection.lakes.find(l=>l.lake===prior?.lake);
    highlight();
    anchor.hidden=!!site||!survey.selected();
@@ -2836,6 +3045,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  const observer=new ResizeObserver(paint);
  function stop(){
+  stopLive();clearPrevious();dropProposal(false);
   terrainCache.geography=null;streetDraft=null;
   if(completed)last=completed.recipe;
   if(rebuilding)localLock(false);
