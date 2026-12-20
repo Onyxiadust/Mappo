@@ -56,7 +56,19 @@ export function nwCivilDistricts(city,districts){
 }
 
 export function nwCivilSite(s,d,p){
- if(!d.bank)return d;
+ const prefs=d.preferences;
+ if(prefs&&(prefs.type!=='auto'||prefs.commerce!==50||prefs.farms!==50)){
+  // Relative weights leave room for housing even in a busy market town.
+  const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','local-'+s.index,k);
+  const [normal,trade,farm]=({auto:['Residential',35,25],hamlet:['Residential',5,85],
+   village:['Residential',20,55],town:['Workshop',65,15],city:['Noble',90,5]})[prefs.type];
+  const market=trade*prefs.commerce/50,fields=farm*prefs.farms/50;
+  const roll=draw('use')/4294967296*(55+market+fields);
+  const theme=style(roll<fields?'Farming':roll<fields+market?'Market':normal);
+  return {...d,...theme,wealth:prefs.wealth,preferred:theme.forms[draw('form')%theme.forms.length],
+   bankDistance:d.bank?.(s.transform,s.depth*2)??null};
+ }
+ if(!d.bank)return prefs&&prefs.wealth!==50?{...d,wealth:prefs.wealth}:d;
  const shore=d.bank(s.transform,s.depth*2);
  let use=shore!==null?'Waterfront':d.name==='Waterfront'?'Residential':d.name;
  const c=d.origin;
@@ -78,6 +90,7 @@ export function nwCivilSite(s,d,p){
  if(street&&['Residential','Farming'].includes(use))Object.assign(local,style('Market'));
  local.wealth=Math.min(100,local.wealth+(c?radius<.25?12:radius>.4?-12:0:0)+(street?8:0)+draw('wealth')%17-8);
  local.preferred=local.forms[draw('form')%local.forms.length];
+ if(prefs&&prefs.wealth!==50)local.wealth=prefs.wealth;
  local.bankDistance=shore;
  return local;
 }
@@ -125,6 +138,13 @@ export function nwCivicSites(sites,city,p,design){
   }
   // Leave a household alongside public buildings in small communities.
   if(group.length<2)continue;
+  const type=city.refill?.settings?.type;
+  if(type&&type!=='auto'){
+   if(type==='city')place('hall');
+   if(type==='town')place('market');
+   if(type==='village'&&group.length>=5)place('temple');
+   continue;
+  }
   if(c.identity==='Mountain fortress')place('castle');
   else if(c.identity==='Fishing village')place('quay',s=>s.local.bankDistance!==null);
   else if(c.identity&&c.satellite)place('crossroads',s=>s.road.width>=5);

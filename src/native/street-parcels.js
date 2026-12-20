@@ -212,7 +212,8 @@ export function nwStreetParcels(network,p,cache,scale=1,layouts=null){
  function build(n,eligible,selected,admitted){
   const density=p.regionPlan.density;
   const targets=eligible?.map((total,i)=>{
-   const chosen=Math.round(total*(density[i+1]??density[0])/100);
+   const limit=network.refill?.settings?.limit||total;
+   const chosen=Math.min(limit,Math.round(total*(density[i+1]??density[0])/100));
    if(chosen||!total||(p.stage??p.formatVersion)<24)return chosen;
    // A successful Town core can already supply the founding household.
    return !network.refill&&network.summary.towns?.cores.some(c=>c.center===i+1&&c.homes)?0:1;
@@ -279,7 +280,7 @@ export function nwStreetParcels(network,p,cache,scale=1,layouts=null){
  const {count,counts}=full.summary.parcels;
  if((p.stage??p.formatVersion)<24)return p.regionPlan.density?build(count,counts,null,full):{...full,recipe:p};
  const selected=[];
- const all=counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
+ const all=!(network.refill?.settings?.limit&&network.refill.settings.limit<count)&&counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
  const city=all?{...full,recipe:p}:build(count,counts,selected,full);
  if(all)for(let i=0;i<count;i++)selected.push({lot:lots[i],index:i+1});
  // A density gap may supply a service yard. Recheck the combined

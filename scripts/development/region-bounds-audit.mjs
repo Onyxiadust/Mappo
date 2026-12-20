@@ -27,6 +27,7 @@ for(const name of names){
     const state=nwClassifyOccupiedArea(a.polygons,areas.get(id).polygons);
     assert(['disjoint','boundary-contact'].includes(state),'overlapping settlements');
    }
+   assert(a.polygons.length===1&&a.polygons[0].outer.length<=16,"settlement vertex budget");
    homes.set(a.id,0);
   }
   for(const part of a.polygons)assert(part.outer.every(v=>inside(v)),a.id);
@@ -45,5 +46,5 @@ for(const name of names){
   if(functional)homes.set(id,homes.get(id)+1);
  }
  assert(homes.size&&[...homes.values()].every(n=>n>0));
- console.log(JSON.stringify({seed,name,towns:homes.size,tested,roads:plan.roads.length,trees:city.wilderness?.instances.length}));
+ console.log(JSON.stringify({seed,name,towns:homes.size,vertices:[...homes.keys()].map(id=>areas.get(id).polygons[0].outer.length),tested,roads:plan.roads.length,trees:city.wilderness?.instances.length}));
 }

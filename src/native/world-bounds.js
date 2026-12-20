@@ -1,8 +1,8 @@
 // Generation only. Never retrofit an opened map or expand a hand-drawn outline.
 import {nwBridgeDecks} from './engine/world-water.js';
-import {nwGeometrySegmentsNear,nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwRoadCentreline,nwOrientation,nwValidateAreaShape} from './engine/world-geometry.js';
+import {nwGeometryPointLocation,nwGeometrySegmentsNear,nwGeometryWorldPolygons,nwClassifyOccupiedArea,nwRoadCentreline,nwOrientation,nwValidateAreaShape} from './engine/world-geometry.js';
 import {nwCreateStructureMeter,NW_LIMITS} from './engine/world-structure.js';
-import {NwDiagnosticError} from './engine/world-diagnostic.js';
+import {NwDiagnosticError,nwIsCandidateRefusal} from './engine/world-diagnostic.js';
 
 function outside(kind){
  throw new NwDiagnosticError('GEOMETRIC_CONFLICT','Generated '+kind+' crosses the world boundary.');
@@ -81,12 +81,91 @@ function envelope(points,p){
  outside('settlement');
 }
 
-export function nwFitWorldOutlines(world,p,city,only=null){
+// Keep handles sparse. Replace a short hull edge with the intersection
+// of its neighboring support lines, minimizing the added area each time.
+const nwOutlineLimit=16;
+const nwOutlineCross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const nwOutlineArea=ring=>ring.reduce((s,a,i)=>s+nwOutlineCross(ring[0],a,ring[(i+1)%ring.length]),0)/2;
+function nwSimplifyOutline(ring,p,target){
+ while(ring.length>target){
+  let best=Infinity,chosen;
+  const n=ring.length;
+  for(let i=0;i<n;i++){
+   const a=ring[(i+n-1)%n],b=ring[i],c=ring[(i+1)%n],d=ring[(i+2)%n];
+   const u=nwOutlineCross(c,d,a),v=nwOutlineCross(c,d,b);
+   if(u<=v||v<0)continue;
+   const t=v/(u-v),q={x:b.x+t*(b.x-a.x)||0,y:b.y+t*(b.y-a.y)||0};
+   const cost=nwOutlineCross(b,q,c);
+   if(cost>=0&&cost<best&&nwOnMap(p,q)){
+    best=cost;chosen=[q,...ring.slice(i+2),...ring.slice(i===n-1?1:0,i)];
+   }
+  }
+  if(!chosen)break;
+  ring=chosen;
+ }
+ return ring;
+}
+
+// Cut only broad unoccupied wedges. In edge coordinates the proposed
+// V is linear on each half. Check both endpoints of each protected
+// segment and its crossing of the middle, where the slope changes.
+function nwOutlineBend(a,b,segments){
+ const length=Math.hypot(b.x-a.x,b.y-a.y);
+ if(length<36)return;
+ const u=(b.x-a.x)/length,v=(b.y-a.y)/length,h=length/2;
+ let depth=h*.88;
+ for(const [s,t,r] of segments){
+  const x=(s.x-a.x)*u+(s.y-a.y)*v-h,y=(s.y-a.y)*u-(s.x-a.x)*v;
+  const X=(t.x-a.x)*u+(t.y-a.y)*v-h,Y=(t.y-a.y)*u-(t.x-a.x)*v;
+  // The slope is below one, so sqrt(2) covers the normal clearance.
+  const gap=(r+2)*Math.SQRT2;
+  if(Math.abs(x)<h)depth=Math.min(depth,(y-gap)/(1-Math.abs(x)/h));
+  if(Math.abs(X)<h)depth=Math.min(depth,(Y-gap)/(1-Math.abs(X)/h));
+  if(x*X<0)depth=Math.min(depth,y+(Y-y)*x/(x-X)-gap);
+  if(depth<10)return;
+ }
+ return {a,point:{x:(a.x+b.x)/2-v*depth||0,y:(a.y+b.y)/2+u*depth||0},saved:h*depth};
+}
+function nwSculptSettlement(group,p,groups){
+ const {points,segments,e}=group;
+ const old=e.geometry.polygons[0].outer;
+ for(const pad of [3,1,0]){
+  const hull=envelope(points.map(v=>({...v,r:v.r+pad})),p)[0].outer;
+  let outer=nwSimplifyOutline(hull,p,pad===3?10:nwOutlineLimit);
+  if(outer.length>nwOutlineLimit)continue;
+  const valid=ring=>{
+   const polygons=[{outer:ring,holes:[]}],m=nwCreateStructureMeter();
+   try{nwValidateAreaShape({geometry:{kind:'area',polygons}},m);}
+   catch(error){if(nwIsCandidateRefusal(error))return false;throw error;}
+   for(const other of groups.values())if(other!==group){
+    const state=nwClassifyOccupiedArea(polygons,other.e.geometry.polygons,m);
+    if(state!=='disjoint'&&state!=='boundary-contact')return false;
+   }
+   return true;
+  };
+  if(!valid(outer))continue;
+  const cuts=outer.map((a,i)=>nwOutlineBend(a,outer[(i+1)%outer.length],segments)).filter(Boolean).sort((a,b)=>b.saved-a.saved);
+  for(const {a,point} of cuts.slice(0,4)){
+   if(outer.length>=nwOutlineLimit)break;
+   const trial=outer.slice();
+   trial.splice(outer.indexOf(a)+1,0,point);
+   if(valid(trial))outer=trial;
+  }
+  if((pad||old.length<=nwOutlineLimit)&&nwOutlineArea(outer)>=nwOutlineArea(old))continue;
+  const polygons=[{outer,holes:[]}],m=nwCreateStructureMeter();
+  if(group.parts.some(parts=>nwClassifyOccupiedArea(parts,polygons,m)!=='contained'))continue;
+  if(group.lines.some(({route,r})=>nwGeometryPointLocation(route[0],polygons,m)!=='inside'||
+   route.slice(1).some((b,j)=>outer.some((a,i)=>nwGeometrySegmentsNear(route[j],b,a,outer[(i+1)%outer.length],r,m)))))continue;
+  return polygons;
+ }
+}
+
+export function nwFitWorldOutlines(world,p,city,only=null,finish=false){
  const owners=new Map(),groups=new Map(),m=nwCreateStructureMeter();
  for(const r of world.relations)if(r.kind==='admin-owner')owners.set(r.sourceId,r.targetId);
- for(const e of world.entities)if(e.kind==='settlement')groups.set(e.id,{e,points:[],expand:false});
+ for(const e of world.entities)if(e.kind==='settlement')groups.set(e.id,{e,points:[],expand:false,segments:[],parts:[],lines:[]});
  const ids=[...groups.keys()].sort((a,b)=>Number(a.split(':').at(-1))-Number(b.split(':').at(-1)));
- const streets=new Map();
+ const streets=new Map(finish?city.shelfStreets:undefined);
  for(const [center,roads] of city.streetGroups??[])for(const road of roads)streets.set(road,ids[center-1]);
  let i=0;
  for(const c of city.summary.towns?.cores??[])for(let j=0;j<c.streets;j++)streets.set(city.summary.towns.roads[i++],ids[c.center-1]);
@@ -102,6 +181,10 @@ export function nwFitWorldOutlines(world,p,city,only=null){
   if(road){
    const r=e.payload.width/2;
    const route=nwRoadCentreline(e,es);
+   if(finish){
+    group.lines.push({route,r});
+    for(let k=1;k<route.length;k++)group.segments.push([route[k-1],route[k],r]);
+   }
    for(let k=1;k<route.length&&!group.expand;k++){
     for(const polygon of land)for(const ring of [polygon.outer,...polygon.holes]){
      if(ring.some((v,i)=>nwGeometrySegmentsNear(route[k-1],route[k],v,ring[(i+1)%ring.length],r,m)))group.expand=true;
@@ -114,14 +197,17 @@ export function nwFitWorldOutlines(world,p,city,only=null){
    }
   }else{
    const parts=nwGeometryWorldPolygons(e,m);
+   if(finish){
+    group.parts.push(parts);
+    for(const {outer} of parts)outer.forEach((v,i)=>group.segments.push([v,outer[(i+1)%outer.length],0]));
+   }
    if(!group.expand&&nwClassifyOccupiedArea(parts,land,nwCreateStructureMeter())!=='contained')group.expand=true;
    for(const part of parts)for(const v of part.outer)group.points.push({...v,r:1});
   }
  }
  let changed=false;
  for(const {e,points,expand} of groups.values())if(expand){
-  for(const part of e.geometry.polygons)for(const v of part.outer)points.push({...v,r:0});
-  const polygons=envelope(points,p);
+  const polygons=envelope(points.concat(e.geometry.polygons.flatMap(part=>part.outer.map(v=>({...v,r:0})))),p);
   for(const other of groups.values())if(other.e!==e){
    const state=nwClassifyOccupiedArea(polygons,other.e.geometry.polygons,nwCreateStructureMeter());
    if(state==='contained'||state==='partial-overlap')
@@ -129,6 +215,23 @@ export function nwFitWorldOutlines(world,p,city,only=null){
   }
   es.set(e.id,{...e,geometry:{...e.geometry,polygons}});
   groups.get(e.id).e=es.get(e.id);
+  changed=true;
+ }
+ if(finish)for(const c of city.summary.regionPlan.centers){
+  const group=groups.get(ids[c.id-1]);
+  if(!group?.parts.length)continue;
+  const center={x:c.x,y:c.y};
+  group.points.push({...center,r:5});
+  group.segments.push([center,center,3]);
+  group.lines.push({route:[center],r:0});
+  const polygons=nwSculptSettlement(group,p,groups);
+  if(!polygons){
+   if(group.e.geometry.polygons[0].outer.length>nwOutlineLimit)
+    throw new NwDiagnosticError('GEOMETRIC_CONFLICT','No safe settlement outline fits the vertex limit.');
+   continue;
+  }
+  group.e={...group.e,geometry:{...group.e.geometry,polygons}};
+  es.set(group.e.id,group.e);
   changed=true;
  }
  if(changed)world.entities=world.entities.map(e=>es.get(e.id));

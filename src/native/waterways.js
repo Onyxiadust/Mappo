@@ -284,7 +284,8 @@ export function nwWaterways(p,bands,tune={}){
       m.spend(vertices);const test=nwDrainagePoint(v.x,v.y,bands);
       return !test.rims.length&&test.gap>w.width&&dry(v);
      });
-     streams.push({source:s,geometry,joins});add('river',parent?'Tributary':'River',geometry);break;
+     streams.push({source:s,geometry,joins});add('river',parent?'Tributary':'River',geometry);
+     waters.at(-1).channel={path,width};break;
     }catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;}
    }
   }

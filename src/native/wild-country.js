@@ -286,16 +286,50 @@ export function nwForestPreview(city){
  return {...wild,palette:forestPaint(wild.palette,paint),instances};
 }
 
+// Preserve the generated recipe for a true reset and absolute (not
+// cumulative) tree scaling. The native scatter source carries the result.
+export function nwForestDefaults(source){
+ const weight=key=>source.variants.find(v=>v.key===key)?.weight??0;
+ const pine=weight('pine'),trees=pine+weight('oak');
+ return {density:Math.round(source.density*100),size:100,pine:Math.round(100*pine/trees)};
+}
+function nwSetForestMix(source,base,settings){
+ const {density,size,pine}=settings;
+ if(![density,size,pine].every(Number.isInteger)||density<0||density>100||size<50||size>150||pine<0||pine>100)
+  throw Error('Invalid forest settings.');
+ const defaults=nwForestDefaults(base);
+ source.density=density===defaults.density?base.density:density/100;
+ const trees=base.variants.filter(v=>v.key==='pine'||v.key==='oak');
+ const total=trees.reduce((sum,v)=>sum+v.weight,0);
+ const adjusted=new Map();
+ if(pine===defaults.pine){
+  for(const v of trees)adjusted.set(v.key,v.weight);
+ }else{
+  const n=pine===0?0:pine===100?total:Math.max(1,Math.min(total-1,Math.round(total*pine/100)));
+  if(n)adjusted.set('pine',n);
+  if(n<total)adjusted.set('oak',total-n);
+ }
+ const scale=n=>Math.max(.25,Math.min(4,n*size/100));
+ source.variants=base.variants.filter(v=>!trees.includes(v));
+ for(const [key,weight] of adjusted){
+  const original=trees.find(v=>v.key===key)??trees[0];
+  source.variants.push({key,weight,appearance:{kind:'builtin',key},
+   scale:size===100?original.scale:{min:scale(original.scale.min),max:scale(original.scale.max)},
+   rotationDegrees:{min:0,max:key==='pine'?0:360}});
+ }
+ if(size===100&&pine===defaults.pine)source.variants=base.variants;
+}
+
 // A right-click commits only the chosen grove. Use world also folds any
 // pending outline edits into the map, retaining their existing seeds.
-export function nwCommitForests(city,key=null,seed=null,stepped=false){
- const steps=nwForestSteps(city,key,seed);
+export function nwCommitForests(city,key=null,seed=null,stepped=false,settings=null){
+ const steps=nwForestSteps(city,key,seed,settings);
  return stepped?steps:nwFinishStudioSteps(steps);
 }
-function* nwForestSteps(city,key,seed){
+function* nwForestSteps(city,key,seed,settings){
  if(key===null&&!city.forestDrafts?.size)return city;
  const wild=city.wilderness,doc=JSON.parse(new TextDecoder().decode(city.bytes));
- const drafts=new Map(city.forestDrafts),paint=new Map();
+ const drafts=new Map(city.forestDrafts),paint=new Map(),forestSettings=new Map(city.forestSettings);
  for(const k of key===null?[...drafts.keys()]:[key]){
   const layer=wild.forestLayers.get(k),source=doc.scatter.sources.find(s=>s.key===k);
   const ground=doc.palette.paintLayers.find(l=>l.key==='wild')?.operations.find(o=>o.key===layer);
@@ -303,6 +337,11 @@ function* nwForestSteps(city,key,seed){
   if(drafts.has(k)){
    const shape=drafts.get(k);
    source.operations[0].shape=shape;paint.set(layer,shape);drafts.delete(k);
+  }
+  if(k===key&&settings){
+   const base=forestSettings.get(k)?.base??{density:source.density,variants:source.variants};
+   nwSetForestMix(source,base,settings);
+   forestSettings.set(k,{base,values:{...settings}});
   }
   if(k===key)source.seed=source.seed===seed?(seed+1)>>>0:seed;
  }
@@ -312,6 +351,6 @@ function* nwForestSteps(city,key,seed){
  yield [61,'Checking forest placement'];
  const {bytes,view,planning}=nwStartGeneration('landscape',city.recipe).admit(doc);
  const summary={...city.summary,wild:{...city.summary.wild,instances:instances.length}};
- return {...city,bytes,plan:view.plan,planning,summary,forestDrafts:drafts,
+ return {...city,bytes,plan:view.plan,planning,summary,forestDrafts:drafts,forestSettings,
   wilderness:{...wild,sources:doc.scatter.sources,palette:doc.palette,instances,project:doc.project}};
 }

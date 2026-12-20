@@ -101,6 +101,21 @@ const nwChoiceMeanings={
 export function nwOptionMeaning(field,option){
  if(!option)return '';
  const id=field.id,text=option.text;
+ if(id==='earth-road-type')return {
+  custom:'Keeps the current width for manual adjustment.',
+  lane:'Sets a narrow 3 m road for compact lanes.',
+  street:'Sets a 6 m street for ordinary traffic.',
+  avenue:'Sets a broad 10 m road that needs extra clearance.',
+  ramp:'Connects adjacent elevations with a road grade of up to 25%.',
+  footRamp:'Allows a steeper pedestrian connection with a grade of up to 50%.'
+ }[option.value];
+ if(id==='earth-local-type')return {
+  auto:'Uses the world’s district and landmark preferences.',
+  hamlet:'Favors farmsteads and homes without a civic landmark.',
+  village:'Mixes farms and homes with a temple where space permits.',
+  town:'Favors workshops and commerce around a market hall.',
+  city:'Favors merchants and noble properties with a town hall.'
+ }[option.value];
  if(text==='Global trade')return 'Inherits the trade preference shared by all districts.';
  if(text.startsWith('Pack · '))return 'Uses the imported '+text.slice(7)+' footprint where it fits the property.';
  if(text.startsWith('District · '))return 'Uses the building preferences from the imported '+text.slice(11)+' district.';

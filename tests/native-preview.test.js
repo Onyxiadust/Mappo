@@ -936,7 +936,7 @@ test('Studio settlement regeneration rebuilds local streets and homes only withi
 test('Studio forest drafts defer replanting and commit independently of adjacent woods and settlements',async()=>{
  const {nwMountainWorld}=await import('../src/native/mountains.js');
  const {nwEarthPreset}=await import('../src/native/earth.js');
- const {nwForestOutline,nwForestPreview,nwCommitForests}=await import('../src/native/wild-country.js');
+ const {nwForestOutline,nwForestPreview,nwCommitForests,nwForestDefaults}=await import('../src/native/wild-country.js');
  const city=nwMountainWorld({...nwEarthPreset(),form:'flat',formatVersion:28,wildBase:24,baseVersion:15,width:720,height:560,
   wild:{seed:42,cover:90,farms:0},regionPlan:{count:2,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:35}}});
  const [a,b]=city.wilderness.forestLayers.keys();
@@ -964,6 +964,29 @@ test('Studio forest drafts defer replanting and commit independently of adjacent
  assert.deepEqual(decode(next),expected);
  grove(expected,b).operations[0].shape.polygons=ground(expected.palette,b).shape.polygons=pb;
  assert.deepEqual(decode(nwCommitForests(next)),expected);
+ const base=grove(original,a),settings={density:82,size:125,pine:100};
+ const mixed=nwCommitForests(draft,a,91,false,settings);
+ const source=grove(decode(mixed),a);
+ assert.equal(source.density,.82);
+ assert(!source.variants.some(v=>v.key==='oak'));
+ const pine=source.variants.find(v=>v.key==='pine');
+ assert.deepEqual(pine.rotationDegrees,{min:0,max:0});
+ assert.equal(pine.scale.max,Math.min(4,base.variants.find(v=>v.key==='pine').scale.max*125/100));
+ assert.deepEqual([...mixed.forestDrafts.keys()],[b]);
+ assert.deepEqual(grove(decode(mixed),b),grove(original,b));
+ assert.deepEqual(mixed.wilderness.instances.filter(t=>t.sourceKey!==a),city.wilderness.instances.filter(t=>t.sourceKey!==a));
+ const repeated=nwCommitForests(mixed,a,92,false,settings);
+ assert.deepEqual(grove(decode(repeated),a).variants,source.variants);
+ const empty=nwCommitForests(repeated,a,93,false,{density:0,size:50,pine:0});
+ assert(!empty.wilderness.instances.some(t=>t.sourceKey===a));
+ assert(!grove(decode(empty),a).variants.some(v=>v.key==='pine'));
+ const reset=nwCommitForests(empty,a,94,false,nwForestDefaults(base));
+ assert.deepEqual(grove(decode(reset),a),{...base,seed:94,operations:source.operations});
+ assert.throws(()=>nwCommitForests(draft,a,95,false,{...settings,size:151}),/Invalid forest settings/);
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const host=nwCreateEditorHost();
+ host.open(mixed.bytes);
+ assert.deepEqual(grove(nwCreateEditorHost().open(host.save()).document,a),source);
 });
 
 test('Studio camera uses selection as an initial view and keeps world zoom and pan independent',async t=>{
@@ -1082,4 +1105,31 @@ test('RV2 settlement retries keep occupied frontage and rural sites independent'
   assert.deepEqual(reopened.plan.roads,city.plan.roads);
   assert.deepEqual(reopened.plan.areas,city.plan.areas);
  }
+});
+
+test('RGEO-24A | local type, lot cap and density are independent and keep the original draft intact',async()=>{
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwRegenerateSettlement}=await import('../src/native/studio-regenerate.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
+ const {rv2Recipe}=await import('../scripts/development/rv2-recipes.mjs');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const original=nwMountainWorld(rv2Recipe('small',nwEarthPreset,NW_ARCHITECT_DEFAULTS));
+ const id=original.ownership.towns.keys().next().value,bytes=original.bytes.slice();
+ const base={type:'hamlet',name:'Fox Hollow',limit:8,density:100,roads:50,farms:50,commerce:50,wealth:50};
+ const run=overrides=>nwRegenerateSettlement(original,id,282,false,{...base,...overrides});
+ const farm=run({}),city=run({type:'city'}),sparse=run({density:0});
+ assert.equal(farm.homes,8);
+ assert.equal(city.homes,farm.homes);
+ assert.equal(city.streets,farm.streets);
+ assert.equal(sparse.homes,1);
+ assert.notDeepEqual(city.city.summary.buildings.civilization,farm.city.summary.buildings.civilization);
+ assert.deepEqual(farm.city.settlementSettings.get(id),base);
+ assert.equal(original.settlementSettings,undefined);
+ assert.deepEqual(original.bytes,bytes);
+ assert.deepEqual(farm.city.recipe,original.recipe);
+ const {document}=nwCreateEditorHost().open(farm.city.bytes);
+ assert.deepEqual(document.project.world.entities.find(e=>e.id===id).geometry.polygons,
+  original.plan.areas.find(a=>a.id===id).polygons);
+ assert.throws(()=>run({roads:101}),/Invalid settlement setting/);
 });

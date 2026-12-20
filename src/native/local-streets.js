@@ -51,7 +51,8 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
  const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
  const spacing=c.hub===undefined?(c.role==='Regional center'?34:c.height?43:39):
   c.role==='Capital'?30:c.hub||c.town?34:c.satellite?38:c.height?43:41;
- const pitch=Math.min(half*.78,scale*spacing);
+ const roadSpacing=refill?.settings?1+(50-refill.settings.roads)/125:1;
+ const pitch=Math.min(half*.78,scale*spacing*roadSpacing);
  const extent=Math.ceil(1.42*space/pitch);
  const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
  // When protected streets already occupy the hub, also grow branches

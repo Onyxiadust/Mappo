@@ -52,13 +52,15 @@ export function nwWorldDistricts(city,p){
   }
  }
  if(p.formatVersion===27)nwCivilDistricts(city,districts);
+ const prefs=city.refill?.settings;
+ if(prefs)for(const d of districts.values())d.preferences=prefs;
  return districts;
 }
 
 export function nwWorldProperty(s,districts,p,civic=null){
  const m=nwCreateStructureMeter(),base=p.regionPlan.architecture;
  let d=s.owner?districts.get(s.owner):{satellite:true};
- if(p.formatVersion===27&&s.owner){
+ if((p.formatVersion===27||d?.preferences)&&s.owner){
   s.local??=nwCivilSite(s,d,p);
   d=s.local;
   if(base.charter||base.pack)d={district:d.district,height:d.height};

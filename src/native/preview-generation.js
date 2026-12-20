@@ -1429,5 +1429,8 @@ function* nwFinishUplands(city,p,pass){
   local:{...local,streets:local.streets+towns.roads.length,districts:local.districts+towns.wards.length},
   parcels:{...parcels,count:parcels.count+extra,available:parcels.available+extra,counts:lotCounts,eligible:available},
   buildings:{...buildings,signs:propertyLabels.size,compounds,count:buildings.count+extra,available:buildings.available+extra,counts,wings:buildings.wings+wings}};
- return {...city,summary,propertyLabels,landmarks,propertyCanvas:canvas,worldId:project.world.id};
+ // Keep hillside lanes inside the outline without treating their regional
+ // approaches as local streets or changing Studio regeneration ownership.
+ const shelfStreets=(settlers.districts??[]).map(d=>[d.road,d.region]);
+ return {...city,summary,propertyLabels,landmarks,propertyCanvas:canvas,worldId:project.world.id,shelfStreets};
 }

@@ -46,7 +46,7 @@ const nwStudioHints={
  "earth-pin":"Keeps the selected site fixed while planning surrounding settlements.",
  "earth-found":"Previews the first settlement on the selected site.",
  "earth-cancel":"Stops at the next checkpoint and keeps the last completed preview.",
- "earth-map":"Lake, forest and settlement outlines have editable vertices. Shoreline changes also update affected crossings. Use world keeps the edited boundary.",
+ "earth-map":"Road and river settings adjust individual segments. Lake, forest and settlement outlines have editable vertices. Water edits check crossings. Use world keeps the edited boundary.",
  "earth-remove-vertex":"Removes the selected corner and connects its neighbors. Each outline needs at least three vertices.",
  "earth-regenerate":"Creates a fresh local street layout and new properties inside this boundary while retaining regional roads.",
  "earth-undo-boundary":"Restores the previous shoreline, forest or settlement, including changes to crossings.",

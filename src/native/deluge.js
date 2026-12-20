@@ -123,6 +123,7 @@ export function nwDeluge(p,bands){
     }
     sources.push(start);channels.push(path);
     add(target?'Tributary':'River '+channels.length,'river',geometry);
+    waters.at(-1).channel={path,width:thickness};
     return true;
    }catch(e){if(!nwDiagnosticCodeIs(e,'GEOMETRIC_CONFLICT'))throw e;}
   }

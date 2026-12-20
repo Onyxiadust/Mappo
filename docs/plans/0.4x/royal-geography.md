@@ -663,3 +663,55 @@ The Stress recipe filled 28 summit sites but missed 60 terrace sites. The existi
 On the default Stress recipe all 60 terrace homes survived save and reopen. Their access paths connected through roads to the existing network. Settlements 8, 15, 16 and 19 received 12, 17, 28 and 3 homes respectively. Both offline browsers produced 794 principal buildings and 492 secondary structures in total, with the 28 summit sites retained. Other seeds may have unsuitable ground or no valid route.
 
 The RGEO-22B audit across 18 worlds checked 80 settlements, 9,362 owned building and parcel footprints, 1,029 roads and 16,744 scatter instances. All checks passed. The Stress and seed 12 Wooded cases changed counts. The other 16 retained their recorded audit counts.
+
+## RGEO-23 · Natural settlement outlines
+
+Fit a single editable outline only after population and road placement. For generated populated settlements, reduce a padded convex hull toward ten corners and cut at most four broad wedges on long sides. Reject bends shallower than 10 metres. Validate the actual footprints, local streets including hillside lanes, founding center, neighboring settlements and world frame. Use a closer fit if needed. Keep a smaller existing outline when it already meets the limit. Refuse a layout if no valid outline fits 16 vertices. Existing saves, user-edited outlines and planning-only maps are unchanged.
+
+No new controls. The Stress recipe kept 20 settlements, 1,286 buildings and 196 roads in Firefox and Chromium. Planting follows the revised boundaries, so tree positions and counts may change. Run the RGEO-22B census to inspect per-settlement handle counts and the valley tests for the L-shaped case.
+
+## RGEO-24A · Local settlement settings
+
+Select a populated settlement marker or outline to focus it and open a nonmodal card. Its controls stage changes until Regenerate settlement. Local regeneration validates the existing outline, regional connections, complete lots, ownership and at least one functional home. The card reopens after success or a refused layout. Undo restores the prior draft. Right-click regeneration reuses the applied settings.
+
+The size control caps new principal lots from 1 to 300 or Auto. The actual count depends on eligible frontage and density. Road density changes spacing. Hamlet, Village, Town and City influence district use and civic preferences independently of the lot cap. Agricultural and commercial values are relative preferences. Wealth influences footprint and height. Existing custom architectural rules can take precedence. Planning-only sites do not open this card. Older recipes without architecture retain the applicable layout controls.
+
+The Studio name and settings belong to the current draft. Use world transfers the resulting geometry and buildings. Neither presets nor native archives add settings fields. A private intermediate draft that loses its final styled or labelled object recomputes its archive capabilities before admission.
+
+Offline Firefox and Chromium checks select a settlement, stage the fields, request eight new lots, regenerate, reset controls, dismiss and undo. The fixed-seed Small test also checks equal hamlet and city lot counts, distinct district mixes, the minimum household and archive reopening.
+
+## RGEO-24B · Local forest settings
+
+Select a forest in Generation Studio to stage plant density, tree size and the pine share of trees. Regenerate forest replants the selected grove within its edited outline. A vertex edit keeps the staged values. Right-click regeneration uses the last applied settings. Use world retains the resulting scatter source in the existing map format. World presets stay unchanged.
+
+Tree size scales from the original grove each time. Tree mix adjusts relative pine and oak weights, leaving shrub and rock weights intact. Rounded weights, available space and random placement affect actual counts. Reset to defaults stages the original settings. Undo restores the previous layout.
+
+Firefox and Chromium checks cover selection, staging, vertex movement, regeneration, reset, dismissal and undo. The forest draft test checks neighboring groves, zero density, pure pine and oak settings, repeated scaling, invalid input, reset and archive reopening.
+
+## RGEO-24C · Local lake settings
+
+Select a lake to stage size and shoreline irregularity. Apply shoreline checks the new shape in the Studio worker. Size scales both dimensions from 50% to 150%, including island positions and outlines. Irregularity smooths the outer shore below 50% and adds bays and headlands above 50%. The midpoint preserves the starting shape. The vertex count stays fixed.
+
+The starting shape is the generated lake or the latest manually edited shoreline. Applying settings repeatedly uses that same baseline. Editing a vertex establishes a new baseline and keeps pending slider changes. Reset to defaults stages 100% size and 50% irregularity. Undo outline restores the previous draft.
+
+Slider changes that leave the map or change contact with another water body are refused. Existing automatic crossing checks can resize, create or retire bridges while keeping roads fixed. Use world saves the geometry through the existing archive format. Slider baselines live only in the Studio draft. Reroll world discards local edits.
+
+Firefox and Chromium checks cover opening, staging without generation, vertex movement, applying, reset, dismissal and undo. The shoreline regression also checks native reopening, stable scaling, manual edits, water contact, frame bounds, flooding and road crossings.
+
+## RGEO-24D · Local river settings
+
+Select a generated river or tributary. Width scales the original channel from 50% to 150% and shows nominal meters. Meandering straightens reaches below 50% and exaggerates bends above 50%. Bank irregularity adds variation to each side from 0% to 100%. Sliders stage settings until Apply river. Reset to defaults stages the original channel. Undo river edit restores the previous draft.
+
+The Studio keeps the generated centerline and original polygon in the draft so successive changes use the same route before bank clipping. Springs, outlets and tributary joins stay anchored. The native crossing transaction checks revised banks and bridges. Reject edits that change water contact, map edge contact or the number of bridge intervals on a road. Use world keeps the resulting geometry. Presets and archive formats stay unchanged.
+
+Firefox and Chromium exercised selection, staging without worker requests, apply, readback, reset, dismissal and undo. The shoreline test covers a tributary, an outlet, independent river edits, reset, invalid settings, a bridged road and archive reopening. A flat 1200 × 960 survey across water seeds 1–10 requested four rivers and four lakes at width 8 m. Of 200 edits on 40 rivers, 187 applied and reset exactly. Four would change water contact, four would change outlet edges and five exceeded the river clipping rules. All refusals preserved draft bytes. The five width, meandering and bank settings were (90,55,30), (125,50,0), (90,0,0), (150,100,100) and (50,0,100).
+
+## RGEO-24E · Local road settings
+
+Select a road in Generation Studio to focus the segment between two junctions. Apply road commits the staged settings as one draft edit. Reset to defaults stages the original width, geometry, type and surface. Undo road edit restores the previous draft. The existing map format stores the resulting road and appearance. Reroll world clears the local edits.
+
+Level roads use Lane (3 m), Street (6 m), Avenue (10 m) and custom width. These are sizing presets for ordinary roads. On inclines the dropdown switches between the native road and foot ramp classes, subject to terrain grade and clearance checks. Foot ramps inherit the path surface. Other segments can inherit the map style or use Sand, Earth, Stone or Slate solid palette colors. Bridge materials stay independent.
+
+Curvature adjusts the original interior points around the line between the junctions. Originally straight segments start at zero. Existing bends start at 50%. The private draft uses the editor's road review to check width, geometry, access and bridge repairs. Reject edits that change other roads, junctions or bridge identities. Keep manually adjusted segments when regenerating a settlement. Each accepted change rechecks the map and vegetation before publication.
+
+The generated Small regression covers a bend, width, road surface, archive reopening, junction and relationship identity, reset and ramp conversion. The bridge fixture covers map edge and deck width refusals. Firefox and Chromium checks exercise selection, the size dropdown, sliders, swatches, staging, application, reset, dismissal and undo.

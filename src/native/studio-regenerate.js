@@ -1,3 +1,4 @@
+import {nwAppearanceDocumentCapabilities} from './engine/preview-host.js';
 import {nwCheckWorldBox,nwOnMap} from './world-bounds.js';
 import {nwFinishStudioSteps} from './studio-progress.js';
 // A Studio-only rebuild. The draft keeps its recipe and its world identity.
@@ -57,7 +58,7 @@ function trim(city,doc,area,center){
   keep.add(r.sourceId);keep.add(r.targetId);
  }
  for(const e of w.entities)if(e.kind==='bridgeSpan')for(const i of e.geometry.intervals)keep.add(i.carrierId);
- for(const r of city.plan.roads)if(!locals.has(r.id)||r.incline||r.points.some(p=>!inside(p)))keep.add(r.id);
+ for(const r of city.plan.roads)if(city.roadSettings?.has(r.id)||!locals.has(r.id)||r.incline||r.points.some(p=>!inside(p)))keep.add(r.id);
  const hub=w.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===center.x&&e.geometry.position.y===center.y);
  const root=hub?.id??nodes.values().next().value;
  const previous=new Map([[root,null]]),queue=[root];
@@ -78,6 +79,8 @@ function trim(city,doc,area,center){
  w.entities=w.entities.filter(e=>!ids.has(e.id));
  w.relations=w.relations.filter(r=>!ids.has(r.sourceId)&&!ids.has(r.targetId));
  if(doc.canvas)for(const key of ['objects','regions'])doc.canvas[key]=doc.canvas[key].filter(r=>!ids.has(r.targetId));
+ // A single-settlement draft can lose its last styled or labelled object.
+ if(doc.canvas&&!doc.canvas.objects.length&&!doc.canvas.regions.length&&!Object.keys(doc.canvas.defaults).length)delete doc.canvas;
  return new Set([...locals].filter(id=>!ids.has(id)));
 }
 function guard(plan,recipe){
@@ -105,11 +108,12 @@ function guard(plan,recipe){
   }
  };
 }
-export function nwRegenerateSettlement(city,id,seed,stepped=false){
- const steps=nwRegenerateSettlementSteps(city,id,seed);
+// Studio preferences travel with the draft and its undo snapshot only.
+export function nwRegenerateSettlement(city,id,seed,stepped=false,settings=null){
+ const steps=nwRegenerateSettlementSteps(city,id,seed,settings);
  return stepped?steps:nwFinishStudioSteps(steps);
 }
-function* nwRegenerateSettlementSteps(city,id,seed){
+function* nwRegenerateSettlementSteps(city,id,seed,settings){
  const number=city.ownership?.towns.get(id),area=city.plan.areas.find(a=>a.id===id&&a.kind==='settlement');
  if(!number||!area)throw Error('Choose a populated settlement.');
  if(area.polygons.length!==1||area.polygons[0].holes.length)throw Error('Regeneration needs one continuous outline without holes.');
@@ -128,9 +132,17 @@ function* nwRegenerateSettlementSteps(city,id,seed){
  centers[number-1]={...original,x:anchor.x,y:anchor.y,outer,reach,width:Math.max(10,Math.min(size.r-size.l,size.t-size.b))};
  const formatVersion=city.recipe.wildBase??city.recipe.sculptBase??city.recipe.formatVersion;
  const p={...city.recipe,formatVersion,regionPlan:{...city.recipe.regionPlan,streetSeed:seed,parcelSeed:seed,buildingSeed:seed}};
+ if(settings){
+  for(const key of ['density','roads','commerce','farms','wealth','limit']){
+   const value=settings[key];
+   if(!Number.isInteger(value)||value<0||value>(key==='limit'?300:100))throw Error('Invalid settlement setting.');
+  }
+  if(!['auto','hamlet','village','town','city'].includes(settings.type)||typeof settings.name!=='string'||settings.name.length>48)throw Error('Invalid settlement profile.');
+  p.regionPlan.density={...p.regionPlan.density,[number]:settings.density};
+ }
  yield [15,'Checking regional connections'];
- const base=nwStartGeneration('landscape',p).admit(doc);
- const refill={center:number,area,anchors:nodes,...guard(base.view.plan,p)};
+ const base=nwStartGeneration('landscape',p).admit(nwAppearanceDocumentCapabilities(doc,nwCreateStructureMeter()));
+ const refill={center:number,area,settings,anchors:nodes,...guard(base.view.plan,p)};
  const network={...city,refill,bytes:base.bytes,plan:base.view.plan,summary:{...city.summary,regionPlan:{...city.summary.regionPlan,centers}}};
  yield [35,'Rebuilding local streets'];
  const streets=nwLocalStreets(network,p);
@@ -159,7 +171,9 @@ function* nwRegenerateSettlementSteps(city,id,seed){
   summary.buildings.civilization=summary.buildings.civilization.slice();
   summary.buildings.civilization[number-1]=built.summary.buildings.civilization?.[number-1]??{uses:{},landmarks:[]};
  }
+ const settlementSettings=new Map(city.settlementSettings);
+ if(settings)settlementSettings.set(id,{...settings});
  return {world:project.world,streets:fresh.length,homes:built.summary.buildings.count,
-  city:{...city,bytes:built.bytes,plan:built.plan,planning:built.planning,rebuiltStreets,propertyLabels:labels,
+  city:{...city,settlementSettings,bytes:built.bytes,plan:built.plan,planning:built.planning,rebuiltStreets,propertyLabels:labels,
    propertyCanvas:final.canvas,landmarks,wilderness,summary}};
 }

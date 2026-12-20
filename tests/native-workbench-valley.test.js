@@ -409,6 +409,37 @@ test('RGEO-22B | generated homes, parcels, roads, vegetation and river banks res
  assert(owned>0);
  for(const line of [...plan.roads,...plan.paths])assert(line.points.every(q=>inside(q,line.width/2)));
  for(const tree of city.wilderness.instances)assert(inside(tree,tree.radius));
+ // RGEO-24E · Stage one segment against the same generated world, then
+ // verify both its portable palette binding and the surrounding network.
+ const {nwStudioEditRoad}=await import('../src/native/mountains.js');
+ const road=plan.roads.find(r=>!r.incline&&r.points.length===2);
+ const settings={width:2.2,curve:10,type:'ordinary',surface:'earth'};
+ const original=city.bytes.slice(),edited=nwStudioEditRoad(city,road.id,settings);
+ const opened=nwMountainHost().open(edited.bytes);
+ const changed=opened.plan.roads.find(r=>r.id===road.id);
+ assert.equal(changed.width,settings.width);
+ assert.equal(changed.points.length,5);
+ assert.deepEqual([changed.points[0],changed.points.at(-1)],road.points);
+ const other=p=>p.roads.filter(r=>r.id!==road.id);
+ assert.deepEqual(other(opened.plan),other(plan));
+ assert.deepEqual(opened.plan.junctions,plan.junctions);
+ assert.deepEqual(opened.plan.areas,plan.areas);
+ const linksOf=d=>d.project.world.relations.map(r=>[r.id,r.sourceId,r.targetId]);
+ assert.deepEqual(linksOf(opened.document),linksOf(document));
+ const tone=d=>d.palette.objects.find(o=>o.targetId===road.id)?.bindings[0];
+ assert.equal(tone(opened.document).recipeKey,'earth');
+ assert.deepEqual(edited.wilderness.palette,opened.document.palette);
+ const reset=nwStudioEditRoad(edited,road.id,{...settings,width:road.width,curve:0,surface:'auto'});
+ const restored=nwMountainHost().open(reset.bytes);
+ assert.deepEqual(restored.plan.roads,plan.roads);
+ assert.deepEqual(restored.document.palette,document.palette);
+ assert.equal(reset.roadSettings.size,0);
+ assert.throws(()=>nwStudioEditRoad(city,road.id,{...settings,type:'ramp'}),/Invalid road/);
+ assert.throws(()=>nwStudioEditRoad(city,road.id,{...settings,width:0}),/Invalid road/);
+ assert.deepEqual(city.bytes,original);
+ const ramp=plan.roads.find(r=>r.incline==='ramp');
+ const foot=nwStudioEditRoad(city,ramp.id,{width:ramp.width,curve:50,type:'footRamp',surface:'auto'});
+ assert.equal(foot.plan.roads.find(r=>r.id===ramp.id).incline,'footRamp');
 });
 
 test('RGEO-22B | diagonal outlet terminates at the edge and road width counts',async()=>{
@@ -443,6 +474,7 @@ test('RGEO-22C/D | Stress keeps roadside architecture and connects the full hill
  assert(city.summary.buildings.count>=716);
  assert.equal(buildings.length,city.summary.buildings.count+city.summary.buildings.wings);
  const {upper}=city.summary.towns;
+ for(const town of entities.filter(e=>e.kind==="settlement"))assert(town.geometry.polygons[0].outer.length<=16);
  assert.deepEqual(upper.request,{terrace:60,summit:28});
  assert.deepEqual(upper.unmet,{terrace:0,summit:0});
  assert.equal(upper.counts.reduce((sum,n)=>sum+n,0),88);
@@ -461,4 +493,21 @@ test('RGEO-22C/D | Stress keeps roadside architecture and connects the full hill
  }
  assert(terraces>=60);
  assert.deepEqual(nwMountainHost().open(host.save()).document.project,document.project);
+});
+
+test('RGEO-23 | a generated L-shaped settlement keeps a broad inward bend and few handles',async()=>{
+ const {nwCreateStructureMeter}=await import("../src/native/engine/world-structure.js");
+ const {nwFitWorldOutlines}=await import('../src/native/world-bounds.js');
+ const {nwGeometryPointLocation,nwClassifyOccupiedArea}=await import('../src/native/engine/world-geometry.js');
+ const box=(l,b,r,t)=>({kind:'area',z:0,polygons:[{outer:[{x:l,y:b},{x:r,y:b},{x:r,y:t},{x:l,y:t}],holes:[]}]});
+ const town={id:'s:1',kind:'settlement',geometry:box(-10,-10,130,130)};
+ const lots=[box(0,0,120,20),box(0,21,20,120)].map((geometry,i)=>({geometry,id:'lot:'+i,kind:'parcel'}));
+ const world={entities:[town,...lots],relations:lots.map(e=>({kind:'admin-owner',sourceId:e.id,targetId:town.id}))};
+ const city={summary:{regionPlan:{centers:[{id:1,x:10,y:10}]}}};
+ const p={width:300,height:300};
+ assert(nwFitWorldOutlines(world,p,city,null,true));
+ const land=world.entities[0].geometry.polygons;
+ assert(land[0].outer.length<=16);
+ assert.equal(nwGeometryPointLocation({x:65,y:65},land,nwCreateStructureMeter()),'outside');
+ for(const lot of lots)assert.equal(nwClassifyOccupiedArea(lot.geometry.polygons,land),'contained');
 });

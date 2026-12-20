@@ -748,7 +748,7 @@ test('Studio shoreline edits create and retire a bridge, reject flooding and pre
  const f=city(),lake=f.water(40,10,20,10,'lake'),road=f.road(),home=f.building(43,32);
  const host=nwCreateActiveEditorHost(),bytes=nwEncodeActiveDocument(f.d);
  host.open(bytes);
- const source={plan:host.view().plan,bytes,recipe:{seed:42}};
+ const source={plan:host.view().plan,bytes,recipe:{seed:42,width:200,height:120}};
  const shape=(y,h)=>[{outer:ring(40,y,20,h),holes:[]}];
  const entities=c=>JSON.parse(new TextDecoder().decode(c.bytes)).project.world.entities;
  // A worker can reuse exactly one admitted host. The key is a private
@@ -762,7 +762,28 @@ test('Studio shoreline edits create and retire a bridge, reject flooding and pre
  const changed=pipeline.admit(host.view().document);
  changed.bytes[0]=0;
  assert.throws(()=>nwOpenStudioDraft(changed.bytes));
+ const adjust=(draft,size,roughness=50)=>nwStudioReshapeLake(draft,lake.id,null,{size,roughness});
+ const shoreline=draft=>entities(draft).find(e=>e.id===lake.id).geometry.polygons;
+ const smaller=adjust(source,80);
+ assert.deepEqual(shoreline(smaller),[{outer:ring(42,11,16,8),holes:[]}]);
+ const rough=adjust(smaller,80,90);
+ assert.notDeepEqual(shoreline(rough),shoreline(smaller));
+ assert.deepEqual(shoreline(rough),shoreline(adjust(source,80,90)));
+ assert.deepEqual(shoreline(adjust(rough,100)),shape(10,10));
+ assert.deepEqual(shoreline(adjust(nwStudioReshapeLake(rough,lake.id,shape(11,8)),75)),
+  [{outer:ring(42.5,12,15,6),holes:[]}]);
+ assert.throws(()=>adjust(source,151),/Invalid lake/);
+ assert.throws(()=>adjust({...source,recipe:{width:120,height:100}},130),/beyond the map/);
+ const river={id:'river',kind:'waterBody',waterKind:'river',polygons:[{outer:ring(36,13,5,5),holes:[]}]};
+ const connected={...source,plan:{...source.plan,areas:[...source.plan.areas,river]}};
+ assert.throws(()=>adjust(connected,70),/water connection/);
+ const reopened=nwCreateActiveEditorHost();
+ reopened.open(rough.bytes);
+ assert.deepEqual(shoreline({bytes:reopened.save()}),shoreline(rough));
  const bridged=nwStudioReshapeLake(source,lake.id,shape(-10,30));
+ const resized=adjust(bridged,90);
+ assert.ok(entities(resized).some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals[0].carrierId===road.id));
+ assert.deepEqual(entities(resized).find(e=>e.id===road.id),entities(source).find(e=>e.id===road.id));
  assert.ok(entities(bridged).some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals[0].carrierId===road.id));
  assert.throws(()=>nwStudioReshapeLake(bridged,lake.id,shape(-10,50)),/building overlaps water/i);
  assert.throws(()=>nwStudioReshapeLake(source,road.id,shape(10,10)),/Choose a lake/);
@@ -770,4 +791,49 @@ test('Studio shoreline edits create and retire a bridge, reject flooding and pre
  assert.ok(!entities(dry).some(e=>e.kind==='bridgeSpan'));
  assert.deepEqual(entities(dry).find(e=>e.id===home.id),entities(source).find(e=>e.id===home.id));
  assert.deepEqual(entities(source).find(e=>e.id===lake.id).geometry.polygons,shape(10,10));
+
+ // Generated channel settings use the same crossing transaction as lakes.
+ const {nwStudioReshapeRiver,nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const terrain=nwMountainWorld({...nwEarthPreset(),form:'flat',formatVersion:17,water:{
+  mode:'mixed',width:8,density:'exact',count:4,lakes:4,coasts:0,seed:42,locked:false,shore:'natural'}});
+ const [trunk,tributary]=terrain.channels.keys();
+ const area=(c,id)=>c.plan.areas.find(a=>a.id===id).polygons;
+ const settings={width:90,meander:55,banks:30};
+ const edited=nwStudioReshapeRiver(terrain,trunk,settings);
+ assert.notDeepEqual(area(edited,trunk),area(terrain,trunk));
+ assert.deepEqual(area(edited,tributary),area(terrain,tributary));
+ assert.ok(area(edited,trunk)[0].outer.some(v=>v.y===-terrain.recipe.height/2));
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const mouth=terrain.channels.get(tributary).path.at(-1);
+ assert.equal(nwGeometryPointLocation(mouth,area(edited,trunk),nwCreateStructureMeter()),'inside');
+ const second=nwStudioReshapeRiver(edited,tributary,settings);
+ assert.deepEqual(area(second,trunk),area(edited,trunk));
+ const restored=nwStudioReshapeRiver(second,trunk,{width:100,meander:50,banks:0});
+ assert.deepEqual(area(restored,trunk),area(terrain,trunk));
+ assert.deepEqual(area(restored,tributary),area(second,tributary));
+ assert.throws(()=>nwStudioReshapeRiver(terrain,trunk,{...settings,width:151}),/Invalid river/);
+ assert.throws(()=>nwStudioReshapeRiver(terrain,tributary,{width:150,meander:100,banks:100}),/boundary|outlet/);
+ const crossing=city(),channel=crossing.water(),carrier=crossing.road();
+ crossing.bridge(carrier);
+ crossing.d.requiredDomains.push('mappo.bridges/1');
+ const crossingBytes=nwEncodeActiveDocument(crossing.d),editor=nwCreateActiveEditorHost();
+ editor.open(crossingBytes);
+ const banks=channel.geometry.polygons,path=[{x:50,y:-10},{x:50,y:0},{x:50,y:10}];
+ const riverDraft={plan:editor.view().plan,bytes:crossingBytes,recipe:source.recipe,
+  channels:new Map([[channel.id,{base:banks,width:20,path}]])};
+ const wider=nwStudioReshapeRiver(riverDraft,channel.id,{width:130,meander:50,banks:0});
+ assert.deepEqual(entities(wider).find(e=>e.id===carrier.id),carrier);
+ assert.ok(entities(wider).some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals[0].carrierId===carrier.id));
+ editor.open(wider.bytes);
+ assert.deepEqual(area({plan:editor.view().plan},channel.id),area(wider,channel.id));
+ const {nwStudioEditRoad}=await import('../src/native/mountains.js');
+ const roadSettings={width:5,curve:0,type:'ordinary',surface:'stone'};
+ assert.throws(()=>nwStudioEditRoad(riverDraft,carrier.id,roadSettings),/world boundary/);
+ const paved=nwStudioEditRoad({...riverDraft,recipe:{...source.recipe,width:240}},carrier.id,roadSettings);
+ assert.deepEqual(entities(paved).find(e=>e.kind==='bridgeSpan'),entities(riverDraft).find(e=>e.kind==='bridgeSpan'));
+ assert.deepEqual(area(paved,channel.id),area(riverDraft,channel.id));
+ const snapshot=paved.bytes.slice();
+ assert.throws(()=>nwStudioEditRoad(paved,carrier.id,{...roadSettings,width:10}),/deck narrower/);
+ assert.deepEqual(paved.bytes,snapshot);
 });
