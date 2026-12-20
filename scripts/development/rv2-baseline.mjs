@@ -6,11 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {cpus} from 'node:os';
-const cases={
- medium:[1200,960,'random',0],small:[720,560,'random',0],
- mountains:[1200,960,'mountains',4],large:[2000,1600,'random',8],
- stress:[2000,1600,'random',20],wooded:[1200,960,'watershed',6]
-};
+import {cases,rv2Recipe} from './rv2-recipes.mjs';
 const [mode,...args]=process.argv.slice(2);
 const emit=data=>console.log(JSON.stringify(data));
 if(mode!=='--case'){
@@ -82,18 +78,16 @@ const m=await import(prefix+'mountains.js'),w=await import(prefix+'wild-country.
 const {nwRegenerateSettlement}=await import(prefix+'studio-regenerate.js');
 const {nwEarthPreset}=await import(prefix+'earth.js');
 const {NW_ARCHITECT_DEFAULTS}=await import(prefix+'architecture-rules.js');
+const {nwSettlementHomes}=await import(prefix+'engine/world-relationships.js');
+const {nwCreateStructureMeter}=await import(prefix+'engine/world-structure.js');
 const {nwPlanTerrain}=await import(prefix+'settlement-plan.js');
-const [width,height,form,count]=cases[name],stress=name==='stress';
-const recipe={...nwEarthPreset(),form,width,height,formatVersion:28,wildBase:27,stage:25,baseVersion:17,
- intensity:stress?'high':'medium',roughness:stress?100:55,wild:{seed:42,cover:name==='wooded'?90:75,farms:48},
- water:{mode:'mixed',seed:42,width:stress?24:12,count:stress?6:0,lakes:stress?4:0,coasts:stress?2:0,shore:'natural',density:stress?'exact':'moderate',locked:false},
- regionPlan:{town:'auto',count,pin:null,seed:42,locked:false,streetSeed:42,parcelSeed:42,buildingSeed:42,density:{0:100},architecture:{...NW_ARCHITECT_DEFAULTS,labels:true,share:35}}};
+const recipe=rv2Recipe(name,nwEarthPreset,NW_ARCHITECT_DEFAULTS);
 function measure(op,fn){
  if(process.env.AUDIT)seen=new Map();
- times={};const before=process.memoryUsage().heapUsed,t=performance.now();
+ times={};const before=process.memoryUsage().heapUsed,cpu=process.cpuUsage(),t=performance.now();
  let value,error;
  try{value=fn();}catch(e){error=e.message;process.exitCode=1;}
- const ms=performance.now()-t,heap=process.memoryUsage().heapUsed;
+ const ms=performance.now()-t,used=process.cpuUsage(cpu),cpuMs=(used.user+used.system)/1000,heap=process.memoryUsage().heapUsed;
  const c=value?.city??value;
  const counts=c?.plan?{buildings:c.plan.areas.filter(a=>a.kind==='building').length,settlements:c.plan.areas.filter(a=>a.kind==='settlement').length,
  roads:c.plan.roads.length,trees:c.wilderness?.instances.length,bytes:c.bytes.length}:undefined;
@@ -103,13 +97,20 @@ function measure(op,fn){
  if(process.env.PARITY&&c?.bytes){
   const ids=new Map();
   const {createdAt,savedAt,...archive}=JSON.parse(new TextDecoder().decode(c.bytes));
+  if(counts?.settlements){
+   const homes=nwSettlementHomes(archive.project.world,nwCreateStructureMeter());
+   counts.minimumHomes=Math.min(...homes.values());
+   if(homes.size!==counts.settlements||counts.minimumHomes<1){
+    error='Settlement ownership check failed';process.exitCode=1;
+   }
+  }
   const text=JSON.stringify(archive).replace(/[0-9a-f]{32}/g,id=>{
    if(!ids.has(id))ids.set(id,'namespace-'+ids.size);
    return ids.get(id);
   });
   archiveDigest=createHash('sha256').update(text).digest('hex');
  }
- emit({name,run,op,archiveDigest,geometryFrequency:seen?[...seen.values()]:undefined,ms,heapBefore:before,heapAfter:heap,peakKiB:process.resourceUsage().maxRSS,counts,times,error});
+ emit({name,run,op,archiveDigest,geometryFrequency:seen?[...seen.values()]:undefined,ms,cpuMs,heapBefore:before,heapAfter:heap,peakKiB:process.resourceUsage().maxRSS,counts,times,error});
  return c;
 }
 const city=measure('generate',()=>m.nwMountainWorld(recipe));

@@ -8,13 +8,17 @@ import {nwDiagnosticCodeIs,nwIsCandidateRefusal} from './engine/world-diagnostic
 import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 
 function nwFrontageBox(points,r=0){
- const x=points.map(q=>q.x),y=points.map(q=>q.y);
- return {left:Math.min(...x)-r,right:Math.max(...x)+r,bottom:Math.min(...y)-r,top:Math.max(...y)+r};
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ for(const {x,y} of points){
+  left=Math.min(left,x);right=Math.max(right,x);
+  bottom=Math.min(bottom,y);top=Math.max(top,y);
+ }
+ return {left:left-r,right:right+r,bottom:bottom-r,top:top+r};
 }
 function nwFrontageNear(a,b){
  return a.left<=b.right&&a.right>=b.left&&a.bottom<=b.top&&a.top>=b.bottom;
 }
-function nwStreetLots(network,p,world,scale){
+function nwStreetLots(network,p,world,scale,layouts){
  const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
  // Archive order is lexical. Recover the allocation order used by the
  // street builder before walking the counts for each settlement.
@@ -43,6 +47,14 @@ function nwStreetLots(network,p,world,scale){
   const streets=roads.slice(ri,ri+row.roads);
   ri+=row.roads;
   if(!districts.length)continue;
+  const wardsHere=districts.map(d=>{
+   const ring=d.polygons[0].outer;
+   const edges=ring.map((a,i)=>{
+    const b=ring[(i+1)%ring.length];
+    return {...nwFrontageBox([a,b]),a,b};
+   });
+   return {...nwFrontageBox(d.polygons.flatMap(p=>p.outer)),edges,ward:d};
+  });
   const compact=c.compact||nwAutomaticTown(p.regionPlan.town);
   const spans=[];
   for(const road of [...streets,...through]){
@@ -63,6 +75,13 @@ function nwStreetLots(network,p,world,scale){
     if(hi-lo>=(compact?4:5))spans.push({road,a,k,ux,uy,verge,lo,hi});
    }
   }
+  const refill=network.refill;
+  // Cache just this reserve's frontage. Routes include access paths and
+  // bridge decks. Building polygons matter even when only a wing changed.
+  const key=layouts&&!refill?JSON.stringify([c,p.regionPlan.parcelSeed,p.regionPlan.town==='auto',
+   p.regionPlan.density?.[c.id]??p.regionPlan.density?.[0],compact,scale,districts,spans,nearby,taken]):null;
+  const prior=layouts?.get(c.id);
+  if(key&&prior?.key===key){groups[groups.length-1]=prior.lots;continue;}
   const round=x=>Math.round(x*1000)/1000||0;
   for(const infill of (compact?[false,true,'cottage']:[false,true]))for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi}] of spans.entries()){
    const usable=hi-lo-2*verge;
@@ -72,24 +91,35 @@ function nwStreetLots(network,p,world,scale){
     const at=(s,t)=>({x:round(a.x+ux*s-uy*t*side),y:round(a.y+uy*s+ux*t*side)});
     function place(mid,w,h,taper,order,occupied=lots){
      const m=nwCreateStructureMeter(),front=at(mid,verge);
-     const ward=districts.find(d=>nwGeometryPointLocation(front,d.polygons,m)==='inside');
-     if(!ward)return false;
+     const district=wardsHere.find(d=>front.x>=d.left&&front.x<=d.right&&front.y>=d.bottom&&front.y<=d.top&&
+      nwGeometryPointLocation(front,d.ward.polygons,m)==='inside');
+     if(!district)return false;
+     const ward=district.ward;
      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
+     const box=nwFrontageBox(outer);
+     if(box.left<district.left||box.right>district.right||box.bottom<district.bottom||box.top>district.top)return false;
+     // Reject crowded frontage before tracing the ward. Keep exact contact
+     // tests even for very thin tapered lots and touching plot corners.
+     const polygons=[{outer,holes:[]}];
+     for(let i=occupied.length-1;i>=0;i--){
+      const lot=occupied[i];
+      if(nwFrontageNear(lot,box)&&nwGeometryPolygonsContact(lot.polygons,polygons,m))return false;
+     }
      if(!outer.every(q=>nwGeometryPointLocation(q,ward.polygons,m)==='inside'))return false;
      // Four inside corners alone cannot exclude an inlet cutting a lot.
-     const rim=ward.polygons[0].outer;
-     if(rim.some((q,i)=>outer.some((v,k)=>nwSegmentRelation(q,rim[(i+1)%rim.length],v,outer[(k+1)%4],m)!=='disjoint')))return false;
-     const polygons=[{outer,holes:[]}],box=nwFrontageBox(outer);
-     if(network.refill?.unsafe(polygons))return false;
+     for(const edge of district.edges){
+      if(!nwFrontageNear(edge,box))continue;
+      for(let k=0;k<4;k++)if(nwSegmentRelation(edge.a,edge.b,outer[k],outer[(k+1)%4],m)!=='disjoint')return false;
+     }
+     if(refill?.unsafe(polygons))return false;
      if(nearby.some(r=>nwFrontageNear(r,box)&&nwGeometryPathHitsPolygons(r.points,r.radius,polygons,m)))return false;
      const approach=[at(mid,road.width/2),front],entry=nwFrontageBox(approach,.5);
      if(nearby.some(r=>nwFrontageNear(r,entry)&&
       r.points.some((q,k)=>k&&(r.points!==road.points||k!==segment)&&nwGeometrySegmentsNear(approach[0],approach[1],r.points[k-1],q,r.radius+.5,m))))return false;
      if(taken.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)))return false;
-     if(occupied.some(l=>nwFrontageNear(l,box)&&nwGeometryPolygonsContact(l.polygons,polygons,m)||
-      nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
+     if(occupied.some(l=>nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
      return {...box,entry,approach,polygons,place,w,h,owner:ward.id,center:c.id,order,road,segment,side,mid};
     }
@@ -153,6 +183,7 @@ function nwStreetLots(network,p,world,scale){
    const distance=l=>Math.hypot(l.approach[1].x-c.x,l.approach[1].y-c.y)+l.order*c.width*.2;
    lots.sort((a,b)=>distance(a)-distance(b));
   }else lots.sort((a,b)=>a.order-b.order);
+  if(key&&key.length<=131072)layouts.set(c.id,{key,lots});
  }
  // Spread available edit capacity across communities before adding infill.
  const ordered=[],rounds=[0];
@@ -163,15 +194,12 @@ function nwStreetLots(network,p,world,scale){
  return {lots:ordered,rounds};
 }
 
-export function nwStreetParcels(network,p,cache,scale=1){
+export function nwStreetParcels(network,p,cache,scale=1,layouts=null){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
- const layout=cache?.layout??nwStreetLots(network,p,world,scale);
+ const layout=cache?.layout??nwStreetLots(network,p,world,scale,layouts);
  if(cache)cache.layout=layout;
  const {lots,rounds}=layout,pipeline=nwStartGeneration('landscape',p);
- function build(n,eligible,selected){
-  const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),relations=world.relations.slice();
-  const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
-  const counts=network.summary.local.rows.map(()=>0);
+ function build(n,eligible,selected,admitted){
   const density=p.regionPlan.density;
   const targets=eligible?.map((total,i)=>{
    const chosen=Math.round(total*(density[i+1]??density[0])/100);
@@ -179,6 +207,17 @@ export function nwStreetParcels(network,p,cache,scale=1){
    // A successful Town core can already supply the founding household.
    return !network.refill&&network.summary.towns?.cores.some(c=>c.center===i+1&&c.homes)?0:1;
   });
+  // Rounded density may retain every eligible lot. The full prefix
+  // already passed both editor probes. Preserve the density metadata
+  // and expansion behavior without constructing that prefix twice.
+  if(admitted&&targets.every((total,i)=>total===eligible[i])){
+   if(selected)for(let i=0;i<n;i++)selected.push({lot:lots[i],index:i+1});
+   const parcels={...admitted.summary.parcels,counts:eligible.slice(),eligible:eligible.slice()};
+   return {...admitted,bytes:admitted.bytes.slice(),recipe:p,summary:{...admitted.summary,parcels}};
+  }
+  const ns={...world.allocation.namespaces[0]},entities=world.entities.slice(),relations=world.relations.slice();
+  const id=()=>'e:'+ns.namespace+':'+(++ns.highWater);
+  const counts=network.summary.local.rows.map(()=>0);
   for(const lot of lots.slice(0,n)){
    // Reserve the same pair of IDs even when skipping a site. Changing
    // one settlement must not renumber the other settlements' records.
@@ -228,10 +267,10 @@ export function nwStreetParcels(network,p,cache,scale=1){
  const full=cache?.full??fit(rounds.filter(n=>n<=capacity))??fit(Array.from({length:first+1},(_,i)=>i))??build(0);
  if(cache)cache.full=full;
  const {count,counts}=full.summary.parcels;
- if((p.stage??p.formatVersion)<24)return p.regionPlan.density?build(count,counts):{...full,recipe:p};
+ if((p.stage??p.formatVersion)<24)return p.regionPlan.density?build(count,counts,null,full):{...full,recipe:p};
  const selected=[];
  const all=counts.every((n,i)=>(p.regionPlan.density[i+1]??p.regionPlan.density[0])===100);
- const city=all?{...full,recipe:p}:build(count,counts,selected);
+ const city=all?{...full,recipe:p}:build(count,counts,selected,full);
  if(all)for(let i=0;i<count;i++)selected.push({lot:lots[i],index:i+1});
  // A density gap may supply a service yard. Recheck the combined
  // frontage, including the strip between lots, with the original survey.

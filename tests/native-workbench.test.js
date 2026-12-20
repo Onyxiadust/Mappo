@@ -2157,3 +2157,21 @@ test('Royal Microscope | excludes thin water, inside obstacles and occupied corr
  }
  assert.throws(()=>nwMicroSurvey(world,land,center,'after','unknown'));
 });
+
+test('RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types',async()=>{
+ const {nwMicroSurvey}=await import('../src/native/land-survey.js');
+ const {createHash}=await import('node:crypto');
+ const box=(x,y,r)=>[{x:x-r,y:y-r},{x:x+r,y:y-r},{x:x+r,y:y+r},{x:x-r,y:y+r}];
+ const band={id:'a',kind:'terrainBand',payload:{parentId:null,deltaMm:8000,name:'Ridge'},
+  geometry:{kind:'area',polygons:[{outer:box(0,0,73),holes:[box(-20,20,13).reverse()]}]}};
+ const world={entities:[band,{kind:'waterBody',geometry:{kind:'area',polygons:[{outer:box(40,0,9),holes:[]}]}},
+  ...Array.from({length:17},(_,i)=>({kind:'accessPath',payload:{width:1+i%3},geometry:{points:[{x:i*9-73,y:-70},{x:i*9-68,y:-45}]}}))]};
+ const hash=createHash('sha256');
+ for(const center of [{x:0,y:0},{x:-11,y:9},{x:19,y:-21}])for(const kind of ['cottage','house','estate']){
+  const result=nwMicroSurvey(world,{spanX:400,spanY:400},center,'after',kind);
+  assert(result.sites.length>0);
+  hash.update(JSON.stringify(result));
+ }
+ // Includes fit order, distances, rotation, frontage and the original work charges.
+ assert.equal(hash.digest('hex'),'ef7a2ee2664d9f0f10a39ea739bdbdeb719a862266d8de8e4084fc6495f079bc');
+});

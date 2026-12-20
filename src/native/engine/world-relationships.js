@@ -1,5 +1,5 @@
 import {nwPureFact} from './world-facts.js';
-import {nwTwoKPolygonsOrigin} from './world-geometry.js';
+import {nwTwoKPolygonsOrigin,nwDraftBuildingVersion} from './world-geometry.js';
 import {nwOwnedStructureSeal,nwOwnedStructureKnown} from './world-structure.js';
 import {accelerationClock} from './acceleration-clock.js';
 import {nwAccelerationNumbers} from './world-geometry.js';
@@ -563,7 +563,7 @@ function nwRelationshipChecks(project,m,{strictConnectivity=false,obstructionMod
   });
   nwLedgerDetail(m,'relationship-building-obstruction',()=>{for(const [id,polygons] of buildingCandidates){
    m.spend();if(counters)counters.buildingVisits++;
-   if(consumer?.consumer===id){if(counters)counters.buildingExact++;try{nwLawBuildingEntranceClear(nwLawPathFrom(path,consumer.end),radius,es.get(id),consumer.entrance,polygons,m);}catch(error){nwLawInvolved(error,[path.id,id]);}}
+   if(consumer?.consumer===id){if(counters)counters.buildingExact++;try{nwDraftEntranceClear(nwLawPathFrom(path,consumer.end),radius,es.get(id),consumer.entrance,polygons,m);}catch(error){nwLawInvolved(error,[path.id,id]);}}
    else{
     if(filter&&!nwLawObstructionMayMeet(pathBox,buildingBoxes.get(id),radius)){if(counters)counters.filtered++;continue;}
     if(counters)counters.buildingExact++;
@@ -785,3 +785,28 @@ function nwSealImmutable(...args){return accelerationClock("seal-authentication"
 export function nwTwoKSeal(value,m,freeze=false){return nwSealImmutable(value,m,freeze); }
 
 export function nwCreateResearchLocalRelationships(...args){return accelerationClock("preparation-relationship-district",args[1],()=>nwAccelerationOriginalnwCreateResearchLocalRelationships(...args));}
+
+// Only the consumer's own clearance is reusable. Other obstructions,
+// ownership, station bindings and connectivity are always evaluated anew.
+const nwDraftEntrances=new WeakMap();
+function nwDraftEntranceClear(points,r,building,locator,polygons,m){
+ const ports=building.payload.ports;
+ const key=ports.length===1&&points.length<=16?nwDraftBuildingVersion(building,m):null;
+ if(!key||locator.kind!=='port'||ports[0].key!==locator.key)
+  return nwLawBuildingEntranceClear(points,r,building,locator,polygons,m);
+ const port=ports[0].point,old=nwDraftEntrances.get(key);
+ if(old&&old.name===locator.key&&Object.is(old.x,port.x)&&Object.is(old.y,port.y)&&
+    old.radius===r&&old.xy.length===points.length*2&&
+    points.every((p,i)=>Object.is(p.x,old.xy[2*i])&&Object.is(p.y,old.xy[2*i+1]))&&
+    m.snapshot().remaining>=old.cost){
+  m.spend(old.cost);
+  return true;
+ }
+ // Run the ordinary predicates on a tight budget for exact exhaustion.
+ const before=m.snapshot().spent;
+ nwLawBuildingEntranceClear(points,r,building,locator,polygons,m);
+ const xy=new Float64Array(points.length*2);
+ for(let i=0;i<points.length;i++){xy[2*i]=points[i].x;xy[2*i+1]=points[i].y;}
+ nwDraftEntrances.set(key,{name:locator.key,x:port.x,y:port.y,radius:r,xy,cost:m.snapshot().spent-before});
+ return true;
+}

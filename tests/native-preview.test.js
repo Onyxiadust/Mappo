@@ -1057,3 +1057,29 @@ test('Studio survey reopens a transferred terrain from its own archive and prese
  const broken=structuredClone(terrain);broken.bytes=new Uint8Array();
  assert.throws(()=>nwGreatSurvey(nwRestoreStudioSurvey(broken)));
 });
+
+test('RV2 settlement retries keep occupied frontage and rural sites independent',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ // RV2-06 fixtures. One uses several junction attempts and fallback wards.
+ // The second leaves only the founding household at each settlement.
+ for(const [town,seed,density,cores,counts,rural] of [
+  ['living',42,40,1,[21,15,5],3],['auto',55,0,0,[1,1,1],2]
+ ]){
+  const city=nwMountainWorld({...nwEarthPreset(),form:'flat',width:720,height:560,
+   formatVersion:27,stage:25,baseVersion:15,regionPlan:{town,count:3,pin:null,seed,locked:false,
+    streetSeed:seed,parcelSeed:seed,buildingSeed:seed,density:{0:density},
+    architecture:{...NW_ARCHITECT_DEFAULTS,labels:true,share:35}}});
+  const result=city.summary;
+  assert.equal(result.towns.cores.length,cores);
+  assert.equal(result.towns.fallback.length,3-cores);
+  assert.deepEqual(result.buildings.counts,counts);
+  assert.equal(result.buildings.rural,rural);
+  assert.equal(result.parcels.count,result.buildings.count-rural);
+  const reopened=nwCreateEditorHost().open(city.bytes);
+  assert.deepEqual(reopened.plan.roads,city.plan.roads);
+  assert.deepEqual(reopened.plan.areas,city.plan.areas);
+ }
+});

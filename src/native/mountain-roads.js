@@ -15,15 +15,19 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
  const districts=settlers.districts,upper=new Set(districts.map(d=>d.road));
  // Cheap conservative filter for candidate corridors. Every accepted
  // chain is separately checked by native exact geometry and relationships.
- function close(a,b,c,d,pad){
-  const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-  if(cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0)return true;
-  function touch(p,u,v){
-   const x=v.x-u.x,y=v.y-u.y;
-   const t=Math.max(0,Math.min(1,((p.x-u.x)*x+(p.y-u.y)*y)/(x*x+y*y)));
-   return (p.x-u.x-t*x)**2+(p.y-u.y-t*y)**2<=pad*pad;
-  }
-  return touch(a,c,d)||touch(b,c,d)||touch(c,a,b)||touch(d,a,b);
+ // Keep the cross products and projection order identical for collinear
+ // and tangent segments. The obstacle loop already computed u and v.
+ function touch(px,py,ax,ay,dx,dy,pad2){
+  const x=px-ax,y=py-ay;
+  const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy)));
+  return (x-t*dx)**2+(y-t*dy)**2<=pad2;
+ }
+ function close(ax,ay,bx,by,cx,cy,ex,ey,pad,dx=bx-ax,dy=by-ay,
+  u=dx*(cy-ay)-dy*(cx-ax),v=dx*(ey-ay)-dy*(ex-ax)){
+  const sx=ex-cx,sy=ey-cy,pad2=pad*pad;
+  if(u*v<=0&&(sx*(ay-cy)-sy*(ax-cx))*(sx*(by-cy)-sy*(bx-cx))<=0)return true;
+  return touch(ax,ay,cx,cy,sx,sy,pad2)||touch(bx,by,cx,cy,sx,sy,pad2)||
+   touch(cx,cy,ax,ay,dx,dy,pad2)||touch(ex,ey,ax,ay,dx,dy,pad2);
  }
  function surface(p){
   if(!cache)return ground.at({x:p.x,y:p.y});
@@ -31,27 +35,51 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   if(!cache.support.has(key))cache.support.set(key,ground.at({x:p.x,y:p.y}));
   return cache.support.get(key);
  }
- const paths=[],network=new Map(),links=new Map(),segments=[],rims=[];
+ // Shelf proposals only append to the admitted valley. Keep its edges
+ // and bucket order local to this one population pass. Proposed lanes,
+ // guards and all connectivity decisions are rebuilt for each attempt.
+ const fixed=cache?.fixedCount??0,prior=cache?.valley;
+ const paths=[],network=new Map(),links=new Map(),segments=[],rims=prior?.rims.slice()??[];
+ const cell=n=>Math.floor(n/34);
+ function index(table,e,base){
+  for(let i=cell(e.l);i<=cell(e.h);i++)for(let j=cell(e.bottom);j<=cell(e.top);j++){
+   const k=i*100000+j;
+   if(!table.has(k))table.set(k,[]);
+   else if(base&&table.get(k)===base.get(k))table.set(k,table.get(k).slice());
+   table.get(k).push(e);
+  }
+ }
  const pos=id=>entities.get(id).geometry.position;
  function addPath(ps,radius,kind,band=null,ends=[]){
   for(let i=1;i<ps.length;i++){
    const a=ps[i-1],b=ps[i],pad=r+radius+.12;
-   const edge={a,b,ax:a.x,ay:a.y,bx:b.x,by:b.y,kind,band,pad,first:i===1?ends[0]:null,last:i===ps.length-1?ends[1]:null,
+   const edge={a,b,seen:0,ax:a.x,ay:a.y,bx:b.x,by:b.y,kind,band,pad,first:i===1?ends[0]:null,last:i===ps.length-1?ends[1]:null,
     l:Math.min(a.x,b.x)-pad,h:Math.max(a.x,b.x)+pad,bottom:Math.min(a.y,b.y)-pad,top:Math.max(a.y,b.y)+pad};
    segments.push(edge);if(kind==='rim')rims.push(edge);
   }
  }
  const ends=e=>[e.payload.startId,e.payload.endId];
- function road(e){
+ function road(e,linked=false){
   const [a,b]=ends(e);
-  addPath(nwRoadCentreline(e,entities),e.payload.width/2,'road',null,[a,b]);
+  if(!linked)addPath(nwRoadCentreline(e,entities),e.payload.width/2,'road',null,[a,b]);
   if(e.payload.rights!=='public')return;
   for(const [u,v] of [[a,b],[b,a]]){
    if(!links.has(u))links.set(u,[]);
    links.get(u).push(v);
   }
  }
- for(const e of world.entities){
+ let valley=prior;
+ for(const [i,e] of world.entities.entries()){
+  if(prior&&i<fixed){
+   if(e.kind==='road')road(e,true);
+   continue;
+  }
+  if(i===fixed&&fixed&&!prior){
+   const cells=new Map();
+   for(const edge of segments)index(cells,edge);
+   valley=cache.valley={cells,rims:rims.slice(),stamp:0};
+   segments.length=0;
+  }
   if(e.kind==='road')road(e);
   if(e.kind==='accessPath')addPath(e.geometry.points,e.payload.width/2,'path');
   if(['waterBody','building','terrainBand','parcel'].includes(e.kind)){
@@ -90,6 +118,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   const support=surface(best);
   if(!support.wet&&support.kind==='surface'&&support.bandId===parent)saddles.push(best);
  }
+ const visit=valley??{stamp:0};
  const initial=network.size;
  function search(d,pass){
   const m=nwCreateStructureMeter(),near=p=>dist(p,d.center),range=regional?650:repair?pass?550:440:pass?355:255;
@@ -102,15 +131,10 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   const start=ends(entities.get(d.road)).map(id=>({...pos(id),id}));
   const lineage=new Set();
   for(let id=d.support;id;id=entities.get(id).payload.parentId)lineage.add(id);
-  const obstacles=segments.filter(e=>e.l<d.center.x+range+200&&e.h>d.center.x-range-200&&e.bottom<d.center.y+range+200&&e.top>d.center.y-range-200);
-  const cells=new Map(),cell=n=>Math.floor(n/34);
-  for(const e of obstacles){
-   for(let i=cell(e.l);i<=cell(e.h);i++)for(let j=cell(e.bottom);j<=cell(e.top);j++){
-    const k=i*100000+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(e);
-   }
-  }
-  for(const e of obstacles)e.seen=0;
-  let stamp=0;
+  const east=d.center.x+range+200,west=d.center.x-range-200,north=d.center.y+range+200,south=d.center.y-range-200;
+  const inRange=e=>e.l<east&&e.h>west&&e.bottom<north&&e.top>south;
+  const base=valley?.cells,cells=new Map(base);
+  for(const e of segments)if(inRange(e))index(cells,e,base);
   // A dry approach cannot enter a wet polygon without crossing its bank.
   // Junctions, ridge samples and portal feet have different object
   // shapes. Read their coordinates once per corridor, outside the
@@ -123,21 +147,27 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    // borderline pairs for the original segment and endpoint tests.
    const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
    let wet=false;
-   stamp++;
-   for(let i=cell(l);i<=cell(h);i++)for(let j=cell(lo);j<=cell(hi);j++)for(const e of cells.get(i*100000+j)??[]){
-    if(e.seen===stamp)continue;
-    e.seen=stamp;
-    if(e.l>h||e.h<l||e.bottom>hi||e.top<lo)continue;
-    if(e===rim){
-     if(nwSegmentRelation(a,b,e.a,e.b,m)!=='cross')return false;
-     continue;
-    }
-    if(from&&(from===e.first||from===e.last)||to&&(to===e.first||to===e.last))continue;
-    const u=dx*(e.ay-ay)-dy*(e.ax-ax),v=dx*(e.by-ay)-dy*(e.bx-ax);
-    if(u*v>0&&Math.min(u*u,v*v)>len2*(e.pad+1e-7)**2)continue;
-    if(close(a,b,e.a,e.b,e.pad)){
-     if(bridge&&e.kind==='water')wet=true;
-     else return false;
+   const stamp=++visit.stamp;
+   const right=cell(h),bottom=cell(lo),top=cell(hi);
+   for(let i=cell(l);i<=right;i++)for(let j=bottom;j<=top;j++){
+    const bucket=cells.get(i*100000+j);
+    if(!bucket)continue;
+    for(let k=0;k<bucket.length;k++){
+     const e=bucket[k];
+     if(e.seen===stamp)continue;
+     e.seen=stamp;
+     if(e.l>h||e.h<l||e.bottom>hi||e.top<lo||!inRange(e))continue;
+     if(e===rim){
+      if(nwSegmentRelation(a,b,e.a,e.b,m)!=='cross')return false;
+      continue;
+     }
+     if(from&&(from===e.first||from===e.last)||to&&(to===e.first||to===e.last))continue;
+     const u=dx*(e.ay-ay)-dy*(e.ax-ax),v=dx*(e.by-ay)-dy*(e.bx-ax);
+     if(u*v>0&&Math.min(u*u,v*v)>len2*(e.pad+1e-7)**2)continue;
+     if(close(ax,ay,bx,by,e.ax,e.ay,e.bx,e.by,e.pad,dx,dy,u,v)){
+      if(bridge&&e.kind==='water')wet=true;
+      else return false;
+     }
     }
    }
    if(wet){
@@ -203,9 +233,20 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   }
   // A bounded shortest path search. Edges along a shelf can join a
   // landing on either side. Only downward ramp arcs are traversable.
-  const costs=new Map(),previous=new Map(),open=new Set(),done=new Set();
-  function offer(a,b,c,edge){
-   if(done.has(b)||c>1000||c>=(costs.get(b)??Infinity))return;
+  // Keep a separate state per graph node, even at identical coordinates.
+  // A cheaper offer updates the same open entry without changing tie order.
+  const states=new Map(),previous=new Map(),open=new Set();
+  function state(b){
+   let v=states.get(b);
+   if(!v){
+    v={b,x:b.x,y:b.y,id:b.id,layer:shelf.get(b),bound:shelf.has(b),cost:Infinity,done:false};
+    states.set(b,v);
+   }
+   return v;
+  }
+  function offer(a,v,c,edge){
+   if(v.done||c>1000||c>=v.cost)return;
+   const b=v.b;
    // Avoid crossing the route we are constructing, including either
    // leg of a hairpin. Exempt only the immediately shared vertex.
    const next=[a,...edge.bends??[],b];
@@ -215,14 +256,17 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
      if(i===1&&line[j]===a){
       const q=line[j-1],p=next[i];
       if((p.x-a.x)*(q.x-a.x)+(p.y-a.y)*(q.y-a.y)>.89*dist(a,p)*dist(a,q))return;
-     }else if(close(next[i-1],next[i],line[j-1],line[j],width))return;
+     }else{
+      const p=next[i-1],q=next[i],u=line[j-1],v=line[j];
+      if(close(p.x,p.y,q.x,q.y,u.x,u.y,v.x,v.y,width))return;
+     }
     }
     it=back.a;
    }
-   costs.set(b,c);previous.set(b,{a,b,...edge});open.add(b);
+   v.cost=c;previous.set(b,{a,b,...edge});open.add(v);
   }
-  for(const a of start){costs.set(a,0);open.add(a)}
   if(regional)for(const p of start)shelf.set(p,d.support);
+  for(const a of start){const v=state(a);v.cost=0;open.add(v);}
   const goals=new Set(targets);
   // Build the nearby list lazily in the original tie order. The cell
   // covers every possible source in it. Targets have a longer reach.
@@ -246,11 +290,16 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    if(!positions.has(key))positions.set(key,{index:positions.size});
    groups.set(n,positions.get(key));
   }
-  const options=[...targets,...nodes].map(b=>({b,x:b.x,y:b.y,id:b.id,group:groups.get(b),penalty:passes.has(b)?0:5}));
-  while(open.size&&done.size<(regional?960:360)){
-   let a,best=Infinity;
-   for(const n of open)if(costs.get(n)<best){a=n;best=costs.get(n)}
-   open.delete(a);done.add(a);
+  const options=[...targets,...nodes].map(b=>{
+   const v=state(b);v.group=groups.get(b);v.penalty=passes.has(b)?0:5;return v;
+  });
+  let expanded=0;
+  while(open.size&&expanded<(regional?960:360)){
+   expanded++;
+   let current,best=Infinity;
+   for(const v of open)if(v.cost<best){current=v;best=v.cost;}
+   open.delete(current);current.done=true;
+   let a=current.b;
    if(goals.has(a)){
     const chain=[];
     while(previous.has(a)){const e=previous.get(a);chain.unshift(e);a=e.a}
@@ -264,7 +313,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
     return chain;
    }
    const portal=portals.get(a);
-   if(portal)offer(a,portal.to,best+portal.length+10,portal);
+   if(portal)offer(a,state(portal.to),best+portal.length+10,portal);
    const layer=regional?shelf.get(a):null;
    const source=groups.get(a);
    // A signed length records clear (+) or blocked (-). Zero is
@@ -272,20 +321,25 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
    const tests=source?(source.tests??=new Float64Array(positions.size)):new Float64Array(positions.size);
    const ax=a.x,ay=a.y;
    for(const option of local(a)){
-    const {b,id,group,penalty}=option;
+    if(option.done||best>=option.cost)continue;
+    if(regional&&layer!==undefined&&option.bound&&layer!==option.layer)continue;
+    const {id,group,penalty}=option;
     const dx=option.x-ax,dy=option.y-ay;
     if(!id&&(Math.abs(dx)>radius+1||Math.abs(dy)>radius+1))continue;
-    if(done.has(b))continue;
-    if(regional&&layer!==undefined&&shelf.has(b)&&layer!==shelf.get(b))continue;
-    const previousCost=costs.get(b)??Infinity;
-    if(best>=previousCost)continue;
+    // Reject only well outside the circle. Math.hypot below remains
+    // authoritative at the radius and for all route costs.
+    if(!id&&dx*dx+dy*dy>(radius+1)**2)continue;
+    const previousCost=option.cost;
+    // Leave a full metre of slack before rejecting a non-improving edge.
+    const budget=previousCost-best-penalty+1;
+    if(budget<=0||dx*dx+dy*dy>budget*budget)continue;
     const test=group?tests[group.index]:0;
     if(test<0)continue;
     const length=test||Math.hypot(dx,dy),cost=best+length+penalty;
     if(length<3||length>(id?repair?500:pass?310:200:radius)||cost>=previousCost)continue;
-    const edge=test?{}:clear(a,b,null,!!id);
+    const edge=test?{}:clear(a,option.b,null,!!id);
     if(group&&!test)tests[group.index]=edge?length:-length;
-    if(edge)offer(a,b,cost+(edge.deck?32:0),{length,...edge});
+    if(edge)offer(a,option,cost+(edge.deck?32:0),{length,...edge});
    }
   }
  }

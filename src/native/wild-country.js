@@ -205,9 +205,22 @@ export function nwJoinWoodlands(plots,grid,joining=0){
  });
 }
 
-export function nwWildCountry(city,p,tune={}){
- const doc=JSON.parse(new TextDecoder().decode(city.bytes)),{project}=doc;
- const grid=nwWildSurvey(project,p),plots=nwWildLandscape(grid,p,tune),pipeline=nwStartGeneration('landscape',p);
+export function nwWildCountry(city,p,tune={},cache=null){
+ // Water access, road distance and occupied cells depend on the entire
+ // physical draft. A shoreline edit can preserve both seed and world ID.
+ const text=new TextDecoder().decode(city.bytes),doc=JSON.parse(text),{project}=doc;
+ const {width,height}=p,prior=cache?.wildSurvey;
+ let grid;
+ if(prior&&prior.text===text&&prior.width===width&&prior.height===height)grid=prior.grid;
+ else{
+  grid=nwWildSurvey(project,p);
+  if(cache){
+   grid.sites.forEach(Object.freeze);
+   Object.freeze(grid.sites);Object.freeze(grid);
+   cache.wildSurvey={text,width,height,grid};
+  }
+ }
+ const plots=nwWildLandscape(grid,p,tune),pipeline=nwStartGeneration('landscape',p);
  function build(n){
   const forestLayers=new Map();
   const chosen=plots.slice(0,n),sources=[...(doc.scatter?.sources??[])],operations=[],counts={};

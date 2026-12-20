@@ -19,6 +19,7 @@ for(let run=1;run<=repeats;run++)for(const engine of ['firefox','chromium']){
   const page=await browser.newPage({viewport,offline:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(150000);
+  if(process.env.BLOCK_WORKER)await page.addInitScript(()=>{window.Worker=undefined;});
   await page.goto(pathToFileURL(file).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   await page.evaluate(()=>{
@@ -78,7 +79,8 @@ for(let run=1;run<=repeats;run++)for(const engine of ['firefox','chromium']){
     return [.5+277.8158563*scale/c.width,.5+368.0029068*scale/c.height];
    });
    await page.mouse.click(...pt(...click));
-   const vertex=await page.evaluate(()=>rv.handles.reduce((a,b)=>a[1]<b[1]?a:b));
+   const original=await page.evaluate(()=>rv.handles);
+   const vertex=original.reduce((a,b)=>a[1]<b[1]?a:b);
    assert.match(await page.locator('#earth-selection').innerText(),/Lake 1.*20 vertices/);
    const [x,y]=pt(...vertex);
    await page.mouse.move(x,y);await page.mouse.down();
@@ -88,7 +90,7 @@ for(let run=1;run<=repeats;run++)for(const engine of ['firefox','chromium']){
      const t=performance.now();queueMicrotask(()=>requestAnimationFrame(()=>rv.moves.push(performance.now()-t)));
     },{capture:true});
     window.addEventListener('pointerup',()=>{
-     const t=performance.now();requestAnimationFrame(()=>{rv.release=performance.now()-t;});
+     rv.up=performance.now();requestAnimationFrame(()=>{rv.release=performance.now()-rv.up;});
     },{capture:true,once:true});
    });
    await reset();
@@ -96,9 +98,40 @@ for(let run=1;run<=repeats;run++)for(const engine of ['firefox','chromium']){
    const drag=await sample();
    await page.mouse.up();
    await page.waitForFunction(()=>rv.release!==undefined);
-   const result=await page.evaluate(()=>({moves:rv.moves,release:rv.release}));
+   await page.waitForFunction(()=>{
+    const root=document.querySelector('#nw-studio').firstElementChild.shadowRoot;
+    if(!/Vertex moved|Outline unchanged/.test(root.getElementById('earth-message').textContent))return false;
+    rv.done=performance.now();return true;
+   });
+   const result=await page.evaluate(()=>{
+    const frames=[rv.up,...rv.frames.filter(t=>t>=rv.up&&t<rv.done),rv.done];
+    return {moves:rv.moves,release:rv.release,complete:rv.done-rv.up,
+     maxGap:Math.max(...frames.slice(1).map((v,i)=>v-frames[i])),frames:frames.length-2};
+   });
+   assert.equal(drag.draws.length,0);
    assert.match(await page.locator('#earth-message').innerText(),/Vertex moved/);
-   assert(result.moves.length);assert.deepEqual(errors,[]);
+   assert(result.moves.length);
+   assert.notDeepEqual(await page.evaluate(()=>rv.handles),original);
+   const undo=page.locator('#earth-undo-boundary');
+   await undo.click();
+   assert.deepEqual(await page.evaluate(()=>rv.handles),original);
+   // Cancel the next edit during validation. It cannot enter history or
+   // publish a late result over the restored outline.
+   await page.locator('#earth-progress-stage').evaluate(title=>{
+    const observer=new MutationObserver(()=>{
+     if(!title.textContent.includes('shoreline and crossings'))return;
+     observer.disconnect();
+     title.getRootNode().getElementById('earth-cancel').click();
+    });
+    observer.observe(title,{childList:true});
+   });
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.mouse.move(x+9,y-19,{steps:3});await page.mouse.up();
+   await page.locator('#earth-message').filter({hasText:/Edit cancelled|Vertex moved|Outline unchanged/}).waitFor({timeout:15000});
+   assert.match(await page.locator('#earth-message').innerText(),/Edit cancelled/);
+   assert(await undo.isHidden());
+   assert.deepEqual(await page.evaluate(()=>rv.handles),original);
+   assert.deepEqual(errors,[]);
    console.log(JSON.stringify({engine,run,version:browser.version(),viewport,html,drag,...result}));
    continue;
   }

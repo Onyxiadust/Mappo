@@ -1,7 +1,7 @@
 import {nwOpenGeometryReview,nwCreateGeometryIndexContext,nwResetGeometryIndexContext} from './world-geometry.js';
 import {nwWithResearchRelationshipGrid} from './world-relationships.js';
 export function nwTownAdmission(m,run){
- const token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token);
+ const token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token,{draft:true});
  try{return nwWithResearchRelationshipGrid(m,run);}
  finally{scope.close();nwResetGeometryIndexContext(token);}
 }

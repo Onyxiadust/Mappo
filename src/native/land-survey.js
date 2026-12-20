@@ -282,7 +282,11 @@ export function nwMicroSurvey(world,land,center,phase='after',kind='cottage',coa
  const valley={id:null,height:0,type:'valley',name:'Valley floor',depth:0};
  const overlaps=(b,x,y,r)=>b.left<=x+r&&b.right>=x-r&&b.low<=y+r&&b.high>=y-r;
  function segment(a,b,r,tag){
-  const edge={a,b,r,tag,left:Math.min(a.x,b.x)-r,right:Math.max(a.x,b.x)+r,low:Math.min(a.y,b.y)-r,high:Math.max(a.y,b.y)+r};
+  // Shared by every candidate center in this survey. Keep division
+  // (including the zero-length junction case) and tie order unchanged.
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const category=tag==='terrainBand'?1:tag==='road'?2:tag==='waterBody'?3:0;
+  const edge={a,b,r,tag,category,ax:a.x,ay:a.y,dx,dy,squared:dx*dx+dy*dy||1,left:Math.min(a.x,b.x)-r,right:Math.max(a.x,b.x)+r,low:Math.min(a.y,b.y)-r,high:Math.max(a.y,b.y)+r};
   if(overlaps(edge,x0+80,y0+80,180))edges.push(edge);
   return edge;
  }
@@ -305,7 +309,7 @@ export function nwMicroSurvey(world,land,center,phase='after',kind='cottage',coa
    }
    for(const p of nwGeometryWorldPolygons(e,m)){
     const rings=[p.outer,...p.holes],xs=p.outer.map(t=>t.x),ys=p.outer.map(t=>t.y);
-    const area={support,rings,shape:[p],left:Math.min(...xs),right:Math.max(...xs),low:Math.min(...ys),high:Math.max(...ys)};
+    const area={support,rings,crossings:new Map(),shape:[p],left:Math.min(...xs),right:Math.max(...xs),low:Math.min(...ys),high:Math.max(...ys)};
     if(!overlaps(area,x0+80,y0+80,180))continue;
     for(const ring of rings)for(let i=0;i<ring.length;i++)segment(ring[i],ring[(i+1)%ring.length],0,e.kind);
     if(overlaps(area,x0+80,y0+80,80))areas.push(area);
@@ -339,10 +343,18 @@ export function nwMicroSurvey(world,land,center,phase='after',kind='cottage',coa
     // No boundary crosses this tile. Scan the center for parity.
     let inside=false;
     for(const ring of b.rings)m.spend(ring.length);
-    for(const ring of b.rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-     const a=ring[j],p=ring[i];
-     if((a.y>v.y)!==(p.y>v.y)&&v.x<a.x+(v.y-a.y)*(p.x-a.x)/(p.y-a.y))inside=!inside;
+    // Cells on one scanline use the same crossing coordinates. Retain
+    // strict comparisons at vertices, hole parity and the full ring charge.
+    let xs=b.crossings.get(v.y);
+    if(!xs){
+     xs=[];
+     for(const ring of b.rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const a=ring[j],p=ring[i];
+      if((a.y>v.y)!==(p.y>v.y))xs.push(a.x+(v.y-a.y)*(p.x-a.x)/(p.y-a.y));
+     }
+     b.crossings.set(v.y,xs);
     }
+    for(const x of xs)if(v.x<x)inside=!inside;
     if(!inside)continue;
     if(!b.support){blocked=true;break;}
     if(b.support.depth>support.depth)support=b.support;
@@ -415,13 +427,30 @@ export function nwMicroSurvey(world,land,center,phase='after',kind='cottage',coa
  // Nearness scores saturate at 80 m. Distant buildings cannot affect a
  // probe with a half diagonal under 11 m. Cache local edge lists.
  const bins=new Map();
+ function distance(e,px,py){
+  const x=px-e.ax,y=py-e.ay;
+  const t=Math.max(0,Math.min(1,(x*e.dx+y*e.dy)/e.squared));
+  return Math.sqrt((x-t*e.dx)**2+(y-t*e.dy)**2)-e.r;
+ }
  function search(p){
   const x=Math.floor(p.x/20)*20+10,y=Math.floor(p.y/20)*20+10,key=x+','+y;
-  if(!bins.has(key)){
+  let bin=bins.get(key);
+  if(!bin){
    m.spend(edges.length+1);
-   bins.set(key,edges.filter(e=>overlaps(e,x,y,['road','waterBody','terrainBand'].includes(e.tag)?90:28)));
+   const list=edges.filter(e=>overlaps(e,x,y,e.category?90:28));
+   // Distance to a segment changes by at most the displacement. Across
+   // this bin the gap to the nearest edge of the same kind can shrink
+   // by at most 2 * hypot(10,10). Preserve ties and original scan order.
+   const nearest=[Infinity,Infinity,Infinity,Infinity];
+   const distances=list.map(e=>{
+    const d=distance(e,x,y);
+    nearest[e.category]=Math.min(nearest[e.category],d);
+    return d;
+   });
+   bin={charge:list.length+1,edges:list.filter((e,i)=>distances[i]<=nearest[e.category]+29)};
+   bins.set(key,bin);
   }
-  return bins.get(key);
+  return bin;
  }
  for(const g of groups){
   const choices=[];
@@ -439,15 +468,14 @@ export function nwMicroSurvey(world,land,center,phase='after',kind='cottage',coa
   }
   for(const p of centers){
    let clearance=Infinity,road=Infinity,water=Infinity,cliff=Infinity,tangent=0,streetAngle=0;
-   const nearby=search(p);m.spend(nearby.length+1);
-   for(const e of nearby){
-    const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y;
-    const t=Math.max(0,Math.min(1,((p.x-e.a.x)*dx+(p.y-e.a.y)*dy)/(dx*dx+dy*dy||1)));
-    const d=Math.sqrt((p.x-e.a.x-t*dx)**2+(p.y-e.a.y-t*dy)**2)-e.r;
+   const nearby=search(p);m.spend(nearby.charge);
+   for(const e of nearby.edges){
+    const d=distance(e,p.x,p.y),dx=e.dx,dy=e.dy;
+    if(d<=width/2){clearance=d;break;}
     if(d<clearance){clearance=d;tangent=Math.atan2(dy,dx);}
-    if(e.tag==='terrainBand')cliff=Math.min(d,cliff);
-    if(e.tag==='waterBody')water=Math.min(d,water);
-    if(e.tag==='road'&&d<road){road=d;streetAngle=Math.atan2(dy,dx);}
+    if(e.category===1)cliff=Math.min(d,cliff);
+    if(e.category===3)water=Math.min(d,water);
+    if(e.category===2&&d<road){road=d;streetAngle=Math.atan2(dy,dx);}
    }
    if(clearance<=width/2)continue;
    const near=d=>Math.max(0,1-d/80);

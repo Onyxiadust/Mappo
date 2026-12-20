@@ -71,12 +71,16 @@ export function nwWorldToScreen(point,camera,width,height){
 export function nwScreenToWorld(point,camera,width,height){
  return {x:camera.x+(point.x-width/2)/camera.zoom,y:camera.y-(point.y-height/2)/camera.zoom};
 }
+// Studio can render into an OffscreenCanvas in its generation worker.
+function nwRenderBuffer(doc){
+ return doc?doc.createElement('canvas'):new OffscreenCanvas(1,1);
+}
 const NW_PALETTE_IMAGES=new WeakMap();
 
 function nwPaletteCanvasImage(image,doc){
  let canvas=NW_PALETTE_IMAGES.get(image);
  if(canvas)return canvas;
- canvas=doc.createElement('canvas');
+ canvas=nwRenderBuffer(doc);
  canvas.width=image.width;
  canvas.height=image.height;
  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(image.width,image.height);
@@ -173,7 +177,7 @@ function nwSizeViewportBuffer(canvas,w,h){
 }
 function nwPaintViewportBuffer(ctx){
  let canvas=NW_PAINT_VIEWPORT_BUFFERS.get(ctx.canvas);
- if(!canvas){canvas=ctx.canvas.ownerDocument.createElement('canvas');NW_PAINT_VIEWPORT_BUFFERS.set(ctx.canvas,canvas);}
+ if(!canvas){canvas=nwRenderBuffer(ctx.canvas.ownerDocument);NW_PAINT_VIEWPORT_BUFFERS.set(ctx.canvas,canvas);}
  nwSizeViewportBuffer(canvas,ctx.canvas.width,ctx.canvas.height);
  return canvas;
 }
@@ -247,7 +251,7 @@ function nwCompositeEdge(ctx,buffer,x,y,w,h){
  if(w<=size&&h<=size&&buffer.width>size&&buffer.height>size){
   let transfer=NW_EDGE_TRANSFERS.get(ctx.canvas);
   if(!transfer){
-   const tile=ctx.canvas.ownerDocument.createElement('canvas');
+   const tile=nwRenderBuffer(ctx.canvas.ownerDocument);
    tile.width=tile.height=size;
    transfer=tile.getContext('2d',{willReadFrequently:true});
    if(transfer)NW_EDGE_TRANSFERS.set(ctx.canvas,transfer);
@@ -298,7 +302,7 @@ export function nwWaterShorePaths(polygons){
 const NW_WATER_GROUND_BUFFERS=new WeakMap();
 function nwWaterGroundBuffer(ctx){
  let canvas=NW_WATER_GROUND_BUFFERS.get(ctx.canvas);
- if(!canvas){canvas=ctx.canvas.ownerDocument.createElement('canvas');NW_WATER_GROUND_BUFFERS.set(ctx.canvas,canvas);}
+ if(!canvas){canvas=nwRenderBuffer(ctx.canvas.ownerDocument);NW_WATER_GROUND_BUFFERS.set(ctx.canvas,canvas);}
  nwSizeViewportBuffer(canvas,ctx.canvas.width,ctx.canvas.height);
  const target=canvas.getContext('2d');target.resetTransform();
  target.clearRect(0,0,canvas.width,canvas.height);target.drawImage(ctx.canvas,0,0);
@@ -861,7 +865,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
 }
 
 const nwImageCanvases=new Map();
-export function nwImageCanvas(image,doc){let c=nwImageCanvases.get(image);if(c)return c;c=doc.createElement('canvas');c.width=image.width;c.height=image.height;const data=new Uint8ClampedArray(image.width*image.height*4);let at=0;for(const chunk of image.rgba){const raw=atob(chunk);for(let i=0;i<raw.length;i++)data[at++]=raw.charCodeAt(i);}c.getContext('2d').putImageData(new ImageData(data,image.width,image.height),0,0);nwImageCanvases.set(image,c);return c;}
+export function nwImageCanvas(image,doc){let c=nwImageCanvases.get(image);if(c)return c;c=nwRenderBuffer(doc);c.width=image.width;c.height=image.height;const data=new Uint8ClampedArray(image.width*image.height*4);let at=0;for(const chunk of image.rgba){const raw=atob(chunk);for(let i=0;i<raw.length;i++)data[at++]=raw.charCodeAt(i);}c.getContext('2d').putImageData(new ImageData(data,image.width,image.height),0,0);nwImageCanvases.set(image,c);return c;}
 function nwPaintImagery(ctx,plan,camera,width,height){
  const painted=plan.areas.filter(a=>a.imagery).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),active=new Set([...(plan.images??[]),...painted.map(a=>a.imagery)]);for(const [image,c]of nwImageCanvases)if(!active.has(image)){c.width=0;c.height=0;nwImageCanvases.delete(image);}
  for(const a of painted)nwDrawImageFacade(ctx,a,camera,width,height);
@@ -873,7 +877,7 @@ export function nwBuildImageWarpMesh(p,polygons,m=nwCreateStructureMeter()){
 const nwWarpBuffers=new WeakMap(),nwWarpSources=new WeakMap();
 function nwOpaqueWarpSources(image){
  let stored=nwWarpSources.get(image);if(stored)return stored;
- const doc=image.ownerDocument,color=doc.createElement('canvas'),alpha=doc.createElement('canvas');color.width=alpha.width=image.width;color.height=alpha.height=image.height;
+ const doc=image.ownerDocument,color=nwRenderBuffer(doc),alpha=nwRenderBuffer(doc);color.width=alpha.width=image.width;color.height=alpha.height=image.height;
  const raw=image.getContext('2d').getImageData(0,0,image.width,image.height),rgb=new ImageData(image.width,image.height),mask=new ImageData(image.width,image.height);
  for(let i=0;i<raw.data.length;i+=4){const a=raw.data[i+3];for(let k=0;k<3;k++){rgb.data[i+k]=Math.round(raw.data[i+k]*a/255);mask.data[i+k]=a;}rgb.data[i+3]=mask.data[i+3]=255;}
  color.getContext('2d').putImageData(rgb,0,0);alpha.getContext('2d').putImageData(mask,0,0);stored={color,alpha};nwWarpSources.set(image,stored);return stored;
@@ -907,7 +911,7 @@ export function nwDrawImageFacade(ctx,a,camera,width,height){
     const screen=mesh.targets.map(v=>nwProjectImageFrame(frame,v));
     const left=Math.max(0,Math.floor(Math.min(...screen.map(v=>v.x)))-2),top=Math.max(0,Math.floor(Math.min(...screen.map(v=>v.y)))-2),right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...screen.map(v=>v.x)))+2),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...screen.map(v=>v.y)))+2);
     if(right>left&&bottom>top){
-     let buffers=nwWarpBuffers.get(ctx.canvas);if(!buffers){buffers={color:ctx.canvas.ownerDocument.createElement('canvas'),alpha:ctx.canvas.ownerDocument.createElement('canvas')};nwWarpBuffers.set(ctx.canvas,buffers);}
+     let buffers=nwWarpBuffers.get(ctx.canvas);if(!buffers){buffers={color:nwRenderBuffer(ctx.canvas.ownerDocument),alpha:nwRenderBuffer(ctx.canvas.ownerDocument)};nwWarpBuffers.set(ctx.canvas,buffers);}
      const sources=nwOpaqueWarpSources(image),w=right-left,h=bottom-top;
      for(const key of ['color','alpha']){const buffer=buffers[key];nwSizeViewportBuffer(buffer,w,h);const target=buffer.getContext('2d',{willReadFrequently:true});target.setTransform(1,0,0,1,0,0);target.clearRect(0,0,w,h);target.setTransform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e-left,matrix.f-top);target.globalAlpha=1;target.globalCompositeOperation='source-over';nwPaintWarpedImage(target,sources[key],mesh);}
      const rgb=buffers.color.getContext('2d').getImageData(0,0,w,h),mask=buffers.alpha.getContext('2d').getImageData(0,0,w,h);

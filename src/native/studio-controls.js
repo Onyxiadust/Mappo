@@ -51,9 +51,12 @@ export function nwStudioSections({side,make,button,prefix='earth'}){
 
 // Apply the same transform to drawing and survey hit testing.
 export function nwStudioCamera({canvas,stage,row,button,paint}){
- let factor=1,dx=0,dy=0,drag,frame,worldZoom=1,initial=true;
+ let factor=1,dx=0,dy=0,drag,frame,settle,worldZoom=1,initial=true;
  const controls=row(stage,'map-zoom');
- function reset(){initial=true;factor=1;dx=dy=0;drag=null;}
+ function reset(){
+  clearTimeout(settle);
+  if(frame)cancelAnimationFrame(frame);
+  frame=null;initial=true;factor=1;dx=dy=0;drag=null;}
  function zoom(scale,x=0,y=0){
   // Limits are relative to the world and renderer, never to a selected outline.
   const next=Math.min(10000/worldZoom,Math.max(.125,factor*scale));
@@ -62,7 +65,11 @@ export function nwStudioCamera({canvas,stage,row,button,paint}){
   factor=next;redraw();
  }
  function redraw(){
-  if(!frame)frame=requestAnimationFrame(()=>{frame=null;paint();});
+  clearTimeout(settle);
+  if(!frame)frame=requestAnimationFrame(()=>{
+   frame=null;paint(true);
+   settle=setTimeout(()=>paint('settled'),150);
+  });
  }
  button(controls,'earth-out','−',()=>zoom(.8)).setAttribute('aria-label','Zoom out');
  button(controls,'earth-in','+',()=>zoom(1.25)).setAttribute('aria-label','Zoom in');

@@ -51,28 +51,31 @@ function nwRuralSites(city,world,p){
  const serial=e=>Number(e.id.split(':').at(-1));
  const roads=[...plan.roads].sort((a,b)=>serial(a)-serial(b));
  const regional=roads.slice(0,roads.length-summary.local.streets).filter(r=>!summary.towns?.roads.includes(r.id));
- const barriers=plan.areas.filter(e=>['settlement','waterBody','terrainBand'].includes(e.kind));
- // Town cores can extend beyond the surveyed ward. Keep rural plots
- // clear of their actual parcels, homes, and pedestrian connections.
- const occupied=p.regionPlan.town?plan.areas.filter(e=>['parcel','building'].includes(e.kind)).map(e=>{
-  const points=e.polygons.flatMap(q=>q.outer),xs=points.map(v=>v.x),ys=points.map(v=>v.y);
-  return {polygons:e.polygons,l:Math.min(...xs),r:Math.max(...xs),b:Math.min(...ys),t:Math.max(...ys)};
- }):[];
- const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan'||p.regionPlan.town&&e.kind==='accessPath')];
+ // Broad phase for a rural house and its path. Keep the original route
+ // objects so only the chosen frontage segment is exempt from access checks.
+ function bounds(points,pad){
+  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+  for(const {x,y} of points){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y);}
+  return {l:l-pad,r:r+pad,b:b-pad,t:t+pad};
+ }
+ const areaBox=e=>({area:e,...bounds(e.polygons.flatMap(q=>q.outer),0)});
+ const barriers=plan.areas.filter(e=>['settlement','waterBody','terrainBand'].includes(e.kind)).map(areaBox);
+ const occupied=p.regionPlan.town?plan.areas.filter(e=>['parcel','building'].includes(e.kind)).map(areaBox):[];
+ const routes=[...roads,...plan.paths.filter(e=>e.kind==='bridgeSpan'||p.regionPlan.town&&e.kind==='accessPath')]
+  .map(road=>({road,...bounds(road.points,road.width/2)}));
  function clear(s){
   const m=nwCreateStructureMeter(),outer=s.outer.map(q=>nwPosePoint(q,s.transform)),poly=[{outer,holes:[]}];
   if(outer.some(q=>Math.abs(q.x)>=p.width/2||Math.abs(q.y)>=p.height/2))return false;
   if(sites.some(t=>Math.hypot(t.transform.x-s.transform.x,t.transform.y-s.transform.y)<60))return false;
-  const path=s.path;
-  if(occupied.length){
-   const xs=[...outer,...path].map(q=>q.x),ys=[...outer,...path].map(q=>q.y);
-   const l=Math.min(...xs)-.5,r=Math.max(...xs)+.5,b=Math.min(...ys)-.5,t=Math.max(...ys)+.5;
-   for(const a of occupied){
-    if(a.l>r||a.r<l||a.t<b||a.b>t)continue;
-    if(nwGeometryPolygonsContact(poly,a.polygons,m)||nwGeometryPathHitsPolygons(path,.5,a.polygons,m))return false;
-   }
+  const path=s.path,box=bounds([...outer,...path],.5+1e-8);
+  const far=a=>a.l>box.r||a.r<box.l||a.t<box.b||a.b>box.t;
+  for(const a of occupied){
+   if(far(a))continue;
+   if(nwGeometryPolygonsContact(poly,a.area.polygons,m)||nwGeometryPathHitsPolygons(path,.5,a.area.polygons,m))return false;
   }
-  for(const area of barriers){
+  for(const obstacle of barriers){
+   if(far(obstacle))continue;
+   const area=obstacle.area;
    if(area.kind!=='terrainBand'){
     if(nwGeometryPolygonsContact(poly,area.polygons,m)||nwGeometryPathHitsPolygons(path,.5,area.polygons,m))return false;
    }else{
@@ -81,7 +84,9 @@ function nwRuralSites(city,world,p){
      ring.some((q,i)=>nwGeometrySegmentsNear(path[0],path[1],q,ring[(i+1)%ring.length],.5,m)))return false;
    }
   }
-  for(const r of routes){
+  for(const route of routes){
+   if(far(route))continue;
+   const r=route.road;
    if(nwGeometryPathHitsPolygons(r.points,r.width/2,poly,m))return false;
    for(let i=1;i<r.points.length;i++){
     if(r===s.road&&i===s.segment)continue;

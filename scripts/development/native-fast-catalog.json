@@ -592,7 +592,8 @@
         "Winding Waters | bank clearance follows the actual shoreline on both sides",
         "Living Landscape | dry raised shelves near the town and an open valley across seeds",
         "Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots",
-        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map"
+        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map",
+        "RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types"
       ],
       "deferred": []
     },
@@ -839,7 +840,9 @@
         "RV2 draft reuses exact terrain comparisons only within one job and preserves work limits",
         "RV2 survey rows match exact terrain heights, edges and work charges",
         "RV2 road clearance agrees with exact integer projection and preserves tangency",
-        "RV2 parcel midpoint checks preserve holes, shared edges and slivers"
+        "RV2 parcel midpoint checks preserve holes, shared edges and slivers",
+        "RV3-10 | draft geometry tracks poses, road endpoints, widths, pair order and exact budget failures",
+        "RV3-10 | coincident road endpoints still require a shared junction and failed candidates never seed clearance"
       ],
       "deferred": [
         "Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law"
@@ -962,7 +965,8 @@
         "physical access clearance checks unrelated building obstacles",
         "direct-target eligibility observes explicit deny, hard lock and disabled destructive automation",
         "integrated relationship validation shares one bounded meter and refuses incomplete scans",
-        "AE-D04 explicit unmet requirement is valid editor state, but strict admission refuses it"
+        "AE-D04 explicit unmet requirement is valid editor state, but strict admission refuses it",
+        "RV3-11 | draft entrance reuse preserves work, refusals and current allocation"
       ],
       "deferred": [
         "Inactive native F completes the original forty mixed edits and exact nineteenth road-width witness"
@@ -1266,7 +1270,9 @@
         "RS-05 mixed sources test illustrated building obstacles with their own placement rules",
         "RS-06 current Creator handbook and API examples match structural and visual limits",
         "RS-13 losing a review releases its receipt while retaining the drawing and checking the exact accepted owner",
-        "RS-13 conflicting sources cannot rebase, removal clears only its own overlays and a new session replaces drafts"
+        "RS-13 conflicting sources cannot rebase, removal clears only its own overlays and a new session replaces drafts",
+        "archive plain and escaped tokens preserve canonical bytes and work limits",
+        "RV3-11B | direct building moves retain the frozen roof through Apply, Undo and Redo"
       ],
       "deferred": [
         "RP-02 a styled actual 2048-building city still supports physical Apply and history"
@@ -1352,7 +1358,8 @@
         "Formation of Earth | land-only profiles, bounds, replay and editable height history",
         "Royal Cartographers | terrain preferences preserve neutral contours and integral elevations",
         "Royal Cartographers | each hydrology preference changes a fixed survey and replays",
-        "Royal Cartographers | v30 replays an adjusted regional plan without changing its base"
+        "Royal Cartographers | v30 replays an adjusted regional plan without changing its base",
+        "RV3-09 | full frontage survives a density change and cannot be mutated through the returned archive"
       ],
       "deferred": []
     },

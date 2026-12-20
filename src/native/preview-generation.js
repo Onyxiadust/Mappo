@@ -942,7 +942,10 @@ function nwStudioDialog(doc,view,busy,install){
   loadWorld(nwWorldPreset({...world,regionPlan:{...world.regionPlan,town}}));
  }
  function loadWorld(next){
-  earth.stop();studio.activate();earth.open(next);
+  // Loading a preset replaces the draft inside this session. The normal
+  // invalidation path cancels unfinished work. Keep the last world image
+  // and the idle worker until close so the preview can remain interactive.
+  studio.activate();earth.open(next);
  }
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
@@ -957,11 +960,9 @@ function nwStudioDialog(doc,view,busy,install){
 
 // Town works in local metres. Project the existing shoreline and regional
 // roads into that frame before the planner chooses frontage and civic sites.
-function nwRegionalTownDraft(t,city,c,p){
- const world=nwTownDocument(city).project.world,ground=nwPlanningGround(world);
+function nwRegionalTownDraft(t,city,c,p,stock,ground,local){
  const support=ground.at({x:c.x,y:c.y}).bandId;
  const q={...t.landscape,spanX:p.width,spanY:p.height};
- const stock=world.entities.filter(e=>['junction','road','terrainBand','waterBody','bridgeSpan'].includes(e.kind));
  let dx,dy,net,nodes,edges,boundary;
  function survey(){
   net.nodes.length=nodes;net.edges.length=edges;
@@ -985,7 +986,13 @@ function nwRegionalTownDraft(t,city,c,p){
   dry(s){
    const x=s.x+dx,y=s.y+dy;
    if(Math.abs(x)>p.width/2||Math.abs(y)>p.height/2)return false;
-   const site=ground.at({x,y});
+   // Site support depends on the network's fixed terrain and water only.
+   const key=x+','+y;
+   let site=local?.support.get(key);
+   if(!site){
+    site=ground.at({x,y});
+    if(local&&local.support.size<32768)local.support.set(key,site);
+   }
    return !site.wet&&site.bandId===support;
   }
  };
@@ -1051,19 +1058,17 @@ function nwRegionalProfile(p,c){
 }
 // Reject impossible junction choices before encoding and reopening the
 // whole region. Successful candidates still undergo full native admission.
-function nwScreenTownStreets(world,start){
- const lookup=new Map(world.entities.map(e=>[e.id,e]));
+// A screen needs only the proposed streets and junctions. Keep the other
+// entries in the degree scan so its work limit and fallback stay identical.
+function nwScreenTownStreets(base,lookup,proposed){
  const roads=[],rims=[],water=[];
- for(let i=0;i<start;i++){
-  const e=world.entities[i];
+ for(const e of base.entities){
   if(e.kind==='road')roads.push(e);
   if(e.kind==='terrainBand')rims.push(e.geometry.polygons[0].outer);
   if(e.kind==='waterBody')water.push(e.geometry.polygons);
  }
  const meter=nwCreateStructureMeter(),degrees=nwRoadTerminalDegrees(lookup,meter);
- for(let i=start;i<world.entities.length;i++){
-  const road=world.entities[i];
-  if(road.kind!=='road')continue;
+ for(const road of proposed){
   for(const other of roads)nwValidateRoadCorridorContact(road,other,lookup,meter,degrees);
   const points=nwRoadCentreline(road,lookup),radius=road.payload.width/2;
   for(const rim of rims)for(let j=1;j<points.length;j++){
@@ -1073,23 +1078,52 @@ function nwScreenTownStreets(world,start){
   if(water.some(poly=>nwGeometryPathHitsPolygons(points,radius,poly,meter)))throw Error('Town street crosses water.');
  }
 }
-function nwAttachTown(city,p,c,draft,node){
- const doc=nwTownDocument(city),world=doc.project.world,ns=world.allocation.namespaces[0];
- const {town}=draft,src=town.project.world,serial=e=>Number(e.id.split(':').at(-1));
- const start=world.entities.length;
- const owner=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b))[c.id-1];
- const hub=world.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
+function nwAttachTown(city,p,c,draft,node,source){
+ const base=source.project.world,{town}=draft,src=town.project.world;
+ const serial=e=>Number(e.id.split(':').at(-1)),automatic=nwAutomaticTown(p.regionPlan.town);
+ const original=base.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b))[c.id-1];
+ const owner=automatic?original:{...original};
+ const move=v=>{v.x=v.x-node.geometry.position.x+c.x||0;v.y=v.y-node.geometry.position.y+c.y||0;return v;};
+ function doorstep(entities,translate){
+  const meter=nwCreateStructureMeter();
+  if(!entities.some(e=>e.kind==='building'&&e.payload.functionalClass==='access-required'&&
+     nwGeometryPointLocation(translate?move({...e.geometry.transform}):e.geometry.transform,owner.geometry.polygons,meter)==='inside'))
+   throw Error('No founding doorstep inside the settlement boundary.');
+ }
+ // Automatic cores keep the surveyed reserve. A manual outline travels
+ // with its buildings and must be tested only after that transformation.
+ if(automatic)doorstep(src.entities,true);
+ const ns={...base.allocation.namespaces[0]};
+ const hub=base.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===c.x&&e.geometry.position.y===c.y);
  const ids=new Map(),rows=[...src.entities,...src.relations].sort((a,b)=>serial(a)-serial(b));
  for(const e of rows)ids.set(e.id,e.kind==='settlement'?owner.id:e===node&&hub?hub.id:'e:'+ns.namespace+':'+(++ns.highWater));
  const copy=value=>JSON.parse(JSON.stringify(value,(k,v)=>ids.get(v)??v));
- const move=v=>{v.x=v.x-node.geometry.position.x+c.x||0;v.y=v.y-node.geometry.position.y+c.y||0;};
  function area(g){for(const poly of g.polygons)for(const ring of [poly.outer,...poly.holes])ring.forEach(move);}
+ const streets=new Map(),proposed=[];
+ const lookup=automatic?new Map(base.entities.map(e=>[e.id,e])):null;
+ for(const e of src.entities){
+  if(e.kind==='settlement'||e===node&&hub)continue;
+  if(e.kind==='junction'||e.kind==='road'){
+   const row=copy(e);
+   if(e.kind==='junction')move(row.geometry.position);
+   else{row.geometry.interior.forEach(move);proposed.push(row);}
+   streets.set(e,row);
+  }
+  lookup?.set(ids.get(e.id),streets.get(e)??e);
+ }
+ if(automatic)try{nwScreenTownStreets(base,lookup,proposed);}
+ catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
+ // Only a surviving proposal needs private world lists and full records.
+ const world={...base,entities:base.entities.slice(),relations:base.relations.slice(),
+  allocation:{...base.allocation,namespaces:[ns,...base.allocation.namespaces.slice(1)]}};
+ const doc={...source,project:{...source.project,world}};
+ if(!automatic)world.entities[world.entities.indexOf(original)]=owner;
  const landmarks=copy(town.settlement.landmarks??[]).filter(v=>!v.space);
  for(const v of landmarks)move(v);
  const detail={center:c.id,landmarks,compounds:new Set(town.settlement.household.properties.map(b=>b.principalId)).size,homes:0,wings:0,roads:[],wards:[],lots:0};
  for(const e of src.entities){
   if(e===node&&hub)continue;
-  const row=copy(e),g=row.geometry;
+  const row=streets.get(e)??copy(e),g=row.geometry;
   if(g.kind==='area')area(g);
   if(e.kind==='settlement'){if(!nwAutomaticTown(p.regionPlan.town))owner.geometry=g;continue;}
   if(e.kind==='building'){
@@ -1099,23 +1133,16 @@ function nwAttachTown(city,p,c,draft,node){
   }
   if(e.kind==='region')detail.wards.push(row.id);
   if(e.kind==='parcel')detail.lots++;
-  if(e.kind==='junction')move(g.position);
-  if(e.kind==='road'){g.interior.forEach(move);detail.roads.push(row.id);}
+  if(e.kind==='road')detail.roads.push(row.id);
   if(e.kind==='accessPath')g.points.forEach(move);
   world.entities.push(row);
  }
- // A welded Town can extend past its surveyed reserve. Require a
- // founding doorstep inside the boundary before accepting this junction.
- const meter=nwCreateStructureMeter();
- if(!world.entities.slice(start).some(e=>e.kind==='building'&&e.payload.functionalClass==='access-required'&&
-    nwGeometryPointLocation(e.geometry.transform,owner.geometry.polygons,meter)==='inside'))
-  throw Error('No founding doorstep inside the settlement boundary.');
- if(nwAutomaticTown(p.regionPlan.town))try{nwScreenTownStreets(world,start);}
- catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
+ if(!automatic)doorstep(world.entities.slice(base.entities.length),false);
  world.relations.push(...copy(src.relations));
  if(town.canvas){
-  doc.canvas??=nwEmptyCanvas();
-  for(const key of ['objects','regions'])doc.canvas[key].push(...copy(town.canvas[key]));
+  const canvas=source.canvas??nwEmptyCanvas();
+  doc.canvas={...canvas};
+  for(const key of ['objects','regions'])doc.canvas[key]=canvas[key].concat(copy(town.canvas[key]));
  }
  if(town.scatter){
   const scatter=copy(town.scatter);
@@ -1125,7 +1152,7 @@ function nwAttachTown(city,p,c,draft,node){
     if(op.shape.kind==='stroke')op.shape.points.forEach(move);else area(op.shape);
    }
   }
-  if(doc.scatter)doc.scatter.sources.push(...scatter.sources);else doc.scatter=scatter;
+  doc.scatter=source.scatter?{...source.scatter,sources:source.scatter.sources.concat(scatter.sources)}:scatter;
  }
  return {city:nwAdmitTown(city,p,doc),detail};
 }
@@ -1133,14 +1160,14 @@ function nwRegionalRefusal(error){
  if(error instanceof TypeError||error instanceof ReferenceError||error instanceof SyntaxError)throw error;
  return error.message.slice(0,160);
 }
-export function nwWorldTowns(city,p,stepped=false){
- const steps=nwWorldTownsSteps(city,p);
+export function nwWorldTowns(city,p,stepped=false,local=null){
+ const steps=nwWorldTownsSteps(city,p,local);
  return stepped?steps:nwFinishStudioSteps(steps);
 }
-function* nwWorldTownsSteps(city,p){
+function* nwWorldTownsSteps(city,p,local){
  const towns={cores:[],fallback:[],wards:[],roads:[]};
  const total=city.summary.regionPlan.centers.length;
- let index=0;
+ let index=0,source;
  for(const c of city.summary.regionPlan.centers){
   yield [30+Math.floor(17*index/total),'Building settlements','Settlement '+(++index)+' of '+total];
   const t=nwRegionalProfile(p,c);
@@ -1148,17 +1175,28 @@ function* nwWorldTownsSteps(city,p){
   let reason='No street junction';
   const requested=t.settings.target;
   if(!city.plan.areas.some(e=>e.kind==='terrainBand'))t.landscape.hillside=t.landscape.summit=0;
+  // The regional map stays fixed across retries for this center.
+  let ground,stock,approaches;
   // Only automatic sizing can relax. Preserve explicit profiles verbatim.
   while(t.settings.target>0){
   try{
-   const draft=nwRegionalTownDraft(t,city,c,p);
+   source??=nwTownDocument(city);
+   ground??=local?(local.ground??=nwPlanningGround(source.project.world)):nwPlanningGround(source.project.world);
+   stock??=source.project.world.entities.filter(e=>['junction','road','terrainBand','waterBody','bridgeSpan'].includes(e.kind));
+   // A previous core can change the approaches to this one. Compare the
+   // ordered road geometry too. Weld and validate every placement anew.
+   if(local)approaches??=JSON.stringify([c.x,c.y,stock.filter(e=>e.kind!=='terrainBand'&&e.kind!=='waterBody'),city.plan.roads.map(r=>r.points)]);
+   const key=local&&JSON.stringify(t),prior=local?.cores.get(c.id);
+   const draft=prior&&prior.approaches===approaches&&prior.key===key?prior.draft:
+    nwRegionalTownDraft(t,city,c,p,stock,ground,local);
    const nodes=draft.town.project.world.entities.filter(e=>e.kind==='junction');
    const near=e=>Math.hypot(e.geometry.position.x,e.geometry.position.y);
    const choices=new Set([nodes.slice().sort((a,b)=>near(a)-near(b))[0]]);
    for(const k of ['x','y'])for(const sign of [-1,1])choices.add(nodes.slice().sort((a,b)=>sign*(a.geometry.position[k]-b.geometry.position[k]))[0]);
    for(const node of choices)try{
-    const result=nwAttachTown(city,p,c,draft,node);
-    city=result.city;
+    const result=nwAttachTown(city,p,c,draft,node,source);
+    if(local&&approaches.length+key.length<=131072)local.cores.set(c.id,{approaches,key,draft});
+    city=result.city;source=null;
     const {roads,wards,...detail}=result.detail;
     towns.cores.push({...detail,requested,target:t.settings.target,streets:roads.length,districts:wards.length});
     towns.roads.push(...roads);towns.wards.push(...wards);
@@ -1208,8 +1246,11 @@ function nwWorldClimb(city,p,t,request,centers){
  const wings=world.entities.slice(base).filter(e=>e.kind==='building'&&e.payload.functionalClass==='decorative').length;
  let result,reason;
  try{
-  const candidate=structuredClone(doc);
-  s.shelves=nwArchitectShelves(candidate.project.world,s,q);
+  // Shelf proposals splice terrain rims, append roads and replace the
+  // allocation. Keep the fallback intact without cloning every property.
+  const trial={...world,entities:world.entities.map(e=>e.kind==='terrainBand'?structuredClone(e):e)};
+  const candidate={...doc,project:{...doc.project,world:trial}};
+  s.shelves=nwArchitectShelves(trial,s,q);
   result=nwAdmitTown(city,p,candidate);
  }catch(error){
   reason=nwRegionalRefusal(error);

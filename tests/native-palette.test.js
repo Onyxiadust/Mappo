@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {nwValidatePalettePack,nwValidatePaletteState,nwResolvePaletteStyle,nwResolvePaletteJunction,NW_PALETTE_SLOTS,NW_PALETTE_CONTRACT} from '../src/native/engine/world-palette.js';
-import {nwDecodePalettePackText,nwEncodePalettePack,nwDecodePaletteStateText,nwEncodePaletteState,nwDecodeNativeDocument} from '../src/native/engine/world-archive.js';
+import {nwPaletteParseText,nwEncodeCityPaletteValue,nwDecodePalettePackText,nwEncodePalettePack,nwDecodePaletteStateText,nwEncodePaletteState,nwDecodeNativeDocument} from '../src/native/engine/world-archive.js';
 import {nwCreateStructureMeter,NW_LIMITS,NW_IMAGE_LIMITS} from '../src/native/engine/world-structure.js';
 import {nwCreatePublicApi} from '../src/native/public-api.js';
 import {nwCreateEditorHost} from '../src/native/engine/preview-host.js';
@@ -643,4 +643,43 @@ test('RS-13 conflicting sources cannot rebase, removal clears only its own overl
  assert.equal(d.base.revision,1);assert.deepEqual(d.state.sources,[b]);
  v={...v,session:2};assert.equal(d.reconcile(true),'replace');d.load();
  assert.deepEqual(d.state.sources,[a]);assert(!d.dirty);assert.deepEqual(d.masks,[]);
+});
+
+test('archive plain and escaped tokens preserve canonical bytes and work limits',()=>{
+ const values=['','plain','東京🌲','"\\\n\t\u0000',1e-7,1e21,Number.MIN_VALUE,Number.MAX_VALUE,null,true,false];
+ const rows=values.map(v=>({z:v,'a"':v}));
+ const expected=JSON.stringify(values.map(v=>({'a"':v,z:v})));
+ const write=m=>nwEncodeCityPaletteValue(rows,m),read=m=>nwPaletteParseText(expected,m);
+ for(const op of [write,read]){
+  const meter=nwCreateStructureMeter(),result=op(meter),{spent}=meter.snapshot();
+  assert.deepEqual(result,op===write?new TextEncoder().encode(expected):rows);
+  assert.deepEqual(op(nwCreateStructureMeter(spent)),result);
+  assert.throws(()=>op(nwCreateStructureMeter(spent-1)),/work exhausted/);
+ }
+ assert.deepEqual(nwPaletteParseText('{"\\u0078":"\\ud83c\\udf32"}'),{x:'🌲'});
+ for(const bad of ['{"x":1,"\\u0078":2}','{"\\u005f_proto__":1}','"\\ud800"','"\\q"','"a\nb"','-0','1e999','truee','[nul]','fals'])
+  assert.throws(()=>nwPaletteParseText(bad),/Native archive/);
+ for(const v of ['\ud800',-0,Infinity,NaN])assert.throws(()=>nwEncodeCityPaletteValue(v,nwCreateStructureMeter()),/Native archive/);
+});
+
+test('RV3-11B | direct building moves retain the frozen roof through Apply, Undo and Redo',async()=>{
+ const {nwEmptyCanvas,NW_CANVAS_DOMAIN}=await import('../src/native/engine/world-canvas.js');
+ const doc=royalAssetsFixture(),h=nwCreateEditorHost();
+ doc.formatVersion=4;
+ doc.requiredDomains=[NW_CANVAS_DOMAIN];
+ doc.canvas=nwEmptyCanvas();
+ doc.canvas.objects.push({targetId:id(1),settings:{roof:{profile:'gabled',material:'tile',visualHeightMetres:10}}});
+ h.open(new TextEncoder().encode(JSON.stringify(doc)));
+ const before=h.view().document;
+ const move=h.previewMove({targetId:id(1),dx:1,dy:0});
+ assert.ok(Object.isFrozen(before.canvas));
+ assert.equal(move.canvasState,before.canvas);
+ h.applyMove(move,move.effects.map(e=>e.id));
+ const after=h.view().document;
+ assert.equal(after.canvas,before.canvas);
+ assert.notDeepEqual(after.project,before.project);
+ h.undo();
+ assert.deepEqual(h.view().document,before);
+ h.redo();
+ assert.deepEqual(h.view().document,after);
 });

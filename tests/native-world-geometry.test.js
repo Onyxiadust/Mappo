@@ -405,4 +405,100 @@ test('RV2 parcel midpoint checks preserve holes, shared edges and slivers',async
  assert.equal(check(0,0,3,10),'contained');
  assert.equal(check(10,0,1,1),'boundary-contact');
  assert.equal(check(10-2**-49,0,1,1),'partial-overlap');
+ // A horizontal ray through the diamond's tips must count only one
+ // crossing on the right, even when its midpoint is exactly level.
+ const diamond=[poly([p(-8,0),p(0,-8),p(8,0),p(0,8)])];
+ for(const x of [-2,0,2])assert.equal(classify([poly(rect(x,-1,1,2))],diamond),'contained');
+ assert.equal(classify([poly(rect(-9,-1,1,2))],diamond),'boundary-contact');
+ assert.equal(classify([poly(rect(7,5,1,1))],diamond),'disjoint');
+});
+
+test('RV3-10 | draft geometry tracks poses, road endpoints, widths, pair order and exact budget failures',async()=>{
+ const {nwEmptyProject:empty,nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const {nwValidateGeometryForReview:check}=await import('../src/native/engine/world-geometry.js');
+ const {nwTerrainDraftSteps}=await import('../src/native/engine/world-terrain.js');
+ const {nwTownAdmission}=await import('../src/native/engine/town-generator.js');
+ const {nwGetDiagnostic}=await import('../src/native/engine/world-diagnostic.js');
+ const f=empty(wn,ns,'Draft');
+ const start=junction(f,0,0),end=junction(f,40,40);
+ const diagonal=road(f,start,end);
+ const home=building(f,0,9.5);
+ const parcel=land(f,[poly(rect(50,50,20,20))]);
+ const a=building(f,80,80,[poly([p(0,0),p(6,0),p(0,6)])]);
+ const b=building(f,80,80,[poly([p(6,6),p(1,6),p(6,1)])]);
+ function run(project,limit){
+  const m=meter(limit);
+  try{return {value:nwTownAdmission(m,()=>check(project,m)),work:m.snapshot()};}
+  catch(e){const error=nwGetDiagnostic(e);if(!error)throw e;return {error,work:m.snapshot()};}
+ }
+ const reference=run(f);
+ assert.ok(reference.value,reference.error?.message);
+ const cost=reference.work.spent;
+ const limits=[1,Math.floor(cost/2),cost-1,cost];
+ const expected=limits.map(n=>run(f,n));
+ const cases=[
+  ()=>diagonal.payload.width=10,
+  ()=>end.geometry.position.x=12,
+  ()=>diagonal.geometry.interior=[xyz(2,12)],
+  ()=>home.geometry.transform.y=5,
+  ()=>home.geometry.transform.rotation=-Math.PI/4,
+  ()=>home.geometry.polygons[0].outer[1].x=12,
+  ()=>parcel.geometry.polygons[0].outer.reverse(),
+  ()=>parcel.geometry.polygons[0].holes.push(rect(90,90,2,2).reverse()),
+  ()=>a.geometry.polygons[0].outer[1].x=9,
+  ()=>b.geometry.transform.x=78
+ ];
+ function* job(){
+  assert.deepEqual(run(f),reference);
+  yield;
+  const clone=structuredClone(f);
+  for(const [i,n] of limits.entries())assert.deepEqual(run(clone,n),expected[i]);
+  for(const change of cases){
+   assert.deepEqual(run(f),reference);
+   change();
+   const candidate=structuredClone(f);
+   const result=run(f);
+   assert.equal(result.error?.code,'GEOMETRIC_CONFLICT',change.toString());
+   yield {candidate,result};
+   for(const [i,e] of f.world.entities.entries())Object.assign(e,structuredClone(clone.world.entities[i]));
+  }
+  f.world.entities.reverse();
+  yield {candidate:f,result:run(f)};
+ }
+ const steps=nwTerrainDraftSteps(job());
+ assert.equal(steps.next().done,false);
+ // Outside a step the same admission API runs a fresh independent check.
+ for(const {candidate,result} of steps)assert.deepEqual(run(candidate),result);
+});
+
+test('RV3-10 | coincident road endpoints still require a shared junction and failed candidates never seed clearance',async()=>{
+ const {nwEmptyProject:empty,nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const {nwValidateGeometryForReview:check}=await import('../src/native/engine/world-geometry.js');
+ const {nwTerrainDraftSteps}=await import('../src/native/engine/world-terrain.js');
+ const {nwTownAdmission}=await import('../src/native/engine/town-generator.js');
+ const f=empty(wn,ns,'Links');
+ const a=junction(f,0,0),b=junction(f,10,10),c=junction(f,20,0),other=junction(f,10,10);
+ road(f,a,b);
+ const out=road(f,b,c);
+ function validate(){
+  const m=meter();
+  return nwTownAdmission(m,()=>check(f,m));
+ }
+ function* job(){
+  const original=validate();
+  assert.deepEqual(validate(),original);
+  yield;
+  out.payload.startId=other.id;
+  for(let i=0;i<2;i++)assert.throws(validate,/compatible shared junction/);
+  out.payload.startId=b.id;
+  assert.deepEqual(validate(),original);
+  yield;
+  c.geometry.position=xyz(5,5);
+  assert.throws(validate,/compatible shared junction/);
+ }
+ const steps=nwTerrainDraftSteps(job());
+ assert.equal(steps.next().done,false);
+ assert.equal(steps.next().done,false);
+ assert.equal(steps.next().done,true);
+ assert.throws(validate,/compatible shared junction/);
 });

@@ -42,6 +42,12 @@ function* nwTerrainDraftSteps(steps){
   yield step.value;
  }
 }
+// Only an opaque identity is shared with other draft calculations.
+function nwTerrainDraftKey(){
+ if(!active)return null;
+ if(!active.has(nwTerrainDraftKey))active.set(nwTerrainDraftKey,Object.freeze({}));
+ return active.get(nwTerrainDraftKey);
+}
 function sameRing(a,b){
  if(a.length!==b.length)return false;
  for(let i=0;i<a.length;i++)if(!Object.is(a[i].x,b[i].x)||!Object.is(a[i].y,b[i].y))return false;
@@ -119,9 +125,10 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false
 }
  return nwPrepareTerrainBands;
 }
- return Object.freeze({nwTerrainDraftSteps,nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
+ return Object.freeze({nwTerrainDraftKey,nwTerrainDraftSteps,nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
 })();
 export const nwCreateTerrainPreparation=nwTerrainModel.nwCreateTerrainPreparation;
 export const nwTerrainRelativeMm=nwTerrainModel.nwTerrainRelativeMm;
 export const nwTerrainMetres=nwTerrainModel.nwTerrainMetres;
 export const nwTerrainDraftSteps=nwTerrainModel.nwTerrainDraftSteps;
+export const nwTerrainDraftKey=nwTerrainModel.nwTerrainDraftKey;

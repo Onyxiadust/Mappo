@@ -1,4 +1,4 @@
-import {nwCreateTerrainPreparation} from './world-terrain.js';
+import {nwCreateTerrainPreparation,nwTerrainDraftKey} from './world-terrain.js';
 import {nwValidateWaterPhysical,nwBridgeDecks} from './world-water.js';
 import {nwPreparationFrozenSeen} from './acceleration-clock.js';
 import {accelerationClock} from './acceleration-clock.js';
@@ -314,12 +314,12 @@ const NW_GEO_INDEX_CONTEXTS=new WeakMap(),NW_GEO_REVIEW_METERS=new WeakMap();
 // Root Review and explicitly scoped coordinator candidate construction.
 // No implicit propagation through leases; independent Review proofs may
 // explicitly open separate fresh contexts. Apply does not attach.
-export function nwOpenGeometryReview(m,token,{proofEnabled=false,localBase=null}={}){
+export function nwOpenGeometryReview(m,token,{proofEnabled=false,localBase=null,draft=false}={}){
  if(!NW_GEO_INDEX_CONTEXTS.has(token)||NW_GEO_REVIEW_METERS.has(m))nwGeoFail('invalid internal review index scope','INVALID_INPUT');
  const counts={calls:0,completed:0,rebuilt:0,reused:0,updated:0,scan:0,coordinatorCalls:0,coordinatorCompleted:0,obstructionCalls:0,obstructionCompleted:0,obstructionFiltered:0,obstructionSetupWork:0};
  if(proofEnabled)Object.assign(counts,{proofScopes:0,proofCalls:0,proofCompleted:0,proofFiltered:0,proofReused:0});
  if(localBase)Object.assign(counts,{localCalls:0,localPairs:0,localUnchanged:0,localFallbacks:0});
- const scope={token,counts,proofEnabled,localBase};NW_GEO_REVIEW_METERS.set(m,scope);
+ const scope={token,counts,proofEnabled,localBase,draft};NW_GEO_REVIEW_METERS.set(m,scope);
  return Object.freeze({
   close(){if(NW_GEO_REVIEW_METERS.get(m)===scope)NW_GEO_REVIEW_METERS.delete(m);},
   proof(meter,eligible,run){return proofEnabled&&eligible?nwFreshGeometryProof(meter,counts,run,localBase):run();},
@@ -753,6 +753,89 @@ function nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext){
  }
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:0,buildings:es.length,work:m.snapshot(),locality:Object.freeze({pairs,unchanged:unchanged.size,changed:changed.length}),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:'scan',buildings:'scan'})}:{})});
 }
+// RV3-10. Private numeric snapshots for generation only. A row's identity
+// changes on any change to the inputs of its geometric predicates. No
+// project, meter, transformed polygon or validation result leaves the job.
+const nwDraftGeometry=new WeakMap();
+function nwGeoDraftCache(m){
+ if(!NW_GEO_REVIEW_METERS.get(m)?.draft||!nwIsNativeWorkMeter(m)||nwReflexRingScope(m))return null;
+ const key=nwTerrainDraftKey();
+ if(!key)return null;
+ let cache=nwDraftGeometry.get(key);
+ if(!cache){
+  cache={rows:new Map(),vertices:0,pairs:0};
+  nwDraftGeometry.set(key,cache);
+ }
+ return cache;
+}
+function nwGeoDraftMatch(row,e,points){
+ const t=e.geometry.transform,p=e.payload;
+ if(row.kind!==e.kind||row.geometry!==e.geometry.kind||row.xy.length!==points.length*2||
+    row.x!==t?.x||row.y!==t?.y||row.rotation!==t?.rotation||
+    row.width!==p.width||row.start!==p.startId||row.end!==p.endId)return false;
+ for(let i=0;i<points.length;i++){
+  if(!Object.is(points[i].x,row.xy[2*i])||!Object.is(points[i].y,row.xy[2*i+1]))return false;
+ }
+ return true;
+}
+// Expose only an opaque version for the single-ring building just checked.
+// The row and its numeric evidence stay private to geometry.
+export function nwDraftBuildingVersion(e,m){
+ const row=nwGeoDraftCache(m)?.rows.get(e.id);
+ if(!row||e.kind!=='building')return null;
+ const ps=e.geometry.polygons;
+ if(ps.length!==1||ps[0].holes.length||!nwGeoDraftMatch(row,e,ps[0].outer))return null;
+ return row.version??=Object.freeze({});
+}
+function nwGeoDraftShape(cache,e,points,m){
+ const old=cache.rows.get(e.id);
+ if(old&&nwGeoDraftMatch(old,e,points)&&m.snapshot().remaining>=old.cost){
+  // A local area is projected afresh, including its normal point charges.
+  m.spend(old.cost-(e.geometry.kind==='localArea'?points.length+1:0));
+  return {row:old};
+ }
+ // This private generator meter has no editor fact scope. Record only
+ // the pure shape work. Rebuild boxes, water and terrain support each time.
+ const g=e.geometry,t=g.transform,p=e.payload,before=m.snapshot().spent;
+ let projected;
+ if(g.kind==='area'){m.spend();nwGeoCheckPolygons(g.polygons,m);}
+ else if(g.kind==='localArea'){
+  nwGeoCheckPolygons(g.polygons,m);
+  projected=nwGeoPrepared(g,m);
+  nwGeoCheckPolygons(projected,m);
+ }else nwGeoCheckPath(points,m);
+ const cost=m.snapshot().spent-before;
+ // Never store a partially checked shape. Fall back to ordinary checks
+ // for new entries once the job has filled its table.
+ const total=cache.vertices+points.length-(old?old.xy.length/2:0);
+ if((old||cache.rows.size<4096)&&total<=65536){
+  const xy=new Float64Array(points.length*2);
+  for(let i=0;i<points.length;i++){xy[2*i]=points[i].x;xy[2*i+1]=points[i].y;}
+  const row={kind:e.kind,geometry:g.kind,xy,cost,x:t?.x,y:t?.y,rotation:t?.rotation,
+   width:p.width,start:p.startId,end:p.endId};
+  cache.rows.set(e.id,row);cache.vertices=total;
+  return {row,projected};
+ }
+ cache.rows.delete(e.id);
+ if(old)cache.vertices-=old.xy.length/2;
+ return {projected};
+}
+// Only ordered pairs that passed a narrow test can be reused. The broad
+// phase, candidate order and current boxes always come from this world.
+function nwGeoDraftPair(cache,a,b,m,check){
+ const left=a.version,right=b.version;
+ if(!left||!right)return check();
+ const cost=left.clear?.get(right),before=m.snapshot();
+ if(cost&&before.remaining>=cost){m.spend(cost);return;}
+ check();
+ if(!cost&&cache.pairs<8192){
+  (left.clear??=new WeakMap()).set(right,m.snapshot().spent-before.spent);
+  cache.pairs++;
+ }
+}
+function nwGeoRoadBuilding(road,building,p,m){
+ if(nwGeoRoadHitsPolygon(road,p,m))nwGeoFail('road intersects building footprint','GEOMETRIC_CONFLICT',{affectedRecordIds:[road.id,building.id]});
+}
 function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMeter(),{pairTelemetry=false,broadPhase='scan',indexContext=null,localBase=null}={}){
  return nwLedgerMeasure(m,'geometry',()=>{
  if(broadPhase!=='scan'&&broadPhase!=='adaptive')nwGeoFail('unsupported internal broad phase','INVALID_INPUT');
@@ -765,23 +848,29 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  }
  const counts=pairTelemetry?{roadRoad:0,buildingBuilding:0,roadBuilding:0,roadRoadNarrow:0,buildingBuildingNarrow:0,roadBuildingNarrow:0}:null;
  const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false,inclinePresent=false;
+ const cache=nwGeoDraftCache(m);
  const boundary=localBase?nwGeoLocalBoundary(localBase,project,m):null;
  if(boundary)return nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext);
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);}
  for(const e of entities.values()){
   m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;if(e.kind==='road'&&e.payload.class!=='ordinary')inclinePresent=true;
   try{
-  if(g.kind==='area'){nwGeoCheckCached(g.polygons,m);if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
+  const ring=cache&&(g.kind==='area'||g.kind==='localArea')&&g.polygons.length===1&&!g.polygons[0].holes.length?g.polygons[0].outer:null;
+  if(g.kind==='area'){
+   if(ring)nwGeoDraftShape(cache,e,ring,m);else nwGeoCheckCached(g.polygons,m);
+   if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
   else if(g.kind==='localArea'){
-   const ps=nwTwoKPreparedShape(g,m);
+   const shape=ring?nwGeoDraftShape(cache,e,ring,m):null;
+   const ps=shape?shape.projected??nwGeoPrepared(g,m):nwTwoKPreparedShape(g,m);
    if(e.payload.height<NW_GEOMETRY_LIMITS.edge)nwGeoFail('height below numerical floor');
    if(e.kind==='assetDefinition'&&e.payload.assetKind==='functional-building'){const port=e.payload.ports[0];let faces=0;for(const polygon of g.polygons)for(let k=0;k<polygon.outer.length;k++){m.spend();if(nwEntranceFacePosition(polygon.outer[k],polygon.outer[(k+1)%polygon.outer.length],port.point,m))faces++;}if(faces!==1)nwGeoFail('functional stamp entrance must lie inside one exterior edge','GEOMETRIC_CONFLICT',{affectedRecordIds:[e.id]});}
-   if(e.kind!=='assetDefinition')buildings.push({id:e.id,polygons:ps,box:nwGeoPolyBox(ps,m)});
+   if(e.kind!=='assetDefinition')buildings.push({id:e.id,version:shape?.row,polygons:ps,box:nwGeoPolyBox(ps,m)});
   }else if(g.kind==='path'||g.kind==='freePath'){
    if(e.payload.width<NW_GEOMETRY_LIMITS.edge)nwGeoFail('width below numerical floor');
    const points=g.kind==='path'?nwRoadCentreline(e,entities):g.points;
-   nwGeoCheckPath(points,m);
-   if(e.kind==='road')roads.push({id:e.id,startId:e.payload.startId,endId:e.payload.endId,points,radius:e.payload.width/2,box:nwGeoBox(points,m)});
+   const path=cache&&e.kind==='road'?nwGeoDraftShape(cache,e,points,m):null;
+   if(!path)nwGeoCheckPath(points,m);
+   if(e.kind==='road')roads.push({id:e.id,version:path?.row,startId:e.payload.startId,endId:e.payload.endId,points,radius:e.payload.width/2,box:nwGeoBox(points,m)});
   }
   }catch(error){
    const d=nwGetDiagnostic(error);if(nwIsEngineRefusal(error,'geometry')&&d.code==='GEOMETRIC_CONFLICT'&&!d.affectedRecordIds.length)throw new NwDiagnosticError(d.code,d.message,{affectedRecordIds:[e.id]},'geometry');
@@ -794,7 +883,12 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  for(let i=0;i<roads.length;i++){
   const js=nwGeoGridQuery(ri,roads[i].box,0,i+1,m);
   for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<roads.length;k++,j=js?js[k]:j+1){
-   m.spend();if(counts)counts.roadRoad++;if(nwGeoBoxesMeet(roads[i].box,roads[j].box)){if(counts)counts.roadRoadNarrow++;nwGeoRoadsMeet(roads[i],roads[j],m);}
+   m.spend();if(counts)counts.roadRoad++;
+   if(nwGeoBoxesMeet(roads[i].box,roads[j].box)){
+    if(counts)counts.roadRoadNarrow++;
+    if(cache)nwGeoDraftPair(cache,roads[i],roads[j],m,()=>nwGeoRoadsMeet(roads[i],roads[j],m));
+    else nwGeoRoadsMeet(roads[i],roads[j],m);
+   }
   }
  }
  for(let i=0;i<buildings.length;i++){
@@ -802,7 +896,9 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
    m.spend();if(counts)counts.buildingBuilding++;const b=buildings[j];
    if(nwGeoBoxesMeet(a.box,b.box))for(const p of a.polygons)for(const q of b.polygons){
-    m.spend();if(counts)counts.buildingBuildingNarrow++;nwGeoRequireBuildingSeparation(a,b,p,q,m);
+    m.spend();if(counts)counts.buildingBuildingNarrow++;
+    if(cache)nwGeoDraftPair(cache,a,b,m,()=>nwGeoRequireBuildingSeparation(a,b,p,q,m));
+    else nwGeoRequireBuildingSeparation(a,b,p,q,m);
    }
   }
  }
@@ -811,7 +907,9 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   for(let k=0,j=js?js[0]:0;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
    const building=buildings[j];
    m.spend();if(counts)counts.roadBuilding++;if(nwGeoBoxesMeet(road.box,building.box,road.radius))for(const p of building.polygons){
-    m.spend();if(counts)counts.roadBuildingNarrow++;if(nwGeoRoadHitsPolygon(road,p,m))nwGeoFail('road intersects building footprint','GEOMETRIC_CONFLICT',{affectedRecordIds:[road.id,building.id]});
+    m.spend();if(counts)counts.roadBuildingNarrow++;
+    if(cache)nwGeoDraftPair(cache,road,building,m,()=>nwGeoRoadBuilding(road,building,p,m));
+    else nwGeoRoadBuilding(road,building,p,m);
    }
   }
  }
@@ -1040,15 +1138,25 @@ function nwCensusEdges(ps,m){
  return edges;
 }
 function nwCensusMidpoint(a,b,edges,m){
- const x=nwGeoDyadic(a.x)+nwGeoDyadic(b.x),y=nwGeoDyadic(a.y)+nwGeoDyadic(b.y);
- let winding=0;
+ const low=Math.min(a.y,b.y),high=Math.max(a.y,b.y);
+ const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
+ let winding=0,x,y;
  for(const [c,d] of edges){
   m.spend(NW_GEOMETRY_LIMITS.exactSurcharge);
-  // The exact midpoint lies between the endpoint heights. Skip an edge
-  // only when that entire interval is strictly outside its vertical span.
-  if(Math.max(a.y,b.y)<Math.min(c.y,d.y)||Math.min(a.y,b.y)>Math.max(c.y,d.y))continue;
+  // The exact midpoint is inside the closed box of a and b. Its
+  // rightward ray cannot meet an edge strictly to the left of that box.
+  if(low>Math.max(c.y,d.y)||high<Math.min(c.y,d.y)||left>Math.max(c.x,d.x))continue;
+  y??=nwGeoDyadic(a.y)+nwGeoDyadic(b.y);
   const cy=2n*nwGeoDyadic(c.y),dy=2n*nwGeoDyadic(d.y);
   if(y<cy&&y<dy||y>cy&&y>dy)continue;
+  // Entirely to the right, only the half-open vertical crossing matters.
+  // Equality at either horizontal bound still needs exact contact testing.
+  if(right<Math.min(c.x,d.x)){
+   if(cy<=y&&dy>y)winding++;
+   if(cy>y&&dy<=y)winding--;
+   continue;
+  }
+  x??=nwGeoDyadic(a.x)+nwGeoDyadic(b.x);
   const cx=2n*nwGeoDyadic(c.x),dx=2n*nwGeoDyadic(d.x);
   const sign=nwGeoSign((dx-cx)*(y-cy)-(dy-cy)*(x-cx));
   if(!sign&&(x>=cx&&x<=dx||x>=dx&&x<=cx)){

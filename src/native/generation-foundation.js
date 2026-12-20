@@ -10,6 +10,26 @@ import {nwTownAdmission,NW_TOWN_CONTROLS} from './engine/town-generator.js';
 import {nwHighGround} from './high-ground.js';
 import {nwTerraces} from './terraces.js';
 
+// Only the dedicated Studio worker opts in. Keep one already-open draft
+// for its first edit. A host has mutable review state, so consume it once,
+// even on refusal. Undo and replaced drafts must match every archive byte.
+let nwStudioAdmission=null;
+export function nwEnableStudioReuse(){
+ nwStudioAdmission={};
+ return ()=>{nwStudioAdmission=null;};
+}
+export function nwOpenStudioDraft(bytes){
+ const saved=nwStudioAdmission?.latest;
+ if(saved){
+  nwStudioAdmission.latest=null;
+  if(bytes instanceof Uint8Array&&bytes.length===saved.bytes.length&&saved.bytes.every((v,i)=>v===bytes[i]))
+   return saved.host;
+ }
+ const host=nwCreateEditorHost();
+ host.open(bytes);
+ return host;
+}
+
 export function nwStartGeneration(mode,p,source=null){
  const town=mode==='flat'||mode==='world',existing=mode==='existing';
  if(!['flat','world','landscape','existing'].includes(mode)||existing!==!!source)throw Error('Choose a valid map source.');
@@ -64,6 +84,7 @@ export function nwStartGeneration(mode,p,source=null){
   }
   const planning=Object.freeze({...intent,after,counts:Object.freeze(counts)});
   nwSurveyViews.set(planning,view);
+  if(nwStudioAdmission&&!checkEditor)nwStudioAdmission.latest={host,bytes:bytes.slice()};
   if(existing)nwPlanSources.set(planning,source);
   return {bytes,view,planning};
  }

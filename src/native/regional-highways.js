@@ -279,29 +279,27 @@ export function nwRegionalHighways(terrain,region,p,lanes=false,tune={}){
    }
   }
  }
- let accepted=routes,fit=routes.length&&attempt(routes);
- if(!fit){
-  accepted=[];
-  // Retain valid branches even if one approach conflicts. Stop on a
-  // native capacity failure rather than repeatedly retrying a full map.
-  function recover(list){
-   if(!list.length)return;
-   limited=false;
-   const result=attempt(accepted.concat(list));
-   if(result){accepted.push(...list);fit=result;return;}
-   if(list.length===1)return;
-   const k=list.length>>1;
-   recover(list.slice(0,k));if(!limited)recover(list.slice(k));
-  }
-  recover(routes);
+ // The root is the first attempt. Split a refused list without
+ // rebuilding the same world, retaining successful branches in order.
+ let accepted=[];
+ let fit;
+ function recover(list){
+  if(!list.length)return;
+  limited=false;
+  const result=attempt(accepted.concat(list));
+  if(result){accepted.push(...list);fit=result;return;}
+  if(list.length===1)return;
+  const k=list.length>>1;
+  recover(list.slice(0,k));if(!limited)recover(list.slice(k));
  }
+ recover(routes);
  const primary=accepted.length;
  if(alternatives?.length&&!limited){
   const extra=nwKingdomLinks(centers,accepted,alternatives,tune.links);
   if(extra.length){
    const joined=accepted.concat(extra),trial=attempt(joined);
    if(trial){fit=trial;accepted=joined;}
-   else if(!limited)for(const r of extra){
+   else if(!limited&&extra.length>1)for(const r of extra){
     const list=accepted.concat(r),branch=attempt(list);
     if(branch){fit=branch;accepted=list;}
     if(limited)break;

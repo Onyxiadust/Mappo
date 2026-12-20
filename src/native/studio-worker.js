@@ -3,7 +3,7 @@
 // No document data or user-supplied text becomes executable source.
 const nwStudioBundle=globalThis.document?.currentScript?.textContent;
 
-export function nwStudioRunner(){
+export function nwStudioRunner(receive){
  let worker=null,blocked=false,pending=null,serial=0,url=null,watch=null;
  function release(){
   clearTimeout(watch);
@@ -30,22 +30,25 @@ export function nwStudioRunner(){
   };
   port.onmessageerror=()=>{if(worker===port)unavailable();};
   port.onmessage=({data})=>{
-   if(worker!==port)return;
+   if(worker!==port){data.image?.close();return;}
    if(data.ready){release();return;}
    const task=pending;
-   if(!task||data.id!==task.id)return;
+   if(!task||data.id!==task.id){data.image?.close();return;}
    if(data.stage){task.job.report(...data.stage);return;}
    pending=null;
    if(data.error)task.reject(new Error(data.error));
-   else task.resolve(data.result);
+   else{
+    if(data.image)receive(task.scene??data.result.city??data.result,data.image,task.view);
+    task.resolve(data.result);
+   }
   };
  }
- async function run(job,request,fallback){
+ async function run(job,request,fallback,scene=null){
   if(!job.current())throw Error('Superseded preview');
   if(!blocked&&nwStudioBundle&&typeof Worker==='function'){
    const result=await new Promise((resolve,reject)=>{
     const id=++serial;
-    pending={id,resolve,reject,job};
+    pending={id,resolve,reject,job,scene,view:request.view};
     try{
      if(!worker)open();
      worker.postMessage({id,request});
@@ -57,17 +60,45 @@ export function nwStudioRunner(){
   // Restricted browsers retain the cooperative, same-thread implementation.
   return fallback();
  }
- return {run,close,abort(){if(pending)close();}};
+ async function overview(job,scene,view){
+  if(worker)await run(job,{kind:'overview',view},()=>null,scene);
+ }
+ return {run,overview,close,abort(){if(pending)close();}};
 }
 
-export function nwServeStudio(run){
+export function nwServeStudio(run,render){
  const cache={};
+ let recent=null;
+ function send(id,result,scene,view){
+  // Rendering is optional. A failed transfer must never lose the draft.
+  if(scene&&view&&render&&typeof OffscreenCanvas==='function'){
+   let image;
+   try{
+    image=render(scene,view);
+    globalThis.postMessage({id,result,image},[image]);
+    return;
+   }catch{image?.close();}
+  }
+  globalThis.postMessage({id,result});
+ }
  globalThis.onmessage=({data:{id,request}})=>{
   try{
+   const previous=recent;recent=null;
+   if(request.kind==='overview'){
+    if(previous?.id===id-1)return send(id,undefined,previous.scene,request.view);
+    return send(id);
+   }
    const steps=run(request,cache);
    for(;;){
     const part=steps.next();
-    if(part.done){globalThis.postMessage({id,result:part.value});break;}
+    if(part.done){
+     const result=part.value;
+     // The final legend determines the viewport. Keep the draft for
+     // one follow-up render so the UI only needs to send dimensions.
+     if(request.kind==='regional')recent={id,scene:result};
+     if(request.view?.camera)globalThis.postMessage({id,stage:[96,'Drawing the edited map']});
+     send(id,result,request.view?.camera?result.city:result,request.view);break;
+    }
     globalThis.postMessage({id,stage:part.value});
    }
   }catch(error){

@@ -95,3 +95,47 @@ test('AE-D04 explicit unmet requirement is valid editor state, but strict admiss
 test('Inactive native F completes the original forty mixed edits and exact nineteenth road-width witness',async()=>{
  const {inactiveFRuntime}=await import('../scripts/development/native-inactive-f.mjs'),{measureCoronationSession}=await import('../scripts/development/royal-coronation.mjs'),r=await measureCoronationSession({runtime:inactiveFRuntime});assert.equal(r.rows.length,40);assert.equal(r.status,'passed');assert.deepEqual(r.blocked,[]);assert.equal(r.rows[18].id,'road-width');assert.equal(r.rows[18].request.width,6.5);assert.equal(r.rows[18].request.targetId,'e:00000000000000000000000000000002:70');assert.equal(r.replays.length,2*r.retained);for(const x of r.replays){assert(x.work.success);assert.equal(x.work.limit,4000000);}for(const k of ['consent','stale','branch','invalidImport','reopened','consumedAllocation'])assert.equal(r[k],true);assert.equal(r.independent.status,'passed');console.log('NATIVE_F_SESSION '+JSON.stringify(r));
 });
+
+test('RV3-11 | draft entrance reuse preserves work, refusals and current allocation',async()=>{
+ const {nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const {nwValidateRelationships:check}=await import('../src/native/engine/world-relationships.js');
+ const {nwGetDiagnostic}=await import('../src/native/engine/world-diagnostic.js');
+ const {nwTerrainDraftSteps}=await import('../src/native/engine/world-terrain.js');
+ const {nwTownAdmission}=await import('../src/native/engine/town-generator.js');
+ function run(f,limit){
+  const m=meter(limit);
+  try{return {result:nwTownAdmission(m,()=>check(f,m)),work:m.snapshot()};}
+  catch(error){return {message:error.message,diagnostic:nwGetDiagnostic(error),work:m.snapshot()};}
+ }
+ const f=fixture(),baseline=run(f);
+ assert.equal(baseline.result?.requiredBindings,1,baseline.message);
+ function* job(){
+  yield [f,undefined,run(f)];
+  yield [f,undefined,run(f)];
+  for(const delta of [1,5,10,20,40,80,160]){
+   const limit=baseline.work.spent-delta;
+   const out=run(f,limit);
+   assert.match(out.message,/work exhausted/);
+   yield [f,limit,out];
+  }
+  for(const change of [
+   w=>w.allocation.namespaces[0].highWater--,
+   w=>w.entities[4].payload.ports[0].point.x++,
+   w=>w.entities[4].geometry.transform.x++,
+   w=>w.entities[4].geometry.polygons[0].outer[1].x=2.25,
+   w=>w.entities[5].payload.width=5,
+   w=>w.entities[5].geometry.points.splice(1,0,xyz(10,10)),
+   w=>w.relations[0].payload.entrance.key='missing',
+   w=>w.relations[1].id=id(8)
+  ]){
+   const altered=structuredClone(f);
+   change(altered.world);
+   const out=run(altered);
+   assert.ok(out.message,change.toString());
+   yield [altered,undefined,out];
+   assert.deepEqual(run(f),baseline);
+  }
+ }
+ for(const [candidate,limit,out] of nwTerrainDraftSteps(job()))
+  assert.deepEqual(run(candidate,limit),out);
+});

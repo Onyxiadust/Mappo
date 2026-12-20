@@ -287,15 +287,37 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
  }
  const step=(a,angle,n)=>({x:a.x+Math.cos(angle)*n||0,y:a.y+Math.sin(angle)*n||0,z:0});
  const deg=Math.PI/180;
+ // Index the swept street segments once. The final selection can add
+ // bends, so append their segments before screening the next candidate.
+ const corridors=[],streets=[];
+ function include(list,points,radius){
+  const pad=radius+1e-6;
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i];
+   list.push({a,b,l:Math.min(a.x,b.x)-pad,r:Math.max(a.x,b.x)+pad,
+    bottom:Math.min(a.y,b.y)-pad,top:Math.max(a.y,b.y)+pad});
+  }
+ }
+ if(extend){
+  for(const points of plan.corridors)include(corridors,points,16);
+  for(const points of lines)include(streets,points,14);
+ }
+ function closeTo(p,list,limit){
+  for(const edge of list){
+   if(p.x<edge.l||p.x>edge.r||p.y<edge.bottom||p.y>edge.top)continue;
+   if(distance(p,edge.a,edge.b)<limit)return true;
+  }
+  return false;
+ }
  function clear(line){
   for(let i=1;i<line.length;i++){
    const a=line[i-1],b=line[i];
    for(let j=0;j<=10;j++){
     const p={x:a.x+(b.x-a.x)*j/10,y:a.y+(b.y-a.y)*j/10};
     if(!bounds({x:Math.abs(p.x)+23,y:Math.abs(p.y)+23})||p[axis]*line[0][axis]<=0)return false;
-    for(const ps of plan.corridors)for(let k=1;k<ps.length;k++)if(distance(p,ps[k-1],ps[k])<16)return false;
+    if(closeTo(p,corridors,16))return false;
     if(i===1&&j<4)continue;
-    for(const ps of lines)for(let k=1;k<ps.length;k++)if(distance(p,ps[k-1],ps[k])<14)return false;
+    if(closeTo(p,streets,14))return false;
    }
   }
   return !blocks.some(ps=>nwGeometryPathHitsPolygons(line,7,ps,nwCreateStructureMeter()));
@@ -317,10 +339,10 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
     const target=q.riverKingdom&&c.kind!=='foothill'?27:q.watersheds&&c.kind==='lake'?25:q.livingStreets&&c.kind==='river'?26:30;
     let best=null;
     for(const turn of [-28,-18,-9,9,18,28]){
-     const end=step(mid,heading+turn*deg,41),last=trace(end,c).d;
+     const end=step(mid,heading+turn*deg,41),lastPoint=trace(end,c),last=lastPoint.d;
      if(last<12||last>46)continue;
      const d=trace(step(mid,heading+turn*deg,20),c).d;
-     const follow=q.riverKingdom&&['lake','river'].includes(c.kind)?43-16*Math.abs(Math.sin(trace(end,c).angle-heading-turn*deg)):q.watersheds&&['river','lake'].includes(c.kind)?11-7*Math.abs(Math.sin(trace(end,c).angle-heading-turn*deg)):0;
+     const follow=q.riverKingdom&&['lake','river'].includes(c.kind)?43-16*Math.abs(Math.sin(lastPoint.angle-heading-turn*deg)):q.watersheds&&['river','lake'].includes(c.kind)?11-7*Math.abs(Math.sin(lastPoint.angle-heading-turn*deg)):0;
      const cost=-follow+Math.abs(first-target)+Math.abs(last-target)+Math.abs(d-target)*.6+score*.36;
      if(best&&cost>=best.cost)continue;
      const line=[a,mid,end];
@@ -391,7 +413,7 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
    if(sources.has(a)||(!repeat&&used.has(c))||!clear(line))continue;
    const b=line[2];b.key='j:bend:'+added.size;
    const edge={key:'r:'+b.key,a,b,width:5,interior:[line[1]]};
-   nodes.push(b);edges.push(edge);lines.push(line);
+   nodes.push(b);edges.push(edge);lines.push(line);include(streets,line,14);
    added.set(edge,{kind:c.kind,turn,line:line.map(({x,y})=>({x,y})),homes:0});
    sources.add(a);used.add(c);
    if(c.kind==='river')riverAdded=true;
@@ -419,7 +441,7 @@ function nwContourStreets({network,q,lines,blocks,plan,entities,data,extend,slop
      if(!clear(line))continue;
      b.key='j:bend:'+added.size;
      const edge={key:'r:'+b.key,a,b,width:5,interior:[mid]};
-     nodes.push(b);edges.push(edge);lines.push(line);
+     nodes.push(b);edges.push(edge);lines.push(line);include(streets,line,14);
      added.set(edge,{kind:'infill',turn:Math.abs(swing)*2/deg,line:line.map(({x,y})=>({x,y})),homes:0});
      count++;sources.add(a);break;
     }

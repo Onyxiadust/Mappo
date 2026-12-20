@@ -284,3 +284,26 @@ test('Royal Cartographers | v30 replays an adjusted regional plan without changi
  assert.deepEqual(a.summary.highways,b.summary.highways);
  assert.deepEqual(a.summary.wild,b.summary.wild);
 });
+
+test('RV3-09 | full frontage survives a density change and cannot be mutated through the returned archive',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwStreetParcels}=await import('../src/native/street-parcels.js');
+ const regionPlan={count:3,pin:null,seed:42,locked:false,streetSeed:42};
+ const network=nwMountainWorld({...nwEarthPreset(),formatVersion:21,baseVersion:15,regionPlan});
+ const cache={};
+ const build=density=>nwStreetParcels(network,{...network.recipe,formatVersion:23,
+  regionPlan:{...regionPlan,parcelSeed:42,density:{0:density}}},cache);
+ const first=build(100),counts=first.summary.parcels.counts.slice(),bytes=first.bytes.slice();
+ assert(counts.every(n=>n>0));
+ assert.equal(first.planning,cache.full.planning);
+ first.bytes.fill(0);first.summary.parcels.counts.fill(0);first.summary.parcels.eligible.fill(0);
+ const partial=build(50);
+ assert.notEqual(partial.planning,cache.full.planning);
+ assert.deepEqual(partial.summary.parcels.counts,counts.map(n=>Math.round(n/2)));
+ assert.deepEqual(partial.summary.parcels.eligible,counts);
+ const restored=build(100);
+ assert.equal(restored.planning,cache.full.planning);
+ assert.deepEqual(restored.bytes,bytes);
+ assert.deepEqual(restored.summary.parcels.counts,counts);
+});

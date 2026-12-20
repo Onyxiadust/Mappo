@@ -32,11 +32,11 @@ function nwWardOutline(ring,hub,hubs){
  return ring.some((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])<=.012)?null:ring;
 }
 
-function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact,refill){
+function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill){
  const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
  const half=c.width/2,space=c.reach,shape=[{outer:c.outer,holes:[]}];
  const inside=a=>nwGeometryPointLocation(a,shape,nwCreateStructureMeter())==='inside';
- const nearby=roads.filter(r=>r.minX<c.x+space&&r.maxX>c.x-space&&r.minY<c.y+space&&r.maxY>c.y-space);
+
  const center={x:c.x,y:c.y,id:baseNodes.get(c.x+','+c.y)};
  const gates=[];
  for(const r of nearby){
@@ -192,7 +192,7 @@ function nwNeighborhood(c,ns,roads,baseNodes,entities,seed,scale,compact,refill)
  return {chosen,wards};
 }
 
-export function nwLocalStreets(network,p){
+export function nwLocalStreets(network,p,layouts=null){
  const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
  const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map();
  // The seed point need not coincide with the polygon's centroid.
@@ -233,7 +233,21 @@ export function nwLocalStreets(network,p){
     continue;
    }
    if(rows.length>limit)continue;
-   const block=nwNeighborhood(c,ns,roads,baseNodes,entities,p.regionPlan.streetSeed,scale,c.compact,network.refill);
+   const seed=p.regionPlan.streetSeed;
+   const nearby=roads.filter(r=>r.minX<c.x+c.reach&&r.maxX>c.x-c.reach&&r.minY<c.y+c.reach&&r.maxY>c.y-c.reach);
+   const key=layouts&&!network.refill?JSON.stringify([c,seed,scale,baseNodes.get(c.x+','+c.y),nearby]):null;
+   const prior=layouts?.get(c.id);
+   let block;
+   if(key&&prior?.key===key)block=prior.block;
+   else{
+    block=nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,c.compact,network.refill);
+    if(key){
+     // Provisional addresses are private to this search. A different
+     // number of houses in another town may consume them next time.
+     for(const {a,b} of block.chosen)for(const v of [a,b])if(!entities.has(v.id))delete v.id;
+     layouts.set(c.id,{key,block});
+    }
+   }
    const ids=new Map();
    function node(a){
     if(entities.has(a.id))return a.id;

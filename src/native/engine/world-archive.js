@@ -139,16 +139,18 @@ function nwArchiveParse(bytes,m){
  function string(){
   m.spend();
   if(text[i]!=='"')nwArchiveFail('expected string');
-  const start=i++;
+  const start=i++;let escaped=false;
   while(i<text.length){
    if(i-start>NW_ARCHIVE_LIMITS.token)nwArchiveFail('string token limit','RESOURCE_EXHAUSTED');
    const ch=text[i++];
    if(ch==='"'){
+    // Fatal UTF-8 decoding and the scan already checked every plain character.
+    if(!escaped)return text.slice(start+1,i-1);
     let s;
     try{s=JSON.parse(text.slice(start,i));}catch{nwArchiveFail('invalid string');}
     return nwArchiveUnicode(s);
    }
-   if(ch==='\\'){if(i>=text.length)break;i++;}
+   if(ch==='\\'){escaped=true;if(i>=text.length)break;i++;}
    else if(ch.charCodeAt(0)<32)nwArchiveFail('control character');
   }
   nwArchiveFail('unterminated string');
@@ -179,7 +181,9 @@ function nwArchiveParse(bytes,m){
     const end=text[i++];if(end===']')return out;if(end!==',')nwArchiveFail('expected array delimiter');
    }
   }
-  for(const [word,v] of [['true',true],['false',false],['null',null]])if(text.startsWith(word,i)){i+=word.length;return v;}
+  if(ch==='t'&&text.startsWith('true',i)){i+=4;return true;}
+  if(ch==='f'&&text.startsWith('false',i)){i+=5;return false;}
+  if(ch==='n'&&text.startsWith('null',i)){i+=4;return null;}
   number.lastIndex=i;const match=number.exec(text);
   if(!match||match[0].length>NW_ARCHIVE_LIMITS.token)nwArchiveFail('invalid or oversized number/value');
   i=number.lastIndex;const n=Number(match[0]);
@@ -211,10 +215,9 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 // Review may prepare thousands of individual immutable fragments. Share
 // only encoder and escaped field names across records in this one pass.
 function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
- const encoder=new TextEncoder(),fields=fragmentsOnly?new Map():null;
+ const encoder=new TextEncoder(),fields=new Map();
  let parts,size,nodes,maxDepth,reused;
  function field(k,comma){
-  if(!fields)return (comma?',':'')+JSON.stringify(k)+':';
   let pair=fields.get(k);
   if(!pair){
    const suffix=JSON.stringify(k)+':';
@@ -239,11 +242,11 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
   if(typeof v==='string'){
    nwArchiveUnicode(v);
    // Validated strings without escapes have exactly their quoted JSON form.
-   const s=fragmentsOnly&&!/[\x00-\x1f"\\]/.test(v)?'"'+v+'"':JSON.stringify(v);
+   const s=!/[\x00-\x1f"\\]/.test(v)?'"'+v+'"':JSON.stringify(v);
    if(s.length>NW_ARCHIVE_LIMITS.token)nwArchiveFail('output token limit','RESOURCE_EXHAUSTED');
    emit(prefix+s);return;
   }
-  if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwArchiveFail('output number','INTERNAL_VERIFICATION_DEFECT');emit(prefix+(fragmentsOnly?String(v):JSON.stringify(v)));return;}
+  if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwArchiveFail('output number','INTERNAL_VERIFICATION_DEFECT');emit(prefix+String(v));return;}
   if(Array.isArray(v)){emit(prefix+'[');for(let i=0;i<v.length;i++)write(v[i],depth+1,i?',':'');emit(']');return;}
   if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));emit(prefix+'{');
   for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');

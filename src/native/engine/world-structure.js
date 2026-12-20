@@ -113,7 +113,9 @@ function nwAllocation(a,m){
  return map;
 }
 function nwAddressIn(id,map){
- // Internal membership checks need no temporary frozen public address.
+ // This private allocation is rebuilt on every validation. Only exact
+ // strings already admitted against this same high water may repeat.
+ if(map.admitted?.has(id))return id;
  const match=nwAddressMatch(id),sequence=nwSafe(Number(match[2]),1,'sequence');
  const high=map.get(match[1]);
  if(high===undefined||sequence>high)nwFail('address outside allocation');
@@ -272,6 +274,7 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  if(typeof w.id!=='string'||!/^w:[a-f0-9]{32}$/.test(w.id))nwFail('world identity');
  nwText(w.name,256,'world name');nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
+ allocation.admitted=ids;
  let lots=0,wings=0;
  for(const e of nwArray(w.entities,2*NW_LIMITS.entities,'entities',m)){
   const scope=nwOwnedScope(m),shells=scope?.entityShapes;

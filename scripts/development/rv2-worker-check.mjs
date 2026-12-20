@@ -14,13 +14,14 @@ for(const engine of ['firefox','chromium']){
   const page=await b.newPage({viewport:{width:1600,height:945},offline:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);
   await page.addInitScript(()=>{
-   const data=window.probe={created:0,terminated:0,results:0,draws:[],frames:[],phases:[]};
+   const data=window.probe={created:0,terminated:0,results:0,images:[],draws:[],frames:[],phases:[]};
    const Original=window.Worker;
    window.Worker=class extends Original{
     constructor(url,opts){
      super(url,opts);data.created++;
      this.addEventListener('message',({data:packet})=>{
       if(packet.stage)data.phases.push(packet.stage[0]);
+      if(packet.image)data.images.push([packet.image.width,packet.image.height]);
       if(packet.result){data.results++;data.last=performance.now();}
      });
     }
@@ -28,7 +29,7 @@ for(const engine of ['firefox','chromium']){
    };
    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
    proto.drawImage=function(image,...args){
-    if(this.canvas.id==='earth-map'&&image instanceof HTMLCanvasElement&&args.length===4)data.draws.push(args);
+    if(this.canvas.id==='earth-map'&&(image instanceof HTMLCanvasElement||image instanceof ImageBitmap)&&args.length===4)data.draws.push(args);
     return draw.call(this,image,...args);
    };
    requestAnimationFrame(function frame(){data.frames.push(performance.now());requestAnimationFrame(frame);});
@@ -39,12 +40,13 @@ for(const engine of ['firefox','chromium']){
   const open=page.locator('#nw-generation-studio');
   await open.evaluate(btn=>btn.addEventListener('click',()=>{probe.start=performance.now();},{capture:true}));
   await open.click();await ready();
-  const first=await page.evaluate(()=>{
+  const first=await el('map').evaluate(map=>{
    const frames=probe.frames.filter(t=>t>=probe.start&&t<probe.last);
-   return {workers:probe.created,results:probe.results,frames:frames.length,
+   return {images:probe.images,expected:[map.width,map.height],workers:probe.created,results:probe.results,frames:frames.length,
     maxGap:Math.max(...frames.slice(1).map((v,i)=>v-frames[i])),workerResultMs:probe.last-probe.start};
   });
   assert.equal(first.workers,1);assert.equal(first.results,2);assert(first.frames>10);
+  assert.equal(first.images.length,2);assert.deepEqual(first.images.at(-1),first.expected);
   const stats=await el('stats').innerText();
   assert.match(stats,/222 buildings/);
   await el('cancel').evaluate(btn=>btn.addEventListener('click',()=>{probe.click=performance.now();},{capture:true}));

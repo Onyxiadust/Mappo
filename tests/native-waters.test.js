@@ -743,7 +743,7 @@ test('Royal Engineers retain private bytes and charge shared frozen roof state o
  assert.throws(()=>nwHistoryStorage([entry({})],m));
 });
 
-test('Studio shoreline edits create and retire a bridge, reject flooding and preserve the original draft',async()=>{
+test('Studio shoreline edits create and retire a bridge, reject flooding and preserve the original draft',async t=>{
  const {nwStudioReshapeLake}=await import('../src/native/mountains.js');
  const f=city(),lake=f.water(40,10,20,10,'lake'),road=f.road(),home=f.building(43,32);
  const host=nwCreateActiveEditorHost(),bytes=nwEncodeActiveDocument(f.d);
@@ -751,6 +751,17 @@ test('Studio shoreline edits create and retire a bridge, reject flooding and pre
  const source={plan:host.view().plan,bytes,recipe:{seed:42}};
  const shape=(y,h)=>[{outer:ring(40,y,20,h),holes:[]}];
  const entities=c=>JSON.parse(new TextDecoder().decode(c.bytes)).project.world.entities;
+ // A worker can reuse exactly one admitted host. The key is a private
+ // byte snapshot, even if a caller subsequently mutates the original.
+ const {nwEnableStudioReuse,nwOpenStudioDraft,nwStartGeneration}=await import('../src/native/generation-foundation.js');
+ t.after(nwEnableStudioReuse());
+ const pipeline=nwStartGeneration('landscape',source.recipe);
+ const warm=pipeline.admit(host.view().document);
+ assert.equal(nwOpenStudioDraft(warm.bytes.slice()).view(),warm.view);
+ assert.notEqual(nwOpenStudioDraft(warm.bytes).view(),warm.view);
+ const changed=pipeline.admit(host.view().document);
+ changed.bytes[0]=0;
+ assert.throws(()=>nwOpenStudioDraft(changed.bytes));
  const bridged=nwStudioReshapeLake(source,lake.id,shape(-10,30));
  assert.ok(entities(bridged).some(e=>e.kind==='bridgeSpan'&&e.geometry.intervals[0].carrierId===road.id));
  assert.throws(()=>nwStudioReshapeLake(bridged,lake.id,shape(-10,50)),/building overlaps water/i);
