@@ -6,9 +6,9 @@ test('Maintained F satisfies the existing geometry,relationship,structure,access
  const env={...process.env};delete env.NODE_TEST_CONTEXT;
  const r=spawnSync(process.execPath,['--import','./scripts/development/native-current-tests.mjs','--test','--test-concurrency=2',...files],{cwd:new URL('../',import.meta.url),env,encoding:'utf8',maxBuffer:8*1024*1024,timeout:600000});
  assert.equal(r.error,undefined);assert.equal(r.signal,null);assert.equal(r.status,0,r.stdout+'\n'+r.stderr);
- // 59 original laws, two RS-06 controls, the RS-14D access regression, three RE-01A terrain laws, four RV2 regressions and three RV3 draft validation regressions.
- assert.match(r.stdout,/^(?:#|ℹ) tests 72\r?$/m);
- assert.match(r.stdout,/^(?:#|ℹ) pass 72\r?$/m);
+ // 59 original laws, two RS-06 controls, the RS-14D access regression, three RE-01A terrain laws, four RV2 regressions and six RV3 validation, clearance and grid regressions.
+ assert.match(r.stdout,/^(?:#|ℹ) tests 75\r?$/m);
+ assert.match(r.stdout,/^(?:#|ℹ) pass 75\r?$/m);
  assert.match(r.stdout,/^(?:#|ℹ) fail 0\r?$/m);
  assert.match(r.stdout,/^(?:#|ℹ) skipped 0\r?$/m);
 });

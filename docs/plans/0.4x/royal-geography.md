@@ -637,3 +637,13 @@ The advanced groups in Terrain, Water, Nature and Civilization start at zero. A 
 Reset each group independently or use Reset draft.
 
 The owner approved D15 for World preset 30 only when needed. Save preset, Use world, reroll and reset carry nonzero adjustments with the original World version in tuningBase. Neutral settings use the original format. The adjustments object accepts only the sixteen named controls, with integer steps of 5 from −100 to +100 excluding zero. Readers validate the underlying v15–29 recipe separately and reject nested wrappers. Use Save preset to reproduce a tuned draft or save the resulting editable map. Project save formats are unchanged.
+
+## RGEO-22B · The Bounded Kingdom · December 19, 2026
+
+Newly generated World layouts must respect the requested rectangle. Check projected buildings, parcels, districts, bridges, road and path widths, water and painted ground. Cut diagonal river banks at the frame. Remove unused local road exits or shorten straight terminal segments when connections remain valid. Retry unsuitable placements before smaller layouts. An invalid final world cannot be offered as a successful generation.
+
+Generated settlement outlines expand around the full footprints of owned buildings, parcels and local streets when necessary. Rural buildings stay independent. Keep neighboring settlements separate. Restrict distant hillside proposals to the vicinity of their settlement. Right-click regeneration respects the edited boundary. No changes to existing saves, schema, preset versions or the one-functional-building minimum.
+
+Local verification reopened 18 generated worlds covering 80 settlements. The audit checked 8,726 owned building and parcel footprints, 977 roads and 16,841 scatter instances. No out-of-frame objects, overlapping settlement interiors, empty settlements, missing functional access bindings or outside owned footprints were found. To reproduce, run `node scripts/development/region-bounds-audit.mjs default small medium mountains large wooded stress` and run the same command with 17, 77 and 12 in place of default, using small, medium, mountains and wooded for each. Both Firefox and Chromium completed the offline Small, Medium and Stress runs. All 14 targeted tests passed.
+
+Previously accepted out-of-bounds layouts may produce different counts or fallback designs from the same recipe. A generated envelope may include open ground between occupied sites. Existing hand-edited outlines are never expanded during local regeneration.

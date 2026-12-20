@@ -5,16 +5,45 @@ import {nwRoadCentreline,nwSegmentRelation,nwGeometryWorldPolygons} from './engi
 import {nwCreateStructureMeter} from './engine/world-structure.js';
 import {nwValidateRelationships} from './engine/world-relationships.js';
 import {nwPlanningGround,nwPlanCapacity} from './planning-ground.js';
+import {nwIsCandidateRefusal,nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwRoadDeck} from './kings-roads.js';
 
+function nwCheckMountainNetwork(project,indexed){
+ const meter=nwCreateStructureMeter();
+ const validate=()=>nwValidateRelationships(project,meter,{strictConnectivity:true});
+ if(indexed)nwTownAdmission(meter,validate);else validate();
+}
+
+// Only the private, unpopulated World shelf draft can group its routes.
+// The builder sees the growing network for path selection. No prefix is
+// published, and the ordinary route entry point never defers validation.
+export function nwTryMountainNetwork(project,plan){
+ let open=true,used=false,result;
+ function connect(target,settlers,grade,guards,climb,repair,regional,cache){
+  if(!open||target!==project||!cache?.regionalWorld)throw new TypeError('Invalid regional road trial');
+  const routes=nwSearchMountainRoads(target,settlers,grade,guards,climb,repair,regional,cache,true);
+  if(routes.paths.length)used=true;
+  return routes;
+ }
+ try{result=plan(connect);}finally{open=false;}
+ if(used)try{nwCheckMountainNetwork(project,true);}
+ catch(error){
+  if(nwIsCandidateRefusal(error)||nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))return null;
+  throw error;
+ }
+ return result;
+}
 export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,repair=false,regional=false,cache=null){
+ return nwSearchMountainRoads(project,settlers,grade,guards,climb,repair,regional,cache,false);
+}
+function nwSearchMountainRoads(project,settlers,grade,guards,climb,repair,regional,cache,defer){
  const {world}=project,entities=new Map(world.entities.map(e=>[e.id,e]));
  const ground=cache?.ground??nwPlanningGround(world),width=2.4,r=width/2;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const point=(x,y)=>({x:x||0,y:y||0,z:0});
  const districts=settlers.districts,upper=new Set(districts.map(d=>d.road));
- // Cheap conservative filter for candidate corridors. Every accepted
- // chain is separately checked by native exact geometry and relationships.
+ // Cheap conservative filter for candidate corridors. Native geometry and
+ // relationships still check the whole graph before it can be accepted.
  // Keep the cross products and projection order identical for collinear
  // and tangent segments. The obstacle loop already computed u and v.
  function touch(px,py,ax,ay,dx,dy,pad2){
@@ -367,11 +396,7 @@ export function nwMountainRoads(project,settlers,grade,guards=[],climb=false,rep
   }
   if(nwPlanCapacity(world).freeEntities<added.length)return false;
   const trial={...world,entities:world.entities.concat(added),allocation:{...world.allocation,namespaces:[{...ns,highWater:ns.highWater+added.length}]}};
-  const meter=nwCreateStructureMeter();
-  const validate=()=>nwValidateRelationships({...project,world:trial},meter,{strictConnectivity:true});
-  // Use the same indexed full checks as the regional archive. A fresh
-  // scope per proposed route prevents any stale geometry reuse.
-  if(cache?.regionalWorld)nwTownAdmission(meter,validate);else validate();
+  if(!defer)nwCheckMountainNetwork({...project,world:trial},cache?.regionalWorld);
   world.entities=trial.entities;ns.highWater+=added.length;
   for(const e of added)entities.set(e.id,e);
   for(const e of added)if(e.kind==='road')road(e);

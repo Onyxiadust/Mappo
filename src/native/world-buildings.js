@@ -9,7 +9,7 @@ import {nwCreateStructureMeter,nwWorldCapacity} from './engine/world-structure.j
 import {NwDiagnosticError,nwDiagnosticCodeIs,nwIsCandidateRefusal,nwGetDiagnostic} from './engine/world-diagnostic.js';
 import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 
-function nwHouseSite(road,segment,side,mid,draw,lot){
+function nwHouseSite(road,segment,side,mid,draw,lot,designed=false){
  const m=nwCreateStructureMeter(),ps=road.points;
  let distance=mid;
  for(let i=1;i<segment;i++)distance+=nwRoadSegmentLength(ps[i-1],ps[i]);
@@ -17,6 +17,11 @@ function nwHouseSite(road,segment,side,mid,draw,lot){
  const end=nwRoadLocateStation(ps,distance,station.side,road.width,1e-6,m);
  if(typeof end==='string'||end.segment!==segment-1)return null;
  const {point,normal}=end,rotation=Math.atan2(-normal.x,normal.y)||0;
+ // Designed urban sites take their footprint and setback from
+ // nwWorldLot and the architect. Keep the same station and fallback
+ // height without constructing a discarded generic house first.
+ if(designed)return {road,segment,station,transform:{rotation},height:4+Math.floor(draw('height')*7),
+  path:[null,{x:point.x||0,y:point.y||0,z:0}],owner:lot.owner,center:lot.center};
  let setback,span,depth;
  if(lot){
   const [a,b,c,d]=lot.polygons[0].outer;
@@ -49,7 +54,7 @@ function nwRuralSites(city,world,p){
  const {plan,summary}=city,sites=[];
  const decks=new Set(world.entities.filter(e=>e.kind==='bridgeSpan').flatMap(e=>e.geometry.intervals.map(v=>v.carrierId)));
  const serial=e=>Number(e.id.split(':').at(-1));
- const roads=[...plan.roads].sort((a,b)=>serial(a)-serial(b));
+ const roads=plan.roads.map(road=>({road,n:serial(road)})).sort((a,b)=>a.n-b.n).map(row=>row.road);
  const regional=roads.slice(0,roads.length-summary.local.streets).filter(r=>!summary.towns?.roads.includes(r.id));
  // Broad phase for a rural house and its path. Keep the original route
  // objects so only the chosen frontage segment is exempt from access checks.
@@ -153,14 +158,14 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
  const districts=architecture?nwWorldDistricts(city,p):null;
  for(const {lot,index,expand} of selected){
   const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','town:'+index,k)/4294967296;
-  const s=nwHouseSite(lot.road,lot.segment,lot.side,lot.mid,draw,lot);
+  const s=nwHouseSite(lot.road,lot.segment,lot.side,lot.mid,draw,lot,architecture);
   if(s){
    const parcelId='e:'+ns+':'+(base.highWater-2*(capacity-index)-1);
    const site={...(architecture?nwWorldLot(s,lot,parcelId):s),index};
    if(expand){
     site.design=nwWorldProperty(site,districts,p);
     if(site.design?.record.requested&&!site.design.grand)expand(wide=>{
-     const next=nwHouseSite(wide.road,wide.segment,wide.side,wide.mid,draw,wide);
+     const next=nwHouseSite(wide.road,wide.segment,wide.side,wide.mid,draw,wide,true);
      if(!next)return false;
      const alternative={...nwWorldLot(next,wide,parcelId),index};
      const design=nwWorldProperty(alternative,districts,p);
@@ -198,6 +203,13 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
   highRow=Math.max(highRow,1+2*(s.design?.shape.wings.length??0));
   if(!s.owner)s.parcelId=extra(s,1);
  }
+ // Adjusted lots retain their parcel IDs through all capacity retries.
+ // Resolve each position once against the unchanged survey prefix.
+ let parcelIndex;
+ if(sites.some(s=>s.expanded)){
+  parcelIndex=new Map();
+  world.entities.forEach((e,i)=>{if(e.kind==='parcel')parcelIndex.set(e.id,i);});
+ }
  let simple=false;
  function build(n){
   const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
@@ -217,7 +229,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
     entities.push({id:s.parcelId,kind:'parcel',origin:'generated',geometry:{kind:'area',z:0,polygons:s.plot},payload:{role:'independent'}});
    }
    if(s.expanded){
-    const i=entities.findIndex(e=>e.id===s.parcelId),lot=entities[i];
+    const i=parcelIndex.get(s.parcelId),lot=entities[i];
     entities[i]={...lot,geometry:{...lot.geometry,polygons:s.plot}};
    }
    const main={id:house,kind:'building',origin:'generated',

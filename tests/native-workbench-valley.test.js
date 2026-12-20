@@ -307,3 +307,121 @@ test('RV3-09 | full frontage survives a density change and cannot be mutated thr
  assert.deepEqual(restored.bytes,bytes);
  assert.deepEqual(restored.summary.parcels.counts,counts);
 });
+
+test('RV3-13 | hillside route groups validate the completed network and expire on return or error',async()=>{
+ const {nwTryMountainNetwork}=await import('../src/native/mountain-roads.js');
+ const {nwEmptyProject}=await import('../src/native/engine/world-structure.js');
+ const ns='1'.repeat(32),id=n=>'e:'+ns+':'+n;
+ const fixture=()=>{
+  const project=nwEmptyProject('2'.repeat(32),ns,'Road trial'),w=project.world;
+  w.allocation.namespaces[0].highWater=6;
+  w.entities=[0,20,40,60].map((x,i)=>({id:id(i+1),kind:'junction',origin:'generated',geometry:{kind:'point',position:{x,y:0,z:0}},payload:{}}));
+  for(const n of [1,3])w.entities.push({id:id(n===1?5:6),kind:'road',origin:'generated',geometry:{kind:'path',interior:[]},payload:{startId:id(n),endId:id(n+1),class:'ordinary',rights:'public',width:3}});
+  return project;
+ };
+ for(const conflict of [false,true]){
+  const project=fixture(),w=project.world;
+  let expired;
+  const run=connect=>connect(project,{districts:[{road:id(6),center:{x:50,y:0},height:0,homes:1}]},10,[],false,false,false,{regionalWorld:true,support:new Map(),fixedCount:6});
+  const result=nwTryMountainNetwork(project,connect=>{
+   expired=connect;
+   const routes=run(connect);
+   assert.equal(routes.paths.length,1);
+   if(conflict){
+    const road=structuredClone(w.entities.at(-1));
+    road.id=id(++w.allocation.namespaces[0].highWater);
+    w.entities.push(road);
+   }
+   return routes;
+  });
+  assert.equal(result===null,conflict);
+  assert.throws(()=>run(expired),/Invalid regional road trial/);
+  assert.throws(()=>nwTryMountainNetwork(project,connect=>{expired=connect;throw Error('cancelled');}),/cancelled/);
+  assert.throws(()=>run(expired),/Invalid regional road trial/);
+ }
+});
+
+test('RV3-14 | private regional drafts reject broken road endpoints before editor admission',async()=>{
+ const {nwCheckRegionalDraft}=await import('../src/native/generation-foundation.js');
+ const {nwEmptyProject}=await import('../src/native/engine/world-structure.js');
+ const ns='1'.repeat(32),id=n=>'e:'+ns+':'+n;
+ const project=nwEmptyProject('2'.repeat(32),ns,'Regional trial'),w=project.world;
+ w.allocation.namespaces[0].highWater=4;
+ w.entities=[0,20].map((x,i)=>({id:id(i+1),kind:'junction',origin:'generated',geometry:{kind:'point',position:{x,y:0,z:0}},payload:{}}));
+ const road={id:id(3),kind:'road',origin:'generated',geometry:{kind:'path',interior:[]},payload:{startId:id(1),endId:id(2),class:'ordinary',rights:'public',width:3}};
+ w.entities.unshift(road);
+ for(const formatVersion of [28,30]){
+  const check=()=>nwCheckRegionalDraft(project,{formatVersion});
+  const before=structuredClone(project);
+  check();
+  assert.deepEqual(project,before);
+  road.payload.endId=id(4);
+  assert.throws(check);
+  road.payload.endId=id(2);
+  check();
+ }
+});
+
+test('RV3-15 | roadside and hillside finishing publishes one coherent editable world',async()=>{
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
+ const {rv2Recipe}=await import('../scripts/development/rv2-recipes.mjs');
+ const {wild,wildBase,...recipe}=rv2Recipe('medium',nwEarthPreset,NW_ARCHITECT_DEFAULTS);
+ const city=nwMountainWorld({...recipe,formatVersion:wildBase});
+ assert(city.summary.towns.infill.count>0);
+ const host=nwMountainHost();
+ host.open(city.bytes);
+ const {document,plan}=host.view(),world=document.project.world;
+ assert.deepEqual(plan,city.plan);
+ assert.deepEqual(document.canvas,city.propertyCanvas);
+ assert.equal(world.id,city.worldId);
+ const buildings=world.entities.filter(e=>e.kind==='building');
+ assert.equal(buildings.length,city.planning.counts.buildings);
+ assert.deepEqual(new Map(buildings.filter(e=>e.payload.label).map(e=>[e.id,e.payload.label])),city.propertyLabels);
+ const reopened=nwMountainHost();reopened.open(host.save());
+ assert.deepEqual(reopened.view().document.project,document.project);
+});
+
+test('RGEO-22B | generated homes, parcels, roads, vegetation and river banks respect the frame',async()=>{
+ const {nwMountainWorld}=await import('../src/native/mountains.js');
+ const {nwEarthPreset}=await import('../src/native/earth.js');
+ const {NW_ARCHITECT_DEFAULTS}=await import('../src/native/architecture-rules.js');
+ const {rv2Recipe}=await import('../scripts/development/rv2-recipes.mjs');
+ const {nwClassifyOccupiedArea}=await import('../src/native/engine/world-geometry.js');
+ const recipe=rv2Recipe('small',nwEarthPreset,NW_ARCHITECT_DEFAULTS);
+ const city=nwMountainWorld(recipe);
+ const {plan,document}=nwMountainHost().open(city.bytes);
+ const inside=(q,r=0)=>Math.abs(q.x)+r<=recipe.width/2&&Math.abs(q.y)+r<=recipe.height/2;
+ const land=plan.areas.find(a=>a.kind==='settlement');
+ const links=new Map(document.project.world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r.targetId]));
+ const homes=new Set(document.project.world.entities.filter(e=>e.kind==='building'&&e.payload.functionalClass==='access-required').map(e=>e.id));
+ let owned=0;
+ for(const area of plan.areas){
+  for(const part of area.polygons)assert(part.outer.every(q=>inside(q)));
+  if(!['building','parcel'].includes(area.kind))continue;
+  let id=area.id;
+  while(links.has(id))id=links.get(id);
+  if(id!==land.id)continue;
+  if(homes.has(area.id))owned++;
+  assert.equal(nwClassifyOccupiedArea(area.polygons,land.polygons),'contained');
+ }
+ assert(owned>0);
+ for(const line of [...plan.roads,...plan.paths])assert(line.points.every(q=>inside(q,line.width/2)));
+ for(const tree of city.wilderness.instances)assert(inside(tree,tree.radius));
+});
+
+test('RGEO-22B | diagonal outlet terminates at the edge and road width counts',async()=>{
+ const {nwBoundRiver,nwCheckWorldBox}=await import('../src/native/world-bounds.js');
+ const {nwConstructRiverBanks}=await import('../src/native/engine/world-water.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={width:240,height:240};
+ const river=nwConstructRiverBanks([{x:0,y:0},{x:120,y:60}],12);
+ const bank=nwBoundRiver(river,p,nwCreateStructureMeter());
+ assert(river.polygons[0].outer.some(v=>v.x>120));
+ assert.equal(Math.max(...bank.polygons[0].outer.map(v=>v.x)),120);
+ const path={kind:'accessPath',geometry:{kind:'freePath',points:[{x:100,y:0},{x:119.9,y:0}]},payload:{width:1}};
+ assert.throws(()=>nwCheckWorldBox({entities:[path]},p),/boundary/);
+ path.geometry.points[1].x=119.5;
+ nwCheckWorldBox({entities:[path]},p);
+});

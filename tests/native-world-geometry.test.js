@@ -502,3 +502,63 @@ test('RV3-10 | coincident road endpoints still require a shared junction and fai
  assert.equal(steps.next().done,true);
  assert.throws(validate,/compatible shared junction/);
 });
+
+test('RV3-12 | multilevel grid preserves signed boundaries, dense order, fallback and exact query budgets',async()=>{
+ const {nwBuildObstructionGrid:build,nwQueryObstructionGrid:query,nwSetResearchGridSize:setSize}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const box=(x,y,w=1,h=w)=>({minX:x,minY:y,maxX:x+w,maxY:y+h});
+ for(const size of [8,16,32]){
+  const m=meter();
+  if(size!==16)setSize(m,size);
+  const cells=[[-512,-512],[511,511],[-513,511],[512,-512],[-511,-513],[510,512],[0,-1],[-1,0]];
+  const boxes=cells.map(([x,y])=>box((x+.25)*size,(y+.25)*size));
+  for(let i=0;i<28;i++)boxes.push(box(-1,-1,2));
+  boxes.push(box(-20000,-20000,40000));
+  const grid=build(boxes.map(box=>({box})),m);
+  for(let i=0;i<6;i++)assert.deepEqual(query(grid,boxes[i],0,m),[i,36]);
+  const center=box(0,0,0),q=meter(),hits=query(grid,center,0,q);
+  assert.deepEqual(hits,Array.from({length:31},(_,i)=>i+6));
+  const spent=q.snapshot().spent;
+  assert.deepEqual(query(grid,center,0,meter(spent)),hits);
+  assert.throws(()=>query(grid,center,0,meter(spent-1)),/work exhausted/);
+  assert.equal(query(grid,boxes.at(-1),0,m),null);
+  assert.equal(query(null,center,0,m),null);
+ }
+});
+
+test('RV3-12 | projected buildings with holes retain terrain charges and invalidate on movement',async()=>{
+ const {nwEmptyProject:empty,nwCreateStructureMeter:meter}=await import('../src/native/engine/world-structure.js');
+ const {nwValidateGeometry:validate}=await import('../src/native/engine/world-geometry.js');
+ const f=empty(wn,ns,'Ridge');
+ const a=building(f,10,10,[poly(rect(0,0,12,10),[rect(3,2,4,4).reverse()])],Math.PI/8);
+ land(f,[poly(rect(60,60,4,4))]);
+ building(f,-25,5);
+ const band=eb(4,rect(0,0,50,50),5000);
+ add(f,band.kind,band.geometry,band.payload);
+ const m=meter();
+ validate(f,m);
+ const cost=m.snapshot().spent;
+ assert.equal(cost,701); // Measured on the RV3-11B reference.
+ assert.throws(()=>validate(f,meter(cost-1)),/work exhausted/);
+ a.geometry.transform.x=1;
+ assert.throws(()=>validate(f,meter()),/cliff/);
+ a.geometry.transform.x=10;
+ validate(f,meter(cost));
+});
+
+test('RV3-16 | separated plot edges retain clearance charges and exact tangency',async()=>{
+ const {nwGeometrySegmentsNear:near}=await import('../src/native/engine/world-geometry.js');
+ for(const swap of [false,true])for(const direction of [-1,1]){
+  const point=(x,y)=>swap?p(y,x*direction):p(x*direction,y);
+  const a=point(0,0),b=point(0,20),c=point(4,14),d=point(4,2);
+  for(const ends of [[a,b,c,d],[d,c,b,a]]){
+   const meter=nwCreateStructureMeter(5);
+   assert.equal(near(...ends,4-Number.EPSILON*2,meter),false);
+   assert.equal(meter.snapshot().spent,5);
+   const short=nwCreateStructureMeter(4);
+   assert.throws(()=>near(...ends,3,short),/work exhausted/);
+   assert.equal(short.snapshot().spent,4);
+   assert.equal(near(...ends,4,nwCreateStructureMeter()),true);
+  }
+ }
+});

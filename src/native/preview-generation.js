@@ -1,6 +1,8 @@
+import {nwCheckWorldBox,nwFitWorldOutlines,nwCheckPaint,nwTrimLocalStreets} from './world-bounds.js';
 import {nwFinishStudioSteps} from './studio-progress.js';
 import {nwDiagnosticCodeIs} from './engine/world-diagnostic.js';
 import {nwStudioShell} from './studio-shell.js';
+import {nwRenderPlan} from './engine/preview-renderer.js';
 import {nwPlanningGround} from './planning-ground.js';
 import {nwWaterfront,nwBankCensus,nwMetropolis} from './waterfront.js';
 import {nwEmptyCanvas} from './engine/world-canvas.js';
@@ -12,7 +14,7 @@ import {nwReserveClimbs} from './royal-reservations.js';
 import {nwMountainRoads} from './mountain-roads.js';
 import {nwSettleShelves} from './terraces.js';
 import {nwRoyalSurvey} from './land-survey.js';
-import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration,nwCheckRegionalDraft} from './generation-foundation.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwGeometryPointLocation,nwRoadTerminalDegrees,nwRoadCentreline,nwValidateRoadCorridorContact,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
@@ -1078,11 +1080,23 @@ function nwScreenTownStreets(base,lookup,proposed){
   if(water.some(poly=>nwGeometryPathHitsPolygons(points,radius,poly,meter)))throw Error('Town street crosses water.');
  }
 }
-function nwAttachTown(city,p,c,draft,node,source){
+// Later stages need canonical road order and geometry. Sort only private
+// draft arrays, never records belonging to a published editor view.
+function nwOrderRegionalDraft(doc,p){
+ const {project}=doc,{world}=project;
+ nwCheckRegionalDraft(project,p);
+ const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+ world.entities.sort(byId);world.relations.sort(byId);
+}
+function nwRegionalDraftPlan(doc,p){
+ nwOrderRegionalDraft(doc,p);
+ return nwRenderPlan(doc.project);
+}
+function nwAttachTown(city,p,c,draft,node,source,group){
  const base=source.project.world,{town}=draft,src=town.project.world;
  const serial=e=>Number(e.id.split(':').at(-1)),automatic=nwAutomaticTown(p.regionPlan.town);
  const original=base.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b))[c.id-1];
- const owner=automatic?original:{...original};
+ const owner={...original};
  const move=v=>{v.x=v.x-node.geometry.position.x+c.x||0;v.y=v.y-node.geometry.position.y+c.y||0;return v;};
  function doorstep(entities,translate){
   const meter=nwCreateStructureMeter();
@@ -1111,18 +1125,21 @@ function nwAttachTown(city,p,c,draft,node,source){
   }
   lookup?.set(ids.get(e.id),streets.get(e)??e);
  }
- if(automatic)try{nwScreenTownStreets(base,lookup,proposed);}
+ const links=copy(src.relations),removed=nwTrimLocalStreets(streets,hub,links,p);
+ for(const id of removed)lookup?.delete(id);
+ if(automatic)try{nwScreenTownStreets(base,lookup,proposed.filter(e=>!removed.has(e.id)));}
  catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
  // Only a surviving proposal needs private world lists and full records.
  const world={...base,entities:base.entities.slice(),relations:base.relations.slice(),
   allocation:{...base.allocation,namespaces:[ns,...base.allocation.namespaces.slice(1)]}};
  const doc={...source,project:{...source.project,world}};
- if(!automatic)world.entities[world.entities.indexOf(original)]=owner;
+ world.entities[world.entities.indexOf(original)]=owner;
  const landmarks=copy(town.settlement.landmarks??[]).filter(v=>!v.space);
  for(const v of landmarks)move(v);
  const detail={center:c.id,landmarks,compounds:new Set(town.settlement.household.properties.map(b=>b.principalId)).size,homes:0,wings:0,roads:[],wards:[],lots:0};
  for(const e of src.entities){
   if(e===node&&hub)continue;
+  if(removed.has(ids.get(e.id)))continue;
   const row=streets.get(e)??copy(e),g=row.geometry;
   if(g.kind==='area')area(g);
   if(e.kind==='settlement'){if(!nwAutomaticTown(p.regionPlan.town))owner.geometry=g;continue;}
@@ -1138,7 +1155,7 @@ function nwAttachTown(city,p,c,draft,node,source){
   world.entities.push(row);
  }
  if(!automatic)doorstep(world.entities.slice(base.entities.length),false);
- world.relations.push(...copy(src.relations));
+ world.relations.push(...links);
  if(town.canvas){
   const canvas=source.canvas??nwEmptyCanvas();
   doc.canvas={...canvas};
@@ -1154,6 +1171,10 @@ function nwAttachTown(city,p,c,draft,node,source){
   }
   doc.scatter=source.scatter?{...source.scatter,sources:source.scatter.sources.concat(scatter.sources)}:scatter;
  }
+ nwCheckWorldBox(world,p,base.entities.length);
+ nwCheckPaint(doc,p);
+ nwFitWorldOutlines(world,p,{streetGroups:new Map([[c.id,detail.roads]]),summary:{}},owner.id);
+ if(group)return {city:{...city,plan:nwRegionalDraftPlan(doc,p)},doc,detail};
  return {city:nwAdmitTown(city,p,doc),detail};
 }
 function nwRegionalRefusal(error){
@@ -1165,6 +1186,15 @@ export function nwWorldTowns(city,p,stepped=false,local=null){
  return stepped?steps:nwFinishStudioSteps(steps);
 }
 function* nwWorldTownsSteps(city,p,local){
+ if(city.summary.regionPlan.centers.length<2)return yield* nwBuildTownCores(city,p,local,false);
+ // Do not publish speculative cache entries on cancellation or refusal.
+ const trial=local&&{...local,cores:new Map(local.cores),support:new Map(local.support)};
+ const result=yield* nwBuildTownCores(city,p,trial,true);
+ if(!result)return yield* nwBuildTownCores(city,p,local,false);
+ if(local)Object.assign(local,{cores:trial.cores,support:trial.support,ground:trial.ground});
+ return result;
+}
+function* nwBuildTownCores(city,p,local,group){
  const towns={cores:[],fallback:[],wards:[],roads:[]};
  const total=city.summary.regionPlan.centers.length;
  let index=0,source;
@@ -1194,9 +1224,9 @@ function* nwWorldTownsSteps(city,p,local){
    const choices=new Set([nodes.slice().sort((a,b)=>near(a)-near(b))[0]]);
    for(const k of ['x','y'])for(const sign of [-1,1])choices.add(nodes.slice().sort((a,b)=>sign*(a.geometry.position[k]-b.geometry.position[k]))[0]);
    for(const node of choices)try{
-    const result=nwAttachTown(city,p,c,draft,node,source);
+    const result=nwAttachTown(city,p,c,draft,node,source,group);
     if(local&&approaches.length+key.length<=131072)local.cores.set(c.id,{approaches,key,draft});
-    city=result.city;source=null;
+    city=result.city;source=result.doc;
     const {roads,wards,...detail}=result.detail;
     towns.cores.push({...detail,requested,target:t.settings.target,streets:roads.length,districts:wards.length});
     towns.roads.push(...roads);towns.wards.push(...wards);
@@ -1209,10 +1239,14 @@ function* nwWorldTownsSteps(city,p,local){
   }
   if(reason)towns.fallback.push({center:c.id,reason});
  }
+ // The original full admission is mandatory before handing off to streets.
+ // If a combined archive fails, replay with individual editor admissions.
+ if(group&&towns.cores.length)try{city=nwAdmitTown(city,p,source);}
+ catch(error){nwRegionalRefusal(error);return null;}
  return {...city,summary:{...city.summary,towns}};
 }
-function nwWorldClimb(city,p,t,request,centers){
- const doc=nwTownDocument(city),{world}=doc.project,base=world.entities.length;
+function nwWorldClimb(city,p,t,request,centers,pass){
+ const doc=pass.read(city),{world}=doc.project,base=world.entities.length;
  const q={...t.landscape,spanX:p.width,spanY:p.height,repairPass:true,search:{ascent:1}};
  const serial=e=>Number(e.id.split(':').at(-1));
  const rows=world.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)).sort((a,b)=>serial(a)-serial(b));
@@ -1220,7 +1254,10 @@ function nwWorldClimb(city,p,t,request,centers){
  const survey=nwRoyalSurvey(q,rows.map(e=>({...e,parent:indices.get(e.payload.parentId)??null}))).finish(world).after;
  const owners=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b));
  const nearest=f=>centers.reduce((a,b)=>Math.hypot(f.x-b.x,f.y-b.y)<Math.hypot(f.x-a.x,f.y-a.y)?b:a);
- const reserve={base,connectedOnly:true,ownerAt:f=>owners[nearest(f).id-1].id};
+ const reserve={base,connectedOnly:true,bounds:p,withinReach:(f,outer)=>{
+  const c=nearest(f);
+  return outer.every(v=>Math.hypot(v.x-c.x,v.y-c.y)<=Math.max(c.reach,c.width)+30);
+ },ownerAt:f=>owners[nearest(f).id-1].id};
  const s=nwSettleShelves(doc.project,q,survey,request,p.regionPlan.buildingSeed,reserve);
  const counts=city.summary.regionPlan.centers.map(()=>0);
  if(!s.districts.length)return {city,counts,reason:'No connected shelf fit',attempts:s.routes.attempts};
@@ -1251,22 +1288,26 @@ function nwWorldClimb(city,p,t,request,centers){
   const trial={...world,entities:world.entities.map(e=>e.kind==='terrainBand'?structuredClone(e):e)};
   const candidate={...doc,project:{...doc.project,world:trial}};
   s.shelves=nwArchitectShelves(trial,s,q);
-  result=nwAdmitTown(city,p,candidate);
+  nwCheckWorldBox(trial,p);
+  nwFitWorldOutlines(trial,p,city);
+  result=pass.accept(city,p,candidate);
  }catch(error){
   reason=nwRegionalRefusal(error);
-  result=nwAdmitTown(city,p,doc);
+  nwCheckWorldBox(world,p);
+  nwFitWorldOutlines(world,p,city);
+  result=pass.accept(city,p,doc);
  }
  return {city:result,settlers:s,counts,wings,attempts:s.routes.attempts,ramps:s.routes.ramps,unmet:s.unmet,reason};
 }
 // When the street graph must follow a regional approach, send its actual
 // parcel and access relation through Town's fitter. Existing multi-building
 // estates, signed properties, landmarks and rural sites stay intact.
-function nwFitRegionalFrontage(city,p,t){
+function nwFitRegionalFrontage(city,p,t,pass){
  const {frontage}=city;
  if(!frontage?.size)return {city,count:0};
  const {engine,advanced,packs,nwEstateNames}=nwStudioFor(t).town(t,false,false,'options');
  const regions=new Set([...frontage.values()].map(s=>s.region));
- const doc=nwTownDocument(city),world=doc.project.world,canvas=doc.canvas??=nwEmptyCanvas();
+ const doc=pass.read(city),world=doc.project.world,canvas=doc.canvas??=nwEmptyCanvas();
  const s={districts:[...regions].map(region=>({region})),civic:{places:[]}};
  const settlement={charter:[],masons:[],household:{properties:[],attempted:0}};
  advanced.neighborhood={confluence:true,reclaim:true,living:true,centers:city.summary.regionPlan.centers,custom:!!(t.charter||t.household||t.builders)};
@@ -1281,13 +1322,34 @@ function nwFitRegionalFrontage(city,p,t){
   for(const g of guilds)names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
   for(const e of world.entities)if(names.get(e.id))e.payload.label=names.get(e.id);
  }
- return {city:nwAdmitTown(city,p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
+ return {city:pass.accept(city,p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
 }
 export function nwWorldUplands(city,p,stepped=false){
  const steps=nwWorldUplandsSteps(city,p);
  return stepped?steps:nwFinishStudioSteps(steps);
 }
+// Only the original terrain flag is needed between these passes. Each
+// proposal gets a private copy so a rejected bend or shelf cannot leak.
+const nwSerialUplands={read:nwTownDocument,accept:nwAdmitTown,finish:city=>city};
 function* nwWorldUplandsSteps(city,p){
+ if(!city.frontage?.size)return yield* nwFinishUplands(city,p,nwSerialUplands);
+ let pending;
+ const pass={
+  read:base=>pending?structuredClone(pending):nwTownDocument(base),
+  accept(base,recipe,doc){
+   nwOrderRegionalDraft(doc,recipe);
+   pending=doc;
+   return base;
+  },
+  finish:base=>pending?nwAdmitTown(base,p,pending):base
+ };
+ const result=yield* nwFinishUplands(city,p,pass);
+ if(result)return result;
+ // A combined archive can exceed a domain or editor budget. Retry each
+ // step separately from the original bytes with the original fallback rules.
+ return yield* nwFinishUplands(city,p,nwSerialUplands);
+}
+function* nwFinishUplands(city,p,pass){
  const {towns,regionPlan,buildings,parcels,local}=city.summary;
  const counts=buildings.counts.slice(),available=(parcels.eligible??parcels.counts).slice();
  let wings=0;
@@ -1299,7 +1361,7 @@ function* nwWorldUplandsSteps(city,p){
  const t=centers.length?nwRegionalProfile(p,centers[0]):null;
  let infill={count:0};
  if(t&&city.frontage)try{
-  const fit=nwFitRegionalFrontage(city,p,t);
+  const fit=nwFitRegionalFrontage(city,p,t,pass);
   ({city,...infill}=fit);wings+=infill.wings??0;
  }catch(error){infill.reason=nwRegionalRefusal(error);}
  let upper={},settlers={routes:{paths:[]}};
@@ -1314,7 +1376,7 @@ function* nwWorldUplandsSteps(city,p){
   }
   if(request.terrace||request.summit)try{
    yield [65,'Finding hillside sites','Checking slopes and street access'];
-   const result=nwWorldClimb(city,p,t,request,centers);
+   const result=nwWorldClimb(city,p,t,request,centers,pass);
    ({city,settlers=settlers,...upper}=result);
    for(const [i,n] of upper.counts.entries()){counts[i]+=n;available[i]+=n;}
    wings+=upper.wings??0;
@@ -1328,18 +1390,24 @@ function* nwWorldUplandsSteps(city,p){
  if(t){
   const landmarks=new Set(towns.cores.flatMap(c=>c.landmarks.map(v=>v.id)));
   for(const mode of [0,1,2])try{
-   const doc=nwTownDocument(city);
+   const doc=pass.read(city);
    const changes=nwSerpentineRoads(doc.project.world,settlers,t.landscape,mode);
-   if(changes.length)city=nwAdmitTown(city,p,doc);
+   if(changes.length){nwCheckWorldBox(doc.project.world,p);city=pass.accept(city,p,doc);}
    finish.bends=changes.length;break;
   }catch(error){finish.rejected.push(nwRegionalRefusal(error));}
   for(const widen of [true,false])try{
-   const doc=nwTownDocument(city);
+   const doc=pass.read(city);
    const plan=nwMetropolis(doc.project.world,t.settings,widen,landmarks);
    const growth=plan.districts.reduce((n,d)=>n+d.growth.length,0);
-   if(growth||plan.widened.length)city=nwAdmitTown(city,p,doc);
+   if(growth||plan.widened.length){nwCheckWorldBox(doc.project.world,p);city=pass.accept(city,p,doc);}
    finish.widened=plan.widened.length;finish.growth=growth;break;
   }catch(error){finish.rejected.push(nwRegionalRefusal(error));}
+ }
+ try{city=pass.finish(city);}
+ catch(error){
+  if(nwDiagnosticCodeIs(error,'INTERNAL_VERIFICATION_DEFECT'))throw error;
+  nwRegionalRefusal(error);
+  return null;
  }
  const {project,canvas}=nwTownDocument(city);
  const propertyLabels=new Map(project.world.entities.filter(e=>e.kind==='building'&&e.payload.label).map(e=>[e.id,e.payload.label]));

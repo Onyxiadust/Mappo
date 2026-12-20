@@ -1,7 +1,8 @@
+import {nwOnMap} from './world-bounds.js';
 import {nwShelfFrontage} from './shelf-frontage.js';
 import {nwEstateSite,nwEstateGround,nwGreatEstate} from './great-estates.js';
 import {nwArchitectureSummary,nwArchitectHouse,nwRecordProperty} from './grand-architects.js';
-import {nwMountainRoads} from './mountain-roads.js';
+import {nwMountainRoads,nwTryMountainNetwork} from './mountain-roads.js';
 import {nwMicroSurvey} from './land-survey.js';
 import {nwFrontageCuts,nwSurveyCandidate,nwPlotCorner,nwFitSurveyHome,nwFinishPlots} from './surveyors.js';
 import {nwQuarterOrder,nwQuarterBuilding,nwGrowthRoom} from './living-kingdom.js';
@@ -285,6 +286,23 @@ export function nwTerraces(project,settlement,p,scope=null,ground=null){
 // RGEO-07. Each street and all of its properties fit inside one checked
 // rectangle on one support. A local street is not a descent to the valley.
 export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
+ if(reserve?.connectedOnly){
+  // Before populate(), the planner only appends records and advances
+  // the allocation. Keep the original arrays intact for an exact retry.
+  const w=project.world,entities=w.entities,relations=w.relations,ns=w.allocation.namespaces[0];
+  const highWater=ns.highWater,trial={...reserve};
+  w.entities=entities.slice();w.relations=relations.slice();
+  let result;
+  try{
+   result=nwTryMountainNetwork(project,connect=>nwPlanShelves(project,q,survey,request,seed,trial,connect));
+  }finally{
+   if(!result){w.entities=entities;w.relations=relations;ns.highWater=highWater;}
+  }
+  if(result){Object.assign(reserve,trial);return result;}
+ }
+ return nwPlanShelves(project,q,survey,request,seed,reserve,nwMountainRoads);
+}
+function nwPlanShelves(project,q,survey,request,seed,reserve,connect){
  const world=project.world,m=nwCreateStructureMeter(),owner=world.entities.find(e=>e.kind==='settlement');
  const bands=world.entities.filter(e=>e.kind==='terrainBand'),water=world.entities.filter(e=>e.kind==='waterBody');
  const taken=[],districts=[],candidates=[],scanned=[],allocation=world.allocation.namespaces[0];
@@ -330,6 +348,8 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
   const pos=(x,y)=>({x:f.x+u*x-v*y||0,y:f.y+v*x+u*y||0});
   const box=(l,r,b,t)=>[{outer:[pos(l,b),pos(r,b),pos(r,t),pos(l,t)],holes:[]}];
   function safe(rect){
+   if(reserve?.withinReach&&!reserve.withinReach(f,rect[0].outer))return false;
+   if(reserve?.bounds&&rect[0].outer.some(v=>!nwOnMap(reserve.bounds,v,1.3)))return false;
 
    if(taken.some(p=>nwGeometryPolygonsContact(p,rect,m)))return false;
    const xs=rect[0].outer.map(p=>p.x),ys=rect[0].outer.map(p=>p.y);
@@ -381,7 +401,7 @@ export function nwSettleShelves(project,q,survey,request,seed,reserve=null){
    }
    if(!localOnly&&probes<limit){
     probes++;
-    const net=nwMountainRoads(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing,regional,probeCache);
+    const net=connect(project,{districts:[d]},q.roadGrade,guards.concat(side),climb||repairing,repairing,regional,probeCache);
     attempts+=net.attempts;
     if(!d.connected){
      world.entities.length=checkpoint[0];world.relations.length=checkpoint[1];allocation.highWater=checkpoint[2];

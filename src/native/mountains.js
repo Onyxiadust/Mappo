@@ -1,3 +1,4 @@
+import {nwCheckWorldBox,nwFitWorldOutlines,nwCheckPaint} from './world-bounds.js';
 import {nwTerrainDraftSteps} from './engine/world-terrain.js';
 import {nwStudioRunner,nwServeStudio} from './studio-worker.js';
 import {nwRestoreStudioSurvey,nwEnableStudioReuse,nwOpenStudioDraft} from './generation-foundation.js';
@@ -388,6 +389,8 @@ function* nwRegionalSteps(base,p,cache,tune){
  const city=yield* nwTerrainDraftSteps(nwRegionalStages(base,p,cache,tune));
  yield [94,'Checking the finished world','Verifying settlement ownership'];
  const doc=JSON.parse(new TextDecoder().decode(city.bytes)),world=doc.project.world;
+ nwCheckWorldBox(world,p);
+ nwCheckPaint(doc,p);
  if(city.summary.buildings){
   const counts=nwSettlementHomes(world,nwCreateStructureMeter());
   const empty=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)))
@@ -472,6 +475,14 @@ function* nwRegionalStages(base,p,cache,tune){
   }
   return result;
  }
+ const city=yield* nwPopulatedRegion(base,p,cache,tune);
+ if(!city.summary.buildings)return city;
+ const doc=JSON.parse(new TextDecoder().decode(city.bytes));
+ if(!nwFitWorldOutlines(doc.project.world,p,city))return city;
+ const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);
+ return {...city,bytes,plan:view.plan,planning};
+}
+function* nwPopulatedRegion(base,p,cache,tune){
  const {parcelSeed,density,buildingSeed,architecture,locked,...upstream}=p.regionPlan;
  const stage=p.stage??p.formatVersion,key=JSON.stringify([p.formatVersion,nwPhysicalTuning(tune),upstream,upstream.town?[density,buildingSeed,parcelSeed,architecture]:null]);
  let city,distributed;
@@ -611,6 +622,7 @@ function nwBuildLandscape(p,bands,hydrology){
  const waters=hydrology?hydrology.waters:p.formatVersion===16?nwDeluge(p,bands):[];
  for(const {name,waterKind,geometry} of waters)
   project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
+ nwCheckWorldBox(project.world,p);
  const ground=pipeline.ground(project);
  project.world.allocation.namespaces[0].highWater=project.world.entities.length;
  const {settlement,terraces}=pipeline.settle(project,p,ground);

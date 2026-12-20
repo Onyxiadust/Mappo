@@ -1,3 +1,4 @@
+import {nwBoundRiver} from './world-bounds.js';
 import {nwReadEarth} from './earth.js';
 import {nwConstructRiverBanks} from './engine/world-water.js';
 import {nwRiverLip,nwGeometryPolygonsContact} from './engine/world-geometry.js';
@@ -111,7 +112,7 @@ export function nwDeluge(p,bands){
     return point(start.x+(end.x-start.x)*t+(end.y-start.y)*f,start.y+(end.y-start.y)*t-(end.x-start.x)*f);
    });
    try{
-    const geometry=nwConstructRiverBanks(path,thickness);
+    const geometry=nwBoundRiver(nwConstructRiverBanks(path,thickness),p,nwCreateStructureMeter());
     if(bands.some(b=>!!nwRiverLip(geometry.polygons,b.outer,nwCreateStructureMeter())!==start.rims.includes(b)))continue;
     // Separate outlets must stay independent. Only the tributary
     // may meet the trunk, and only on the final approach to its join.

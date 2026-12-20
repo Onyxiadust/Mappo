@@ -67,7 +67,7 @@ function nwWildLandscape(grid,p,tune){
   const roll=draw(c.i,2);
   const kind=farm?(roll<.52?'grain':roll<.78?'pasture':'orchard'):zone?zone.kind:bank?'bank':
    c.height>0?(roll<.28?'scree':'high'):roll<.23?'meadow':'wood';
-  const r=Math.min(c.span/2-.6,scale*(farm?.047:.085*(1+(tune.groveSize??0)/170))*(.52+.68*draw(c.i,3)));
+  const r=Math.min(p.width/2-Math.abs(c.x)-1,p.height/2-Math.abs(c.y)-1,c.span/2-.6,scale*(farm?.047:.085*(1+(tune.groveSize??0)/170))*(.52+.68*draw(c.i,3)));
   if(r<5)continue;
   const score=r*(.4+draw(c.i,4))*(farm?1.4:bank?1.1:1);
   // Avoid the usual bias towards only the largest flat clearings.

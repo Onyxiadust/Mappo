@@ -401,7 +401,15 @@ function nwGeoGridRange(b,pad=0,size=NW_GEO_GRID_SIZE){
  return [Math.floor((b.minX-pad)/size),Math.floor((b.maxX+pad)/size),Math.floor((b.minY-pad)/size),Math.floor((b.maxY+pad)/size)];
 }
 function nwGeoGridCells(r){return (r[1]-r[0]+1)*(r[3]-r[2]+1);}
-function nwGeoGridEach(r,fn){for(let x=r[0];x<=r[1];x++)for(let y=r[2];y<=r[3];y++)fn(x+','+y);}
+// Pack the common range into an exact integer. Use a different key type
+// outside it so distant cells and coarse levels can never alias local ones.
+function nwGeoCellKey(level,x,y){
+ return level<=1024&&x>=-512&&x<512&&y>=-512&&y<512
+  ?level*1048576+(x+512)*1024+(y+512):level+'|'+x+','+y;
+}
+function nwGeoGridEach(r,level,fn){
+ for(let x=r[0];x<=r[1];x++)for(let y=r[2];y<=r[3];y++)fn(nwGeoCellKey(level,x,y));
+}
 
 function nwAccelerationOriginalnwGeoGridBuild(rows,m,prior=null,retain=false){
  if(rows.length<NW_GEO_GRID_MIN_ROWS)return {index:null,mode:'scan'};
@@ -428,7 +436,7 @@ function nwAccelerationOriginalnwGeoGridBuild(rows,m,prior=null,retain=false){
  }
  const layerSizes=[...layers].sort((a,b)=>{m.spend();return a-b;});
  function add(index,i,r,level){
-  m.spend();nwGeoGridEach(r,key=>{m.spend();key=level+'|'+key;let bucket=index.buckets.get(key);if(!bucket){bucket=[];index.buckets.set(key,bucket);}bucket.push(i);});
+  m.spend();nwGeoGridEach(r,level,key=>{m.spend();let bucket=index.buckets.get(key);if(!bucket){bucket=[];index.buckets.set(key,bucket);}bucket.push(i);});
  }
  function removeAt(bucket,i){
   const j=bucket.findIndex(v=>{m.spend();return v===i;});
@@ -438,7 +446,7 @@ function nwAccelerationOriginalnwGeoGridBuild(rows,m,prior=null,retain=false){
  if(compatible){
   for(const i of changed){
    m.spend();const old=prior.ranges[i],level=prior.levels[i];
-   nwGeoGridEach(old,key=>{m.spend();key=level+'|'+key;const bucket=prior.buckets.get(key);
+   nwGeoGridEach(old,level,key=>{m.spend();const bucket=prior.buckets.get(key);
     if(!bucket)nwGeoFail('internal index bucket missing','INTERNAL_VERIFICATION_DEFECT');
     removeAt(bucket,i);if(!bucket.length)prior.buckets.delete(key);
    });
@@ -454,15 +462,34 @@ function nwAccelerationOriginalnwGeoGridBuild(rows,m,prior=null,retain=false){
 }
 function nwGeoGridQuery(index,b,pad,min,m){
  if(!index)return null;
- const queries=[];let cells=0;
- for(const level of index.layerSizes){
+ // Validate every layer before visiting buckets, preserving the fallback
+ // and the exact order of meter charges. Most queries use just one layer.
+ const layers=index.layerSizes,ranges=layers.length>1?[]:null;
+ let first,cells=0;
+ for(const level of layers){
   m.spend();const r=nwGeoGridRange(b,pad+1e-8+1e-7,level),n=nwGeoGridCells(r);
   if(!r.every(Number.isSafeInteger)||!Number.isSafeInteger(n)||n<1||(cells+=n)>NW_GEO_GRID_QUERY_CAP)return null;
-  queries.push([level,r]);
+  if(ranges)ranges.push(r);else first=r;
  }
- const out=new Set(),visit=i=>{m.spend();if(i>=min)out.add(i);};
- for(const [level,r]of queries)nwGeoGridEach(r,key=>{m.spend();for(const i of index.buckets.get(level+'|'+key)||[])visit(i);});
- const ordered=[];for(const i of out){m.spend();ordered.push(i);}
+ // Small neighborhoods need only the result array. Switch to a Set for
+ // crowded cells, retaining first encounter order for the metered sort.
+ const ordered=[];
+ let seen=null;
+ for(let j=0;j<layers.length;j++){
+  const level=layers[j],r=ranges?ranges[j]:first;
+  for(let x=r[0];x<=r[1];x++)for(let y=r[2];y<=r[3];y++){
+   m.spend();
+   const bucket=index.buckets.get(nwGeoCellKey(level,x,y));
+   if(!bucket)continue;
+   for(const i of bucket){
+    m.spend();
+    if(i<min||(seen?seen.has(i):ordered.includes(i)))continue;
+    ordered.push(i);
+    if(seen)seen.add(i);else if(ordered.length===12)seen=new Set(ordered);
+   }
+  }
+ }
+ for(let i=0;i<ordered.length;i++)m.spend();
  return ordered.sort((a,b)=>{m.spend();return a-b;});
 }
 
@@ -493,6 +520,14 @@ function nwGeoPointNearSegment(p,a,b,r,m){
  const cross=nwGeoCross(v,w);return cross*cross<=r2*length;
 }
 function nwGeoSegmentsNear(a,b,c,d,r,m){
+ // A strict gap on either axis also rejects all four endpoint tests.
+ // Use the same subtraction as nwGeoPointNearSegment and keep each
+ // individual charge so even exhaustion at the work limit is unchanged.
+ if(r>=0&&(Math.min(a.x,b.x)-Math.max(c.x,d.x)>r||Math.min(c.x,d.x)-Math.max(a.x,b.x)>r||
+    Math.min(a.y,b.y)-Math.max(c.y,d.y)>r||Math.min(c.y,d.y)-Math.max(a.y,b.y)>r)){
+  m.spend();m.spend();m.spend();m.spend();m.spend();
+  return false;
+ }
  if(nwGeoSegment(a,b,c,d,m)!=='disjoint')return true;
  return nwGeoPointNearSegment(a,c,d,r,m)||nwGeoPointNearSegment(b,c,d,r,m)||
         nwGeoPointNearSegment(c,a,b,r,m)||nwGeoPointNearSegment(d,a,b,r,m);
@@ -925,7 +960,7 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  if(terrainPresent){
   const rows=[];
   for(const e of entities.values()){m.spend();if(e.kind==='terrainBand')rows.push(e);}
-  nwTerrainSupports(entities,project.world.relations,nwPrepareTerrainBands(rows,m),m);
+  nwTerrainSupports(entities,project.world.relations,nwPrepareTerrainBands(rows,m),m,buildings);
  }
  if(indexContext!==null)NW_GEO_INDEX_CONTEXTS.set(indexContext,{roads:ri,buildings:bi});
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:roads.length,buildings:buildings.length,work:m.snapshot(),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:rState.mode,buildings:bState.mode})}:{})});
@@ -1459,7 +1494,8 @@ export function nwRiverLip(polygons,ring,m){
  lip.push(end.p);
  return {lip,shear:start.i===end.i&&!wet?(start.shear+end.shear)/2:0};
 }
-function nwTerrainSupports(entities,relations,model,m){
+function nwTerrainSupports(entities,relations,model,m,buildings){
+ let buildingIndex=0;
  const bands=model.bands.map(e=>{
   m.spend();
   const ring=e.geometry.polygons[0].outer,box=nwGeoBox(ring,m);
@@ -1522,8 +1558,24 @@ function nwTerrainSupports(entities,relations,model,m){
     });break;
    }
    case 'building':case 'parcel':case 'waterBody':{
-    const polygons=nwGeometryWorldPolygons(e,m),drops=[];
-    check(e,nwGeoPolyBox(polygons,m),0,(band,fail)=>{
+    // The geometry pass just projected these buildings in entity order.
+    // Reuse only this invocation's private rows. Replay each projection and
+    // outer-box charge, including holes, so tight budgets fail identically.
+    const row=e.kind==='building'?buildings[buildingIndex++]:null;
+    let polygons,box;
+    if(row&&row.id===e.id&&nwIsNativeWorkMeter(m)){
+     polygons=row.polygons;box=row.box;
+     for(const p of polygons){
+      for(let i=0;i<p.outer.length;i++)m.spend();
+      for(const hole of p.holes)for(let i=0;i<hole.length;i++)m.spend();
+     }
+     m.spend();
+     for(const p of polygons)for(let i=0;i<p.outer.length;i++)m.spend();
+    }else{
+     polygons=nwGeometryWorldPolygons(e,m);box=nwGeoPolyBox(polygons,m);
+    }
+    const drops=[];
+    check(e,box,0,(band,fail)=>{
      if(e.kind==='waterBody'&&e.payload.waterKind==='river'&&nwRiverLip(polygons,band.ring,m)){
       drops.push(band);return false;
      }

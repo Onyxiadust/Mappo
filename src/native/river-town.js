@@ -1216,8 +1216,28 @@ export function nwArchitectShelves(w,settlers,q){
 // RGEO-09N. Keep the winning compact plan intact while testing a second
 // street network on the same terrain. Compare occupied sites, not road count.
 export function nwLivingWatershed(p,build,world,drafts,proposal=null){
- const q=p.landscape,base=proposal?build():nwRebuildTown(p,build,world),a=base.settlers;
- if(proposal)a.reconstruction={choice:proposal.name,attempted:true};
+ const q=p.landscape;
+ // Keep the already admitted terrain until the compact layout has also
+ // passed its water and reversible edit checks. Never retry a fixed proposal.
+ let original;
+ const base=proposal?build():nwRebuildTown(p,guide=>{
+  const draft=build(guide);
+  if(guide===null)original=draft;
+  return draft;
+ },world);
+ if(proposal)base.settlers.reconstruction={choice:proposal.name,attempted:true};
+ const result=nwFitWatershed(q,base,build,world,drafts);
+ if(original&&original!==base&&result.exhausted){
+  const retry=nwFitWatershed(q,original,build,world,drafts);
+  const wet=retry.city.settlers.watersheds;
+  if(wet.basins.length||wet.falls)return retry.city;
+ }
+ return result.city;
+}
+
+function nwFitWatershed(q,base,build,world,drafts){
+ const a=base.settlers;
+ let exhausted=false;
  let city=base;
  const diary={rerouted:false,basins:[],falls:0};
  function census(c){
@@ -1324,10 +1344,10 @@ export function nwLivingWatershed(p,build,world,drafts,proposal=null){
  }
  if(diary.basins.length||diary.falls){
   try{city=drafts.get(city).admit(w);}
-  catch(e){diary.waterFailure=reject(e);diary.basins=[];diary.falls=0;}
+  catch(e){diary.waterFailure=reject(e);exhausted=nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED');diary.basins=[];diary.falls=0;}
  }
  city.settlers.watersheds=diary;
- return city;
+ return {city,exhausted};
 }
 
 // RGEO-09O. Work between the trunk road reservation and the first lot.

@@ -1,3 +1,4 @@
+import {nwCheckWorldBox,nwOnMap} from './world-bounds.js';
 import {nwFinishStudioSteps} from './studio-progress.js';
 // A Studio-only rebuild. The draft keeps its recipe and its world identity.
 // Only streets explicitly recorded by the local generators can be retired.
@@ -79,7 +80,7 @@ function trim(city,doc,area,center){
  if(doc.canvas)for(const key of ['objects','regions'])doc.canvas[key]=doc.canvas[key].filter(r=>!ids.has(r.targetId));
  return new Set([...locals].filter(id=>!ids.has(id)));
 }
-function guard(plan){
+function guard(plan,recipe){
  const obstacles=[],rims=[];
  for(const a of plan.areas){
   if(['waterBody','building','parcel'].includes(a.kind))obstacles.push({...studioRegenerationBounds(a.polygons),polygons:a.polygons});
@@ -90,12 +91,14 @@ function guard(plan){
  const paths=plan.paths.filter(p=>p.kind==='accessPath');
  return {
   blocked(a,b,width){
+   if(!nwOnMap(recipe,a,width/2)||!nwOnMap(recipe,b,width/2))return true;
    const m=nwCreateStructureMeter(),d=width/2,box={l:Math.min(a.x,b.x)-d,r:Math.max(a.x,b.x)+d,b:Math.min(a.y,b.y)-d,t:Math.max(a.y,b.y)+d};
    return obstacles.some(o=>overlaps(box,o)&&nwGeometryPathHitsPolygons([a,b],d,o.polygons,m))||
     paths.some(p=>p.points.some((q,i)=>i&&nwGeometrySegmentsNear(a,b,p.points[i-1],q,d+p.width/2,m)))||
     rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&nwGeometrySegmentsNear(a,b,r.a,r.b,d,m));
   },
   unsafe(polygons){
+   if(polygons.some(q=>q.outer.some(v=>!nwOnMap(recipe,v))))return true;
    const m=nwCreateStructureMeter(),box=studioRegenerationBounds(polygons),ring=polygons[0].outer;
    return obstacles.some(o=>overlaps(box,o)&&nwGeometryPolygonsContact(polygons,o.polygons,m))||
     rims.some(r=>r.l<=box.r&&r.r>=box.l&&r.b0<=box.t&&r.t>=box.b&&ring.some((q,i)=>nwSegmentRelation(r.a,r.b,q,ring[(i+1)%ring.length],m)!=='disjoint'));
@@ -127,7 +130,7 @@ function* nwRegenerateSettlementSteps(city,id,seed){
  const p={...city.recipe,formatVersion,regionPlan:{...city.recipe.regionPlan,streetSeed:seed,parcelSeed:seed,buildingSeed:seed}};
  yield [15,'Checking regional connections'];
  const base=nwStartGeneration('landscape',p).admit(doc);
- const refill={center:number,area,anchors:nodes,...guard(base.view.plan)};
+ const refill={center:number,area,anchors:nodes,...guard(base.view.plan,p)};
  const network={...city,refill,bytes:base.bytes,plan:base.view.plan,summary:{...city.summary,regionPlan:{...city.summary.regionPlan,centers}}};
  yield [35,'Rebuilding local streets'];
  const streets=nwLocalStreets(network,p);
@@ -139,6 +142,7 @@ function* nwRegenerateSettlementSteps(city,id,seed){
   throw Error('No complete set of homes fits these streets. Try another layout or widen the outline.');
  yield [87,'Checking homes and vegetation'];
  const final=JSON.parse(new TextDecoder().decode(built.bytes)),project=final.project;
+ nwCheckWorldBox(project.world,p);
  const homes=nwSettlementHomes(project.world,nwCreateStructureMeter());
  if([...homes.values()].includes(0))throw Error('Every settlement needs a functional building.');
  const labels=new Map(),active=new Set();

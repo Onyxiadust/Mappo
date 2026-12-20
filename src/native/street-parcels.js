@@ -89,11 +89,21 @@ function nwStreetLots(network,p,world,scale,layouts){
     const key=row.center+':'+j+':'+side;
     const draw=k=>nwDiversityWord(p.regionPlan.parcelSeed,'parcels',key,k)/4294967296;
     const at=(s,t)=>({x:round(a.x+ux*s-uy*t*side),y:round(a.y+uy*s+ux*t*side)});
+    // Width and depth retries keep one road station. Cache just its
+    // ward lookup, including misses. Replay the work for a successful
+    // lookup on each new candidate's meter. Occupancy is always live.
+    let station;
     function place(mid,w,h,taper,order,occupied=lots){
-     const m=nwCreateStructureMeter(),front=at(mid,verge);
-     const district=wardsHere.find(d=>front.x>=d.left&&front.x<=d.right&&front.y>=d.bottom&&front.y<=d.top&&
-      nwGeometryPointLocation(front,d.ward.polygons,m)==='inside');
-     if(!district)return false;
+     if(station?.mid===mid&&!station.district)return false;
+     const m=nwCreateStructureMeter();
+     if(station?.mid!==mid){
+      const front=at(mid,verge);
+      const district=wardsHere.find(d=>front.x>=d.left&&front.x<=d.right&&front.y>=d.bottom&&front.y<=d.top&&
+       nwGeometryPointLocation(front,d.ward.polygons,m)==='inside');
+      station={mid,front,district,work:district?m.snapshot().spent:0};
+      if(!district)return false;
+     }else m.spend(station.work);
+     const {front,district}=station;
      const ward=district.ward;
      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
@@ -144,9 +154,9 @@ function nwStreetLots(network,p,world,scale,layouts){
      // Slide a minimum 5 by 6 m footprint along gaps, including the
      // unused ends of short streets. Expand it only where clearance holds.
      for(let x=lo+.05;x+5<hi;x+=1){
-      const order=draw('gap'+x);
-      let lot=place(x+2.5,2.5,6,1,order);
+      let lot=place(x+2.5,2.5,6,1,undefined);
       if(!lot)continue;
+      const order=draw('gap'+x);lot.order=order;
       let width=5;
       const target=scale*(9+draw('width'+x)*6),depth=10+draw('length'+x)*10;
       while(width+1<=target&&x+width+1<hi){
@@ -171,9 +181,9 @@ function nwStreetLots(network,p,world,scale,layouts){
      const end=lo+verge+step*(i+1+(i+1<count?(draw('split'+i)-.5)*.32:0));
      const mid=(start+end)/2,half=(end-start-.35)/2;
      start=end;
-     const depth=10+draw('depth'+i)*10,taper=1-draw('rear'+i)*.22;
+     const depth=10+draw('depth'+i)*10,taper=1-draw('rear'+i)*.22,order=draw('order'+i);
      search:for(let w=half;w>=2.5;w*=.8)for(let h=depth;h>=6;h*=.8){
-      const lot=place(mid,w,h,taper,draw('order'+i));
+      const lot=place(mid,w,h,taper,order);
       if(lot){lots.push(lot);break search;}
      }
     }

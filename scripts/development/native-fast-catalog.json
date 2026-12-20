@@ -842,7 +842,10 @@
         "RV2 road clearance agrees with exact integer projection and preserves tangency",
         "RV2 parcel midpoint checks preserve holes, shared edges and slivers",
         "RV3-10 | draft geometry tracks poses, road endpoints, widths, pair order and exact budget failures",
-        "RV3-10 | coincident road endpoints still require a shared junction and failed candidates never seed clearance"
+        "RV3-10 | coincident road endpoints still require a shared junction and failed candidates never seed clearance",
+        "RV3-12 | multilevel grid preserves signed boundaries, dense order, fallback and exact query budgets",
+        "RV3-12 | projected buildings with holes retain terrain charges and invalidate on movement",
+        "RV3-16 | separated plot edges retain clearance charges and exact tangency"
       ],
       "deferred": [
         "Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law"
@@ -1359,7 +1362,12 @@
         "Royal Cartographers | terrain preferences preserve neutral contours and integral elevations",
         "Royal Cartographers | each hydrology preference changes a fixed survey and replays",
         "Royal Cartographers | v30 replays an adjusted regional plan without changing its base",
-        "RV3-09 | full frontage survives a density change and cannot be mutated through the returned archive"
+        "RV3-09 | full frontage survives a density change and cannot be mutated through the returned archive",
+        "RV3-13 | hillside route groups validate the completed network and expire on return or error",
+        "RV3-14 | private regional drafts reject broken road endpoints before editor admission",
+        "RV3-15 | roadside and hillside finishing publishes one coherent editable world",
+        "RGEO-22B | generated homes, parcels, roads, vegetation and river banks respect the frame",
+        "RGEO-22B | diagonal outlet terminates at the edge and road width counts"
       ],
       "deferred": []
     },

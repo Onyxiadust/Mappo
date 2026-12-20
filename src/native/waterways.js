@@ -1,3 +1,4 @@
+import {nwBoundRiver} from './world-bounds.js';
 import {nwNaturalRelief} from './earth.js';
 import {nwDrainagePoint,nwDryEarth,nwReadDeluge} from './deluge.js';
 import {NW_LIMITS,nwCreateStructureMeter} from './engine/world-structure.js';
@@ -268,7 +269,7 @@ export function nwWaterways(p,bands,tune={}){
      return nwWetPoint(next.x,next.y);
     });
     try{
-     const geometry=nwConstructRiverBanks(path,width,m);
+     const geometry=nwBoundRiver(nwConstructRiverBanks(path,width,m),p,m);
      // No crossings can also mean a wide channel surrounds an entire
      // small cliff. Reject that outlet before admitting the river.
      if(bands.some(b=>{
