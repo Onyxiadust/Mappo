@@ -132,7 +132,9 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
   pick:point=>card?.pick(point),dismiss:()=>card?.dismiss(),clearObject:()=>card?.clearObject(),
   activate,active:()=>tools.current(),
   setCommands(registry){commandSet=registry;commandMenu.connect(registry);contextual.connect(registry);},
-  openContext:(x,y,kind,point)=>commandMenu.open(x,y,kind,point),closeContext:()=>commandMenu.close(),
+  // The full workbench exposes the complete creation menu. Command
+  // availability and physical validation still come from the registry.
+  openContext:(x,y,kind,point)=>commandMenu.open(x,y,fullControls?undefined:kind,point),closeContext:()=>commandMenu.close(),
   canTranslate:()=>tools.current()==='select',
   canModifierTranslate:()=>tools.current()==='select',
   handleMode:()=>'all',

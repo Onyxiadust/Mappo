@@ -80,7 +80,7 @@ export async function qualifyRcv09d(browser,engine,group,directory){
   await get('style-open').click();await get('style-creator').locator('summary').click();
  };
  try{
-  await p.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
+  await p.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');
   await p.waitForFunction(()=>document.querySelector('#nw-status').textContent==='Native city generated');
   if(group==='api'){
    const before=await state(),h=await history();

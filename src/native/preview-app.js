@@ -492,6 +492,9 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  let plusHit=null;
  function hidePlus(){if(plusHit){plusHit=null;plus.hidden=true;}}
  function edgePlus(point,handlesChecked=false){
+  // The full workbench uses explicit Insert mode and review. Re-selecting
+  // a road or bank must never commit an extra point in that workflow.
+  if(workbench.fullControls||vertexMode()==='insert')return null;
   if(!point||!vertexGuide||vertexBase!==host.view()||selectedIds.length!==1||vertexGuide.id!==selectedId||
      !camera||review||gesture||moveKey||weldPick||bridgePick||terrainPanel?.drawing()||collection?.placing||
      roadDraft||landDraft||insertionDraft||stampDraft||surveyMode!=='off'||el('nw-frontage-pick').checked||
