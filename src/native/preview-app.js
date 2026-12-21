@@ -177,6 +177,8 @@ import {nwMountTerrainPanel,nwTerrainTranslation} from './preview-terrain.js';
 export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  if(!doc&&typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope)return nwStudioWorkerEntry();
  const el=id=>doc.getElementById(id),canvas=el('nw-map'),ctx=canvas.getContext('2d');
+ // Historical builds share this template. Retire the command only in the current editor.
+ el('nw-context-related')?.remove();
  // Keep the frozen standalone template unchanged. Mount the readable
  // failure summary around its existing, still available technical evidence.
  const diagnosticPanel=el('nw-diagnostic'),diagnosticHeadline=doc.createElement('strong'),diagnosticIssues=doc.createElement('ul'),diagnosticObjects=doc.createElement('ul'),diagnosticTechnical=doc.createElement('details'),diagnosticTechnicalTitle=doc.createElement('summary');

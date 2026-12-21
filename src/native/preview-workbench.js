@@ -1053,7 +1053,7 @@ function nwCompactSelection(doc,aside,api,close){
   function change(){
    const next=number.valueAsNumber;
    if(next===value){resetField();return;}
-   if(!Number.isFinite(next)||next<min||next>max){resetField();note('Choose a value from '+min+' to '+max+' '+unit+'.',true);return;}
+   if(!Number.isFinite(next)||next<min||next>max){resetField();note('Enter a value between '+min+' and '+max+' '+unit+'.',true);return;}
    if(!edit(request(next)))resetField();
   }
   function bump(sign){number.value=Math.min(max,Math.max(min,Number((value+step*sign).toFixed(4))));change();}
