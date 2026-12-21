@@ -5,7 +5,7 @@ import {NW_ARTWORK_UPDATES_DOMAIN,nwPinArtworkChanges,nwPlanArtworkUpdate,nwPlan
 import {NW_PRESET_UPDATES_DOMAIN,nwCanonicalPresetUpdates,nwPresetCombinedSummary,nwPinPresetChanges,nwPlanPresetUpdate,nwPlanPresetTracking} from './world-preset-updates.js';
 import {NW_MATCHING_DOMAIN,nwValidateMatching,nwMatchingImpact,nwMatchingAfterPhysical,nwMatchingEmpty,nwResolveMatching,nwCanonicalMatching} from './world-matching.js';
 import {NW_ARTWORK_DOMAIN,nwValidateArtwork,nwEmptyArtwork,nwArtworkEmpty,nwArtworkStructural,nwArtworkChanges,nwArtworkAfterPhysical} from './world-artwork.js';
-import {NW_CANVAS_DOMAIN,nwValidateCanvas,nwCanvasEmpty,nwCanvasChanges,nwCanvasSyncOrder,nwCanvasAfterPhysical} from './world-canvas.js';
+import {nwEmptyCanvas,nwCanvasContext,nwCanvasPoint,nwCanvasResolved,NW_CANVAS_DOMAIN,nwValidateCanvas,nwCanvasEmpty,nwCanvasChanges,nwCanvasSyncOrder,nwCanvasAfterPhysical} from './world-canvas.js';
 import {NW_SCATTER_DOMAIN,NW_SCATTER_CURRENT,nwEvaluateScatter,nwValidateScatterState,nwScatterValidateRequest} from './world-scatter.js';
 import {nwValidateCityPalette,nwHasPaletteScopes,nwHasPalettePaint,nwHasPaletteBrush,nwHasPaletteUpdates} from './world-palette.js';
 import {nwReflexActive,nwBeginOwnedStructure,nwBeginInfrastructureStructure,nwOwnedRetainAllocation,nwOwnedStructureKnown} from './world-structure.js';
@@ -517,7 +517,26 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
     success=true;return Object.freeze({...jurisdiction.setup});
   }finally{closeFrozen();closePreparationStructure();lastPreparationBase=base;const elapsed=performance.now()-start;if(editorQualifiedProfile)preparationBudget.ms+=elapsed;lastPreparationWork=Object.freeze({success,revision:base.revision,...m.snapshot(),ms:editorQualifiedProfile?preparationBudget.ms:elapsed,...(editorQualifiedProfile?{kind:light?'scribe':'district',preparationFacts:preparationBudget.facts.stats()}:{})});}
  }
- function prepare(request,kind,allowGroupClearance=false,directOnly=false,scatterConversion=null){
+ // A new roof belongs to the same physical history entry as its building.
+ // Derive its target independently on Review and Apply. Never accept a target ID.
+ function placementCanvas(state,intent,effects,roof){
+  if(!roof)return state;
+  const created=effects.filter(e=>e.kind==='building'&&e.action==='create');
+  const copy=intent.operation==='replicate'&&intent.mode==='copy'&&intent.targetIds.length===1;
+  if((intent.operation!=='building-create'&&!copy)||created.length!==1)throw new NwDiagnosticError('INVALID_INPUT','Expected one new building');
+  const canvas=state??nwEmptyCanvas();
+  const targetId=created[0].id;
+  if(copy&&canvas.objects.some(row=>row.targetId===targetId)){
+   // The duplicate keeps the displayed roof even if a new ID would draw different regional weights.
+   return {...canvas,objects:canvas.objects.map(row=>{
+    if(row.targetId!==targetId)return row;
+    const {generatedRoofFields,...settings}=row.settings;
+    return {targetId,settings:{...settings,roof}};
+   })};
+  }
+  return {...canvas,objects:[...canvas.objects,{targetId,settings:{roof}}]};
+ }
+ function prepare(request,kind,allowGroupClearance=false,directOnly=false,scatterConversion=null,placementRoof=null,resolvePlacement=false){
   pending=null;if(!accepted)throw new NwDiagnosticError('INVALID_INPUT','No accepted world');
   const base=accepted,m=nwAttachFacts(editMeter(REVIEW_WORK),facts),project=base.document.project;
   lastReviewWork=null;lastApplyWork=null;lastIndexReview=null;lastIndexApply=null;lastSealReview=null;lastSealApply=null;
@@ -617,12 +636,12 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   const buildingMove=kind==='move'&&!!base.document.canvas&&proposal.effects.some(e=>{
    m.spend();return e.id===proposal.intent.targetId&&e.kind==='building'&&e.action==='translate';
   });
-  const canvasNext=(buildingMove||movementProof||land&&intent.operation==='terrain-height')&&stableCanvasTargets(base.document,proposal.project,m)?base.document.canvas:base.document.canvas?nwValidateCanvas(nwCanvasAfterPhysical(base.document.canvas,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,base.document.palette??null,base.document.scatter??null).state:null;
+  const canvasNext=(buildingMove||movementProof||land&&intent.operation==='terrain-height')&&stableCanvasTargets(base.document,proposal.project,m)?base.document.canvas:(base.document.canvas||placementRoof)?nwValidateCanvas(placementCanvas(nwCanvasAfterPhysical(base.document.canvas,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.intent,proposal.effects,placementRoof),proposal.project,m,base.document.palette??null,base.document.scatter??null).state:null;
   const artworkChecked=base.document.artwork?nwValidateArtwork(nwArtworkAfterPhysical(base.document.artwork,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,base.document.palette??null,base.document.scatter??null,canvasNext):null,artworkNext=artworkChecked&&!artworkChecked.summary.empty?artworkChecked.state:null;
   const matchingChecked=base.document.matching?nwValidateMatching(nwMatchingAfterPhysical(base.document.matching,project,proposal.project,proposal.intent,proposal.effects,m,reservation?.reservation?.addresses??reservation?.addresses??[]),proposal.project,m,artworkNext,base.document.palette??null,base.document.scatter??null,canvasNext):null,matchingNext=matchingChecked&&!matchingChecked.summary.empty?matchingChecked.state:null;
   const matchingImpact=base.document.matching?{...nwMatchingImpact(base.document.matching,matchingNext,proposal.project,artworkNext,m,project,base.document.artwork),omittedForStamp:proposal.intent.operation==='asset-capture'&&(base.document.matching.objects.some(o=>o.targetId===proposal.intent.targetId)||nwResolveMatching(base.document.matching,project,base.document.artwork,m).rows.some(r=>r.targetId===proposal.intent.targetId&&r.source==='automatic-rule'))}:null;
   const artworkImpact=base.document.artwork?{changedScopes:nwArtworkChanges(base.document.artwork,artworkNext,m),omittedForStamp:proposal.intent.operation==='asset-capture'&&base.document.artwork.objects.some(r=>r.targetId===proposal.intent.targetId)}:null;
-  const appearanceImpact=base.document.canvas?{changedScopes:base.document.canvas===canvasNext?[]:nwCanvasChanges(base.document.canvas,canvasNext),omittedForStamp:proposal.intent.operation==='asset-capture'&&base.document.canvas.objects.some(r=>r.targetId===proposal.intent.targetId)}:null;
+  const appearanceImpact=(base.document.canvas||placementRoof)?{changedScopes:base.document.canvas===canvasNext?[]:nwCanvasChanges(base.document.canvas,canvasNext),omittedForStamp:proposal.intent.operation==='asset-capture'&&base.document.canvas.objects.some(r=>r.targetId===proposal.intent.targetId)}:null;
   const artworkUpdateImpact=base.document.artworkUpdates?{omittedForStamp:proposal.intent.operation==='asset-capture',sourceTrackingRetained:true}:null;
   const presetImpact=base.document.presetUpdates?{omittedForStamp:proposal.intent.operation==='asset-capture',sourceTrackingRetained:true}:null;
   const roadContact=nwRoadReviewContact(proposal,m);
@@ -630,8 +649,14 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   // validates both worlds independently and compares every canonical byte.
   const packedMove=movementProof&&!scatterConversion&&jurisdiction?.base===base&&jurisdiction.packingBase
    ?nwPackPreparedMove(jurisdiction.packingBase,bytes,m):null;
-  const review=nwHostFreeze({intent:proposal.intent,effects:proposal.effects,connectivity,...(roadContact?{roadContact}:{}),...(artworkUpdateImpact?{artworkUpdateImpact}:{}),...(presetImpact?{presetImpact}:{}),...(base.document.matching?{matchingState:matchingNext,matchingImpact,artworkProject:proposal.project}:{}),...(base.document.artwork?{artworkState:artworkNext,artworkImpact,artworkProject:proposal.project}:{}),...(canvasNext?{canvasState:canvasNext,appearanceImpact}:{}),...(base.document.scatter?{scatterProject:proposal.project}:{}),...(scatterConversion?{scatterState:scatterConversion.after,scatter:{operation:'convert',sourceKey:scatterConversion.request.sourceKey,instanceId:scatterConversion.request.instanceId}}:{}),...(proposal.policyTransfers?{policyTransfers:proposal.policyTransfers}:{}),...(proposal.authorityImpact?{authorityImpact:proposal.authorityImpact}:{}),plan,baseRevision:base.revision,work:m.snapshot().spent,...(rotation?{strategy:reservation.strategy,allowClearance:allowGroupClearance}:{}),...(scale?{strategy:reservation.strategy,scaleReassignments:reservation.reassignments||[]}:{}),...(frontage?{frontageStation:reservation}:{}),...(formation||replication?{strategy:reservation.strategy}:{}),...(vertex?{vertexPlan:reservation}:{}),...(roadLifecycle?{strategy:reservation.strategy||'road-reshape-preservation'}:{}),...(coordinated||group?{strategy:reservation.strategy,attempts:chosen.attempts}:{}),...(group?{allowClearance:allowGroupClearance,directOnly,groupReassignments:reservation.reassignments||[]}:{})},plan);
-  pending={base,review,buildingMove,bytes:packedMove?null:bytes,packedMove,...(scatterConversion?{scatterConversion}:{}),scopedMove,construction,movementProof,copyProof,gridSeal,localityEligible:!!localityBase,indexEligible:!!indexReview,service,vertex,frontage,scale,rotation,formation,replication,land,clearance,access,policy,coordinated,road,group,allowGroupClearance,reservation:construction||service||vertex||frontage||scale||rotation||formation||replication||access||coordinated||group||roadLifecycle?nwHostFreeze(reservation):reservation};success=true;return review;
+  let placementPreview=null;
+  if(resolvePlacement&&proposal.intent.operation==='building-create'){
+   const id=proposal.effects.find(e=>e.kind==='building'&&e.action==='create').id;
+   const c=nwCanvasContext(canvasNext,proposal.project,base.document.palette);
+   placementPreview={id,roof:nwCanvasResolved(c,null,id,c?.regions.length?nwCanvasPoint(c,id):null,'roof')};
+  }
+  const review=nwHostFreeze({intent:proposal.intent,effects:proposal.effects,connectivity,...(placementPreview?{placementPreview}:{}),...(roadContact?{roadContact}:{}),...(artworkUpdateImpact?{artworkUpdateImpact}:{}),...(presetImpact?{presetImpact}:{}),...(base.document.matching?{matchingState:matchingNext,matchingImpact,artworkProject:proposal.project}:{}),...(base.document.artwork?{artworkState:artworkNext,artworkImpact,artworkProject:proposal.project}:{}),...(canvasNext?{canvasState:canvasNext,appearanceImpact}:{}),...(base.document.scatter?{scatterProject:proposal.project}:{}),...(scatterConversion?{scatterState:scatterConversion.after,scatter:{operation:'convert',sourceKey:scatterConversion.request.sourceKey,instanceId:scatterConversion.request.instanceId}}:{}),...(proposal.policyTransfers?{policyTransfers:proposal.policyTransfers}:{}),...(proposal.authorityImpact?{authorityImpact:proposal.authorityImpact}:{}),plan,baseRevision:base.revision,work:m.snapshot().spent,...(rotation?{strategy:reservation.strategy,allowClearance:allowGroupClearance}:{}),...(scale?{strategy:reservation.strategy,scaleReassignments:reservation.reassignments||[]}:{}),...(frontage?{frontageStation:reservation}:{}),...(formation||replication?{strategy:reservation.strategy}:{}),...(vertex?{vertexPlan:reservation}:{}),...(roadLifecycle?{strategy:reservation.strategy||'road-reshape-preservation'}:{}),...(coordinated||group?{strategy:reservation.strategy,attempts:chosen.attempts}:{}),...(group?{allowClearance:allowGroupClearance,directOnly,groupReassignments:reservation.reassignments||[]}:{})},plan);
+  pending={base,review,placementRoof,buildingMove,bytes:packedMove?null:bytes,packedMove,...(scatterConversion?{scatterConversion}:{}),scopedMove,construction,movementProof,copyProof,gridSeal,localityEligible:!!localityBase,indexEligible:!!indexReview,service,vertex,frontage,scale,rotation,formation,replication,land,clearance,access,policy,coordinated,road,group,allowGroupClearance,reservation:construction||service||vertex||frontage||scale||rotation||formation||replication||access||coordinated||group||roadLifecycle?nwHostFreeze(reservation):reservation};success=true;return review;
   };
   return reuseReviewLaw?nwWithResearchTransactionLaw(m,construct,completeReview,reviewLawStats):completeReview(construct());
   }finally{closeReviewOwned();indexReview?.close();lastIndexReview=indexReview?.stats()??null;if(!success)resetIndex();lastReviewWork=Object.freeze({success,limit:REVIEW_WORK,...m.snapshot(),...(reviewLawStats.captured?{proofReuse:Object.freeze({...reviewLawStats})}:{})});}
@@ -729,7 +754,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    undoStack=history;redoStack=[];revision++;accepted=next;compactHistoryBytes=total;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;
    return next;
   },
-  previewReplication(request){return prepare(request,'replication');},
+  previewReplication(request,roof=null){return prepare(request,'replication',false,false,null,roof?nwHostFreeze({...roof}):null);},
   previewFormation(request){return prepare(request,'formation');},
   previewVertex(request){return prepare(request,'vertex');},
   previewFrontage(request){return prepare(request,'frontage');},
@@ -743,7 +768,10 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(op==='policy')return nwNormalizePolicy(request);
    const intent=nwNormalizeLandIntent(request);if(!intent.preserveAuthority&&!intent.policyLineage)throw new NwDiagnosticError('INVALID_INPUT','Explicit authority preservation or lineage required');return intent;
   },
-  previewLand(request){return prepare(request,'land');},
+  previewLand(request,roof=null,resolvePlacement=false){
+   const placementRoof=roof&&Object.keys(roof).length?nwHostFreeze({...roof}):null;
+   return prepare(request,'land',false,false,null,placementRoof,resolvePlacement);
+  },
   previewRoad(request){return prepare(request,'road');},
   previewClearance(request){return prepare(request,'clearance');},
   previewAccess(request){return prepare(request,'access');},
@@ -826,7 +854,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    else nwVerifyTranslationDelta(project,next.project,review.intent,next.effects,m);
    nwAssertMonotoneAllocation(project.world.allocation,next.project.world.allocation,m);
    })));
-   const encodeApply=()=>nwRequireIndependentVerification(()=>canonicalApply(next.project,!!(p.base.document.palette||p.base.document.canvas||p.base.document.artwork||p.base.document.matching||p.base.document.scatter)));
+   const encodeApply=()=>nwRequireIndependentVerification(()=>canonicalApply(next.project,!!(p.placementRoof||p.base.document.palette||p.base.document.canvas||p.base.document.artwork||p.base.document.matching||p.base.document.scatter)));
    const sealEligible=(!highwayProof||p.gridSeal)&&eligible&&next.project.world.entities.length>=64&&(p.gridSeal||sealMode&&(p.road||p.group||p.coordinated&&p.reservation.strategy==='access')||researchThousand&&p.replication&&review.intent.mode==='copy');
    const sealed=sealEligible?nwWithCanonicalSeal(nwHostFreeze(next.project,nwOwnedStructureKnown(next.project,m)?next.project:null),m,verifyApply,encodeApply,{researchGrid:p.gridSeal}):{proof:verifyApply(),encoded:encodeApply(),used:false};
    if(researchThousand)lastSealApply=sealed.used;
@@ -849,7 +877,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    let measuredCanvas=null,measuredBytes=0;
    if((p.buildingMove||p.movementProof||p.land&&review.intent.operation==='terrain-height')&&stableCanvasTargets(p.base.document,next.project,m)){
     if(review.canvasState!==p.base.document.canvas)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance identity differs');
-   }else if(p.base.document.canvas){const checked=nwValidateCanvas(nwCanvasAfterPhysical(p.base.document.canvas,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),next.project,m,scatterBase.palette??null,scatterBase.scatter??null);const encoded=nwEncodeCityPaletteValue(checked.state,m);
+   }else if(p.base.document.canvas||p.placementRoof){const checked=nwValidateCanvas(placementCanvas(nwCanvasAfterPhysical(p.base.document.canvas,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),review.intent,next.effects,p.placementRoof),next.project,m,scatterBase.palette??null,scatterBase.scatter??null);const encoded=nwEncodeCityPaletteValue(checked.state,m);
     measuredCanvas=checked.state;measuredBytes=encoded.length;
     if(!sameBytes(encoded,nwEncodeCityPaletteValue(review.canvasState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance result differs');const {canvas,...rest}=scatterBase;scatterBase={...rest,...(!checked.summary.empty?{canvas:checked.state}:{})};}
    if(p.base.document.artwork){const checked=nwValidateArtwork(nwArtworkAfterPhysical(p.base.document.artwork,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),next.project,m,scatterBase.palette??null,scatterBase.scatter??null,scatterBase.canvas??null),target=checked.summary.empty?null:checked.state;if(!sameBytes(nwEncodeCityPaletteValue(target,m),nwEncodeCityPaletteValue(review.artworkState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical catalogue result differs');const {artwork,...rest}=scatterBase;scatterBase={...rest,...(target?{artwork:target}:{})};}
@@ -864,11 +892,11 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    // Private immutable snapshots and exact bytes; discard redo only after
    // successful new commit. Evict oldest undo entries at explicit limits.
    const packed=p.packedMove??(packedHistory&&!p.scatterConversion?accelerationClock('history-packing',m,()=>nwPackFluentHistoryBytes(beforeBytes,bytes,[...undoStack,...redoStack].filter(e=>e.packed).map(e=>e.packed),m)):null);
-   const canvasBytes=p.base.document.canvas?document.canvas===p.base.document.canvas?2*admittedCanvasBytes:nwEncodeCityPaletteValue(p.base.document.canvas,m).length+
+   const canvasBytes=(p.base.document.canvas||p.placementRoof)?document.canvas===p.base.document.canvas?2*admittedCanvasBytes:nwEncodeCityPaletteValue(p.base.document.canvas??null,m).length+
     (document.canvas&&document.canvas===measuredCanvas?measuredBytes:nwEncodeCityPaletteValue(document.canvas??null,m).length):0;
    const matchingBytes=p.base.document.matching?nwEncodeCityPaletteValue(p.base.document.matching,m).length+nwEncodeCityPaletteValue(document.matching??null,m).length:0;
    const artworkBytes=p.base.document.artwork?nwEncodeCityPaletteValue(p.base.document.artwork,m).length+nwEncodeCityPaletteValue(document.artwork??null,m).length:0;
-   const entry=p.scatterConversion?scatterHistoryEntry(p.base.document,document,m):Object.freeze({before:p.base.document.project,after:document.project,...(packed?{packed}:{beforeBytes,afterBytes:bytes,bytes:beforeBytes.length+bytes.length+historyCacheBytes+canvasBytes+artworkBytes+matchingBytes}),session:p.base.session,effects:review.effects,...(p.base.document.matching?{matchingBeforeAfter:true,beforeMatching:p.base.document.matching,afterMatching:document.matching,matchingBytes}:{}),...(p.base.document.artwork?{artworkBeforeAfter:true,beforeArtwork:p.base.document.artwork,afterArtwork:document.artwork,artworkBytes}:{}),...(p.base.document.canvas?{canvasBeforeAfter:true,beforeCanvas:p.base.document.canvas,afterCanvas:document.canvas,...(p.packedMove&&document.canvas===p.base.document.canvas?{sharedCanvasBytes:admittedCanvasBytes}:{canvasBytes})}:{}),...(historyScribe?{scribe:historyScribe}:{})});
+   const entry=p.scatterConversion?scatterHistoryEntry(p.base.document,document,m):Object.freeze({before:p.base.document.project,after:document.project,...(packed?{packed}:{beforeBytes,afterBytes:bytes,bytes:beforeBytes.length+bytes.length+historyCacheBytes+canvasBytes+artworkBytes+matchingBytes}),session:p.base.session,effects:review.effects,...(p.base.document.matching?{matchingBeforeAfter:true,beforeMatching:p.base.document.matching,afterMatching:document.matching,matchingBytes}:{}),...(p.base.document.artwork?{artworkBeforeAfter:true,beforeArtwork:p.base.document.artwork,afterArtwork:document.artwork,artworkBytes}:{}),...((p.base.document.canvas||p.placementRoof)?{canvasBeforeAfter:true,beforeCanvas:p.base.document.canvas,afterCanvas:document.canvas,...(p.packedMove&&document.canvas===p.base.document.canvas?{sharedCanvasBytes:admittedCanvasBytes}:{canvasBytes})}:{}),...(historyScribe?{scribe:historyScribe}:{})});
    const {history,total}=appendHistory(entry,m);
    if(accepted!==p.base)throw new NwDiagnosticError('STALE_REVIEW','Stale accepted world');
    if(facts){const before=m.snapshot().spent;facts.registerWorld(document.project,m);maintenanceWork+=m.snapshot().spent-before;}

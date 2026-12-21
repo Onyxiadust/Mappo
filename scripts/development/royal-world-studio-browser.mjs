@@ -1,3 +1,4 @@
+import {nwReadMountedArchive} from './native-browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -12,7 +13,7 @@ export function verifyStudioReceipt(r,id){
 }
 export async function qualifyStudioBrowser(browser,engine,directory){
  const {source,sha256}=await verifyNativePreview(),errors=[];
- const page=await browser.newPage({viewport:{width:1600,height:1000},offline:true});
+ const page=await browser.newPage({viewport:{width:1432,height:1000},offline:true});
  page.setDefaultTimeout(150000);
  page.on('pageerror',e=>errors.push(e.message));
  const root=page.locator('#nw-studio'),a=id=>root.locator('#'+id);
@@ -35,11 +36,124 @@ export async function qualifyStudioBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+  const feedback=page.locator('#nw-feedback');
+  assert.equal(await feedback.textContent(),'Map generated');
+  assert.equal(await feedback.getAttribute('data-level'),'success');
   const original=await map();
-  // RI-01. Tool navigation must leave the active document alone.
-  const rail=page.locator('#nw-editor-tools'),find=rail.getByRole('searchbox');
-  assert((await page.locator('#nw-map').boundingBox()).height>=850);
-  assert.deepEqual(await rail.locator('button').allTextContents(),['Edit','Measure','Land','Terrain','Water','Draw road']);
+  // RI-03. Hover follows the same target as selection and cannot intercept it.
+  const cursorTip=page.locator('#nw-cursor-tip');
+  await page.mouse.move(227,192);
+  await cursorTip.waitFor({state:'visible',timeout:5000});
+  assert.match(await cursorTip.innerText(),/^Building/);
+  assert.match(await cursorTip.innerText(),/overlapping · C to cycle/);
+  assert(!await page.locator('#nw-hover').isVisible());
+  assert.equal(await cursorTip.evaluate(t=>getComputedStyle(t).pointerEvents),'none');
+  await page.mouse.move(832,295);
+  await page.waitForFunction(()=>document.getElementById('nw-cursor-tip').innerText.startsWith('Road')&&!document.getElementById('nw-cursor-tip').hidden,null,{timeout:5000});
+  await page.mouse.move(8,340);
+  assert(!await cursorTip.isVisible());
+  assert.deepEqual(await map(),original);
+  // RI-02. Read the mounted camera independently of the edit history.
+  const cameraView=async()=>(await page.evaluate(nwReadMountedArchive,{cameraOnly:true})).workspace.view.camera;
+  const initialView=await cameraView();
+  await page.locator('#nw-map').focus();
+  await page.keyboard.press('d');
+  const shifted=await cameraView();
+  assert(shifted.x>initialView.x);
+  await page.keyboard.press('[');assert.deepEqual(await cameraView(),initialView);
+  await page.keyboard.press(']');assert.deepEqual(await cameraView(),shifted);
+  await page.keyboard.press('0');assert.deepEqual(await cameraView(),initialView);
+  await page.mouse.dblclick(227,192);
+  const focusedView=await cameraView();
+  assert(focusedView.zoom>initialView.zoom);
+  await page.keyboard.press('0');await page.keyboard.press('f');
+  assert.deepEqual(await cameraView(),focusedView);
+  await page.keyboard.press('m');
+  await page.locator('#nw-overview canvas').click({position:{x:32,y:36}});
+  assert.notDeepEqual(await cameraView(),focusedView);
+  await page.keyboard.press('[');assert.deepEqual(await cameraView(),focusedView);
+  await page.keyboard.press('m');await page.keyboard.press('Escape');
+  await page.keyboard.press('0');
+  assert.deepEqual(await cameraView(),initialView);
+  assert.deepEqual(await map(),original);
+  await page.locator('#nw-file').click();
+  assert.equal(await page.locator('#nw-file-panel button:visible').count(),3);
+  await page.keyboard.press('Escape');
+  assert(!await page.locator('#nw-file-panel').isVisible());
+  await page.locator('#nw-settings').click();
+  assert(await page.locator('#nw-settings-panel #nw-transform-guides').isVisible());
+  await page.locator('#nw-preferences summary').click();
+  assert(await page.locator('#nw-pref-vertices').isVisible());
+  await page.keyboard.press('Escape');
+  assert(!await page.locator('#nw-settings-panel').isVisible());
+  const infoPanel=page.locator('#nw-map-info-panel');
+  await page.locator('#nw-map-info').click();
+  assert(await infoPanel.isVisible());
+  assert.equal(await infoPanel.locator('.ri-full-status').textContent(),await feedback.textContent());
+  assert.equal(await infoPanel.locator('.ri-full-status').isVisible(),await feedback.evaluate(f=>f.scrollWidth>f.clientWidth));
+  assert(await infoPanel.locator('#nw-history').isVisible());
+  await page.keyboard.press('Escape');
+  assert(!await infoPanel.isVisible());
+  const actions=page.locator('#nw-review-strip');
+  assert(!await actions.isVisible());
+  await page.evaluate(()=>Mappo.edit.preview({operation:'translate',targetId:Mappo.world.getEntities('parcel')[0].id,dx:1,dy:0}));
+  assert(await actions.locator('#nw-apply').isVisible());
+  assert.equal(await feedback.getAttribute('data-level'),'warning');
+  await actions.locator('#nw-cancel').click();
+  assert(!await actions.isVisible());
+  await page.evaluate(()=>{
+   try{Mappo.edit.preview({operation:'translate',targetId:Mappo.world.getEntities('parcel')[0].id,dx:99999999,dy:0});}catch{}
+  });
+  assert(await actions.locator('#nw-blocked-banner').isVisible());
+  assert.equal(await feedback.getAttribute('data-level'),'error');
+  assert.equal(await feedback.textContent(),'Map unchanged');
+  assert(await actions.locator('#nw-copy-error').isVisible());
+  assert(JSON.parse(await actions.locator('#nw-failed-request').inputValue()).diagnostic.code);
+  assert.equal(await page.locator('#nw-status').getAttribute('data-error'),'true');
+  await actions.locator('#nw-diagnostic-technical > summary').click();
+  assert(await actions.locator('#nw-diagnostic-message').isVisible());
+  await actions.locator('#nw-cancel').click();
+  assert(!await actions.isVisible());
+  assert.deepEqual(await map(),original);
+  // The full map width is available behind the compact Add button.
+  const bounds=await page.locator('#nw-map').boundingBox();
+  assert(bounds.height>=850&&bounds.x===0&&bounds.width===page.viewportSize().width);
+  assert(!await page.locator('header .nw-tools').isVisible());
+  assert.equal(await page.locator('.ri-toggle,.ri-find').count(),0);
+  const addMenu=page.locator('#nw-add-menu'),addTrigger=page.getByRole('button',{name:'Add to map',exact:true});
+  assert((await addTrigger.boundingBox()).width>=44);
+  await addTrigger.click();
+  assert.equal(await addMenu.locator('section button').count(),9);
+  assert.equal(await addMenu.locator('#nw-add-path,#nw-add-junction').count(),0);
+  await addMenu.locator('#nw-add-building-functional').hover();
+  assert.match(await addMenu.locator('p').innerText(),/road access/);
+  await page.keyboard.press('Escape');
+  assert(!await addMenu.isVisible());
+  await addTrigger.click();
+  await addMenu.locator('#nw-add-parcel').click();
+  const repeatPlacement=page.locator('#nw-keep-placing');
+  assert(!await repeatPlacement.isChecked());
+  await repeatPlacement.check();
+  await page.keyboard.press('r');
+  await page.keyboard.press('Shift+r');
+  assert.equal(await page.locator('#nw-insert-angle').inputValue(),'105');
+  assert.match(await page.locator('#nw-preview-label').textContent(),/LIVE.*insert parcel/);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await map(),original);
+  await addTrigger.click();
+  await addMenu.locator('#nw-add-building').click();
+  assert(!await repeatPlacement.isChecked());
+  assert.equal(await page.locator('#nw-insert-angle').inputValue(),'0');
+  await page.mouse.move(832,295);
+  await page.locator('#nw-placement-tip[data-state=invalid]').waitFor();
+  assert.doesNotMatch(await page.locator('#nw-placement-tip').innerText(),/Native |verified coordinated|corridor|candidate|world relationships/i);
+  await page.mouse.click(832,295);
+  assert.deepEqual(await map(),original);
+  await page.mouse.move(1322,475);
+  await page.locator('#nw-placement-tip[data-state=valid]').waitFor();
+  await page.keyboard.press('Escape');
+  assert(!await page.locator('#nw-placement-tip').isVisible());
+  assert.deepEqual(await map(),original);
   const card=page.locator('#nw-editor-card');
   assert(!await card.isVisible());
   const checkVertexCard=async()=>{
@@ -48,6 +162,14 @@ export async function qualifyStudioBrowser(browser,engine,directory){
    for(const [key,mode] of [['v','points'],['Escape','off'],['v','points'],['v','off']]){
     await page.keyboard.press(key);
     assert.equal(await page.locator('#nw-vertex-mode').inputValue(),mode);
+    if(name==='Road'){
+     const plus=page.locator('#nw-edge-plus');
+     if(mode==='off')assert(!await plus.isVisible());
+     await page.mouse.move(822,300);
+     await page.mouse.move(832,295);
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+     assert.equal(await plus.isVisible(),mode==='points');
+    }
     assert(await card.isVisible());
     assert.equal(await title.innerText(),name);
     assert.deepEqual(await card.boundingBox(),position);
@@ -55,7 +177,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   };
   // Right-click menus omit the same commands for empty ground and selected objects.
   const menu=page.locator('#nw-context-menu');
-  for(const [x,y,kind] of [[1590,480,'No selection'],[395,192,'building'],[234,235,'settlement'],[1000,295,'road'],[535,245,'parcel']]){
+  for(const [x,y,kind] of [[1422,480,'No selection'],[227,192,'building'],[66,235,'region'],[54,235,'settlement'],[832,295,'road'],[367,245,'parcel']]){
    await page.mouse.click(x,y,{button:'right'});
    assert(await menu.isVisible());
    assert.equal(await page.locator('#nw-selected-kind').textContent(),kind);
@@ -71,7 +193,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   }
   // A continuous width drag is transient until release, then one Undo restores
   // the road and all access paths. No review button or demo selection on load.
-  await page.mouse.click(1000,295);
+  await page.mouse.click(832,295);
   assert.equal(await card.locator('#nw-card-title').innerText(),'Road');
   await checkVertexCard();
   assert(!await card.getByText('Review width',{exact:true}).isVisible());
@@ -91,7 +213,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.keyboard.press('Escape');await page.locator('#nw-undo').click();
   assert.deepEqual(await map(),original);
   // The first building in the default city, at the fixed viewport above.
-  await page.mouse.click(395,192);
+  await page.mouse.click(227,192);
   assert.equal(await card.locator('#nw-card-title').innerText(),'Building');
   await checkVertexCard();
   const buildingHeight=card.locator('#nw-building-height-range');
@@ -127,7 +249,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.deepEqual(await map(),original);
   for(let i=0;i<5;i++)await page.locator('#nw-undo').click();
   assert.deepEqual(await appearance(),visualCanvas);
-  if(!await card.isVisible())await page.mouse.click(395,192);
+  if(!await card.isVisible())await page.mouse.click(227,192);
   assert(await page.locator('#nw-apply').isDisabled());
   await card.locator('.q-foot button').first().click();
   assert(await physicalHeight.isVisible());
@@ -137,17 +259,17 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.locator('#nw-undo').click();assert.deepEqual(await map(),original);
   assert.deepEqual(await appearance(),visualCanvas);
   await page.locator('#nw-undo').click();assert.deepEqual(await appearance(),priorCanvas);
-  await page.mouse.click(395,192);
+  await page.mouse.click(227,192);
   await card.locator('.q-foot button').first().click();
   await card.getByRole('button',{name:'All controls'}).click();
   assert(await card.locator('#nw-building-height-review').isVisible());
   await card.locator('.q-back').click();
   assert(await buildingHeight.isVisible());
   await page.keyboard.press('Escape');assert(!await card.isVisible());
-  await page.mouse.click(395,192);await card.locator('#nw-card-close').click();
+  await page.mouse.click(227,192);await card.locator('#nw-card-close').click();
   assert(!await card.isVisible());
   // A click near the left of the second parcel used to hide its right side.
-  await page.mouse.click(535,245);
+  await page.mouse.click(367,245);
   assert.equal(await card.locator('#nw-card-title').innerText(),'Parcel');
   assert(await card.getByRole('button',{name:'Edit boundary'}).isVisible());
   assert.equal(await card.getByRole('slider',{name:'Size in percent'}).count(),0);
@@ -155,10 +277,15 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert(await card.getByRole('button',{name:'Survey property'}).isVisible());
   await checkVertexCard();
   const popup=await card.boundingBox();
-  assert(popup.x>=672||popup.x+popup.width<=508||popup.y>=279||popup.y+popup.height<=132);
+  assert(popup.x>=504||popup.x+popup.width<=340||popup.y>=279||popup.y+popup.height<=132);
   await page.keyboard.press('Escape');
-  // RI-01C. Hover the closing side of the starter settlement in Edit.
-  await page.mouse.click(234,235);
+  // A region wins inside the settlement. Its exposed outer boundary still selects the settlement.
+  await page.mouse.click(66,235);
+  assert.equal(await card.locator('#nw-card-title').innerText(),'Region');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(1422,480);
+  assert(!await card.isVisible());
+  await page.mouse.click(54,235);
   assert.equal(await card.locator('#nw-card-title').innerText(),'Settlement');
   assert(!(await card.innerText()).includes('Size'));
   assert(await card.getByRole('button',{name:'Edit boundary'}).isVisible());
@@ -240,9 +367,15 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.deepEqual(await appearance(),priorCanvas);
   assert.deepEqual(await map(),original);
   const outline=project=>project.world.entities.find(e=>e.kind==='settlement').geometry.polygons[0].outer;
-  await page.mouse.move(222,320);
+  await page.mouse.move(54,320);
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  assert(!await page.locator('#nw-edge-plus').isVisible());
+  await page.locator('#nw-map').focus();
+  await page.keyboard.press('v');
+  await page.mouse.move(54,322);
+  await page.mouse.move(54,320);
   await page.locator('#nw-edge-plus').waitFor({state:'visible',timeout:5000});
-  await page.mouse.click(222,320);
+  await page.mouse.click(54,320);
   const added=await map();
   assert.equal(outline(added).length,outline(original).length+1);
   assert.equal(await page.locator('#nw-vertex-mode').inputValue(),'points');
@@ -294,7 +427,8 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.deepEqual(await appearance(),priorCanvas);
   assert.deepEqual(await map(),original);
   await page.keyboard.press('Escape');
-  await find.fill('measure');await find.press('Enter');
+  // Compare the underlying measurement command with the visible context action.
+  await page.locator('#nw-tool-measure').evaluate(button=>button.click());
   const ruler=page.locator('#nw-distance'),survey=page.locator('#nw-survey-result');
   assert(!await card.isVisible());
   assert.match(await ruler.innerText(),/Click start point/);
@@ -312,13 +446,9 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.match(await ruler.innerText(),/Click end point/);
   await page.mouse.click(820,505);
   assert.equal(await survey.textContent(),measured);
-  await rail.locator('#nw-tool-measure').click();
-  assert.match(await ruler.innerText(),/Click start point/);
-  await rail.locator('#nw-tool-select').click();
-  const toggle=page.locator('[aria-controls="nw-editor-tools"]');
-  const wide=(await rail.boundingBox()).width;
-  await toggle.click();assert((await rail.boundingBox()).width<wide);
-  await toggle.click();assert.equal((await rail.boundingBox()).width,wide);
+  await page.keyboard.press('Escape');
+  assert(!await ruler.isVisible());
+  await page.setViewportSize({width:1600,height:1000});
   assert.deepEqual(await map(),original);
   await page.locator('#nw-generation-studio').click();await show('earth');
   const world=await save('earth-save');assert.equal(world.formatVersion,28);

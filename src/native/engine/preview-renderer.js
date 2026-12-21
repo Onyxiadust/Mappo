@@ -813,12 +813,21 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   circle();ctx.strokeStyle='#46574a';ctx.lineWidth=1;ctx.stroke();
  }
  if(scatter){ctx.save();try{scatter(ctx);}finally{ctx.restore();}}
- // Preserve the existing selected, hovered and live overlay paths verbatim.
+ // Outline weights are CSS pixels. Convert only the carrier width to world units.
  cullOrdinary=false;
  function outline(ids,color,inner,weight){
-  for(const a of plan.areas)if(ids.has(a.id)){ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
-  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){line({...l,width:l.width+2*(weight-1)/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
-  for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
+  const paper='#fffef7d9';
+  function border(){
+   ctx.strokeStyle=paper;ctx.lineWidth=weight+2;ctx.stroke();
+   ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();
+  }
+  ctx.save();ctx.lineJoin='round';
+  for(const a of plan.areas)if(ids.has(a.id)){ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}border();}
+  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){const width=Math.max(l.width,.5/camera.zoom);
+   line({...l,width:width+2*(weight+1)/camera.zoom},paper);
+   line({...l,width:width+2*weight/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
+  for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);border();}
+  ctx.restore();
  }
  // One scan for the entire group; no per-selection full-scene search.
  if(!live&&hoverId&&!selected.has(hoverId))outline(new Set([hoverId]),'#c46b10','#f6e1af',2);

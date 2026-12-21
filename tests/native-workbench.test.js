@@ -2438,3 +2438,207 @@ test('RCH-10 | clean host reopens layered town, region and hand edits after undo
  assert.deepEqual(draw(fresh),roofs);
  assert.deepEqual(fresh.view().document.project,original);
 });
+
+test('RI-02 | view history groups continuous input, forks after Back and clears on map replacement',async()=>{
+ const {nwViewHistory}=await import('../src/native/preview-navigator.js');
+ const h=nwViewHistory(),a={x:0,y:0,zoom:1},b={...a,x:10},c={...b,zoom:2},d={...a,y:-10};
+ const stroke={};
+ h.record(a,b,stroke);h.record(b,c,stroke);
+ assert.deepEqual(h.go(c,false),a);
+ assert.equal(h.back,false);
+ assert.equal(h.forward,true);
+ h.record(a,{...a});
+ assert.deepEqual(h.go(a,true),c);
+ assert.deepEqual(h.go(c,false),a);
+ h.record(a,d);
+ assert.equal(h.forward,false);
+ assert.equal(h.go(d,true),null);
+ assert.deepEqual(h.go(d,false),a);
+ h.clear();
+ assert.equal(h.go(a,true),null);
+ assert.equal(h.back,false);
+});
+
+test('RI-04E | placement commits a roof with its building and replays the first appearance change',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const host=nwCreateEditorHost(),fresh=nwCreateEditorHost();
+ const original=host.generate({preset:'small',seed:42,name:'Roof placement'});
+ const request={operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3};
+ const roof={profile:'gabled',material:'slate',color:'#557765ff',visualHeightMetres:9};
+ const review=host.previewLand(request,roof,true);
+ assert.deepEqual(review.placementPreview.roof,roof);
+ assert.equal(host.view(),original);
+ const result=host.applyMove(review,review.effects.map(e=>e.id));
+ assert.deepEqual(result.document.canvas.objects,[{targetId:review.placementPreview.id,settings:{roof}}]);
+ assert.equal(result.document.project.world.entities.find(e=>e.id===review.placementPreview.id).payload.height,3);
+ assert.deepEqual(fresh.open(host.save()).document.canvas,result.document.canvas);
+ assert.equal(host.undo().document.canvas,undefined);
+ assert.equal(host.view().document.project.world.entities.length,original.document.project.world.entities.length);
+ assert.deepEqual(host.redo().document.canvas,result.document.canvas);
+ assert.throws(()=>host.previewLand({...request,minX:220,maxX:230},{visualHeightMetres:31}));
+ assert.equal(host.view().document.project.world.entities.length,result.document.project.world.entities.length);
+});
+
+test('RI-04E | preview and saved roof inherit each untouched field from the current region',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCanvasContext,nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Inheritance'});
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ const region=h.previewLand({operation:'container-create',containerKind:'region',minX:190,minY:190,maxX:250,maxY:250});
+ apply(region);
+ const state=nwEmptyCanvas();
+ state.objects.push({targetId:region.effects.find(e=>e.kind==='region').id,settings:{character:{material:[{value:'thatch'}],profile:[{value:'flat'}],visualHeightMetres:{value:7}}}});
+ apply(h.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:h.view().revision}));
+ const request={operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3};
+ const preview=h.previewLand(request,null,true).placementPreview;
+ assert.deepEqual(preview.roof,{profile:'flat',material:'thatch',visualHeightMetres:7});
+ const color='#557765ff',placed=apply(h.previewLand(request,{color})).document;
+ assert.deepEqual(nwAppearanceRoof(nwCanvasContext(placed.canvas,placed.project),preview.id),{...preview.roof,color});
+ assert.deepEqual(placed.canvas.objects.find(o=>o.targetId===preview.id).settings.roof,{color});
+});
+
+test('RI-05A | building movement, rotation and resize checks never commit a preview',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCheckBuildingGesture}=await import('../src/native/preview-placement.js');
+ const host=nwCreateEditorHost();
+ host.generate({preset:'small',seed:42,name:'Building gestures'});
+ function add(x){
+  const review=host.previewLand({operation:'building-create',minX:x,minY:200,maxX:x+10,maxY:208,height:3});
+  host.applyMove(review,review.effects.map(e=>e.id));
+  return review.effects.find(e=>e.kind==='building').id;
+ }
+ const id=add(200);
+ add(220);
+ const base=host.view(),history=host.history();
+ const move={operation:'translate',targetId:id,dx:2,dy:0,allowClearance:false,allowReconstruction:false};
+ const edge={targetId:id,polygonIndex:0,ringIndex:0,vertexIndex:1};
+ for(const q of [move,{operation:'rotate',targetIds:[id],angleDegrees:15,allowClearance:false},
+  {operation:'scale',targetIds:[id],mode:'resize',factor:1.1},
+  {operation:'edge-move',edge,dx:2,dy:0,allowAccessLoss:false}]){
+  const result=nwCheckBuildingGesture(host,q);
+  assert.equal(result.effects[0].id,id);
+  assert.equal(host.view(),base);
+ }
+ assert.throws(()=>nwCheckBuildingGesture(host,{...move,dx:20}),/overlap|touch/);
+ assert.throws(()=>nwCheckBuildingGesture(host,{operation:'edge-move',edge,dx:16,dy:0,allowAccessLoss:false}),/overlap|touch/);
+ assert.equal(host.view(),base);
+ assert.deepEqual(host.history(),history);
+});
+
+test('RI-05D | quick copy validates collisions, preserves rotated footprint and roof, and undoes in one step',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCheckBuildingGesture}=await import('../src/native/preview-placement.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Quick duplicate'});
+ const roof={profile:'gabled',material:'slate',color:'#557765ff',visualHeightMetres:9};
+ const create=h.previewLand({operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3},roof,true);
+ const id=create.placementPreview.id;
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ apply(create);
+ const before=apply(h.previewRotation({operation:'rotate',targetIds:[id],angleDegrees:30}));
+ const copy=dx=>nwCheckBuildingGesture(h,{operation:'replicate',mode:'copy',targetIds:[id],dx,dy:0},roof);
+ assert.throws(()=>copy(1),/overlap|touch/i);
+ const review=copy(25);
+ assert.equal(h.view(),before);
+ const after=apply(review),newId=review.effects.find(e=>e.kind==='building').id;
+ const building=key=>after.document.project.world.entities.find(e=>e.id===key);
+ const source=building(id),duplicate=building(newId);
+ assert.deepEqual(duplicate.geometry.polygons,source.geometry.polygons);
+ assert.deepEqual(duplicate.geometry.transform,{...source.geometry.transform,x:source.geometry.transform.x+25});
+ assert.deepEqual(duplicate.payload,source.payload);
+ assert.deepEqual(after.document.canvas.objects.find(o=>o.targetId===newId).settings.roof,roof);
+ // Undo removes copies while retaining allocated IDs to prevent reuse.
+ const undone=h.undo().document;
+ assert.deepEqual(undone.canvas,before.document.canvas);
+ assert.deepEqual(undone.project.world,{...before.document.project.world,allocation:after.document.project.world.allocation});
+ assert.deepEqual(h.redo().document,after.document);
+});
+
+test('Firefox placement | cancel during startup reuses the worker and checks only the latest tool',async t=>{
+ const {nwPlacementChecks}=await import('../src/native/preview-placement.js');
+ t.mock.timers.enable({apis:['setTimeout']});
+ const sent=[],results=[],document={id:'current'};
+ let created=0,terminated=0;
+ const port={postMessage:m=>sent.push(m),terminate:()=>terminated++};
+ const checks=nwPlacementChecks(data=>results.push(data),()=>{created++;return port;});
+ const reply=(i,fields)=>port.onmessage({data:{generation:sent[i].generation,...fields}});
+ for(const kind of ['parcel','settlement','region']){
+  checks.submit(document,kind,{kind});
+  t.mock.timers.tick(250);
+  checks.cancel();
+ }
+ checks.submit(document,'building',{kind:'building'});
+ t.mock.timers.tick(75);
+ assert.equal(created,1);assert.equal(terminated,0);
+ assert.equal(sent.length,1);
+ reply(0,{ready:true});
+ assert.equal(sent[1].key,'building');
+ checks.cancel();
+ checks.submit(document,'building',{kind:'building'});
+ t.mock.timers.tick(75);
+ reply(1,{key:'building',error:'stale'});
+ assert.deepEqual(results,[]);
+ assert.equal(sent.length,3);
+ reply(2,{key:'building',preview:{id:'latest'}});
+ assert.equal(results[0].preview.id,'latest');
+ checks.cancel();
+ t.mock.timers.tick(15000);
+ assert.equal(terminated,1);
+});
+
+test('Firefox placement | map changes reload the isolated host and ignore old collision results',async t=>{
+ const {nwPlacementChecks}=await import('../src/native/preview-placement.js');
+ t.mock.timers.enable({apis:['setTimeout']});
+ const sent=[],results=[],before={},after={};
+ const port={postMessage:m=>sent.push(m),terminate(){}};
+ const checks=nwPlacementChecks(data=>results.push(data),()=>port);
+ const reply=(i,fields)=>port.onmessage({data:{generation:sent[i].generation,...fields}});
+ checks.submit(before,'same',{x:1});reply(0,{ready:true});t.mock.timers.tick(75);
+ checks.cancel();checks.submit(after,'same',{x:1});t.mock.timers.tick(75);
+ assert.equal(sent.length,2);
+ reply(1,{key:'same',preview:{id:'stale'}});
+ assert.equal(sent[2].document,after);
+ reply(2,{ready:true});reply(3,{key:'same',error:'occupied'});
+ assert.deepEqual(results.map(r=>r.error),['occupied']);
+ checks.cancel();
+});
+
+test('RI-07B | view lighting preserves saved roof height and shading and reset restores the original',async()=>{
+ const {nwRoofPass,nwComposePresentation}=await import('../src/native/preview-scene.js');
+ const scene={worldId:'display'},view=nwComposePresentation(scene,{camera:{x:0,y:0,zoom:1},width:100,height:100}).view;
+ const building={id:'house',polygons:[{outer:[{x:0,y:0},{x:10,y:0},{x:10,y:6},{x:0,y:6}],holes:[]}]};
+ const lighting={shadows:true,directionDegrees:0,intensity:.8};
+ const roof={profile:'flat',color:'#bb5533ff',visualHeightMetres:10};
+ const appearance={state:{defaults:{lighting}},regions:[],objects:new Map([['house',{roof}]])};
+ const saved=structuredClone(appearance);
+ function render(settings){
+  const draws=[];
+  const ctx={save(){},restore(){},beginPath(){},moveTo(x,y){draws.push([x,y]);},lineTo(){},closePath(){},fill(){},fillRect(){draws.push(this.fillStyle);}};
+  const pass=nwRoofPass(scene,view,appearance,null,settings);
+  pass(ctx,[building],'shadows');pass(ctx,[building],'roof');return draws;
+ }
+ const initial=render(null);
+ assert.deepEqual(initial[0],[43,50]);
+ assert.deepEqual(render({roofShadows:false}),[initial[1]]);
+ assert.deepEqual(render({lightAngle:90})[0],[50,57]);
+ assert.notEqual(render({lightIntensity:0})[1],initial[1]);
+ assert.deepEqual(render({}),initial);
+ assert.deepEqual(appearance,saved);
+});
+
+test('RI-10A | public placement hints explain nested failures without exposing engine output',async()=>{
+ const {nwPlacementReason}=await import('../src/native/preview-placement.js');
+ const reason='No verified coordinated movement: direct Native world relationships: entrance corridor must meet a straight face at full width';
+ for(const prefix of ['','Native coordination: ']){
+  assert.equal(nwPlacementReason(prefix+reason),'The driveway won’t fit along this wall. Try moving or turning the building.');
+ }
+ assert.match(nwPlacementReason('Native checks: building overlap or touch'),/Leave a gap/);
+ assert.match(nwPlacementReason('Native checks: no eligible road access'),/closer/);
+ assert.match(nwPlacementReason('building overlaps water'),/dry land/);
+ assert.match(nwPlacementReason('unknown','RESOURCE_EXHAUSTED'),/smaller change/);
+ for(const code of ['','INVALID_INPUT','UNSUPPORTED_CAPABILITY']){
+  assert.doesNotMatch(nwPlacementReason('Native validation: unrecognized subsystem with id 152',code),/Native|validation|subsystem|152/);
+ }
+});

@@ -56,13 +56,13 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "d58284fe6399e08831227edf09450633ffaf2fa9c699c6ce11f758ec3957e7a1",
-      "bytes": 132460
+      "sha256": "d35402c0f812b76a3414d857173e9f1016f11068c7a9921b20ce45c2c3dbc96a",
+      "bytes": 134554
     },
     {
       "name": "preview-renderer.js",
-      "sha256": "3283f341802de4c1ae94cecbcf105963f69c7918be8b58e6c68545302dcaf57f",
-      "bytes": 54182
+      "sha256": "f0fedb6558fc422af20129643dba9d51fd19b818312498232491fab02cac504a",
+      "bytes": 54423
     },
     {
       "name": "town-generator.js",

@@ -327,7 +327,10 @@
         "vertex insertion hit zone is forgiving in screen pixels, excludes endpoints and ambiguous edges",
         "Royal Chisel: selected edges share one deduplicated movement endpoint inventory",
         "Royal Angles: physical grips cover skew edges, track exact identity and project perpendicular motion",
-        "Bridge widgets expose outer and paired internal chain ends with width grips without mutating geometry"
+        "Bridge widgets expose outer and paired internal chain ends with width grips without mutating geometry",
+        "Resize cursors follow the visible edge or corner after rotation",
+        "RI-05C | align centers and edges within four pixels, respect locked axes and ignore distant targets",
+        "RI-05C | angle snap uses absolute heading and only nearby road segments"
       ],
       "deferred": []
     },
@@ -603,7 +606,16 @@
         "RCH-09 | built-in and rolled presets round-trip in one reversible appearance edit",
         "RCH-09 | named presets preserve inherited fields and exclude regional influence",
         "RCH-10 | repeated draws reuse weighted choices across 3261 homes and invalidate on geometry or appearance edits",
-        "RCH-10 | clean host reopens layered town, region and hand edits after undo and redo"
+        "RCH-10 | clean host reopens layered town, region and hand edits after undo and redo",
+        "RI-02 | view history groups continuous input, forks after Back and clears on map replacement",
+        "RI-04E | placement commits a roof with its building and replays the first appearance change",
+        "RI-04E | preview and saved roof inherit each untouched field from the current region",
+        "RI-05A | building movement, rotation and resize checks never commit a preview",
+        "RI-05D | quick copy validates collisions, preserves rotated footprint and roof, and undoes in one step",
+        "Firefox placement | cancel during startup reuses the worker and checks only the latest tool",
+        "Firefox placement | map changes reload the isolated host and ignore old collision results",
+        "RI-07B | view lighting preserves saved roof height and shading and reset restores the original",
+        "RI-10A | public placement hints explain nested failures without exposing engine output"
       ],
       "deferred": []
     },

@@ -64,3 +64,31 @@ export function nwCreateSavedGroups(){
  function list(existing){return [...groups].map(([name,ids])=>({name,count:ids.length,available:ids.filter(id=>existing.has(id)).length}));}
  return Object.freeze({adopt,save,recall,list,remove:name=>groups.delete(name)});
 }
+
+// Isolation is a view over the user's visibility choices, never a rewrite of them.
+export function nwLayerState(){
+ const muted=new Set(),locked=new Set(),hidden=new Set(),excluded=new Set();
+ let solo=null;
+ function sync(){
+  hidden.clear();excluded.clear();
+  for(const k of NW_ADMIN_LAYERS){
+   if(solo?solo!==k:muted.has(k))hidden.add(k);
+   if(hidden.has(k)||locked.has(k))excluded.add(k);
+  }
+ }
+ function change(action,kind){
+  if(action==='reset'){muted.clear();locked.clear();solo=null;}
+  else if(action==='showAll'){muted.clear();solo=null;}
+  else if(action==='unlockAll')locked.clear();
+  else if(action==='restore')solo=null;
+  else if(!NW_ADMIN_LAYERS.includes(kind))return;
+  else if(action==='isolate')solo=solo===kind?null:kind;
+  else if(action==='lock')locked.has(kind)?locked.delete(kind):locked.add(kind);
+  else if(action==='hide'||action==='show'){
+   solo=null;
+   if(action==='hide')muted.add(kind);else muted.delete(kind);
+  }
+  sync();
+ }
+ return {hidden,locked,excluded,change,get solo(){return solo;}};
+}

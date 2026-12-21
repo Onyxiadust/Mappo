@@ -121,45 +121,67 @@ export function nwPickAreaHandle(layout,point,radius=9,mode='all'){
  for(const h of layout.handles){
   if(mode!=='all'&&h.kind!=='pivot'&&h.kind!==mode)continue;
   const d=Math.hypot(point.x-h.x,point.y-h.y);
-  const limit=h.boundaryKey&&radius===9?14:h.kind==='pivot'&&radius===9&&layout.handles.some(v=>v.kind==='rotate'||v.kind==='scale')?13:radius;
+  const limit=h.boundaryKey&&radius===9?14:h.kind==='pivot'&&radius===9&&layout.handles.some(v=>v.kind==='rotate'||v.kind==='scale')?13:radius===9&&(h.kind==='move'||h.kind==='rotate')?11:radius;
   if(d<=limit&&(d<distance||d===distance&&!best)){best=h;distance=d;}
  }
  return best;
 }
+// Resize grips follow local axes. Movement stays aligned to world X/Y.
+// Draw at the same screen positions used for picking at every zoom.
+export function nwHandleCursor(h,layout){
+ if(h.kind==='move')return h.axis==='x'?'ew-resize':'ns-resize';
+ if(h.kind!=='scale')return 'grab';
+ const local=h.edge?(['n','s'].includes(h.edge)?90:0):(['ne','sw'].includes(h.corner)?-45:45);
+ const angle=h.boundaryKey?h.tangent+Math.PI/2:local*Math.PI/180-(layout.localFrame?.angle??0);
+ return ['ew-resize','nwse-resize','ns-resize','nesw-resize'][(Math.round(angle*4/Math.PI)%4+4)%4];
+}
 export function nwDrawAreaHandles(ctx,layout,pending=false,mode='all'){
  if(!layout||!['all','rotate','scale'].includes(mode))return;
- const f=layout.localFrame,b=f?.bounds??layout.bounds,handles=f?layout.handles.map(h=>({...h,...nwLocalScreenPoint(h,f,true)})):layout.handles,pivot=handles[0];
- ctx.save();if(f){ctx.translate(f.width/2,f.height/2);ctx.rotate(-f.angle);ctx.translate(-f.width/2,-f.height/2);}if(pending)ctx.globalAlpha=.75;ctx.strokeStyle='#087b83';ctx.fillStyle='#faf9f3';ctx.lineWidth=1.5;
- ctx.setLineDash([4,3]);ctx.strokeRect(b.left,b.top,b.right-b.left,b.bottom-b.top);ctx.setLineDash([]);
- for(const h of handles.slice(1)){
+ const f=layout.localFrame,b=f?.bounds??layout.bounds,pivot=layout.handles[0];
+ const ink='#075b50',paper='#fffef7';
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ if(pending)ctx.globalAlpha=.78;
+ ctx.save();
+ if(f){ctx.translate(f.width/2,f.height/2);ctx.rotate(-f.angle);ctx.translate(-f.width/2,-f.height/2);}
+ ctx.strokeStyle='#fffef799';ctx.lineWidth=2.5;
+ if(!pending)ctx.strokeRect(b.left,b.top,b.right-b.left,b.bottom-b.top);
+ ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.setLineDash([5,4]);
+ ctx.strokeRect(b.left,b.top,b.right-b.left,b.bottom-b.top);
+ ctx.restore();
+ function badge(color,r){
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  ctx.lineWidth=1.6;ctx.strokeStyle=paper;ctx.stroke();
+ }
+ for(const h of layout.handles.slice(1)){
   if(mode!=='all'&&h.kind!==mode)continue;
+  ctx.save();ctx.translate(h.x,h.y);
   if(h.kind==='scale'){
    if(h.boundaryKey){
-    const anchor=f?nwLocalScreenPoint({x:h.anchorX,y:h.anchorY},f,true):{x:h.anchorX,y:h.anchorY};
-    if(Math.hypot(anchor.x-h.x,anchor.y-h.y)>1){ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(h.x,h.y);ctx.stroke();}
-    ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.tangent+(f?.angle??0));ctx.fillRect(-8,-4,16,8);ctx.strokeRect(-8,-4,16,8);ctx.restore();continue;
-   }
-   const w=h.edge&&['n','s'].includes(h.edge)?14:h.edge?7:10;
-   const height=h.edge&&['e','w'].includes(h.edge)?14:h.edge?7:10;
-   ctx.fillRect(h.x-w/2,h.y-height/2,w,height);ctx.strokeRect(h.x-w/2,h.y-height/2,w,height);
+    ctx.strokeStyle=ink;ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(h.anchorX-h.x,h.anchorY-h.y);ctx.lineTo(0,0);ctx.stroke();
+    ctx.rotate(h.tangent);
+   }else ctx.rotate(-(f?.angle??0)+(['e','w'].includes(h.edge)?Math.PI/2:0));
+   ctx.beginPath();
+   if(h.corner)ctx.roundRect(-5,-5,10,10,2.5);
+   else ctx.roundRect(-8,-3.5,16,7,3.5);
+   ctx.fillStyle=paper;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1.8;ctx.stroke();
   }else if(h.kind==='move'){
-   ctx.save();ctx.translate(h.x,h.y);if(f)ctx.rotate(f.angle);if(h.axis==='y')ctx.rotate(-Math.PI/2);
-   ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.lineTo(3,-5);ctx.moveTo(8,0);ctx.lineTo(3,5);ctx.moveTo(-8,0);ctx.lineTo(-3,-5);ctx.moveTo(-8,0);ctx.lineTo(-3,5);ctx.stroke();ctx.restore();
+   badge(ink,10);
+   if(h.axis==='y')ctx.rotate(Math.PI/2);
+   ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);
+   for(const d of [-1,1]){ctx.moveTo(d*3,-3);ctx.lineTo(d*6,0);ctx.lineTo(d*3,3);}
+   ctx.stroke();
   }else if(h.kind==='rotate'){
-   // The single circular arrow and guide identify the true pivot.
-   ctx.beginPath();ctx.moveTo(pivot.x,pivot.y);ctx.lineTo(h.x,h.y);ctx.stroke();
-   ctx.save();ctx.translate(h.x,h.y);ctx.rotate(-Math.PI/2);
-   ctx.beginPath();ctx.arc(0,0,7,-Math.PI*.85,Math.PI*.55);ctx.stroke();
-   const ex=7*Math.cos(Math.PI*.55),ey=7*Math.sin(Math.PI*.55);
-   ctx.beginPath();ctx.moveTo(ex+6,ey-1);ctx.lineTo(ex,ey);ctx.lineTo(ex+1,ey-6);ctx.stroke();ctx.restore();
+   badge(ink,10);
+   ctx.beginPath();ctx.arc(0,0,5.7,.45,Math.PI*2-.5);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(5.5,-6.2);ctx.lineTo(5.5,-2);ctx.lineTo(1.5,-2);ctx.stroke();
   }
+  ctx.restore();
  }
- // A high-contrast 18px target, with a 13px capture radius.
- if(handles.some(h=>h.kind==='rotate'||h.kind==='scale')){
-  ctx.beginPath();ctx.arc(pivot.x,pivot.y,9,0,2*Math.PI);ctx.fillStyle='#faf9f3';ctx.fill();ctx.strokeStyle='#087b83';ctx.stroke();
-  ctx.beginPath();ctx.moveTo(pivot.x-6,pivot.y);ctx.lineTo(pivot.x+6,pivot.y);ctx.moveTo(pivot.x,pivot.y-6);ctx.lineTo(pivot.x,pivot.y+6);ctx.stroke();
- }else{
-  ctx.beginPath();ctx.moveTo(pivot.x-5,pivot.y);ctx.lineTo(pivot.x+5,pivot.y);ctx.moveTo(pivot.x,pivot.y-5);ctx.lineTo(pivot.x,pivot.y+5);ctx.stroke();
+ // A bullseye identifies the pivot without resembling vertex insertion.
+ if(layout.handles.some(h=>h.kind==='rotate'||h.kind==='scale')){
+  ctx.translate(pivot.x,pivot.y);badge(ink,8);
+  ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fillStyle=paper;ctx.fill();
  }
  ctx.restore();
 }

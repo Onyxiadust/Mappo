@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nwAreaHandleLayout,nwPickAreaHandle,nwSampleAreaHandle } from '../src/native/preview-handles.js';
+import { nwAreaHandleLayout,nwHandleCursor,nwPickAreaHandle,nwSampleAreaHandle } from '../src/native/preview-handles.js';
 import { nwGenerateTown } from '../src/native/town-generator.js';
 import { nwRenderPlan } from '../src/native/preview-renderer.js';
 import { nwResolveScalePivot } from '../src/native/world-scale.js';
@@ -379,4 +379,35 @@ test('Bridge widgets expose outer and paired internal chain ends with width grip
  const {nwBridgeHandleLayout,nwPickBridgeHandle,nwBridgeWidthSample}=await import('../src/native/preview-bridge-handles.js'),decks=[{points:[{x:0,y:0},{x:30,y:0}],width:6},{points:[{x:30,y:0},{x:50,y:20}],width:6}],before=structuredClone(decks);
  for(const zoom of [.1,1,5,20]){const layout=nwBridgeHandleLayout(decks,{x:0,y:0,zoom},500,400);assert.equal(layout.handles.length,6);assert.equal(layout.handles.filter(h=>h.internal).length,2);assert(Object.isFrozen(layout)&&Object.isFrozen(layout.handles));const start=layout.handles.find(h=>h.kind==='start'),end=layout.handles.find(h=>h.kind==='end');assert.equal(start.intervalIndex,0);assert.equal(end.intervalIndex,1);assert.equal(nwPickBridgeHandle(layout,start),start);for(const h of layout.handles.filter(h=>h.kind==='width')){assert(Math.hypot(h.x-h.center.x,h.y-h.center.y)>=20);assert.equal(nwBridgeWidthSample(6,h,h,h,zoom),6);assert.equal(nwBridgeWidthSample(6,h,h,{x:h.x+h.normal.x*h.side*2,y:h.y-h.normal.y*h.side*2},zoom),6+4/zoom);}}
  assert.deepEqual(decks,before);assert.equal(nwBridgeHandleLayout(decks,{zoom:0},500,400),null);assert.equal(nwPickBridgeHandle({handles:[{kind:'start',x:0,y:0},{kind:'end',x:0,y:0}]},{x:0,y:0}),null);assert.equal(nwBridgeWidthSample(6,{kind:'end'},{x:0,y:0},{x:1,y:1},1),null);
+});
+
+test('Resize cursors follow the visible edge or corner after rotation',()=>{
+ const rotated={localFrame:{angle:Math.PI/2}};
+ assert.equal(nwHandleCursor({kind:'scale',edge:'e'},rotated),'ns-resize');
+ assert.equal(nwHandleCursor({kind:'scale',corner:'ne'},rotated),'nwse-resize');
+ assert.equal(nwHandleCursor({kind:'scale',boundaryKey:'segment',tangent:Math.PI/4},rotated),'nesw-resize');
+});
+
+import {nwBuildingTargets,nwBuildingAlignment,nwBuildingAngle} from '../src/native/preview-snap.js';
+const snapBox=(id,x,y,w=6)=>({kind:'building',id,polygons:[{outer:[{x,y},{x:x+w,y},{x:x+w,y:y+4},{x,y:y+4}]}]});
+test('RI-05C | align centers and edges within four pixels, respect locked axes and ignore distant targets',()=>{
+ const source=snapBox('a',0,0),plan={areas:[source,snapBox('b',10,12,8),snapBox('c',4,60)]};
+ const targets=nwBuildingTargets(plan,source,10,false);
+ const center=nwBuildingAlignment(targets,{dx:10.65,dy:0},'x');
+ assert.equal(center.dx,11);assert.equal(center.label,'Center aligned');
+ assert.deepEqual(center.guides,[[{x:14,y:0},{x:14,y:16}]]);
+ assert.equal(nwBuildingAlignment(targets,{dx:10.41,dy:0},'x'),null);
+ assert.equal(nwBuildingAlignment(targets,{dx:10.25,dy:0},'y'),null);
+ assert.equal(nwBuildingAlignment(targets,{dx:9.7,dy:0},'x').dx,10);
+ assert.equal(nwBuildingAlignment(targets,{dx:4.2,dy:8.2},'free').guides.length,2);
+ assert.equal(nwBuildingAlignment(targets,{dx:0,dy:0},'free'),null);
+});
+test('RI-05C | angle snap uses absolute heading and only nearby road segments',()=>{
+ const source=snapBox('a',0,0),road={id:'r',points:[{x:0,y:8},{x:10,y:10}]};
+ const targets=nwBuildingTargets({roads:[road]},source,10,true);
+ assert.equal(nwBuildingAngle(targets,10).angleDegrees,11.31);
+ assert.equal(nwBuildingAngle(targets,100).label,'Perpendicular to road');
+ assert.equal(nwBuildingAngle(targets,42),null);
+ assert.equal(nwBuildingAngle({...targets,reference:17},27).angleDegrees,28);
+ assert.equal(nwBuildingAngle(nwBuildingTargets({roads:[road]},snapBox('b',80,80),10,true),10),null);
 });

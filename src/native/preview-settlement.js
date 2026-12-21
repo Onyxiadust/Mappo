@@ -46,10 +46,10 @@ export function nwDrawSettlementBorders(ctx,areas,allowed,selected,hover,camera,
    ctx.closePath();
   }
   ctx.setLineDash([]);
-  if(lit){ctx.lineWidth=5;ctx.strokeStyle='#fff9e6';ctx.stroke();}
+  if(lit){ctx.lineWidth=active?5:4;ctx.strokeStyle='#fffef7d9';ctx.stroke();}
   else ctx.setLineDash([5,4]);
-  ctx.lineWidth=lit?2.5:1.25;
-  ctx.strokeStyle=active?'#005e64':lit?'#b04c13':'rgba(44,83,69,.72)';ctx.stroke();
+  ctx.lineWidth=active?3:lit?2:1.25;
+  ctx.strokeStyle=active?'#087b83':lit?'#c46b10':'rgba(44,83,69,.72)';ctx.stroke();
  }
  ctx.restore();
 }

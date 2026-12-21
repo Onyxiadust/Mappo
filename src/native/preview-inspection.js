@@ -143,5 +143,10 @@ export function nwSettlementEdgeHits(plan,p,camera,allowed,hits,m=nwCreateStruct
  }
  // A nearby outline outside the pointer must not beat an enclosing settlement.
  // A roof is a direct polygon hit. Neither junction padding nor a nearby border should steal it.
+ // An actual region hit wins over even a nearby settlement edge. Keep
+ // foreground objects accessible and retain every territory for cycling.
+ if((strong.length||inside.length||halo.length)&&ground.some(h=>h.kind==='region')){
+  return roofs.concat(objects,ground.filter(h=>h.kind==='region'),strong,inside,halo,ground.filter(h=>h.kind!=='region'));
+ }
  return roofs.concat(strong,objects,inside,halo,ground);
 }

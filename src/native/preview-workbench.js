@@ -129,6 +129,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  return Object.freeze({
   fullControls,
   mountCard(selectionMask,roadWidth,selectionCard){card=nwEditorCard(doc,aside,get('nw-map'),inspectorToggle,strip,selectionMask,roadWidth,selectionCard);},
+  reposition:()=>card?.place(),
   pick:point=>card?.pick(point),dismiss:()=>card?.dismiss(),clearObject:()=>card?.clearObject(),
   activate,active:()=>tools.current(),
   setCommands(registry){commandSet=registry;commandMenu.connect(registry);contextual.connect(registry);},
@@ -138,7 +139,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
   canTranslate:()=>tools.current()==='select',
   canModifierTranslate:()=>tools.current()==='select',
   handleMode:()=>'all',
-  render({review,gesture,roadDraft=false,error,inspection=null,roots=[],world=null}){
+  render({review,gesture,buildingEdit=false,placement=false,roadDraft=false,error,inspection=null,roots=[],world=null}){
    workspaceContext={count:roots.length,frontage:!get('nw-frontage-pick').disabled};
    if(!review&&!gesture&&(!controls.allowed(tools.current())||!roadControls.allowed(tools.current(),inspection?.kind,roots.length)||!workspaceControls.allowed(tools.current(),workspaceContext)))tools.choose('select');
    controls.render(tools.current(),{advanced:doc.body.classList.contains('nw-show-all'),busy:!!review||!!gesture||roadDraft});
@@ -147,8 +148,32 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
    groupControls.render(tools.current(),{advanced:doc.body.classList.contains('nw-show-all'),busy:!!review||!!gesture||roadDraft,...groupContext});
    workspaceControls.render(tools.current(),{advanced:doc.body.classList.contains('nw-show-all'),busy:!!review||!!gesture||roadDraft,...workspaceContext});
    const live=!!(roadDraft||gesture?.edit||gesture?.vertex),kind=live?'live':review?'review':error?'refused':'accepted';strip.dataset.state=kind;
-   const label=live?'Unvalidated preview':review?(review.intent.operation==='city-palette'?'Ready to apply · Palette':'Ready to apply · '+review.effects.length+' affected record(s)'):error?'Edit refused · accepted city preserved':'Accepted city';
-   if(state.textContent!==label)state.textContent=label;
+   const label=placement?'Live placement':buildingEdit?'Editing building':live?'Unvalidated preview':review?(review.intent.operation==='city-palette'?'Ready to apply · Palette':'Ready to apply · '+review.effects.length+' affected record(s)'):error?'Edit refused · accepted city preserved':'Accepted city';
+   let caption=label;
+   if(!fullControls){
+    const phase=error?'refused':review?'review':live||placement||buildingEdit?'live':'accepted';
+    strip.dataset.state=phase;
+    strip.hidden=phase==='accepted';
+    if(phase!=='review')effects.open=false;
+    // Keep risk warnings in view. Routine review metadata belongs with the diff.
+    const preview=get('nw-preview-label'),access=get('nw-connectivity-review');
+    if(phase==='review'){
+     if(preview.parentElement!==effects)effects.insertBefore(preview,get('nw-effects'));
+     if(access.dataset.loss==='false'&&access.textContent.endsWith('Access paths: no changes')){
+      if(access.parentElement!==effects)effects.insertBefore(access,get('nw-effects'));
+     }else if(access.parentElement===effects)effects.before(access);
+    }else{
+     if(preview.parentElement===effects)row.after(preview);
+     if(access.parentElement===effects)effects.before(access);
+    }
+    const count=review?.effects.length;
+    caption=error?'Edit blocked':review?'Review '+count+(count===1?' change':' changes'):placement?'Place on map':buildingEdit?'Edit building':live?'Preview':'';
+    const cancel=get('nw-cancel'),action=error&&!review&&!live?'Dismiss':'Cancel';
+    if(cancel.textContent!==action)cancel.textContent=action;
+    const copy=get('nw-copy-error');
+    if(copy)copy.hidden=!error||!get('nw-failed-request').value;
+   }
+   if(state.textContent!==caption)state.textContent=caption;
    // Keep relevant facts visible; IDs and the API remain the authority.
    const expanded=doc.body.classList.contains('nw-show-all');
    contextual.render(inspection,roots,world,expanded);
@@ -167,7 +192,9 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
   safeRect(){
    const c=get('nw-map').getBoundingClientRect(),rail=Math.max(16,(c.width-1888)/2);
    const right=fullControls&&!doc.body.classList.contains('nw-inspector-hidden')?aside.getBoundingClientRect().left-c.left-16:c.width-rail;
-   const b=strip.getBoundingClientRect();return {x:rail,y:12,width:Math.max(100,right-rail),height:Math.max(100,b.top-c.top-24)};
+   // Preserve the fit framing when the action bar appears or disappears.
+   const b=fullControls?strip.getBoundingClientRect():{top:c.bottom-80};
+   return {x:rail,y:12,width:Math.max(100,right-rail),height:Math.max(100,b.top-c.top-24)};
   },
   fit(bounds,fitCamera){
    return nwWorkbenchFit(bounds,this.safeRect(),get('nw-map').getBoundingClientRect(),fitCamera);
@@ -276,31 +303,47 @@ export function nwArrangeEditor(doc){
  const heading=bar.querySelector('h1'),open=get('open').closest('label');
  const style=make('style','ri-style');
  style.textContent=`
- body.ri{--ink:#142e30;--jade:#126b5c;--line:#d8e1dc;--paper:#fcfcf8;--rail:168px;grid-template-columns:var(--rail) minmax(0,1fr);color:var(--ink)}
+ body.ri{--ink:#142e30;--jade:#126b5c;--line:#d8e1dc;--paper:#fcfcf8;grid-template-columns:minmax(0,1fr);color:var(--ink)}
  .ri>header{display:contents}
- .ri>main{grid-column:2;grid-row:2;min-width:0;position:relative}
- .ri>footer{grid-row:3;grid-column:1/-1;padding:6px 16px;background:#eff3ee;border-top:1px solid var(--line);min-width:0;overflow:hidden}
+ .ri>main{grid-column:1;grid-row:2;min-width:0;position:relative}
+ .ri>footer{grid-row:3;grid-column:1/-1;position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:12px;height:28px;box-sizing:border-box;padding:0 16px;background:#f7f9f5;border-top:1px solid var(--line);min-width:0;color:#34534d;font-size:12px}
+ .ri footer #nw-feedback{min-width:0;flex:1;padding-left:18px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ri #nw-feedback:before{content:'✓';position:absolute;left:0;top:50%;transform:translateY(-50%);font:bold 12px/14px system-ui;color:#126b5c}
+ .ri footer [data-level=warning]{color:#82500a;font-weight:600}
+ .ri footer [data-level=error]{color:#a6372a;font-weight:600}
+ .ri #nw-feedback[data-level=warning]:before{content:'!';color:#704200;background:#ffdf98;text-align:center;width:14px;border-radius:50%}
+ .ri #nw-feedback[data-level=error]:before{content:'×';background:#ac392b;color:white;text-align:center;width:14px;border-radius:50%}
+ .ri #nw-map-info{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+ .ri #nw-map-info:before{content:'';position:absolute;inset:0}
+ .ri #nw-map-info:after{content:'';width:6px;height:6px;border:solid var(--jade);border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+ .ri #nw-map-info[aria-expanded=true]:after{transform:translateY(-2px) rotate(135deg)}
+ .ri>footer:has(#nw-map-info:is(:hover,[aria-expanded=true])){background:#e9f2ea}
+ .ri #nw-map-info:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+ .ri .ri-info-label{display:none;font-weight:600}
+ .ri #nw-map-info-panel{inset:auto 8px 35px auto;max-height:calc(100dvh - 50px);overflow-wrap:anywhere}
+ .ri #nw-map-info-panel>*:not([hidden]){display:block}
+ .ri #nw-map-info-panel strong{font-size:15px;margin-bottom:4px}
+ .ri #nw-map-info-panel #nw-history{font-size:12px;color:#536b63}
+ .ri .ri-full-status{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);white-space:pre-wrap;user-select:text}
+ @media(max-width:680px){
+  .ri>footer{padding:0 10px;height:34px;gap:8px}
+  .ri .ri-info-label{display:block}
+  .ri .ri-map-totals{display:none}
+  .ri #nw-map-info-panel{bottom:40px}
+ }
  .ri .nw-document{grid-column:1/-1;grid-row:1;display:flex;gap:5px;background:#132f31;color:#f4f6ed;padding:10px 15px;box-sizing:border-box;box-shadow:0 2px 8px #142b2720}
  .ri .nw-document h1{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:-.6px;margin:0 auto 0 0;white-space:nowrap}
  .ri .nw-document h1 svg{width:31px;height:31px;color:#dfbb77}
- .ri :where(header,aside,#nw-review-strip) button,.ri .ri-open,.ri .nw-tool-popup>summary{border-radius:7px;border:1px solid var(--line);background:#f1f5ef;color:#203c37;font-size:12px;font-weight:550;padding:7px 10px;cursor:pointer;transition:background-color .12s,color .12s}
+ .ri :where(header,aside,#nw-review-strip) button,.ri .nw-tool-popup>summary{border-radius:7px;border:1px solid var(--line);background:#f1f5ef;color:#203c37;font-size:12px;font-weight:550;padding:7px 10px;cursor:pointer;transition:background-color .12s,color .12s}
  .ri :where(header,aside,#nw-review-strip) button:disabled{cursor:default;opacity:.48}
  .ri :where(header,aside,#nw-review-strip) button:enabled:hover,.ri .nw-tool-popup>summary:hover{background:#dcebe3;color:#124b40}
- .ri :where(header,aside,#nw-review-strip) :focus-visible,.ri .ri-open:focus-within{outline:2px solid #c6953b;outline-offset:2px}
- .ri .nw-document>button,.ri .ri-open{display:inline-flex;align-items:center;gap:7px;min-height:34px;border-color:transparent;background:transparent;color:#f1f5ef;box-sizing:border-box}
- .ri .nw-document>button:enabled:hover,.ri .ri-open:hover,.ri #nw-inspector-toggle[aria-expanded=true]{background:#325451;color:white}
+ .ri :where(header,aside,#nw-review-strip) :focus-visible{outline:2px solid #c6953b;outline-offset:2px}
+ .ri .nw-document>button{display:inline-flex;align-items:center;gap:7px;min-height:34px;border-color:transparent;background:transparent;color:#f1f5ef;box-sizing:border-box}
+ .ri .nw-document>button:enabled:hover,.ri #nw-inspector-toggle[aria-expanded=true]{background:#325451;color:white}
  .ri .nw-document #nw-generation-studio{background:#eed29b;color:#24352e;margin-left:8px;border:0;padding:9px 15px}
- .ri .ri-open{position:relative;overflow:hidden}
- .ri #nw-open{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
  .ri header svg{width:17px;height:17px;flex:none;pointer-events:none}
- .ri .nw-tools{grid-column:1;grid-row:2;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-y:auto;overflow-x:hidden;background:var(--paper);padding:10px 9px 20px;border-right:1px solid var(--line);gap:2px;margin:0;scrollbar-width:thin;overscroll-behavior:contain}
- .ri .nw-tools>*{flex-shrink:0}
- .ri .nw-tools button,.ri .nw-tools>span>button{background:transparent;border:0;text-align:left;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;min-height:33px}
- .ri .nw-tools button[aria-pressed=true],.ri .nw-tools button[aria-pressed=true]:hover,.ri #nw-apply:enabled{background:var(--jade);color:white}
- .ri .nw-tools h3{font-size:10px;letter-spacing:1.55px;text-transform:uppercase;color:#627871;font-weight:700;margin:12px 9px 6px}
- .ri .nw-tools h3:first-of-type{margin-top:4px}
- .ri .nw-tools h3:not(:first-of-type){border-top:1px solid var(--line);padding-top:14px}
- .ri .nw-tools label,.ri .nw-tools summary{cursor:pointer;font-size:12px;padding:7px}
+ .ri .nw-tools{display:none}
+ .ri #nw-apply:enabled{background:var(--jade);color:white}
  .ri #nw-generation>div,.ri.nw-show-all #nw-generation>div{position:static;display:grid;gap:4px;padding:4px;width:auto;border:0;box-shadow:none}
  .ri #nw-generation label{padding:0;margin:0;min-width:0}
  .ri #nw-generation>div>*{min-width:0}
@@ -309,8 +352,7 @@ export function nwArrangeEditor(doc){
  .ri .ri-camera button:hover{background:#e2ede6}
  .ri #nw-zoom{font-size:11px;font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
  .ri #nw-fit{border-right:1px solid var(--line);border-radius:4px;font-size:12px}
- .ri #nw-hover{top:61px;left:16px;font-size:12px}
- .ri #nw-hover:empty{display:none}
+ .ri #nw-hover{display:none}
  .ri #nw-map-quality{top:92px}
  .ri main aside{border:1px solid #183f3526;background:var(--paper);border-radius:14px;box-shadow:0 6px 26px #152e2821;padding:16px;scrollbar-width:thin;overscroll-behavior:contain}
  .ri aside h2{font-size:17px;letter-spacing:-.4px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
@@ -326,15 +368,6 @@ export function nwArrangeEditor(doc){
  .ri .nw-tool-popup[open]{flex-basis:100%}
  .ri #nw-tool-hint,.ri #nw-tool-availability{display:block;line-height:1.5;font-size:11px;color:#516961;margin:7px 0}
  .ri #nw-review-strip{border-radius:11px;box-shadow:0 3px 14px #28392c14;background:#fcfdf9f7;padding:9px 12px}
- .ri #nw-review-strip[data-state=accepted] #nw-preview-label.ri-duplicate{display:none}
- .ri #nw-review-strip[data-state=accepted] #nw-apply:disabled{display:none}
- .ri #nw-review-strip[data-state=accepted] #nw-review-details:not([open]){font-size:11px;color:#627871;margin-top:2px}
- .ri #nw-review-strip[data-state=accepted] #nw-review-main{min-height:28px}
- .ri .nw-tools .ri-find{position:sticky;top:-10px;z-index:2;background:var(--paper);padding:2px 0 8px}
- .ri .ri-find input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;padding:8px;font-size:12px;background:#f2f5f1}
- .ri .nw-tools [hidden],.ri .nw-tools .ri-miss,.ri.ri-small .ri-find{display:none!important}
- .ri .nw-tools button:hover:enabled{background:#e3ede7}
- .ri .nw-tools button[aria-pressed=true]:hover:enabled{background:#105849}
  .ri .ri-transform details.ri-precise{border-top:1px solid var(--line);margin:10px 0}
  .ri aside .ri-precise>summary{padding:12px 0}
  .ri .ri-transform .nw-options[hidden]{display:none!important}
@@ -343,29 +376,14 @@ export function nwArrangeEditor(doc){
  .ri #nw-rotate-options:before{content:'Rotate'}
  .ri #nw-scale-options:before{content:'Scale'}
  .ri .nw-document #nw-generation-studio:hover{background:#ffe2ad}
- .ri .nw-tools>h3{margin-bottom:3px}
- .ri .nw-tools.ri-filtered h3{padding-top:5px;margin-top:4px;border:0}
- .ri .nw-tools button{scroll-margin-top:50px}
  .ri .ri-camera button:focus-visible{outline:2px solid var(--jade)}
- .ri .nw-document>button,.ri .nw-tools button{font-size:13px}
- .ri .nw-tools button{min-height:34px}
- .ri.ri-small .nw-tools button{scroll-margin-top:6px}
- .ri .nw-document .ri-open{font-size:13px}
- .ri footer #nw-status{min-width:0}
+ .ri .nw-document>button{font-size:13px}
  .ri #nw-map-quality{max-width:38%}
  .ri .ri-precise>summary{cursor:pointer}
  .ri.nw-show-all .ri-precise{display:block}
- .ri .nw-document .ri-toggle{border:1px solid #ffffff2b}
- .ri .nw-document .ri-toggle:hover{background:#325451}
  .ri .ri-camera #nw-zoom-out,.ri .ri-camera #nw-zoom-in{font-size:16px}
  .ri .nw-document #nw-generation-studio{white-space:nowrap}
- .ri .nw-tools .ri-find{border-bottom:1px solid var(--line);margin-bottom:5px}
- .ri .nw-tools #nw-tool-select{margin-top:2px}
- .ri .nw-tools button:focus-visible{outline-offset:-2px}
- .ri .nw-tools .ri-find input:focus{background:white}
- .ri .nw-tools .ri-find input::placeholder{color:#4e6760}
  .ri :is(#nw-tool-hint,#nw-tool-availability):empty{display:none}
- .ri.ri-small .nw-tools>span button{font-size:0;gap:0;padding:8px}
  .ri .nw-document>button:disabled{opacity:.45;color:white;background:none}
  .ri .nw-document>button[hidden]{display:none}
  .ri .ri-transform:has(#nw-move-options[hidden]) .ri-precise{display:none}
@@ -375,54 +393,59 @@ export function nwArrangeEditor(doc){
  .ri .ri-more #nw-generation{width:100%}
  .ri .ri-more #nw-generation>div{grid-template-columns:minmax(0,1fr)}
  .ri .ri-more #nw-generation:not([open])>div{display:none}
- .ri .nw-tools .ri-empty{font-size:12px;padding:6px;line-height:1.5}
  .ri >header #nw-recovery-warning:not([hidden]){position:fixed;z-index:65;top:60px;left:20%;max-width:60%;background:#fff6d4;padding:12px}
  .ri #nw-review-state:before{content:'';display:inline-block;background:#2c9070;width:7px;height:7px;border-radius:50%;margin-right:8px}
  .ri #nw-review-strip[data-state=refused] #nw-review-state:before{background:#bc5137}
  .ri #nw-review-strip:is([data-state=live],[data-state=review]) #nw-review-state:before{background:#c69132}
- .ri .ri-toggle{display:flex;align-items:center;gap:6px}
- .ri.ri-small{--rail:56px}
- .ri.ri-small .nw-tools{padding:9px 7px}
- .ri.ri-small .nw-tools h3,.ri.ri-small .nw-tools h3:not(:first-of-type){font-size:0;padding-top:0;margin:5px}
- .ri.ri-small .nw-tools button{font-size:0;gap:0;justify-content:center;padding:8px}
- .ri .nw-document #nw-history{font-size:10px;color:#b8cec5;padding:0 8px}
- @media(max-width:1160px){.ri .nw-document #nw-history{display:none}.ri .nw-document>button,.ri .ri-open{padding:6px;gap:4px}}
- @media(max-width:940px){.ri .nw-document>button:not(#nw-generation-studio),.ri .nw-document .ri-open{font-size:0;gap:0}.ri .nw-document{padding:7px;gap:3px}.ri .nw-document h1{font-size:15px}}
- @media(max-width:700px){.ri .nw-document h1{font-size:0;gap:0}.ri #nw-generation-studio{font-size:11px;padding:7px;margin-left:0}.ri .ri-camera{left:6px;top:6px}.ri main aside{max-width:calc(100% - 12px);min-width:0;right:6px}}
+ .ri .nw-document{flex-wrap:nowrap;height:55px;gap:4px}
+ .ri .nw-document h1{margin:0 9px 0 0;padding-right:16px;border-right:1px solid #ffffff30}
+ .ri .nw-document>button{white-space:nowrap;justify-content:center;min-width:34px}
+ .ri .nw-document>button[aria-expanded=true]{background:#325451}
+ .ri .nw-document :is(#nw-save,#nw-undo,#nw-redo,#nw-settings){font-size:0;gap:0;padding:7px}
+ .ri #nw-file:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+ .ri .ri-map-name{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:center;font-size:13px;color:#cee1d9}
+ .ri .ri-dropdown{position:fixed;inset:60px 10px auto auto;margin:0;box-sizing:border-box;width:min(340px,100vw - 20px);max-height:calc(100dvh - 76px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px #11292436;padding:16px;font:13px/1.5 system-ui}
+ .ri #nw-file-panel{right:auto;width:186px;padding:6px}
+ .ri #nw-file-panel button{display:flex;align-items:center;gap:11px;width:100%;padding:10px;background:transparent;border:0;text-align:left}
+ .ri #nw-file-panel button:enabled:hover{background:#e1eee6}
+ .ri #nw-file-panel svg{color:var(--jade)}
+ .ri #nw-settings-panel label{display:flex;align-items:center;gap:8px;margin:10px 0}
+ .ri #nw-settings-panel input{accent-color:var(--jade)}
+ .ri #nw-preferences{border-top:1px solid var(--line);padding-top:10px}
+ .ri #nw-preferences summary{cursor:pointer;font-weight:600}
+ .ri #nw-preferences label{justify-content:space-between}
+ .ri #nw-preferences input{width:82px;min-width:0;padding:5px;border:1px solid #baccc3;border-radius:5px}
+ .ri #nw-pref-save{background:var(--jade);color:white}
+ @media(max-width:940px){
+  .ri .nw-document{padding:7px;gap:3px;height:49px}
+  .ri .nw-document h1{font-size:15px}
+  .ri .nw-document :is(#nw-png-open,#nw-inspector-toggle){font-size:0;gap:0;padding:7px}
+  .ri .ri-dropdown{top:54px}
+ }
+ @media(max-width:700px){
+  .ri .nw-document h1{font-size:0;gap:0;padding-right:6px;margin:0}
+  .ri .nw-document #nw-generation-studio{font-size:11px;padding:7px;margin:0}
+  .ri .ri-camera{left:6px;top:6px}.ri main aside{max-width:calc(100% - 12px);min-width:0;right:6px}
+ }
+ @media(max-width:540px){
+  .ri .nw-document :is(#nw-save,#nw-png-open){display:none}
+  .ri .ri-map-name{visibility:hidden;width:0}
+ }
+ @media(max-width:420px){
+  .ri .nw-document #nw-generation-studio{font-size:0;gap:0}
+  .ri .nw-document{gap:2px;padding-inline:4px}
+ }
  `;
  doc.head.append(style);
  const paths={
-  menu:'M3 5h18M3 12h18M3 19h18',
+  settings:'M10 2h4l.6 2.6 2 .9 2.4-1.3 2.8 3-1.4 2.2.8 2.1 2.3.6-.4 3.6-2.6.3-1.2 2 1 2.2-3.4 2-1.8-1.9-2.2.3-1.1 2.2-3.6-1 .1-2.5-1.9-1.3-2.3.8-1.8-3.4 2-1.7-.2-2.3-2.4-1 .9-3.6 2.6.1L7 5.5 9.4 4.6zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   save:'M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8',
   open:'M3 18V5h7l2 3h9v3M2 20l4-9h16l-4 9z',
   'png-open':'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
   undo:'M9 5l-6 6 6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6M21 11H10q-7 0-7 8',
   'inspector-toggle':'M3 6h18M3 17h18M8 3v6m8 5v6',
   'generation-studio':'M2 19l7-13 4 7 3-4 6 10zM6 12l3 2 3-2',
-  'tool-select':'M5 3l15 10-7 1-3 7z',
-  'tool-groups':'M3 3h12v12H3zM9 15v6h12V9h-6',
-  'tool-vertices':'M3 5h5v5H3zM16 14h5v5h-5zM8 8l8 8',
-  'tool-measure':'M3 16 16 3l5 5L8 21zM7 12l2 2m1-5 3 3m0-6 2 2',
-  'tool-land':'M3 8l11-5 7 6-3 10-12 2z',
-  'terrain-toggle':'M2 18l7-13 8 13zM14 12l3-5 6 11h-6',
-  'water-toggle':'M2 8q3-3 6 0t6 0t7 0M2 14q3-3 6 0t6 0t7 0M2 20q3-3 6 0t6 0t7 0',
-  'draw-road':'M4 21 9 3m6 0 5 18M12 4v4m0 4v3m0 4v2',
-  'draw-path':'M4 20q18-5 8-9T20 3',
-  'tool-road-create':'M12 4v16M4 12h16',
-  'tool-road-shape':'M3 20Q3 4 20 4M3 4h4m4 0h3',
-  'tool-road-topology':'M4 20V4h4v7h4l6-7 3 3-7 9H8v4z',
-  'bridge-toggle':'M2 10h20M4 5v15M20 5v15M4 19c2-10 14-10 16 0',
-  'tool-frontage':'M3 20h18M5 16V8l7-5 7 5v8z',
-  'scatter-toggle':'M12 2 5 12h3l-5 6h18l-5-6h3zM12 18v4',
-  'stamps-toggle':'M4 17h16v4H4zM7 17q5-5 2-9a4 4 0 1 1 6 0q-3 4 2 9',
-  'palette-open':'M12 21a9 9 0 1 1 9-9c0 5-9 0-7 5q2 4-2 4M7 10h1m3-4h1m4 3h1',
-  'style-open':'M2 8l10-5 10 5-10 5zM2 13l10 5 10-5M2 18l10 5 10-5',
-  'paint-open':'M3 4h16v6H3zM19 7h3v6H12v8',
-  'tool-protections':'M12 2 4 5v7q1 6 8 10 7-4 8-10V5z',
-  'tool-workspace':'M3 4h18v16H3zM3 10h18M9 10v10',
-  'all-controls':'M3 6h18M3 17h18M8 3v6m8 5v6',
-  'open-api-playground':'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
-  generate:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z'
+  add:'M12 4v16M4 12h16',
  };
  function icon(node,key){
   const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
@@ -430,45 +453,147 @@ export function nwArrangeEditor(doc){
   for(const [k,v] of Object.entries({fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round',d:paths[key]}))path.setAttribute(k,v);
   svg.append(path);node.prepend(svg);
  }
- const toggle=make('button','ri-toggle');toggle.type='button';icon(toggle,'menu');
- rail.id='nw-editor-tools';rail.setAttribute('role','toolbar');rail.setAttribute('aria-label','Map tools');rail.setAttribute('aria-orientation','vertical');
- toggle.setAttribute('aria-controls',rail.id);
- function collapse(small){
-  doc.body.classList.toggle('ri-small',small);
-  toggle.setAttribute('aria-expanded',String(!small));
-  toggle.title=small?'Show tool labels':'Hide tool labels';toggle.setAttribute('aria-label',toggle.title);
- }
-
- const narrow=doc.defaultView.matchMedia('(max-width:1099px)');
- collapse(narrow.matches);
- narrow.addEventListener('change',event=>{
-  if(field.value){field.value='';filter();}
-  collapse(event.matches);
- });
+ // Keep the existing command targets mounted for shortcuts and Add actions.
+ rail.hidden=true;
  heading.title=heading.textContent;heading.textContent='MappoStudio';icon(heading,'generation-studio');
- open.firstChild.textContent='Open';open.classList.add('ri-open');open.title='Open native map';icon(open,'open');
- bar.prepend(toggle,heading,open);
- for(const key of ['save','png-open','undo','redo','history','generation-studio','inspector-toggle']){
-  const el=get(key);bar.append(el);
-  if(key==='generation-studio')el.removeAttribute('style');
-  if(key!=='history'){el.title ||= el.textContent;icon(el,key);}
+ const navButton=(key,name)=>{
+  const el=make('button','',name);el.type='button';el.id='nw-'+key;el.title=name;el.setAttribute('aria-label',name);
+  return el;
+ };
+ function disclosure(key,name,parent=bar){
+  const trigger=navButton(key,name),panel=make('section','ri-dropdown');
+  panel.id=trigger.id+'-panel';panel.popover='auto';panel.setAttribute('aria-label',name);
+  trigger.popoverTargetElement=panel;trigger.setAttribute('aria-controls',panel.id);
+  trigger.setAttribute('aria-expanded','false');
+  panel.addEventListener('beforetoggle',event=>{
+   const shown=event.newState==='open';
+   trigger.setAttribute('aria-expanded',String(shown));
+   if(shown&&key==='file')panel.style.left=Math.max(6,trigger.getBoundingClientRect().left)+'px';
+  });
+  // Keep the editor's map shortcuts out of the open disclosure.
+  panel.addEventListener('keydown',event=>event.stopPropagation());
+  trigger.addEventListener('keydown',event=>{
+   if(panel.matches(':popover-open'))event.stopPropagation();
+  });
+  doc.addEventListener('focusin',event=>{
+   if(panel.matches(':popover-open')&&event.target!==trigger&&!panel.contains(event.target))panel.hidePopover();
+  });
+  parent.append(trigger,panel);
+  return panel;
  }
+ bar.prepend(heading);
+ const files=disclosure('file','File');
+ rail.append(open);
+ for(const [key,name] of [['open','Open map…'],['save','Save map'],['png-open','Export PNG…']]){
+  const target=get(key),item=navButton('file-'+key,name);
+  icon(item,key);files.append(item);
+  const sync=()=>{item.disabled=target.disabled;};
+  new doc.defaultView.MutationObserver(sync).observe(target,{attributes:true,attributeFilter:['disabled']});sync();
+  item.addEventListener('click',()=>{files.hidePopover();get('file').focus();target.click();});
+ }
+ const mapName=make('span','ri-map-name');mapName.id='nw-map-name';
+ for(const [key,name] of [['save','Save map'],['undo','Undo'],['redo','Redo'],['png-open','Export'],['generation-studio','Generation Studio'],['inspector-toggle','Tools']]){
+  const el=get(key);
+  if(key==='png-open')bar.append(mapName);
+  if(key==='generation-studio')el.removeAttribute('style');
+  el.textContent=name;el.title=key==='png-open'?'Export PNG':name;el.setAttribute('aria-label',el.title);
+  icon(el,key);bar.append(el);
+ }
+ const settings=disclosure('settings','Settings');
+ icon(get('settings'),'settings');
+ const prefs=get('preferences');
+ prefs.querySelector('summary').textContent='Keyboard shortcuts';
+ settings.append(make('strong','','Editor settings'),get('auto-commit-gesture').closest('label'));
+ const actions=get('review-strip'),diagnostic=get('diagnostic'),technical=get('diagnostic-technical');
+ actions.hidden=true;
+ const copy=make('button','','Copy error report'),notice=make('div','ri-copy-notice');
+ copy.id='nw-copy-error';copy.type='button';copy.hidden=true;
+ notice.setAttribute('role','status');
+ get('cancel').before(copy);get('review-main').after(notice);
+ const field=get('failed-request');
+ let attempt=0;
+ function resetCopy(){
+  attempt++;notice.textContent='';
+ }
+ new doc.defaultView.MutationObserver(resetCopy).observe(get('blocked-banner'),{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});
+ copy.addEventListener('click',async()=>{
+  const text=field.value,id=++attempt;
+  if(!text)return;
+  try{
+   await doc.defaultView.navigator.clipboard.writeText(text);
+   if(id===attempt&&field.value===text)notice.textContent='Error report copied';
+  }catch{
+   if(id!==attempt||field.value!==text||actions.hidden)return;
+   technical.querySelector('summary').after(get('failed-request-panel'));
+   technical.open=true;
+   get('failed-request-panel').querySelector('details').open=true;
+   notice.textContent='Report selected. Press Ctrl+C or ⌘C to copy.';
+   field.focus();field.select();
+   doc.defaultView.requestAnimationFrame(()=>field.scrollIntoView({block:'nearest'}));
+  }
+ });
+ get('review-details').querySelector('summary').textContent='Affected records';
+ // Keep the reason and focus action visible, with the full evidence one click away.
+ const banner=get('blocked-banner');
+ banner.removeAttribute('style');
+ diagnostic.before(banner);
+ technical.querySelector('summary').textContent='Technical details';
+ for(const child of [...diagnostic.children]){
+  if(child!==technical)technical.append(child);
+ }
+ actions.addEventListener('toggle',event=>{
+  if(event.target===technical||event.target===get('review-details'))actions.scrollTop=0;
+ },true);
+ // The workbench relocates these fields on its first render and mode changes.
+ settings.addEventListener('beforetoggle',event=>{
+  if(event.newState!=='open')return;
+  if(prefs.parentElement!==settings)prefs.open=false;
+  settings.append(get('transform-guides').closest('label'),prefs);
+ });
+ // Keep the live region outside the disclosure button so assistive technology
+ // can announce messages even when the details are closed.
+ const footer=doc.querySelector('footer'),source=get('status'),counts=get('counts');
+ source.hidden=true;source.removeAttribute('role');
+ const message=make('span','',source.textContent);
+ message.id='nw-feedback';message.setAttribute('role','status');message.setAttribute('aria-atomic','true');
+ const revision=get('revision').parentElement;
+ const info=disclosure('map-info','Map details',footer),toggle=get('map-info');
+ const summary=make('span','ri-map-totals'),full=make('p','ri-full-status');
+ const infoLabel=make('span','ri-info-label','Map details');
+ toggle.replaceChildren(summary,infoLabel);
+ info.append(get('title'),counts,revision,get('history'),full);
+ footer.replaceChildren(source,message,toggle,info,get('identity'));
+ const syncTotals=()=>{summary.textContent=counts.textContent;};
+ new doc.defaultView.MutationObserver(syncTotals).observe(counts,{childList:true});
+ syncTotals();
+ const syncMessage=()=>{
+  full.textContent=message.textContent;
+  full.dataset.level=message.dataset.level;
+  full.hidden=message.scrollWidth<=message.clientWidth;
+ };
+ const watchMessage=new doc.defaultView.MutationObserver(syncMessage);
+ const watchSize=new doc.defaultView.ResizeObserver(syncMessage);
+ info.addEventListener('beforetoggle',event=>{
+  watchMessage.disconnect();watchSize.disconnect();
+  if(event.newState==='open'){
+   syncMessage();watchSize.observe(message);
+   watchMessage.observe(message,{childList:true,attributes:true,attributeFilter:['data-level']});
+  }
+ });
  const camera=make('div','ri-camera');camera.setAttribute('role','group');camera.setAttribute('aria-label','Map view');
  for(const key of ['fit','zoom-out','zoom','zoom-in'])camera.append(get(key));
- map.append(camera);
+ const add=make('button','');add.id='nw-add';add.type='button';add.title='Add to map';
+ add.setAttribute('aria-label','Add to map');icon(add,'add');
+ map.append(add,camera);
  const transform=make('section','ri-transform');
  const precise=make('details','ri-precise');precise.id='nw-precision';
  precise.append(make('summary','','Precision controls'),get('move-options'),get('rotate-options'),get('scale-options'));
  transform.append(get('tool-hint'),get('transform-extras'),get('tool-availability'),precise);
  const label=get('preview-label');
- const syncLabel=()=>label.classList.toggle('ri-duplicate',label.textContent===get('review-state').textContent);
+ const syncLabel=()=>label.classList.toggle('ri-duplicate',label.textContent==='Accepted city'||label.textContent===get('review-state').textContent);
  new doc.defaultView.MutationObserver(syncLabel).observe(label,{childList:true,subtree:true,characterData:true});
  syncLabel();
  get('selection-actions').after(transform);
-const find=make('div','ri-find'),field=make('input','');
- field.type='search';field.placeholder='Find a tool';field.setAttribute('aria-label','Find a tool');
- find.append(field);rail.prepend(find);
- const groups=[];
  // Keep secondary commands mounted for existing shortcuts and inspector workflows.
  const more=make('details','ri-more');
  more.append(make('summary','','More tools'));
@@ -489,53 +614,9 @@ const find=make('div','ri-find'),field=make('input','');
   section.append(make('h3','',name));more.append(section);
   for(const key of keys)moveControl(key,section);
  }
- for(const [name,...keys] of [
-  ['Tools','tool-select','tool-measure'],
-  ['Landscape','tool-land','terrain-toggle','water-toggle'],
-  ['Roads','draw-road']
- ]){
-  const title=make('h3','',name),items=[];rail.append(title);groups.push({title,items});
-  for(const key of keys){
-   const el=moveControl(key,rail);
-   el.title ||= el.textContent;
-   icon(el,key);items.push(el);
-  }
- }
- const empty=make('span','ri-empty','No tools found');empty.setAttribute('role','status');empty.hidden=true;rail.append(empty);
- function filter(){
-  const query=field.value.trim().toLowerCase();let any=false;
-  rail.classList.toggle('ri-filtered',!!query);
-  for(const {title,items} of groups){
-   let shown=false;
-   for(const item of items){
-    const match=(title.textContent+' '+item.textContent).toLowerCase().includes(query);
-    item.classList.toggle('ri-miss',!match);shown ||= match;
-   }
-   title.hidden=!shown;any ||= shown;
-  }
-  empty.hidden=any;rail.scrollTop=0;
- }
- field.addEventListener('input',filter);
- field.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){event.preventDefault();event.stopPropagation();field.value='';filter();get('map').focus();}
-  if(event.key==='Enter'){
-   event.preventDefault();event.stopPropagation();
-   const matches=[...rail.querySelectorAll('button:enabled')].filter(b=>b.getClientRects().length);
-   if(matches.length===1)matches[0].click();
-  }
- });
- rail.addEventListener('keydown',event=>{
-  if(!event.target.matches('button')||!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
-  const buttons=[...rail.querySelectorAll('button:enabled')].filter(b=>b.getClientRects().length);
-  const index=buttons.indexOf(event.target);
-  if(index<0)return;
-  event.preventDefault();event.stopPropagation();
-  const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:index+(event.key==='ArrowDown'?1:-1);
-  buttons[(next+buttons.length)%buttons.length].focus();
- });
+ for(const key of ['tool-select','tool-measure','tool-land','terrain-toggle','water-toggle','draw-road'])moveControl(key,rail);
  function revealTool(event){
   const button=event.target.closest('button');if(!button)return;
-  if(field.value){field.value='';filter();}
   if(button.id.startsWith('nw-tool-')||button===get('all-controls')){
    doc.defaultView.requestAnimationFrame(()=>{
     if(button===get('tool-select'))aside.scrollTop=0;
@@ -549,11 +630,6 @@ const find=make('div','ri-find'),field=make('input','');
  }
  rail.addEventListener('click',revealTool);
  more.addEventListener('click',revealTool);
- toggle.addEventListener('click',()=>{
-  if(field.value){field.value='';filter();}
-  collapse(!doc.body.classList.contains('ri-small'));
-  rail.scrollTop=0;
- });
  doc.body.classList.add('ri');
 }
 
@@ -570,6 +646,56 @@ export function nwPaletteShares(weights,index=-1,value=0){
  return result;
 }
 const nwCardNames={building:'Building',parcel:'Parcel',settlement:'Settlement',region:'Region',junction:'Junction',accessPath:'Access path',bridgeSpan:'Bridge',terrainBand:'Terrain',waterBody:'Water'};
+function nwElementLabel(kind,payload){
+ if(kind==='waterBody')return ({river:'River',lake:'Lake',ocean:'Ocean'})[payload?.waterKind]||'Water';
+ return kind==='road'?'Road':nwCardNames[kind];
+}
+
+// Use the existing hover result only after the pointer settles. The hint
+// never performs another hit test or participates in map pointer events.
+export function nwCursorTooltip(doc,win,canvas,target){
+ const tip=doc.createElement('div');
+ tip.id='nw-cursor-tip';tip.hidden=true;tip.setAttribute('role','tooltip');
+ tip.style.cssText='position:fixed;pointer-events:none;user-select:none;z-index:20;max-width:min(260px,calc(100vw - 48px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#153b37;color:#fffdf6;border:1px solid #ffffff36;border-radius:7px;padding:6px 10px;font:600 12px/1.35 system-ui;box-shadow:0 3px 12px #142d2a30';
+ doc.body.append(tip);
+ let timer=null;
+ function hide(){
+  if(timer!==null)win.clearTimeout(timer);
+  timer=null;tip.hidden=true;
+ }
+ canvas.addEventListener('pointermove',e=>{
+  hide();
+  if(e.buttons||e.pointerType==='touch')return;
+  const x=e.clientX,y=e.clientY;
+  timer=win.setTimeout(()=>{
+   timer=null;
+   if(doc.hidden||doc.elementFromPoint(x,y)!==canvas)return;
+   const entity=target();
+   if(!entity)return;
+   const type=typeof entity==='string'?entity:nwElementLabel(entity.kind,entity.payload);
+   if(!type)return;
+   const name=entity.payload?.label||entity.payload?.name;
+   const title=doc.createElement('div');
+   title.style.cssText='overflow:hidden;text-overflow:ellipsis';
+   title.textContent=typeof name==='string'&&name.trim()?type+' · '+name.trim():type;
+   tip.replaceChildren(title);
+   if(entity.overlapHint){
+    const hint=doc.createElement('div');hint.style.cssText='color:#f3d498;font-weight:500;margin-top:2px;white-space:normal';
+    hint.textContent=entity.overlapHint;tip.append(hint);
+   }
+   tip.hidden=false;
+   const rect=canvas.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+   const left=x+16+w<=rect.right-5?x+16:x-w-12;
+   const top=y+20+h<=rect.bottom-5?y+20:y-h-12;
+   tip.style.left=Math.max(rect.left+5,left)+'px';
+   tip.style.top=Math.max(rect.top+5,top)+'px';
+  },450);
+ });
+ for(const event of ['pointerleave','pointercancel','contextmenu','wheel'])canvas.addEventListener(event,hide);
+ for(const event of ['pointerdown','keydown','visibilitychange'])doc.addEventListener(event,hide,true);
+ win.addEventListener('blur',hide);
+ return hide;
+}
 function nwCompactSelection(doc,aside,api,close){
  const get=id=>doc.getElementById('nw-'+id);
  function node(tag,cls,text){
@@ -616,8 +742,9 @@ function nwCompactSelection(doc,aside,api,close){
  function edit(request){
   const error=api.apply(request);
   if(error){
-   const reason=error.replace(/^Native [^:]+: /,'');
-   note(blocked?error:'No change. '+reason,!blocked);
+   // The action bar owns review instructions and reported failures.
+   if(blocked||!get('blocked-banner').hidden)note('');
+   else note(error,true);
   }
   return !error;
  }
@@ -1094,7 +1221,7 @@ function nwCompactSelection(doc,aside,api,close){
   const {area,length,perimeter,roads,level,buildings}=group?{}:api.summary();
   const fmt=n=>Number(n.toFixed(2)).toLocaleString('en-US');
   const areaText=n=>n>=1000000?fmt(n/1000000)+' km²':n>=10000?fmt(n/10000)+' ha':fmt(n)+' m²';
-  heading=group?roots.length+' selected':kind==='waterBody'?({river:'River',lake:'Lake',ocean:'Ocean'}[p.waterKind]||'Water'):nwCardNames[kind];
+  heading=group?roots.length+' selected':nwElementLabel(kind,p);
   let hint='';
   const shape=text=>{const b=button(primary,text,api.vertices,'q-main');b.disabled=blocked||!api.describe('vertices')?.enabled;};
   metrics.classList.toggle('q-census',buildings!==undefined);
@@ -1120,12 +1247,16 @@ function nwCompactSelection(doc,aside,api,close){
    hint='Drag round ends for length or square handles for width.';
   }else if(kind==='accessPath'){
    fact('Length',fmt(length)+' m');fact('Width',fmt(p.width)+' m');
-   shape('Edit path');hint='Click + along the path to add a bend.';
+   shape('Edit path');hint='In vertex mode, click + along the path to add a bend.';
   }else if(kind==='building'){
    const name=node('input');name.type='text';name.maxLength=80;name.placeholder='Add a map label';name.value=p.label||'';name.disabled=blocked;
    name.onchange=()=>{if(name.value.trim()!==(p.label||'')&&!edit({operation:'building-label',targetId:id,label:name.value.trim()}))name.value=p.label||'';};
    name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();name.blur();}if(e.key==='Escape'){e.stopPropagation();name.value=p.label||'';}};
    field('Label',name);
+   const snap=node('input');snap.type='checkbox';snap.id='nw-smart-snap';snap.checked=api.smartSnap();
+   snap.onchange=()=>api.setSmartSnap(snap.checked);
+   field('Smart snap',snap);
+   snap.parentElement.title='Align buildings while moving or rotating. Hold Alt to bypass for this drag.';
    hint=api.roofHint();
    const roof=api.roofSettings();
    roofControls(id,roof);
@@ -1161,7 +1292,7 @@ function nwCompactSelection(doc,aside,api,close){
    }else{
     shape('Edit boundary');if(kind==='parcel')action(primary,'Survey property','property');
    }
-   hint='Click + on the edge to add a vertex.';
+   hint='In vertex mode, click + on an edge to add a vertex.';
    if(buildings!==undefined){
     primary.querySelector('button').title=hint;
     hint='';
@@ -1171,7 +1302,7 @@ function nwCompactSelection(doc,aside,api,close){
   action(extra,'Copy','copy');action(extra,'Duplicate','duplicate');
   button(extra,'All controls',()=>detailed(true));
   if(kind!=='terrainBand')action(extra,'Review deletion','retire','q-danger');
-  note(blocked?'Check the changes below, then apply or cancel.':hint);
+  note(blocked?'':hint);
   return heading;
  }
  return {render,reset,back(){
@@ -1213,7 +1344,7 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  note.setAttribute('role','status');
  const focusRoad=make('button','Focus road'),retireRoad=make('button','Review deletion');
  unit.append(number,' m');stepper.append(down,unit,up);line.append(widthLabel,stepper);
- scale.append(make('span','0.5 m'),maxLabel);tip.append(make('b','+'),'Hover over the road and click + to add a vertex.');
+ scale.append(make('span','0.5 m'),maxLabel);tip.textContent='In vertex mode, click + on the road to add a vertex.';
  foot.append(moreWidth,note);extra.append(focusRoad,retireRoad);
  road.append(line,range,scale,tip,foot,extra);actions.before(road);
  function expandRoad(open){
@@ -1275,6 +1406,7 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  #nw-editor-card .ri-quick :is([hidden],.q-metrics:empty,.q-body:empty,.q-actions:empty){display:none!important}
  #nw-editor-card .ri-quick :is(.q-line,.q-foot,.q-actions,.q-field,.q-number){display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0}
  #nw-editor-card .ri-quick :is(.q-field,.q-number){flex-direction:row;font-weight:650}
+ #nw-editor-card #nw-smart-snap{appearance:auto;width:18px;height:18px;accent-color:#075b50;cursor:pointer}
  #nw-editor-card .ri-quick .q-actions{flex-wrap:wrap}
  #nw-editor-card .ri-quick .q-actions button{flex:1 1 42%}
  #nw-editor-card .ri-quick .q-body{display:grid;gap:10px}
@@ -1359,7 +1491,24 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  #nw-editor-card .ri-quick .q-note[data-error=true]{background:#fff1e2;color:#843d1e}
  .ri main,.ri.nw-show-all main{display:block}
  .ri.nw-show-all .map-wrap{display:block}
- .ri #nw-review-strip,.ri.nw-show-all #nw-review-strip{position:absolute;left:14px;right:14px;bottom:12px;margin:0}
+ .ri #nw-review-strip,.ri.nw-show-all #nw-review-strip{position:absolute;left:50%;right:auto!important;transform:translateX(-50%);bottom:12px;margin:0;width:max-content;max-width:min(570px,100% - 20px);max-height:45%;overflow:auto;box-sizing:border-box;overflow-wrap:anywhere;border:1px solid #b9cec4;box-shadow:0 4px 18px #19372b26;padding:8px 10px;border-radius:13px;background:var(--paper)}
+ .ri #nw-review-strip[hidden],.ri #nw-review-strip #nw-apply:disabled,.ri #nw-review-strip:not([data-state=review]) #nw-review-details,.ri #nw-preview-label.ri-duplicate,.ri #nw-live-feedback:empty{display:none}
+ .ri #nw-review-strip #nw-copy-error:not([hidden]){background:var(--jade);color:white}
+ .ri .ri-copy-notice:not(:empty){color:var(--jade);font-size:12px;margin:5px 0}
+ @media(max-width:420px){.ri #nw-review-strip[data-state=refused] #nw-review-state{flex-basis:100%}}
+ .ri #nw-review-main{gap:6px;position:sticky;top:-8px;background:var(--paper);z-index:1}
+ .ri #nw-review-state{font-size:13px;padding:0 7px 0 3px}
+ .ri #nw-review-strip #nw-review-details{font-size:12px;color:#426256;margin-top:5px}
+ .ri #nw-review-strip summary{cursor:pointer;font-weight:600;padding:3px}
+ .ri #nw-review-strip #nw-effects{white-space:pre-wrap;overflow-wrap:anywhere}
+ .ri #nw-review-strip #nw-preview-label,.ri #nw-live-feedback{color:#47605b;font-size:12px}
+ .ri #nw-review-strip[data-state=refused]{border-color:#ca7966}
+ .ri #nw-review-strip[data-state=refused] #nw-review-state{color:#9a3327}
+ .ri #nw-review-strip #nw-blocked-banner{font-size:13px;line-height:1.5;padding:5px 2px}
+ .ri #nw-blocked-banner button:disabled{display:none}
+ .ri #nw-review-strip #nw-diagnostic{font-size:12px;border:0!important;padding:0!important;margin:0!important;max-height:none}
+ .ri #nw-diagnostic-technical{color:#405752}
+
  .ri main #nw-editor-card{position:absolute;z-index:9;bottom:auto;right:auto;min-width:0;width:332px;max-width:calc(100% - 16px);height:auto;max-height:var(--card-height,70%);resize:none;padding:0 15px 14px;border:1px solid #193d3630;border-radius:14px;box-shadow:0 12px 36px #162e2933,0 2px 6px #162e2915;overflow-y:auto;overflow-x:hidden}
  .ri #nw-editor-card>h2{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;background:#163938;color:#fffaf0;margin:0 -15px 12px;padding:10px 12px 10px 16px;cursor:grab;touch-action:none;user-select:none;border:0;font-size:16px}
  .ri #nw-editor-card>h2:active{cursor:grabbing}
@@ -1432,11 +1581,10 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
   const cols=layer.width=Math.ceil(box.width/step),rows=layer.height=Math.ceil(floor/step);
   const mask=layer.getContext('2d',{willReadFrequently:true});
   mask.scale(1/step,1/step);selectionMask(mask);
-  const controls=doc.querySelector('.ri-camera')?.getBoundingClientRect();
-  if(controls){
-   mask.fillStyle='black';
-   mask.fillRect(controls.left-box.left-8,controls.top-box.top-8,controls.width+16,controls.height+16);
-  }
+  const reserved=[...doc.querySelectorAll('#nw-add,.ri-camera,#nw-overview:not([hidden])')].map(el=>{
+   const r=el.getBoundingClientRect();
+   return {x:r.left-box.left-6,y:r.top-box.top-6,right:r.right-box.left+6,bottom:r.bottom-box.top+6};
+  });
   const pixels=mask.getImageData(0,0,cols,rows).data,stride=cols+1;
   const sum=new Uint32Array(stride*(rows+1));
   for(let j=1;j<=rows;j++){
@@ -1456,7 +1604,8 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
    const x=i*step,y=j*step;
    const dx=Math.max(x-anchor.x,anchor.x-x-width,0),dy=Math.max(y-anchor.y,anchor.y-y-height,0);
    // Protect the click even on a full-screen selection. Prefer a nearby header on ties.
-   const cost=(dx<36&&dy<36?1e9:0)+overlap+
+   const blocked=reserved.some(r=>x<r.right&&x+width>r.x&&y<r.bottom&&y+height>r.y);
+   const cost=(blocked?1e8:0)+(dx<36&&dy<36?1e9:0)+overlap+
     (dx*dx+dy*dy+0.05*(x+width/2-anchor.x)**2+0.2*(y+48-anchor.y)**2)/(box.width**2+box.height**2);
    if(cost<score){best={x,y};score=cost;}
   }
@@ -1464,15 +1613,26 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  }
  function place(){
   if(!mode)return;
-  const box=canvas.getBoundingClientRect(),floor=Math.min(box.height,strip.getBoundingClientRect().top-box.top);
-  const limit=Math.max(90,Math.min(540,floor-20));
+  const box=canvas.getBoundingClientRect(),floor=strip.hidden?box.height:Math.min(box.height,strip.getBoundingClientRect().top-box.top);
+  const bar=doc.querySelector('.ri-camera')?.getBoundingClientRect();
+  const top=bar?bar.bottom-box.top+8:8;
+  const limit=Math.max(90,Math.min(540,floor-top-10));
   aside.style.setProperty('--card-height',limit+'px');
   const width=aside.offsetWidth,height=aside.offsetHeight;
   let x=box.width-width-14,y=14;
   if(manual)({x,y}=manual);
   else if(anchor&&floor>0&&box.width>0)({x,y}=automatic(box,floor,width,height));
   else if(mode!=='tools'){x=14;y=62;}
+  const overview=by('overview');
+  if(!manual&&overview&&!overview.hidden){
+   const r=overview.getBoundingClientRect();
+   if(x+width>r.left-box.left-6&&y<r.bottom-box.top+6){
+    if(r.left-box.left>width+20)x=r.left-box.left-width-10;
+    else if(r.bottom-box.top+height+16<floor)y=r.bottom-box.top+8;
+   }
+  }
   const px=(v,max)=>Math.max(8,Math.min(Math.round(v),max))+'px';
+  if(!manual&&bar&&x<bar.right-box.left+6)y=Math.max(top,y);
   aside.style.left=px(x,box.width-width-8);aside.style.top=px(y,floor-height-8);
  }
  function hide(){
@@ -1523,11 +1683,17 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  by('fit').addEventListener('click',()=>{if(mode==='object')hide();});
  by('entity').addEventListener('change',()=>{if(count&&tool==='select'&&mode==='tools'&&!by('advanced').open)show('object');});
  if(win.ResizeObserver){
-  const observer=new win.ResizeObserver(place);
+  // Changing the card height in the observer itself can trigger another
+  // resize delivery in the same frame, especially on compact windows.
+  let frame=null;
+  const observer=new win.ResizeObserver(()=>{
+   if(frame===null)frame=win.requestAnimationFrame(()=>{frame=null;place();});
+  });
   for(const el of [canvas,aside,strip])observer.observe(el);
  }
  hide();
  return {
+  place,
   dismiss:()=>mode==='object'&&compact.back()?true:dismiss(),
   clearObject(){if(mode==='object')hide();},
   tool(id){

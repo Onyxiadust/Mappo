@@ -989,9 +989,9 @@ for(const engine of selected){
      const overlap=await drawPoint({x:t.x+5,y:t.y+5});
      const openOverlap=async()=>{await page.mouse.click(overlap.screen.x,overlap.screen.y,{button:'right'});assert(await get('nw-context-menu').isVisible());};
      // A plain right-click targets the top hit. Cycle explicitly to the
-     // underlying region, then prove the next right-click respects that choice.
+     // underlying region and settlement, then prove the next right-click respects that choice.
      await openOverlap();assert.equal(await get('nw-selected-id').textContent(),buildingId);
-     for(const target of [parcelId,insertedIds[3],regionId]){
+     for(const target of [parcelId,regionId,insertedIds[3]]){
       await get('nw-context-select-overlap').click();
       assert.equal(await get('nw-selected-id').textContent(),target);
       await openOverlap();assert.equal(await get('nw-selected-id').textContent(),target);

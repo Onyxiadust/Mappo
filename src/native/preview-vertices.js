@@ -93,7 +93,7 @@ export function nwDrawVertexGuide(ctx,guide,mode,keys,camera,width,height,pendin
  for(const e of guide.edges){const a=xy(e.a),b=xy(e.b);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=selected.has(e.key)?4:1.5;ctx.strokeStyle=selected.has(e.key)?'#d48612':'#087b83';ctx.stroke();
   if(mode!=='points'){ctx.beginPath();ctx.arc((a.x+b.x)/2,(a.y+b.y)/2,3.5,0,2*Math.PI);ctx.fillStyle='#faf9f3';ctx.fill();ctx.stroke();}
  }
- for(const v of guide.points){const p=xy(v.point);ctx.beginPath();ctx.arc(p.x,p.y,selected.has(v.key)?6:v.editable?4.5:4,0,2*Math.PI);ctx.fillStyle=!v.editable?'#59636b':selected.has(v.key)?'#f0b44b':'#faf9f3';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=v.editable?'#087b83':'#303b32';ctx.stroke();}
+ for(const v of guide.points){const p=xy(v.point);ctx.beginPath();ctx.arc(p.x,p.y,selected.has(v.key)?6:v.editable?5:4,0,2*Math.PI);ctx.fillStyle=!v.editable?'#59636b':selected.has(v.key)?'#f0b44b':'#fffef7';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle=v.editable?'#075b50':'#303b32';ctx.stroke();}
  ctx.restore();
 }
 

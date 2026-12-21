@@ -73,7 +73,7 @@ function nwPublicWaterContainer(q){
  const {waterKind,name,...shape}=q,normalized=nwNormalizeLandIntent({...shape,containerKind:'region'});
  return Object.freeze({...normalized,containerKind:'waterBody',waterKind,name});
 }
-function nwPublicLandPolicyIntent(q){
+export function nwPublicLandPolicyIntent(q){
  const op=q.operation;
  if(op==='building-create')return nwNormalizeLandIntent(nwPublicExactFields(q,['operation','minX','minY','maxX','maxY','height',...(Object.hasOwn(q,'frontage')?['frontage']:[]),...(Object.hasOwn(q,'angleDegrees')?['angleDegrees']:[])]));
  if(['admin-attach','admin-detach','admin-reassign','land-merge','land-shared-edge'].includes(op))return nwNormalizeLandIntent(q);

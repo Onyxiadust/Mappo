@@ -144,3 +144,71 @@ export function nwWeldSnap(inventory,anchor,delta,axis='free'){
  }
  return hit;
 }
+
+// Compact building drags use the footprint, independent of the point grabbed.
+function footprintBounds(area){
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ for(const polygon of area.polygons)for(const {x,y} of polygon.outer){
+  left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
+ }
+ return {x:[left,(left+right)/2,right],y:[bottom,(bottom+top)/2,top]};
+}
+export function nwBuildingTargets(plan,area,zoom,rotate){
+ const source=footprintBounds(area),range=Math.min(24,220/zoom),neighbors=[],rows=[];
+ if(!rotate){
+  for(const other of plan.areas)if(other.kind==='building'&&other.id!==area.id)neighbors.push(footprintBounds(other));
+ }else{
+  const x=source.x[1],y=source.y[1],radius=range+Math.hypot(source.x[2]-x,source.y[2]-y);
+  for(const road of plan.roads)for(let i=1;i<road.points.length;i++){
+   const a=road.points[i-1],b=road.points[i],dx=b.x-a.x,dy=b.y-a.y;
+   if(!dx&&!dy)continue;
+   const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));
+   if(Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<=radius)rows.push({id:road.id,key:i,a,b});
+  }
+ }
+ return {source,neighbors,range,radius:Math.min(.75,4/zoom),rows,reference:rotate?nwAngularReference([area]):null};
+}
+export function nwBuildingAlignment(targets,raw,axis){
+ const {source,neighbors,range,radius}=targets,delta={...raw},lines=[];
+ for(const k of ['x','y']){
+  const cross=k==='x'?'y':'x';
+  if(axis===cross)continue;
+  const d=raw['d'+k],offset=raw['d'+cross],lo=source[cross][0]+offset,hi=source[cross][2]+offset;
+  let best=null;
+  for(const other of neighbors){
+   const gap=Math.max(0,other[cross][0]-hi,lo-other[cross][2]);
+   if(gap>range)continue;
+   for(const [i,j] of [[1,1],[0,0],[2,2],[0,2],[2,0]]){
+    const change=mm(other[k][j]-source[k][i]),distance=Math.abs(change-d);
+    if(distance>radius||best&&(distance>best.distance||distance===best.distance&&gap>=best.gap))continue;
+    best={change,distance,gap,other,center:i===1,value:other[k][j]};
+   }
+  }
+  if(!best)continue;
+  delta['d'+k]=best.change;
+  lines.push({k,cross,value:best.value,other:best.other,center:best.center});
+ }
+ if(!lines.length)return null;
+ const guides=lines.map(({k,cross,value,other})=>{
+  const point=i=>({[k]:value,[cross]:(i?Math.max:Math.min)(source[cross][i]+delta['d'+cross],other[cross][i])});
+  return [point(0),point(2)];
+ });
+ return {...delta,guides,label:lines.every(l=>l.center)?'Center aligned':'Aligned'};
+}
+export function nwBuildingAngle(targets,raw){
+ const ref=targets.reference;
+ if(!Number.isFinite(ref))return null;
+ const hit=nwAngularSnap(raw+ref,'both',15,2,0,targets);
+ if(!hit)return null;
+ const row=targets.rows.find(r=>hit.key==='0|'+r.id+'|'+r.key);
+ return {angleDegrees:mm(wrapAngle(hit.angleDegrees-ref)),guides:row?[[row.a,row.b]]:[],
+  label:row?(hit.kind==='parallel'?'Parallel to road':'Perpendicular to road'):Math.abs(hit.angleDegrees)+'°'};
+}
+export function nwDrawBuildingGuides(ctx,lines,project){
+ ctx.save();ctx.beginPath();
+ for(const [a,b] of lines){
+  const p=project(a),q=project(b);ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+ }
+ ctx.setLineDash([6,4]);ctx.strokeStyle='#fffef7';ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle='#1463ad';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+}

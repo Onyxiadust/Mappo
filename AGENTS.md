@@ -1,3 +1,10 @@
+## Owner update · Local work and delivery · 21 December 2026 Pacific
+
+- Work locally by default. Only the owner's explicit GitHub authorization for the current submission permits a push, PR update, or Actions trigger. A batch approval alone covers local implementation. One authorized push does not authorize later pushes, including corrections. This supersedes earlier standing push permissions. Preserve the existing qualification, merge, deployment and release gates.
+- Include a downloadable standalone MappoStudio HTML build with every development update. Build it from the current maintained source and verify it. Identify a byte-identical build explicitly. Keep research features isolated until activation is approved.
+- Lead with what the owner should notice in the playable editor and short steps to test it. For detached engine work, state that the editor has no visible change and supply a separate demonstration when practical. Explain the internal changes in plain English, actual verification, limitations and the next proposed step. Distinguish local results from GitHub qualification.
+- Historical scope for this entry was one submission through REL-06. This record grants no future permission.
+
 ## RGEO-20A · Settlement minimum · approved December 18, 2026 Pacific
 
 Every generated settlement must have at least one functional building. Count actual administrative ownership through districts. Exclude decorative wings and unrelated rural buildings. Zero density means minimum population when buildings are enabled. Planning-only exports retain unbuilt sites as regions. Refuse a populated World that cannot house every settlement. Protect the last building during editing. No merge, release or advance to RGEO-21.
@@ -853,7 +860,7 @@ Use the [DEV-OPT bounded work-cycle policy](docs/contributing/dev-opt-work-cycle
 - **Analysis, planning, audits, and document drafts are read-only by default.** Do not create branches, commits, PRs, issues or releases unless the request authorizes that work.
 - **Before new feature implementation:** discuss the scope, benefits, technical path, meaningful trade-offs and acceptance criteria; obtain approval to proceed.
 - **Implementation:** use a focused branch from current `main`; preserve modular source, compile the standalone and present a reviewable PR.
-- **Current New World branch pushes:** owner explicitly authorized pushing in-scope approved work to `feature/new-world-native-foundation` without per-push confirmation (2026-12-01 Pacific). Independently verify the correct branch/head before writing. This does not authorize merge, release, tag or deployment. See [Renaissance plan](docs/plans/0.4x/royal-renaissance.md).
+- **Current New World branch pushes:** require explicit authorization for the current submission as specified above. Verify the branch and head before writing. Only use `feature/new-world-native-foundation` for approved New World pushes. Merge, release, tag and deployment remain separate.
 - **Merge:** wait for separate, explicit approval of that PR, even if CI is green. An explicit “merge PR #...” or equivalent is approval for that identified merge only.
 - **Release and Pages:** merging is not permission to tag, publish a GitHub Release, or deploy Pages. Each publishing action needs its own explicit owner authorization and must follow verified, guarded workflows. Never invent a completed action or bypass connection/tool limits.
 - **Completion reporting:** link the PR/CI when available; accurately report merge/release status and explain user-experience changes, test evidence, limitations and next action.

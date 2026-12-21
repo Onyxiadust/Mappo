@@ -1,7 +1,7 @@
 // The offline compiler emits one classic script. Capture it while it is
 // executing, before any preset or editor content can change the page.
 // No document data or user-supplied text becomes executable source.
-const nwStudioBundle=globalThis.document?.currentScript?.textContent;
+export const nwStudioBundle=globalThis.document?.currentScript?.textContent;
 
 export function nwStudioRunner(receive){
  let worker=null,blocked=false,pending=null,serial=0,url=null,watch=null;

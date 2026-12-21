@@ -23,6 +23,9 @@ export function nwRoofOptions({roofDetail=true,roofProfile='auto',roofMaterial='
  if(typeof roofDetail!=='boolean'||typeof roofShadows!=='boolean'||!NW_ROOF_PROFILES.includes(roofProfile)||!['auto','tile','slate','thatch','stone'].includes(roofMaterial)||!Number.isFinite(roofHeight)||roofHeight<0||roofHeight>30||!Number.isFinite(lightAngle)||lightAngle<0||lightAngle>360||!Number.isFinite(lightIntensity)||lightIntensity<0||lightIntensity>1||!/^#[a-f0-9]{6}$/i.test(lightColor))throw Error('Unsupported roof display settings');
  return Object.freeze({roofDetail,roofProfile,roofMaterial,roofHeight,lightAngle,lightIntensity,lightColor,roofShadows});
 }
+export function nwResolvedMaterial(worldId,id,material){
+ return !material||material==='auto'?['tile','slate','thatch','stone'][nwGroundSeed((worldId??'')+':'+id)%4]:material;
+}
 function nwRoofPalette(seed,material){
  return NW_ROOF_PALETTES[material==='auto'?seed%4:['tile','slate','thatch','stone'].indexOf(material)];
 }
@@ -57,7 +60,7 @@ export function nwDrawArchitecture(ctx,areas,view,worldId,phase){
   }
   ctx.closePath();
  };
- const zoom=camera.zoom,material=o.roofMaterial==='auto'?['tile','slate','thatch','stone'][seed%4]:o.roofMaterial;
+ const zoom=camera.zoom,material=nwResolvedMaterial(worldId,a.id,o.roofMaterial);
  let budget=3600;
  for(const [index,part] of nwPitchedRoof(a,profile).entries()){
   const isolate=part.fallback&&a.polygons.length>1;

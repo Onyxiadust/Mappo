@@ -1,0 +1,471 @@
+{
+  "node": "v24.24.0",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "peakRSSKiB": 439476,
+  "rows": [
+    {
+      "recipe": {
+        "format": "mappo-mountain-preset",
+        "formatVersion": 29,
+        "name": "Flat 1",
+        "seed": 2253499551,
+        "form": "flat",
+        "width": 720,
+        "height": 560,
+        "intensity": "low",
+        "roughness": 30,
+        "locked": false,
+        "baseVersion": 17,
+        "water": {
+          "mode": "mixed",
+          "seed": 2399471623,
+          "width": 6,
+          "count": 0,
+          "lakes": 0,
+          "coasts": 0,
+          "shore": "natural",
+          "density": "moderate",
+          "locked": false
+        },
+        "regionPlan": {
+          "town": "auto",
+          "seed": 2545443695,
+          "count": 0,
+          "pin": null,
+          "locked": false,
+          "streetSeed": 2691415767,
+          "parcelSeed": 2837387839,
+          "buildingSeed": 2983359911,
+          "density": {
+            "0": 100
+          },
+          "architecture": {
+            "family": "auto",
+            "complexity": 75,
+            "variety": 85,
+            "layout": "auto",
+            "trade": "auto",
+            "share": 35,
+            "stage": 3,
+            "profile": "auto",
+            "material": "auto",
+            "labels": true,
+            "charter": null,
+            "pack": null
+          }
+        },
+        "stage": 25,
+        "wildBase": 27,
+        "wild": {
+          "seed": 3129331983,
+          "cover": 50,
+          "farms": 48
+        },
+        "sculptBase": 28,
+        "sculpt": {
+          "area": 100000,
+          "height": 5,
+          "grade": 8,
+          "water": false,
+          "protect": [],
+          "groves": {}
+        }
+      },
+      "result": {
+        "sha256": "b85c28c7ad398325d740854e3692800c7fc8016ecf0f62c3f05f1ba4dc8543f5",
+        "counts": {
+          "waterBody": 4,
+          "accessPath": 150,
+          "building": 254,
+          "region": 6,
+          "junction": 17,
+          "parcel": 152,
+          "road": 23,
+          "assetDefinition": 1,
+          "imageResource": 1,
+          "settlement": 1
+        },
+        "relations": 712,
+        "requested": 90,
+        "target": 45,
+        "bytes": 481801
+      },
+      "samples": [
+        5468.81,
+        3615.81,
+        3125.2
+      ]
+    },
+    {
+      "recipe": {
+        "format": "mappo-mountain-preset",
+        "formatVersion": 29,
+        "name": "Plateaus 2",
+        "seed": 1530350304,
+        "form": "plateaus",
+        "width": 900,
+        "height": 720,
+        "intensity": "medium",
+        "roughness": 31,
+        "locked": false,
+        "baseVersion": 17,
+        "water": {
+          "mode": "mixed",
+          "seed": 1676322376,
+          "width": 7,
+          "count": 0,
+          "lakes": 0,
+          "coasts": 0,
+          "shore": "islands",
+          "density": "moderate",
+          "locked": false
+        },
+        "regionPlan": {
+          "town": "auto",
+          "seed": 1822294448,
+          "count": 0,
+          "pin": null,
+          "locked": false,
+          "streetSeed": 1968266520,
+          "parcelSeed": 2114238592,
+          "buildingSeed": 2260210664,
+          "density": {
+            "0": 100
+          },
+          "architecture": {
+            "family": "auto",
+            "complexity": 75,
+            "variety": 85,
+            "layout": "auto",
+            "trade": "auto",
+            "share": 35,
+            "stage": 3,
+            "profile": "auto",
+            "material": "auto",
+            "labels": true,
+            "charter": null,
+            "pack": null
+          }
+        },
+        "stage": 25,
+        "wildBase": 27,
+        "wild": {
+          "seed": 2406182736,
+          "cover": 51,
+          "farms": 48
+        },
+        "sculptBase": 28,
+        "sculpt": {
+          "area": 100000,
+          "height": 5,
+          "grade": 8,
+          "water": false,
+          "protect": [],
+          "groves": {}
+        }
+      },
+      "result": {
+        "sha256": "c1909a7cd12e06206e4624ccccc057d1147a1c04eed7ec1964597a52ccbc306e",
+        "counts": {
+          "terrainBand": 7,
+          "waterBody": 6,
+          "accessPath": 89,
+          "building": 139,
+          "region": 14,
+          "junction": 26,
+          "road": 28,
+          "parcel": 93,
+          "settlement": 2,
+          "assetDefinition": 2,
+          "imageResource": 2
+        },
+        "relations": 416,
+        "requested": 34,
+        "target": 19,
+        "bytes": 331426
+      },
+      "samples": [
+        6354.31,
+        5108.35,
+        4805.18
+      ]
+    },
+    {
+      "recipe": {
+        "format": "mappo-mountain-preset",
+        "formatVersion": 29,
+        "name": "Mountains 1",
+        "seed": 4015278091,
+        "form": "mountains",
+        "width": 720,
+        "height": 560,
+        "intensity": "low",
+        "roughness": 30,
+        "locked": false,
+        "baseVersion": 17,
+        "water": {
+          "mode": "mixed",
+          "seed": 4161250163,
+          "width": 6,
+          "count": 0,
+          "lakes": 0,
+          "coasts": 0,
+          "shore": "natural",
+          "density": "moderate",
+          "locked": false
+        },
+        "regionPlan": {
+          "town": "auto",
+          "seed": 12254939,
+          "count": 0,
+          "pin": null,
+          "locked": false,
+          "streetSeed": 158227011,
+          "parcelSeed": 304199083,
+          "buildingSeed": 450171155,
+          "density": {
+            "0": 100
+          },
+          "architecture": {
+            "family": "auto",
+            "complexity": 75,
+            "variety": 85,
+            "layout": "auto",
+            "trade": "auto",
+            "share": 35,
+            "stage": 3,
+            "profile": "auto",
+            "material": "auto",
+            "labels": true,
+            "charter": null,
+            "pack": null
+          }
+        },
+        "stage": 25,
+        "wildBase": 27,
+        "wild": {
+          "seed": 596143227,
+          "cover": 50,
+          "farms": 48
+        },
+        "sculptBase": 28,
+        "sculpt": {
+          "area": 100000,
+          "height": 5,
+          "grade": 8,
+          "water": false,
+          "protect": [],
+          "groves": {}
+        }
+      },
+      "result": {
+        "sha256": "1d4e965c99ae9dc2dddc4fa2eaaf5aa2ef9fbadc269bb4d2c79eb9c6f1d96e32",
+        "counts": {
+          "terrainBand": 26,
+          "parcel": 29,
+          "building": 47,
+          "accessPath": 29,
+          "waterBody": 5,
+          "settlement": 1,
+          "junction": 15,
+          "road": 16,
+          "region": 2
+        },
+        "relations": 136,
+        "requested": 0,
+        "target": 0,
+        "bytes": 143894
+      },
+      "samples": [
+        5073.97,
+        3665.49,
+        8680.75
+      ]
+    },
+    {
+      "recipe": {
+        "format": "mappo-mountain-preset",
+        "formatVersion": 29,
+        "name": "Rivers 1",
+        "seed": 2326485587,
+        "form": "mixed",
+        "width": 720,
+        "height": 560,
+        "intensity": "low",
+        "roughness": 30,
+        "locked": false,
+        "baseVersion": 17,
+        "water": {
+          "mode": "rivers",
+          "seed": 2472457659,
+          "width": 6,
+          "count": 1,
+          "lakes": 0,
+          "coasts": 0,
+          "shore": "natural",
+          "density": "exact",
+          "locked": false
+        },
+        "regionPlan": {
+          "town": "auto",
+          "seed": 2618429731,
+          "count": 0,
+          "pin": null,
+          "locked": false,
+          "streetSeed": 2764401803,
+          "parcelSeed": 2910373875,
+          "buildingSeed": 3056345947,
+          "density": {
+            "0": 100
+          },
+          "architecture": {
+            "family": "auto",
+            "complexity": 75,
+            "variety": 85,
+            "layout": "auto",
+            "trade": "auto",
+            "share": 35,
+            "stage": 3,
+            "profile": "auto",
+            "material": "auto",
+            "labels": true,
+            "charter": null,
+            "pack": null
+          }
+        },
+        "stage": 25,
+        "wildBase": 27,
+        "wild": {
+          "seed": 3202318019,
+          "cover": 50,
+          "farms": 48
+        },
+        "sculptBase": 28,
+        "sculpt": {
+          "area": 100000,
+          "height": 5,
+          "grade": 8,
+          "water": false,
+          "protect": [],
+          "groves": {}
+        }
+      },
+      "result": {
+        "sha256": "3f99d86b79b0286ceb117f0c00a149e14907b7383eb3fddd488d5d50ad8eca7c",
+        "counts": {
+          "terrainBand": 19,
+          "building": 15,
+          "accessPath": 12,
+          "region": 2,
+          "junction": 8,
+          "road": 7,
+          "bridgeSpan": 1,
+          "parcel": 12,
+          "waterBody": 1,
+          "settlement": 1
+        },
+        "relations": 53,
+        "requested": 0,
+        "target": 0,
+        "bytes": 77114
+      },
+      "samples": [
+        5220.63,
+        2836.98,
+        1817.97
+      ]
+    },
+    {
+      "recipe": {
+        "format": "mappo-mountain-preset",
+        "formatVersion": 29,
+        "name": "Hills 1",
+        "seed": 564707047,
+        "form": "hills",
+        "width": 720,
+        "height": 560,
+        "intensity": "low",
+        "roughness": 30,
+        "locked": false,
+        "baseVersion": 17,
+        "water": {
+          "mode": "mixed",
+          "seed": 710679119,
+          "width": 6,
+          "count": 0,
+          "lakes": 0,
+          "coasts": 0,
+          "shore": "natural",
+          "density": "moderate",
+          "locked": false
+        },
+        "regionPlan": {
+          "town": "auto",
+          "seed": 856651191,
+          "count": 0,
+          "pin": null,
+          "locked": false,
+          "streetSeed": 1002623263,
+          "parcelSeed": 1148595335,
+          "buildingSeed": 1294567407,
+          "density": {
+            "0": 100
+          },
+          "architecture": {
+            "family": "auto",
+            "complexity": 75,
+            "variety": 85,
+            "layout": "auto",
+            "trade": "auto",
+            "share": 35,
+            "stage": 3,
+            "profile": "auto",
+            "material": "auto",
+            "labels": true,
+            "charter": null,
+            "pack": null
+          }
+        },
+        "stage": 25,
+        "wildBase": 27,
+        "wild": {
+          "seed": 1440539479,
+          "cover": 50,
+          "farms": 48
+        },
+        "sculptBase": 28,
+        "sculpt": {
+          "area": 100000,
+          "height": 5,
+          "grade": 8,
+          "water": false,
+          "protect": [],
+          "groves": {}
+        }
+      },
+      "result": {
+        "sha256": "a21b2a318f271aca3aabd266025129983077ee3e61a53c8f8110a7d78c5ac84c",
+        "counts": {
+          "terrainBand": 20,
+          "waterBody": 5,
+          "settlement": 1,
+          "junction": 6,
+          "road": 5,
+          "region": 1,
+          "parcel": 5,
+          "building": 5,
+          "accessPath": 5
+        },
+        "relations": 21,
+        "requested": 0,
+        "target": 0,
+        "bytes": 55568
+      },
+      "samples": [
+        6814.92,
+        4275.61,
+        4355.77
+      ]
+    }
+  ]
+}

@@ -508,7 +508,7 @@ test('Royal Instruments IV P2B: strict root-only side and corner releases share 
  }
 });
 
-import {nwInsertionRequest,nwInsertionRectangle} from '../src/native/preview-app.js';
+import {nwInsertionRequest,nwInsertionRectangle,nwPlacementFootprint} from '../src/native/preview-app.js';
 test('Royal Placement: detached footprints retain type, dimensions and relocated center',()=>{
  const point={x:42.5,y:-10.25},before=structuredClone(point);
  for(const [kind,size,operation] of [['building',10,'building-create'],['building-functional',10,'building-create'],['parcel',20,'land-create'],['region',60,'container-create'],['settlement',100,'container-create']]){
@@ -532,6 +532,19 @@ test('Royal Architect P4A: exact custom dimensions, height, frontage and all rec
 });
 
 import {nwPlacementAngle,nwBuildingPlacementPose,nwPosePoint} from '../src/native/world-pose.js';
+test('RI-04C | rotated placement and Shift-drag share corners for all five tools',()=>{
+ for(const kind of ['building','building-functional','parcel','region','settlement']){
+  for(const angleDegrees of [0,15,90,105,270,345]){
+   const {outer,request}=nwPlacementFootprint(kind,{x:7,y:-9},{width:8,depth:5,angleDegrees});
+   const {point,width,depth}=nwInsertionRectangle(outer[2],outer[0],angleDegrees);
+   assert(Math.abs(width-8)<1e-10&&Math.abs(depth-5)<1e-10);
+   assert(Math.abs(point.x-7)<1e-10&&Math.abs(point.y+9)<1e-10);
+   if(kind.startsWith('building'))assert.equal(request.angleDegrees??0,nwPlacementAngle(angleDegrees));
+   else if(angleDegrees)assert.deepEqual(request.polygons,[{outer,holes:[]}]);
+  }
+ }
+});
+
 test('Royal Architect P4B: detached orientation preserves center and size',()=>{
  const p={x:20,y:30};
  for(const angle of [-360,-180,-90,-37,0,37,90,180,270,360]){
@@ -790,8 +803,11 @@ test('Settlement picking favors open interiors, keeps road access and gives bord
   const pick=(pixels,hits)=>nwSettlementEdgeHits({areas},{x:40,y:pixels/zoom},{zoom},new Set(['s']),hits).map(h=>h.id);
   assert.deepEqual(pick(-11,[terrain]),['s','t']);
   assert.deepEqual(pick(-13,[terrain]),['t']);
-  assert.deepEqual(pick(16,[terrain,region,s]),['s','t','r']);
-  assert.deepEqual(pick(9,[road,region,s]),['a','s','r']);
+  assert.deepEqual(pick(16,[terrain,region,s]),['r','s','t']);
+  assert.deepEqual(pick(9,[road,region,s]),['a','r','s']);
+  assert.deepEqual(pick(2,[region,s]),['r','s']);
+  assert.deepEqual(pick(2,[road,region,s]),['a','r','s']);
+  assert.deepEqual(pick(-9,[region]),['r','s']);
   assert.deepEqual(pick(-9,[road]),['a','s']);
  }
 });
@@ -1182,4 +1198,39 @@ test('RGEO-24A | local type, lot cap and density are independent and keep the or
  assert.throws(()=>edit(original,{limit:301}),/Invalid settlement setting/);
  assert.throws(()=>edit(original,{name:'x'.repeat(49)}),/Invalid settlement profile/);
  assert.deepEqual(original.bytes,bytes);
+});
+
+import {nwLayerState,NW_ADMIN_LAYERS} from '../src/native/preview-administration.js';
+test('RI-07A | isolation restores hidden layers and keeps locked geometry visible but unselectable',()=>{
+ const state=nwLayerState(),{plan,document}=host().generate(opts);
+ state.change('hide','parcel');
+ state.change('lock','building');
+ const buildings=plan.areas.filter(a=>a.kind==='building');
+ assert(buildings.length);
+ assert.equal(nwAdminFilter(document.project,state.excluded,'building').size,0);
+ assert.deepEqual(nwAdminLayerPlan(plan,state.hidden).areas.filter(a=>a.kind==='building'),buildings);
+ state.change('isolate','parcel');
+ assert(!state.hidden.has('parcel'));
+ assert(state.hidden.has('building'));
+ state.change('isolate','building');
+ assert.deepEqual(nwAdminLayerPlan(plan,state.hidden).areas,buildings);
+ assert.equal(nwAdminLayerPlan(plan,state.hidden).roads.length,0);
+ assert.equal(nwAdminBulk(document.project,state.excluded,'auto','all',[]).length,0);
+ state.change('restore');
+ assert.deepEqual([...state.hidden],['parcel']);
+ assert.deepEqual(state.excluded,new Set(['parcel','building']));
+ state.change('showAll');assert.equal(state.hidden.size,0);
+ assert(state.excluded.has('building'));
+ state.change('unlockAll');assert.equal(state.excluded.size,0);
+});
+test('RI-07A | all native layers support isolation, switching and reset',()=>{
+ const state=nwLayerState();
+ for(const k of NW_ADMIN_LAYERS){
+  state.change('lock',k);state.change('isolate',k);
+  assert.deepEqual(NW_ADMIN_LAYERS.filter(name=>!state.hidden.has(name)),[k]);
+  state.change('isolate',k);assert.equal(state.hidden.size,0);
+ }
+ assert.equal(state.locked.size,NW_ADMIN_LAYERS.length);
+ state.change('hide','building');state.change('isolate','road');state.change('reset');
+ assert.equal(state.solo,null);assert.equal(state.excluded.size,0);assert.equal(state.locked.size,0);
 });
