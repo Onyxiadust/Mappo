@@ -8,7 +8,7 @@ import {verifyNativePreview} from './native-playable.mjs';
 import {rcv07Fixture} from './royal-canvas-rcv07.mjs';
 import {rcv08cState} from './royal-canvas-rcv08c.mjs';
 const build=await verifyNativePreview();
-const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
+const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href+'?layout=full-controls';
 const file=(name,text)=>({name,mimeType:'application/json',buffer:Buffer.from(text)});
 const transfers=[];
 for(const engine of [chromium,firefox]){
