@@ -309,7 +309,7 @@ function nwWaterGroundBuffer(ctx){
  return canvas;
 }
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief'){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false){
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -813,21 +813,23 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   circle();ctx.strokeStyle='#46574a';ctx.lineWidth=1;ctx.stroke();
  }
  if(scatter){ctx.save();try{scatter(ctx);}finally{ctx.restore();}}
- // Outline weights are CSS pixels. Convert only the carrier width to world units.
+ // The compact editor adds a contrasting halo. Other views retain the single-stroke outline.
  cullOrdinary=false;
  function outline(ids,color,inner,weight){
   const paper='#fffef7d9';
   function border(){
-   ctx.strokeStyle=paper;ctx.lineWidth=weight+2;ctx.stroke();
+   if(contrastOutlines){ctx.strokeStyle=paper;ctx.lineWidth=weight+2;ctx.stroke();}
    ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();
   }
-  ctx.save();ctx.lineJoin='round';
+  if(contrastOutlines){ctx.save();ctx.lineJoin='round';}
   for(const a of plan.areas)if(ids.has(a.id)){ctx.beginPath();for(const p of a.polygons){ring(p.outer);for(const h of p.holes)ring(h);}border();}
-  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){const width=Math.max(l.width,.5/camera.zoom);
-   line({...l,width:width+2*(weight+1)/camera.zoom},paper);
-   line({...l,width:width+2*weight/camera.zoom},color);if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
+  for(const records of [roads,plan.paths])for(const l of records)if(ids.has(l.id)){
+   const width=contrastOutlines?Math.max(l.width,.5/camera.zoom):l.width;
+   if(contrastOutlines)line({...l,width:width+2*(weight+1)/camera.zoom},paper);
+   line({...l,width:width+2*(contrastOutlines?weight:weight-1)/camera.zoom},color);
+   if(l.kind==='bridgeSpan')bridgeDeck(l);else if(l.incline)roadSurface(l);else if(styles)paletteLine(l,records===roads?'road.surface':'path.surface',inner);else line(l,inner);}
   for(const j of plan.junctions)if(ids.has(j.id)){const p=xy(j.position);ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);border();}
-  ctx.restore();
+  if(contrastOutlines)ctx.restore();
  }
  // One scan for the entire group; no per-selection full-scene search.
  if(!live&&hoverId&&!selected.has(hoverId))outline(new Set([hoverId]),'#c46b10','#f6e1af',2);
