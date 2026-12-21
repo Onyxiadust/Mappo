@@ -988,7 +988,14 @@ for(const engine of selected){
      await get('nw-kind').selectOption('auto');await get('nw-entity').selectOption(regionId);
      const overlap=await drawPoint({x:t.x+5,y:t.y+5});
      const openOverlap=async()=>{await page.mouse.click(overlap.screen.x,overlap.screen.y,{button:'right'});assert(await get('nw-context-menu').isVisible());};
-     await openOverlap();assert.equal(await get('nw-selected-id').textContent(),regionId);
+     // A plain right-click targets the top hit. Cycle explicitly to the
+     // underlying region, then prove the next right-click respects that choice.
+     await openOverlap();assert.equal(await get('nw-selected-id').textContent(),buildingId);
+     for(const target of [parcelId,regionId]){
+      await get('nw-context-select-overlap').click();
+      assert.equal(await get('nw-selected-id').textContent(),target);
+      await openOverlap();assert.equal(await get('nw-selected-id').textContent(),target);
+     }
      await get('nw-context-add-overlap').click();assert.equal(await get('nw-selection-count').textContent(),'2 selected');
      await openOverlap();assert.equal(await get('nw-selection-count').textContent(),'2 selected');
      await get('nw-context-select-overlap').click();assert.equal(await get('nw-selected-id').textContent(),buildingId);

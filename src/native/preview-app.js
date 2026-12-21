@@ -1821,7 +1821,7 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
       try{
        const id=selectionHits(local(e))[0]?.id;
        if(id&&id!==selectedId){exitVertexMode();inspect(id);workbench.pick(local(e));status('Vertex mode exited · selected another object');return;}
-       if(!id&&workbench.active()==='select'){exitVertexMode();inspect(null);return;}
+       if(!id&&!workbench.fullControls&&workbench.active()==='select'){exitVertexMode();inspect(null);return;}
       }catch(error){reportError(error);paint();return;}
      }
      chooseVertex(null);
