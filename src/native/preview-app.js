@@ -3234,6 +3234,6 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
    }catch(error){reportError(error);return error.message;}
   }
  };
- nwArrangeEditor(doc);workbench.mountCard(selectionMask,roadWidth,selectionCard);
+ if(!workbench.fullControls){nwArrangeEditor(doc);workbench.mountCard(selectionMask,roadWidth,selectionCard);}
  generate();starting=false;
 }

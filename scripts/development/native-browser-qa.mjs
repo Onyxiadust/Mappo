@@ -55,7 +55,7 @@ for(const engine of engines){
   });
   // Fail with the actual browser exception rather than hiding a bundle
   // parse or initialization error behind a 30-second readiness timeout.
-  await page.goto(file.href);
+  await page.goto(file.href+'?layout=full-controls');
   assert.deepEqual(errors,[],'Native preview failed during startup: '+errors.join(' | '));
   try{await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');}
   catch(error){throw new Error('Native preview startup failed: '+JSON.stringify({errors,status:await page.locator('#nw-status').textContent()}),{cause:error});}

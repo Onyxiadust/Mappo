@@ -99,11 +99,17 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  const roadControls=nwCreateRoadControls(doc,aside,advanced);
  const groupControls=nwCreateGroupControls(doc,aside,advanced);
  const workspaceControls=nwCreateWorkspaceControls(doc,aside,advanced);
+ // Direct links can open the complete tool layout for workflows outside the compact rail.
+ const fullControls=win.location?.search==='?layout=full-controls';
  let card=null,priorSelection='',priorAdvanced=false;
  let workspaceContext={count:0,frontage:false};
  let groupContext={count:0,areaCount:0,movable:false};
  const roadContext=()=>({kind:get('nw-selected-kind').textContent,count:Number.parseInt(get('nw-selection-count').textContent,10)||0});
- function activate(id){const previous=tools.current();if(!tools.choose(id,busy())){onBlocked();return false;}if(advanced.open)panel(false);card?.tool(id);if(previous!==id){controls.close();onToolChange(id);}syncTools();return true;}
+ function activate(id){const previous=tools.current();if(!tools.choose(id,busy())){onBlocked();return false;}if(fullControls){
+   if((id.startsWith('road-')||['groups','vertices','frontage','land','measure','protections','workspace'].includes(id))&&doc.body.classList.contains('nw-inspector-hidden')){
+    doc.body.classList.remove('nw-inspector-hidden');inspectorToggle.setAttribute('aria-expanded','true');onLayout(['vertices','road-shape'].includes(id));
+   }
+  }else{if(advanced.open)panel(false);card?.tool(id);}if(previous!==id){controls.close();onToolChange(id);}syncTools();return true;}
  function syncTools(){
   for(const id of toolIds)get('nw-tool-'+id).setAttribute('aria-pressed',String(tools.current()===id));
   const key=get('nw-pref-move').value.toUpperCase()||'Q';hint.textContent=tools.current()==='road-create'?'Use the tool panel to create junctions and connect them':tools.current()==='road-shape'?'Use the tool panel for width, bends and fixed-endpoint control points':tools.current()==='road-topology'?'Split or cross a road · merge or weld a junction':tools.current()==='groups'?'Shift + click toggles · Shift + drag selects · use the tool panel for group tools':tools.current()==='vertices'?'Choose points or edges · click + on an edge to add a vertex':tools.current()==='frontage'?'Choose entrance face on map or by index':tools.current()==='land'?'Draw land on the map, or use exact numeric coordinates':tools.current()==='measure'?'Click two points to measure distance · Esc to exit':tools.current()==='protections'?'Review entity or relationship rules and locks':tools.current()==='workspace'?'Choose layers, preferences or diagnostics':key+' + drag moves · handles rotate/resize · '+get('nw-pref-pivot').value.toUpperCase()+' resets pivot · '+get('nw-pref-vertices').value.toUpperCase()+' edits vertices';
@@ -116,8 +122,12 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  }
  advancedButton.addEventListener('click',()=>panel(!advanced.open));
  advanced.addEventListener('toggle',()=>{if(doc.body.classList.contains('nw-show-all')!==advanced.open)panel(advanced.open);else advancedButton.setAttribute('aria-expanded',String(advanced.open));});
+ if(fullControls)inspectorToggle.addEventListener('click',()=>{const hidden=doc.body.classList.toggle('nw-inspector-hidden');inspectorToggle.setAttribute('aria-expanded',String(!hidden));onLayout();});
+ function syncInspectorReserve(){const width=aside.getBoundingClientRect().width;if(width>0){const reserve=Math.ceil(width)+32+'px';if(doc.body.style.getPropertyValue('--nw-inspector-reserve')!==reserve)doc.body.style.setProperty('--nw-inspector-reserve',reserve);}}
+ const ro=fullControls&&typeof win.ResizeObserver==='function'?new win.ResizeObserver(()=>{syncInspectorReserve();onLayout(true);}):null;ro?.observe(aside,{box:'border-box'});
  syncTools();
  return Object.freeze({
+  fullControls,
   mountCard(selectionMask,roadWidth,selectionCard){card=nwEditorCard(doc,aside,get('nw-map'),inspectorToggle,strip,selectionMask,roadWidth,selectionCard);},
   pick:point=>card?.pick(point),dismiss:()=>card?.dismiss(),clearObject:()=>card?.clearObject(),
   activate,active:()=>tools.current(),
@@ -148,12 +158,13 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
    }
    if(commandSet)for(const id of toolIds){const b=get('nw-tool-'+id),a=commandSet.describe(id);b.disabled=!a.enabled;b.title=a.reason||a.label;}
    if(commandSet){const a=commandSet.describe('api-playground');apiButton.disabled=!a.enabled;apiButton.title=a.reason||a.label;}
+   if(fullControls)syncInspectorReserve();
    card?.update(inspection,roots,tools.current(),review);syncTools();
   },
   // Reserve unobscured screen space only. This cannot alter world geometry.
   safeRect(){
    const c=get('nw-map').getBoundingClientRect(),rail=Math.max(16,(c.width-1888)/2);
-   const right=c.width-rail;
+   const right=fullControls&&!doc.body.classList.contains('nw-inspector-hidden')?aside.getBoundingClientRect().left-c.left-16:c.width-rail;
    const b=strip.getBoundingClientRect();return {x:rail,y:12,width:Math.max(100,right-rail),height:Math.max(100,b.top-c.top-24)};
   },
   fit(bounds,fitCamera){

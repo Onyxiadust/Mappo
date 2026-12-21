@@ -61,3 +61,7 @@ Resolve weighted roof choices once per building in a canvas context. Redraws reu
 The 3,261-building synthetic regression combines a settlement with a 50% regional overlay. It checks the 1,631 affected homes, repeated lookups, influence changes and a moved footprint. A separate large generated town test checks Undo, Redo and loading into a fresh host with a 37% regional overlay and hand-edited color and zero visual height. The reopened physical project and every resolved roof must match.
 
 All appearance options default to inheritance. Density, regeneration, physical height and property editing are outside this expedition.
+
+## Browser coverage
+
+The default editor opens with the compact rail and selection cards. The World Studio browser journey exercises this layout in both engines. For workflows that still require the complete tool set, append `?layout=full-controls` to the standalone file URL before opening it. This selects the full workbench for that page only. Both layouts use the same map, commands, renderer and archive format. The explicit query allows a fresh navigation on repeated loads of the same file.

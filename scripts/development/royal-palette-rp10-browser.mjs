@@ -55,7 +55,7 @@ export async function qualifyRp10Primary(browser,engine,scene,directory='artifac
  const control=id=>page.locator('#nw-'+id),style=id=>control('style-'+id),palette=id=>control('palette-'+id),paint=id=>control('paint-'+id);
  const archive=async()=>JSON.parse(await page.evaluate(()=>Mappo.world.exportArchive())),history=()=>page.evaluate(()=>Mappo.edit.history());
  const status=text=>page.waitForFunction(value=>document.getElementById('nw-status').textContent===value,text);
- const load=async d=>{await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');await control('open').setInputFiles({name:'rp10.json',mimeType:'application/json',buffer:Buffer.from(d instanceof Uint8Array?d:rp10Bytes(d))});await status('Native archive opened');};
+ const load=async d=>{await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');await control('open').setInputFiles({name:'rp10.json',mimeType:'application/json',buffer:Buffer.from(d instanceof Uint8Array?d:rp10Bytes(d))});await status('Native archive opened');};
  const frame=()=>nwCaptureCameraFrame(()=>page.evaluate(nwReadMountedArchive,{cameraOnly:true}),()=>control('map').boundingBox());
  const point=([x,y])=>({x:x+input.offset.x,y:y+input.offset.y});
  let lastTrace,lastBrush;

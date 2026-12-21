@@ -61,7 +61,7 @@ for(const engine of selected){
   const errors=[],network=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
-  await page.goto(new URL('mappo-new-world.html',dir).href);
+  await page.goto(new URL('mappo-new-world.html',dir).href+'?layout=full-controls');
   assert.deepEqual(errors,[]);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const get=id=>page.locator('#'+id),snapshot=()=>page.evaluate(()=>window.Mappo.world.getSnapshot());

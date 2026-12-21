@@ -14,7 +14,7 @@ export function verifyPaletteReceipt(r,m){
 export async function qualifyPaletteBrowser(browser,engine,directory='artifacts/native-preview'){
  const manifest=await verifyNativePreview(directory),input=await paletteBrowserInput(),identity=await paletteBrowserIdentity(),page=await browser.newPage({viewport:{width:1600,height:1000},offline:true}),start=performance.now(),r={version:1,kind:'royal-palette-rp01',...manifest,...identity,engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,offline:true,errors:[],network:[],proofs:[],acceptedEdits:0};page.on('pageerror',e=>r.errors.push(e.message));page.on('request',q=>{if(/^https?:/.test(q.url()))r.network.push(q.url());});
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');await page.locator('#nw-open').setInputFiles({name:'palette-foundation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input.document))});await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');await page.locator('#nw-open').setInputFiles({name:'palette-foundation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input.document))});await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');
   const result=await page.evaluate(input=>{const a=window.Mappo,before=JSON.stringify(a.world.getSnapshot()),history=JSON.stringify(a.edit.history()),work=JSON.stringify(a.edit.lastAttempt()),contract=a.world.getPaletteContract();if(a.apiVersion!=='0.75.0'||contract.slots.length!==16||!Object.isFrozen(contract.precedence))throw Error('wrong/flexible contract');const out={contract:true,proofs:[],immutable:true};
    const invoke=(label,name,request)=>{const x=a.world[name](request);if(!Object.isFrozen(x)||x.inspectionOnly!==true)throw Error('mutable/non-inspection result');out.proofs.push({label,work:x.work});return x;};
    const pack=invoke('pack','inspectStylePack',{text:JSON.stringify(input.pack)});if(pack.resources!==1||pack.recipes!==2||pack.decodedPixels!==1)throw Error('wrong pack summary');const state=invoke('state','inspectPaletteState',{text:JSON.stringify(input.state)});if(state.plannedRecords!==5)throw Error('wrong capacity summary');const style=invoke('style','resolvePaletteStyle',{text:JSON.stringify(input.state),slot:'ground.fill',point:{x:0,y:0},targetId:null});if(style.recipe.key!=='ground'||style.source.scope!=='city')throw Error('wrong inheritance');
@@ -58,7 +58,7 @@ export async function qualifyPaletteDesk(browser,engine,directory='artifacts/nat
   await status('City style applied');
  };
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');
   await status('Native city generated');
   await openReplacingCity(control('open'),payload('desk-fixture.mappo.json',Buffer.from(JSON.stringify(document))));
   await status('Native archive opened');
@@ -186,7 +186,7 @@ export async function qualifyPaletteTapestry(browser,engine,directory='artifacts
  const colors={city:[68,68,68,255],west:[170,34,34,255],east:[34,170,34,255],water:[68,68,170,255],lake:[142,200,223,255],local:[221,136,34,255]};
  const roadPoints=[[-39,1],[-20,1],[4,1],[20,1],[39,1]];
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');
   await status('Native city generated');
   // Retain exact pre-Canvas water/road pixels; RCV-04/05 own separate default-detail witnesses.
   await control('all-controls').click();if(!await control('administration').evaluate(e=>e.open))await page.locator('#nw-administration > summary').click();await control('water-detail').uncheck();await control('road-detail').uncheck();
@@ -292,7 +292,7 @@ export async function qualifyPaintedGround(browser,engine,directory='artifacts/n
  const hole=[[-18,3],[-11,3],[-11,8],[-18,8]];
  const green=[51,119,68,255],gold=[187,153,51,255];
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');
   // Retain exact pre-Canvas water/road pixels; RCV-04/05 own separate default-detail witnesses.
   await control('all-controls').click();if(!await control('administration').evaluate(e=>e.open))await page.locator('#nw-administration > summary').click();await control('water-detail').uncheck();await control('road-detail').uncheck();
   await openReplacingCity(control('open'),stateFixture);await status('Native archive opened');
@@ -407,7 +407,7 @@ export async function qualifyLivingBrush(browser,engine,directory='artifacts/nat
  };
  const under=[51,119,68,255],top=[187,153,51,255],purple=[115,78,160,255];
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');
   // Retain exact pre-Canvas water/road pixels; RCV-04/05 own separate default-detail witnesses.
   await control('all-controls').click();if(!await control('administration').evaluate(e=>e.open))await page.locator('#nw-administration > summary').click();await control('water-detail').uncheck();await control('road-detail').uncheck();
   await openReplacingCity(control('open'),{name:'brush-scene.mappo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(document))});
@@ -514,7 +514,7 @@ export async function qualifyDressedHighways(browser,engine,directory='artifacts
   await status('Native archive opened');
  };
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');
   await load(document);const before=await snapshot();
   await open('road.surface');await field('name').fill('Directional paving');await field('material').selectOption('image');
   const png=await page.evaluate(()=>{
@@ -612,7 +612,7 @@ export async function qualifyPaintedWaters(browser,engine,directory='artifacts/n
  const commit=async()=>{await field('review').click();await get('apply').click();await status('City style applied');};
  const blue=[34,102,136,255],gold=[221,170,51,255],green=[51,119,68,255];
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');
   // Retain the original deck-over-shore compositor pixels; RCV-05 covers detailed decks.
   await get('all-controls').click();if(!await get('administration').evaluate(e=>e.open))await page.locator('#nw-administration > summary').click();await get('road-detail').uncheck();
   // A separate water-free control preserves the exact world, camera and ground seed.
@@ -746,7 +746,7 @@ export async function qualifyStyleExchange(browser,engine,directory='artifacts/n
   await status('Native archive opened');
  };
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');
   await load(input.document);const before=await snapshot();
   await exchange('open').click();await upload(input.pack);await exchange('preview').click();
   await exchange('review').click();
@@ -878,7 +878,7 @@ export async function qualifyCreatorHandbook(browser,engine,directory='artifacts
  const upload=async value=>{await style('file').setInputFiles(payload(value));await page.waitForFunction(()=>!document.getElementById('nw-style-preview').disabled);};
  const download=async control=>{const event=page.waitForEvent('download');await control.click();return await (await event).path();};
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await status('Native city generated');await load();
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await status('Native city generated');await load();
   const before=await archive();
   await style('open').click();await style('handbook').locator('summary').click();
   assert(await style('handbook').getAttribute('open')!==null);

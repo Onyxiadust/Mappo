@@ -23,7 +23,7 @@ export async function proveTerrainGestures(browser,engine,directory,empty,part){
  const get=id=>page.locator('#nw-'+id),errors=[];
  page.on('pageerror',err=>errors.push(String(err)));page.setDefaultTimeout(12000);
  try{
-  await page.goto(pathToFileURL(path).href);
+  await page.goto(pathToFileURL(path).href+'?layout=full-controls');
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const open=async doc=>{
    await openReplacingCity(get('open'),{name:'terraces.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
@@ -172,7 +172,7 @@ async function gestures({page,engine,get,open,read,empty,directory,path,errors})
  const peer=await (await import('playwright'))[peerName].launch({headless:true});
  try{
   const other=await peer.newPage({viewport:{width:1600,height:900},offline:true});other.setDefaultTimeout(12000);
-  await other.goto(pathToFileURL(path).href);
+  await other.goto(pathToFileURL(path).href+'?layout=full-controls');
   await other.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   await openReplacingCity(other.locator('#nw-open'),{name:'exchange.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
   await other.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');

@@ -45,7 +45,7 @@ export async function qualifyBridgeMatrixBrowser(browser,engine,directory='artif
   await get('nw-dx').fill(String(q.dx));await get('nw-dy').fill(String(q.dy));await get('nw-preview').click();
  };
  try{
-  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');await get('nw-all-controls').click();
+  await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href+'?layout=full-controls');await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');await get('nw-all-controls').click();
   for(const c of cases){
    await exitVertices();await openReplacingCity(get('nw-open'),{name:'bridge-matrix.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(c.fixture.document))});await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native archive opened');await get('nw-fit').click();const row={id:c.id,inputSha256:c.fixture.inputSha256,proofs:[],refusals:[]},ctx={createdJunctionId:null},states=[(await snapshot()).project];r.rows.push(row);
    for(let k=0;k<c.steps.length;k++){
