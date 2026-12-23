@@ -1,3 +1,11 @@
+## Owner requirement · Decoration tags · 22 December 2026 Pacific
+
+Every new decoration must have an explicit entry in the maintained decoration catalog, introduced in scripts/development/rda12a/tags.js. Supply semantic tags, a physical placement rule and any relevant companion relationships. Declare the appropriate generation mode when activating automatic placement. A manual-only decoration still needs tags. Keep eligibility and prohibitions separate from inherited preferences. Validate catalog coverage against the complete Add menu on every decoration update, including the final standalone build. Keep generated placements editable and check their rotated footprint, access clearance, and save/reopen behavior.
+
+## Owner preference · Decoration library · 22 December 2026 Pacific
+
+Keep top-level categories to a minimum. Place new decorations in an existing category whenever they fit. Treat themes and collections as search terms. Add a category only for a distinct use that would be difficult to find in the existing menu.
+
 ## Owner update · Local work and delivery · 21 December 2026 Pacific
 
 - Work locally by default. Only the owner's explicit GitHub authorization for the current submission permits a push, PR update, or Actions trigger. A batch approval alone covers local implementation. One authorized push does not authorize later pushes, including corrections. This supersedes earlier standing push permissions. Preserve the existing qualification, merge, deployment and release gates.
