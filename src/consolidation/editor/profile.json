@@ -1,0 +1,229 @@
+[
+  {
+    "native": "src/native/engine/world-authority.js",
+    "modules": [
+      "selection/authority.js"
+    ],
+    "provide": [
+      "nwCreateAuthority"
+    ],
+    "declare": [
+      {
+        "before": "nwRequireAuthority",
+        "add": [
+          "nwAuthorityFromIndex"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/preview-renderer.js",
+    "modules": [
+      "render/feedback.js"
+    ],
+    "provide": [
+      "nwDrawNative"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-scene.js",
+    "modules": [
+      "render/presentation.js"
+    ],
+    "provide": [
+      "nwRenderPresentation"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-architects.js",
+    "modules": [
+      "labels/trade.js"
+    ],
+    "provide": [
+      "nwDrawTradeSigns"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/mountains.js",
+    "modules": [
+      "render/studio.js"
+    ],
+    "provide": [
+      "nwDrawStudioScene"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-inspection.js",
+    "modules": [
+      "picking/window.js"
+    ],
+    "provide": [],
+    "declare": [
+      {
+        "before": "nwPickNativeCandidates",
+        "add": [
+          "nwPickExtents",
+          "nwPickWindow"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-assets.js",
+    "modules": [
+      "controls/collection.js"
+    ],
+    "provide": [
+      "nwMountAssetCollection"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-editor-commands.js",
+    "modules": [
+      "controls/commands.js"
+    ],
+    "provide": [
+      "nwCreateCommandButtons"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-workbench.js",
+    "modules": [
+      "controls/workbench.js",
+      "cards/compact.js",
+      "cards/inspector.js"
+    ],
+    "provide": [
+      "nwCreateWorkbench",
+      "nwCompactSelection",
+      "nwEditorCard"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": [
+      "picking/yard.js",
+      "picking/handles.js",
+      "controls/vertices.js",
+      "render/map.js",
+      "labels/layout.js",
+      "labels/paint.js",
+      "labels/collect.js",
+      "selection/lookup.js",
+      "redraw/bounds.js",
+      "redraw/damage.js",
+      "redraw/restore.js",
+      "redraw/present.js",
+      "render/scene.js",
+      "picking/hits.js",
+      "picking/hover.js",
+      "selection/select.js",
+      "selection/review.js",
+      "cards/details.js",
+      "cards/inspect.js",
+      "picking/press.js",
+      "picking/leave.js",
+      "selection/permissions.js",
+      "selection/filter.js",
+      "cards/actions.js"
+    ],
+    "provide": [
+      "nwMountPreview/yardUI",
+      "nwMountPreview/areaHandles",
+      "nwMountPreview/vertexControls",
+      "nwMountPreview/renderMap",
+      "nwMountPreview/drawBuildingLabels",
+      "nwMountPreview/adminExisting",
+      "nwMountPreview/paintScene",
+      "nwMountPreview/selectionHits",
+      "nwMountPreview/updateHover",
+      "nwMountPreview/selectAt",
+      "nwMountPreview/selectBox",
+      "nwMountPreview/clearReview",
+      "nwMountPreview/inspectSelection",
+      "nwMountPreview/@canvas.addEventListener:pointerdown",
+      "nwMountPreview/@canvas.addEventListener:pointerleave#surveyCursor",
+      "nwMountPreview/refreshAuthority",
+      "nwMountPreview/permissionReason",
+      "nwMountPreview/selectionMask",
+      "nwMountPreview/selectionCard"
+    ],
+    "declare": [
+      {
+        "before": "nwMountPreview/areaHandles",
+        "add": [
+          "nwMountPreview/gripLookups",
+          "nwMountPreview/handlePlan"
+        ]
+      },
+      {
+        "before": "nwMountPreview/drawBuildingLabels",
+        "add": [
+          "nwMountPreview/stillSigns",
+          "nwMountPreview/noSigns",
+          "nwMountPreview/signBoundsAt",
+          "nwMountPreview/prepareBuildingLabels"
+        ]
+      },
+      {
+        "before": "nwMountPreview/layerPlan",
+        "add": [
+          "nwMountPreview/collectBuildingLabels"
+        ]
+      },
+      {
+        "before": "nwMountPreview/adminExisting",
+        "add": [
+          "nwMountPreview/selectionLookups",
+          "nwMountPreview/lookupForView",
+          "nwMountPreview/editorAuthority",
+          "nwMountPreview/editorInspection"
+        ]
+      },
+      {
+        "before": "nwMountPreview/paintScene",
+        "add": [
+          "nwMountPreview/stillArt",
+          "nwMountPreview/lastInk",
+          "nwMountPreview/inkBounds",
+          "nwMountPreview/editorInk",
+          "nwMountPreview/planInk",
+          "nwMountPreview/visibleInkEdges",
+          "nwMountPreview/restoreInk",
+          "nwMountPreview/@canvas.addEventListener:contextlost#stillArt",
+          "nwMountPreview/presentEditor"
+        ]
+      },
+      {
+        "before": "nwMountPreview/updateHover",
+        "add": [
+          "nwMountPreview/paintFeedback"
+        ]
+      },
+      {
+        "before": "nwMountPreview/selectAt",
+        "add": [
+          "nwMountPreview/preparingPick",
+          "nwMountPreview/preparePick"
+        ]
+      },
+      {
+        "before": "nwMountPreview/showDetails",
+        "add": [
+          "nwMountPreview/factsDisclosure",
+          "nwMountPreview/pendingFacts",
+          "nwMountPreview/revealDetails",
+          "nwMountPreview/@factsDisclosure.addEventListener:toggle",
+          "nwMountPreview/detailsForSelection"
+        ]
+      }
+    ]
+  }
+]

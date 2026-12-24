@@ -8,7 +8,13 @@
 4. **Keep reproducible evidence.** Record the source revision and local changes or a source manifest, build and verification commands, output filename, byte count, SHA-256 and actual test outcomes with the maintained source. Preserve a recoverable local source checkpoint before delivery. Identify byte-identical builds and distinguish local verification from hosted qualification.
 5. **Stop delivery on failure.** Missing source, missing dependencies, a failed or skipped required check, a stale output or any unexplained mismatch blocks delivery. Do not attach a fallback build, claim completion or treat a successful browser launch as proof. Repair the source or build process and rerun verification. If blocked, report the failed check and what remains.
 
-For the restored RRS-05 preview, use `npm run build:rrs` and `npm run verify:rrs` from the project root. See [the maintained build and test guide](scripts/development/rrs/README.md) for the history build and targeted suites. Keep these instructions current when the maintained build path changes. This rule grants no permission to push, trigger Actions, merge, publish or deploy.
+### RCO-08 · Current local editor preview
+
+On 24 December 2026 the owner accepted three p95 exceptions for this exact local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
+
+Use `npm run build:preview` and `npm run verify:preview` for the current offline editor. Implement changes in the native and consolidation sources under `src/`. Keep the module profiles, required assets, workers and tests in sync. Build a fresh export with `npm run pack:preview -- NEW_DIRECTORY` and verify the same HTML and receipt there. The active compiler may use only its declared source snapshot. Keep previous HTML, Python transforms, Git patch replay and historical builders out of that snapshot. Only the outer verifier may check the protected pre-F rollback hash.
+
+Keep the [preview and qualification guide](tests/rco08/README.md) current. Preserve [historical reproduction](scripts/development/rrs/README.md) separately through `npm run build:history` and `npm run verify:history`. The old `build:rrs` and `verify:rrs` aliases follow the current preview. Preserve native qualification, historical checks and the owner's separate GitHub, merge, activation and release gates.
 
 ## Owner requirement · Decoration tags · 22 December 2026 Pacific
 

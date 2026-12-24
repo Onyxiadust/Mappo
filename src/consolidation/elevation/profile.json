@@ -1,0 +1,798 @@
+[
+  {
+    "native": "src/native/engine/world-structure.js",
+    "modules": [
+      "persistence/record-fields.js"
+    ],
+    "provide": [
+      "nwOwnedOriginalPayload"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-terrain.js",
+    "modules": [
+      "terrain/preparation.js"
+    ],
+    "provide": [
+      "nwTerrainModel"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-access-service.js",
+    "modules": [
+      "editing/access.js"
+    ],
+    "provide": [
+      "nwChooseAccessService"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-transformation.js",
+    "modules": [
+      "roads/cliffs.js",
+      "roads/automatic-landings.js",
+      "roads/climb-profile.js",
+      "bridges/approach.js",
+      "roads/refit.js",
+      "validation/landing.js",
+      "editing/translation.js"
+    ],
+    "provide": [
+      "nwBuildTranslation"
+    ],
+    "declare": [
+      {
+        "before": "nwBuildTranslation",
+        "add": [
+          "roadCliffs",
+          "terrainRoad",
+          "draggedPayload",
+          "dragCliffs",
+          "landingPayload",
+          "automaticJunction",
+          "simplifyLandingRun",
+          "checkSimplification",
+          "landingToken",
+          "climbBypass",
+          "bridgeHeightPreview",
+          "bridgeApproach",
+          "reconstructClimbs",
+          "landingRoot",
+          "landingCuts",
+          "profileLandingCuts",
+          "hillsideRuns",
+          "refitStations",
+          "partitionHillside",
+          "refitGroup",
+          "landingEdit",
+          "landingCandidate",
+          "verifyLanding"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-crossroads.js",
+    "modules": [
+      "roads/crossroads.js"
+    ],
+    "provide": [
+      "nwPlanJunctionWeld",
+      "nwBuildJunctionWeld",
+      "nwForgePlan"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-road-edit.js",
+    "modules": [
+      "roads/split-merge.js",
+      "roads/width.js",
+      "roads/climb-draft.js",
+      "roads/reconstruction.js",
+      "validation/road-edit.js"
+    ],
+    "provide": [
+      "nwNormalizeRoadEdit",
+      "nwRoadSplitPlan",
+      "nwCrossroadsPlan",
+      "nwCrossroadsDelta",
+      "nwRoadMergePlan",
+      "nwBuildRoadMerge",
+      "nwBuildRoadReshape",
+      "nwRoadWidthPlan",
+      "nwBuildRoadWidth",
+      "nwRoadDrawPlan",
+      "nwRoadCreationRoot",
+      "nwReserveRoadEdit",
+      "nwRoadEditNew",
+      "nwBuildRoadEdit",
+      "nwVerifyRoadEditDelta"
+    ],
+    "declare": [
+      {
+        "before": "nwRoadWidthPlan",
+        "add": [
+          "roadRun",
+          "wholeWidth"
+        ]
+      },
+      {
+        "before": "nwRoadDrawPlan",
+        "add": [
+          "drawnRoadClass",
+          "newLinkClass",
+          "crossedRoadStations",
+          "splitSurface",
+          "roadLandings",
+          "planRoadLandings",
+          "throughRimCorner",
+          "climbOptions",
+          "routeClimb",
+          "fitDrawnClimbs"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-land.js",
+    "modules": [
+      "editing/construction.js",
+      "persistence/slope-request.js",
+      "validation/terrain-edit.js",
+      "editing/terrain-fit.js",
+      "validation/terrain-stage.js"
+    ],
+    "provide": [
+      "nwConstructionStage",
+      "nwChooseFunctionalConstruction",
+      "nwBuildFunctionalConstruction",
+      "nwVerifyFunctionalConstruction",
+      "nwTerrainFields",
+      "nwTerrainRequest",
+      "nwTerrainReservation",
+      "nwTerrainOccupants",
+      "nwTerrainScope",
+      "nwTerrainChange",
+      "nwTerrainEditGuard",
+      "nwTerrainProposal",
+      "nwTerrainVerify"
+    ],
+    "declare": [
+      {
+        "before": "nwChooseFunctionalConstruction",
+        "add": [
+          "roadsideSplit",
+          "roadsideOptions"
+        ]
+      },
+      {
+        "before": "nwAdministrativeImpact",
+        "add": [
+          "ordinaryConstruction",
+          "buildOrdinaryConstruction",
+          "verifyOrdinaryConstruction"
+        ]
+      },
+      {
+        "before": "nwTerrainProposal",
+        "add": [
+          "terrainClimbCuts",
+          "checkNewCliff",
+          "fitTerrainRoads",
+          "terrainCopies",
+          "terrainStage",
+          "fittedTerrain"
+        ]
+      },
+      {
+        "before": null,
+        "add": [
+          "verifyTerrainStage"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-water.js",
+    "modules": [
+      "bridges/refit.js"
+    ],
+    "provide": [
+      "nwAutoBridgeExtent",
+      "nwCompleteAutomaticBridges",
+      "nwCompleteMovingBridgesIndexed"
+    ],
+    "declare": [
+      {
+        "before": "nwAutomaticBridgeStage",
+        "add": [
+          "nwBroadBridgeExtent"
+        ]
+      },
+      {
+        "before": "nwCompleteAutomaticBridges",
+        "add": [
+          "nwRiverRefit"
+        ]
+      },
+      {
+        "before": "nwCompleteMovingBridgesIndexed",
+        "add": [
+          "nwAdaptRoadDecks"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-geometry.js",
+    "modules": [
+      "validation/terrain-occupancy.js"
+    ],
+    "provide": [
+      "nwCheckTerrainOccupancy",
+      "nwValidateIncline",
+      "nwTerrainSupports"
+    ],
+    "declare": [
+      {
+        "before": "nwCheckTerrainOccupancy",
+        "add": [
+          "continuousRoadBand",
+          "slopeProperty",
+          "groundCarrier"
+        ]
+      },
+      {
+        "before": "nwRiverLip",
+        "add": [
+          "verifyClimb"
+        ]
+      },
+      {
+        "before": "nwTerrainSupports",
+        "add": [
+          "crossingLevels"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-relationships.js",
+    "modules": [
+      "validation/terrace-homes.js"
+    ],
+    "provide": [
+      "nwKeepSettlementHomes"
+    ],
+    "declare": [
+      {
+        "before": "nwKeepSettlementHomes",
+        "add": [
+          "terraceGuard",
+          "generatedTerraces",
+          "checkGeneratedHomes",
+          "terraceRule",
+          "balancedHome",
+          "cottageForm",
+          "recoverLedge",
+          "terraceFit"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-canvas.js",
+    "modules": [
+      "persistence/mountain-style.js"
+    ],
+    "provide": [
+      "nwCanvasTarget",
+      "nwCanvasAfterPhysical"
+    ],
+    "declare": [
+      {
+        "before": "@nwCanvasFreeze",
+        "add": [
+          "@mountain"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/town-generator.js",
+    "modules": [
+      "generation/house-stamp.js"
+    ],
+    "provide": [
+      "nwCreateTownEngine/nwChooseHouseStamp"
+    ]
+  },
+  {
+    "native": "src/native/topography.js",
+    "modules": [
+      "generation/topography.js"
+    ],
+    "provide": [
+      "nwScanTerrain"
+    ],
+    "declare": [
+      {
+        "before": "nwScanTerrain",
+        "add": [
+          "planningSteps"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/planning-ground.js",
+    "modules": [
+      "generation/ground.js"
+    ],
+    "provide": [
+      "nwPlanningGround"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-group-translation.js",
+    "modules": [
+      "editing/group-movement.js"
+    ],
+    "provide": [
+      "nwStageGroupRoots",
+      "nwBuildGroupTranslation"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-transaction-delta.js",
+    "modules": [
+      "validation/road-repair.js"
+    ],
+    "provide": [
+      "nwVerifyTranslationCore",
+      "nwVerifyRoadRepairCore"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-group-delta.js",
+    "modules": [
+      "validation/group-movement.js"
+    ],
+    "provide": [
+      "nwVerifyGroupMovementRecords"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-coordinator.js",
+    "modules": [
+      "editing/recovery.js"
+    ],
+    "provide": [
+      "nwCoordStageAccessRecovery"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-path-vertices.js",
+    "modules": [
+      "editing/path-vertices.js"
+    ],
+    "provide": [
+      "nextRoot",
+      "nwBuildPathPointEdit",
+      "nwVerifyPathPointDelta"
+    ]
+  },
+  {
+    "native": "src/native/engine/world-rotation-edit.js",
+    "modules": [
+      "editing/rotation.js"
+    ],
+    "provide": [
+      "nwRotationStage",
+      "nwRotationRecoveryStage",
+      "nwBuildRotation",
+      "nwRotationClearancePlan"
+    ],
+    "declare": [
+      {
+        "before": "nwRotationStage",
+        "add": [
+          "rotatedSurfaces"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/preview-renderer.js",
+    "modules": [
+      "render/plan.js",
+      "terrain/contours.js",
+      "render/road-surface.js",
+      "render/shoulders.js",
+      "render/terrace-style.js",
+      "render/relief.js",
+      "render/native.js"
+    ],
+    "provide": [
+      "nwRenderPlan",
+      "nwDrawNative"
+    ],
+    "declare": [
+      {
+        "before": "nwRenderPlan",
+        "add": [
+          "planningRelief"
+        ]
+      },
+      {
+        "before": "nwDrawNative",
+        "add": [
+          "layout10d",
+          "rel10dState",
+          "fit",
+          "absolute",
+          "roadGround",
+          "roadGrades",
+          "groundRoads",
+          "shadeRoad",
+          "slopeSettings",
+          "wallShare",
+          "shoulder",
+          "worldRims",
+          "worldShoulder",
+          "paintShoulder",
+          "slopedSurface",
+          "originalSurface",
+          "rel10dSurface",
+          "baseSurface",
+          "terraceTile",
+          "terraceChoices",
+          "defaultMountain",
+          "terraceBase",
+          "mountainViews",
+          "mountainView",
+          "mountainRoot",
+          "mountainFor",
+          "mountainCanvas",
+          "goldDepth",
+          "rel10dDraw"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/preview-host.js",
+    "modules": [
+      "transactions/build-review.js",
+      "transactions/validate-review.js",
+      "transactions/reconstruction.js",
+      "transactions/validate-apply.js"
+    ],
+    "provide": [
+      "nwCreatePreviewHost/prepare/buildCandidate",
+      "nwCreatePreviewHost/prepare/completeReview",
+      "nwCreatePreviewHost/applyMove/construct",
+      "nwCreatePreviewHost/applyMove/complete/verifyApply"
+    ]
+  },
+  {
+    "native": "src/native/land-survey.js",
+    "modules": [
+      "generation/land-survey.js"
+    ],
+    "provide": [
+      "nwMicroSurvey"
+    ]
+  },
+  {
+    "native": "src/native/mountain-roads.js",
+    "modules": [
+      "generation/mountain-roads.js"
+    ],
+    "provide": [
+      "nwSearchMountainRoads"
+    ]
+  },
+  {
+    "native": "src/native/terraces.js",
+    "modules": [
+      "generation/shelves.js"
+    ],
+    "provide": [
+      "nwPlanShelves"
+    ]
+  },
+  {
+    "native": "src/native/generation-foundation.js",
+    "modules": [
+      "generation/regional-draft.js"
+    ],
+    "provide": [
+      "nwCheckRegionalDraft"
+    ]
+  },
+  {
+    "native": "src/native/local-streets.js",
+    "modules": [
+      "generation/local-streets.js"
+    ],
+    "provide": [
+      "nwLocalStreets"
+    ],
+    "declare": [
+      {
+        "before": "nwLocalStreets",
+        "add": [
+          "terraceStreets"
+        ]
+      },
+      {
+        "before": null,
+        "add": [
+          "nwStreetDraft"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/world-buildings.js",
+    "modules": [
+      "generation/buildings.js"
+    ],
+    "provide": [
+      "nwRuralSites",
+      "nwWorldBuildings"
+    ]
+  },
+  {
+    "native": "src/native/street-parcels.js",
+    "modules": [
+      "generation/street-parcels.js"
+    ],
+    "provide": [
+      "nwStreetLots"
+    ]
+  },
+  {
+    "native": "src/native/studio-regenerate.js",
+    "modules": [
+      "generation/regenerate.js"
+    ],
+    "provide": [
+      "nwOccupiedDraft",
+      "nwRegenerateSettlementSteps"
+    ]
+  },
+  {
+    "native": "src/native/upper-households.js",
+    "modules": [
+      "generation/upper-households.js"
+    ],
+    "provide": [
+      "nwSetSingleHouse",
+      "nwUpperHouseholds"
+    ]
+  },
+  {
+    "native": "src/native/upper-architecture.js",
+    "modules": [
+      "generation/architecture.js"
+    ],
+    "provide": [
+      "nwUpperArchitecture",
+      "nwStampHeights"
+    ]
+  },
+  {
+    "native": "src/native/preview-carriers.js",
+    "modules": [
+      "render/carriers.js"
+    ],
+    "provide": [
+      "corridor"
+    ]
+  },
+  {
+    "native": "src/native/preview-water.js",
+    "modules": [
+      "render/water.js"
+    ],
+    "provide": [
+      "nwDrawWaterScene"
+    ],
+    "declare": [
+      {
+        "before": "nwDrawWaterScene",
+        "add": [
+          "shoreProfile",
+          "paintShore",
+          "riverRuns",
+          "paintCurrent"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-scene.js",
+    "modules": [
+      "render/presentation.js"
+    ],
+    "provide": [
+      "nwRenderPresentation"
+    ]
+  },
+  {
+    "native": "src/native/preview-generation.js",
+    "modules": [
+      "generation/studio.js"
+    ],
+    "provide": [
+      "nwAdmitTown",
+      "nwScreenTownStreets",
+      "nwBuildTownCores",
+      "nwClimbDraft"
+    ]
+  },
+  {
+    "native": "src/native/regional-highways.js",
+    "modules": [
+      "generation/highways.js"
+    ],
+    "provide": [
+      "highwayGraph",
+      "highwayStreets",
+      "nwRegionalHighways"
+    ],
+    "declare": [
+      {
+        "before": "highwayGraph",
+        "add": [
+          "worldClimbs",
+          "worldBends",
+          "acceptsWorldClimb"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/mountains.js",
+    "modules": [
+      "generation/mountains.js"
+    ],
+    "provide": [
+      "nwRegionalSteps",
+      "nwCompleteRegion",
+      "nwTerrainSteps",
+      "nwBuildLandscape"
+    ],
+    "declare": [
+      {
+        "before": "nwRegionalSteps",
+        "add": [
+          "trimTerraceLots"
+        ]
+      },
+      {
+        "before": "nwCompleteRegion",
+        "add": [
+          "fitStreetPlacements",
+          "varyStreetHomes"
+        ]
+      },
+      {
+        "before": "nwBuildLandscape",
+        "add": [
+          "worldGradients"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-placement.js",
+    "modules": [
+      "editing/placement.js"
+    ],
+    "provide": [
+      "nwPlacementWorkerEntry",
+      "nwPlacementReason"
+    ]
+  },
+  {
+    "native": "src/native/preview-add-menu.js",
+    "modules": [
+      "editor/add-menu.js"
+    ],
+    "provide": [
+      "NW_ADD_GROUPS",
+      "nwAddThumbnail"
+    ]
+  },
+  {
+    "native": "src/native/preview-workbench.js",
+    "modules": [
+      "editor/layout.js",
+      "editor/selection.js",
+      "editor/properties.js"
+    ],
+    "provide": [
+      "nwArrangeEditor",
+      "nwCompactSelection",
+      "nwEditorCard"
+    ]
+  },
+  {
+    "native": "src/native/preview-display.js",
+    "modules": [
+      "editor/display.js"
+    ],
+    "provide": [
+      "nwMountDisplay"
+    ]
+  },
+  {
+    "native": "src/native/preview-handles.js",
+    "modules": [
+      "editor/area-handles.js"
+    ],
+    "provide": [
+      "nwAreaHandleLayout"
+    ]
+  },
+  {
+    "native": "src/native/preview-terrain.js",
+    "modules": [
+      "editor/readouts.js"
+    ],
+    "declare": [
+      {
+        "before": null,
+        "add": [
+          "nwTerrainReadouts"
+        ]
+      }
+    ],
+    "retire": [
+      "nwMountTerrainPanel"
+    ]
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": [
+      "editor/terrain-gestures.js",
+      "editor/mount.js",
+      "examples/high-pass.js"
+    ],
+    "provide": [
+      "nwEditorRoutineVertexGesture",
+      "nwEditorConnectivityText",
+      "nwMountPreview"
+    ],
+    "declare": [
+      {
+        "before": "nwStampSource",
+        "add": [
+          "terrainStamp"
+        ]
+      },
+      {
+        "before": "nwEditorRoutineVertexGesture",
+        "add": [
+          "terrainDragIssue"
+        ]
+      },
+      {
+        "before": "nwLandRingAddition",
+        "add": [
+          "mountainDirection",
+          "nwMountainBase"
+        ]
+      },
+      {
+        "before": "nwMountPreview",
+        "add": [
+          "highPassProject"
+        ]
+      }
+    ]
+  }
+]

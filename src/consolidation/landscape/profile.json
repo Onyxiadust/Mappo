@@ -1,0 +1,505 @@
+[
+  {
+    "native": "src/native/engine/preview-renderer.js",
+    "modules": [
+      "render/labels.js",
+      "ground/meadow.js",
+      "highlands/bands.js",
+      "highlands/grass.js",
+      "ground/coverage.js",
+      "ground/country.js",
+      "render/terrain.js"
+    ],
+    "provide": [
+      "rel10dDraw",
+      "nwPaletteRenderIndex",
+      "nwDrawPaintLayers",
+      "nwDrawNative"
+    ],
+    "declare": [
+      {
+        "before": "nwPaletteRenderIndex",
+        "add": [
+          "nwDefaultMeadow"
+        ]
+      },
+      {
+        "before": "terraceTile",
+        "add": [
+          "highlandPlans",
+          "highlandBands",
+          "highlandTile",
+          "highlandGrass"
+        ]
+      },
+      {
+        "before": "nwDrawNative",
+        "add": [
+          "countryDefault",
+          "countryCoverage",
+          "countryHelp",
+          "readCountry",
+          "countryPaint"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-scene.js",
+    "modules": [
+      "render/viewport.js",
+      "settlement/plan.js",
+      "settlement/brushes.js",
+      "settlement/soil.js",
+      "settlement/approaches.js",
+      "settlement/layers.js",
+      "settlement/activity.js",
+      "habitat/field.js",
+      "habitat/marks.js",
+      "habitat/paint.js",
+      "render/presentation.js",
+      "render/base.js"
+    ],
+    "provide": [
+      "nwRenderPresentation"
+    ],
+    "declare": [
+      {
+        "before": "nwRenderPresentation",
+        "add": [
+          "landscapePoses",
+          "drawSettledLandscape",
+          "r19LandCache",
+          "r19Estate",
+          "r19Use",
+          "r19Plan",
+          "r19Frame",
+          "r19Dyes",
+          "r19Mask",
+          "r19Brushes",
+          "r19Brush",
+          "r19Pens",
+          "r19Bed",
+          "r19Clip",
+          "r19Soil",
+          "r19Approach",
+          "r19Paint",
+          "r19Entries",
+          "r19Kinds",
+          "r19Activity",
+          "r20Plans",
+          "r20Field",
+          "r20Marks",
+          "r20Mark",
+          "r20Stain",
+          "r20Paint",
+          "nwStillBases",
+          "nwStillBase"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-scatter.js",
+    "modules": [
+      "forest/clearance.js",
+      "forest/scatter.js"
+    ],
+    "provide": [
+      "nwEvaluateScatter"
+    ],
+    "declare": [
+      {
+        "before": "nwEvaluateScatter",
+        "add": [
+          "nwForestRims"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/world-canvas.js",
+    "modules": [
+      "roads/schema.js",
+      "catalog/plants.js",
+      "catalog/estates.js",
+      "catalog/highlands.js",
+      "catalog/roadside.js",
+      "highlands/stone.js",
+      "art/roadside.js",
+      "art/wild.js",
+      "art/royal.js",
+      "art/street.js",
+      "editing/lines.js",
+      "persistence/rows.js",
+      "persistence/ground.js",
+      "persistence/canvas.js"
+    ],
+    "provide": [
+      "farmPlants",
+      "royalDefs",
+      "wildDefs",
+      "wildControl",
+      "wildStrip",
+      "dailyDefs",
+      "paintWildDecoration",
+      "paintRoyalDecoration",
+      "streetPaint",
+      "makeLine",
+      "@yard",
+      "validateDecorations",
+      "nwCanvasEmpty",
+      "nwCanvasTarget",
+      "nwValidateCanvas",
+      "nwCanvasChanges"
+    ],
+    "declare": [
+      {
+        "before": "@mountain",
+        "add": [
+          "@roadFinish"
+        ]
+      },
+      {
+        "before": "wildDefs",
+        "add": [
+          "alpineStyles"
+        ]
+      },
+      {
+        "before": "dailyDefs",
+        "add": [
+          "roadsideDefs"
+        ]
+      },
+      {
+        "before": "streetPaint",
+        "add": [
+          "alpineInk",
+          "alpineSeams",
+          "alpineDebris",
+          "paintAlpineStone",
+          "paintRoadsideDecoration"
+        ]
+      },
+      {
+        "before": "@decorationDensity",
+        "add": [
+          "@groundCoverage",
+          "@groundDetail"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-carriers.js",
+    "modules": [
+      "roads/finishes.js",
+      "roads/survey.js",
+      "roads/carrier.js",
+      "roads/swatches.js",
+      "roads/textures.js",
+      "roads/surface.js",
+      "roads/junctions.js",
+      "roads/kerbs.js",
+      "roads/dust.js"
+    ],
+    "provide": [],
+    "declare": [
+      {
+        "before": "nwDrawCarrier",
+        "add": [
+          "r17Names",
+          "r17Hints",
+          "r17Default",
+          "r17Plans",
+          "r17Overrides",
+          "r17WithFinish",
+          "r17Contains",
+          "r17Survey",
+          "r17TownMask",
+          "r17Carrier",
+          "r17Thumbnail",
+          "r17Materials",
+          "r17Bases",
+          "r17Rims",
+          "r17Tile",
+          "r17Brush",
+          "r17Paint",
+          "r17Join",
+          "r17Entrances",
+          "r17Curb",
+          "r17Edges",
+          "r17StopCache",
+          "r17Dust"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-scatter.js",
+    "modules": [
+      "forest/crowns.js",
+      "forest/stands.js",
+      "forest/floor.js",
+      "forest/picking.js",
+      "placement/survey-cache.js",
+      "ground/settings.js",
+      "ground-detail.js",
+      "ground/item.js",
+      "ground/verge.js",
+      "render/yards.js",
+      "shore/survey.js",
+      "roads/stops.js",
+      "placement/streets.js",
+      "placement/public-areas.js",
+      "placement/roadside.js",
+      "placement/highlands.js",
+      "placement/wilderness.js",
+      "placement/undergrowth.js",
+      "placement/companions.js",
+      "placement/public-space.js",
+      "render/scatter.js"
+    ],
+    "provide": [
+      "nwScatterPresentation",
+      "nwScatterDisplay",
+      "nwScatterPick",
+      "yardSurveyKey",
+      "yardModel",
+      "drawParcelYards",
+      "placeStreetFurniture",
+      "placePublicAreas",
+      "placeWilderness",
+      "placeFreeDecorations",
+      "nwDrawScatterInstances"
+    ],
+    "declare": [
+      {
+        "before": "NW_SCATTER_SCENES",
+        "add": [
+          "r20CrownWeights",
+          "r20CrownSurvey",
+          "r20CrownRadius",
+          "nwWoodSets",
+          "nwWoodKey",
+          "nwWoodDistance",
+          "nwWoodland",
+          "nwWoodOpenings",
+          "nwWoodBrushes",
+          "nwWoodBrush",
+          "nwWoodFloor"
+        ]
+      },
+      {
+        "before": "drawParcelYards",
+        "add": [
+          "vergeSizes",
+          "vergeDensity",
+          "vergeHelp",
+          "showVerge",
+          "automaticGround",
+          "resolveGroundDetail",
+          "itemGroundDetail",
+          "drawVerge"
+        ]
+      },
+      {
+        "before": "surveyParcelYards",
+        "add": [
+          "shoreShapes",
+          "livingBanks",
+          "roadsideStops",
+          "placeRoadside",
+          "placeHighlands",
+          "placeUndergrowth",
+          "placeShoreCompanions"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-water.js",
+    "modules": [
+      "shore/profile.js",
+      "shore/paint.js",
+      "shore/water.js"
+    ],
+    "provide": [
+      "paintShore",
+      "nwDrawWaterScene"
+    ],
+    "declare": [
+      {
+        "before": "shoreProfile",
+        "add": [
+          "livingShoreProfile",
+          "paintLivingShore"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-export.js",
+    "modules": [
+      "render/export.js"
+    ],
+    "provide": [
+      "nwPngBounds"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-generation.js",
+    "modules": [
+      "studio/dialog.js"
+    ],
+    "provide": [
+      "nwStudioDialog"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/wild-country.js",
+    "modules": [
+      "studio/wilderness.js"
+    ],
+    "provide": [
+      "nwWildLandscape",
+      "nwWildCountry"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/mountains.js",
+    "modules": [
+      "studio/roads.js",
+      "studio/world.js",
+      "studio/project.js",
+      "studio/preview.js",
+      "studio/frames.js",
+      "studio/road-editor.js",
+      "studio/ground.js"
+    ],
+    "provide": [
+      "nwRoadDefaults",
+      "nwStudioRoadSteps",
+      "decoratedWorld",
+      "nwDrawStudioScene",
+      "nwStudioOverview",
+      "nwMountEarth/viewport",
+      "nwMountEarth/runner",
+      "nwMountEarth/validFrame",
+      "nwMountEarth/overviewFor",
+      "nwMountEarth/artwork",
+      "nwMountEarth/chooseTone",
+      "nwMountEarth/stageLocal",
+      "nwMountEarth/readLocal",
+      "nwMountEarth/fillLocal",
+      "nwMountEarth/@roadType.onchange",
+      "nwMountEarth/@each:key,name,color"
+    ],
+    "declare": [
+      {
+        "before": "nwRoadDefaults",
+        "add": [
+          "r17StudioSurfaces",
+          "r17Solid"
+        ]
+      },
+      {
+        "before": "decorationPreview",
+        "add": [
+          "studioRoadProjects",
+          "r17StudioProject"
+        ]
+      },
+      {
+        "before": "nwMountEarth/swatches",
+        "add": [
+          "nwMountEarth/@localRange"
+        ]
+      },
+      {
+        "before": "nwMountEarth/wildOn",
+        "add": [
+          "nwMountEarth/groundControls"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-add-menu.js",
+    "modules": [
+      "catalog/menu.js",
+      "catalog/tags.js",
+      "catalog/search.js"
+    ],
+    "provide": [
+      "decorTabs",
+      "decorationCatalog",
+      "decorAliases"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-scatter-editor.js",
+    "modules": [
+      "editor/scatter.js"
+    ],
+    "provide": [
+      "nwMountScatterEditor"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-workbench.js",
+    "modules": [
+      "editor/card.js"
+    ],
+    "provide": [
+      "nwEditorCard"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-display.js",
+    "modules": [
+      "editor/display.js"
+    ],
+    "provide": [
+      "nwMountDisplay"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": [
+      "editor/inspector.js",
+      "editor/scene.js",
+      "editor/reopen.js",
+      "editor/draft.js",
+      "editor/settings.js",
+      "editor/controls.js",
+      "editor/road-preview.js"
+    ],
+    "provide": [
+      "nwMountPreview/yardUI",
+      "nwMountPreview/paintScene",
+      "nwMountPreview/show",
+      "nwMountPreview/compactPlan",
+      "nwMountPreview/selectionCard",
+      "nwMountPreview/@scatterEditor",
+      "nwMountPreview/@displayUI"
+    ],
+    "declare": [
+      {
+        "before": "nwMountPreview/@starting",
+        "add": [
+          "nwMountPreview/warmRoadTiles",
+          "nwMountPreview/@warmRoadTiles"
+        ]
+      }
+    ]
+  }
+]

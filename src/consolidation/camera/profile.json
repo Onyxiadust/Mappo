@@ -1,0 +1,238 @@
+[
+  {
+    "native": "src/native/engine/preview-renderer.js",
+    "modules": [
+      "labels/contours.js",
+      "ground/sampler.js",
+      "terrain/cliff-stamps.js",
+      "render/terrain.js"
+    ],
+    "provide": [
+      "rel10dDraw",
+      "countryPaint",
+      "nwDrawNative"
+    ],
+    "declare": [
+      {
+        "before": "nwDrawNative",
+        "add": [
+          "nwCliffStores",
+          "nwCliffStamp"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-settlement.js",
+    "modules": [
+      "labels/settlements.js"
+    ],
+    "provide": [
+      "nwDrawSettlementBorders"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-scatter.js",
+    "modules": [
+      "yards/visibility.js",
+      "yards/motion.js",
+      "yards/paint.js"
+    ],
+    "provide": [
+      "drawParcelYards"
+    ],
+    "declare": [
+      {
+        "before": "drawParcelYards",
+        "add": [
+          "nwYardBounds",
+          "nwVisibleYards",
+          "nwMovingYards",
+          "nwMotionYards"
+        ]
+      },
+      {
+        "before": "yardUpdate",
+        "add": [
+          "nwPaintYardItems"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-water.js",
+    "modules": [
+      "terrain/water.js"
+    ],
+    "provide": [
+      "nwDrawWaterScene"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-scene.js",
+    "modules": [
+      "terrain/motion.js",
+      "camera/stills.js",
+      "ground/jobs.js",
+      "camera/atlas.js",
+      "camera/uncached.js",
+      "camera/crop.js",
+      "camera/pan.js",
+      "travel/overview.js",
+      "travel/pose.js",
+      "travel/motion.js",
+      "travel/presentation.js",
+      "camera/frames.js",
+      "terrain/base.js",
+      "render/presentation.js"
+    ],
+    "provide": [
+      "nwStillBase",
+      "nwRenderPresentation"
+    ],
+    "declare": [
+      {
+        "before": "r19LandCache",
+        "add": [
+          "nwMotionSurfaces",
+          "nwMotionTerrain",
+          "nwCameraStill",
+          "nwGroundJobs",
+          "nwAtlases",
+          "nwAtlasRoofChanges",
+          "nwCameraPresentation",
+          "nwCameraUncached",
+          "nwPreviewCrop",
+          "nwSlowPreviewMiss",
+          "nwPanArtwork",
+          "nwTravelLand",
+          "nwTravelSheets",
+          "nwTravelPose",
+          "nwTravelCopy",
+          "nwTravelMotion",
+          "nwTravelPresentation",
+          "nwDrawCameraFrame"
+        ]
+      }
+    ],
+    "retire": [
+      "landscapePoses",
+      "drawSettledLandscape"
+    ]
+  },
+  {
+    "native": "src/native/preview-architects.js",
+    "modules": [
+      "labels/trade.js"
+    ],
+    "provide": [
+      "nwDrawTradeSigns"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/mountains.js",
+    "modules": [
+      "render/studio.js"
+    ],
+    "provide": [
+      "nwDrawStudioScene"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-navigator.js",
+    "modules": [
+      "editor/navigator.js"
+    ],
+    "provide": [
+      "nwMountNavigator"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-workbench.js",
+    "modules": [
+      "editor/workbench.js",
+      "navigation/scheduler.js",
+      "navigation/wheel.js",
+      "editor/tooltip.js"
+    ],
+    "provide": [
+      "nwCreateWorkbench",
+      "nwCreateMapFrames",
+      "nwCursorTooltip"
+    ],
+    "declare": [
+      {
+        "before": "nwMapBacking",
+        "add": [
+          "nwWheelCadence"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": [
+      "editor/firefox-layer.js",
+      "navigation/queue.js",
+      "editor/sync.js",
+      "editor/borders.js",
+      "editor/redraw.js",
+      "labels/measurement.js",
+      "editor/scene.js",
+      "navigation/hover.js",
+      "navigation/drag.js",
+      "navigation/release.js",
+      "navigation/zoom.js"
+    ],
+    "provide": [
+      "nwMountPreview/mapFrames",
+      "nwMountPreview/renderMap",
+      "nwMountPreview/drawBuildingLabels",
+      "nwMountPreview/paintScene",
+      "nwMountPreview/clearHover",
+      "nwMountPreview/queueHover",
+      "nwMountPreview/sampleGesture",
+      "nwMountPreview/@canvas.addEventListener:pointerup",
+      "nwMountPreview/@canvas.addEventListener:wheel",
+      "nwMountPreview/@navigatorUI"
+    ],
+    "declare": [
+      {
+        "before": "nwMountPreview/budget",
+        "add": [
+          "nwMountPreview/cameraLayer",
+          "nwMountPreview/dropCameraLayer",
+          "nwMountPreview/presentCameraLayer",
+          "nwMountPreview/cameraPresenter"
+        ]
+      },
+      {
+        "before": "nwMountPreview/mapFrames",
+        "add": [
+          "nwMountPreview/scrollPace"
+        ]
+      },
+      {
+        "before": "nwMountPreview/renderMap",
+        "add": [
+          "nwMountPreview/navigationUI",
+          "nwMountPreview/panInk",
+          "nwMountPreview/movePanInk"
+        ]
+      },
+      {
+        "before": "nwMountPreview/drawBuildingLabels",
+        "add": [
+          "nwMountPreview/labelPlan",
+          "nwMountPreview/signBounds",
+          "nwMountPreview/movingSignMetrics"
+        ]
+      }
+    ]
+  }
+]

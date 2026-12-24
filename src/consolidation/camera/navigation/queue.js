@@ -1,0 +1,30 @@
+// navigation · queue · nwMountPreview
+import {
+  budget, camera, ctx, el, gesture, navigatorUI, renderMap, review, win,
+} from "mappo:context";
+import {
+  nwCameraCosts,
+} from "../camera/stills.js";
+import {
+  nwCreateMapFrames,
+} from "./scheduler.js";
+import {
+  nwSlowPreviewMiss,
+} from "../camera/crop.js";
+import {
+  nwWheelCadence,
+} from "./wheel.js";
+
+export const scrollPace=nwWheelCadence();
+
+export const mapFrames=nwCreateMapFrames(win,(moving,restore)=>{
+  // Only hold the existing image during wheel easing. The frame scheduler
+  // still arms its normal restoration timer in case focus interrupts the tick.
+  if(moving&&!gesture&&!review&&camera&&el('nw-adaptive-navigation').checked&&
+     el('nw-display-mode').value==='hybrid'&&navigatorUI?.holdZoomPreview(
+      (w,h)=>nwSlowPreviewMiss(ctx,camera,w,h)))return true;
+  const pending=renderMap(moving,true,restore);
+  // The captured drag already owns its final frame. Release queues one
+  // restoration, while cancellation and loss of capture paint directly.
+  return pending&&!(moving&&gesture?.cameraPan);
+ },()=>!gesture&&nwCameraCosts.get(ctx)>50?300:budget.delay(!!gesture));

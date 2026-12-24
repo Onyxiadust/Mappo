@@ -1,0 +1,136 @@
+// Trusted, local editors only. Resolve their lexical graph in memory before the
+// mount, leaving the on-disk application and all example documents untouched.
+const assert=require('node:assert/strict');
+const {isDeepStrictEqual}=require('node:util');
+const {join}=require('node:path');
+const {createCanvas,Canvas,Path2D,DOMMatrix,ImageData}=require('@napi-rs/canvas');
+const {sha,opened,script,parseJS,writeNew,reference,history:stages}=require('../rco01/common.cjs');
+const {shores,roads,highlands}=require('./habitat-placement.cjs');
+const {crowns,forests,transitions,properties}=require('./habitat-render.cjs');
+
+const exposed=[
+ 'nwCreateEditorHost','nwPngScene','nwPngBounds','nwCreateStructureMeter','nwValidateCanvas',
+ 'nwRenderPresentation','nwComposePresentation','nwCanvasAfterPhysical','nwScatterPresentation',
+ 'nwDrawWaterScene','nwDrawScatterInstances','nwScatterDisplay','nwScatterPick','nwWoodSets','nwForestRims',
+ 'yardModel','freeYard','yardUpdate','lifeSizes','livingBanks',
+ 'r17Carrier','r17Survey','r17WithFinish','r17Default','r17Entrances','roadsideStops','r19Frame',
+ 'r19Paint','r19Entries','r20Field','r20Paint','r20CrownSurvey','r20CrownRadius'
+];
+const digest=value=>sha(JSON.stringify(value));
+const manifest=opened(join(__dirname,'../rrs/maps.json'));
+assert.equal(manifest.sha256,'799b182cd70c27797c2d335097515912357db7510c5d0c87d8c7c9a32689614c');
+const fixtures=JSON.parse(manifest.bytes);
+const doc={createElement:()=>Object.assign(createCanvas(1,1),{setAttribute(){}})};
+
+function load(input,profile){
+ const {source}=script(input.bytes.toString('utf8'));
+ const expose='return {'+exposed.join(',')+',settings(coverage,detail){countryCoverage=coverage;vergeDensity=detail;}};';
+ let text;
+ if(profile){
+  const body=parseJS(source).body;
+  assert.equal(body.length,1);
+  const outer=body[0].expression.callee.body.body;
+  assert.equal(outer[0].directive,'use strict');
+  const unit=outer.find(n=>n.declarations?.[0]?.id?.name==='__unit0');
+  assert(unit,'Expected the compiled application entry');
+  const block=unit.declarations[0].init.callee.body.body;
+  assert.equal(block.at(-1).type,'ReturnStatement');
+  assert(block.at(-1).argument.properties.some(n=>n.key.name==='nwMountPreview'));
+  // Preserve the original imports, startup order and lexical scopes.
+  text=source.slice(outer[0].start,block.at(-1).start)+expose+
+   source.slice(block.at(-1).end,unit.end)+'\nreturn __unit0;';
+ }else{
+  assert.equal(input.sha256,reference);
+  const prefix='(function(){',end='nwMountPreview();\n})();';
+  assert(source.startsWith(prefix)&&source.endsWith(end));
+  text=source.slice(prefix.length,-end.length)+'\n'+expose;
+ }
+ const run=new Function('document','Path2D','DOMMatrix','ImageData','OffscreenCanvas',
+  "'use strict';\n"+text);
+ return run(doc,Path2D,DOMMatrix,ImageData,Canvas);
+}
+
+function run(input,profile,images){
+ const api=load(input,profile);
+ const frames={},tests={},files={};
+ function open(name){
+  const file=name+'.mappo.json',item=fixtures.find(m=>m.file===file);
+  const source=opened(join(__dirname,'../rrs/fixtures',file));
+  assert.equal(source.sha256,item.sha256);
+  files[file]=source.sha256;
+  const host=api.nwCreateEditorHost();
+  host.open(new Uint8Array(source.bytes));
+  function read(){
+   const scene=api.nwPngScene(host.view());
+   const {plan,project,appearance,scatter,palette}=scene;
+   api.settings(appearance?.groundCoverage??75,appearance?.groundDetail??100);
+   const instances=api.nwScatterPresentation(scatter,project,palette).instances;
+   const model=api.yardModel(plan,project,scatter,instances,appearance);
+   return {scene,plan,project,appearance,instances,model,rows:model.lots.get(api.freeYard).rows};
+  }
+  const save=()=>{
+   const {savedAt,...rest}=JSON.parse(Buffer.from(host.save()).toString());
+   assert(Number.isFinite(Date.parse(savedAt)));
+   return digest(rest);
+  };
+  return {host,read,save,...read()};
+ }
+ function paint(label,width,height,draw,{offscreen=false,blank=false}={}){
+  assert(!Object.hasOwn(frames,label),label);
+  const canvas=offscreen?new Canvas(width,height):createCanvas(width,height);
+  if(!offscreen)canvas.ownerDocument=doc;
+  const ctx=canvas.getContext('2d');
+  draw(ctx);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  const rgba=sha(pixels);
+  let colored=0;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i])colored++;
+  assert(blank?colored===0:colored>0,'Invalid layer '+label);
+  frames[label]={width,height,rgba,colored};
+  if(images&&!images[rgba])images[rgba]=canvas.toBuffer('image/png').toString('base64');
+  return rgba;
+ }
+ function frame(scene,label,[x,y,zoom],options={},draft={}){
+  const width=396,height=274;
+  const data=api.nwComposePresentation(scene,{camera:{x,y,zoom},width,height,...options});
+  return paint(label,width,height,ctx=>api.nwRenderPresentation(ctx,data,draft));
+ }
+ const helpers={api,open,paint,frame,digest};
+ for(const probe of [shores,roads,highlands,crowns,forests,transitions,properties]){
+  api.settings(75,100);
+  tests[probe.name]=probe(helpers);
+  console.log('PASS',profile?'candidate':'reference',probe.name);
+  global.gc?.();
+ }
+ for(const [name,hash] of Object.entries(files))
+  assert.equal(opened(join(__dirname,'../rrs/fixtures',name)).sha256,hash);
+ assert.equal(opened(input.path).sha256,input.sha256);
+ assert.equal(opened(manifest.path).sha256,manifest.sha256);
+ return {tests,frames,files};
+}
+
+function main(){
+ const [history,candidate,expected,out,tiles]=process.argv.slice(2);
+ assert(out&&[6,7].includes(process.argv.length),'history.html candidate.html candidate-sha256 out.json [frames.json]');
+ const left=opened(history),right=opened(candidate);
+ assert.equal(left.sha256,reference);
+ assert.equal(right.sha256,expected);
+ assert.notEqual(left.id,right.id);
+ assert(![reference,...stages().map(r=>r.sha256)].includes(expected),'Expected the private source build');
+ const oracle=run(left,false);
+ global.gc?.();
+ const images=tiles?{}:null;
+ const actual=run(right,true,images);
+ assert.deepEqual(Object.keys(actual.frames),Object.keys(oracle.frames));
+ for(const [k,v] of Object.entries(oracle.frames))
+  assert.deepEqual(actual.frames[k],v,'Different rendered frame '+k);
+ for(const [k,v] of Object.entries(oracle.tests))
+  assert(isDeepStrictEqual(actual.tests[k],v),'Different '+k+' result '+digest(v)+' / '+digest(actual.tests[k]));
+ assert.deepEqual(actual.files,oracle.files);
+ assert.equal(opened(history).sha256,reference);
+ if(tiles)writeNew(tiles,images);
+ writeNew(out,{passed:true,reference,candidate:expected,fixtures:manifest.sha256,referenceFrames:oracle.frames,...actual});
+ console.log('PASS',Object.keys(actual.frames).length,'RGBA frames,',Object.keys(actual.files).length,'verified maps and all habitat comparisons');
+}
+if(require.main===module)main();
+module.exports={run};
