@@ -1,0 +1,76 @@
+name: Mappo Royal Restoration
+# Supplemental coverage for the standalone preview. Native qualification runs independently.
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+    paths:
+      - '.github/workflows/royal-restoration.yml'
+      - 'package.json'
+      - 'rollback/MappoStudio-before-F.html'
+      - 'scripts/development/native-browser-deps/**'
+      - 'scripts/development/native-browser-install.sh'
+      - 'scripts/development/native-standalone.mjs'
+      - 'scripts/development/native-playable.mjs'
+      - 'scripts/development/rda*/**'
+      - 'scripts/development/rel16*/**'
+      - 'scripts/development/rrs/**'
+      - 'src/native/**'
+      - 'tests/rrs/**'
+permissions:
+  contents: read
+jobs:
+  standalone:
+    name: Royal Restoration / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [integrity, decor, history, maps, velocity, world, browsers]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.5'
+      - name: Rebuild all stages and verify the standalone from clean sources
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          python3 --version
+          npm run build:rrs -- --history
+          npm run verify:rrs
+      - name: Run the selected restoration suite with verified Linux canvas packages
+        if: matrix.suite != 'browsers'
+        env:
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # @napi-rs/canvas 0.1.100 has no other runtime dependencies on Linux x64.
+          # Pin both npm tarballs before extraction. No lifecycle scripts run.
+          export NODE_PATH="$RUNNER_TEMP/rrs-deps/node_modules"
+          install_canvas_package() {
+            local module="$1" expected="$2" version=0.1.100
+            local dest="$NODE_PATH/@napi-rs/$module" file="$RUNNER_TEMP/$module.tgz"
+            curl --fail --silent --show-error --retry 3 --output "$file" \
+              "https://registry.npmjs.org/@napi-rs/$module/-/$module-$version.tgz"
+            test "$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" = "$expected"
+            mkdir -p "$dest"
+            tar -xzf "$file" --strip-components=1 --no-same-owner -C "$dest"
+          }
+          install_canvas_package canvas 'xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA=='
+          install_canvas_package canvas-linux-x64-gnu '1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg=='
+          npm run test:rrs -- "$SUITE"
+      - name: Install and verify the repository's pinned Playwright browsers
+        if: matrix.suite == 'browsers'
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+          bash scripts/development/native-browser-install.sh
+      - name: Open RRS-05 and its Studio density control in Firefox and Chromium
+        if: matrix.suite == 'browsers'
+        run: node scripts/development/rda12b/browser.mjs artifacts/rrs/MappoStudio-RRS-05.html

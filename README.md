@@ -2,6 +2,10 @@
 
 Native Schema 12 city generation and editing, version 0.4.0-dev. This is a development branch, not a public release.
 
+## Current local editor preview
+
+Run `npm run build:rrs` and `npm run verify:rrs` for the restored offline editor in `artifacts/rrs/MappoStudio-RRS-05.html`. The [Royal Restoration build and test guide](scripts/development/rrs/README.md) covers the separate preview, historical builds and save checks.
+
 ## Native development
 
 - `npm run build` produces `artifacts/native-preview/mappo-new-world.html`.

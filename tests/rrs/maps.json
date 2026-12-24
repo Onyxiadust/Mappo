@@ -1,0 +1,156 @@
+[
+  {
+    "file": "Garden-Lanes-RDA-12B.mappo.json",
+    "stage": "RDA-12B",
+    "sha256": "ea035ef0f036921111f8abca7e0d402b10fe4e7f1e4c6b3e7666f8da01b46cb9",
+    "original": 454,
+    "reference": 1493
+  },
+  {
+    "file": "Garden-Lanes-RDA-12C.mappo.json",
+    "stage": "RDA-12C",
+    "sha256": "08d5343fec6d36ab78691fa66c74235afd77ff715bef275d9cae42765da35e91",
+    "original": 492,
+    "reference": 1493
+  },
+  {
+    "file": "Garden-Lanes-RDA-12D.mappo.json",
+    "stage": "RDA-12D",
+    "sha256": "7278a197986edd026ec9f025ef1c3b107c8b42c2073639860cf08c47b55308a2",
+    "original": 501,
+    "reference": 1493
+  },
+  {
+    "file": "Harvest-Lanes-RDA-12E.mappo.json",
+    "stage": "RDA-12E",
+    "sha256": "a68587aea3dec5b55c70557c3f68c22ab48eb0d149408cfa68a9054a86d2e7b2",
+    "original": 540,
+    "reference": 1528
+  },
+  {
+    "file": "Artisan-Lanes-RDA-12F.mappo.json",
+    "stage": "RDA-12F",
+    "sha256": "2c203edbbcb8a7dd921e33dcac3a1bf73aef40d4f0f1b5b662d217a4486214ba",
+    "original": 543,
+    "reference": 1531
+  },
+  {
+    "file": "Sacred-Lanes-RDA-12G.mappo.json",
+    "stage": "RDA-12G",
+    "sha256": "b279b317d407efa83ddc529e6c5a4b6594e4116b5e69656db8b812a1b255ccc2",
+    "original": 533,
+    "reference": 1520
+  },
+  {
+    "file": "Regent-Lanes-RDA-12H.mappo.json",
+    "stage": "RDA-12H",
+    "sha256": "edd7a5784ef8b7ec5d63c7bf9282d831e43e90b440ead738452983557f9607eb",
+    "original": 529,
+    "reference": 1515
+  },
+  {
+    "file": "Garrison-Lanes-RDA-12I.mappo.json",
+    "stage": "RDA-12I",
+    "sha256": "bfc0026f026fd408f8cafcbb70f0c8ef3a3577dc8da7905f50d99e8edc4f27be",
+    "original": 487,
+    "reference": 1473
+  },
+  {
+    "file": "Old-Trails-RDA-12J.mappo.json",
+    "stage": "RDA-12J",
+    "sha256": "0115b846353a31883495692d5e6eb20bd9a050fbce730ae996cc2fb595773f03",
+    "original": 550,
+    "reference": 1473
+  },
+  {
+    "file": "Ground-Detail-RDA-13B.mappo.json",
+    "stage": "RDA-13B",
+    "sha256": "b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874",
+    "original": 214,
+    "reference": 214
+  },
+  {
+    "file": "Old-Trails-RDA-14.mappo.json",
+    "stage": "RDA-14",
+    "sha256": "62e4ae4df86716f68263b8e82899966854d44c9fbf4f5a819aa2af17eb3bfcf7",
+    "original": 552,
+    "reference": 1473
+  },
+  {
+    "file": "Old-Trails-RDA-15.mappo.json",
+    "stage": "RDA-15",
+    "sha256": "cd06949d382758471100abd32a3e1604420f8756de70aa01c5cd6d42b75787aa",
+    "original": 897,
+    "reference": 1473
+  },
+  {
+    "file": "Old-Trails-RDA-15A.mappo.json",
+    "stage": "RDA-15A",
+    "sha256": "daaf73310d597142d528ebf2e35e69147885fd87f6e476122d143ea1e4018611",
+    "original": 874,
+    "reference": 1473
+  },
+  {
+    "file": "Westmarch-RV5-06.mappo.json",
+    "stage": "RV5-06",
+    "sha256": "6eafa0929da5e766c8ed3b8e71acec71df2b83d5d3662cb745df8466570506ed",
+    "original": 1429,
+    "reference": 1429
+  },
+  {
+    "file": "Living-Shores-RDA-16.mappo.json",
+    "stage": "RDA-16",
+    "sha256": "72a0cbe236c6e990fea53051921b3a5fd3b05e92aae2dc4b0357c8e26ad1798d",
+    "original": 258,
+    "reference": 258
+  },
+  {
+    "file": "Wayfarers-RDA-17.mappo.json",
+    "stage": "RDA-17",
+    "sha256": "05cb8133297073f032d5071d04242ce094667411bd16093c9f6f6ccdd2ccec14",
+    "original": 473,
+    "reference": 473
+  },
+  {
+    "file": "Highland-Crown-RDA-18.mappo.json",
+    "stage": "RDA-18",
+    "sha256": "f4ad581561ec1f51b8ccf5b2449d3f4425e0107b13d9a090f7d6a4e9392b26e7",
+    "original": 1392,
+    "reference": 1392
+  },
+  {
+    "file": "Suncrest-RDA-18.mappo.json",
+    "stage": "RDA-18",
+    "sha256": "7091e1af443bcc7a1678b2b9cc5ebafecebec5d6faa6b213df902025819bea48",
+    "original": 403,
+    "reference": 403
+  },
+  {
+    "file": "Faircross-RDA-19.mappo.json",
+    "stage": "RDA-19",
+    "sha256": "f0f3e8c5704ff0f0a98edfd37cd7f04ca6337db6461f0f76a34d04991598ac5c",
+    "original": 675,
+    "reference": 675
+  },
+  {
+    "file": "Hearthwick-RDA-19.mappo.json",
+    "stage": "RDA-19",
+    "sha256": "4947cc75531c0c30804f388b19f8c8f072a5275ddf23142683893558ee88929d",
+    "original": 409,
+    "reference": 409
+  },
+  {
+    "file": "Fernford-RDA-20.mappo.json",
+    "stage": "RDA-20",
+    "sha256": "9b4839a1a06e85408f759d56f7c1ca04c756369208a23133a4fe1b9964e5bfb6",
+    "original": 201,
+    "reference": 201
+  },
+  {
+    "file": "Wildmere-RDA-20.mappo.json",
+    "stage": "RDA-20",
+    "sha256": "e377ad34cb7d20cbdc120578eb78ac3fe626611b171e0802da25ae3fc7d59a11",
+    "original": 4466,
+    "reference": 4466
+  }
+]
