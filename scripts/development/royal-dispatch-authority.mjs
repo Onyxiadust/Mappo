@@ -69,7 +69,7 @@ export function rdRecovered(a,b){
  return [a,b].every(p=>Number.isSafeInteger(p.history.bytes)&&p.history.bytes>=0&&p.history.bytes<=p.history.byteLimit)
   &&rdEqual(logical(a),logical(b));
 }
-function rdAuthority(){
+export function rdAuthority(){
  const host=nwCreateEditorHost(),encoder=new TextEncoder();
  let offset=0,since=0,cursor=0,frames=[];
  let held=null,lastJob=0,session=null,generation=null,locked=false,reviews=0,commits=0;
@@ -167,11 +167,16 @@ function rdAuthority(){
   for(const event of input.events){
    const {command,proof:expected}=event;
    require(command.base===proof.revision,'Nonconsecutive recovery record');
+   const {kind}=command;
    const before=host.view();
-   if(command.kind==='apply')apply(preview(command.q),command.ids);
-   else if(command.kind==='undo'||command.kind==='redo')host[command.kind]();
+   if(kind==='apply')apply(preview(command.q),command.ids);
+   else if(kind==='undo')host.undo();
+   else if(kind==='redo')host.redo();
    else throw Error('Unknown recovery record');
-   proof=await stamp(command.kind==='apply');record(command.kind,before,command.q,command.ids,proof);since++;require(same(proof,expected),'Recovery history or project mismatch');
+   proof=await stamp(kind==='apply');
+   record(kind,before,command.q,command.ids,proof);
+   since++;
+   require(same(proof,expected),'Recovery history or project mismatch');
   }
   if(input.checkpoint)host.rdAuditStorage();
   const {plan,document}=host.view();
@@ -214,7 +219,9 @@ function rdAuthority(){
     require(handle&&handle.base===before&&handle.intent===tag.intent&&handle.token===input.token,'Stale proposal');
     apply(handle.review,input.ids);
    }else if(kind==='undo'||kind==='redo'){
-    host.cancelMove();host[kind]();
+    host.cancelMove();
+    if(kind==='undo')host.undo();
+    else host.redo();
    }else throw Error('Unsupported command');
    const after=host.view();
    require(after.revision===before.revision+1,'Invalid revision');
