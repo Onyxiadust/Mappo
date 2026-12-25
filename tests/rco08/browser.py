@@ -337,6 +337,10 @@ def compare(reference,direct):
     a,b = old['live']['frames'],new['live']['frames']
     require(len(a)==len(b)==21 and len(new['blocked']['frames'])==4 and set(a)==set(b),'Frame set')
     native = reference['native']
+    require(new['live']['camera']['newDrag']==native['sizes']['newDrag']['camera'],
+            'Unexpected drag endpoint')
+    require(a['newDrag']==native['drag']['captured'],'Cannot reconstruct original drag')
+    require(b['newDrag']==native['drag']['direct'],'Different direct drag artwork')
     for mode in ('hybrid','physical'):
         require(a[mode]==native['reused'][mode],'Cannot reconstruct historical '+mode)
         require(b[mode]==native['cold'][mode]==native['fresh'][mode],'Different native '+mode)
@@ -346,10 +350,10 @@ def compare(reference,direct):
             'Wheel or Artistic failed to restore the original wide artwork')
     require(old['live']['camera']['wheelBack']==dict(x=306,y=151,zoom=10.000000000000002),
             'Unexpected wheel endpoint')
-    for label in ('zoom-out','wheelReverse','reopen'):
+    for label in ('zoom-out','wheelReverse','reopen','pan1'):
         require(a[label]==b[label]==b['wheelBack'],'Wrong wheel return')
     changed = sorted(k for k in a if a[k]!=b[k])
-    require(set(changed)<={'wheelBack','hybrid','physical','artistic'},'Unexpected camera changes '+str(changed))
+    require(set(changed)<={'newDrag','wheelBack','hybrid','physical','artistic'},'Unexpected camera changes '+str(changed))
     return dict(landscape=landscape,worlds=list(direct['worlds']['worlds']),cameraFrames=len(a),
                 fallbackFrames=len(new['blocked']['frames']),warmDifferences=changed,
                 studioPreview=after['preview'],studioReplay=after['replay'])

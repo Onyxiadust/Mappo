@@ -12,6 +12,10 @@ Opening an existing Schema 12 map checks the original document, prepares the edi
 
 Rock and stamp recipes remain live. Their positions and some automatic undergrowth may change in mixed groves. The extra plant records can increase save size. Orchard rows are still one object per row. The overview fits the planted crowns even in a map with no remaining scatter. The existing record limits still apply. Dense worlds limit optional automatic details to keep the stored items editable. If the planted rows exceed the native budget, the editor rejects the operation before committing it.
 
+## Camera correction
+
+Chromium can restore the camera on a document canvas. When that paint needs a new cliff shadow, it allocates its own image so the original map keeps its cached pixels. The shadow regression checks that a hit reuses the original image and a miss leaves its dimensions intact. The browser checks require the original pixels after reopening Old Trails, reversing a pan, reversing zoom and returning to Artistic.
+
 ## Reproduce the local checks
 
 Run in Source with the dependencies in the [preview guide](../rco08/README.md). Use fresh output directories. Set CHROMIUM to your local Chromium executable if needed. Historical camera comparisons require the browser versions in the corresponding reports.

@@ -67,7 +67,7 @@
       // A separate series carries the store through the display changes
       // to isolate any reuse across different backing dimensions.
       const stamps = () => ({items:new Map(),pixels:0,active:true,frame:0,refill:Infinity});
-      async function native(size,mode,margin,store=stamps()) {
+      async function native(size,mode,margin,store=stamps(),capture=true) {
         const {width,height,camera} = sizes[size];
         const [px,py] = margin==='compact' ? [64,48] :
                         margin==='full' ? [Math.ceil(width/8),Math.ceil(height/8)] : [0,0];
@@ -77,7 +77,7 @@
         store.frame++;
         nwCliffStores.set(target,store);
         nwRenderPresentation(target,{scene,view:pose},px ?
-          {...clean,baseOwner:visible,detailSpan:Math.max(width,height),
+          {...clean,baseOwner:capture?visible:null,detailSpan:Math.max(width,height),
            yardUI:{frame(model){return model.items;}}} : clean);
         nwCliffStores.delete(target);
         ensure(store.items.size>0,'No terrain stamps');
@@ -105,7 +105,20 @@
         ensure(cold[label].rgba===fresh[label==='small'?'full':label].rgba,
                'Cold camera disagrees with native '+label);
       }
-      return {sizes,fresh,reused,cold};
+      // A restore renders the complete frame in one pass. The earlier
+      // editor captured an intermediate terrain image, which can round
+      // translucent pixels differently in Chromium. Use the sealed native
+      // painter and the same warmed cliff budget for both comparisons.
+      const drag = {};
+      sizes.newDrag = {width:1432,height:917,camera:{x:373.5,y:171,zoom:10}};
+      for (const capture of [true,false]) {
+        const warm = stamps();
+        const start = await native('wide','artistic','compact',warm);
+        ensure(start.rgba===wide.rgba,'Different initial cliff stamps');
+        warm.refill = 1;
+        drag[capture?'captured':'direct'] = await native('newDrag','artistic','compact',warm,capture);
+      }
+      return {sizes,fresh,reused,cold,drag};
     },
     async compare() {
       const {frame:{scene,view},options} = presentation;

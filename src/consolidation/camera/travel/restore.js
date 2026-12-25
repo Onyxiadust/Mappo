@@ -174,7 +174,9 @@ export function nwTravelRestore(ctx,schedule){
      documentPaint??=needsDocument();
      state.rwBackend=documentPaint?'document':'worker';
      if(documentPaint){
-      const copy=store?.active&&store.refill?{...store,items:new Map(
+      // A pending document paint may reuse the editor's shadow pixels,
+      // but must allocate its own surface on a miss, even if cancelled.
+      const copy=store?.active&&store.refill?{...store,borrowed:true,items:new Map(
        Array.from(store.items,([key,item])=>[key,{...item}]))}:null;
       local(work,frame,options,copy);
      }else schedule();

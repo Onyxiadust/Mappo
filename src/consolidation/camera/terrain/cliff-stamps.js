@@ -68,7 +68,7 @@ export function nwCliffStamp(ctx,id,points,toes,dx,drop,zoom,left,top,right,bott
   if(reuse){
    item={...old,path,left,top,x,y};
   }else{
-   const surface=item?.surface??nwRenderBuffer(ctx.canvas.ownerDocument);
+   const surface=(!store.borrowed&&item?.surface)||nwRenderBuffer(ctx.canvas.ownerDocument);
    // Avoid an oversized intermediate allocation on a tall-to-wide resize.
    if(w*surface.height>6000000)surface.height=1;
    surface.width=w;surface.height=h;

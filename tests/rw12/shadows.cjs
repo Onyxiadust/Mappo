@@ -90,6 +90,30 @@ for(const [reason,change] of Object.entries({
  assert.notEqual(h.draws[0].surface,h.draws[1].surface,reason);
 }
 
+// Document restores borrow a shallow copy of the editor's cache. A
+// hit can read the same pixels. A miss must leave its source intact so
+// both a cancelled pan and a later map reopen can still use the stamp.
+if(!archived){
+ const h=rig(),original=h.restore();
+ assert(h.paint());
+ const first=original.items.get('rim');
+ const size=[first.surface.width,first.surface.height];
+ const copy=h.restore();
+ copy.borrowed=true;
+ copy.items.set('rim',{...first});
+ copy.pixels=original.pixels;
+ delete copy.previous;
+ assert(h.paint());
+ assert.strictEqual(h.draws.at(-1).surface,first.surface);
+ assert.equal(h.strokes,1);
+ assert(h.paint({width:278}));
+ assert.equal(h.strokes,2);
+ assert.notStrictEqual(h.draws.at(-1).surface,first.surface);
+ assert.deepEqual([first.surface.width,first.surface.height],size);
+ assert.equal(copy.refill,0);
+ console.log('PASS pending document paint preserves the original shadow surface');
+}
+
 // Even exact prior hits cannot exceed the entry, pixel, or refill budget.
 for(const limit of ['entries','pixels','refill']){
  const h=rig();
