@@ -19,7 +19,9 @@ When any project rule materially limits speed, cost, architecture or capability,
 
 ## Native CI cadence
 
-Use change-relevant Fast Checks and Security Sentinel for ordinary pushes. Include the existing browser smoke checks when routing calls for them.
+Use [RDG-04](../../tests/rdg04/README.md) for development, integration and qualification. Start with focused local tests. On authorized ordinary pushes run change-relevant Fast Checks, standalone verification and Security Sentinel. Include the selected browser checks and direct preview suites. The native and preview planners must use the same complete push range.
+
+When an individual native job is retried, verify its latest outcome and the unchanged workers against the original plan, input hashes, build and runner environment. Keep each execution identifiable. Retain earlier failures. Start a fresh plan if the evidence cannot be verified. Manual workflow actions still need owner authorization.
 
 When CI configuration changes, run the affected planner locally before pushing. Use the actual checked-in planner with the proposed revision, push range and relevant event inputs. For changes to shard weights or inventory, regenerate the stored proposal with the repository balancer and verify that the resulting plan assigns every required test file exactly once. Fix planner failures before launching hosted CI.
 

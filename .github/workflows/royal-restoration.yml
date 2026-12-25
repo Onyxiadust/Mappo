@@ -3,28 +3,40 @@ name: Mappo Royal Restoration
 on:
   push:
     branches: ['feature/new-world-native-foundation']
-    paths:
-      - '.github/workflows/royal-restoration.yml'
-      - 'package.json'
-      - 'rollback/MappoStudio-before-F.html'
-      - 'scripts/development/native-browser-deps/**'
-      - 'scripts/development/native-browser-install.sh'
-      - 'scripts/development/native-standalone.mjs'
-      - 'scripts/development/native-playable.mjs'
-      - 'scripts/development/rda*/**'
-      - 'scripts/development/rel16*/**'
-      - 'scripts/development/rrs/**'
-      - 'src/native/**'
-      - 'tests/rrs/**'
-      - 'src/consolidation/**'
-      - 'scripts/development/consolidation/**'
-      - 'docs/development/checkpoints/royal-consolidation-*'
-      - 'tests/rco*/**'
-      - 'tests/rw*/**'
 permissions:
   contents: read
 jobs:
+  # Use the actual push range, including both sides of renames. A truncated
+  # path filter cannot decide whether this candidate needs qualification.
+  route:
+    name: Plan exact preview coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tier: ${{ steps.route.outputs.tier }}
+      direct: ${{ steps.route.outputs.direct }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.5'
+      - name: Check dispatch controls before routing
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          node --test tests/rdg04/routing.test.mjs
+          python3 -B tests/rdg03/test_assess.py
+      - name: Select exact restoration and direct suites
+        id: route
+        run: node scripts/development/native-push-routing.mjs preview
+
   standalone:
+    needs: route
+    if: needs.route.outputs.tier == 'full'
     name: Royal Restoration / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -81,13 +93,15 @@ jobs:
         run: node scripts/development/rda12b/browser.mjs artifacts/rrs/MappoStudio-RRS-05.html
 
   direct:
+    needs: route
+    if: needs.route.outputs.tier != 'fast'
     name: Direct preview / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        suite: [isolation, inventory, builds, maps, input, firefox, chromium, artistic, interaction, redraw, zoom-firefox, zoom-chromium, rivers-firefox, rivers-chromium, startup-firefox, startup-chromium, layers-firefox, layers-chromium, contours-firefox, contours-chromium, valleys-firefox, valleys-chromium, decor-firefox, decor-chromium]
+        suite: ${{ fromJSON(needs.route.outputs.direct) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

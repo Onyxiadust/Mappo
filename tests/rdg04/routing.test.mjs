@@ -1,0 +1,154 @@
+// node --test tests/rdg04/routing.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {derivePushRoute,BATCH_MARKERS} from '../../scripts/development/native-push-routing.mjs';
+import {directSuites,previewRoute,writePreviewRoute} from '../../scripts/development/preview-push-routing.mjs';
+import {workflowFindings} from '../../scripts/development/native-security-sentinel.mjs';
+
+const fixture='tests/fixture.test.js';
+const read=path=>path===fixture?"test('fixture',()=>{});":readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+const camera='src/consolidation/camera/travel/restore.js';
+const cliff='src/consolidation/camera/terrain/cliff-stamps.js';
+const decor='src/consolidation/decorations/editor/library.js';
+const pin='tests/rw15/reference.json';
+const native=(paths,extra={})=>derivePushRoute({
+ source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',
+ paths,read,readBefore:read,...extra,
+ catalog:{version:1,baseline:[fixture],suites:[{file:fixture,fast:['fixture'],deferred:[]}]}
+});
+function full(paths,extra){
+ const plan=native(paths,extra);
+ assert.equal(plan.mode,'complete',paths.join(' '));
+ assert.deepEqual(previewRoute(plan),{tier:'full',direct:directSuites});
+}
+function integration(paths,extra){
+ const plan=native(paths,extra);
+ assert.equal(plan.mode,'fast',plan.reason);
+ assert.equal(plan.qualification,false);
+ assert.equal(plan.browser,false); // both mounted engines run in the direct workflow
+ assert.deepEqual(plan.selections.map(s=>s.file),[fixture]);
+ const result=previewRoute(plan);
+ assert.equal(result.tier,'integration');
+ const chosen=result.direct;
+ for(const suite of ['isolation','inventory','input','firefox','chromium','interaction','redraw']){
+  assert(chosen.includes(suite),suite);
+ }
+ assert(chosen.length<directSuites.length);
+ return chosen;
+}
+
+test('ordinary documents and isolated assessment controls keep fast evidence only',()=>{
+ for(const paths of [['README.md','docs/guide.md'],['tests/rw15/README.md'],
+                     ['tests/rdg03/assess.py','tests/rdg03/test_assess.py','tests/rdg03/README.md']]){
+  const plan=native(paths);
+  assert.equal(plan.qualification,false);
+  assert.deepEqual(previewRoute(plan),{tier:'fast',direct:[]});
+ }
+ full(['tests/rdg03/test_assess.py','scripts/development/native-fast.mjs']);
+ full(['tests/rdg03/new.py']);
+});
+
+test('reviewed owners get paired feature checks and preserve multi-feature work',()=>{
+ for(const [file,feature] of [
+  [camera,'zoom'],[cliff,'valleys'],[decor,'decor'],
+  ['src/consolidation/editor/startup/screen.js','startup'],
+  ['src/consolidation/editor/render/feedback.js','rivers'],
+  ['src/consolidation/editor/layers/labels.js','layers'],
+  ['src/consolidation/camera/labels/contours.js','contours']
+ ]){
+  const chosen=integration([file]);
+  for(const engine of ['firefox','chromium'])assert(chosen.includes(feature+'-'+engine));
+ }
+ const left=integration([camera]),right=integration([decor]);
+ const union=directSuites.filter(s=>left.includes(s)||right.includes(s));
+ assert.deepEqual(integration([decor,camera,decor,'docs/notes.md']),union);
+ assert(!left.includes('decor-firefox'));
+ assert(!right.includes('zoom-chromium'));
+ assert(integration([camera,'tests/rw03/rivers.py']).includes('rivers-chromium'));
+});
+
+test('a camera repair can carry its tests, documentation and exact reference updates',()=>{
+ const paths=[camera,cliff,'tests/rco06/live-render.js','tests/rco08/browser.md',
+  'tests/rco08/browser.py','tests/rw12/shadows.cjs','tests/rw15/README.md',pin];
+ const previous=JSON.parse(read(pin));
+ for(const name of ['sha256','cliffStamps','travelRestore'])previous[name]='0'.repeat(64);
+ previous.bytes--;
+ const readBefore=p=>p===pin?JSON.stringify(previous):read(p);
+ assert.equal(integration(paths,{readBefore}).length,23);
+ for(const marker of BATCH_MARKERS)full(paths,{readBefore,message:'repair '+marker});
+});
+
+test('unowned pin changes, hidden inventory edits and incomplete inputs cannot downgrade the release gate',()=>{
+ full([pin]);
+ full([pin,'tests/rw15/README.md']);
+ full(['tests/rco08/browser.py']);
+ for(const patch of [{bytes:0},{sha256:'bad'},{changed:[]},{milestone:'RW-16'},
+                     {travelRestore:'0'.repeat(64)},{forestTrees:'0'.repeat(64)}]){
+  full([camera,pin],{read:p=>p===pin?JSON.stringify({...JSON.parse(read(p)),...patch}):read(p)});
+ }
+ full([camera,pin],{read:p=>p===pin?'{':read(p)});
+ full([camera],{readBefore:null});
+ full([camera],{readBefore:()=>{throw Error('addition');}});
+ full([camera],{read:p=>p===camera?'':read(p)});
+ full([camera],{rangeComplete:false});
+ full([camera],{before:'0'.repeat(40)});
+});
+
+test('unknown, sensitive, mixed and workflow changes always require complete coverage',()=>{
+ for(const path of [
+  'src/native/world-geometry.js','src/native/world-history-bytes.js','src/native/world-transaction-delta.js',
+  'src/native/world-transformation.js','src/native/world-archive.js','src/native/engine/world-land.js',
+  'src/consolidation/landscape/editor/reopen.js','src/consolidation/editor/picking/yard.js',
+  'src/consolidation/decorations/editing/commit.js','src/consolidation/camera/navigation/drag.js',
+  'src/consolidation/camera/travel/unknown.js','scripts/development/consolidation/build.mjs',
+  'tests/rco08/ci.sh','tests/rw14/reference.json','tests/rdg04/routing.test.mjs',
+  'docs/api/contract.md','docs/development/checkpoints/royal-consolidation-08-v1.json',
+  '.github/workflows/royal-restoration.yml','package.json','AGENTS.md'
+ ]){
+  full([path]);
+  full([camera,path]);
+ }
+ full([camera,'src/native/preview-handles.js']);
+ assert.deepEqual(previewRoute({mode:'fast',paths:['src/native/preview-handles.js']}),{tier:'full',direct:directSuites});
+});
+
+test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
+ const plan=native([camera]);
+ for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
+     [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox')]){
+  assert.throws(()=>previewRoute({...plan,preview}));
+ }
+ assert.throws(()=>previewRoute({...plan,mode:'unknown'}));
+ const dir=mkdtempSync(join(tmpdir(),'rdg04-'));
+ try{
+  const output=join(dir,'output');
+  const log=[];
+  writePreviewRoute(plan,{GITHUB_OUTPUT:output},line=>log.push(line));
+  assert.equal(log.length,1);
+  assert.equal(JSON.parse(log[0].slice('PREVIEW_PUSH_ROUTE '.length)).source,plan.source);
+  assert.equal(readFileSync(output,'utf8'),'tier=integration\ndirect='+JSON.stringify(plan.preview)+'\n');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('the required planner owns both matrices and retains all historical and direct jobs',()=>{
+ const workflow=read('.github/workflows/royal-restoration.yml');
+ assert.deepEqual(workflowFindings(workflow),[]);
+ assert(!workflow.includes('continue-on-error'));
+ assert(!workflow.includes('    paths:'));
+ assert.equal(workflow.match(/^    needs: route$/gm).length,2);
+ assert(workflow.includes('fetch-depth: 0'));
+ assert(workflow.includes('run: node scripts/development/native-push-routing.mjs preview'));
+ assert(workflow.includes("if: needs.route.outputs.tier == 'full'"));
+ assert(workflow.includes("if: needs.route.outputs.tier != 'fast'"));
+ assert(workflow.includes('suite: ${{ fromJSON(needs.route.outputs.direct) }}'));
+ assert(workflow.includes('suite: [integrity, decor, history, maps, velocity, world, browsers]'));
+ const runner=read('tests/rco08/ci.sh');
+ const expected='isolation inventory builds maps input firefox chromium artistic interaction redraw '+
+  'zoom-firefox zoom-chromium rivers-firefox rivers-chromium startup-firefox startup-chromium '+
+  'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium';
+ assert.deepEqual(directSuites,expected.split(' '));
+ for(const suite of directSuites)assert(runner.includes(suite));
+});

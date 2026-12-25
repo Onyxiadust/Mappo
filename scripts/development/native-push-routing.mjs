@@ -1,3 +1,5 @@
+import {draftDocument,reviewedPreview,reviewedTool,writePreviewRoute} from './preview-push-routing.mjs';
+import {pathToFileURL} from 'node:url';
 import {fastBrowserScope} from './native-fast-scope.mjs';
 // Draft scheduling only. Fast evidence never earns native qualification credit.
 import assert from 'node:assert/strict';
@@ -97,13 +99,15 @@ export function derivePushRoute({source,before,runId,attempt,message,paths,range
  assert(sha(source));assert(typeof runId==='string'&&/^[1-9]\d*$/.test(runId));assert(typeof attempt==='string'&&/^[1-9]\d*$/.test(attempt));assert.equal(typeof message,'string');assert(Array.isArray(paths)&&paths.every(safe));assert.equal(typeof read,'function');assert.equal(catalog.version,1);const changed=[...new Set(paths)].sort(),base={version:1,kind:'native-push-route',source,before,runId,attempt,paths:changed,qualification:false},complete=reason=>({...base,mode:'complete',currentProfiles:!message.includes('[native-successor-full]'),reason,browser:false,selections:[]});
  if(completeQualificationRequested(message))return complete('explicit completed-batch or qualification request');
  if(!rangeComplete||!sha(before))return complete('missing or non-ancestral push comparison');
+ const preview=reviewedPreview(changed,read,readBefore);
+ const tools=changed.some(reviewedTool)&&changed.every(p=>draftDocument(p)||reviewedTool(p));
  const routine=routineTestAddition({paths:changed,addedPaths,read,readBefore,catalog})??routineStampUiUpdate({paths:changed,read,readBefore,catalog});
  const suites=[];try{for(const entry of catalog.suites){assert(safe(entry.file));const src=read(entry.file),actual=registeredTitles(src),accounted=[...entry.fast,...entry.deferred];assert.equal(new Set(accounted).size,accounted.length);assert.deepEqual([...actual].sort(),[...accounted].sort(),'Catalog does not account for every registration');suites.push({...entry,dependencies:dependencies(entry.file,read),sha256:hash(src)});}}catch{return complete('unknown test registration or dependency');}
  const byFile=new Map(suites.map(s=>[s.file,s])),selected=new Set([...catalog.baseline,...(routine?.files??[])]),runtime=[];
  for(const p of changed){
-  if(routine?.permitted.has(p))continue;
-  if(p.startsWith('docs/api/')||p==='AGENTS.md'||p==='package.json'||p==='package-lock.json'||p.startsWith('.github/')||p.startsWith('scripts/')||p.startsWith('src/native/inactive-')||p.startsWith('src/native/engine/')||/^src\/native\/(?:preview-host|world-primitives|world-structure|world-archive|world-authority|public-api|version|package)\./.test(p))return complete('sensitive integration, contract, release or CI change: '+p);
-  if(p.startsWith('docs/')||/^(?:README|CHANGELOG|LICENSE)(?:\.[^/]*)?$/.test(p))continue;
+  if(preview||tools||routine?.permitted.has(p))continue;
+  if(p.startsWith('docs/api/')||p==='AGENTS.md'||p==='package.json'||p==='package-lock.json'||p.startsWith('.github/')||p.startsWith('scripts/')||p.startsWith('src/native/inactive-')||p.startsWith('src/native/engine/')||p.startsWith('src/native/world-')||/^src\/native\/(?:preview-host|public-api|version|package)\./.test(p))return complete('sensitive integration, contract, release or CI change: '+p);
+  if(draftDocument(p))continue;
   if(p.startsWith('tests/')){if(!byFile.has(p))return complete('changed test outside reviewed fast catalog: '+p);selected.add(p);continue;}
   if(/^src\/native\/[a-z0-9-]+\.js$/.test(p)){
    if(p.includes('/preview-')&&p!=='src/native/preview-terrain.js'&&!catalog.uiModules?.includes(p))return complete('unclassified UI module: '+p);
@@ -112,7 +116,20 @@ export function derivePushRoute({source,before,runId,attempt,message,paths,range
   }
   return complete('unclassified changed path: '+p);
  }
- assert([...selected].every(p=>byFile.has(p)));const selections=[...selected].sort().map(file=>{const s=byFile.get(file);return {file,sha256:s.sha256,titles:s.fast};});assert(selections.length&&selections.every(s=>s.titles.length));return {...base,mode:'fast',currentProfiles:false,reason:routine?.kind==='stamp-ui'?'reviewed stamp UI and exact evidence cohorts':routine?'additive registered tests with unchanged retained cases and scheduling evidence':'reviewed change-relevant unit cohorts',browser:runtime.length>0,browserScope:fastBrowserScope(runtime),selections,catalogSha256:hash(JSON.stringify(catalog)),qualification:false};
+ assert([...selected].every(p=>byFile.has(p)));
+ const selections=[...selected].sort().map(file=>{
+  const suite=byFile.get(file);
+  return {file,sha256:suite.sha256,titles:suite.fast};
+ });
+ assert(selections.length&&selections.every(s=>s.titles.length));
+ const reason=preview?'reviewed preview integration':
+  tools?'local performance assessment tools':
+  routine?.kind==='stamp-ui'?'reviewed stamp UI and exact evidence cohorts':
+  routine?'additive registered tests with unchanged retained cases and scheduling evidence':
+  'reviewed change-relevant unit cohorts';
+ return {...base,mode:'fast',currentProfiles:false,...(preview?{preview}:{}),reason,
+  browser:runtime.length>0,browserScope:fastBrowserScope(runtime),selections,
+  catalogSha256:hash(JSON.stringify(catalog)),qualification:false};
 }
 export function inspectPushRoute(env=process.env,root=process.cwd()){
  assert.equal(env.GITHUB_EVENT_NAME,'push');assert.equal(env.GITHUB_REF_NAME,'feature/new-world-native-foundation');const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),git=args=>execFileSync('git',['-c','safe.directory='+resolve(root),...args],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();assert.equal(event.after,env.GITHUB_SHA);assert.equal(event.ref,'refs/heads/feature/new-world-native-foundation');assert.equal(git(['rev-parse','HEAD']),env.GITHUB_SHA);assert.equal(event.head_commit.id,env.GITHUB_SHA);const message=git(['show','-s','--format=%B','HEAD']);assert.equal(message.trim(),event.head_commit.message.trim());let rangeComplete=sha(event.before),paths=[];
@@ -121,3 +138,8 @@ export function inspectPushRoute(env=process.env,root=process.cwd()){
 }
 
 export function currentProfilesRequested(env=process.env){return inspectPushRoute(env).currentProfiles===true;}
+
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ assert.deepEqual(process.argv.slice(2),['preview']);
+ writePreviewRoute(inspectPushRoute());
+}
