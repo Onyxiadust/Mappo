@@ -1,5 +1,7 @@
 # Mappo — Development Rules and AI Communication Policy
 
+> **New World development.** Start with the [active rulebook](../../AGENTS.md). This catalog preserves the original development and communication selections. Use the [native CI cadence](#native-ci-cadence) and the current New World instructions for the development branch. References below to the legacy repository, Schema 9, old build outputs, editor layout and runner counts describe their original scope. The [RDG-01 archive](../development/archive/rdg-01/README.md) records how those instructions fit together.
+
 > **Owner-approved policy**, effective once the documentation PR is separately approved and merged. Companion to [AGENTS.md](../../AGENTS.md). **Owner selections:** 48 of 51 development rules ON; 3 OFF. 41 of 48 output rules ON; 7 OFF. **Reporting mode: Adaptive.**
 
 ## 0. Scope, authority and interpretation
