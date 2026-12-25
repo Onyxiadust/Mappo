@@ -32,7 +32,7 @@ def fixture(name):
     return path, json.loads(data)
 
 
-def exercise(page, report, blocked, digest=None, fixture_control=None):
+def exercise(page, report, blocked, digest=None, fixture_control=None, *, historical_view=True):
     frames = report['frames'] = {}
     poses = report['camera'] = {}
 
@@ -51,7 +51,7 @@ def exercise(page, report, blocked, digest=None, fixture_control=None):
         if ui('replace-discard').is_visible():
             ui('replace-discard').click()
         expect(ui('map-name')).to_have_text(doc['project']['world']['name'], timeout=90000)
-        if name == TRAILS and (TESTS/'rw06/reference.json').is_file():
+        if historical_view and name == TRAILS and (TESTS/'rw06/reference.json').is_file():
             runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,digest or report['sha256'])
         page.mouse.move(4,4)
         page.evaluate(RAF)

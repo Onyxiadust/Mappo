@@ -7,8 +7,20 @@ trap 'rm -rf -- "$work"' EXIT
 out="$work/evidence"
 src="$work/source"
 mkdir -p "$out/A"
-npm run pack:preview -- "$src"
-(cd "$src" && npm run build:preview && npm run verify:preview)
+# GitHub passes authenticated job outputs alongside the downloaded files.
+# Local invocations retain the independent source-only build and replay path.
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  bundle="$RUNNER_TEMP/verified-preview"
+  node scripts/development/preview-evidence.mjs restore preview "$bundle"
+  case "$suite" in
+    isolation|builds) npm run pack:preview -- "$src" ;;
+  esac
+  mkdir -p "$src/artifacts/preview"
+  cp "$bundle/"* "$src/artifacts/preview/"
+else
+  npm run pack:preview -- "$src"
+  (cd "$src" && npm run build:preview && npm run verify:preview)
+fi
 product=artifacts/preview/MappoStudio-RW-15.html
 app="$src/$product"
 cp "$src/artifacts/preview/receipt.json" "$out/A/"
@@ -64,12 +76,32 @@ case "$suite" in
     python3 -Bu tests/rco08/build_resources.py "$src" "$out/build-resources.json"
     python3 -Bu tests/rco08/build_resources.py "$src" "$out/build-resources.json" --verify
     exit 0 ;;
+  firefox|chromium)
+    python3 -Bu tests/rco08/browser.py "$suite" "$app" "$pin" "$out/A/browser-$suite.json" --behavior
+    python3 -B tests/rdg05/behavior_controls.py "$out/A/browser-$suite.json"
+    exit 0 ;;
+  artistic)
+    python3 -Bu tests/rco08/browser-artistic.py "$app" "$pin" "$out/artistic" --behavior
+    python3 -B tests/rdg05/behavior_controls.py "$out/artistic/candidate.json"
+    exit 0 ;;
+  interaction)
+    python3 -Bu tests/rco07/browser.py "$app" "$pin" "$out/A/interaction.json" --behavior
+    exit 0 ;;
+  redraw)
+    python3 -Bu tests/rco07/redraw.py "$app" "$pin" "$out/A/redraw.json" --behavior
+    exit 0 ;;
+  inventory|maps|input) ;;
+  *) echo "Unknown suite $suite" >&2; exit 2 ;;
 esac
-npm run build:history
-npm run verify:history
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  MAPPO_PRODUCER_ATTEMPT="$MAPPO_HISTORY_ATTEMPT" MAPPO_ARTIFACT_DIGEST="$MAPPO_HISTORY_DIGEST" \
+    node scripts/development/preview-evidence.mjs restore history "$RUNNER_TEMP/verified-history"
+else
+  npm run build:history
+  npm run verify:history
+fi
 history=artifacts/rrs
 reference="$history/MappoStudio-RRS-05.html"
-old=f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a
 case "$suite" in
   inventory)
     node --max-old-space-size=2304 --expose-internals tests/rco01/inventory/trace.mjs "$history" "$out/trace.json"
@@ -89,14 +121,5 @@ case "$suite" in
     node --expose-internals tests/rco07/picking.cjs "$reference" "$app" "$pin" "$out/A/picking.json"
     node --expose-internals tests/rco06/rv4.cjs "$history/MappoStudio-RDA-20.html" "$app" "$pin" "$out/A/rv4.json"
     node --expose-internals tests/rco06/zoom-key.cjs "$app" "$pin" "$out/A/zoom-key.json" ;;
-  firefox|chromium)
-    python3 -Bu tests/rco08/browser.py "$suite" "$reference" "$old" "$out/original.json"
-    python3 -Bu tests/rco08/browser.py "$suite" "$app" "$pin" "$out/A/browser-$suite.json" --reference "$out/original.json" ;;
-  artistic)
-    python3 -Bu tests/rco08/browser-artistic.py "$reference" "$app" "$pin" "$out/artistic" ;;
-  interaction)
-    python3 -Bu tests/rco07/browser.py "$reference" "$app" "$pin" "$out/A/interaction.json" ;;
-  redraw)
-    python3 -Bu tests/rco07/redraw.py "$reference" "$app" "$pin" "$out/A/redraw.json" ;;
   *) echo "Unknown suite $suite" >&2; exit 2 ;;
 esac

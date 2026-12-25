@@ -36,7 +36,7 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 
 ## Reproduce the comparison
 
-Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. The script makes a fresh source export and removes its temporary directory on exit.
+Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. Local runs create a fresh source export and remove their temporary directory on exit. Hosted runs use the [RDG-05 verified builds](../rdg05/README.md). The current browser checks test observable behavior. The historical paired comparison scripts remain available for investigation.
 
 - decor-firefox and decor-chromium check [all twelve categories](../rw08/README.md), item coverage, cross-category search, favorites, recent choices and placing a styled decoration.
 - valleys-firefox and valleys-chromium open a [negative terrace with raised islands and a lake](../rw07/README.md).

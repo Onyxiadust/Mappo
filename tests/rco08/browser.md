@@ -1,5 +1,7 @@
 # RCO-08 offline browser comparison
 
+Use these paired comparisons to investigate differences with the frozen renderer. For current offline tests and their acceptance criteria, see [RDG-05](../rdg05/README.md).
+
 Use Python 3, Playwright Chromium and Firefox, and Pillow. Set `CHROMIUM` or `FIREFOX` for compatible executables outside the usual installation. Run from the repository root. Set `REF` to the verified RRS-05 HTML. Set `A` and `B` to the independently built standalone HTMLs from clean source and the separately extracted source archive. Set `H` to their independently verified shared digest and `E` to an existing evidence directory outside the checked source.
 
 ```bash

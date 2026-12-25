@@ -1,4 +1,4 @@
-"""Exercise two verified, unmodified offline editors with real mouse and keyboard input."""
+"""Exercise a verified offline editor with real input. Retain optional historical comparison."""
 import argparse
 from hashlib import sha256
 import json
@@ -53,7 +53,7 @@ def boundary(doc):
     return entity(doc,PARCEL)['geometry']['polygons'][0]['outer']
 
 
-def exercise(page,row,control):
+def exercise(page,row,control,behavior=False):
     events = row['events'] = {}
     frames = row['frames'] = {}
     saves = row['saves'] = {}
@@ -156,6 +156,8 @@ def exercise(page,row,control):
     page.mouse.click(*building)
     card('building',BUILDING,'Building',first)
     capture('roofSelected')
+    if behavior:
+        require(frames['roofSelected']!=plain,'No visible building selection')
     close()
     expect(ui('selected-id')).to_have_text(BUILDING)
     state('cardClosed',first)
@@ -218,10 +220,12 @@ def exercise(page,row,control):
 
     bridge = fixture(BANK,dict(x=19,y=191,zoom=39),control)
     open_map(bridge)
-    if (TESTS/'rw06/reference.json').is_file():
+    if not behavior and (TESTS/'rw06/reference.json').is_file():
         runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,row['sha256'])
     _,before = save('bank')
     accepted = state('bank')
+    if behavior:
+        capture('bridgePlain')
     center = at(19,191)
     hover('deck',center,'Hover: bridgeSpan',accepted)
     capture('deckHover')
@@ -242,11 +246,17 @@ def exercise(page,row,control):
     state('refused',accepted)
     ui('cancel').click()
     state('dismissed',accepted)
+    if behavior:
+        save('bankAfterDismiss','bank')
     hover('cycleFrom',center,'Hover: bridgeSpan',accepted)
     page.keyboard.press('c')
     card('carrier',ROAD,'Road',accepted)
     expect(ui('width-metres')).to_have_value('3')
     capture('carrierSelected')
+    if behavior:
+        for name in ('deckHover','deckSelected','carrierSelected'):
+            require(frames[name]!=frames['bridgePlain'],'Missing bridge feedback at '+name)
+        require(frames['deckSelected']!=frames['carrierSelected'],'Stale bridge selection')
     page.keyboard.press('v')
     expect(ui('vertex-mode')).to_have_value('points')
     card('roadVertices',ROAD,'Road',accepted)
@@ -259,7 +269,7 @@ def exercise(page,row,control):
     ui('apply').click()
     narrower = state('narrower')
     require(narrower['revision']>accepted['revision'],'No accepted road edit')
-    _,after = save('narrowed')
+    narrowed,after = save('narrowed')
     # The original deck has the carrier's width. Narrowing the carrier
     # also narrows the deck and fits both abutments to the new banks.
     prior, = entity(before,BRIDGE)['geometry']['intervals']
@@ -273,10 +283,15 @@ def exercise(page,row,control):
     save('roadUndo','bank')
     ui('redo').click()
     save('roadRedo','narrowed')
+    if behavior:
+        open_map(bridge)
+        save('roadOriginal','bank')
+        open_map(narrowed)
+        save('roadReopened','narrowed')
     print('PASS bridge handles, refusal, carrier cycle, road edit and history',flush=True)
 
 
-def visit(browser,engine,path,digest,control=None):
+def visit(browser,engine,path,digest,control=None,behavior=False):
     data = path.read_bytes()
     require(sha256(data).hexdigest()==digest,'Wrong editor bytes')
     scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>',data.decode(),re.I|re.S)
@@ -301,7 +316,7 @@ def visit(browser,engine,path,digest,control=None):
                 require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
             page.locator('#nw-startup').wait_for(state='detached')
-            exercise(page,row,control)
+            exercise(page,row,control,behavior)
             row.update(page.evaluate(common['LOADED']))
             require(row['scriptSha256']==expected and row['editorStarts']==1 and row['mounts']==[1]*4,
                     'Script or mount changed')
@@ -325,23 +340,31 @@ def main(args,report):
     # Cross-editor saves, pixels and snapshot IDs must come from the same
     # landscape. Repeat all edits on untouched maps with vegetation as well.
     control = None
-    if args.sha256 == json.loads((TESTS/'rw15/reference.json').read_bytes())['sha256']:
+    current = json.loads((TESTS/'rw15/reference.json').read_bytes())['sha256']
+    if args.behavior:
+        require(args.sha256==current,'Behavior checks require the current verified editor')
+        report['mode'] = 'behavior'
+    if args.sha256 == current:
         control = runpy.run_path(str(TESTS/'rco08/browser.py'))['shared_landscape']
     with sync_playwright() as pw:
         for engine in ('chromium','firefox'):
             browser = launch(pw,engine)
             try:
                 result = report[engine] = dict(version=browser.version)
-                for key,path,digest in [('reference',args.reference,REFERENCE),
-                                        ('candidate',args.candidate,args.sha256)]:
-                    print(engine,key,flush=True)
-                    result[key] = visit(browser,engine,path,digest,control)
-                for field in ('events','frames','saves'):
-                    old,new = result['reference'][field],result['candidate'][field]
-                    diff = [k for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
-                    require(not diff,engine+' '+field+' differ at '+str(diff))
+                if not args.behavior:
+                    result['reference'] = visit(browser,engine,args.reference,REFERENCE,control)
+                print(engine,'candidate',flush=True)
+                result['candidate'] = visit(browser,engine,args.candidate,args.sha256,control,args.behavior)
+                if not args.behavior:
+                    for field in ('events','frames','saves'):
+                        old,new = result['reference'][field],result['candidate'][field]
+                        diff = [k for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
+                        require(not diff,engine+' '+field+' differ at '+str(diff))
                 if control:
-                    full = result['planted'] = visit(browser,engine,args.candidate,args.sha256)
+                    full = result['planted'] = visit(browser,engine,args.candidate,args.sha256,behavior=args.behavior)
+                    if args.behavior:
+                        require(full['events']['fitted']==result['candidate']['events']['fitted'],
+                                'Vegetation altered the bridge refit')
                     for key in ('wayfarers','bank'):
                         require(full['saves'][key]!=result['candidate']['saves'][key],key+' missing vegetation')
                 result['passed'] = True
@@ -351,11 +374,14 @@ def main(args,report):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('reference',type=Path)
+    parser.add_argument('reference',type=Path,nargs='?')
+    parser.add_argument('--behavior',action='store_true',help='Use the current editor with its normal display settings')
     parser.add_argument('candidate',type=Path)
     parser.add_argument('sha256')
     parser.add_argument('output',type=Path)
     args = parser.parse_args()
+    if args.behavior != (args.reference is None):
+        parser.error('Use either --behavior or a historical reference')
     if args.output.exists() or args.output.suffix!='.json':
         parser.error('Use a fresh JSON report path')
     report = dict(passed=False,fixtures=FILES)

@@ -38,7 +38,7 @@ The existing native build, frozen rollback, residential job and qualification wo
 
 The eight modules were reconstructed from adjacent audited snapshots. Their original test suites and build scripts were unavailable. The remaining 43 builders use their recovered source files. RDA-13C retains the original folder name `rda14`, RDA-14 uses `living14`, and RV4-11A uses `rv411fix`. RV4-01 and RV5-01 were measurements of existing builds. RV5-02 through RV5-05 share a single delivered build.
 
-Keep verified historical stages frozen. Add subsequent preview changes as named source modules after the last verified boundary and register their output checks in the maintained builder. Use a separate stage for intentional visible changes. A hash mismatch needs investigation before revising a reference. Keep original examples unchanged and test the actual standalone.
+Keep verified historical stages frozen. Make editor changes directly in the owning source modules. Never add a build stage. See [RDG-05](../../../tests/rdg05/README.md) for verified distribution of these test fixtures. A hash mismatch needs investigation before revising a reference. Keep original examples unchanged and test the actual standalone.
 
 ## Shoreline behavior
 

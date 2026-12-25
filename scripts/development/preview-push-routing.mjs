@@ -70,7 +70,7 @@ const reference='tests/rw15/reference.json';
 const digest=text=>createHash('sha256').update(text).digest('hex');
 export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
- /^tests\/(?:(?:rdg0[34]|rw(?:0[2-9]|1[0-5]))\/README|rco08\/(?:README|browser|maps|performance))\.md$/.test(path);
+ /^tests\/(?:(?:rdg0[345]|rw(?:0[2-9]|1[0-5]))\/README|rco08\/(?:README|browser|maps|performance))\.md$/.test(path);
 
 // A reference update can accompany a repair, never establish its own safety.
 // Preserve the reviewed declaration inventory, profile and every unrelated
@@ -133,12 +133,24 @@ export function previewRoute(plan){
  return {tier:'fast',direct:[]};
 }
 
+// Only these checks inspect frozen HTML. Keep their workers independent
+// of the current-only editor journeys so the latter can start immediately.
+export function splitPreviewSuites(suites) {
+ const readers=new Set(['inventory','maps','input']);
+ assert.deepEqual(suites,directSuites.filter(s=>suites.includes(s)));
+ return {live:suites.filter(s=>!readers.has(s)),comparisons:suites.filter(s=>readers.has(s))};
+}
+
 export function writePreviewRoute(plan,env=process.env,log=console.log){
  const route=previewRoute(plan);
  log('PREVIEW_PUSH_ROUTE '+JSON.stringify({
   source:plan.source,before:plan.before,runId:plan.runId,attempt:plan.attempt,native:plan.mode,...route
  }));
- if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'tier='+route.tier+'\ndirect='+JSON.stringify(route.direct)+'\n');
+ if(env.GITHUB_OUTPUT){
+  const {live,comparisons}=splitPreviewSuites(route.direct);
+  appendFileSync(env.GITHUB_OUTPUT,'tier='+route.tier+'\ndirect='+JSON.stringify(route.direct)+
+   '\nlive='+JSON.stringify(live)+'\ncomparisons='+JSON.stringify(comparisons)+'\n');
+ }
  if(env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,
   '## Royal Restoration\n\n'+plan.source+' · '+route.tier+' · '+route.direct.length+' direct preview suites · '+
   (route.tier==='full'?'7 history suites':'no history matrix')+'.\n\n'+route.direct.join(', ')+'\n');

@@ -129,7 +129,11 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
   writePreviewRoute(plan,{GITHUB_OUTPUT:output},line=>log.push(line));
   assert.equal(log.length,1);
   assert.equal(JSON.parse(log[0].slice('PREVIEW_PUSH_ROUTE '.length)).source,plan.source);
-  assert.equal(readFileSync(output,'utf8'),'tier=integration\ndirect='+JSON.stringify(plan.preview)+'\n');
+  const lines=readFileSync(output,'utf8').trim().split('\n');
+  const readers=['inventory','maps','input'];
+  assert.deepEqual(lines,['tier=integration','direct='+JSON.stringify(plan.preview),
+   'live='+JSON.stringify(plan.preview.filter(s=>!readers.includes(s))),
+   'comparisons='+JSON.stringify(plan.preview.filter(s=>readers.includes(s)))]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -138,12 +142,17 @@ test('the required planner owns both matrices and retains all historical and dir
  assert.deepEqual(workflowFindings(workflow),[]);
  assert(!workflow.includes('continue-on-error'));
  assert(!workflow.includes('    paths:'));
- assert.equal(workflow.match(/^    needs: route$/gm).length,2);
+ assert.equal(workflow.match(/^    needs: route$/gm).length,3);
+ for(const needs of ['[route, history]','[route, preview]','[route, preview, references]']){
+  assert(workflow.includes('    needs: '+needs));
+ }
  assert(workflow.includes('fetch-depth: 0'));
  assert(workflow.includes('run: node scripts/development/native-push-routing.mjs preview'));
  assert(workflow.includes("if: needs.route.outputs.tier == 'full'"));
  assert(workflow.includes("if: needs.route.outputs.tier != 'fast'"));
- assert(workflow.includes('suite: ${{ fromJSON(needs.route.outputs.direct) }}'));
+ for(const group of ['live','comparisons']){
+  assert(workflow.includes('suite: ${{ fromJSON(needs.route.outputs.'+group+') }}'));
+ }
  assert(workflow.includes('suite: [integrity, decor, history, maps, velocity, world, browsers]'));
  const runner=read('tests/rco08/ci.sh');
  const expected='isolation inventory builds maps input firefox chromium artistic interaction redraw '+

@@ -141,7 +141,7 @@ def export_view(page):
     return frame
 
 
-def worlds(page,row):
+def worlds(page,row,behavior=False):
     ui = lambda key:page.locator('#nw-'+key)
     def observe(doc):
         camera = dict(zip(('x','y','zoom'),pose))
@@ -157,7 +157,7 @@ def worlds(page,row):
         kinds = Counter(e['kind'] for e in before['project']['world']['entities'])
         require(kinds['building']==count and kinds['terrainBand']==26,'Wrong scene counts')
         require(before['project']==doc['project'],'Unexpected accepted world')
-        if (TESTS/'rw06/reference.json').is_file():
+        if not behavior and (TESTS/'rw06/reference.json').is_file():
             runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,row['sha256'])
         settled = ui('map').evaluate(FRAME)
         print(key,'settled',settled['rgba'][:12],flush=True)
@@ -202,11 +202,12 @@ def launch(pw,engine):
     return getattr(pw,engine).launch(**opts)
 
 
-def workers(browser,engine,path,digest):
+def workers(browser,engine,path,digest,behavior=False):
     report = {}
     observer = (TESTS/'rco06/live-worker.js').read_text()
     for blocked in (False,True):
-        exercise = lambda page,row: CAMERA['exercise'](page,row,blocked,fixture_control=shared_landscape)
+        exercise = lambda page,row: CAMERA['exercise'](
+            page,row,blocked,fixture_control=shared_landscape,historical_view=not behavior)
         init = 'window.denyGround='+json.dumps(blocked)+';\n'+observer
         report['blocked' if blocked else 'live'] = visit(browser,engine,path,digest,exercise,init)
     if engine=='firefox':
@@ -217,15 +218,56 @@ def workers(browser,engine,path,digest):
     return report
 
 
-def execute(engine,case,path,digest,output):
+def camera_control(page,row):
+    # Compare warm navigation with the same scene opened in an independent
+    # editor. Use a real drag so sub-pixel camera offsets survive unchanged.
+    ui = lambda key:page.locator('#nw-'+key)
+    _,doc = CAMERA['fixture'](CAMERA['TRAILS'])
+    data = json.dumps(shared_landscape(doc),separators=(',',':')).encode()
+    def open_map():
+        ui('open').set_input_files(dict(name='Map.mappo.json',mimeType='application/json',buffer=data))
+        page.wait_for_function('!document.querySelector("#nw-open").hasAttribute("aria-busy")')
+        if ui('replace-discard').is_visible():
+            ui('replace-discard').click()
+        expect(ui('map-name')).to_have_text(doc['project']['world']['name'],timeout=90000)
+    frames = row['frames'] = {}
+    def capture(label):
+        page.mouse.move(4,4)
+        page.wait_for_timeout(500)
+        page.wait_for_function('!document.querySelector(".nw-camera-layer,.nw-pan-ink,.nav-drag")')
+        frames[label] = ui('map').evaluate(FRAME)
+    open_map()
+    capture('replace')
+    page.mouse.move(825,600)
+    page.mouse.down(button='middle')
+    page.mouse.move(150,800,steps=6)
+    page.evaluate(CAMERA['RAF'])
+    page.mouse.up(button='middle')
+    capture('newDrag')
+    with page.expect_download() as result:
+        ui('save').click()
+    row['drag'] = json.loads(result.value.path().read_bytes())['workspace']['view']['camera']
+    open_map()
+    ui('view-display').click()
+    for mode in ('hybrid','physical','artistic'):
+        button = ui('display-'+mode)
+        button.click()
+        expect(button).to_have_attribute('aria-pressed','true')
+        capture(mode)
+    ui('display-close').click()
+
+
+def execute(engine,case,path,digest,output,behavior=False):
     require(not output.exists() and output.suffix=='.json','Expected a new JSON report')
     with sync_playwright() as pw:
         browser = launch(pw,engine)
         try:
             if case=='worlds':
-                result = visit(browser,engine,path,digest,worlds)
+                result = visit(browser,engine,path,digest,lambda page,row: worlds(page,row,behavior))
             elif case=='workers':
-                result = workers(browser,engine,path,digest)
+                result = workers(browser,engine,path,digest,behavior)
+                if behavior:
+                    result['control'] = visit(browser,engine,path,digest,camera_control)
             elif case=='studio':
                 result = studio(browser,engine,path,digest)
             else:
@@ -297,7 +339,10 @@ def report(studio_run,world_run,motion,native=None):
         require(scene['fixture']==digest and scene['pose']==dict(zip(('x','y','zoom'),pose)) and
                 scene['kinds']['building']==buildings and scene['kinds']['terrainBand']==26,
                 'Invalid scene evidence for '+name)
-    for case in (studio_run,world_run,motion['live'],motion['blocked']):
+    pages = [studio_run,world_run,motion['live'],motion['blocked']]
+    if 'control' in motion:
+        pages.append(motion['control'])
+    for case in pages:
         require(case['editorStarts']==case['scripts']==1 and case['mounts']==[1]*4,'Mount count')
         require(case['scriptSha256']==studio_run['scriptSha256'],'Mixed editor scripts')
         for field in ('browser','version','sha256'):
@@ -314,6 +359,46 @@ def report(studio_run,world_run,motion,native=None):
         require(result['sha256']==REFERENCE,'Native reference must be RRS-05')
         result['native'] = native
     return result
+
+
+def behavior_report(direct):
+    motion = direct['workers']
+    live,blocked,control = (motion[k] for k in ('live','blocked','control'))
+    poses,frames = live['camera'],live['frames']
+    start = {'cold','edited','undo','drag'}
+    returns = {'replace','reopen','pan1','zoom-out','wheelBack','wheelReverse','wide','artistic'}
+    travel = {'newDrag','restart','fallback','pan0','zoom-in','wheelIn','small','hybrid','physical'}
+    require(set(frames)==set(poses)==start|returns|travel,'Incomplete camera observations')
+    for field in ('camera','frames'):
+        require(set(blocked[field])==start and all(blocked[field][k]==live[field][k] for k in start),
+                'Worker fallback changed '+field)
+    _,doc = CAMERA['fixture'](CAMERA['TRAILS'])
+    require(poses['replace']==doc['workspace']['view']['camera'],'Wrong opened camera')
+    for key in returns:
+        require(frames[key]==frames['replace'],'View did not return exactly at '+key)
+        require(all(abs(poses[key][axis]-value)<1e-8 for axis,value in poses['replace'].items()),
+                'Wrong camera position at '+key)
+    require(len({frames[key]['rgba'] for key in travel|{'replace'}})==len(travel)+1,
+            'Camera or mode change did not repaint')
+    require(set(control['frames'])=={'newDrag','replace','physical','hybrid','artistic'} and
+            control['drag']==poses['newDrag'],'Incomplete clean camera control')
+    for key,frame in control['frames'].items():
+        require(frame==frames[key],'Fresh and warm editor disagree at '+key)
+    worlds = direct['worlds']
+    require(set(worlds['planted'])==set(FIXTURES),'Missing full map round trip')
+    for name,planted in worlds['planted'].items():
+        bare = worlds['worlds'][name]
+        require(planted['count']>0 and planted['pose']==bare['pose'] and
+                all(planted[key]['rgba']!=bare[key]['rgba'] for key in ('frame','png')),
+                'Plants missing from view or export at '+name)
+    studio = direct['studio']
+    require(studio['saves']['before']==studio['saves']['reset']==studio['saves']['studioReset'],
+            'Reset did not recover the initial map')
+    require(studio['saves']['edited']==studio['saves']['reopened']!=studio['saves']['before'],
+            'Edited map did not survive a round trip')
+    require(studio['preview']['terrain']!=studio['preview']['regional'],'No regional generation')
+    return dict(cameraFrames=len(frames),fallbackFrames=len(start),controlFrames=len(control['frames']),
+                returned=sorted(returns),worlds=list(FIXTURES),studioReplay=studio['replay'])
 
 
 def compare(reference,direct):
@@ -391,7 +476,11 @@ def assemble(args):
     require(not args.output.exists() and args.output.suffix=='.json','Expected a fresh JSON path')
     require(sha256(args.html.read_bytes()).hexdigest()==args.sha256,'Wrong input HTML')
     historical = args.sha256==REFERENCE
-    require(historical==(args.reference is None),'Supply --reference only for the candidate')
+    if args.behavior:
+        require(not historical and not any((args.reference,args.sealed_motion,args.parts)),
+                'Behavior checks require a fresh current editor run')
+    else:
+        require(historical==(args.reference is None),'Supply --reference only for the candidate')
     require(historical or not args.sealed_motion,'The candidate requires new worker tests')
     source = None
     if args.reference:
@@ -403,7 +492,7 @@ def assemble(args):
         if not args.parts:
             for case,path in zip(('studio','worlds','workers'),paths):
                 if case!='workers' or not args.sealed_motion:
-                    execute(args.browser,case,args.html,args.sha256,path)
+                    execute(args.browser,case,args.html,args.sha256,path,args.behavior)
         land,world = load_parts(paths[:2])
         native = None
         if args.sealed_motion:
@@ -422,6 +511,8 @@ def assemble(args):
         require(land['scriptSha256']==script_digest(args.html.read_bytes()),'Wrong observed script')
         require(result['studio']['preview']['regional']==result['studio']['replay']['seeded'],
                 'Worker replay changed the generated world')
+        if args.behavior:
+            result['behavior'] = behavior_report(result)
         if source:
             result['reference'] = REFERENCE
             result['referenceReport'] = sha256(args.reference.read_bytes()).hexdigest()
@@ -439,12 +530,13 @@ if __name__=='__main__':
     parser.add_argument('sha256')
     parser.add_argument('output',type=Path)
     parser.add_argument('--reference',type=Path)
+    parser.add_argument('--behavior',action='store_true',help='Check current editor behavior with fresh observations')
     parser.add_argument('--case',choices=('studio','worlds','workers'),help='Capture one raw section')
     parser.add_argument('--sealed-motion',nargs=2,type=Path,metavar=('HISTORICAL','COMPARISON'))
     parser.add_argument('--parts',nargs='+',type=Path,help='Assemble captured Studio, worlds and worker JSON')
     args = parser.parse_args()
     if args.case:
-        if args.parts or args.reference or args.sealed_motion:
+        if args.behavior or args.parts or args.reference or args.sealed_motion:
             parser.error('Use --case only when capturing a new observation')
         execute(args.browser,args.case,args.html,args.sha256,args.output)
         raise SystemExit

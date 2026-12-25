@@ -14,7 +14,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.route.outputs.tier }}
-      direct: ${{ steps.route.outputs.direct }}
+      live: ${{ steps.route.outputs.live }}
+      comparisons: ${{ steps.route.outputs.comparisons }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -28,14 +29,100 @@ jobs:
         run: |
           test "$(node --version)" = v22.23.5
           test "$(npm --version)" = 10.9.9
-          node --test tests/rdg04/routing.test.mjs
+          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs
           python3 -B tests/rdg03/test_assess.py
       - name: Select exact restoration and direct suites
         id: route
         run: node scripts/development/native-push-routing.mjs preview
 
-  standalone:
+  # Build one immutable history set per toolchain. The independent verifier
+  # replays all 52 stages in a clean tree before either job publishes files.
+  history:
+    name: Verify frozen history for restoration
     needs: route
+    if: needs.route.outputs.tier == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HISTORY_NODE: '22.23.5'
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps: &history_steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.HISTORY_NODE }}
+      - name: Reproduce the frozen chain and independently verify every checkpoint
+        id: publish
+        run: |
+          test "$(node --version)" = "v$HISTORY_NODE"
+          if [[ "$HISTORY_NODE" == 22.23.5 ]]; then test "$(npm --version)" = 10.9.9; fi
+          npm run build:history
+          npm run verify:history
+          node scripts/development/preview-evidence.mjs publish history "$RUNNER_TEMP/publish"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.publish.outputs.artifact }}
+          path: ${{ runner.temp }}/publish/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  references:
+    name: Verify frozen history for preview comparisons
+    needs: route
+    if: needs.route.outputs.comparisons != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HISTORY_NODE: '24.24.0'
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps: *history_steps
+
+  preview:
+    name: Verify independent standalone builds
+    needs: route
+    if: needs.route.outputs.tier != 'fast'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Build from maintained sources and compare a fresh source export
+        id: publish
+        run: |
+          test "$(node --version)" = v24.24.0
+          npm run build:preview
+          npm run verify:preview
+          src="$RUNNER_TEMP/source"
+          npm run pack:preview -- "$src"
+          (cd "$src" && npm run build:preview && npm run verify:preview)
+          diff -qr artifacts/preview "$src/artifacts/preview"
+          node scripts/development/preview-evidence.mjs publish preview "$RUNNER_TEMP/publish"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.publish.outputs.artifact }}
+          path: ${{ runner.temp }}/publish/
+          if-no-files-found: error
+          retention-days: 1
+
+  standalone:
+    needs: [route, history]
     if: needs.route.outputs.tier == 'full'
     name: Royal Restoration / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
@@ -51,13 +138,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22.23.5'
-      - name: Rebuild all stages and verify the standalone from clean sources
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.history.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-history
+      - name: Verify the producer and every frozen file
+        env:
+          MAPPO_PRODUCER_ATTEMPT: ${{ needs.history.outputs.attempt }}
+          MAPPO_ARTIFACT_DIGEST: ${{ needs.history.outputs.digest }}
         run: |
           test "$(node --version)" = v22.23.5
           test "$(npm --version)" = 10.9.9
-          python3 --version
-          npm run build:history
-          npm run verify:history
+          node scripts/development/preview-evidence.mjs restore history "$RUNNER_TEMP/verified-history"
       - name: Run the selected restoration suite with verified Linux canvas packages
         if: matrix.suite != 'browsers'
         env:
@@ -93,7 +185,7 @@ jobs:
         run: node scripts/development/rda12b/browser.mjs artifacts/rrs/MappoStudio-RRS-05.html
 
   direct:
-    needs: route
+    needs: [route, preview]
     if: needs.route.outputs.tier != 'fast'
     name: Direct preview / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
@@ -101,14 +193,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(needs.route.outputs.direct) }}
-    steps:
+        suite: ${{ fromJSON(needs.route.outputs.live) }}
+    steps: &preview_steps
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-preview
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: env.HISTORY_ARTIFACT != ''
+        with:
+          name: ${{ env.HISTORY_ARTIFACT }}
+          path: ${{ runner.temp }}/verified-history
       - name: Install test-only dependencies
         shell: bash
         env:
@@ -154,4 +255,22 @@ jobs:
       - name: Qualify the source-only preview
         env:
           SUITE: ${{ matrix.suite }}
+          MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+          MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
         run: bash tests/rco08/ci.sh "$SUITE"
+
+  comparisons:
+    needs: [route, preview, references]
+    env:
+      HISTORY_ARTIFACT: ${{ needs.references.outputs.artifact }}
+      MAPPO_HISTORY_ATTEMPT: ${{ needs.references.outputs.attempt }}
+      MAPPO_HISTORY_DIGEST: ${{ needs.references.outputs.digest }}
+    if: needs.route.outputs.comparisons != '[]'
+    name: Direct preview / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.route.outputs.comparisons) }}
+    steps: *preview_steps

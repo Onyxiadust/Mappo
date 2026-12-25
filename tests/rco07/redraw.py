@@ -64,7 +64,7 @@ def validate(row, fixture):
     assert seq[1]['actual'] == seq[4]['actual'] == seq[6]['actual']
 
 
-def observe(engine, app, inline, data, original_digest):
+def observe(engine, app, inline, data, original_digest, behavior=False):
     failures = []
     options = dict(executable_path=os.getenv(engine.name.upper()))
     if engine.name == 'chromium':
@@ -83,7 +83,7 @@ def observe(engine, app, inline, data, original_digest):
         tests = {}
         for key, fixture in data.items():
             info = page.evaluate('v=>redraw.open(v)', [fixture['text'], fixture['camera']])
-            if (HERE.parent/'rw06/reference.json').is_file():
+            if not behavior and (HERE.parent/'rw06/reference.json').is_file():
                 runpy.run_path(str(HERE.parent/'rw06/reference_view.py'))['reference_view'](page, original_digest)
             page.wait_for_timeout(450)
             row = tests[key] = dict(**info, sha256=fixture['expected'], steps=[])
@@ -107,7 +107,7 @@ def evaluate(pw, archive, editor, expected, data, directory, full=None):
     src = editor.read_bytes()
     assert digest(src) == expected
     log = subprocess.check_output(['node','--expose-internals',str(HERE/'redraw.cjs'),
-                                   str(archive),str(editor),expected] + (['shared-landscape'] if full else []), text=True)
+                                   '--behavior' if archive is None else str(archive),str(editor),expected] + (['shared-landscape'] if full else []), text=True)
     assert 'PASS bridge hover and selection' in log
     print(log.strip(), flush=True)
     anchor = b'starting=false;'
@@ -117,11 +117,11 @@ def evaluate(pw, archive, editor, expected, data, directory, full=None):
     app = directory/'redraw.html'
     app.write_bytes(instrumented)
     inline = BASE['InlineScript'](instrumented).sha
-    browsers = {e:observe(getattr(pw,e),app,inline,data,expected) for e in ENGINES}
+    browsers = {e:observe(getattr(pw,e),app,inline,data,expected,archive is None) for e in ENGINES}
     planted = {}
     if full and expected!=BASE['REFERENCE']:
         for e in ENGINES:
-            planted[e]=observe(getattr(pw,e),app,inline,full,expected)
+            planted[e]=observe(getattr(pw,e),app,inline,full,expected,archive is None)
             for key, row in planted[e]['cases'].items():
                 # Even where planting lies outside this viewport, the restored
                 # regions, pose and highlighted objects must stay unchanged.
@@ -136,7 +136,8 @@ def evaluate(pw, archive, editor, expected, data, directory, full=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('reference', type=Path)
+    parser.add_argument('reference', type=Path, nargs='?')
+    parser.add_argument('--behavior', action='store_true', help='Compare the current editor to independent full renders')
     parser.add_argument('candidate', type=Path)
     parser.add_argument('digest')
     parser.add_argument('output', type=Path)
@@ -146,14 +147,23 @@ def main():
     if not __debug__:
         parser.error('Enable assertions')
     assert not args.output.exists()
-    archive = args.archive or args.reference.with_name('MappoStudio-RDA-20.html')
-    assert digest(archive.read_bytes()) == RRS['ARCHIVE']
-    assert digest(args.reference.read_bytes()) == BASE['REFERENCE']
-    calibration = args.digest == BASE['REFERENCE']
-    assert calibration == args.candidate.samefile(args.reference)
+    if args.behavior != (args.reference is None):
+        parser.error('Use either --behavior or a historical reference')
+    current = json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']
+    if args.behavior:
+        if args.archive or args.reference_report:
+            parser.error('Historical controls cannot be supplied with --behavior')
+        assert args.digest == current, 'Behavior checks require the current verified editor'
+        archive = None
+    else:
+        archive = args.archive or args.reference.with_name('MappoStudio-RDA-20.html')
+        assert digest(archive.read_bytes()) == RRS['ARCHIVE']
+        assert digest(args.reference.read_bytes()) == BASE['REFERENCE']
+        calibration = args.digest == BASE['REFERENCE']
+        assert calibration == args.candidate.samefile(args.reference)
     data = fixtures()
     full = None
-    if args.digest == json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']:
+    if args.digest == current:
         assert not args.reference_report, 'Rebuild the historical control with matching terrain'
         shared = runpy.run_path(str(HERE.parent/'rco08/browser.py'))['shared_landscape']
         full = data
@@ -162,7 +172,10 @@ def main():
             text=json.dumps(shared(json.loads(row['text'])),separators=(',',':'))
             data[key]=dict(row,text=text,expected=digest(text.encode()))
     with TemporaryDirectory() as directory, sync_playwright() as pw:
-        if args.reference_report:
+        if args.behavior:
+            actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory), full)
+            report = dict(mode='behavior', candidate=actual, passed=True)
+        elif args.reference_report:
             assert not calibration
             actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory), full)
             prior = json.loads(args.reference_report.read_bytes())
@@ -179,18 +192,22 @@ def main():
             ref = evaluate(pw, archive, args.reference, BASE['REFERENCE'], data, Path(directory), full)
             if not calibration:
                 actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory), full)
-        report = dict(calibration=calibration, archive=RRS['ARCHIVE'], reference=ref)
-        if not calibration:
-            for key in ('probe','ink','browsers'):
-                assert actual[key] == ref[key], 'Different '+key
-            report.update(candidate=actual, passed=True)
-    assert digest(args.reference.read_bytes()) == BASE['REFERENCE']
+        if not args.behavior:
+            report = dict(calibration=calibration, archive=RRS['ARCHIVE'], reference=ref)
+            if not calibration:
+                for key in ('probe','ink','browsers'):
+                    assert actual[key] == ref[key], 'Different '+key
+                report.update(candidate=actual, passed=True)
+            assert digest(args.reference.read_bytes()) == BASE['REFERENCE']
     assert digest(args.candidate.read_bytes()) == args.digest
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2)
         stream.write('\n')
-    print('PASS', 'reference calibration' if calibration else 'paired editors',
-          'RV5 compare-ink, 20 partial and 8 fallback frames per editor, exact RGBA')
+    if args.behavior:
+        print('PASS current RV5 compare-ink, 40 partial and 16 fallback frames, exact RGBA')
+    else:
+        print('PASS', 'reference calibration' if calibration else 'paired editors',
+              'RV5 compare-ink, 20 partial and 8 fallback frames per editor, exact RGBA')
 
 
 if __name__ == '__main__':

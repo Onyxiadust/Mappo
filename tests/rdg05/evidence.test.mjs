@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import {copyFileSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import test from 'node:test';
+import {identity,seal,verifyPreview} from '../../scripts/development/preview-evidence.mjs';
+import {directSuites,splitPreviewSuites} from '../../scripts/development/preview-push-routing.mjs';
+
+const env={GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'341',GITHUB_RUN_ATTEMPT:'2'};
+const runtime={platform:'linux',arch:'x64',node:'v24.24.0',npm:'11.21.3',python:'Python 3.12.16'};
+const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
+const product='MappoStudio-RW-15.html';
+function scratch(t) {
+  const folder=mkdtempSync(join(tmpdir(),'editor-check-'));
+  t.after(()=>rmSync(folder,{recursive:true,force:true}));
+  return folder;
+}
+
+test('a single-job retry stays bound to the original producer, commit, run, inputs and runtime', t=>{
+  const dir=scratch(t);
+  writeFileSync(join(dir,'history.br'),'frozen');
+  const token=seal(dir,identity('history',env,runtime,true));
+  const retry={...env,GITHUB_RUN_ATTEMPT:'3',MAPPO_PRODUCER_ATTEMPT:'2'};
+  const verify=(context,tools=runtime)=>seal(dir,identity('history',context,tools,false));
+  assert.equal(verify(retry),token);
+  for (const [key,value] of Object.entries({GITHUB_SHA:'b'.repeat(40),GITHUB_RUN_ID:'342',MAPPO_PRODUCER_ATTEMPT:'1'})) {
+    assert.notEqual(verify({...retry,[key]:value}),token,key);
+  }
+  for (const field of Object.keys(runtime)) assert.notEqual(verify(retry,{...runtime,[field]:'other'}),token,field);
+  for (const invalid of ['4','02','0',undefined]) assert.throws(()=>verify({...retry,MAPPO_PRODUCER_ATTEMPT:invalid}));
+  for (const key of ['GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT']) assert.throws(()=>verify({...retry,[key]:undefined}));
+  writeFileSync(join(dir,'history.br'),'edited');
+  assert.notEqual(verify(retry),token);
+});
+
+test('a substituted preview, edited receipt, symlink, extra or missing file cannot pass',t=>{
+  const dir=scratch(t),editor=join(dir,product),proof=join(dir,'receipt.json');
+  const context=identity('preview',env,runtime,true);
+  writeFileSync(editor,'fake');
+  assert.throws(()=>seal(dir,context));
+  writeFileSync(proof,'{}');
+  const initial=seal(dir,context);
+  assert.throws(()=>verifyPreview(dir,'.'),/Editor length/);
+  const pin=JSON.parse(read('tests/rw15/reference.json'));
+  writeFileSync(editor,Buffer.alloc(pin.bytes));
+  assert.throws(()=>verifyPreview(dir,'.'),/Editor digest/);
+  assert.notEqual(seal(dir,context),initial);
+  writeFileSync(editor,'fake');
+  writeFileSync(proof,'{"changed":true}');
+  assert.notEqual(seal(dir,context),initial);
+  assert.throws(()=>seal(dir,{...context,kind:'history'}));
+  rmSync(proof);
+  symlinkSync(editor,proof);
+  assert.throws(()=>seal(dir,context),/regular file/);
+  rmSync(proof);
+  copyFileSync(editor,proof);
+  writeFileSync(join(dir,'extra'),'unreviewed');
+  assert.throws(()=>seal(dir,context),/Unexpected artifact/);
+});
+
+test('every preview job belongs to exactly one matrix, even with partial coverage',()=>{
+  for (const suites of [[],directSuites,...directSuites.map(s=>[s])]) {
+    const {live,comparisons}=splitPreviewSuites(suites);
+    assert.deepEqual([...live,...comparisons].sort(),[...suites].sort());
+    assert(comparisons.every(s=>['inventory','input','maps'].includes(s)));
+  }
+  const {live,comparisons}=splitPreviewSuites(directSuites);
+  assert.deepEqual(comparisons,['inventory','maps','input']);
+  assert.equal(live.length,21);
+  assert.throws(()=>splitPreviewSuites(['maps','maps']));
+  assert.throws(()=>splitPreviewSuites(['unregistered']));
+});
+
+test('history is independently replayed once per toolchain and shared only with its consumers',()=>{
+  const workflow=read('.github/workflows/royal-restoration.yml');
+  const steps=workflow.slice(workflow.indexOf('    steps: &history_steps'),workflow.indexOf('\n  references:'));
+  assert.match(steps,/npm run build:history\s+npm run verify:history\s+node .* publish history/);
+  assert.match(workflow,/HISTORY_NODE: '22\.23\.5'/);
+  assert.match(workflow,/HISTORY_NODE: '24\.24\.0'\s+outputs:[\s\S]*?steps: \*history_steps/);
+  assert.equal(workflow.split('npm run build:history').length-1,1);
+  assert.equal(workflow.split('npm run verify:history').length-1,1);
+  assert(workflow.includes('diff -qr artifacts/preview "$src/artifacts/preview"'));
+  assert(workflow.includes('needs: [route, preview, references]'));
+  assert(workflow.includes('steps: *preview_steps'));
+  assert(!workflow.includes('overwrite: true'));
+  for (const name of ['history','preview','references']) for (const key of ['digest','artifact','attempt']) {
+    assert(workflow.includes('needs.'+name+'.outputs.'+key));
+  }
+  const shell=read('tests/rco08/ci.sh');
+  const live=shell.slice(0,shell.indexOf('  inventory|maps|input)'));
+  assert(!live.includes('build:history'));
+  for (const script of ['rco08/browser.py','rco08/browser-artistic.py','rco07/browser.py','rco07/redraw.py']) {
+    assert(live.split('\n').some(line=>line.includes(script+' ') && line.endsWith(' --behavior')),script);
+  }
+  assert(shell.includes('restore history'));
+  assert(shell.includes('restore preview'));
+});
