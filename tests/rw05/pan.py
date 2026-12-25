@@ -13,6 +13,8 @@ def check(page, report):
         page.mouse.move(4,4)
         page.evaluate(browser['CAMERA']['RAF'])
         page.wait_for_function('!document.querySelector(".nw-camera-layer,.nw-pan-ink,.nav-drag")')
+        # The motion canvas can outlive the transient drag overlay.
+        page.wait_for_function("""document.querySelector('#nw-map').dataset.rwMotion!=='true'""")
         return ui('map').evaluate(browser['FRAME'])['rgba']
 
     def drag(start, end):
@@ -100,7 +102,7 @@ def check(page, report):
 if __name__=='__main__':
     engine,html,output = sys.argv[1:4]
     baseline = sys.argv[4:]==['--rw04']
-    checkpoint = HERE.parent/'rw04' if baseline else HERE.parent/'rw08'
+    checkpoint = HERE.parent/'rw04' if baseline else HERE.parent/'rw15'
     pin = json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw,engine)

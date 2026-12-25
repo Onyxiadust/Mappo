@@ -23,7 +23,15 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId,depths=null,terraces=[]
  const doc=ctx.canvas?.ownerDocument??(typeof OffscreenCanvas==='function'?{createElement:()=>new OffscreenCanvas(1,1)}:null);
  if(!doc?.createElement)return false;
  const coverage=view.groundDetail===false?0:countryCoverage/100;
- let cache=NW_WATER_CONTEXTS.get(ctx);if(!cache){cache={tiles:new Map(),edge:doc.createElement('canvas')};NW_WATER_CONTEXTS.set(ctx,cache);}
+ let cache=NW_WATER_CONTEXTS.get(ctx);
+ if(!cache){
+  // A document restore uses a new context each time. Share only the
+  // immutable texture sources. Patterns and bank masks belong to the draw.
+  let pool=NW_WATER_CONTEXTS.get(doc);
+  if(!pool){pool={tiles:new Map()};NW_WATER_CONTEXTS.set(doc,pool)}
+  cache={tiles:pool.tiles,patterns:new WeakMap(),edge:doc.createElement('canvas')};
+  NW_WATER_CONTEXTS.set(ctx,cache);
+ }
  const {camera,width,height}=view,xy=p=>({x:width/2+(p.x-camera.x)*camera.zoom,y:height/2-(p.y-camera.y)*camera.zoom}),seed=nwGroundSeed(worldId),origin=xy({x:0,y:0});
  // RV4-05. Bound work in backing pixels, including the widest bank
  // and a raster gutter. Keep full polygons for islands and shared water.
@@ -60,19 +68,28 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId,depths=null,terraces=[]
   const kindRows=bodies.filter(b=>(b.waterKind??'lake')===kind&&(pass==='cascade')===!!b.falls?.length);if(!kindRows.length)continue;
  const groups=new Map();for(const body of kindRows){const options=view.waterOptions?.(kind,body.id)??{},k=JSON.stringify(options);if(!groups.has(k))groups.set(k,{rows:[],options});groups.get(k).rows.push(body);}
  for(const {rows,options} of groups.values()){
-  const key=seed+':'+kind+':'+JSON.stringify(options);let entry=cache.tiles.get(key);
-  if(entry){cache.tiles.delete(key);cache.tiles.set(key,entry);}else{
-   const tile=doc.createElement('canvas');tile.width=tile.height=128;const target=tile.getContext('2d'),image=target.createImageData(128,128);
+  const key=seed+':'+kind+':'+JSON.stringify(options);
+  let tile=cache.tiles.get(key);
+  if(tile)cache.tiles.delete(key);
+  if(!tile||tile.getContext('2d').isContextLost?.()){
+   tile=doc.createElement('canvas');tile.width=tile.height=128;const target=tile.getContext('2d'),image=target.createImageData(128,128);
    const base=NW_WATER_COLORS[kind],color=nwAppearanceRGB(options.color)??base,variation=options.variation??1;
    for(let y=0;y<128;y++)for(let x=0;x<128;x++){
     const p=nwWaterPixel(seed,kind,x,y),offset=(y*128+x)*4;
     for(let i=0;i<3;i++)image.data[offset+i]=Math.round(color[i]+(p[i]-base[i])*variation);
     image.data[offset+3]=255;
    }
-   target.putImageData(image,0,0);const pattern=ctx.createPattern(tile,'repeat');if(!pattern)return false;entry={tile,pattern};cache.tiles.set(key,entry);while(cache.tiles.size>8)cache.tiles.delete(cache.tiles.keys().next().value);
+   target.putImageData(image,0,0);
   }
-  entry.pattern.setTransform({a:camera.zoom/2,b:0,c:0,d:-camera.zoom/2,e:origin.x,f:origin.y});
-  ctx.save();trace(ctx,rows);ctx.clip('nonzero');ctx.fillStyle=entry.pattern;ctx.fillRect(0,0,width,height);ctx.restore();
+  cache.tiles.set(key,tile);
+  if(cache.tiles.size>8)cache.tiles.delete(cache.tiles.keys().next().value);
+  let pattern=cache.patterns.get(tile);
+  if(!pattern){
+   pattern=ctx.createPattern(tile,'repeat');if(!pattern)return false;
+   cache.patterns.set(tile,pattern);
+  }
+  pattern.setTransform({a:camera.zoom/2,b:0,c:0,d:-camera.zoom/2,e:origin.x,f:origin.y});
+  ctx.save();trace(ctx,rows);ctx.clip('nonzero');ctx.fillStyle=pattern;ctx.fillRect(0,0,width,height);ctx.restore();
   if(kind==='lake'&&coverage&&!options.color)for(const body of rows){
    const rings=livingBanks(body).filter(r=>r.wetland);
    if(rings.length){
@@ -88,10 +105,6 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId,depths=null,terraces=[]
   }
  }}
  const edge=cache.edge;
- if(edge.height>ctx.canvas.height)edge.height=ctx.canvas.height;
- if(edge.width!==ctx.canvas.width)edge.width=ctx.canvas.width;
- if(edge.height!==ctx.canvas.height)edge.height=ctx.canvas.height;
- const target=edge.getContext('2d');
  // Each body's shoreline excludes every other wet polygon. This retains islands
  // and concave boundaries while suppressing seams inside overlapping water.
  for(const body of bodies){
@@ -105,11 +118,17 @@ export function nwDrawWaterScene(ctx,bodies,view,worldId,depths=null,terraces=[]
   const others=shared?allWater.filter(other=>other!==body):[];
   const profile=coverage?livingShoreProfile(body,xy,camera.zoom,width,height,coverage,depths):depths&&['lake','river'].includes(body.waterKind)?shoreProfile(body,xy,camera.zoom,seed,width,height,depths):null;
   if(crop&&profile&&!profile.edges.length)continue;
+  // Keep the original pixel origin. Translating a path into a tightly
+  // cropped bitmap changes antialiasing along some fractional shorelines.
+  // Only the area through the last sampled row and column is needed.
+  const cols=x+w,rows=y+h;
+  if(edge.height>rows)edge.height=rows;
+  if(edge.width!==cols)edge.width=cols;
+  if(edge.height!==rows)edge.height=rows;
+  const target=edge.getContext('2d');
   for(const side of ['land','water']){
   const options=view.waterOptions?.(body.waterKind??'lake',body.id)??{},bank=options.bankStrength??1,bankColor=nwAppearanceRGB(options.bankColor)??[177,157,111];
   target.resetTransform();target.clearRect(x,y,w,h);
-  // Only these pixels are copied. Limit full-canvas destination-in
-  // compositing, including overlapping bodies, to this integer crop.
   target.save();
   if(crop){target.beginPath();target.rect(x,y,w,h);target.clip();}
   target.setTransform(transform);

@@ -21,8 +21,8 @@ Use the [preview build and dependency instructions](../rco08/README.md). Run fro
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-08.html
-pin=$(node -p 'require("./tests/rw08/reference.json").sha256')
+app=artifacts/preview/MappoStudio-RW-09.html
+pin=$(node -p 'require("./tests/rw09/reference.json").sha256')
 node --expose-internals tests/rw06/geometry.cjs "$app" "$pin" geometry.json
 for engine in firefox chromium
 do

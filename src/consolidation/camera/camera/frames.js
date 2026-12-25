@@ -38,6 +38,7 @@ export function nwDrawCameraFrame(ctx,frame,options){
   roadDetail,previewArchitecture,contrastOutlines,vergeDensity,countryCoverage,
   JSON.stringify(architecture),JSON.stringify(lighting),viewportLabels&&rel10dContours];
  if(!options.motion||!eligible){
+  const full=options.full??nwRenderPresentation;
   const previous=nwCameraStill.get(ctx)??nwCameraImages.get(ctx)?.images.find(i=>i.original);
   nwCameraStill.delete(ctx);
   nwCameraImages.delete(ctx);
@@ -63,7 +64,7 @@ export function nwDrawCameraFrame(ctx,frame,options){
   // The original camera image can serve the first inward wheel steps.
   if(!bw||!bh||bw*bh>5000000||bw>8192||bh>8192||Math.abs(width*dpr-bw)>.51||Math.abs(height*dpr-bh)>.51){
    // Large views have no padded still. Reuse only at the exact pose.
-   const result=nwRenderPresentation(ctx,frame,!viewportLabels&&!options.overview&&!options.restoring?
+   const result=full(ctx,frame,!viewportLabels&&!options.overview&&!options.restoring?
     {...options,baseOwner:ctx}:options);
    nwCameraCosts.set(ctx,performance.now()-start);
    return result;
@@ -76,12 +77,12 @@ export function nwDrawCameraFrame(ctx,frame,options){
   }
   // Don't allocate a large unpadded snapshot just to finish a zoom.
   if(bw*bh>3000000){
-   const result=nwRenderPresentation(ctx,frame,options);
+   const result=full(ctx,frame,options);
    nwCameraCosts.set(ctx,performance.now()-start);
    return result;
   }
   const still={camera:{...camera},w:width,h:height,ratio:dpr,key,original:true};
-  still.stats=nwRenderPresentation(ctx,frame,{...options,yardUI:{frame(model){
+  still.stats=full(ctx,frame,{...options,yardUI:{frame(model){
    still.model=model;
    return yardUI?yardUI.frame(model):model.items;
   }}});

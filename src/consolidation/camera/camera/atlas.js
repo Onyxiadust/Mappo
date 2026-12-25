@@ -194,7 +194,8 @@ export function nwCameraPresentation(ctx,frame,options){
   if(!c||c.isContextLost?.())return false;
   c.setTransform(dpr,0,0,dpr,0,0);
   const cam={zoom:camera.zoom,x:camera.x+((L+R-w)/2)/scale,y:camera.y-((T+B-h)/2)/scale};
-  const stats=nwRenderPresentation(c,{scene,view:{...view,width:bw/dpr,height:bh/dpr,camera:cam}},
+  const render=background?nwRenderPresentation:options.full??nwRenderPresentation;
+  const stats=render(c,{scene,view:{...view,width:bw/dpr,height:bh/dpr,camera:cam}},
    {detailSpan:Math.max(width,height),contrastOutlines:options.contrastOutlines,
     lighting:options.lighting,yardUI:background?null:capture.yardUI});
   if(c.isContextLost?.())return false;
@@ -229,7 +230,7 @@ export function nwCameraPresentation(ctx,frame,options){
   if(task!==undefined){clearTimeout(task);nwGroundJobs.delete(ctx)}
   replay();
   if(!atlas.model&&view.scatterDetail&&!scene.plan.hideDecor&&scene.project&&yardUI){
-   const data=nwScatterPresentation(scene.scatter,scene.project,scene.palette);
+   const data=nwScatterPresentation(scene.scatter,scene.project,scene.palette,scene.appearance?.decorations);
    atlas.model=yardModel(scene.plan,scene.project,scene.scatter,data.instances,scene.appearance);
   }
   if(atlas.model)yardUI?.frame(atlas.model);

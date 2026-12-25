@@ -8,7 +8,7 @@ The active contour painter in `camera/labels/contours.js` separates the contour 
 
 ## Verification
 
-Use the [maintained preview build](../rco08/README.md) and the [current checkpoint](../rw06/reference.json). With the preview test dependencies available, run these independent browser checks from the source root.
+Use the [maintained preview build](../rco08/README.md) and the [current checkpoint](../rw09/reference.json). With the preview test dependencies available, run these independent browser checks from the source root.
 
 ```sh
 bash tests/rco08/ci.sh rivers-firefox
@@ -18,7 +18,7 @@ bash tests/rco08/ci.sh rivers-chromium
 To test an already verified file, use a new output path for each browser.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-08.html
+app=artifacts/preview/MappoStudio-RW-09.html
 python3 -Bu tests/rw03/rivers.py firefox "$app" ../firefox-rivers.json
 python3 -Bu tests/rw03/rivers.py chromium "$app" ../chromium-rivers.json
 ```

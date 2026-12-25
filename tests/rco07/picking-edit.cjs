@@ -2,11 +2,20 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 const {opened,sha}=require('../rco01/common.cjs');
 
-function edited(api){
+function edited(api,convert=null){
  const source=opened(join(__dirname,'../rrs/fixtures/Old-Trails-RDA-15A.mappo.json'));
  assert.equal(source.sha256,'daaf73310d597142d528ebf2e35e69147885fd87f6e476122d143ea1e4018611');
+ // Exercise the sealed editor on the same planted document. The current
+ // editor must also reproduce it by opening the raw fixture twice.
+ let input=new Uint8Array(source.bytes);
+ if(convert){
+  const h=convert.nwCreateEditorHost();
+  h.open(input);
+  input=h.save();
+  assert.equal(JSON.parse(Buffer.from(input)).canvas.decorations.length,416);
+ }
  const host=api.nwCreateEditorHost();
- host.open(new Uint8Array(source.bytes));
+ host.open(input);
  const first=host.view(),building=first.plan.areas.find(a=>a.kind==='building');
  const {id}=building;
  const {x,y}=api.editorInspection(first,id).geometry.transform;
@@ -89,7 +98,7 @@ function edited(api){
  assert.equal(panel.flush().id,id);
  read('redo',true);
  const saved=host.save();
- host.open(new Uint8Array(source.bytes));
+ host.open(input);
  read('original file',false);
  host.open(saved);read('moved file',true);
  for(const i of [2,3,4,5]){

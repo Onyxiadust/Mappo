@@ -39,7 +39,7 @@ import {
   fortGate, fortWall,
 } from "../../decorations/catalog/fortifications.js";
 import {
-  yardScope,
+  freeYard, yardScope,
 } from "../../decorations/persistence/ownership.js";
 import {
   gardenSizes,
@@ -344,7 +344,12 @@ export const yardUI=(()=>{
   }
   function save(action){
    if(!selected||!editable()||host.view()!==base||gesture||review||appearanceEditor?.draftActive){close();paint();return;}
-   const {parcelId:id,index,r}=selected,rows=data.lots.get(id).rows.slice();
+   const {parcelId:id,index,r}=selected;
+   // Editing a planted tree or shrub must not freeze every regenerated roadside,
+   // bank and forest decoration into the same save transaction.
+   const stored=base.document.canvas?.decorations;
+   const independent=id===freeYard&&index<(stored?.length??0)&&(r.kind==='oak'||r.kind==='spruce'||r.kind==='shrub');
+   const rows=(independent?stored:data.lots.get(id).rows).slice();
    let next=index;
    if(action==='delete'){rows.splice(index,1);next=-1;}
    else if(action==='copy'){
@@ -358,7 +363,7 @@ export const yardUI=(()=>{
      draft=null;status('Leave space between connected corners.');paint();return;
     }
    }
-   const before=base,state=yardUpdate(base,id,rows),keep=editing&&action==='edit',point=vertex;
+   const before=base,state=yardUpdate(base,id,rows,independent),keep=editing&&action==='edit',point=vertex;
    close();
    try{
     previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(state)});
@@ -529,7 +534,7 @@ export const yardUI=(()=>{
     return items;
    },
    down(e,start){
-    if(!editable()||e.button!==0||review||bridgePick||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||vertexMode()!=='off'||el('nw-kind').value!=='auto'||camera.zoom<.65)return false;
+    if(!editable()||e.button!==0||review||bridgePick||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||vertexMode()!=='off'||el('nw-kind').value!=='auto')return false;
     const {width,height}=dimensions(),p=nwScreenToWorld(start,camera,width,height);
     if(removingTower&&selected){
      const r=selected.r,site=fortSites(r,selected.points).find(s=>!s.auto&&lineDistance(p,s.p)<=2.6*r.scale);
@@ -548,12 +553,15 @@ export const yardUI=(()=>{
       close();return false;
      }
     }
-    let item=data.items.findLast(i=>hit(i,p));
-    if(item&&Object.hasOwn(gardenSizes,item.r.kind)){
+    // At small scales use a tight radius on individual trees. Preserve
+    // the original low-zoom behavior for other decorations.
+    const eligible=i=>camera.zoom>=.65||['oak','spruce','shrub','apple','pear','birch','cherry','cypress'].includes(i.r.kind);
+    let item=data.items.findLast(i=>eligible(i)&&hit(i,p));
+    if(item&&(item.plant||Object.hasOwn(gardenSizes,item.r.kind))){
      // Prefer the nearest plant centre where neighbouring crowns overlap.
      let distance=lineDistance(item,p);
      for(const candidate of data.items){
-      if(!Object.hasOwn(gardenSizes,candidate.r.kind))continue;
+      if(!eligible(candidate)||!candidate.plant&&!Object.hasOwn(gardenSizes,candidate.r.kind))continue;
       const d=lineDistance(candidate,p);
       if(d<distance&&hit(candidate,p)){item=candidate;distance=d;}
      }

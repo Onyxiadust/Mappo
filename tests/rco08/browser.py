@@ -30,6 +30,49 @@ FIXTURES = {
 }
 
 
+def shared_landscape(document):
+    # RRS-05 draws forest recipes as scatter. RW-15 consumes them as
+    # independent decorations. Keep the camera and texture controls on
+    # identical terrain, including all non-plant scatter and palette paint.
+    doc = json.loads(json.dumps(document))
+    scatter = doc['scatter']
+    keep = []
+    removed = 0
+    for source in scatter['sources']:
+        variants = source['variants']
+        rest = [v for v in variants if v['appearance'].get('key') not in ('oak','pine','shrub')]
+        removed += len(variants)-len(rest)
+        if rest:
+            if len(rest)!=len(variants):
+                weight = lambda items: sum(v['weight'] for v in items)
+                source['density'] *= weight(rest)/weight(variants)
+                source['variants'] = rest
+            keep.append(source)
+    require(removed,'Missing forest control')
+    if keep:
+        scatter['sources'] = keep
+    else:
+        del doc['scatter']
+        doc['requiredDomains'].remove('mappo.canvas-scatter/1')
+    return doc
+
+
+def studio_handoff(world,historical):
+    # Compare all non-plant records to the original handoff, including
+    # remaining rock scatter. The live save and reopen still use every row.
+    if historical:
+        return shared_landscape(world)
+    control = json.loads(json.dumps(world))
+    rows = control['canvas'].pop('decorations')
+    require(len(rows)>2883 and len({(r['x'],r['y']) for r in rows})==len(rows),
+            'Missing companions or duplicate plants')
+    require(Counter(r['kind'] for r in rows[:2883])==dict(oak=1450,spruce=781,shrub=652),
+            'Changed Wildmere planting')
+    require(all(r['kind'] in ('oak','shrub') and r['scale']>0 and r['size']>0
+                for r in rows[2883:]),'Invalid companion')
+    return control
+
+
 def script_digest(data):
     scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>',data.decode(),re.I|re.S)
     require(len(scripts)==1,'Expected one inline script')
@@ -100,11 +143,7 @@ def export_view(page):
 
 def worlds(page,row):
     ui = lambda key:page.locator('#nw-'+key)
-    cases = row['worlds'] = {}
-    for key,(digest,pose,count) in FIXTURES.items():
-        data = (TESTS/'rrs/fixtures'/(key+'.mappo.json')).read_bytes()
-        require(sha256(data).hexdigest()==digest,'Fixture drift at '+key)
-        doc = json.loads(data)
+    def observe(doc):
         camera = dict(zip(('x','y','zoom'),pose))
         doc['workspace'] = dict(schemaVersion=2,view=dict(camera=camera,fitOnLoad=False))
         page.mouse.move(4,4)
@@ -129,9 +168,31 @@ def worlds(page,row):
             ui('save').click()
         saved = json.loads(download.value.path().read_bytes())
         require(saved['workspace']==doc['workspace'] and saved['project']==doc['project'],'Save drift')
-        saved.pop('savedAt',None)
-        cases[key] = dict(fixture=digest,pose=camera,kinds=dict(kinds),frame=settled,png=png,
-                          snapshot=LAND['fingerprint'](before),save=LAND['fingerprint'](saved))
+        saved_time = saved.pop('savedAt',None)
+        result = dict(fixture=digest,pose=camera,kinds=dict(kinds),frame=settled,png=png,
+                      snapshot=LAND['fingerprint'](before),save=LAND['fingerprint'](saved))
+        return result,saved,saved_time
+
+    cases = row['worlds'] = {}
+    controls = {}
+    for key,(digest,pose,count) in FIXTURES.items():
+        data = (TESTS/'rrs/fixtures'/(key+'.mappo.json')).read_bytes()
+        require(sha256(data).hexdigest()==digest,'Fixture drift at '+key)
+        cases[key],controls[key],_ = observe(shared_landscape(json.loads(data)))
+    if row['sha256']!=REFERENCE:
+        # Also exercise the original archives, preserving their full planted
+        # views and exports across save and reload in the candidate.
+        for key,(digest,pose,count) in FIXTURES.items():
+            original = json.loads((TESTS/'rrs/fixtures'/(key+'.mappo.json')).read_bytes())
+            planted,saved,stamp = observe(original)
+            repeat,reopened,_ = observe(dict(saved,savedAt=stamp))
+            require(saved==reopened and all(planted[k]==repeat[k] for k in ('frame','png')),
+                    'Planted world changed on reload at '+key)
+            plants = saved['canvas'].pop('decorations')
+            require(plants and all(r['kind'] in ('oak','spruce','shrub') for r in plants)
+                    and len({(r['x'],r['y']) for r in plants})==len(plants)
+                    and saved==controls[key],'Unexpected conversion at '+key)
+            row.setdefault('planted',{})[key] = dict(planted,count=len(plants))
 
 
 def launch(pw,engine):
@@ -145,7 +206,7 @@ def workers(browser,engine,path,digest):
     report = {}
     observer = (TESTS/'rco06/live-worker.js').read_text()
     for blocked in (False,True):
-        exercise = lambda page,row: CAMERA['exercise'](page,row,blocked)
+        exercise = lambda page,row: CAMERA['exercise'](page,row,blocked,fixture_control=shared_landscape)
         init = 'window.denyGround='+json.dumps(blocked)+';\n'+observer
         report['blocked' if blocked else 'live'] = visit(browser,engine,path,digest,exercise,init)
     if engine=='firefox':
@@ -188,12 +249,20 @@ def studio(browser,engine,path,digest):
         require(row['fixture']=='05cb8133297073f032d5071d04242ce094667411bd16093c9f6f6ccdd2ccec14'
                 and row['preset']=='deeb0598e9a8ac1189415c8cde59348eedf0076f03c11d3323441538e71aa3de',
                 'Source map or Studio preset drift')
-        LAND['exercise'](page,row,None)
+        world = LAND['exercise'](page,row,None,fixture_control=shared_landscape)
+        row['fullHandoff'] = row['studio']['seeded']
+        row['studio']['seeded'] = LAND['seeded_content'](studio_handoff(world,digest==REFERENCE))
         preview = page.evaluate('studioPreviewData()')
         row['preview'] = {k:LAND['seeded_content'](json.loads(preview[k])) for k in ('terrain','regional')}
         print('Studio previews',row['preview'],flush=True)
         replay = page.evaluate('studioReplay()')
         replay['seeded'] = LAND['seeded_content'](json.loads(replay.pop('scene')))
+        if digest!=REFERENCE:
+            # Studio now paints editable vegetation. Recreate the same
+            # fixed-identity scene in a fresh worker to check exact pixels.
+            repeat = page.evaluate('studioReplay()')
+            repeat['seeded'] = LAND['seeded_content'](json.loads(repeat.pop('scene')))
+            require(repeat==replay,'Nonrepeatable Studio scene or pixels')
         row['replay'] = replay
         print('Studio replay',replay,flush=True)
 
@@ -214,7 +283,7 @@ def native_reference(browser,engine,path):
     with TemporaryDirectory() as folder:
         copy = Path(folder)/'reference-probe.html'
         copy.write_bytes(injected)
-        result = visit(browser,engine,copy,sha256(injected).hexdigest(),CAMERA['terrain'])
+        result = visit(browser,engine,copy,sha256(injected).hexdigest(),lambda page,row: CAMERA['terrain'](page,row,fixture_control=shared_landscape))
     return result
 
 
@@ -255,7 +324,9 @@ def compare(reference,direct):
     before,after = reference['studio'],direct['studio']
     landscape = CHECK['compare'](before,after,direct['sha256'])
     require(before['preview']==after['preview'],'Different generated preview documents')
-    require(before['replay']==after['replay'],'Different fixed-identity Studio replay')
+    for key in ('pose','seeded'):
+        require(before['replay'][key]==after['replay'][key],'Different fixed-identity Studio '+key)
+    require(before['replay']['rgba']!=after['replay']['rgba'],'Expected editable Studio artwork')
 
     old,new = reference['workers'],direct['workers']
     for key in ('live','blocked'):
@@ -269,13 +340,16 @@ def compare(reference,direct):
     for mode in ('hybrid','physical'):
         require(a[mode]==native['reused'][mode],'Cannot reconstruct historical '+mode)
         require(b[mode]==native['cold'][mode]==native['fresh'][mode],'Different native '+mode)
-    require(b['wheelBack']==native['fresh']['wide'],'Wrong original wheel artwork')
+    # RRS-05 can repaint idle edges while toggling modes. Require the
+    # actual native artwork on return, as in the dedicated Artistic test.
+    require(b['wheelBack']==b['wide']==b['artistic']==native['fresh']['wide'],
+            'Wheel or Artistic failed to restore the original wide artwork')
     require(old['live']['camera']['wheelBack']==dict(x=306,y=151,zoom=10.000000000000002),
             'Unexpected wheel endpoint')
     for label in ('zoom-out','wheelReverse','reopen'):
         require(a[label]==b[label]==b['wheelBack'],'Wrong wheel return')
     changed = sorted(k for k in a if a[k]!=b[k])
-    require(set(changed)<={'wheelBack','hybrid','physical'},'Unexpected camera changes '+str(changed))
+    require(set(changed)<={'wheelBack','hybrid','physical','artistic'},'Unexpected camera changes '+str(changed))
     return dict(landscape=landscape,worlds=list(direct['worlds']['worlds']),cameraFrames=len(a),
                 fallbackFrames=len(new['blocked']['frames']),warmDifferences=changed,
                 studioPreview=after['preview'],studioReplay=after['replay'])

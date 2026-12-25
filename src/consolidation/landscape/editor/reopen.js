@@ -27,7 +27,7 @@ export function show(view,keep=false,nextSelection=null){
   if(layersUI){
    // Count the committed model even when the editor hides part of it.
    const {project,scatter=null,palette,canvas=null}=view.document;
-   const {instances}=nwScatterPresentation(scatter,project,palette);
+   const {instances}=nwScatterPresentation(scatter,project,palette,canvas?.decorations);
    counts.decor=yardModel(view.plan,project,scatter,instances,canvas).items.length;
    syncLayers(counts);
   }

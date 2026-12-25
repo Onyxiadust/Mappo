@@ -6,7 +6,7 @@ from pathlib import Path
 def reference_view(page, digest):
     tests = Path(__file__).resolve().parents[1]
     pins = {json.loads((tests / version / 'reference.json').read_bytes())['sha256']
-            for version in ('rw06', 'rw07', 'rw08')}
+            for version in ('rw06', 'rw07', 'rw08', 'rw09', 'rw10', 'rw11', 'rw12', 'rw13', 'rw14', 'rw15')}
     if digest not in pins:
         return
     # Only these generated fixtures lacked annotations in the old reference.

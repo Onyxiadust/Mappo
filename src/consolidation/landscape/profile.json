@@ -100,9 +100,22 @@
     ]
   },
   {
+    "native": "src/native/engine/preview-host.js",
+    "modules": [
+      "forest/admission.js"
+    ],
+    "provide": [
+      "nwCreatePreviewHost/decodeForOpen",
+      "nwCreatePreviewHost/scatterDocument",
+      "nwCreatePreviewHost/scatterHistoryEntry"
+    ],
+    "declare": []
+  },
+  {
     "native": "src/native/engine/world-scatter.js",
     "modules": [
       "forest/clearance.js",
+      "forest/trees.js",
       "forest/scatter.js"
     ],
     "provide": [
@@ -112,7 +125,9 @@
       {
         "before": "nwEvaluateScatter",
         "add": [
-          "nwForestRims"
+          "nwForestRims",
+          "nwForestTree",
+          "nwPlantTrees"
         ]
       }
     ]
@@ -278,6 +293,7 @@
       {
         "before": "NW_SCATTER_SCENES",
         "add": [
+          "nwForestInputs",
           "r20CrownWeights",
           "r20CrownSurvey",
           "r20CrownRadius",
@@ -382,6 +398,7 @@
       "studio/ground.js"
     ],
     "provide": [
+      "nwMountainWorld",
       "nwRoadDefaults",
       "nwStudioRoadSteps",
       "decoratedWorld",
@@ -445,10 +462,12 @@
   {
     "native": "src/native/preview-scatter-editor.js",
     "modules": [
-      "editor/scatter.js"
+      "editor/scatter.js",
+      "editor/acceptance.js"
     ],
     "provide": [
-      "nwMountScatterEditor"
+      "nwMountScatterEditor",
+      "nwCreateScatterDraft/matchesAcceptance"
     ],
     "declare": []
   },

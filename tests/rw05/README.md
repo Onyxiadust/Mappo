@@ -19,7 +19,7 @@ Decor covers editable attached and freestanding items, including generated decor
 Use the [clean preview guide](../rco08/README.md) and run from the source root. The output paths must be new.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-08.html
+app=artifacts/preview/MappoStudio-RW-09.html
 for engine in firefox chromium
 do
   python3 -Bu tests/rw05/layers.py "$engine" "$app" "layers-$engine"

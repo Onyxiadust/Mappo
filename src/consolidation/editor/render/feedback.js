@@ -44,7 +44,7 @@ import {
   rel10dContours, rel10dPrefix,
 } from "../../elevation/terrain/contours.js";
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null,checkInput=null,backgroundTile=false){
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -216,6 +216,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   ctx.drawImage(canvas,x*dpr,y*dpr,width*dpr/scale,height*dpr/scale,0,0,width,height);
   ctx.restore();
  }else{
+ checkInput?.();
  ctx.fillStyle='#e6e5d8';ctx.fillRect(0,0,width,height);if(ground){ctx.save();try{ground(ctx,{kind:'ground'});}finally{ctx.restore();}}
  nwDrawPaletteMaterial(ctx,groundStyles?.city.get('ground.fill'),0,0,width,height,worldOrigin,camera.zoom);
  for(const kind of ['settlement','region'])for(const a of plan.areas)if(a.kind===kind){
@@ -232,7 +233,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   area(shape.area,'#c4ccb2','#a2ad92');
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
  }
+ checkInput?.();
  if(coverAmount&&terrainMode==='relief')countryPaint(ctx,plan,camera,width,height,coverAmount,terrainOnly||motionSpan,detailSpan);
+ checkInput?.();
  const terracePatterns=new Map();
  function terracePaint(style){
   if(!terracePatterns.has(style)){
@@ -335,6 +338,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
 
  const demoSurface=terraces.some(a=>a.id.startsWith(rel10dPrefix));
  for(const a of terraces){
+  checkInput?.();
   const outer=a.polygons[0].outer;
   const gold=terrainMode==='relief'&&a.riseMm>0;
   const profile=demoSurface||gold?null:worldShoulder(a);
@@ -479,19 +483,23 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   if(!a.id.startsWith(rel10dPrefix)&&(!a.generatedTerrain||terrainMode==='elevation'||selected.has(a.id)))terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
  }
  cuts?.shoulders(ctx);
+ checkInput?.();
  rel10dField=rel10dSurface(terraces);
  if(rel10dField){
   riverContours=rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay);
   prepareDrape();
  }
  paintTags(terraceLabels);
- if(coverAmount&&terrainMode==='relief')r20Paint(ctx,plan,{camera,width,height},village,woods,coverAmount,cliffDepths);
+ checkInput?.();
+ if(coverAmount&&terrainMode==='relief')r20Paint(ctx,plan,{camera,width,height,backgroundTile},village,woods,coverAmount,cliffDepths);
  for(const a of plan.areas)if(a.kind==='parcel'){
   if(village&&!village.land.lots.get(a.id)?.custom)continue;
   const tile=ground?.parcelFill?.(ctx,a);
   area(a,tile||'#dbe0ca','#9ca88d',tile?null:ground);
  }
+ checkInput?.();
  if(village)r19Paint(ctx,village.land,{camera,width,height},village.items,coverAmount);
+ checkInput?.();
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height,woods,coverAmount);
  if(village)r19Entries(ctx,village.land,{camera,width,height},coverAmount,carrierStyled);
  }
@@ -510,6 +518,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  let waterBodies;
  if(!terrainFrame?.includesWater){
  waterBodies=plan.areas.filter(area=>area.kind==='waterBody');
+ checkInput?.();
  if(coverAmount&&terrainMode==='relief'&&carriers?.verges)carriers.verges(ctx,coverAmount);
  // The receiving lake covers the squared-off end of a cascading channel.
  if(waterBodies.some(a=>a.falls?.length))waterBodies.sort((a,b)=>Number(!!b.falls)-Number(!!a.falls));
@@ -518,6 +527,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  // Only a Palette fill can read the pre-water snapshot. Procedural water
  // and the neutral fallback never restore the ground under an opacity mask.
  const waterGround=customWater&&waterBodies.length?nwWaterGroundBuffer(ctx):null;
+ checkInput?.();
  let detailedWater=false;if(water&&!customWater){ctx.save();try{detailedWater=water(ctx,waterBodies,terrainMode==='relief'&&terraces.length?cliffDepths:null,terraces)===true;}finally{ctx.restore();}}
  for(const a of waterBodies){
   if(!detailedWater)area(a,'#8ec8df',styles?null:'#367f9d');
@@ -689,6 +699,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  }
  if(captureBase)captureBase(ctx.canvas,cliffDepths);
+ checkInput?.();
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
  // Retaining masonry sits beneath the normal carrier, with open ends at
  // the landings. Keep its visual footprint independent of hit testing.
@@ -956,6 +967,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  ctx.restore();
 }
+ checkInput?.();
  const joins=carriers&&terrainMode==='relief'?bridgeJoins(ctx,plan.paths.filter(d=>d.kind==='bridgeSpan'&&!carrierStyled(d,'bridge')),xy,camera.zoom,()=>traceWater(ctx,waterBodies??plan.areas.filter(a=>a.kind==='waterBody'))):null;
  if(joins&&terraces.length){
   const elevated=plan.paths.filter(d=>d.levels&&!offscreen(d.points,d.width+40/camera.zoom));
@@ -965,8 +977,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
  }
  for(const r of roads)if(r.incline)rampWalls(r);
- for(const r of roads)roadSurface(r);
+ for(const r of roads){checkInput?.();roadSurface(r);}
  for(const r of plan.paths)if(r.kind!=='bridgeSpan'){
+  checkInput?.();
   if(village?.land.paths.has(r.id)&&!carrierStyled(r,'path'))continue;
   paletteLine(r,'path.surface','#a89a80');
  }
@@ -1001,6 +1014,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   joins?.finish(deck);
  }
  for(const j of plan.junctions){
+  checkInput?.();
   const p=xy(j.position);
   const radius=styles||carriers?Math.max(4.5,...(incident.get(j.id)??[]).map(road=>road.width*camera.zoom/2)):Math.max(4.5,Math.min(6,camera.zoom*.4));
   if(offscreen([j.position],(radius+2)/camera.zoom)){ctx.beginPath();ctx.fillStyle='#818e79';ctx.strokeStyle='#46574a';ctx.lineWidth=1;continue;}
@@ -1034,11 +1048,14 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   ctx.save();ctx.beginPath();ctx.arc(a.x,a.y,tile.width*camera.zoom/2,0,Math.PI*2);
   ctx.clip();shadeRoad(ctx,tile,xy,camera.zoom);ctx.restore();
  }
+ checkInput?.();
  if(scatter){ctx.save();try{scatter(ctx);}finally{ctx.restore();}}
  // A tiny procedural roof can use the existing even-odd fill directly.
  // Keep holes, outlines, image precedence and overlay ordering unchanged.
+ checkInput?.();
  const roof=architecture?((target,area)=>architecture(target,[area],'roof')):null;
  for(const a of buildings)if(!a.imagery){
+  checkInput?.();
   const simple=architecture?.simpleFill?.(a);
   area(a,simple??(a.disconnected?'#e5af68':'#ad8b65'),a.disconnected?'#b85a21':'#765e45',simple?null:roof);
  }
@@ -1072,6 +1089,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  for(const r of roads)if(r.incline&&(terrainMode==='elevation'||selected.has(r.id)))rampArrows(r);
 
  }
+ checkInput?.();
  feedback();
  function drawWarnings(){
  // Use a screen-space warning glyph as well as color; never infer loss

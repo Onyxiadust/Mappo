@@ -103,11 +103,11 @@ def observe(engine, app, inline, data, original_digest):
     return dict(version=browser.version, cases=tests)
 
 
-def evaluate(pw, archive, editor, expected, data, directory):
+def evaluate(pw, archive, editor, expected, data, directory, full=None):
     src = editor.read_bytes()
     assert digest(src) == expected
     log = subprocess.check_output(['node','--expose-internals',str(HERE/'redraw.cjs'),
-                                   str(archive),str(editor),expected], text=True)
+                                   str(archive),str(editor),expected] + (['shared-landscape'] if full else []), text=True)
     assert 'PASS bridge hover and selection' in log
     print(log.strip(), flush=True)
     anchor = b'starting=false;'
@@ -118,9 +118,20 @@ def evaluate(pw, archive, editor, expected, data, directory):
     app.write_bytes(instrumented)
     inline = BASE['InlineScript'](instrumented).sha
     browsers = {e:observe(getattr(pw,e),app,inline,data,expected) for e in ENGINES}
+    planted = {}
+    if full and expected!=BASE['REFERENCE']:
+        for e in ENGINES:
+            planted[e]=observe(getattr(pw,e),app,inline,full,expected)
+            for key, row in planted[e]['cases'].items():
+                # Even where planting lies outside this viewport, the restored
+                # regions, pose and highlighted objects must stay unchanged.
+                other=browsers[e]['cases'][key]
+                for a,b in zip(row['steps'],other['steps'],strict=True):
+                    for k in ('ids','pose','rects','size','travel','name'):
+                        assert a[k]==b[k],(e,key,k)
     assert app.read_bytes().replace(probe,b'',1) == editor.read_bytes() == src
     return dict(sha256=expected, measured=digest(instrumented), inline=inline,
-                probe=digest(probe), ink=log.splitlines(), browsers=browsers)
+                probe=digest(probe), ink=log.splitlines(), browsers=browsers, planted=planted)
 
 
 def main():
@@ -141,10 +152,19 @@ def main():
     calibration = args.digest == BASE['REFERENCE']
     assert calibration == args.candidate.samefile(args.reference)
     data = fixtures()
+    full = None
+    if args.digest == json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']:
+        assert not args.reference_report, 'Rebuild the historical control with matching terrain'
+        shared = runpy.run_path(str(HERE.parent/'rco08/browser.py'))['shared_landscape']
+        full = data
+        data = {}
+        for key,row in full.items():
+            text=json.dumps(shared(json.loads(row['text'])),separators=(',',':'))
+            data[key]=dict(row,text=text,expected=digest(text.encode()))
     with TemporaryDirectory() as directory, sync_playwright() as pw:
         if args.reference_report:
             assert not calibration
-            actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory))
+            actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory), full)
             prior = json.loads(args.reference_report.read_bytes())
             assert prior['calibration'] and prior['archive'] == RRS['ARCHIVE']
             ref = prior['reference']
@@ -156,9 +176,9 @@ def main():
                 for case, fixture in data.items():
                     validate(ref['browsers'][e]['cases'][case], fixture)
         else:
-            ref = evaluate(pw, archive, args.reference, BASE['REFERENCE'], data, Path(directory))
+            ref = evaluate(pw, archive, args.reference, BASE['REFERENCE'], data, Path(directory), full)
             if not calibration:
-                actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory))
+                actual = evaluate(pw, archive, args.candidate, args.digest, data, Path(directory), full)
         report = dict(calibration=calibration, archive=RRS['ARCHIVE'], reference=ref)
         if not calibration:
             for key in ('probe','ink','browsers'):

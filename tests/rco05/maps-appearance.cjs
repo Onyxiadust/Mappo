@@ -88,7 +88,7 @@ function styles(api,other,fixture,tabs=api.decorTabs){
 // then restore it and confirm that neither snapshot lost the original rows.
 function woodCache(api,host){
   const {plan,project,scatter,palette,appearance}=api.nwPngScene(host.view());
-  const existing=api.nwScatterPresentation(scatter,project,palette).instances;
+  const existing=api.nwScatterPresentation(scatter,project,palette,appearance?.decorations).instances;
   const woods=api.nwWoodSets.get(existing);
   assert(woods?.key);
   const model=()=>api.yardModel(plan,project,scatter,existing,appearance);
@@ -147,16 +147,16 @@ function settings(api,other,host,initial){
   return changes;
 }
 
-function ground(api,other,fixture){
+function ground(api,other,fixture,planted=false,checkCache=true){
   const host=open(api,fixture.bytes),initial=state(api,host);
   const {items}=initial.values;
-  assert.equal(items.length,214);
+  assert.equal(items.length,planted?320:214);
   assert.equal(initial.counts.groundDetail,90);
   const identity=o=>[o.parcelId,o.index,o.r.kind];
   const fixed=(o,value)=>({...o,r:{...o.r,groundDetail:value}});
   const eligible=items.filter(o=>o.fence||o.plant||['hedge','ruins'].includes(o.r.kind)||Object.hasOwn(api.vergeSizes,o.r.kind));
   const activity=items.filter(o=>Object.hasOwn(api.r19Kinds,o.r.kind));
-  assert.equal(eligible.length,126);
+  assert.equal(eligible.length,planted?214:126);
   assert(activity.length>0);
   const matrix=[];
   for(let n=0;n<=100;n++){
@@ -225,12 +225,19 @@ function ground(api,other,fixture){
   return {fixture:fixture.sha256,items:items.length,levels:matrix.length,automaticChecks:matrix.flat().length,
     automaticDigest:digest(matrix),unicode,vergeItems:eligible.length,pixelChecks:paints.length,visible,
     pixelDigest:digest(paints),activityItems:activity.length,activityChecks:traces.length,activityDigest:digest(traces),
-    woodlandCache:woodCache(api,host),settings:settings(api,other,host,initial)};
+    woodlandCache:checkCache?woodCache(api,host):null,settings:settings(api,other,host,initial)};
 }
 
 function checks(original,direct,candidate){
   const historical=registry(original);
-  const regrouped=candidate&&candidate===require('../rw08/reference.json').sha256;
+  const regrouped=candidate&&(candidate===require('../rw08/reference.json').sha256||
+    candidate===require('../rw09/reference.json').sha256||
+    candidate===require('../rw10/reference.json').sha256||
+    candidate===require('../rw11/reference.json').sha256||
+    candidate===require('../rw12/reference.json').sha256||
+    candidate===require('../rw13/reference.json').sha256||
+    candidate===require('../rw14/reference.json').sha256||
+    candidate===require('../rw15/reference.json').sha256);
   const tabs=regrouped?groupedMenu(original,direct):undefined;
   const catalog=registry(direct,tabs);
   const expected=tabs?registry({...original,decorTabs:tabs},tabs):historical;
@@ -242,8 +249,13 @@ function checks(original,direct,candidate){
   const survey=cache(original);
   assert.deepEqual(survey,cache(direct));
   const geometry=residential(original,direct,original);
-  const fixture=opened(join(base,'tests/rrs/fixtures/Ground-Detail-RDA-13B.mappo.json'));
-  assert.equal(fixture.sha256,'b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874');
+  const source=opened(join(base,'tests/rrs/fixtures/Ground-Detail-RDA-13B.mappo.json'));
+  assert.equal(source.sha256,'b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874');
+  // Retain the original 214-item ground test. Then hand both paint
+  // engines the same 320-item scene with all 106 converted plants.
+  const legacy=ground(original,original,source);
+  const bytes=open(direct,source.bytes).save();
+  const fixture={bytes,sha256:sha(bytes)};
   // The position and rotation of a test row depend on its ordinal. Supply
   // identical instructions to both versions and cross-open both layouts.
   catalog.saved=styles(original,direct,fixture,direct.decorTabs);
@@ -253,8 +265,10 @@ function checks(original,direct,candidate){
     catalog.previousSaved=styles(original,direct,fixture);
     assert.deepEqual(styles(direct,original,fixture,original.decorTabs),catalog.previousSaved);
   }
-  const reference=ground(original,direct,fixture);
-  assert.deepEqual(ground(direct,original,fixture),reference);
-  return {catalog,cache:survey,residential:geometry,ground:reference};
+  const reference=ground(original,direct,fixture,true,false);
+  const current=ground(direct,original,fixture,true);
+  // Only the current editor indexes woodland from independent decor.
+  assert.deepEqual({...current,woodlandCache:null},reference);
+  return {catalog,cache:survey,residential:geometry,ground:current,legacyGround:legacy};
 }
 module.exports={checks};

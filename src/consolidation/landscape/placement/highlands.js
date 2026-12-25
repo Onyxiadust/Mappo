@@ -11,6 +11,7 @@ import {
 import {
   lineLerp,
 } from "../../decorations/geometry/lines.js";
+import {nwWoodSets} from "../forest/stands.js";
 import {
   nwForestRims,
 } from "../forest/clearance.js";
@@ -27,10 +28,14 @@ import {
   styledDecoration,
 } from "../../decorations/model/styles.js";
 
-export function placeHighlands({appearance, clear, limit, m, occupy, openGround, plan, project, publicRadius, rate, roadOrder, rows}){
+export function placeHighlands({appearance, clear, existing, limit, m, occupy, openGround, plan, project, publicRadius, rate, roadOrder, rows}){
    if(!plan.areas.some(a=>a.kind==='terrainBand'&&a.riseMm>0)||rows.length>=limit)return;
    const world=project.world,model=highlandBands(plan,world.entities);
    if(!model.size)return;
+   // Where a grove owns the planting pass, its stored decorations already
+   // include the plateau shrubs. A later survey must leave deletions clear.
+   const woods=nwWoodSets.get(existing);
+   const plantShrubs=!woods||woods.planting;
    const locked=new Set();
    for(const l of world.policies?.locks??[])locked.add(l.targetId);
    for(const r of world.policies?.rules??[])if(r.decision==='deny')locked.add(r.targetId);
@@ -171,6 +176,7 @@ export function placeHighlands({appearance, clear, limit, m, occupy, openGround,
       const p={x:center.x+l*Math.cos(f),y:center.y+l*Math.sin(f)};
       if(!top(p))continue;
       const k=flora<.14&&j===0?'shrub':flora<.55&&r(2)>.24?'wildflowers':'tuft';
+      if(k==='shrub'&&!plantShrubs)continue;
       const variant=k==='tuft'?(alt>.68||r(3)<.22?2:r(3)<.76?1:0):k==='shrub'?Math.floor(r(4)*3):color;
       addPiece(k,'plateau',p,r(5)*6.28,variant,.85+.59*r(6));
      }

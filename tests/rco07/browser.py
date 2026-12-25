@@ -35,10 +35,12 @@ STATE = """async () => {
 }"""
 
 
-def fixture(key,camera):
+def fixture(key,camera,control=None):
     data = (TESTS/'rrs'/(key+'.mappo.json')).read_bytes()
     require(sha256(data).hexdigest()==FILES[key],'Changed fixture '+key)
     doc = json.loads(data)
+    if control:
+        doc = control(doc)
     doc['workspace'] = dict(schemaVersion=2,view=dict(camera=camera,fitOnLoad=False))
     return json.dumps(doc,separators=(',',':')).encode()
 
@@ -51,7 +53,7 @@ def boundary(doc):
     return entity(doc,PARCEL)['geometry']['polygons'][0]['outer']
 
 
-def exercise(page,row):
+def exercise(page,row,control):
     events = row['events'] = {}
     frames = row['frames'] = {}
     saves = row['saves'] = {}
@@ -136,7 +138,7 @@ def exercise(page,row):
         page.mouse.move(4,4)
         settle()
 
-    way = fixture(WAY,dict(x=107.5,y=61.75,zoom=31))
+    way = fixture(WAY,dict(x=107.5,y=61.75,zoom=31),control)
     open_map(way)
     _,doc = save('wayfarers')
     require(doc['project']==json.loads(way)['project'],'Wayfarers project')
@@ -214,7 +216,7 @@ def exercise(page,row):
     close()
     print('PASS popups, V-only editing, undo, redo and reopen',flush=True)
 
-    bridge = fixture(BANK,dict(x=19,y=191,zoom=39))
+    bridge = fixture(BANK,dict(x=19,y=191,zoom=39),control)
     open_map(bridge)
     if (TESTS/'rw06/reference.json').is_file():
         runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,row['sha256'])
@@ -274,7 +276,7 @@ def exercise(page,row):
     print('PASS bridge handles, refusal, carrier cycle, road edit and history',flush=True)
 
 
-def visit(browser,engine,path,digest):
+def visit(browser,engine,path,digest,control=None):
     data = path.read_bytes()
     require(sha256(data).hexdigest()==digest,'Wrong editor bytes')
     scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>',data.decode(),re.I|re.S)
@@ -299,7 +301,7 @@ def visit(browser,engine,path,digest):
                 require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
             page.locator('#nw-startup').wait_for(state='detached')
-            exercise(page,row)
+            exercise(page,row,control)
             row.update(page.evaluate(common['LOADED']))
             require(row['scriptSha256']==expected and row['editorStarts']==1 and row['mounts']==[1]*4,
                     'Script or mount changed')
@@ -320,6 +322,11 @@ def launch(pw,engine):
 
 def main(args,report):
     require(args.sha256!=REFERENCE,'Expected an independent candidate')
+    # Cross-editor saves, pixels and snapshot IDs must come from the same
+    # landscape. Repeat all edits on untouched maps with vegetation as well.
+    control = None
+    if args.sha256 == json.loads((TESTS/'rw15/reference.json').read_bytes())['sha256']:
+        control = runpy.run_path(str(TESTS/'rco08/browser.py'))['shared_landscape']
     with sync_playwright() as pw:
         for engine in ('chromium','firefox'):
             browser = launch(pw,engine)
@@ -328,11 +335,15 @@ def main(args,report):
                 for key,path,digest in [('reference',args.reference,REFERENCE),
                                         ('candidate',args.candidate,args.sha256)]:
                     print(engine,key,flush=True)
-                    result[key] = visit(browser,engine,path,digest)
+                    result[key] = visit(browser,engine,path,digest,control)
                 for field in ('events','frames','saves'):
                     old,new = result['reference'][field],result['candidate'][field]
                     diff = [k for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
                     require(not diff,engine+' '+field+' differ at '+str(diff))
+                if control:
+                    full = result['planted'] = visit(browser,engine,args.candidate,args.sha256)
+                    for key in ('wayfarers','bank'):
+                        require(full['saves'][key]!=result['candidate']['saves'][key],key+' missing vegetation')
                 result['passed'] = True
             finally:
                 browser.close()

@@ -66,6 +66,8 @@ def check(page,report,folder,baseline):
     def frame(key,picture=False):
         page.mouse.move(4,4)
         page.wait_for_function('!document.querySelector(".nw-camera-layer,.nw-pan-ink,.nav-drag")')
+        # The motion canvas can outlive the transient drag overlay.
+        page.wait_for_function("""document.querySelector('#nw-map').dataset.rwMotion!=='true'""")
         data=canvas.evaluate(browser['FRAME'])
         if picture:
             data['png']=sha256(page.screenshot(path=folder/(key+'.png'))).hexdigest()
@@ -182,7 +184,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--rw05',action='store_true')
     args=parser.parse_args()
-    checkpoint=HERE.parent/'rw05' if args.rw05 else HERE.parent/'rw08'
+    checkpoint=HERE.parent/'rw05' if args.rw05 else HERE.parent/'rw15'
     pin=json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     args.output.mkdir(parents=True,exist_ok=False)
     with sync_playwright() as pw:

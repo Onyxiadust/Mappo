@@ -109,10 +109,13 @@ export function r20Field(plan,land,woods){
   if(Math.min(rock,water,yard,road,fork)>=14)return;
   return {x,y,rock,rim,foot,dx,dy,water,shore,tree,fork,path,road,yard,type};
  }
- function tile(i,j,fine){
+ function tile(i,j,fine,background=false){
   const key=i+','+j;
-  let entry=tiles.get(key);
-  if(entry&&(!fine||entry.fine))return entry.rows;
+  const entry=tiles.get(key);
+  if(entry&&(!fine||entry.fine)){
+   if(!background){tiles.delete(key);tiles.set(key,entry)}
+   return entry.rows;
+  }
   let items=bins.get(key);
   if(wide.length){
    const other=wide.filter(s=>s.x1+14>=32*i&&s.y1+14>=32*j&&s.x0-14<32*i+32&&s.y0-14<32*j+32);
@@ -131,6 +134,10 @@ export function r20Field(plan,land,woods){
    q.angle=nwGroundHash(391,u,v)*6.283;
    rows.push(q);
   }
+  // Overview tiles may populate spare slots. They must never displace a
+  // foreground tile, even when the overview needs a finer sample grid.
+  if(background&&(entry||tiles.size>=288))return rows;
+  if(entry)tiles.delete(key);
   if(tiles.size>=288)tiles.delete(tiles.keys().next().value);
   tiles.set(key,{fine,rows});
   return rows;

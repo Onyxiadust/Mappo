@@ -55,22 +55,36 @@ export function nwCliffStamp(ctx,id,points,toes,dx,drop,zoom,left,top,right,bott
   const w=Math.min(W+128,r)-x,h=Math.min(H+96,u)-y;
   if(w<=0||h<=0||w>8192||h>8192||store.pixels+w*h>6000000||store.items.size>=96)return false;
   if(store.refill===1)store.refill=0;
-  const surface=item?.surface??nwRenderBuffer(ctx.canvas.ownerDocument);
-  // Avoid an oversized intermediate allocation on a tall-to-wide resize.
-  if(w*surface.height>6000000)surface.height=1;
-  surface.width=w;surface.height=h;
-  const target=surface.getContext('2d');
-  if(!target||target.isContextLost?.())return false;
-  target.setTransform(a,0,0,d,-x,-y);
-  target.lineJoin='round';target.globalAlpha=alpha;
-  if(!toes)target.translate(dx,drop);
-  target.beginPath();target.moveTo(path[0].x,path[0].y);
-  for(let i=1;i<path.length;i++)target.lineTo(path[i].x,path[i].y);
-  target.closePath();
-  target.strokeStyle='rgba(37,28,24,.24)';target.lineWidth=drop*.42;
-  target.shadowColor='rgba(29,24,19,.6)';target.shadowBlur=drop*.44;
-  target.shadowOffsetX=dx*.28;target.shadowOffsetY=drop*.22;target.stroke();
-  item={surface,target,W,H,a,d,zoom,alpha,drop,cut:!!toes,path,left,top,x,y,w,h};
+  // For a worker replay the fresh stamp must have the exact same local
+  // drawing commands and extent. Keep the normal allocation and refill
+  // limits even on a hit. A partially exposed rim must be painted again.
+  const old=store.previous?.get(id);
+  const reuse=old&&old.W===W&&old.H===H&&old.w===w&&old.h===h&&
+   old.a===a&&old.d===d&&old.zoom===zoom&&old.alpha===alpha&&
+   old.cut===!!toes&&old.drop===drop&&old.path.length===path.length&&
+   path.every((p,i)=>p.x*a-x===old.path[i].x*a-old.x&&p.y*d-y===old.path[i].y*d-old.y)&&
+   !old.target.isContextLost?.();
+  store.previous?.delete(id);
+  if(reuse){
+   item={...old,path,left,top,x,y};
+  }else{
+   const surface=item?.surface??nwRenderBuffer(ctx.canvas.ownerDocument);
+   // Avoid an oversized intermediate allocation on a tall-to-wide resize.
+   if(w*surface.height>6000000)surface.height=1;
+   surface.width=w;surface.height=h;
+   const target=surface.getContext('2d');
+   if(!target||target.isContextLost?.())return false;
+   target.setTransform(a,0,0,d,-x,-y);
+   target.lineJoin='round';target.globalAlpha=alpha;
+   if(!toes)target.translate(dx,drop);
+   target.beginPath();target.moveTo(path[0].x,path[0].y);
+   for(let i=1;i<path.length;i++)target.lineTo(path[i].x,path[i].y);
+   target.closePath();
+   target.strokeStyle='rgba(37,28,24,.24)';target.lineWidth=drop*.42;
+   target.shadowColor='rgba(29,24,19,.6)';target.shadowBlur=drop*.44;
+   target.shadowOffsetX=dx*.28;target.shadowOffsetY=drop*.22;target.stroke();
+   item={surface,target,W,H,a,d,zoom,alpha,drop,cut:!!toes,path,left,top,x,y,w,h};
+  }
   store.items.set(id,item);store.pixels+=w*h;
  }
  item.used=store.frame;

@@ -5,9 +5,26 @@ const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const current=require('../rw08/reference.json');
+const current=require('../rw15/reference.json');
+const trees=require('../rw14/reference.json');
+assert.equal(sha(opened(path.join(base,'tests/rw14/reference.json')).bytes),
+ 'fcd1cee242016e681aa713dcf9c49f78f16edbb7b8d62c3d6077a9c3dcba451a');
+assert.deepEqual(current.changed,trees.changed);
+assert.deepEqual(current.added,trees.added);
+assert.equal(current.landscapeProfile,trees.landscapeProfile);
+assert.equal(current.landscapeBindings,trees.landscapeBindings);
+const previous=require('../rw13/reference.json');
+assert.equal(sha(opened(path.join(base,'tests/rw13/reference.json')).bytes),
+ '03eb605e49c877aadbe2c9c2c6a429c511450d4a4c403baf4b3541d0011794bf');
+const reviewed=['nwCreatePreviewHost','nwWoodland','nwScatterPresentation','yardUpdate',
+ 'nwPngBounds','nwMountainWorld','decoratedWorld','nwDrawStudioScene','nwCreateScatterDraft','nwMountScatterEditor'];
+assert.deepEqual(current.changed.filter(k=>!reviewed.includes(k)),previous.changed);
+assert.deepEqual(current.changed.filter(k=>reviewed.includes(k)),reviewed);
+const additions=['nwForestTree','nwPlantTrees',...previous.added];
+additions.splice(additions.indexOf('nwTravelRaster'),0,'nwForestInputs');
+assert.deepEqual(current.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
-assert.equal(current.milestone,'RW-08');
+assert.equal(current.milestone,'RW-15');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
@@ -16,6 +33,12 @@ const receipt=JSON.parse(opened(path.join(folder,'A/receipt.json')).bytes);
 assert.equal(receipt.sha256,expected);
 assert.equal(receipt.milestone,current.milestone);
 assert.equal(receipt.bytes,current.bytes);
+const landscape=receipt.native.landscape;
+const profileName='src/consolidation/landscape/profile.json';
+assert.equal(sha(opened(path.join(base,profileName)).bytes),current.landscapeProfile);
+assert.equal(receipt.inputs[profileName],current.landscapeProfile);
+assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,184,94]);
+assert.equal(sha(JSON.stringify(landscape)),current.landscapeBindings,'complete landscape provider list');
 assert.equal(inventory.reference,reference);
 assert.deepEqual(inventory.stages.slice(25,-1).map(x=>x.id),history().map(x=>x.stage));
 const ast=n=>sha(JSON.stringify(n,(k,v)=>['start','end','raw'].includes(k)?undefined:typeof v==='bigint'?v.toString()+'n':v));
@@ -78,7 +101,35 @@ for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // supplies the complete catalog, including the later roadside additions.
 for(const [name,module,pin] of [
  ['terraceTile','elevation/render/terrace-style.js',current.terraceStyle],
+ ['rel10dLabels','camera/labels/contours.js',current.terrainLabels],
+ ['rel10dDraw','camera/labels/contours.js',current.terrainLabels],
+ ['nwCameraPresentation','camera/camera/atlas.js',current.cameraAtlas],
+ ['nwDrawCameraFrame','camera/camera/frames.js',current.cameraFrames],
+ ['nwPanArtwork','camera/camera/pan.js',current.panArtwork],
  ['nwTravelLand','camera/travel/overview.js',current.travelOverview],
+ ['nwTravelPresentation','camera/travel/presentation.js',current.travelPresentation],
+ ['nwTravelRestore','camera/travel/restore.js',current.travelRestore],
+ ['nwTravelRaster','camera/travel/raster.js',current.travelRaster],
+ ['@nwMountPreview.mapWorker','camera/travel/worker.js',current.travelWorker],
+ ['nwTravelPyramid','camera/travel/pyramid.js',current.travelPyramid],
+ ['nwCreateMapFrames','camera/navigation/scheduler.js',current.cameraScheduler],
+ ['nwCliffStamp','camera/terrain/cliff-stamps.js',current.cliffStamps],
+ ['nwDrawWaterScene','camera/terrain/water.js',current.waterRenderer],
+ ['r20Field','landscape/habitat/field.js',current.habitatField],
+ ['r20Paint','landscape/habitat/paint.js',current.habitatPaint],
+ ['nwForestTree','landscape/forest/trees.js',current.forestTrees],
+ ['nwPlantTrees','landscape/forest/trees.js',current.forestTrees],
+ ['nwWoodland','landscape/forest/stands.js',current.forestStands],
+ ['placeHighlands','landscape/placement/highlands.js',current.highlands],
+ ['placeUndergrowth','landscape/placement/undergrowth.js',current.undergrowth],
+ ['nwForestInputs','landscape/forest/picking.js',current.forestPicking],
+ ['nwScatterPresentation','landscape/forest/picking.js',current.forestPicking],
+ ['yardModel','landscape/placement/survey-cache.js',current.surveyCache],
+ ['nwPngBounds','landscape/render/export.js',current.pngBounds],
+ ['nwMountainWorld','landscape/studio/world.js',current.studioWorld],
+ ['decoratedWorld','landscape/studio/world.js',current.studioWorld],
+ ['yardUpdate','decorations/editing/commit.js',current.yardCommit],
+ ['nwMountScatterEditor','landscape/editor/scatter.js',current.scatterEditor],
  ['decorTabs','landscape/catalog/menu.js',current.decorMenu],
  ['decorCategoryLabels','decorations/catalog/choices.js',current.decorChoices],
  ['decorCategoryHelp','decorations/catalog/choices.js',current.decorChoices],
@@ -92,7 +143,8 @@ for(const [name,module,pin] of [
  assert.equal(owner.sha256,pin,name+' source');
  const {at,end}=after.index.get(name);
  const emitted=after.source.slice(at,end);
- assert(owner.bytes.toString().includes('export '+emitted),name+' emitted source');
+ const prefix=name==='@nwMountPreview.mapWorker'?'':'export ';
+ assert(owner.bytes.toString().includes(prefix+emitted),name+' emitted source');
 }
 const assigned={
  'elevation':['structure','maps-extra','interaction','rv4'],

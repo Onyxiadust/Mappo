@@ -1,5 +1,5 @@
-// Compare independently opened maps, including all rendered item identities
-// and saved overrides. The only volatile document member is savedAt.
+// Compare the historical layout, converted planting and cross-reader saves.
+// The only volatile document member is savedAt.
 const assert=require('node:assert/strict');
 const {join}=require('node:path');
 const {isDeepStrictEqual:equal}=require('node:util');
@@ -16,7 +16,7 @@ function open(api,bytes){
 function state(api,host){
   const view=host.view(),scene=api.nwPngScene(view);
   const {plan,project,scatter:source,palette,appearance}=scene;
-  const scatter=api.nwScatterPresentation(source,project,palette).instances;
+  const scatter=api.nwScatterPresentation(source,project,palette,appearance?.decorations).instances;
   const frame=api.yardModel(plan,project,source,scatter,appearance);
   assert.strictEqual(api.yardModel(plan,project,source,scatter,appearance),frame,'Per-plan cache');
   const lots=[...frame.lots].filter(([id])=>id!==api.freeYard);
@@ -92,13 +92,63 @@ function compare(a,b,label,reopened=false){
     }
   }
 }
-function edit(api,other,data,initial){
+// RRS-05 owns the original scatter layout. Derive expected sites from
+// its evaluated instances and check the entire native document outside
+// the consumed variants, dependent capability and added plants.
+function conversion(before,after,label){
+  const old=before.doc,doc=after.doc;
+  const plant=r=>r.appearance.kind==='builtin'&&['oak','pine','shrub'].includes(r.appearance.key);
+  const rows=doc.canvas.decorations,prior=old.canvas.decorations??[];
+  assert.deepEqual(rows.slice(0,prior.length),prior,label+' prior decorations');
+  const site=r=>r.x+','+r.y;
+  const occupied=new Set(prior.filter(r=>['oak','spruce','shrub','apple','pear','birch','cherry','cypress'].includes(r.kind)).map(site));
+  const seeded=new Map();
+  for(const t of before.scatter.filter(plant).sort((a,b)=>Number(a.appearance.key==='shrub')-Number(b.appearance.key==='shrub'))){
+    if(!occupied.has(site(t))&&!seeded.has(site(t)))seeded.set(site(t),t);
+  }
+  const count=seeded.size;
+  for(const r of rows.slice(prior.length,prior.length+count)){
+    const t=seeded.get(site(r));
+    assert(t,label+' missing original site '+site(r));
+    assert.equal(r.kind,t.appearance.key==='pine'?'spruce':t.appearance.key);
+    assert.equal(r.turn,t.rotationDegrees);
+    const span=r.kind==='spruce'?2*t.radius:t.radius;
+    assert(r.size>0);
+    assert.equal(r.scale,Math.max(.25,Math.min(3,span/r.size)),label+' seed size');
+    seeded.delete(site(r));occupied.add(site(r));
+  }
+  assert.equal(seeded.size,0,label+' dropped original plant');
+  const companions=rows.slice(prior.length+count);
+  if(old.canvas.landscapeEdited||!old.canvas.decorationDensity)assert.equal(companions.length,0);
+  for(const r of companions){
+    assert(['oak','shrub'].includes(r.kind)&&!occupied.has(site(r))&&r.size>0&&r.scale>0);
+    occupied.add(site(r));
+  }
+  const expected={...old,canvas:{...old.canvas,decorations:rows}};
+  const weight=vs=>vs.reduce((n,v)=>n+v.weight,0);
+  const sources=old.scatter.sources.flatMap(s=>{
+    const variants=s.variants.filter(v=>!plant(v));
+    return variants.length?[{...s,variants,density:s.density*(weight(variants)/weight(s.variants))}]:[];
+  });
+  if(sources.length)expected.scatter={...old.scatter,sources};
+  else{
+    delete expected.scatter;
+    expected.requiredDomains=old.requiredDomains.filter(d=>d!=='mappo.canvas-scatter/1');
+  }
+  for(const k of new Set([...Object.keys(doc),...Object.keys(expected)]))
+    assert(equal(doc[k],expected[k]),label+' unrelated document change in '+k);
+  assert(!after.scatter.some(plant));
+  return {seeded:count,companions:companions.length,plants:digest(rows.slice(prior.length)),free:digest(after.free??rows)};
+}
+
+function edit(api,other,data,initial,planted=false){
   const host=open(api,data);
   const rows=initial.values.free;
-  assert(!initial.counts.cleared&&!initial.counts.savedFree);
+  assert(!initial.counts.cleared);
+  assert.equal(initial.counts.savedFree,planted?416:0);
   const groups=rows.filter(r=>r.kind==='scree');
   assert.equal(groups.length,10);
-  assert.equal(rows.length,1271);
+  assert.equal(rows.length,planted?1384:1271);
   assert.equal(rows.filter(r=>r.kind==='riverstone').length,3);
   const parents=rows.filter(r=>r.kind==='outcrop');
   assert.equal(parents.length,64);
@@ -124,7 +174,12 @@ function edit(api,other,data,initial){
     const current=state(api,host);
     assert.deepEqual(expected,current.values.free,step);
     assert.equal(current.counts.cleared,expected!==rows);
-    if(cross)compare(current,state(other,open(other,current.save)),trails+' '+step+' cross-open',true);
+    if(cross){
+      const peer=state(other,open(other,current.save));
+      if(planted)assert.deepEqual(peer.values,current.values,step+' saved edit in historical reader');
+      else conversion(current.values,peer.values,step+' historical edit');
+      compare(current,state(api,open(api,current.save)),step+' edit reopen',true);
+    }
     steps.push({step,revision:host.view().revision,rows:expected.length,
       document:digest(current.values.doc),placements:digest(current.values.free)});
   }
@@ -139,14 +194,23 @@ function processMap(reference,candidate,row){
   assert.equal(input.sha256,row.sha256,row.file);
   const left=state(reference,open(reference,input.bytes));
   const right=state(candidate,open(candidate,input.bytes));
-  compare(left,right,row.file+' direct read');
+  const planting=conversion(left.values,right.values,row.file);
+  assert.deepEqual(right.values.plan,left.values.plan,row.file+' plan');
+  assert.deepEqual(right.extra.owners,left.extra.owners,row.file+' ownership');
   const a=state(candidate,open(candidate,left.save));
   const b=state(reference,open(reference,right.save));
-  compare(left,a,row.file+' restored save in direct editor',true);
-  compare(right,b,row.file+' direct save in restored editor',true);
-  compare(a,b,row.file+' both reloads');
+  compare(right,a,row.file+' restored save in direct editor',true);
+  // The old reader lacks the planted woodland index, so its automatic
+  // undergrowth can differ. It must still read every saved row and shape.
+  for(const key of ['doc','saved','plan','scatter','lots'])
+    assert(equal(b.values[key],right.values[key]),row.file+' cross-open '+key);
+  assert.deepEqual(b.extra.owners,right.extra.owners);
   const edits=row.file===trails?edit(reference,candidate,input.bytes,left):undefined;
-  if(edits)assert.deepEqual(edits,edit(candidate,reference,input.bytes,right));
+  if(edits){
+    const current=edit(candidate,reference,input.bytes,right,true);
+    assert.deepEqual(current.steps.map(s=>[s.step,s.revision]),edits.steps.map(s=>[s.step,s.revision]));
+    planting.edits=current;
+  }
   const {free}=left.values;
   const added=left.counts.items-row.reference;
   assert(added>=0&&added<=free.length);
@@ -155,7 +219,7 @@ function processMap(reference,candidate,row){
   const hashes=fields=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,digest(v)]));
   const data={map:row.file,fixture:input.sha256,free:free.length,scree:free.filter(r=>r.kind==='scree').length,
     owners:left.counts.owners,scatter:left.counts.scatter,items:left.counts.items,equalDigests:hashes(left.values)};
-  return {...data,...left.counts,added,kinds:left.kinds,extra:hashes(left.extra),edits};
+  return {...data,...left.counts,added,kinds:left.kinds,extra:hashes(left.extra),edits,planting};
 }
 function summarize(rows){
   const sum=k=>rows.reduce((a,row)=>a+row[k],0);
@@ -181,4 +245,4 @@ function summarize(rows){
   assert.equal(rows.find(r=>r.map===trails).edits.companions.length,10);
   return {total,signature,rows};
 }
-module.exports={open,state,processMap,summarize};
+module.exports={open,state,processMap,summarize,conversion};

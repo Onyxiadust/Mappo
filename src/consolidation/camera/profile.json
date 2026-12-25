@@ -14,6 +14,12 @@
     ],
     "declare": [
       {
+        "before": "rel10dDraw",
+        "add": [
+          "rel10dLabels"
+        ]
+      },
+      {
         "before": "nwDrawNative",
         "add": [
           "nwCliffStores",
@@ -88,7 +94,8 @@
       "terrain/base.js",
       "render/presentation.js",
       "travel/raster.js",
-      "travel/pyramid.js"
+      "travel/pyramid.js",
+      "travel/restore.js"
     ],
     "provide": [
       "nwStillBase",
@@ -117,7 +124,8 @@
           "nwTravelPresentation",
           "nwDrawCameraFrame",
           "nwTravelRaster",
-          "nwTravelPyramid"
+          "nwTravelPyramid",
+          "nwTravelRestore"
         ]
       }
     ],

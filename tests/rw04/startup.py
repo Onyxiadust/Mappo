@@ -57,6 +57,7 @@ def inspect(page, row, blocked):
     require(data['covered'] and data['loader']<first['ms'], 'No full startup screen')
     require(not data['legacy'] and not data['earlyMap'], 'Exposed unfinished editor')
     require(first['primed']=='true' and first['city']=='High Pass', 'Opening view was not cached')
+    # High Pass includes the independent crowns in its 707.678 by 548.12 m footprint.
     require(first['base']=='8192x6345', 'Wrong cache geometry')
     require(first['source']==('idle' if blocked else 'worker'), 'Missing cache source')
     require(bool(data.get('denied'))==blocked, 'Wrong worker path')
@@ -81,7 +82,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--blocked',action='store_true')
     args = parser.parse_args()
-    pin = json.loads((HERE.parent/'rw08/reference.json').read_bytes())['sha256']
+    pin = json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw,args.engine)
         try:

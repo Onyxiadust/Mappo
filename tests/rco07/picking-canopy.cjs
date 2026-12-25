@@ -9,13 +9,15 @@ const examples=[
  ['Wildmere',644,'e377ad34cb7d20cbdc120578eb78ac3fe626611b171e0802da25ae3fc7d59a11']
 ];
 
-function canopy(api){
+// The legacy input, before planting, is still the scatter geometry used
+// to assign the sites. Exercise both pickers on those exact instances.
+function canopy(api,reader=api){
  return examples.map(([name,count,expected])=>{
   const file=opened(join(__dirname,'../rrs/fixtures',name+'-RDA-20.mappo.json'));
   assert.equal(file.sha256,expected);
-  const host=api.nwCreateEditorHost();
+  const host=reader.nwCreateEditorHost();
   host.open(new Uint8Array(file.bytes));
-  const view=host.view(),{scatter,project,palette}=api.nwPngScene(view);
+  const view=host.view(),{scatter,project,palette}=reader.nwPngScene(view);
   const {instances}=api.nwScatterPresentation(scatter,project,palette);
   const original=sha(JSON.stringify(instances));
   const woods=api.nwWoodSets.get(instances);

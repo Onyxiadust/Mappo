@@ -151,8 +151,8 @@ for(const key of ['nwPickWindow','nwPickNativeCandidates','nwSettlementEdgeHits'
   assert(find(current,key));
 assert.equal(order,'fbc7604130f19898d92ebfb1912e5cef2bfe0833b61d134c5095e6a479520707');
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const candidate=require('../rw08/reference.json');
-assert.equal(candidate.milestone,'RW-08');
+const candidate=require('../rw15/reference.json');
+assert.equal(candidate.milestone,'RW-15');
 assert.equal(direct.sha256,candidate.sha256);
 assert.equal(direct.bytes.length,candidate.bytes);
 // Preserve all previously reviewed integrations and pin the exact layer sources.
@@ -161,6 +161,7 @@ const edits={
   nwDrawWorldContours:candidate.worldContours,
   nwDrawNative:candidate.riverRenderer,
   nwRenderPresentation:candidate.presentation,
+  nwDrawStudioScene:candidate.studioRenderer,
   NW_ADMIN_LAYERS:candidate.layerKinds,
   names:candidate.layerLabels,
   'nwMountPreview/yardUI':candidate.yardEditor,
@@ -174,8 +175,30 @@ const yard=find(scope(current,'nwMountPreview'),'yardUI');
 const yardSource=after.source.slice(yard.start,yard.end);
 assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
-assert.equal(promoted.length,54);
+assert.equal(promoted.length,53);
 const mount=scope(current,'nwMountPreview');
+// Compare each scoped provider to the emitted declaration as well as
+// checking its enclosing function in the top-level inventory.
+for(const [path,parent,keys,pin] of [
+  ['camera/navigation/queue.js','nwMountPreview',['scrollPace','mapFrames'],candidate.cameraQueue],
+  ['landscape/forest/admission.js','nwCreatePreviewHost',
+   ['decodeForOpen','scatterDocument','scatterHistoryEntry'],candidate.forestAdmission],
+  ['decorations/editor/placement.js','nwMountPreview',['mountDecorPlacement','decorations'],candidate.decorPlacement],
+  ['landscape/editor/acceptance.js','nwCreateScatterDraft',['matchesAcceptance'],candidate.scatterAcceptance],
+  ['landscape/editor/reopen.js','nwMountPreview',['show'],candidate.editorReopen]
+]){
+  const input=opened(join(base,'src/consolidation',path));
+  assert.equal(input.sha256,pin,path+' source');
+  const text=input.bytes.toString('utf8');
+  const module=acorn.parse(text,{ecmaVersion:'latest',sourceType:'module'});
+  const list=module.body.filter(n=>n.type!=='ImportDeclaration').map(n=>n.declaration??n);
+  assert.deepEqual(list.map(name),keys,path+' declarations');
+  for(const node of list){
+    const live=find(scope(current,parent),name(node));
+    assert.equal(ast(node),ast(live),path+' emitted AST');
+    assert.equal(text.slice(node.start,node.end),after.source.slice(live.start,live.end),path+' emitted source');
+  }
+}
 for(const event of ['pointerleave','contextlost']){
   const listeners=list=>list.filter(n=>name(n).startsWith('@canvas.addEventListener:'+event));
   const prior=listeners(scope(earlier,'nwMountPreview'));

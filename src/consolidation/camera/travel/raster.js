@@ -16,7 +16,7 @@ export function nwTravelRaster(surface,job,part){
   ctx.clearRect(0,0,width,height);
   ctx.lineJoin='miter';ctx.lineCap='butt';
   nwRenderPresentation(ctx,{scene,view:{...view,camera,width,height,dpr:1}},{
-   lighting,contrastOutlines,detailSpan:span,contourOverlay:{},selected:[]
+   lighting,contrastOutlines,detailSpan:span,contourOverlay:{},selected:[],backgroundTile:true
   });
   if(ctx.isContextLost?.())throw Error('Lost preview surface');
  }finally{ctx.restore()}

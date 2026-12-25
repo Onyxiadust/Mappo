@@ -226,8 +226,10 @@ export function mountDecorPlacement(){
    return commitDecoration(sample,e.shiftKey);
   }
   function commitDecoration(sample,repeat){
-   const {id,r,rows}=sample,before=tool.base,prev=tool;
-   const state=yardUpdate(before,id,sample.next?rows.map((row,i)=>i===sample.wallIndex?sample.next:row):[...rows,r]);
+   const {id,r}=sample,before=tool.base,prev=tool;
+   const independent=id===freeYard&&!sample.next&&(r.kind==='oak'||r.kind==='spruce'||r.kind==='shrub');
+   const rows=independent?(before.document.canvas?.decorations??[]):sample.rows;
+   const state=yardUpdate(before,id,sample.next?rows.map((row,i)=>i===sample.wallIndex?sample.next:row):[...rows,r],independent);
    stop();
    try{
     previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(state)});

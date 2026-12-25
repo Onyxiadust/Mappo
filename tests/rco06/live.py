@@ -32,7 +32,7 @@ def fixture(name):
     return path, json.loads(data)
 
 
-def exercise(page, report, blocked, digest=None):
+def exercise(page, report, blocked, digest=None, fixture_control=None):
     frames = report['frames'] = {}
     poses = report['camera'] = {}
 
@@ -44,7 +44,9 @@ def exercise(page, report, blocked, digest=None):
 
     def open_map(name):
         path, doc = fixture(name)
-        ui('open').set_input_files(path)
+        source = (dict(name=path.name, mimeType='application/json',
+                       buffer=json.dumps(fixture_control(doc),separators=(',',':')).encode()) if fixture_control else path)
+        ui('open').set_input_files(source)
         page.wait_for_function('!document.querySelector("#nw-open").hasAttribute("aria-busy")')
         if ui('replace-discard').is_visible():
             ui('replace-discard').click()
@@ -213,9 +215,10 @@ def render(page,row):
     print('PASS late-frame ordering and native camera comparisons',flush=True)
 
 
-def terrain(page,row):
+def terrain(page,row,fixture_control=None):
     path, doc = fixture(TRAILS)
-    world = page.evaluate('text=>liveRender.open(text)',path.read_text())
+    text = json.dumps(fixture_control(doc),separators=(',',':')) if fixture_control else path.read_text()
+    world = page.evaluate('text=>liveRender.open(text)',text)
     require(world==doc['project']['world']['id'], 'Wrong terrain map')
     row.update(page.evaluate('liveRender.terrain()'))
 

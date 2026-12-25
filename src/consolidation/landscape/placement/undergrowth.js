@@ -20,8 +20,8 @@ export function placeUndergrowth({limit, m, occupy, openGround, plan, publicRadi
    const stands=[],crownClear=nwForestRims(plan.areas,m);
    for(const plot of woods.plots.values()){
     const {source,trees,gaps,step}=plot;
-    if(!trees.length||!source.density)continue;
-    const blocked=source.operations.filter(o=>o.mode==='erase').map(o=>o.shape).concat(source.exclusions.custom);
+    if(!trees.length||source.density===0)continue;
+    const blocked=(source.operations??[]).filter(o=>o.mode==='erase').map(o=>o.shape).concat(source.exclusions?.custom??[]);
     const suppressed=new Set(source.suppressed);
     const parents=trees.filter(t=>t.appearance.key!=='shrub');
     const removals=suppressed.size>0;
@@ -41,6 +41,9 @@ export function placeUndergrowth({limit, m, occupy, openGround, plan, publicRadi
      return openGround(p,r,source.exclusions)&&crownClear(p,r);
     }
     function grow(t,pass){
+     // Only the initial forest survey may add woody plants. The live
+     // ground detail pass keeps fallen timber, ferns and leaf litter.
+     if(!woods.planting&&pass!==1&&pass!==2)return;
      if(pass>=8&&!gaps.length)return;
      const salt=nwGroundSeed(t.id),rnd=k=>nwGroundHash(salt,k,pass);
      const a=rnd(1)*Math.PI*2-Math.PI;

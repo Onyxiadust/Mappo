@@ -18,7 +18,7 @@ Follow the [preview guide](../rco08/README.md) for Node and browser dependencies
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-08.html
+app=artifacts/preview/MappoStudio-RW-09.html
 for browser in firefox chromium
 do
   python3 -Bu tests/rw07/valleys.py "$browser" "$app" "valley-$browser"

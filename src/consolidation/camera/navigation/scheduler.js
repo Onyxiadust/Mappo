@@ -1,7 +1,7 @@
 // navigation · scheduler
 
 
-export function nwCreateMapFrames(win,draw,delay=()=>160){
+export function nwCreateMapFrames(win,draw,delay=()=>160,prioritize=null){
  let frame=null,idle=null,moving=false,deadline=null,restoringFrame=false;
  function stopIdle(){
   if(idle!==null)win.clearTimeout(idle);
@@ -14,7 +14,8 @@ export function nwCreateMapFrames(win,draw,delay=()=>160){
  function resume(){
   // Wheel input arrives before its first animation tick. Retire only the
   // stale restoration, leaving queued edits and ordinary paints alone.
-  const pending=idle!==null||restoringFrame||deadline!==null;
+  const interrupted=prioritize?.(false);
+  const pending=interrupted||idle!==null||restoringFrame||deadline!==null;
   stopIdle();
   if(restoringFrame)cancel();
   deadline=null;
@@ -28,7 +29,13 @@ export function nwCreateMapFrames(win,draw,delay=()=>160){
   }
  }
  function queue(navigate=false,restoring=false,settleAt=null,yielded=false){
-  if(navigate){moving=true;restoringFrame=false;deadline=settleAt;stopIdle();}
+  if(navigate){
+   // Only a confirmed wheel endpoint or a released drag can skip the
+   // quiet interval. Intermediate frames still use the motion preview.
+   const final=settleAt!==null;
+   const early=prioritize?.(final);
+   moving=true;restoringFrame=false;deadline=final&&early?0:settleAt;stopIdle();
+  }
   if(frame!==null)return;
   restoringFrame=restoring;
   const requested=win.performance.now();

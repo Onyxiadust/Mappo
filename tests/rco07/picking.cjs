@@ -14,7 +14,8 @@ assert.equal(original.sha256,reference,'Expected the sealed RRS-05 editor');
 assert.equal(input.sha256,digest,'Unexpected editor digest');
 assert(digest!==reference&&!history().some(row=>row.sha256===digest),'Expected the direct editor');
 const before=load(original),after=load(input);
-const picks=corpus(before,after,input.path);
+const planted=digest===require('../rw15/reference.json').sha256;
+const picks=corpus(before,after,input.path,planted);
 // Calibrated independently on RRS-05. Include locations, kind, zoom, every
 // candidate and ordered settlement hits. Matching counts alone cannot pass.
 assert.equal(picks.signature,'388ba4699e1034f8b5549903ae7917bbc3bfc2dbe326ebb27fd747fb60fddee0');
@@ -22,7 +23,7 @@ assert.equal(picks.pruned,3388);
 assert.equal(picks.edges,3121);
 const index=indexCheck(before,after);
 function extra(api){
- return {canopy:canopy(api),priority:priority(api),edited:edited(api)};
+ return {canopy:canopy(api,planted?before:api),priority:priority(api),edited:edited(api,planted&&api===before?after:null)};
 }
 const expected=extra(before),actual=extra(after);
 assert.deepEqual(actual,expected);

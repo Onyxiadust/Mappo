@@ -6,10 +6,10 @@ import {
   nwEmptyCanvas,
 } from "mappo:native";
 
-export function yardUpdate(view,id,rows){
+export function yardUpdate(view,id,rows,independent=false){
  if(id===freeYard){
   const state={...(view.document.canvas??nwEmptyCanvas())};
-  if(state.decorationDensity!==undefined)state.landscapeEdited=true;
+  if(!independent&&state.decorationDensity!==undefined)state.landscapeEdited=true;
   if(rows.length)state.decorations=rows;else delete state.decorations;
   return state;
  }

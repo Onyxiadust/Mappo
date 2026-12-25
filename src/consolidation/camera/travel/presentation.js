@@ -27,6 +27,7 @@ import {
   vergeDensity,
 } from "../../landscape/ground/settings.js";
 
+import {nwTravelMotion} from './motion.js';
 import {nwTravelPyramid} from "./pyramid.js";
 import {countryPaint} from "../ground/sampler.js";
 
@@ -34,6 +35,12 @@ export function nwTravelPresentation(ctx,frame,options){
  const {scene,view}=frame,{camera,width,height,mode,quality,dpr,groundDetail,scatterDetail,waterDetail,roadDetail,architecture,previewArchitecture}=view;
  let sheet=nwTravelSheets.get(ctx);
  if(sheet)sheet.active=false;
+ const state=ctx.canvas?.dataset;
+ const prior=sheet?.pyramid?.restore;
+ if(prior&&(options.motion||!options.resume)){
+  prior.cancel();
+  if(options.motion)state.rwRestore='motion';
+ }
  const liveMap=ctx.canvas?.id==='nw-map'&&ctx.canvas.isConnected&&!!ctx.canvas.ownerDocument?.defaultView;
  if(liveMap&&ctx.canvas.dataset.rwMotion!==String(!!options.motion))
   ctx.canvas.dataset.rwMotion=String(!!options.motion);
@@ -41,6 +48,8 @@ export function nwTravelPresentation(ctx,frame,options){
     (options.terrainMode??'relief')!=='relief'||sheet.key[0]!==scene)){
   sheet.pyramid.dispose();nwTravelSheets.delete(ctx);sheet=null;
  }
+ // An edit or a cancelled gesture can finish without a worker reply.
+ if(!options.motion&&!options.resume)sheet?.pyramid?.resume();
  if(!options.allowPreview||mode!=='artistic'||scene.draft||options.live||
     options.marquee||options.roofDraft||options.mountainDraft||options.yardUI?.busy?.()||
     (options.terrainMode??'relief')!=='relief'||(!options.motion&&options.overview))
@@ -75,7 +84,35 @@ export function nwTravelPresentation(ctx,frame,options){
   return nwCameraPresentation(ctx,frame,{...options,travelSheet:sheet});
  }
  if(options.hover)return nwCameraPresentation(ctx,frame,options);
- const stats=nwCameraPresentation(ctx,frame,options);
+ const restore=sheet.pyramid?.restore;
+ const asyncDraw=options.resume&&sheet.pyramid?.online&&!restore.disabled;
+ let stats;
+ if(asyncDraw){
+  // Preserve the previous camera until the replacement is complete. An
+  // interrupted job may not consume a still or publish an empty atlas.
+  const original=nwCameraStill.get(ctx);
+  const applied=state.rwApplied;
+  try{
+   stats=nwCameraPresentation(ctx,frame,{...options,full:restore.start(options.resume)});
+   restore.cancel();
+   if(state.rwApplied===applied){
+    state.rwRestore='reuse';state.rwApplied=String(Number(applied||0)+1);
+   }
+  }catch(error){
+   if(error!==restore.pending)throw error;
+   if(original)nwCameraStill.set(ctx,original);
+   state.rwMotion='true';sheet.active=true;
+   const preview=nwTravelMotion(ctx,frame,options,sheet);
+   restore.model(scene,view,options.yardUI);
+   return preview;
+  }
+ }else{
+  if(options.resume&&restore)state.rwRestore='fallback';
+  stats=nwCameraPresentation(ctx,frame,options);
+ }
+ // The sharp image (including an exact cache hit) now belongs to the
+ // editor. A pending or superseded request never reaches this point.
+ if(options.resume)sheet.pyramid?.resume();
  if(ctx.isContextLost?.())return stats;
  const still=nwCameraStill.get(ctx);
  const matching=still?.key[0]===scene&&still.camera.zoom===camera.zoom&&

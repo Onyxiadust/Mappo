@@ -17,9 +17,25 @@
 4. **Keep reproducible evidence.** Record the source revision and local changes or a source manifest, build and verification commands, output filename, byte count, SHA-256 and actual test outcomes with the maintained source. Preserve a recoverable local source checkpoint before delivery. Identify byte-identical builds and distinguish local verification from hosted qualification.
 5. **Stop delivery on failure.** Missing source, missing dependencies, a failed or skipped required check, a stale output or any unexplained mismatch blocks delivery. Do not attach a fallback build, claim completion or treat a successful browser launch as proof. Repair the source or build process and rerun verification. If blocked, report the failed check and what remains.
 
-### RW-08 · Current local editor preview
+### RW-15 · Current local editor preview
 
-The [decoration library checkpoint](tests/rw08/README.md) records the current sources and tests for `MappoStudio-RW-08.html`. Test [valley relief](tests/rw07/README.md) beside real water as well as raised terrain. Verify [contour heights](tests/rw06/README.md) using saved generated and authored maps as well as High Pass. Keep the [layer visibility](tests/rw05/README.md), [startup](tests/rw04/README.md), [river contour](tests/rw03/README.md) and [zoom cache](tests/rw02/README.md) checks active. The earlier timing exceptions apply only to the RCO-08 bytes.
+The [vegetation checkpoint](tests/rw15/README.md) covers `MappoStudio-RW-15.html`. It exercises overlapping shrubs in RW-14 saves, checks that clearing a tree leaves its center empty and verifies independent plant edits in Firefox and Chromium. The worker checks cover maps with and without remaining rock scatter.
+
+### RW-14 · Editable trees
+
+The [tree checkpoint](tests/rw14/README.md) covers `MappoStudio-RW-14.html`. It checks independent tree decorations through World generation, the Forest brush, edits, history and reopening existing maps. High Pass and Fernford have new artwork. Compare redraw behavior with RW-13 and verify the new tree layer between Studio and the editor.
+
+### RW-13 · Water rendering
+
+The [water checkpoint](tests/rw13/README.md) covers `MappoStudio-RW-13.html`. Compare the same settled views with RW-12 in Firefox and Chromium. Check exact shoreline pixels, overlapping water, islands, falls, fractional scaling and style changes. Keep the fallback for nonstandard transforms. Measure release to full detail separately from any instrumented canvas calls.
+
+### RW-12 · Ground and cliff artwork
+
+The [artwork reuse checkpoint](tests/rw12/README.md) covers `MappoStudio-RW-12.html`. Keep map worker caches private to their scene. Check that overview work leaves visible ground tiles intact. Verify cliff stamp reuse and invalidation with the same bounds, pixel phase and road cuts. Compare identical camera gestures in Firefox and Chromium against the previous verified preview, including warm pans, interrupted redraws and map replacement. Time tests separately from concurrent qualification jobs.
+
+### Earlier camera and artwork checks
+
+The [camera priority checkpoint](tests/rw11/README.md) covers `MappoStudio-RW-11.html`. Check the time to full detail while the overview is building and after it finishes. Confirm background caching resumes after movement and that only the latest view appears. Keep the [redraw checkpoint](tests/rw10/README.md) active. Verify interrupted redraws, exact settled pixels, viewport labels, cache reuse and picking in both browsers. Keep the [first movement checkpoint](tests/rw09/README.md) active. Check first movement on High Pass and saved maps in Firefox and Chromium, including wide windows. Keep the [decoration library](tests/rw08/README.md) checks active. Test [valley relief](tests/rw07/README.md) beside real water as well as raised terrain. Verify [contour heights](tests/rw06/README.md) using saved generated and authored maps as well as High Pass. Keep the [layer visibility](tests/rw05/README.md), [startup](tests/rw04/README.md), [river contour](tests/rw03/README.md) and [zoom cache](tests/rw02/README.md) checks active. The earlier timing exceptions apply only to the RCO-08 bytes.
 
 On 24 December 2026 the owner accepted three p95 exceptions for the RCO-08 local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
 

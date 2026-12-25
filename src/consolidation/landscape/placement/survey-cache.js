@@ -1,4 +1,7 @@
 // placement · survey cache
+import {nwWorldCapacity} from "mappo:native";
+import {nwValidateCanvas} from "../persistence/canvas.js";
+import {nwForestInputs} from "../forest/picking.js";
 import {
   freeYard,
 } from "../../decorations/persistence/ownership.js";
@@ -56,6 +59,15 @@ export function yardModel(plan,project,source,existing,appearance){
   const generated=new Map();
   for(const [id,lot] of lots)if(!lot.saved)generated.set(id,lot.rows);
   lastYardSurvey={key,generated,wild:free.slice(manual)};
+ }
+ // A later edit to a generated prop stores the free list. Reserve room
+ // for that transaction and a duplicate within the existing world budget.
+ // This bound applies only to optional generated detail, never saved rows.
+ const inputs=nwForestInputs.get(existing);
+ if(inputs&&manual&&free.length>manual&&appearance.objects&&project?.world){
+  const {combinedRecords}=nwValidateCanvas(appearance,project,undefined,inputs.palette,inputs.scatter).summary;
+  const room=nwWorldCapacity(project.world).entities-combinedRecords;
+  free.length=Math.min(free.length,manual+Math.max(0,room-1));
  }
  for(const [id,lot] of lots)lot.rows.forEach((r,i)=>items.push(yardObject(id,lot.anchor,r,i)));
  // Keep the original indices for map edits. Pick figures before their bases.

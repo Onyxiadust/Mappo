@@ -43,7 +43,7 @@ metrics="""(canvas,first)=>{
 def exercise(page, row):
     ui = lambda key: page.locator('#nw-' + key)
     canvas = ui('map')
-    doc = json.loads(api['LAND']['SOURCE'].read_bytes())
+    doc = api['shared_landscape'](json.loads(api['LAND']['SOURCE'].read_bytes()))
     doc['workspace']['view']['camera'] = api['LAND']['CAMERA']
     data = json.dumps(doc, separators=(',', ':')).encode()
     row['probes'] = []

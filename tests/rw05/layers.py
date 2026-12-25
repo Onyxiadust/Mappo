@@ -45,6 +45,8 @@ def check(page, row, folder, baseline):
     def frame(key, picture=False):
         page.mouse.move(4,4)
         page.wait_for_function('!document.querySelector(".nw-camera-layer,.nw-pan-ink,.nav-drag")')
+        # The motion canvas can outlive the transient drag overlay.
+        page.wait_for_function("""document.querySelector('#nw-map').dataset.rwMotion!=='true'""")
         data = frames[key] = canvas.evaluate(browser['FRAME'])
         if picture:
             data['png'] = sha256(page.screenshot(path=folder/(key+'.png'))).hexdigest()
@@ -136,6 +138,26 @@ def check(page, row, folder, baseline):
     require(sha256(raw).hexdigest()==TRAILS_HASH,'Wrong Old Trails fixture')
     town = json.loads(raw)
     open_map(town,TOWN)
+    if not baseline:
+        # Opening a scatter-era map plants its trees before any layer actions.
+        admitted = save()
+        for k in ('project','palette'):
+            require(admitted.get(k) == town.get(k), 'Tree placement changed ' + k)
+        before = dict(town['canvas'])
+        after = dict(admitted['canvas'])
+        plants = after.pop('decorations')
+        existing = before.pop('decorations', [])
+        require(after == before and plants[:len(existing)] == existing, 'Canvas changes beyond trees')
+        new = plants[len(existing):]
+        require(new and all(r['kind'] in ('oak', 'spruce', 'shrub') for r in new), 'Unexpected new decorations')
+        require(not any(v['appearance'].get('key') in ('oak','pine','shrub')
+                    for source in admitted.get('scatter',{}).get('sources',[])
+                    for v in source['variants']), 'Tree scatter survived admission')
+        row['plantedTrees'] = sum(r['kind']!='shrub' for r in new)
+        row['plantedShrubs'] = len(new)-row['plantedTrees']
+        require(sum(r['kind']!='shrub' for r in new[:106])==84 and row['plantedShrubs']>=22, 'Wrong forest composition')
+        require(len({(r['x'],r['y']) for r in new})==len(new), 'Duplicate plant positions')
+        town = admitted
     click_item(SHRUB,'Shrub')
     click_item(CART,'Farm cart')
     ui('view-layers').click()
@@ -207,7 +229,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--rw04',action='store_true',help='Reproduce behavior on the archived preview')
     args = parser.parse_args()
-    checkpoint = HERE.parent/'rw04' if args.rw04 else HERE.parent/'rw08'
+    checkpoint = HERE.parent/'rw04' if args.rw04 else HERE.parent/'rw15'
     pin = json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     args.output.mkdir(parents=True,exist_ok=False)
     with sync_playwright() as pw:

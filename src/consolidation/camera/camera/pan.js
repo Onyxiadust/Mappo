@@ -22,6 +22,7 @@ import {
 } from "../../elevation/terrain/contours.js";
 
 export function nwPanArtwork(ctx,frame,options,key,previous,viewportLabels){
+ const full=options.full??nwRenderPresentation;
  const {scene,view}=frame,{camera,width,height,dpr}=view;
  const {width:bw,height:bh}=ctx.canvas;
  if(options.overview||!ctx.resetTransform||Math.abs(width*dpr-bw)>1e-6||
@@ -36,7 +37,7 @@ export function nwPanArtwork(ctx,frame,options,key,previous,viewportLabels){
      camera.zoom<=previous.camera.zoom*1.45&&key.every((v,i)=>v===previous.key[i])&&
      nwPreviewCrop(previous,camera,width,height)&&!previous.surface.getContext('2d')?.isContextLost?.()){
    const start=performance.now();
-   const stats=nwRenderPresentation(ctx,frame,options);
+   const stats=full(ctx,frame,options);
    nwCameraCosts.set(ctx,performance.now()-start);
    return {...previous,displayStats:stats};
   }
@@ -93,7 +94,7 @@ export function nwPanArtwork(ctx,frame,options,key,previous,viewportLabels){
    }
   }
  }
- const surface=previous?.surface??nwRenderBuffer(ctx.canvas.ownerDocument);
+ const surface=(!options.full&&previous?.surface)||nwRenderBuffer(ctx.canvas.ownerDocument);
  if(surface.height>h)surface.height=h;
  if(surface.width!==w)surface.width=w;
  if(surface.height!==h)surface.height=h;
@@ -117,7 +118,7 @@ export function nwPanArtwork(ctx,frame,options,key,previous,viewportLabels){
  target.save();
  try{
   target.setTransform(dpr,0,0,dpr,0,0);target.lineJoin='miter';target.lineCap='butt';
-  image.stats=nwRenderPresentation(target,{scene,view:{...view,camera:image.camera,width:image.w,height:image.h}},
+  image.stats=full(target,{scene,view:{...view,camera:image.camera,width:image.w,height:image.h}},
    {...options,detailSpan:Math.max(width,height),
     baseOwner:viewportLabels?null:ctx,contourOverlay:separate?image:null,
     insetX:viewportLabels?px/dpr:0,insetY:viewportLabels?py/dpr:0,

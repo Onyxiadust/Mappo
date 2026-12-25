@@ -35,7 +35,7 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
  const resolution=z*Math.abs(c.getTransform().a||1);
  const cache=field.ink??=new WeakMap();
  function visit(i,j){
-  const rows=field.tile(i,j,fine);
+  const rows=field.tile(i,j,fine,view.backgroundTile);
   if(!rows)return;
   const old=cache.get(rows);
   // Cliff depths are culled per view. Never reuse the unprojected height
@@ -115,7 +115,9 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
    sprites.push(x,y,r,kind,Math.floor(nwGroundHash(seed,111,53)*4)%4);
   }
   const tile=stain?.finish()??null;
-  cache.set(rows,{key,tile,sprites,zoom:z,rims:rims?[...rims]:null});
+  // A background pass at a different scale must not replace the camera's
+  // painted tile, even when both passes share the same distance samples.
+  if(!view.backgroundTile||!old)cache.set(rows,{key,tile,sprites,zoom:z,rims:rims?[...rims]:null});
   if(tile)c.drawImage(tile,i*32-8,j*32-8,48,48);
   if(sprites.length)draw.push(sprites);
  }

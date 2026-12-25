@@ -13,7 +13,7 @@ The offline editor opens with a compass and a status message. The initial screen
 Follow the [clean build instructions and browser prerequisites](../rco08/README.md). With the preview built, run from the maintained source root.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-08.html
+app=artifacts/preview/MappoStudio-RW-09.html
 python3 -Bu tests/rw04/startup.py firefox "$app" firefox-startup.json
 python3 -Bu tests/rw04/startup.py firefox "$app" firefox-idle.json --blocked
 python3 -Bu tests/rw04/startup.py chromium "$app" chromium-startup.json

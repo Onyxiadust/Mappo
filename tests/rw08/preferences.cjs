@@ -1,4 +1,4 @@
-// node --expose-internals tests/rw08/preferences.cjs RW-07.html RW-08.html new-report.json
+// node --expose-internals tests/rw08/preferences.cjs RW-07.html RW-15.html new-report.json [--rw08]
 // Only the in-memory copies of test data are altered in the negative controls.
 const assert=require('node:assert/strict');
 const {opened,reference,writeNew}=require('../rco01/common.cjs');
@@ -6,10 +6,14 @@ const {readEditor}=require('../rco04/compare-adapter.cjs');
 const {inspect}=require('../rco05/maps-api.cjs');
 const {checks}=require('../rco05/maps-appearance.cjs');
 const groups=require('./categories.json');
-assert.equal(process.argv.length,5);
+const archived=process.argv[5]==='--rw08';
+assert.equal(process.argv.length,archived?6:5);
+const pin=archived?require('./reference.json'):require('../rw15/reference.json');
+assert.equal(pin.milestone,archived?'RW-08':'RW-15');
 const [previous,current,report]=process.argv.slice(2);
 const left=opened(previous),right=opened(current);
-assert.equal(right.sha256,require('./reference.json').sha256);
+assert.equal(right.sha256,pin.sha256);
+assert.equal(right.size,pin.bytes);
 assert([reference,require('../rw07/reference.json').sha256].includes(left.sha256));
 
 const {decorBook}=readEditor(right,['decorBook'],true);

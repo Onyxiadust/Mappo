@@ -67,7 +67,7 @@ function crowns({api,paint,digest}){
  return {single,branch,half,edge,near,stored};
 }
 
-function forests({api,open,frame,digest}){
+function forests({api,open,frame,digest,profile}){
  const results={};
  for(const name of ['Fernford','Wildmere']){
   const {scene,project,plan,instances,save,model}=open(name+'-RDA-20');
@@ -77,7 +77,23 @@ function forests({api,open,frame,digest}){
   const clear=api.nwForestRims(plan.areas,api.nwCreateStructureMeter());
   const grove=new Set([...woods.plots.values()].flatMap(w=>w.trees));
   const reduced=[...grove].filter(t=>api.r20CrownRadius(t,project,75)<t.radius);
-  assert(reduced.length>0);
+  if(profile){
+   // The editor owns every converted crown. Woodland marks only index
+   // ground detail and must never draw a second tapered tree.
+   assert.equal(reduced.length,0);
+   const rows=scene.appearance.decorations;
+   const bySite=new Map(rows.map(r=>[r.x+','+r.y,r]));
+   assert.equal(bySite.size,rows.length);
+   assert.equal(grove.size,name==='Fernford'?167:5727);
+   for(const mark of grove){
+    const row=bySite.get(mark.x+','+mark.y);
+    assert(row);
+    assert.equal(row.kind,mark.appearance.key==='pine'?'spruce':mark.appearance.key);
+    assert.equal(mark.radius,row.size*row.scale*(row.kind==='spruce'?.5:1));
+    assert.equal(api.r20CrownRadius(mark,project,100),mark.radius);
+   }
+   assert(!instances.some(i=>['oak','pine','shrub'].includes(i.appearance.key)));
+  }else assert(reduced.length>0);
   const full=instances.map(t=>{
    assert.equal(api.r20CrownRadius(t,project,0),t.radius);
    const r=api.r20CrownRadius(t,project,100);
@@ -85,7 +101,9 @@ function forests({api,open,frame,digest}){
    else assert.equal(r,t.radius);
    return r;
   });
-  const target=reduced[0],pose=[target.x,target.y,14];
+  // Keep the original camera center even though stored crowns no longer taper.
+  const pose=name==='Fernford'?[-78.736,37.43,14]:[-98.937,-26.666,14];
+  assert((profile?[...grove]:[reduced[0]]).some(t=>t.x===pose[0]&&t.y===pose[1]));
   const pictures=new Set();
   for(const coverage of [0,75,100]){
    api.settings(coverage,100);
@@ -101,10 +119,10 @@ function forests({api,open,frame,digest}){
    for(const [i,item] of added.entries()){
     assert.equal(item.r.kind,'scree');
     assert.equal(item.parcelId,'independent:0');
-    assert.equal(item.index,4293+i);
+    assert.equal(item.index,(profile?6463:4293)+i);
    }
   }
-  results[name]={stored,bounds,original,tapered:reduced.length,trees:grove.size,other:instances.length-grove.size,
+  results[name]={stored,bounds,original,tapered:reduced.length,trees:grove.size,other:profile?instances.length:instances.length-grove.size,
    radii:digest(full),items:digest(model.items)};
  }
  return results;

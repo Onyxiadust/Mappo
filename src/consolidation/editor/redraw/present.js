@@ -1,7 +1,7 @@
 // redraw · present · nwMountPreview
 import {nwDrawWorldContours} from "../render/contours.js";
 import {
-  canvas, editorInk, lastInk, planInk, restoreInk, stillArt,
+  canvas, editorInk, lastInk, mapFrames, navigatorUI, planInk, restoreInk, stillArt,
 } from "mappo:context";
 import {
   countryCoverage,
@@ -67,7 +67,19 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    stillArt=null;
    // Obtain a clean frame from the existing camera/atlas path. Never
    // promote a motion layer, selection outline or drag preview to artwork.
-   const stats=paint({...options,hover:null,selected:[]});
+   const resume=options.allowPreview&&!yardUI.busy()&&
+    (options.restoring||canvas.dataset.rwRestore==='pending')?()=>{
+     // Re-enter through the editor. A newly started wheel or drag owns
+     // the next frame and always wins over a late worker completion.
+     if(canvas.isConnected&&!mapFrames.pending()&&!navigatorUI?.inMotion)
+      mapFrames.queue(false,true);
+    }:null;
+   const stats=paint({...options,restoring:options.restoring||!!resume,resume,hover:null,selected:[]});
+   if(resume&&canvas.dataset.rwRestore==='pending'){
+    presentEditor.spare=spare;
+    if(hover||selected.length)nwRenderPresentation(ctx,frame,{...options,feedbackOnly:true});
+    return stats;
+   }
    const reusable=spare&&spare.width===w&&spare.height===h&&spare.getContext('2d');
    const surface=image?.surface??(reusable&&!reusable.isContextLost?.()?spare:nwRenderBuffer(ctx.canvas.ownerDocument));
    if(surface.height>h)surface.height=h;

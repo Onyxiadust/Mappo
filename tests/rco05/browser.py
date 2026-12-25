@@ -52,7 +52,7 @@ def seeded_content(doc):
     data=data.replace(world['id'],'w:<issued>').replace(prefix,'<namespace>')
     return sha256(data.encode()).hexdigest()
 
-def exercise(page, report, captures):
+def exercise(page, report, captures, fixture_control=None):
     def ui(key):
         return page.locator('#nw-'+key)
 
@@ -158,6 +158,8 @@ def exercise(page, report, captures):
     for group in ('saves','snapshots','frames','exports'):
         report[group]={}
     doc=json.loads(SOURCE.read_bytes())
+    if fixture_control:
+        doc=fixture_control(doc)
     doc['workspace']['view']['camera']=CAMERA
     start=json.dumps(doc,separators=(',',':')).encode()
     open_map(start)
@@ -263,6 +265,8 @@ def exercise(page, report, captures):
     report['groundFixture']=sha256(item).hexdigest()
     require(report['groundFixture']=='b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874',
             'Changed ground fixture')
+    if fixture_control:
+        item=json.dumps(fixture_control(json.loads(item)),separators=(",",":")).encode()
     open_map(item)
     if (TESTS/'rw06/reference.json').is_file():
         runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,report['sha256'])
@@ -298,6 +302,7 @@ def exercise(page, report, captures):
     del first['groundDetail']
     record_item('itemAuto')
     print('PASS selected stump, explicit zero, full and automatic ground detail',flush=True)
+    return world
 
 def run(args, report):
     require(sha256(SOURCE.read_bytes()).hexdigest()=='05cb8133297073f032d5071d04242ce094667411bd16093c9f6f6ccdd2ccec14','Changed fixture')

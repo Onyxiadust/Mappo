@@ -29,8 +29,8 @@ For comparison with a preserved RCO-08 preview, point PRIOR at the original file
 ```sh
 set -eu
 mkdir ../zoom-results
-app=artifacts/preview/MappoStudio-RW-08.html
-pin=$(node -p 'require("./tests/rw08/reference.json").sha256')
+app=artifacts/preview/MappoStudio-RW-09.html
+pin=$(node -p 'require("./tests/rw09/reference.json").sha256')
 for engine in firefox chromium; do
   python3 -Bu tests/rw02/zoom.py "$engine" "$PRIOR" "$(sha256sum "$PRIOR" | cut -d' ' -f1)" "../zoom-results/baseline-$engine.json" --baseline
   python3 -Bu tests/rw02/zoom.py "$engine" "$app" "$pin" "../zoom-results/current-$engine.json" --reference "../zoom-results/baseline-$engine.json"

@@ -17,8 +17,8 @@ function shores({api,open,digest,paint,frame}){
  const sample=opts=>api.yardModel({...shores.plan},shores.project,shores.scene.scatter,shores.instances,
   {...canvas,...opts}).lots.get(api.freeYard).rows;
  const partial=sample({decorationDensity:35});
- assert(partial.length>0&&partial.length<huts.length);
- assert.deepEqual(sample({decorationDensity:0}),[]);
+ assert(partial.length>(canvas.decorations?.length??0)&&partial.length<huts.length);
+ assert.deepEqual(sample({decorationDensity:0}),canvas.decorations??[]);
  assert.deepEqual(sample({groundCoverage:0,groundDetail:0}),huts);
  const authored=huts.filter(r=>r.kind!=='shells'&&r.kind!=='riverstone');
  assert.deepEqual(sample({landscapeEdited:true,decorations:authored}),authored);
@@ -41,7 +41,7 @@ function shores({api,open,digest,paint,frame}){
  const trails=open('Old-Trails-RDA-15A');
  const river=body(rect(-180,-12,360,24));
  const shape={...trails.plan,areas:[river],roads:[],paths:[],bounds:{minX:-300,minY:-300,maxX:300,maxY:300}};
- const settings={...trails.appearance,objects:[],decorationDensity:100};
+ const settings={...trails.appearance,objects:[],decorations:[],decorationDensity:100};
  const hashes={};
  function survey(key,changes={},controls={},obstacles=[],policies={}){
   const world={...trails.project.world,entities:[],relations:[],policies};
@@ -175,7 +175,7 @@ function roads({api,open,digest,paint,frame}){
  const synthetic={areas:[],roads:arms,paths:[],junctions:[],bounds:{minX:-120,minY:-120,maxX:120,maxY:120}};
  const samples={};
  function sample(name,edits={},policies={}){
-  const next=api.yardModel({...synthetic,...edits},{world:{...world,policies}},scene.scatter,[],appearance);
+  const next=api.yardModel({...synthetic,...edits},{world:{...world,policies}},scene.scatter,[],{...appearance,decorations:[]});
   const rows=next.lots.get(api.freeYard).rows;
   samples[name]={count:rows.length,rows:digest(rows)};
   return rows;

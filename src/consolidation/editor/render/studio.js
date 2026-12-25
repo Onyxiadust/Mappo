@@ -18,10 +18,10 @@ import {
   nwDrawWaterScene,
 } from "../../camera/terrain/water.js";
 import {
-  nwEstateSurface, nwForestPreview, nwRoofOptions, nwTerrainRoofs,
+  NW_SCATTER_DOMAIN, nwEstateSurface, nwForestPreview, nwRoofOptions, nwTerrainRoofs,
 } from "mappo:native";
 import {
-  nwWoodland,
+  nwWoodSets,
 } from "../../landscape/forest/stands.js";
 import {
   r17Carrier,
@@ -33,8 +33,9 @@ import {
   r19Frame,
 } from "../../landscape/settlement/plan.js";
 import {
-  r20CrownSurvey,
-} from "../../landscape/forest/crowns.js";
+  nwScatterPresentation,
+} from "../../landscape/forest/picking.js";
+import {nwPlantTrees} from "../../landscape/forest/trees.js";
 import {
   yardModel,
 } from "../../landscape/placement/survey-cache.js";
@@ -43,20 +44,24 @@ export function nwDrawStudioScene(scene,ctx,camera,w,h,mode,density=70){
  const styled=scene.propertyCanvas;
  const roofs=styled?nwTerrainRoofs(styled,{camera,width:w,height:h,architecture:nwRoofOptions()},scene.worldId):null;
  const wild=nwForestPreview(scene);
- const woods=wild?nwWoodland(wild.instances,wild.sources,wild.palette,wild.forestLayers,scene.plan.areas):null;
- r20CrownSurvey(woods,wild?.project);
+ const source=scene.forestDrafts??wild;
  let entry=decorationPreview.get(scene);
-  if(!entry||entry.density!==density){
-   const doc=scene.bytes&&!wild?.project?JSON.parse(new TextDecoder().decode(scene.bytes)):null;
-   entry={density,project:wild?.project??doc?.project,appearance:{...(styled??doc?.canvas),decorationDensity:density}};
-   decorationPreview.set(scene,entry);
-  }
- const source=scene.forestDrafts??wild,existing=wild?.instances??[];
+ if(!entry||entry.density!==density||entry.source!==source){
+  const doc=scene.bytes&&!wild?.project?JSON.parse(new TextDecoder().decode(scene.bytes)):null;
+  const project=wild?.project??doc?.project,canvas={...(styled??doc?.canvas),decorationDensity:density};
+  const scatter=wild?.sources?.length?{format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources:wild.sources}:null;
+  const planted=nwPlantTrees({scatter,canvas,project,palette:wild?.palette},wild?.instances);
+  const appearance=planted.canvas;
+  const {instances}=nwScatterPresentation(planted.scatter,project,wild?.palette,appearance.decorations);
+  entry={density,source,project,appearance,instances};
+  decorationPreview.set(scene,entry);
+ }
+ const existing=entry.instances,woods=mode==='relief'?nwWoodSets.get(existing):null;
  const village=mode==='relief'&&countryCoverage&&entry.project?
   r19Frame(scene.plan,entry.project,entry.appearance,yardModel(scene.plan,entry.project,source,existing,entry.appearance),null):null;
  const scenery=target=>{
   const view={camera,width:w,height:h};
-  if(wild)nwDrawScatterInstances(target,wild.instances,wild.project,view,mode==='relief'?countryCoverage:0);
+  if(existing.length)nwDrawScatterInstances(target,existing,entry.project,view,mode==='relief'?countryCoverage:0);
   drawParcelYards(target,scene.plan,entry.project,source,existing,view,entry.appearance,null,false,village);
  };
  const roadProject=wild?.project??r17StudioProject(scene);

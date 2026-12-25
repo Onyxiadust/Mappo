@@ -9,6 +9,63 @@ import {
   slopeSettings, wallShare,
 } from "../../elevation/render/shoulders.js";
 
+// The padded artwork and viewport share placement rules. A raster worker
+// returns just the projected geometry, never a context or a closure.
+export function rel10dLabels(data,overlay,ctx,insetX,insetY,width,height){
+ const {candidates,channels,avoid,terraces,rims}=data;
+ function nearChannel(p,points){
+  let inside=false;
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+   const a=points[j],b=points[i],u=b.x-a.x,v=b.y-a.y;
+   if((a.y>p.y)!==(b.y>p.y)&&p.x<a.x+u*(p.y-a.y)/v)inside=!inside;
+   const t=Math.max(0,Math.min(1,((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1)));
+   if((p.x-a.x-t*u)**2+(p.y-a.y-t*v)**2<22*22)return true;
+  }
+  return inside;
+ }
+ // The immutable candidates belong to the padded map. Only the
+ // visible rectangle and spacing decisions change after a short pan.
+ function place(left,top,w,h){
+ const taken=[];
+ for(const p of candidates){
+  if(p.x<left+30||p.x>left+w-30||p.y<top+28||p.y>top+h-45||
+     // Adjacent contour segments on a half-metre lattice form a
+     // continuous line even if each piece is under four pixels.
+     p.span<(terraces ? .5 : 4))continue;
+  if(taken.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<(p.level===q.level?310:154)))continue;
+  if(avoid.some(([l,r,t,b])=>p.x>=l&&p.x<=r&&p.y>=t&&p.y<=b))continue;
+  if(channels.some(ring=>nearChannel(p,ring)))continue;
+  if(!p.rim&&rims.some(({points,drop})=>points.some((a,i)=>{
+   const b=points[(i+1)%points.length],u=b.x-a.x,v=b.y-a.y;
+   const t=Math.min(1,Math.max(0,((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v)));
+   return Math.hypot(p.x-a.x-t*u,p.y-a.y-t*v)<23+drop;
+  })))continue;
+  taken.push(p);
+ }
+ return taken;
+ }
+ function draw(ctx,items){
+ ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const p of items){
+  const half=terraces?Math.max(17,Math.ceil(ctx.measureText(p.level+' m').width/2)+5):17;
+  ctx.fillStyle='#fff8e5ea';ctx.beginPath();ctx.roundRect(p.x-half,p.y-8,2*half,16,6);ctx.fill();
+  ctx.fillStyle='#584026';ctx.fillText(p.level+' m',p.x,p.y+.5);
+ }
+ }
+ if(overlay){
+  if(overlay.collect){overlay.labels=data;return}
+  let items=[],lastX,lastY;
+  overlay.paintContours=(target,x,y,scale,w,h,settled)=>{
+   if(settled&&(x!==lastX||y!==lastY)){
+    items=place(x,y,w,h);lastX=x;lastY=y;
+   }
+   target.save();
+   target.scale(scale,scale);target.translate(-x,-y);
+   draw(target,items);target.restore();
+  };
+ }else draw(ctx,place(insetX,insetY,width-2*insetX,height-2*insetY));
+}
+
 export function rel10dDraw(field,out,xy,camera,width,height,plan,gold,insetX=0,insetY=0,overlay=null){
  // The renderer projects a vertical cliff face into screen space. Mask
  // the full face and lip so different levels never look like one line.
@@ -148,55 +205,7 @@ export function rel10dDraw(field,out,xy,camera,width,height,plan,gold,insetX=0,i
  }
 
  candidates.sort((a,b)=>b.major-a.major||b.span-a.span);
- function nearChannel(p,points){
-  let inside=false;
-  for(let i=0,j=points.length-1;i<points.length;j=i++){
-   const a=points[j],b=points[i],u=b.x-a.x,v=b.y-a.y;
-   if((a.y>p.y)!==(b.y>p.y)&&p.x<a.x+u*(p.y-a.y)/v)inside=!inside;
-   const t=Math.max(0,Math.min(1,((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1)));
-   if((p.x-a.x-t*u)**2+(p.y-a.y-t*v)**2<22*22)return true;
-  }
-  return inside;
- }
- // The immutable candidates belong to the padded map. Only the
- // visible rectangle and spacing decisions change after a short pan.
- function place(left,top,w,h){
- const taken=[];
- for(const p of candidates){
-  if(p.x<left+30||p.x>left+w-30||p.y<top+28||p.y>top+h-45||
-     // Adjacent contour segments on a half-metre lattice form a
-     // continuous line even if each piece is under four pixels.
-     p.span<(terraces ? .5 : 4))continue;
-  if(taken.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<(p.level===q.level?310:154)))continue;
-  if(avoid.some(([l,r,t,b])=>p.x>=l&&p.x<=r&&p.y>=t&&p.y<=b))continue;
-  if(channels.some(ring=>nearChannel(p,ring)))continue;
-  if(!p.rim&&rims.some(({points,drop})=>points.some((a,i)=>{
-   const b=points[(i+1)%points.length],u=b.x-a.x,v=b.y-a.y;
-   const t=Math.min(1,Math.max(0,((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v)));
-   return Math.hypot(p.x-a.x-t*u,p.y-a.y-t*v)<23+drop;
-  })))continue;
-  taken.push(p);
- }
- return taken;
- }
- function draw(ctx,items){
- ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
- for(const p of items){
-  const half=terraces?Math.max(17,Math.ceil(ctx.measureText(p.level+' m').width/2)+5):17;
-  ctx.fillStyle='#fff8e5ea';ctx.beginPath();ctx.roundRect(p.x-half,p.y-8,2*half,16,6);ctx.fill();
-  ctx.fillStyle='#584026';ctx.fillText(p.level+' m',p.x,p.y+.5);
- }
- }
- if(overlay){
-  let items=[],lastX,lastY;
-  overlay.paintContours=(target,x,y,scale,w,h,settled)=>{
-   if(settled&&(x!==lastX||y!==lastY)){
-    items=place(x,y,w,h);lastX=x;lastY=y;
-   }
-   target.save();
-   target.scale(scale,scale);target.translate(-x,-y);
-   draw(target,items);target.restore();
-  };
- }else draw(ctx,place(insetX,insetY,width-2*insetX,height-2*insetY));
+ const data={candidates,channels,avoid,terraces:!!terraces,rims:rims.map(({points,drop})=>({points,drop}))};
+ rel10dLabels(data,overlay,ctx,insetX,insetY,width,height);
  return finish(!!terraces||channels.length>0);
 }

@@ -1,7 +1,6 @@
 // Trusted, local editors only. Resolve their lexical graph in memory before the
 // mount, leaving the on-disk application and all example documents untouched.
 const assert=require('node:assert/strict');
-const {isDeepStrictEqual}=require('node:util');
 const {join}=require('node:path');
 const {createCanvas,Canvas,Path2D,DOMMatrix,ImageData}=require('@napi-rs/canvas');
 const {sha,opened,script,parseJS,writeNew,reference,history:stages}=require('../rco01/common.cjs');
@@ -16,7 +15,10 @@ const exposed=[
  'r17Carrier','r17Survey','r17WithFinish','r17Default','r17Entrances','roadsideStops','r19Frame',
  'r19Paint','r19Entries','r20Field','r20Paint','r20CrownSurvey','r20CrownRadius'
 ];
-const digest=value=>sha(JSON.stringify(value));
+// A native save canonicalizes object keys. Preserve array order, including
+// all placement, ownership and drawing indices across a reopened archive.
+const digest=value=>sha(JSON.stringify(value,(_,o)=>o&&typeof o==='object'&&!Array.isArray(o)?
+ Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]])):o));
 const manifest=opened(join(__dirname,'../rrs/maps.json'));
 assert.equal(manifest.sha256,'799b182cd70c27797c2d335097515912357db7510c5d0c87d8c7c9a32689614c');
 const fixtures=JSON.parse(manifest.bytes);
@@ -50,7 +52,7 @@ function load(input,profile){
  return run(doc,Path2D,DOMMatrix,ImageData,Canvas);
 }
 
-function run(input,profile,images){
+function run(input,profile,images,{capture,replay}={}){
  const api=load(input,profile);
  const frames={},tests={},files={};
  function open(name){
@@ -59,12 +61,13 @@ function run(input,profile,images){
   assert.equal(source.sha256,item.sha256);
   files[file]=source.sha256;
   const host=api.nwCreateEditorHost();
-  host.open(new Uint8Array(source.bytes));
+  host.open(replay?replay.get(file):new Uint8Array(source.bytes));
+  if(capture)capture.set(file,host.save());
   function read(){
    const scene=api.nwPngScene(host.view());
    const {plan,project,appearance,scatter,palette}=scene;
    api.settings(appearance?.groundCoverage??75,appearance?.groundDetail??100);
-   const instances=api.nwScatterPresentation(scatter,project,palette).instances;
+   const instances=api.nwScatterPresentation(scatter,project,palette,appearance?.decorations).instances;
    const model=api.yardModel(plan,project,scatter,instances,appearance);
    return {scene,plan,project,appearance,instances,model,rows:model.lots.get(api.freeYard).rows};
   }
@@ -95,7 +98,7 @@ function run(input,profile,images){
   const data=api.nwComposePresentation(scene,{camera:{x,y,zoom},width,height,...options});
   return paint(label,width,height,ctx=>api.nwRenderPresentation(ctx,data,draft));
  }
- const helpers={api,open,paint,frame,digest};
+ const helpers={api,open,paint,frame,digest,profile};
  for(const probe of [shores,roads,highlands,crowns,forests,transitions,properties]){
   api.settings(75,100);
   tests[probe.name]=probe(helpers);
@@ -120,16 +123,44 @@ function main(){
  const oracle=run(left,false);
  global.gc?.();
  const images=tiles?{}:null;
- const actual=run(right,true,images);
+ // RW-14/15 replace scatter crowns with independent decorations. Require
+ // exact pixels and placements after a separate open of the converted saves.
+ const saves=new Map();
+ const actual=run(right,true,images,{capture:saves});
+ global.gc?.();
+ const reopened=run(right,true,null,{replay:saves});
+ assert.deepEqual(reopened,actual,'Habitat changed on save and reopen');
  assert.deepEqual(Object.keys(actual.frames),Object.keys(oracle.frames));
- for(const [k,v] of Object.entries(oracle.frames))
-  assert.deepEqual(actual.frames[k],v,'Different rendered frame '+k);
- for(const [k,v] of Object.entries(oracle.tests))
-  assert(isDeepStrictEqual(actual.tests[k],v),'Different '+k+' result '+digest(v)+' / '+digest(actual.tests[k]));
+ // Only these views contain changed vegetation or its ground detail. Keep
+ // the comparison to RRS-05 exact for the other 83 frames.
+ const changed=['shores-lake','shores-coast','wayfarers-fork','wayfarers-rest','wayfarers-country',
+  'suncrest-rim','suncrest-base','suncrest-summit','suncrest-reopen',
+  ...['Fernford','Wildmere'].flatMap(n=>['grove-0','grove-75','grove-100','hidden'].map(label=>n+'-'+label)),
+  'hearthwick-market','hearthwick-forge','hearthwick-ground'];
+ for(const [k,v] of Object.entries(oracle.frames)){
+  if(!changed.includes(k))assert.deepEqual(actual.frames[k],v,'Different rendered frame '+k);
+  else{
+   const {rgba,...frame}=actual.frames[k];
+   assert.notEqual(rgba,v.rgba,k+' still renders historical artwork');
+   assert.deepEqual({...frame,rgba:v.rgba},v,k+' coverage changed');
+  }
+ }
+ // Synthetic surveys, physical geometry, clearances, transitions, terrain
+ // counts and canopy controls must still match the sealed reference.
+ const shared=({shores,roads,highlands,crowns,forests,transitions,properties})=>{
+  const {samples,groups,groupDigest,geometry}=shores;
+  const {surfaces,weathering,spans,clearances}=roads;
+  const {roles,lots,paths,target}=properties;
+  return {shores:{samples,groups,groupDigest,geometry},crowns,transitions,
+   roads:{samples:roads.samples,surfaces,weathering,spans,clearances,geometry:roads.geometry,roads:roads.roads},
+   rocks:highlands.rocks,bounds:[forests.Fernford.bounds,forests.Wildmere.bounds],
+   properties:{roles,lots,paths,target,geometry:properties.geometry}};
+ };
+ assert.deepEqual(shared(actual.tests),shared(oracle.tests));
  assert.deepEqual(actual.files,oracle.files);
  assert.equal(opened(history).sha256,reference);
  if(tiles)writeNew(tiles,images);
- writeNew(out,{passed:true,reference,candidate:expected,fixtures:manifest.sha256,referenceFrames:oracle.frames,...actual});
+ writeNew(out,{passed:true,reference,candidate:expected,fixtures:manifest.sha256,referenceFrames:oracle.frames,changed,reopenedFrames:digest(reopened.frames),...actual});
  console.log('PASS',Object.keys(actual.frames).length,'RGBA frames,',Object.keys(actual.files).length,'verified maps and all habitat comparisons');
 }
 if(require.main===module)main();
