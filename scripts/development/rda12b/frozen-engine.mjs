@@ -13,7 +13,14 @@ const root=resolve(import.meta.dirname,'../../..');
 const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
-const original=new Set(['preview-host.js','world-archive.js','world-history-bytes.js']);
+const original=new Set(['preview-host.js','world-archive.js','world-history-bytes.js',
+ 'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js']);
+// These view modules are outside the 57-file engine manifest. Their original
+// bytes belong only to historical reconstruction, never to a current preview.
+const views=new Map([
+ ['preview-creator-handbook.js','94cd3dee7bbd4da86f8d6bb6c4bf78f20ee74894b2244d8ba30b02f1851ef3ac'],
+ ['preview-diagnostics.js','26383e316a741f6d4f8d000250e7b4f8088679236ed35f3e5068ce7b10252236']
+]);
 
 export async function historicalEngine(){
   const pins=await readFile(join(frozen,'manifest.json'));
@@ -27,6 +34,11 @@ export async function historicalEngine(){
     modules.set(path,data.toString('utf8'));
   }
   assert.equal(modules.size,57);
+  for(const [name,pin] of views){
+    const data=await readFile(join(frozen,name+'.txt'));
+    assert.equal(hash(data),pin,'Historical view '+name);
+    modules.set(join(native,name),data.toString('utf8'));
+  }
   return modules;
 }
 

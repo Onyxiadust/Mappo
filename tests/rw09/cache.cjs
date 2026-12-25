@@ -9,8 +9,8 @@ const archived=process.argv[4]==='--rw09';
 assert.equal(process.argv.length,archived?5:4);
 const input = opened(path);
 assert.equal(input.sha256,pin);
-const checkpoint=archived?require('./reference.json'):require('../rdg08/reference.json');
-assert.equal(checkpoint.milestone,archived?'RW-09':'RDG-08');
+const checkpoint=archived?require('./reference.json'):require('../rdg10/reference.json');
+assert.equal(checkpoint.milestone,archived?'RW-09':'RDG-10');
 assert.equal(pin,checkpoint.sha256);
 const {prefix,suffix} = select(input).cuts;
 const factory = new Function('globalThis','document','window','Worker','OffscreenCanvas',

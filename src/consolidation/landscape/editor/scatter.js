@@ -1,6 +1,6 @@
 // editor · scatter
 import {
-  NW_SCATTER_CURRENT, nwCreateStructureMeter, nwCreateScatterDraft, nwCreateScatterSource, nwDrawScatterMask, nwMountScatterPresetEditor,
+  NW_SCATTER_CURRENT, nwCapacityIssue, nwCreateStructureMeter, nwCreateScatterDraft, nwCreateScatterSource, nwDrawScatterMask, nwMountScatterPresetEditor,
   nwScatterPolygonShape, nwScatterStampDefinition,
 } from "mappo:native";
 import {
@@ -108,7 +108,8 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
    const s=receipt.scatter;
    message.textContent=s.planted+' planted · '+s.instances+' live instances · '+s.historyBytes+' history bytes · '+s.jointSummary.combinedRecords+'/'+s.capacity+' joint records · '+s.jointSummary.totalDecodedPixels+'/4194304 pixels. Preview only — Apply or Cancel.';
   }catch(error){
-   message.textContent='Review refused. Drawing retained. Check the reported problem and review again.';
+   const limit=nwCapacityIssue(error?.message,error?.diagnostic?.code);
+   message.textContent='Review refused. Drawing retained. '+(limit?limit.title+'. '+limit.fix:'Check the reported problem and review again.');
    onError(error);
   }
   repaint();

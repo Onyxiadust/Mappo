@@ -9,7 +9,7 @@ import {directSuites,splitPreviewSuites} from '../../scripts/development/preview
 const env={GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'341',GITHUB_RUN_ATTEMPT:'2'};
 const runtime={platform:'linux',arch:'x64',node:'v24.24.0',npm:'11.21.3',python:'Python 3.12.16'};
 const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
-const product='MappoStudio-RDG-08.html';
+const product='MappoStudio-RDG-10.html';
 function scratch(t) {
   const folder=mkdtempSync(join(tmpdir(),'editor-check-'));
   t.after(()=>rmSync(folder,{recursive:true,force:true}));
@@ -41,7 +41,7 @@ test('a substituted preview, edited receipt, symlink, extra or missing file cann
   writeFileSync(proof,'{}');
   const initial=seal(dir,context);
   assert.throws(()=>verifyPreview(dir,'.'),/Editor length/);
-  const pin=JSON.parse(read('tests/rdg08/reference.json'));
+  const pin=JSON.parse(read('tests/rdg10/reference.json'));
   writeFileSync(editor,Buffer.alloc(pin.bytes));
   assert.throws(()=>verifyPreview(dir,'.'),/Editor digest/);
   assert.notEqual(seal(dir,context),initial);
@@ -66,10 +66,12 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(live.length,36);
-  assert.deepEqual(live.slice(-15),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+  assert.equal(live.length,43);
+  assert.deepEqual(live.slice(-22),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
     'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium',
-    'history-dense','history-legacy','history-mixed','history-firefox','history-chromium']);
+    'history-dense','history-legacy','history-mixed','history-firefox','history-chromium',
+    'rdg10-brush-wild','rdg10-brush-harvest','rdg10-brush-firefox','rdg10-brush-chromium',
+    'rdg10-capacity','rdg10-scenery','rdg10-crown']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
 });
@@ -102,6 +104,12 @@ test('history is independently replayed once per toolchain and shared only with 
   assert(live.includes('node --expose-internals tests/rdg08/mixed.cjs "$app" "$pin"'));
   for(const script of ['depth','browser']){
     assert(live.includes('node --expose-internals tests/rdg08/'+script+'.cjs "$app" "$pin" "${suite#history-}"'));
+  }
+  for(const script of ['brush','brush-browser']){
+    assert(live.includes('node --expose-internals tests/rdg10/'+script+'.cjs "$app" "$pin" "${suite#rdg10-brush-}"'));
+  }
+  for(const script of ['capacity','survey','crown']){
+    assert(live.includes('node --expose-internals tests/rdg10/'+script+'.cjs "$app" "$pin"'));
   }
   for (const script of ['rco08/browser.py','rco08/browser-artistic.py','rco07/browser.py','rco07/redraw.py']) {
     assert(live.split('\n').some(line=>line.includes(script+' ') && line.endsWith(' --behavior')),script);

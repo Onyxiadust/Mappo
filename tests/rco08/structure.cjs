@@ -151,8 +151,8 @@ for(const key of ['nwPickWindow','nwPickNativeCandidates','nwSettlementEdgeHits'
   assert(find(current,key));
 assert.equal(order,'fbc7604130f19898d92ebfb1912e5cef2bfe0833b61d134c5095e6a479520707');
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const candidate=require('../rdg08/reference.json');
-assert.equal(candidate.milestone,'RDG-08');
+const candidate=require('../rdg10/reference.json');
+assert.equal(candidate.milestone,'RDG-10');
 assert.equal(direct.sha256,candidate.sha256);
 assert.equal(direct.bytes.length,candidate.bytes);
 // Preserve all previously reviewed integrations and pin the exact layer sources.

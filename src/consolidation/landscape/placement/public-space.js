@@ -120,16 +120,16 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
   const openGround=(p,r,forest=null)=>safe(p,r,forest)&&towns.every(poly=>clear(p,poly.outer,r,true,false));
   // The public-area pass queues companions. Every later pass reserves
   // its footprint before we try those companions against the dry bank.
+  const woods=nwWoodSets.get(existing);
   const space={plan,project,existing,lots,rate,context,labels,m,large,visit,bins,clear,occupy,markFree:markAutoDecoration,
     rows,safe,nearLanding,limit,publicRadius,put,bankCompanions,nearShoreRim,stableRoads,roadOrder,openGround,towns,add};
   placeFarmPlots(space);
   placeWoodlandEdges(space);
   placePublicAreas(space);
   placeStreetFurniture(space);
-  placeRoadside(space);
+  placeRoadside({...space,planting:woods?.planting});
   placeHighlands(space);
   placeWilderness(space);
-  const woods=nwWoodSets.get(existing);
   const guards=new Set();
   if((woods||bankCompanions.length)&&rows.length<limit){
    for(const lock of project?.world?.policies?.locks??[])guards.add(lock.targetId);

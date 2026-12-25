@@ -8,8 +8,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rco06'))
 from perf import digest,now,pass_order,write
 from perf_build import compare,sample,BUILD
 
-CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg08/reference.json').read_bytes())
-assert CURRENT['milestone']=='RDG-08'
+CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg10/reference.json').read_bytes())
+assert CURRENT['milestone']=='RDG-10'
 PIN=CURRENT['sha256']
 MODES={'reference':('rco07','editor','consolidation-editor','RCO-07-private'),
        'candidate':('preview','preview','preview',CURRENT['milestone'])}

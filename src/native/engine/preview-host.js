@@ -285,16 +285,28 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   try{const document=artworkDocument(p.base.document,nwPaletteParseText(p.text,m),m);if(!sameBytes(nwEncodeCityPaletteValue(document.artwork??null,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed catalogue changed');if(p.trackingBytes&&!sameBytes(nwEncodeCityPaletteValue(document.artworkUpdates??null,m),p.trackingBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed artwork pins differ');const entry={artworkEdit:true,...(p.trackingBytes?{trackingBeforeAfter:true,beforeArtworkUpdates:p.base.document.artworkUpdates,afterArtworkUpdates:document.artworkUpdates}:{}),beforeArtwork:p.base.document.artwork,afterArtwork:document.artwork,session:p.base.session,appearancePairs:[[p.base.document.artwork,document.artwork,p.beforeBytes.length,p.bytes.length]],bytes:(editorQualifiedProfile?0:p.beforeBytes.length+p.bytes.length)+(p.trackingBytes?p.trackingBytes.length+p.beforeTrackingBytes.length:0)},h=appendHistory(entry,m),next=Object.freeze({...p.base,document,revision:revision+1});undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot()});}
  }
  function canvasDocument(base,state,m,palette=base.palette,presetTarget=undefined,restorePreset=false){
-  const {canvas:prior,palette:oldPalette,presetUpdates:oldPreset,...rest}=base;const presetUpdates=restorePreset?presetTarget:nwPinPresetChanges(base.presetUpdates,base.canvas,state,m);const checked=state?nwValidateCanvas(state,base.project,m,palette??null,base.scatter??null):null;const candidate=nwHostWaterDocument({...rest,...(presetUpdates?{presetUpdates}:{}),...(palette?{palette}:{}),...(checked&&!checked.summary.empty?{canvas:checked.state}:{})},base.project,m);admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));return nwHostFreeze(candidate,base.project);
+  const {canvas:prior,palette:oldPalette,presetUpdates:oldPreset,...rest}=base;
+  const presetUpdates=restorePreset?presetTarget:nwPinPresetChanges(base.presetUpdates,base.canvas,state,m);
+  // Clearing an appearance is itself a validated request. All non-empty
+  // states are checked and canonicalized by the full envelope below.
+  if(state&&nwCanvasEmpty(state)&&nwValidateCanvas(state,base.project,m,palette??null,base.scatter??null).summary.empty)state=null;
+  const candidate=nwHostWaterDocument({...rest,...(presetUpdates?{presetUpdates}:{}),...(palette?{palette}:{}),...(state?{canvas:state}:{})},base.project,m);
+  const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(candidate,m,true));
+  if(checkedCanvas)candidate.canvas=checkedCanvas.state;
+  return nwHostFreeze(candidate,base.project);
  }
- // Converted plantings can have mixed object key orders. Use the same
- // canonical canvas order as a native save, including the first Undo.
+ // The canonical canvas writer uses schema key order throughout. For an
+ // already admitted canvas the equivalent UTF-8 text suffices for comparing
+ // history endpoints. A converted planting can still have mixed key orders.
+ function orderedCanvas(value,m){
+  return value&&!nwCanvasCanonicalKeys(value)?nwCanonicalCanvas(value,m):value;
+ }
  function canvasHistoryBytes(value,m){
-  const canvas=value&&!nwCanvasCanonicalKeys(value)?nwCanonicalCanvas(value,m):value;
-  return nwEncodeCityPaletteValue(canvas??null,m);
+  const bytes=new TextEncoder().encode(JSON.stringify(orderedCanvas(value,m)??null));
+  m.spend(1+Math.ceil(bytes.length/64));
+  return bytes;
  }
- // The reviewed scopes deliberately group several controls. Only ordinary
- // decoration rows, their automatic overrides and parcel yards may opt in.
+ // Only ordinary decoration rows, their overrides and yards may opt in.
  function decorationHistory(p,document,m){
   if(!editorQualifiedProfile||p.presetBytes||Math.max(p.beforeBytes.length,p.bytes.length)<16384)return false;
   const a=p.base.document.canvas,b=document.canvas,scopes=p.review.appearance.changedScopes;
@@ -348,7 +360,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const m=editMeter(APPLY_WORK);let success=false;
   try{
    const parsed=nwPaletteParseText(p.text,m),document=canvasDocument(p.base.document,parsed,m);
-   if(!sameBytes(nwEncodeCityPaletteValue(document.canvas??null,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed appearance changed');
+   if(!sameBytes(canvasHistoryBytes(document.canvas,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed appearance changed');
    if(p.presetBytes&&!sameBytes(nwEncodeCityPaletteValue(document.presetUpdates??null,m),p.presetBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed local pins changed');
    const h=retainCanvas(p,document,m),next=Object.freeze({...p.base,document,revision:revision+1});
    undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;
@@ -386,6 +398,29 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
  }
  function scatterDocument(base,state,project,m){
   const {scatter:prior,...rest}=base,candidate=nwHostWaterDocument(state?.sources.length?{...rest,scatter:state}:rest,project,m);admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));return nwHostFreeze(candidate,project);
+ }
+ // One private byte pair covers the exact changed sections. Share only
+ // with retained Undo entries, never with an abandoned Redo branch.
+ function brushHistory(before,after,m){
+  const delta=nwThemeDelta({...before,canvas:orderedCanvas(before.canvas,m)},after,m);
+  const raw=delta.beforeBytes.length+delta.bytes.length,session=accepted.session;
+  if(editorQualifiedProfile&&raw>=16384){
+   const previous=undoStack.findLast(e=>e.packedBrush)?.packedBrush;
+   const packedBrush=nwPackFluentHistoryBytes(delta.beforeBytes,delta.bytes,previous?[previous]:[],m);
+   const entry={themeEdit:true,session,packedBrush,sections:Object.keys(delta.before)};
+   const bytes=nwHistoryStorage([...undoStack,entry],m).bytes-nwHistoryStorage(undoStack,m).bytes;
+   if(bytes<raw&&nwHistoryStorage([entry],m).bytes<=HISTORY_BYTES)return Object.freeze({...entry,bytes});
+  }
+  return Object.freeze({themeEdit:true,before:delta.before,after:delta.after,session,bytes:raw});
+ }
+ function brushEndpoint(document,entry,side,m){
+  const value={};
+  for(const k of entry.sections){
+   if(k!=='canvas'&&k!=='scatter')throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Unexpected brush section');
+   value[k]=(k==='canvas'?orderedCanvas(document.canvas,m):document.scatter)??null;
+  }
+  if(!nwHistoryMatchesBytes(entry.packedBrush,side,nwEncodeCityPaletteValue(value,m),m))
+   throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Brush history endpoint differs');
  }
  function scatterHistoryEntry(before,after,m){
   const beforeBytes=nwEncodeCityPaletteValue(before.scatter??null,m),afterBytes=nwEncodeCityPaletteValue(after.scatter??null,m),physical=before.project!==after.project?nwCanonicalWorldBytes(before.project,m).length+nwCanonicalWorldBytes(after.project,m).length:0;
@@ -469,7 +504,31 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const from=direction==='undo'?undoStack:redoStack,to=direction==='undo'?redoStack:undoStack;
   if(!accepted||!from.length)throw new NwDiagnosticError('INVALID_INPUT','No '+direction+' history');
   const base=accepted,entry=from.at(-1),m=editMeter(APPLY_WORK);
-  if(entry.themeEdit){let success=false;try{const expected=direction==='undo'?entry.after:entry.before,target=direction==='undo'?entry.before:entry.after;if(entry.session!==base.session)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Theme history session differs');let d={...base.document};for(const k of Object.keys(expected)){if(!historyExact(d[k]??null,expected[k],m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Theme history base differs');if(target[k]===null)delete d[k];else d[k]=target[k];}const document=nwHostFreeze(nwHostWaterDocument(d,base.document.project,m),base.document.project);admissionProof(m,()=>nwEncodeNativeDocument(document,m));const next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];if(direction==='undo'){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:[]});}}
+  if(entry.themeEdit){
+   let success=false;
+   try{
+    if(entry.session!==base.session)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Theme history session differs');
+    const undo=direction==='undo',expected=undo?entry.after:entry.before,d={...base.document};
+    let target=undo?entry.before:entry.after;
+    if(entry.packedBrush){
+     brushEndpoint(d,entry,undo?1:0,m);
+     const bytes=nwUnpackHistoryBytes(entry.packedBrush,undo?0:1,m);
+     target=nwPaletteParseText(new TextDecoder('utf-8',{fatal:true}).decode(bytes),m);
+    }
+    for(const k of entry.sections??Object.keys(expected)){
+     if(!entry.packedBrush&&!historyExact(d[k]??null,expected[k],m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Theme history base differs');
+     if(target[k]===null)delete d[k];else d[k]=target[k];
+    }
+    const candidate=nwHostWaterDocument(d,base.document.project,m);
+    const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(candidate,m,true));
+    if(entry.packedBrush&&checkedCanvas)candidate.canvas=checkedCanvas.state;
+    const document=nwHostFreeze(candidate,base.document.project);
+    if(entry.packedBrush)brushEndpoint(document,entry,undo?0:1,m);
+    const next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];
+    if(undo){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}
+    revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;
+   }finally{lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:[]});}
+  }
   if(entry.artworkUpdateEdit){let success=false;try{const expected=direction==='undo'?entry.afterArtwork:entry.beforeArtwork,expectedTracking=direction==='undo'?entry.afterArtworkUpdates:entry.beforeArtworkUpdates,target=direction==='undo'?entry.beforeArtwork:entry.afterArtwork,targetTracking=direction==='undo'?entry.beforeArtworkUpdates:entry.afterArtworkUpdates;if(entry.session!==base.session||!historyExact(base.document.artwork,expected,m)||!historyExact(base.document.artworkUpdates,expectedTracking,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Artwork update history differs');const document=artworkDocument(base.document,target,m,targetTracking,true),next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];if(direction==='undo'){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:[]});}}
   if(entry.presetEdit){let success=false;try{const expectedCanvas=direction==='undo'?entry.afterCanvas:entry.beforeCanvas,expectedPreset=direction==='undo'?entry.afterPreset:entry.beforePreset,targetCanvas=direction==='undo'?entry.beforeCanvas:entry.afterCanvas,targetPreset=direction==='undo'?entry.beforePreset:entry.afterPreset;if(entry.session!==base.session||!historyExact(base.document.canvas,expectedCanvas,m)||!historyExact(base.document.presetUpdates,expectedPreset,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Preset history base differs');const document=canvasDocument(base.document,targetCanvas,m,base.document.palette,targetPreset,true),next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];if(direction==='undo'){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:[]});}}
   if(entry.matchingEdit){let success=false;try{const expected=direction==='undo'?entry.afterMatching:entry.beforeMatching,target=direction==='undo'?entry.beforeMatching:entry.afterMatching;if(entry.session!==base.session||!historyExact(base.document.matching,expected,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Matching history base differs');const document=matchingDocument(base.document,target,m),next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];if(direction==='undo'){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:[]});}}
@@ -487,7 +546,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
     const target=pair?nwPaletteParseText(new TextDecoder('utf-8',{fatal:true}).decode(nwUnpackHistoryBytes(pair,toSide,m)),m)
      :(undo?entry.beforeCanvas:entry.afterCanvas);
     const document=canvasDocument(base.document,target,m,targetPalette,entry.presetBeforeAfter?(undo?entry.beforePreset:entry.afterPreset):undefined,entry.presetBeforeAfter===true);
-    if(pair&&!nwHistoryMatchesBytes(pair,toSide,nwEncodeCityPaletteValue(document.canvas??null,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Appearance history target differs');
+    if(pair&&!nwHistoryMatchesBytes(pair,toSide,canvasHistoryBytes(document.canvas,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Appearance history target differs');
     const next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];
     if(undo){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}
     revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;
@@ -863,13 +922,15 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
     // Forecast the very same retention checks without touching either stack.
     appendHistory(entry,m);
     const bytes=nwEncodeCityPaletteValue(state.sources.length?state:null,m);
-    // Original and projected archives have already been encoded by
-    // admission. Only the requested source differs from the accepted base.
-    const portable=nwHostWaterDocument(state.sources.length?{...base.document,scatter:state}:
-     Object.fromEntries(Object.entries(base.document).filter(([k])=>k!=='scatter')),base.document.project,m);
-    const shell=d=>({formatVersion:d.formatVersion,requiredDomains:d.requiredDomains??[],...(d.scatter?{scatter:d.scatter}:{})});
-    const archiveDeltaBytes=distribution.archiveGrowth+nwMeasureThemeArchive(shell(portable),m)-nwMeasureThemeArchive(shell(base.document),m);
-    const jointSummary=nwScatterPresetSummary(document,m);
+    // Project, artwork and unrelated sections have identical bytes. Count
+    // only the changing envelope fields, including optional field prefixes.
+    const size=d=>nwMeasureThemeArchive({formatVersion:d.formatVersion,...(d.requiredDomains?{requiredDomains:d.requiredDomains}:{}),...(d.scatter?{scatter:d.scatter}:{})},m);
+    const archiveDeltaBytes=distribution.archiveGrowth+size(document)-size(base.document);
+    let jointSummary;
+    if(distribution.canvasSummary&&!document.artwork&&!document.matching){
+     const empty=nwValidateArtwork(nwEmptyArtwork(),document.project,m,document.palette??null,document.scatter??null).summary;
+     jointSummary=nwPresetCombinedSummary(document,m,{...empty,combinedRecords:distribution.canvasSummary.combinedRecords});
+    }else jointSummary=nwScatterPresetSummary(document,m);
     const planted=(document.canvas?.decorations?.length??0)-(base.document.canvas?.decorations?.length??0);
     const summary=document.scatter===state?derived.summary:
      document.scatter?{...nwValidateScatterState(document.scatter,document.project,m,document.palette??null),instances:distribution.live}:

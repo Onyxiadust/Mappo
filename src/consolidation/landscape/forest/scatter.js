@@ -56,7 +56,7 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
     crownClear??=nwForestRims(project.world.entities,m);
     if(!crownClear(c,c.radius)){retry.push(c);continue;}
    }
-   if(++sourceCount>4096||instances.length>=8192)nwScatterFail('derived instance allowance','RESOURCE_EXHAUSTED');instances.push(c);}
+   if(++sourceCount>4096)nwScatterFail('derived instance allowance (source)','RESOURCE_EXHAUSTED');if(instances.length>=8192)nwScatterFail('derived instance allowance (map)','RESOURCE_EXHAUSTED');instances.push(c);}
   // Reuse the original cell, seed, species, scale, and ID. Reserve all
   // accepted neighbours first. Each alternate must pass the same tests as
   // an original point, including custom exclusions, roads and water.
@@ -83,7 +83,7 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
     }
     for(const p of options.sort((a,b)=>a.d-b.d)){
      if(!crownClear(p,c.radius)||!free(p,c)||!allowed(p,c.radius))continue;
-     if(++sourceCount>4096||instances.length>=8192)nwScatterFail('derived instance allowance','RESOURCE_EXHAUSTED');
+     if(++sourceCount>4096)nwScatterFail('derived instance allowance (source)','RESOURCE_EXHAUSTED');if(instances.length>=8192)nwScatterFail('derived instance allowance (map)','RESOURCE_EXHAUSTED');
      const placed={...c,x:p.x,y:p.y};
      occupy(placed);instances.push(placed);
      break;

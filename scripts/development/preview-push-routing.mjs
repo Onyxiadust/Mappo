@@ -9,11 +9,13 @@ const pairs=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
 const features=['zoom','rivers','startup','layers','contours','valleys','decor'];
 const hostAndBrowsers=['scatter','props'];
 const decorationHistory=['history-dense','history-legacy','history-mixed',...pairs(['history'])];
+const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...pairs(['rdg10-brush']),
+ 'rdg10-capacity','rdg10-scenery','rdg10-crown'];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
  'undo-accounting','undo-depth',...pairs(['undo']),
- ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory
+ ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -70,7 +72,7 @@ const regressions=new Map([
      'rw07/valleys':'valleys','rw08/browser':'decor'})
    .map(([file,suite])=>['tests/'+file+'.py',pairs([suite])])
 ]);
-const reference='tests/rdg08/reference.json';
+const reference='tests/rdg10/reference.json';
 const digest=text=>createHash('sha256').update(text).digest('hex');
 export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
@@ -81,7 +83,7 @@ export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('doc
 // digest. Each direct job rebuilds and verifies both the byte count and SHA.
 function checkReference(read,readBefore,pins){
  const prior=JSON.parse(readBefore(reference)),next=JSON.parse(read(reference));
- assert.equal(prior.milestone,'RDG-08');
+ assert.equal(prior.milestone,'RDG-10');
  assert.match(next.sha256,/^[a-f0-9]{64}$/);
  assert(Number.isSafeInteger(next.bytes)&&next.bytes>0);
  for(const [key,value] of pins){
@@ -132,7 +134,9 @@ export function previewRoute(plan){
    assert.equal(plan.preview.includes(feature+'-firefox'),plan.preview.includes(feature+'-chromium'));
   }
   for(const name of hostAndBrowsers)assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-firefox'));
-  if(decorationHistory.some(s=>plan.preview.includes(s)))assert(decorationHistory.every(s=>plan.preview.includes(s)));
+  for(const group of [decorationHistory,capacityChecks]){
+   if(group.some(s=>plan.preview.includes(s)))assert(group.every(s=>plan.preview.includes(s)));
+  }
   return {tier:'integration',direct:plan.preview};
  }
  assert(!plan.paths.some(p=>p.startsWith('src/consolidation/')),'Missing preview integration plan');

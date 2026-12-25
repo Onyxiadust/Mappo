@@ -59,8 +59,8 @@ def run(directory):
     native = subprocess.check_output(['node','--input-type=module','-e',
         'import {buildPlayable} from "./scripts/development/native-playable.mjs";'
         'process.stdout.write(await buildPlayable())'],cwd=directory)
-    current = json.loads((ROOT/'tests/rdg08/native.json').read_bytes())
-    check(current['milestone'] == 'RDG-08' and len(native) == current['bytes']
+    current = json.loads((ROOT/'tests/rdg10/native.json').read_bytes())
+    check(current['milestone'] == 'RDG-10' and len(native) == current['bytes']
           and sha256(native).hexdigest() == current['sha256'], 'Native artifact changed')
     # Replay the original Engine F separately, outside the clean product tree.
     historical = subprocess.check_output(['node', '--input-type=module', '-e',

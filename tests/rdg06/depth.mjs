@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);
-const pin=require('../rdg08/reference.json');
+const pin=require('../rdg10/reference.json');
 const [file,size='2048',digit='0']=process.argv.slice(2);
 const target=Number(size);
 assert([1536,2048].includes(target)&&['0','f'].includes(digit));

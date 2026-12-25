@@ -21,14 +21,14 @@ else
   npm run pack:preview -- "$src"
   (cd "$src" && npm run build:preview && npm run verify:preview)
 fi
-product=artifacts/preview/MappoStudio-RDG-08.html
+product=artifacts/preview/MappoStudio-RDG-10.html
 app="$src/$product"
 cp "$src/artifacts/preview/receipt.json" "$out/A/"
 pin=$(node -e '
   const assert=require("node:assert/strict"), fs=require("node:fs");
-  const expected=require("./tests/rdg08/reference.json");
+  const expected=require("./tests/rdg10/reference.json");
   const receipt=JSON.parse(fs.readFileSync(process.argv[1]));
-  assert.equal(expected.milestone,"RDG-08");
+  assert.equal(expected.milestone,"RDG-10");
   assert.match(expected.sha256,/^[a-f0-9]{64}$/);
   assert.equal(fs.statSync(process.argv[2]).size,expected.bytes);
   for(const k of ["milestone","sha256","bytes"]) assert.equal(receipt[k],expected[k],k);
@@ -71,6 +71,21 @@ case "$suite" in
     exit 0 ;;
   history-firefox|history-chromium)
     node --expose-internals tests/rdg08/browser.cjs "$app" "$pin" "${suite#history-}"
+    exit 0 ;;
+  rdg10-brush-wild|rdg10-brush-harvest)
+    node --expose-internals tests/rdg10/brush.cjs "$app" "$pin" "${suite#rdg10-brush-}"
+    exit 0 ;;
+  rdg10-brush-firefox|rdg10-brush-chromium)
+    node --expose-internals tests/rdg10/brush-browser.cjs "$app" "$pin" "${suite#rdg10-brush-}"
+    exit 0 ;;
+  rdg10-capacity)
+    node --expose-internals tests/rdg10/capacity.cjs "$app" "$pin"
+    exit 0 ;;
+  rdg10-scenery)
+    node --expose-internals tests/rdg10/survey.cjs "$app" "$pin"
+    exit 0 ;;
+  rdg10-crown)
+    node --expose-internals tests/rdg10/crown.cjs "$app" "$pin"
     exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"

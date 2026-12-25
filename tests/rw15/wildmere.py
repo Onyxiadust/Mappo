@@ -18,7 +18,7 @@ parser.add_argument('engine', choices=['firefox','chromium'])
 parser.add_argument('html',type=Path)
 parser.add_argument('output',type=Path)
 args = parser.parse_args()
-pin = json.loads((here.parent/'rdg08/reference.json').read_bytes())['sha256']
+pin = json.loads((here.parent/'rdg10/reference.json').read_bytes())['sha256']
 
 def check(page, report):
     doc = json.loads(source)

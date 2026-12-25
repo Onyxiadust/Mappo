@@ -67,16 +67,15 @@ export function yardModel(plan,project,source,existing,appearance){
   for(const [id,lot] of lots)if(!lot.saved)generated.set(id,lot.rows);
   lastYardSurvey={key,generated,wild:free.slice(manual)};
  }
- // Preserve the original visible survey on older, nearly full maps. Sparse
- // edits and new freehand rows must never truncate unrelated scenery.
- const inputs=nwForestInputs.get(existing);
+ // Only the one-time grove survey commits companions as saved rows.
+ // A live survey is display data. Its rows consume no saved record slots.
+ const inputs=planting&&nwForestInputs.get(existing);
  if(inputs&&manual&&free.length>manual&&appearance.objects&&project?.world){
   const {combinedRecords}=nwValidateCanvas(appearance,project,undefined,inputs.palette,inputs.scatter).summary;
-  const additions=planting?0:stored.length-manual+(appearance.decorationEdits?.length??0);
-  const room=nwWorldCapacity(project.world).entities-combinedRecords+additions;
+  const room=nwWorldCapacity(project.world).entities-combinedRecords;
   free.length=Math.min(free.length,manual+Math.max(0,room-1));
  }
- if(!planting)projectDecorationEdits(lots.get(freeYard),stored,free.slice(manual),appearance?.decorationEdits,project?.world?.id,manual);
+ if(!planting)projectDecorationEdits(lots.get(freeYard),stored,free.slice(manual),appearance?.decorationEdits,project?.world?.id);
  for(const [id,lot] of lots)lot.rows.forEach((r,i)=>{
   const item=yardObject(id,lot.anchor,r,i),shade=lot.shades?.[i];
   if(shade!==undefined&&shade!==i)item.surveyIndex=shade;

@@ -111,7 +111,9 @@ function nwArchiveEnvelope(document,m){
  if(placement&&(d.formatVersion<2||!domains.includes('mappo.image-placement/1')))nwArchiveFail('artwork alignment requires image placement domain','UNSUPPORTED_CAPABILITY');
  if(pixels&&(d.formatVersion<2||!domains.includes('mappo.imagery/1')))nwArchiveFail('imagery requires supported imagery domain','UNSUPPORTED_CAPABILITY');
  const scatter=Object.hasOwn(d,'scatter');if(scatter!==(domains?.includes(NW_SCATTER_DOMAIN)===true)||(d.formatVersion===3&&!scatter)||(scatter&&![3,4,5,6,7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('scatter requires portable format3 and exact capability','UNSUPPORTED_CAPABILITY');if(scatter){if(!d.scatter?.sources?.length)nwArchiveFail('empty scatter envelope');nwEvaluateScatter(d.scatter,d.project,m,d.palette??null);}
- const canvas=Object.hasOwn(d,'canvas');if(canvas!==(domains?.includes(NW_CANVAS_DOMAIN)===true)||(d.formatVersion===4&&!canvas||canvas&&![4,5,6,7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('appearance requires exact portable format4/domain','UNSUPPORTED_CAPABILITY');if(canvas&&nwValidateCanvas(d.canvas,d.project,m,d.palette??null,d.scatter??null).summary.empty)nwArchiveFail('empty appearance envelope');
+ const canvas=Object.hasOwn(d,'canvas');if(canvas!==(domains?.includes(NW_CANVAS_DOMAIN)===true)||(d.formatVersion===4&&!canvas||canvas&&![4,5,6,7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('appearance requires exact portable format4/domain','UNSUPPORTED_CAPABILITY');
+ const checkedCanvas=canvas?nwValidateCanvas(d.canvas,d.project,m,d.palette??null,d.scatter??null):null;
+ if(checkedCanvas?.summary.empty)nwArchiveFail('empty appearance envelope');
  const artwork=Object.hasOwn(d,'artwork');if(artwork!==(domains?.includes(NW_ARTWORK_DOMAIN)===true)||([5,6].includes(d.formatVersion)&&!artwork)||(artwork&&![5,6,7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('catalogue requires exact portable format5/domain','UNSUPPORTED_CAPABILITY');if(artwork&&!d.matching&&nwValidateArtwork(d.artwork,d.project,m,d.palette??null,d.scatter??null,d.canvas??null).summary.empty)nwArchiveFail('empty catalogue envelope');
  const matching=Object.hasOwn(d,'matching');if(matching!==(domains?.includes(NW_MATCHING_DOMAIN)===true)||(d.formatVersion===6&&!matching)||(matching&&![6,7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('matching requires exact format6/domain','UNSUPPORTED_CAPABILITY');if(matching&&nwValidateMatching(d.matching,d.project,m,d.artwork??null,d.palette??null,d.scatter??null,d.canvas??null).summary.empty)nwArchiveFail('empty matching envelope');
  const tracked=Object.hasOwn(d,'presetUpdates');if(tracked!==(domains?.includes(NW_PRESET_UPDATES_DOMAIN)===true)||(d.formatVersion===7&&!tracked)||(tracked&&![7,8,9,10,11].includes(d.formatVersion)))nwArchiveFail('tracked preset requires exact format7/domain','UNSUPPORTED_CAPABILITY');const artworkTracked=Object.hasOwn(d,'artworkUpdates');if(artworkTracked!==(domains?.includes(NW_ARTWORK_UPDATES_DOMAIN)===true)||(d.formatVersion<9&&artworkTracked!==(d.formatVersion===8)))nwArchiveFail('artwork tracking requires exact format8/domain','UNSUPPORTED_CAPABILITY');if(tracked||artworkTracked)nwPresetCombinedSummary(d,m);
@@ -123,9 +125,9 @@ function nwArchiveEnvelope(document,m){
  if(hasWater&&!domains.includes(known[0])){
   m.spend(1+domains.length);
   const addedDomains=Object.freeze([known[0]]);
-  return {document:{...d,requiredDomains:[...addedDomains,...domains]},evidence:{...evidence,addedDomains}};
+  return {document:{...d,requiredDomains:[...addedDomains,...domains]},evidence:{...evidence,addedDomains},checkedCanvas};
  }
- return {document:d,evidence};
+ return {document:d,evidence,checkedCanvas};
 }
 // Strict scanner with per-token JSON string decoding. Duplicate keys are
 // detected on decoded names, before constructing the value at that key.
@@ -388,14 +390,18 @@ export function nwCheckCombinedPaletteArchive(document,physicalBytes,m){
  // byte length. Report the fresh measurement only after combined admission.
  return canvasSummary?.canonicalBytes??0;
 }
-export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter()){
- document=nwArchiveEnvelope(document,m).document;
+// Validation already creates a deeply frozen, target-sorted canonical canvas.
+// Keep that result local to this admission. Callers cannot supply a proof.
+export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),details=false){
+ const admitted=nwArchiveEnvelope(document,m);
+ document=admitted.document;
  if(document.artworkUpdates)document={...document,artworkUpdates:nwCanonicalArtworkUpdates(document.artworkUpdates,m,document.artwork??null)};
  if(document.presetUpdates)document={...document,presetUpdates:nwCanonicalPresetUpdates(document.presetUpdates,m)};
- if(document.canvas)document={...document,canvas:nwCanonicalCanvas(document.canvas,m)};
+ if(document.canvas)document={...document,canvas:admitted.checkedCanvas.state};
  if(document.artwork)document={...document,artwork:nwCanonicalArtwork(document.artwork,m)};
  if(document.matching)document={...document,matching:nwCanonicalMatching(document.matching,m)};
- return nwArchiveWrite({...document,project:nwArchiveCanonicalProject(document.project,m)},m,NW_SCRIBE_SCOPES.get(m)?.fragments??null);
+ const bytes=nwArchiveWrite({...document,project:nwArchiveCanonicalProject(document.project,m)},m,NW_SCRIBE_SCOPES.get(m)?.fragments??null);
+ return details?{bytes,checkedCanvas:admitted.checkedCanvas}:bytes;
 }
 export function nwDecodeNativeDocument(bytes,m=nwCreateStructureMeter()){
  let {document,evidence}=nwArchiveEnvelope(nwArchiveParse(bytes,m),m);

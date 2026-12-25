@@ -78,8 +78,8 @@ async function main(){
  const baseline=reference==='--baseline',prior=require('../rw12/reference.json');
  const input=opened(file);
  const expected=baseline?prior:archived==='--rw13'?require('./reference.json'):
-  archived==='--rw14'?require('../rw14/reference.json'):require('../rdg08/reference.json');
- assert.equal(expected.milestone,baseline?'RW-12':archived?'RW-'+archived.slice(4):'RDG-08');
+  archived==='--rw14'?require('../rw14/reference.json'):require('../rdg10/reference.json');
+ assert.equal(expected.milestone,baseline?'RW-12':archived?'RW-'+archived.slice(4):'RDG-10');
  assert.equal(input.sha256,expected.sha256);
  const {prefix,suffix}=select(input).cuts;
  const code=prefix+'return {nwDrawWaterScene,NW_WATER_CONTEXTS,checkEviction:'+!baseline+'};'+suffix;

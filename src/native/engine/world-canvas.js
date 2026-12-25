@@ -24,7 +24,13 @@ function nwCanvasStructural(x,s,m){
   const out={};for(const k of Object.keys(s.properties))if(Object.hasOwn(x,k))out[k]=nwCanvasStructural(Object.getOwnPropertyDescriptor(x,k).value,s.properties[k],m);return out;
  }
  if(s.type==='array'){
-  if(!Array.isArray(x)||Object.getPrototypeOf(x)!==Array.prototype||Reflect.ownKeys(x).length!==x.length+1||x.length>(s.maxItems??9216))nwCanvasFail('array allowance','RESOURCE_EXHAUSTED');
+  if(!Array.isArray(x)||Object.getPrototypeOf(x)!==Array.prototype||Reflect.ownKeys(x).length!==x.length+1)nwCanvasFail('array allowance','RESOURCE_EXHAUSTED');
+  if(x.length>(s.maxItems??9216)){
+   const fields=NW_CANVAS_SCHEMA.properties;
+   const list=s===fields.decorations?'decorations':s===fields.decorationEdits?'decoration edits':
+    s===fields.objects?'objects':s===fields.regions?'regions':s===NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard?'parcel yard':null;
+   nwCanvasFail('array allowance'+(list?' ('+list+')':''),'RESOURCE_EXHAUSTED');
+  }
   return Array.from({length:x.length},(_,i)=>{const d=Object.getOwnPropertyDescriptor(x,String(i));if(!d?.enumerable||!Object.hasOwn(d,'value'))nwCanvasFail('sparse/accessor array');return nwCanvasStructural(d.value,s.items??{},m);});
  }
  if(s.type==='number'&&(typeof x!=='number'||x<s.minimum||x>s.maximum))nwCanvasFail('number range');

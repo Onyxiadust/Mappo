@@ -75,9 +75,11 @@ function nwRepContextBody(base,request,m){
  if(copy){
   let entityCount=w.entities.length,relationCount=w.relations.length;
   for(const row of rows){m.spend();entityCount+=1+(row.path?1:0);relationCount+=row.owners.length+(row.path?2:0);}
-  const capacity=nwWorldCapacity(w,m);
-  const lots=rows.filter(row=>row.e.kind==='parcel').length;
-  if(entityCount>Math.min(2*NW_LIMITS.entities,capacity.entities+lots)||relationCount>Math.min(NW_LIMITS.entities+NW_LIMITS.relations,capacity.relations+lots))nwRepFail('copy exceeds native world entity or relation capacity','RESOURCE_EXHAUSTED');
+  // The new parcel and building counts can both change the survey credit.
+  // Include every copied root. Access paths consume slots but earn no credit.
+  const capacity=nwWorldCapacity({entities:w.entities.concat(rows.map(row=>row.e))},m);
+  if(entityCount>capacity.entities)nwRepFail('copy exceeds native world entity capacity','RESOURCE_EXHAUSTED');
+  if(relationCount>capacity.relations)nwRepFail('copy exceeds native world relation capacity','RESOURCE_EXHAUSTED');
  }
  const reservation=nwPlanAddresses(w.allocation,w.allocation.namespaces[0].namespace,copy?[...ids]:[],m);
  return {i,w,es,rows,require,copy,axis,pivot:axis?(lo+hi)/2:0,reservation};

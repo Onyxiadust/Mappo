@@ -11,7 +11,6 @@ const nwDiagnosticGuidance=Object.freeze({
  GEOMETRIC_CONFLICT:'The proposed geometry violates a rule. Adjust the boundary or placement and review again.',
  RELATIONSHIP_CONFLICT:'The edit conflicts with a connection or relationship. Inspect the involved entrance, route or linked objects.',
  AUTHORITY_RESTRICTION:'A permission or protection prevents this edit. Inspect the relevant rules and locks.',
- RESOURCE_EXHAUSTED:'This edit was not applied: it reached the work allowance. Cancel the preview, then try a shorter road, smaller selection or simpler edit. Save your city before retrying a complex change.',
  STALE_REVIEW:'The edit no longer matches the current city. Select the current geometry and create a fresh review.',
  CONSENT_REQUIRED:'Review the listed changes and explicitly approve the current edit if intended.',
  INTERNAL_VERIFICATION_DEFECT:'Independent verification could not confirm this edit. Preserve the city and report the exact failed request.',
@@ -22,7 +21,50 @@ const nwDiagnosticGuidance=Object.freeze({
  OPTIONAL_RECONSTRUCTION_CAP:'The optional reconstruction reached its bounded limit. Try a smaller edit.',
  NO_VERIFIED_CANDIDATE:'None of the attempted strategies passed validation. Inspect the individual causes; another position or shape may work.'
 });
-export function nwDiagnosticAdvice(d){if(d?.message?.startsWith('Royal Waters:'))return 'Road and path crossings generate bridges automatically. Wet endpoints and junctions need complete bridge coverage on each connected arm. Adjust the highlighted road, water or bridge, then review again. Cancel preserves the accepted city.';return d?nwDiagnosticGuidance[d.code]??'Inspect the technical details before retrying.':'Review the proposed retirements before applying.';}
+// Presentation only. Resource diagnostics share a code, but their remedies
+// differ. Some placement workers return the engine message without a code.
+export function nwCapacityIssue(message='',code=''){
+ const issue=(title,detail,fix)=>Object.freeze({title,detail,fix});
+ if(/work exhausted|work (?:limit|allowance)|too much work|budget exceeded/i.test(message))
+  return issue('Too much to check at once','Validation stopped before all checks finished.','Cancel the preview and try a shorter road, smaller selection or simpler edit.');
+ if(/history capacity exceeded/i.test(message))
+  return issue('This edit exceeds the Undo limit','The editor cannot keep enough history to reverse the whole change.','Split the change into smaller edits.');
+ if(/depth or value limit|token limit|scribe retained fragment limit/i.test(message))
+  return issue('The map exceeds a file structure limit','The file has too many values, deeply nested data or an oversized entry.','Simplify the data or open an earlier backup.');
+ if(/output byte limit|archive exceeds byte limit|20 MiB archive allowance|archive exceeds output limits|text\/byte limit/i.test(message))
+  return issue('The file exceeds the archive limit','The archive can hold up to 20 MiB.','Reduce embedded artwork or use a smaller file.');
+ if(/file byte limit/i.test(message))
+  return issue('Check the archive size','The map file must contain data and fit within 20 MiB.','Choose a complete file within that limit.');
+ if(/relation capacity|relationships? capacity|relations length/i.test(message))
+  return issue('The map has too many links','Ownership, access and other relationships have a separate limit.','Add fewer connected objects or remove unused links.');
+ if(/combined (?:appearance )?record allowance|combined entity allowance|entity capacity|entities length|property record capacity/i.test(message))
+  return issue('The map exceeds its record limit','Map objects and saved appearance settings share the available records.','Add fewer items or remove unused objects and decorations.');
+ if(/Scatter: (?:array allowance|combined source allowance)/i.test(message)){
+  if(message.includes('(suppressed)'))return issue('The map exceeds 4,096 hidden and reserved cells','Hidden props and cells reserved for editable plants share this limit.','Paint a smaller mixed forest or restore intentionally hidden props.');
+  if(message.includes('(operations)'))return issue('The map exceeds 512 paint and erase shapes','All forest sources share this allowance.','Use fewer shapes or remove unused ones.');
+  if(message.includes('(custom exclusions)'))return issue('The map exceeds 128 exclusion shapes','All forest sources share this allowance.','Use fewer custom exclusions.');
+  if(message.includes('(variants)'))return issue('This source exceeds 8 variants','Each forest source has a separate variant list.','Choose fewer variants in this source.');
+  if(message.includes('(sources)'))return issue('The map exceeds 64 forest sources','Each brush distribution uses one source.','Reuse an existing source or remove an unused one.');
+ }
+ if(/candidate cell allowance|combined candidate allowance/i.test(message))
+  return issue('The brush covers too many cells','The forest survey can check up to 131,072 candidate cells.','Paint a smaller area or increase the cell size.');
+ if(/derived instance allowance/i.test(message))
+  return issue(message.includes('(map)')?'The map exceeds 8,192 brush items':'This source exceeds 4,096 brush items','The proposed distribution contains too many plants or props.','Reduce the density or paint a smaller area.');
+ if(/Canvas appearance: array allowance/i.test(message)){
+  const group=message.match(/\((decorations|decoration edits|parcel yard|objects|regions)\)/)?.[1];
+  if(group)return issue('Too many entries in '+(group==='parcel yard'?'this parcel yard':group),'This list holds up to 9,216 entries.','Reduce the number of items in this list.');
+  return issue('Check the appearance list','The list is invalid or exceeds its own size limit.','Check the file or use fewer items in this list.');
+ }
+ if(/decoded pixel|pixel allowance|one megapixel/i.test(message))
+  return issue('The artwork exceeds a pixel limit','Images have separate size and decoded pixel limits.','Use a smaller image or remove unused images.');
+ return code==='RESOURCE_EXHAUSTED'?issue('A limit blocked this change','The editor could not complete this operation.','Try a smaller change or check the error report.'):null;
+}
+export function nwDiagnosticAdvice(d){
+ const limit=nwCapacityIssue(d?.message,d?.code);
+ if(limit)return 'This edit was not applied. '+limit.title+'. '+limit.fix;
+ if(d?.message?.startsWith('Royal Waters:'))return 'Road and path crossings generate bridges automatically. Wet endpoints and junctions need complete bridge coverage on each connected arm. Adjust the highlighted road, water or bridge, then review again. Cancel preserves the accepted city.';
+ return d?nwDiagnosticGuidance[d.code]??'Inspect the technical details before retrying.':'Review the proposed retirements before applying.';
+}
 export function nwDiagnosticEvidence(view,diagnostic,causes=[],retired=[]){
  const ids=[...new Set([...(diagnostic?.affectedRecordIds??[]),...retired.map(e=>e.id)])],wanted=new Set(ids),world=view.document.project.world,found=new Map();
  for(const e of [...world.entities,...world.relations])if(wanted.has(e.id))found.set(e.id,e);
@@ -94,6 +136,8 @@ export function nwRoadReviewMessage(contact){
 }
 export function nwDiagnosticExplanation(d){
  const message=d?.message??'',issue=(title,detail,fix)=>Object.freeze({title,detail,fix});
+ const limit=nwCapacityIssue(message,d?.code);
+ if(limit)return limit;
  if(message.includes('widened road corridor conflicts with another road')&&d.affectedRecordIds?.length===2)return issue(nwRoadPairLabel(d.affectedRecordIds)+' need more space to widen','Moving a road can leave the centerlines separate even when the road edges touch or overlap. Widening checks the full proposed widths.','Move the roads farther apart or keep the current width.');
  if(/wet junction unsupported/.test(message))return issue('Check bridge coverage at this junction or endpoint','Every wet connected arm needs its own complete bridge coverage.','Draw or reconnect the intended road with automatic bridges, or move an isolated junction onto dry land.');
  if(/wet junction requires/.test(message))return issue('This wet junction has no supporting road','A standalone junction cannot provide a bridge deck.','Draw a road to this junction so the editor can generate its bridge, or move or delete the isolated junction.');
@@ -103,7 +147,6 @@ export function nwDiagnosticExplanation(d){
  if(/road corridor contact outside permitted shared junction/.test(message))return issue('Roads touch without a valid junction','The road widths overlap without a permitted shared connection.','Start from an existing endpoint and wait for “connect junction”, or enable geometry snapping and look for “connect road” when drawing onto a road.');
  if(d?.code==='MOVE_STATION_CONFLICT'||/entrance or terminal clearance|access station|alternate road station|entrance cannot reach|road station outside/.test(message))return issue('Building access cannot follow this move','An attempted move could not keep an entrance connected to a usable place on its road with enough clearance.','Try a shorter move, keep the served road near its entrances, or adjust the highlighted access path before reviewing again.');
  if(d?.code==='AUTHORITY_RESTRICTION')return issue('A protected object blocks this edit','A lock or permission rule prevents a required change.','Inspect the highlighted object’s protections and permissions. Change them only if you intend to authorize that edit, then review again.');
- if(d?.code==='RESOURCE_EXHAUSTED')return issue('This edit reached its work allowance','The edit was not applied. The checks did not finish, so the highlighted objects are not a complete list of blockers.','Cancel the preview and try a shorter road, smaller selection or simpler edit.');
  if(d?.code==='INTERNAL_VERIFICATION_DEFECT')return issue('The editor could not verify this edit','The independent check did not confirm the proposed result.','Keep your save and download the exact failed request for a bug report.');
  if(/deck narrower|unbridged wet corridor|deck conflicts|bridge station outside/.test(message))return issue('The crossing does not fit this edit','Bridge coverage, its carrier or nearby geometry failed a crossing check.','Adjust the road or shoreline and review again. Bridge width or length controls can help only when their proposed change passes Review.');
  const title={INVALID_INPUT:'Check the edit values',STALE_REVIEW:'This review is out of date',CONSENT_REQUIRED:'This edit needs your review',GEOMETRIC_CONFLICT:'The proposed shapes conflict',RELATIONSHIP_CONFLICT:'A required connection cannot be preserved',UNSUPPORTED_CAPABILITY:'This edit is not supported here',CANDIDATE_UNSUPPORTED:'One attempted method does not support this edit',CANDIDATE_UNAVAILABLE:'An attempted method found no usable placement',MOVE_ALTERNATE_CONFLICT:'An access recovery attempt did not fit'}[d?.code]??'This edit could not be verified';

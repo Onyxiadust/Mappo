@@ -13,7 +13,7 @@ import {
   styledDecoration,
 } from "../../decorations/model/styles.js";
 
-export function placeRoadside({clear, limit, m, occupy, plan, project, publicRadius, rate, roadOrder, rows, safe, stableRoads}){
+export function placeRoadside({clear, limit, m, occupy, plan, planting, project, publicRadius, rate, roadOrder, rows, safe, stableRoads}){
    if(!plan.roads.length||rows.length>=limit)return;
    const lands=plan.areas.filter(e=>e.kind==='settlement').flatMap(e=>e.polygons.map(poly=>({poly,box:nwEstateBounds(poly.outer,m)})));
    const roads=new Map(stableRoads.map(r=>[r.id,r])),nodes=new Map();
@@ -165,9 +165,11 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
      }
     }
    }
-   // One sparse swathe at a time. Avoid a picket line of repeated props
-   // and keep the placement budget proportional to validated capacity.
-   const step=Math.max(10,extent*2.5/Math.max(1,limit-rows.length));
+   // Keep the verge grid fixed for the same road geometry. Adding an
+   // unrelated saved row must not change the sample count of every road.
+   // One-time planting must reproduce the original saved companion sites.
+   const trials=planting?Math.max(1,limit-rows.length):limit;
+   const step=Math.max(10,extent*2.5/trials);
    for(const {id,length,nearby,rand,at} of tracks){
     const n=Math.round(length/step);
     for(let i=0;i<n&&rows.length<limit;i++){

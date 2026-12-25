@@ -44,7 +44,7 @@ def main():
     require(not args.output.exists(), 'Use a new report path')
     ref = json.loads(args.reference.read_bytes())
     tests = Path(__file__).resolve().parents[1]
-    checkpoint = tests / (args.checkpoint or 'rdg08') / 'reference.json'
+    checkpoint = tests / (args.checkpoint or 'rdg10') / 'reference.json'
     pin = json.loads(checkpoint.read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw, 'chromium')

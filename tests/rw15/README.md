@@ -26,8 +26,8 @@ Run in Source with the dependencies in the [preview guide](../rco08/README.md). 
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RDG-08.html
-pin=$(node -p 'require("./tests/rdg08/reference.json").sha256')
+app=artifacts/preview/MappoStudio-RDG-10.html
+pin=$(node -p 'require("./tests/rdg10/reference.json").sha256')
 printf '%s  %s\n' "$pin" "$app" | sha256sum --check -
 npm run pack:preview -- ../clean-source
 (cd ../clean-source && npm run build:preview && npm run verify:preview)

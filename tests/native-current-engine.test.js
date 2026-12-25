@@ -154,8 +154,8 @@ test('Default F is the exact qualified candidate, with frozen rollback and subst
  assert.equal(await rp10HistoricalReferenceHash(),reflex06.currentUiReference.htmlSha256);
  assert.equal(sha(historicalHtml),reflex06.currentUiCandidate.sha256);
  assert.equal(Buffer.byteLength(historicalHtml),reflex06.currentUiCandidate.bytes);
- const pin=JSON.parse(await readFile(new URL('./rdg08/native.json',import.meta.url)));
- assert.equal(pin.milestone,'RDG-08');
+ const pin=JSON.parse(await readFile(new URL('./rdg10/native.json',import.meta.url)));
+ assert.equal(pin.milestone,'RDG-10');
  const currentHtml=await buildPlayable();
  assert.equal(sha(JSON.stringify(await currentEngineInventory())),pin.inventorySha256);
  assert.equal((await rp10ReferenceBuild(dir)).htmlSha256,pin.referenceSha256);

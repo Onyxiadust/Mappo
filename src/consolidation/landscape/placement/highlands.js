@@ -43,15 +43,18 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
    for(const rel of world.relations??[])if(locked.has(rel.id)){locked.add(rel.sourceId);locked.add(rel.targetId)}
    const protectedAreas=plan.areas.filter(a=>a.kind==='region'&&locked.has(a.id)).flatMap(a=>a.polygons);
    const bands=[...model.values()].sort((u,v)=>v.alt-u.alt||roadOrder(u.a.id,v.a.id));
-   const left=limit-rows.length;
-   // Adaptive sampling keeps the number of trials proportional to the
-   // available space in the native object list, even on continental maps.
+   // Preserve full sampling on compact maps. For larger maps taper the
+   // trial budget by area, down to a third to leave room for woodland and
+   // shoreline. Only one-time planting needs the original saved-site grid.
+   const {minX,minY,maxX,maxY}=plan.bounds;
+   const extent=(maxX-minX)*(maxY-minY);
+   const trials=woods?.planting?limit-rows.length:limit/Math.max(1,Math.min(3,extent/(600*600)));
    let span=0,area=0;
    for(const t of bands){
     const p=t.a.polygons[0].outer,b=nwPaletteRenderBounds(p);
     span+=2*(b.x1-b.x0+b.y1-b.y0);area+=(b.x1-b.x0)*(b.y1-b.y0);
    }
-   const spacing=Math.max(1,Math.sqrt(area/(left*136)),span/(left*32));
+   const spacing=Math.max(1,Math.sqrt(area/(trials*136)),span/(trials*32));
    const masks=nwForestRims(plan.areas,m);
    const reserved=(p,r)=>protectedAreas.some(poly=>!clear(p,poly.outer,r,true,false)&&
      !poly.holes.some(h=>clear(p,h,r,true,true)));

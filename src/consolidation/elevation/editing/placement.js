@@ -1,6 +1,6 @@
 // placement · preview-placement.js
 import {
-  nwCheckBuildingGesture, nwCreateEditorHost, nwPublicLandPolicyIntent,
+  nwCapacityIssue, nwCheckBuildingGesture, nwCreateEditorHost, nwPublicLandPolicyIntent,
 } from "mappo:native";
 
 export function nwPlacementWorkerEntry(routine,routineVertex){
@@ -37,7 +37,8 @@ export function nwPlacementReason(message,code=''){
  if(/accessPath touches or crosses a cliff/i.test(message))return 'The driveway would cross a cliff. Try a different entrance.';
  const text=String(message??'');
  if(code==='INTERNAL_VERIFICATION_DEFECT')return 'Mappo couldn’t check this change. Copy the error report.';
- if(code==='RESOURCE_EXHAUSTED'||/budget exceeded|work (?:limit|allowance)|too much work/i.test(text))return 'Too much to check at once. Try a smaller change.';
+ const limit=nwCapacityIssue(text,code);
+ if(limit)return limit.title+'. '+limit.fix;
  if(code==='STALE_REVIEW')return 'The map changed. Select the object again.';
  if(/unlock the affected layer/i.test(text))return 'This layer is locked. Unlock it in Layers first.';
  if(code==='AUTHORITY_RESTRICTION'||/permission denied|protected object/i.test(text))return 'This object is protected. Check its permissions.';

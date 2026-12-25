@@ -19,7 +19,22 @@ const results=inputs.map((input,index)=>{
   const project={world:{entities:[],relations:[],id:'world:11111111'}};
   const app={decorationDensity:100,objects:[],decorations:Array.from({length:count},()=>({...row}))};
   const before=sha(JSON.stringify(app));
-  const rows=api.yardModel(plan,project,{},[],app).lots.get(api.freeYard).rows;
+  const model=api.yardModel(plan,project,{},[],app);
+  const rows=model.lots.get(api.freeYard).rows;
+  if(index===2){
+   // Replaying a cached survey must apply the same generation ceiling.
+   // Every admitted row still needs its own usable selection index.
+   const replay=api.yardModel({...plan},project,{},[],app);
+   assert.deepEqual(replay.lots.get(api.freeYard).rows,rows);
+   for(const frame of [model,replay]){
+    const items=frame.items.filter(o=>o.parcelId===api.freeYard).sort((a,b)=>a.index-b.index);
+    assert.equal(items.length,rows.length);
+    for(const [i,item] of items.entries()){
+     assert.equal(item.index,i);
+     assert.deepEqual(item.r,rows[i]);
+    }
+   }
+  }
   assert.equal(sha(JSON.stringify(app)),before,'Authored rows mutated');
   assert.deepEqual(rows.slice(0,count),app.decorations,'Authored prefix changed');
   if(count&&index)assert.equal(rows.length,max,'Exceeds restored capacity or lost a legal row');

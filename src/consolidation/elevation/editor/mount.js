@@ -6,7 +6,7 @@ import {
   nwAngularReference, nwAngularSnap, nwAppearanceRoof, nwAppendBrushSample, nwAxisScaleGrip, nwBoundaryCorner,
   nwBoundaryDisplacement, nwBoundaryHandleLayout, nwBoundaryIntent, nwBoundarySide, nwBoxNativeCandidates,
   nwBridgeDecks, nwBridgeHandleLayout, nwBridgeWidthSample, nwBuildDiagnosticOverlay, nwBuildingAlignment,
-  nwBuildingAngle, nwBuildingTargets, nwCanvasContext, nwCaptureClipboard, nwCharacterCapture, nwCharacterCount,
+  nwBuildingAngle, nwBuildingTargets, nwCanvasContext, nwCapacityIssue, nwCaptureClipboard, nwCharacterCapture, nwCharacterCount,
   nwCheckSettlementBoundary, nwClipboardState, nwComposePresentation, nwConstructRiverBanks, nwContextSelection,
   nwCornerIntent, nwCornerVisual, nwCreateApiPlayground, nwCreateAuthority, nwCreateEditorCommands,
   nwCreateEditorHost, nwCreateMapFrames, nwCreateNavigationBudget, nwCreatePresentation, nwCreatePublicApi,
@@ -315,7 +315,9 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   nwObserveFailure(()=>{
    const message=typeof error?.message==='string'?error.message:'Unexpected operation failure';
    if(diagnosticError===error&&el('nw-status').textContent===message)return;
-   diagnosticError=nwGetDiagnostic(error)?error:null;diagnosticCache=null;diagnosticTechnical.open=false;diagnosticPanel.scrollTop=0;status(message,true,'error',diagnosticError?'Map unchanged':'Something went wrong. Try again.');
+   const diagnostic=nwGetDiagnostic(error),limit=nwCapacityIssue(message,diagnostic?.code);
+   diagnosticError=diagnostic?error:null;diagnosticCache=null;diagnosticTechnical.open=false;diagnosticPanel.scrollTop=0;
+   status(message,true,'error',limit?.title??(diagnosticError?'Map unchanged':'Something went wrong. Try again.'));
    if(!workbench.fullControls){
     const field=el('nw-failed-request'),container=el('nw-failed-request-panel');
     // A failed gesture may have a diagnostic but no serialized edit request.
@@ -349,7 +351,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   const panel=el('nw-diagnostic');panel.hidden=!overlay;blockedBanner.hidden=!overlay?.diagnostic;
   if(overlay?.diagnostic){
    const d=overlay.diagnostic,issue=workbench.fullControls?nwDiagnosticIssues(overlay)[0]:null;
-   blockedText.textContent=workbench.fullControls?(overlay.diagnostic.message.includes('widened road corridor')?'Width change':'Move')+' blocked · city unchanged. '+issue.title+'. '+issue.fix:
+   blockedText.textContent=workbench.fullControls?(nwCapacityIssue(d.message,d.code)?'Edit':d.message.includes('widened road corridor')?'Width change':'Move')+' blocked · city unchanged. '+issue.title+'. '+issue.fix:
     nwPlacementReason(d.message,d.code);
    blockedFocus.disabled=!overlay.bounds;
   }

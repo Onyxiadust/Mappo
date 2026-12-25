@@ -237,12 +237,12 @@ function checks(original,direct,candidate){
     candidate===require('../rw12/reference.json').sha256||
     candidate===require('../rw13/reference.json').sha256||
     candidate===require('../rw14/reference.json').sha256||
-    candidate===require('../rdg08/reference.json').sha256);
+    candidate===require('../rdg10/reference.json').sha256);
   const tabs=regrouped?groupedMenu(original,direct):undefined;
   // RDG-07 adds exactly two optional persistence fields. Verify their
   // complete definitions and preserve all historical catalog checks.
   let catalogApi=direct;
-  if(candidate===require('../rdg08/reference.json').sha256){
+  if(candidate===require('../rdg10/reference.json').sha256){
     const actual=structuredClone(direct.NW_CANVAS_SCHEMA);
     const {properties}=actual;
     const marker=properties.decorations.items.properties.independent;

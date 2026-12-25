@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "81357a2a474848a88bb59e310ace2646b62c64b37e6b594cb35f667be07745c1",
-      "bytes": 141267
+      "sha256": "7de7d2a0e9b64485ab960ea9b4df1bf2893c196a384e97181a85dffe6218e6fc",
+      "bytes": 143749
     },
     {
       "name": "preview-renderer.js",
@@ -101,8 +101,8 @@
     },
     {
       "name": "world-archive.js",
-      "sha256": "9ae8cde580bc8e7d96f782fbb8178c5e617132c2054e01b93bfca52956747ecd",
-      "bytes": 43674
+      "sha256": "3c860c3af90716ececffab017e3019a8b20e708397a024fc4b3769407cbddecf",
+      "bytes": 44005
     },
     {
       "name": "world-artwork-pack.js",
@@ -116,8 +116,8 @@
     },
     {
       "name": "world-artwork.js",
-      "sha256": "7ab6f601787720222a2bd81e82977b847920688eb6717c75978481fa94fa4d4b",
-      "bytes": 13693
+      "sha256": "2ea12684eac33a7de1847d36c06827db859713b9c51bce2194e111f1d943d921",
+      "bytes": 13753
     },
     {
       "name": "world-authority.js",
@@ -131,8 +131,8 @@
     },
     {
       "name": "world-canvas.js",
-      "sha256": "3c239fac9a3dfb09b4ba2c90642bf0402081eaaa96f3d708542d1b693da85b8b",
-      "bytes": 27848
+      "sha256": "c969de40b6b2c299f56e124603f4f1a0d561972a411802f96211e9516db6dabd",
+      "bytes": 28222
     },
     {
       "name": "world-clearance.js",
@@ -196,8 +196,8 @@
     },
     {
       "name": "world-history-bytes.js",
-      "sha256": "e7786e3998ae4e7dd42851a5c4f7ae26baa2df646b2e10f75055b68fdc2cb2e6",
-      "bytes": 13981
+      "sha256": "57e6058a898f6a7ead1b6d7075cc25a0783818a581e99c5f1f90fd3cf0f8080d",
+      "bytes": 14216
     },
     {
       "name": "world-land.js",
@@ -251,8 +251,8 @@
     },
     {
       "name": "world-replication.js",
-      "sha256": "9a7546eefa8f66b2fec0344216d429ba69028f118c3c686638a68c0be4bf5b4c",
-      "bytes": 17932
+      "sha256": "116312cb1c8041432da157764abe2c8df093cf945cb5d516f3ad139c08d6a70c",
+      "bytes": 18055
     },
     {
       "name": "world-road-edit.js",
@@ -286,8 +286,8 @@
     },
     {
       "name": "world-scatter.js",
-      "sha256": "baa03c931f40d4bea2483a6096ba47925a8fc383da84cbeedfa664b0b72d5416",
-      "bytes": 16472
+      "sha256": "f3d0e558bec41a18b672e17c9268d61b180de7aba49fa586013dfa867ac7ce44",
+      "bytes": 16897
     },
     {
       "name": "world-structure.js",

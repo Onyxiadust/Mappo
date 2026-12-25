@@ -2,7 +2,7 @@
 // during placement could roll another candidate into the cleared spot.
 import {autoDecorationSources} from "./identity.js";
 
-export function projectDecorationEdits(lot,stored,generated,edits,worldId,surveyStart){
+export function projectDecorationEdits(lot,stored,generated,edits,worldId){
  const pending=new Map((edits??[]).map(e=>[e.source,e]));
  const seen=new Set(),ambiguous=new Set();
  for(const row of generated){
@@ -15,24 +15,32 @@ export function projectDecorationEdits(lot,stored,generated,edits,worldId,survey
  // Quantize below a millimetre to absorb cross-browser trig differences.
  const world=(worldId??'').split(':').at(-1).slice(0,12).padEnd(12,'0');
  const coord=x=>(Math.round(x*100000)+10000000000).toString(16).padStart(10,'0');
+ const metres=hex=>(parseInt(hex,16)-10000000000)/100000;
  const rows=lot.rows=stored.slice(),origins=lot.origins=new Array(rows.length);
- // Ground variation follows the original survey order. The index used
- // for picking can shift when an earlier entry is hidden or copied.
+ // Ground variation follows the generated survey alone. The index used
+ // for picking also includes saved rows and skips hidden entries.
  const shades=lot.shades=[];
  for(const [offset,row] of generated.entries()){
   const source=autoDecorationSources.get(row);
   const origin=world+coord(row.x)+coord(row.y);
   const edit=pending.get(source);
-  const shade=surveyStart+offset;
+  // A resampled grid can put a candidate directly over its old edited
+  // site. Reserve that footprint only for a unique slot in the same world.
+  // Leave the edit dormant, so no changed site inherits a replacement.
+  if(edit&&edit.origin!==origin&&edit.origin.startsWith(world)&&!ambiguous.has(source)&&
+     /^v1:(base|rim|summit|plateau|verge):/.test(source)){
+   const x=metres(edit.origin.slice(12,22)),y=metres(edit.origin.slice(22));
+   if(Math.hypot(row.x-x,row.y-y)<=row.size*row.scale/2)continue;
+  }
   if(!source||ambiguous.has(source)||edit&&edit.origin!==origin){
-   shades[rows.length]=shade;rows.push(row);origins.push(null);
+   shades[rows.length]=offset;rows.push(row);origins.push(null);
    continue;
   }
   if(edit){
    pending.delete(source);
    if(!edit.replacement)continue;
   }
-  shades[rows.length]=shade;
+  shades[rows.length]=offset;
   rows.push(edit?.replacement??row);
   origins.push({source,origin});
  }

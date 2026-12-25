@@ -212,6 +212,11 @@ function nwHistoryInventory(entries,m,exhaustive,byteLimit){
  }
  function add(entry){
   m.spend();
+  if(entry.packedBrush){
+   if(!entry.themeEdit||entry.before||entry.after||entry.packedCanvas)nwHistoryBytesFail();
+   // entry.bytes is the Review forecast. Charge only retained blocks here.
+   addPair(entry.packedBrush);return;
+  }
   if(entry.packedCanvas){
    if(!entry.canvasEdit||entry.appearancePairs||entry.beforeCanvas||entry.afterCanvas)nwHistoryBytesFail();
    addPair(entry.packedCanvas);
