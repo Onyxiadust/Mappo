@@ -50,11 +50,13 @@ Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions en
 - inventory traces the historical definitions and checks all original top-level statements by name and occurrence, including duplicates. The 52 distinct outputs, 25 nested predecessors and shoreline repair account for 78 records. See the original [inventory](../rco01/README.md).
 - Both inventory and input verify the exact RW-04 shell digest. Removing only the startup markup between `<body>` and `<header>` must recover the original RRS-05 shell. The browser tests wait for the startup screen to leave the document before using the editor.
 - maps, input, firefox, chromium, artistic, interaction and redraw cover [maps and generation](maps.md), [offline rendering](browser.md), [camera probes](../rco06/rv4.md), [input](../rco07/picking.md) and [damage redraw](../rco07/redraw.md).
-- builds compares clean build duration and sampled process-tree memory for the private editor and preview targets using the same maintained graph. The two routes must emit identical HTML. Keep the full [browser performance comparison](performance.md) on a quiet host and separate from functional jobs. Run both before switching any local route.
+- builds compares clean build duration and sampled process-tree memory for the private editor and preview targets using the same maintained graph. The two routes must emit identical HTML. For current editor responsiveness, use the [RDG-03 comparison](../rdg03/README.md) on a quiet host separately from functional jobs. Retain resource checks and compare the affected interactions in both browsers before switching a local route.
 
 For a handoff, export twice, archive the second source before building it, and test the extracted tree separately. Keep the full history tree outside both. Run the comparisons in both trees with the matching RRS-05 reference and the [current checkpoint digest](../rw15/reference.json). Save the raw results. See the accompanying evidence instructions for exact commands, tool versions, limitations and rollback.
 
 ## Historical RCO-08 local acceptance
+
+Use the [original browser performance comparison](performance.md) only to reproduce the archived decision. Keep its exact inputs, thresholds, exceptions and exit status.
 
 On 24 December 2026 the owner accepted three p95 exceptions for the exact RCO-08 local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
 
