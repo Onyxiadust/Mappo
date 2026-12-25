@@ -16,15 +16,42 @@ export function nwForestTree(row){
  return a?.kind==='builtin'&&(a.key==='oak'||a.key==='pine');
 }
 
-export function nwPlantTrees(document,placements=null,firstDensity=false){
+export function nwPlantTrees(document,placements=null,firstDensity=false,options={}){
+ const {meter=nwCreateStructureMeter(),plantCells=new Map(),opening=false}=options;
  const {scatter,project,palette,canvas}=document;
  const shrub=r=>r.appearance?.kind==='builtin'&&r.appearance.key==='shrub';
  const plant=r=>nwForestTree(r)||shrub(r);
- const fresh=scatter?.sources.some(s=>s.variants.some(plant));
+ const fresh=scatter?.sources.some(s=>s.variants.some(plant)&&s.operations.some(o=>o.mode==='paint'));
  if(!fresh&&!firstDensity)return document;
  // Evaluate the original mix just once. Resampling shrubs after pulling out
  // the trees can populate precisely the same grid cells a second time.
- const all=placements??(fresh?nwEvaluateScatter(scatter,project,nwCreateStructureMeter(),palette).instances:[]);
+ const all=placements??(fresh?nwEvaluateScatter(scatter,project,meter,palette,plantCells).instances:[]);
+ const plantedSources=new Set();
+ for(const row of all)if(plant(row)){
+  plantedSources.add(row.sourceKey);
+  // A Studio preview already has the visible positions. Only the committed
+  // evaluation needs to reserve cells currently hidden behind obstacles.
+  if(placements&&!options.plantCells){
+   if(!plantCells.has(row.sourceKey))plantCells.set(row.sourceKey,new Set());
+   plantCells.get(row.sourceKey).add(row.id);
+  }
+ }
+ // A wholly obstructed mixed brush can still have future plant cells.
+ // Preserve genuinely empty presets and previously consumed masks unchanged.
+ for(const s of scatter?.sources??[]){
+  // A plant-only grove is spent even where terrain blocked every point.
+  // Keep the original mask-free preset available for its first stroke.
+  if(s.variants.every(plant)&&s.operations.some(o=>o.mode==='paint')&&s.density>0){
+   plantedSources.add(s.key);
+   continue;
+  }
+  if(opening)continue;
+  const cells=plantCells.get(s.key);
+  if(!cells?.size)continue;
+  for(const id of s.suppressed)cells.delete(id);
+  if(cells.size)plantedSources.add(s.key);
+ }
+ if(!plantedSources.size&&!firstDensity)return document;
  const decorations=[...(canvas?.decorations??[])];
  const site=r=>r.x+','+r.y;
  const taken=new Set();
@@ -47,14 +74,24 @@ export function nwPlantTrees(document,placements=null,firstDensity=false){
  // order. A legacy RW-14 shrub directly beneath a tree is consumed here.
  for(const t of all)if(nwForestTree(t))place(t,t.appearance.key==='pine'?'spruce':'oak');
  for(const t of all)if(shrub(t))place(t,'shrub');
- // Only non-vegetation variants remain live after applying a grove.
+ // The source also owns rock/stamp identities and their spacing. Mask
+ // consumed cells after priority selection so prop poses never get rerolled.
+ // An unused preset has nothing to consume, even alongside a painted source.
  const sources=[];
  for(const s of scatter?.sources??[]){
+  if(!plantedSources.has(s.key)){sources.push(s);continue}
   const variants=s.variants.filter(v=>!plant(v));
   if(!variants.length)continue;
-  if(variants.length===s.variants.length){sources.push(s);continue}
-  const weight=list=>list.reduce((n,v)=>n+v.weight,0);
-  sources.push({...s,variants,density:s.density*(weight(variants)/weight(s.variants))});
+  if(opening){
+   // Keep the existing RW-15 interpretation of archives that predate
+   // editable vegetation. Committed mixed sources have no live plants.
+   const weight=list=>list.reduce((n,v)=>n+v.weight,0);
+   sources.push({...s,variants,density:s.density*(weight(variants)/weight(s.variants))});
+   continue;
+  }
+  const suppressed=new Set(s.suppressed);
+  for(const id of plantCells.get(s.key))suppressed.add(id);
+  sources.push({...s,suppressed:[...suppressed]});
  }
  const result={...document};
  if(sources.length)result.scatter={...scatter,sources};
@@ -63,7 +100,7 @@ export function nwPlantTrees(document,placements=null,firstDensity=false){
  // Companion trees and shrubs are also a placement decision. Survey them
  // once while the grove is being created. Later edits must never plant a
  // replacement inside the clearing. Rocks and other detail stay automatic.
- const grove=scatter?.sources.some(s=>s.operations[0]?.key==='grove'&&s.variants.some(plant));
+ const grove=scatter?.sources.some(s=>s.operations[0]?.key==='grove'&&plantedSources.has(s.key));
  if((grove||firstDensity)&&canvas?.decorationDensity&&!canvas.landscapeEdited&&decorations.length){
   const {instances}=nwScatterPresentation(result.scatter,project,palette,decorations);
   const woods=nwWoodSets.get(instances);
@@ -85,5 +122,5 @@ export function nwPlantTrees(document,placements=null,firstDensity=false){
    result.canvas={...result.canvas,decorations:planted};
   }
  }
- return placements?result:nwAppearanceDocumentCapabilities(result,nwCreateStructureMeter());
+ return placements&&!options.plantCells?result:nwAppearanceDocumentCapabilities(result,meter);
 }

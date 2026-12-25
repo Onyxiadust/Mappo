@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "83b9c0a1bad07ec3f41ed139d4c8ac0e00f20016b47ef9e76afba503fa26fb67",
-      "bytes": 135852
+      "sha256": "b2451509288cb2655a0d00fc13403f4dc2ca02cb6645db959d6ad8964b6787f8",
+      "bytes": 137939
     },
     {
       "name": "preview-renderer.js",

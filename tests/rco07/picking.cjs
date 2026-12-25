@@ -14,7 +14,7 @@ assert.equal(original.sha256,reference,'Expected the sealed RRS-05 editor');
 assert.equal(input.sha256,digest,'Unexpected editor digest');
 assert(digest!==reference&&!history().some(row=>row.sha256===digest),'Expected the direct editor');
 const before=load(original),after=load(input);
-const planted=digest===require('../rdg06/reference.json').sha256;
+const planted=digest===require('../rdg06b/reference.json').sha256;
 const picks=corpus(before,after,input.path,planted);
 // Calibrated independently on RRS-05. Include locations, kind, zoom, every
 // candidate and ordered settlement hits. Matching counts alone cannot pass.

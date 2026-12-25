@@ -78,7 +78,7 @@ export function nwWoodland(instances,sources,palette,links=null,areas=null,decor
   const regions=[];
   for(const op of byId.values()){
    const p=plots.get(op.shape);
-   if(p?.source.variants.some(v=>v.appearance.kind==='builtin'&&['oak','pine','shrub'].includes(v.appearance.key)))continue;
+   if(p?.trees.length)continue;
    for(const polygon of op.shape.polygons)regions.push({op,polygon,...nwPaletteRenderBounds(polygon.outer)});
   }
   // These marks live only in the woodland index. The ordinary decoration

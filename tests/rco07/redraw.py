@@ -149,7 +149,7 @@ def main():
     assert not args.output.exists()
     if args.behavior != (args.reference is None):
         parser.error('Use either --behavior or a historical reference')
-    current = json.loads((HERE.parent/'rdg06/reference.json').read_bytes())['sha256']
+    current = json.loads((HERE.parent/'rdg06b/reference.json').read_bytes())['sha256']
     if args.behavior:
         if args.archive or args.reference_report:
             parser.error('Historical controls cannot be supplied with --behavior')

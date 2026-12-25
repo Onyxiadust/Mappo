@@ -5,23 +5,23 @@ const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const current=require('../rdg06/reference.json');
+const current=require('../rdg06b/reference.json');
 const shrubs=require('../rw15/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw15/reference.json')).bytes),
  '0ce40c4ed9c8b846614b5a7b8b0f7e9096b26cd6a9e5f736f85139276c9d8cae');
-assert.deepEqual(current.changed,shrubs.changed);
+assert.deepEqual(current.changed,['nwEvaluateScatter',...shrubs.changed]);
 assert.deepEqual(current.added,shrubs.added);
 const trees=require('../rw14/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw14/reference.json')).bytes),
  'fcd1cee242016e681aa713dcf9c49f78f16edbb7b8d62c3d6077a9c3dcba451a');
-assert.deepEqual(current.changed,trees.changed);
+assert.deepEqual(current.changed,['nwEvaluateScatter',...trees.changed]);
 assert.deepEqual(current.added,trees.added);
 assert.equal(current.landscapeProfile,trees.landscapeProfile);
 assert.equal(current.landscapeBindings,trees.landscapeBindings);
 const previous=require('../rw13/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw13/reference.json')).bytes),
  '03eb605e49c877aadbe2c9c2c6a429c511450d4a4c403baf4b3541d0011794bf');
-const reviewed=['nwCreatePreviewHost','nwWoodland','nwScatterPresentation','yardUpdate',
+const reviewed=['nwEvaluateScatter','nwCreatePreviewHost','nwWoodland','nwScatterPresentation','yardUpdate',
  'nwPngBounds','nwMountainWorld','decoratedWorld','nwDrawStudioScene','nwCreateScatterDraft','nwMountScatterEditor'];
 assert.deepEqual(current.changed.filter(k=>!reviewed.includes(k)),previous.changed);
 assert.deepEqual(current.changed.filter(k=>reviewed.includes(k)),reviewed);
@@ -29,7 +29,7 @@ const additions=['nwForestTree','nwPlantTrees',...previous.added];
 additions.splice(additions.indexOf('nwTravelRaster'),0,'nwForestInputs');
 assert.deepEqual(current.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
-assert.equal(current.milestone,'RDG-06');
+assert.equal(current.milestone,'RDG-06B');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
@@ -154,6 +154,7 @@ for(const [name,module,pin] of [
  ['nwDrawWaterScene','camera/terrain/water.js',current.waterRenderer],
  ['r20Field','landscape/habitat/field.js',current.habitatField],
  ['r20Paint','landscape/habitat/paint.js',current.habitatPaint],
+ ['nwEvaluateScatter','landscape/forest/scatter.js',current.scatterDistribution],
  ['nwForestTree','landscape/forest/trees.js',current.forestTrees],
  ['nwPlantTrees','landscape/forest/trees.js',current.forestTrees],
  ['nwWoodland','landscape/forest/stands.js',current.forestStands],

@@ -1,11 +1,12 @@
 // editor · scatter
 import {
-  NW_SCATTER_CURRENT, nwCreateScatterDraft, nwCreateScatterSource, nwDrawScatterMask, nwMountScatterPresetEditor,
+  NW_SCATTER_CURRENT, nwCreateStructureMeter, nwCreateScatterDraft, nwCreateScatterSource, nwDrawScatterMask, nwMountScatterPresetEditor,
   nwScatterPolygonShape, nwScatterStampDefinition,
 } from "mappo:native";
 import {
   countryCoverage,
 } from "../ground/coverage.js";
+import {nwEvaluateScatter} from "../forest/scatter.js";
 import {
   nwScatterPick, nwScatterPresentation,
 } from "../forest/picking.js";
@@ -26,9 +27,33 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  let mode=null,stroke=null,shape='brush',picked=null,cursor=null;
  const current=()=>draft.state?.sources.find(s=>s.key===selected);
  const counts=make('p','nw-scatter-counts');
+ // Restore only user-hidden props. A reserved cell is a tree or shrub
+ // handed to Decor, including a plant the user has since removed.
+ const reservedBySource=new WeakMap();
+ function reservedCells(s){
+  const d=draft.base.document,old=d.scatter?.sources.find(r=>r.key===s.key);
+  if(!old?.suppressed.length||s.seed!==old.seed)return null;
+  if(!reservedBySource.has(old)){
+   const cells=new Map();
+   nwEvaluateScatter({...d.scatter,sources:[old]},d.project,nwCreateStructureMeter(),d.palette??null,cells);
+   reservedBySource.set(old,cells.get(s.key)??null);
+  }
+  return reservedBySource.get(old);
+ }
+ function changeGrid(s,field,value){
+  s[field]=value;
+  const old=draft.base.document.scatter?.sources.find(r=>r.key===s.key);
+  if(!old)return;
+  // Reviewed consent for any hidden prop is checked independently by the host.
+  s.suppressed=s.seed===old.seed&&s.cellMetres===old.cellMetres?[...old.suppressed]:[];
+ }
  function updateCounts(){
   const s=current();
-  if(s)counts.textContent=s.operations.length+' paint/erase shapes · '+s.exclusions.custom.length+' custom exclusions · '+s.suppressed.length+' hidden identities';
+  if(s){
+   const cells=reservedCells(s);
+   const hidden=s.suppressed.filter(id=>!cells?.has(id)).length;
+   counts.textContent=s.operations.length+' paint/erase shapes · '+s.exclusions.custom.length+' custom exclusions · '+hidden+' hidden instances';
+  }
  }
  const mark=()=>{draft.changed();picked=null;updateCounts();message.textContent='Draft changes — Review and Apply to save';repaint();};
  const field=(parent,id,label,type,value,update,min,max,step,markChange=true)=>{const l=make('label',null,label),e=make('input',id);e.type=type;if(type==='checkbox')e.checked=value;else e.value=value;if(min!==undefined)e.min=min;if(max!==undefined)e.max=max;if(step!==undefined)e.step=step;l.append(e);parent.append(l);e.addEventListener('change',()=>{update(type==='checkbox'?e.checked:type==='number'?Number(e.value):e.value);if(markChange)mark();});return e;};
@@ -56,7 +81,9 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  button('nw-scatter-finish','Finish shape',addShape,tools);button('nw-scatter-stop','Stop drawing',()=>{mode=null;stroke=null;repaint();},tools);
  const instance=make('section','nw-scatter-instance');form.append(instance);const instanceName=make('p','nw-scatter-instance-name');instance.append(instanceName);
  button('nw-scatter-suppress','Hide selected instance',()=>{if(!picked||!current())return;if(!current().suppressed.includes(picked.id))current().suppressed.push(picked.id);mark();message.textContent='Instance hidden in draft — Review and Apply';},instance);
- button('nw-scatter-restore','Restore all hidden instances',()=>{if(!current())return;current().suppressed=[];mark();},instance);
+ button('nw-scatter-restore','Restore all hidden instances',()=>{const s=current();if(!s)return;
+  const cells=reservedCells(s);
+  s.suppressed=s.suppressed.filter(id=>cells?.has(id));mark();},instance);
  const stampLabel=make('label',null,'Physical conversion stamp'),stampSelect=make('select','nw-scatter-conversion-stamp');stampLabel.append(stampSelect);instance.append(stampLabel);
  const hasDraft=()=>draft.dirty||!!stroke;
  const ownsReview=()=>!!draft.receipt();
@@ -79,7 +106,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
    const {receipt,refusal}=draft.preview(revalidate,q=>api.edit.previewScatter(q));
    if(refusal){message.textContent=refusal;return;}
    const s=receipt.scatter;
-   message.textContent=s.instances+' visual instances · '+s.sourceBytes+' source bytes · '+s.historyBytes+' history bytes · '+s.jointSummary.combinedRecords+'/9216 joint records · '+s.jointSummary.totalDecodedPixels+'/4194304 pixels. Preview only — Apply or Cancel.';
+   message.textContent=s.planted+' planted · '+s.instances+' live instances · '+s.historyBytes+' history bytes · '+s.jointSummary.combinedRecords+'/'+s.capacity+' joint records · '+s.jointSummary.totalDecodedPixels+'/4194304 pixels. Preview only — Apply or Cancel.';
   }catch(error){
    message.textContent='Review refused. Drawing retained. Check the reported problem and review again.';
    onError(error);
@@ -107,7 +134,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   displayed=draft.base;mode=null;stroke=null;cursor=null;picked=null;
   render();message.textContent='Saved sources loaded. New sources remain drafts until Apply.';
  }
- function render(){if(!draft.state)return;sourceSelect.replaceChildren();for(const s of draft.state.sources){const o=make('option',null,s.name);o.value=s.key;sourceSelect.append(o);}sourceSelect.value=selected??'';props.replaceChildren();const s=current();if(s){field(props,'nw-scatter-name','Name','text',s.name,v=>{s.name=v;sourceSelect.selectedOptions[0].textContent=v;});field(props,'nw-scatter-seed','Seed','number',s.seed,v=>s.seed=v,0,4294967295,1);field(props,'nw-scatter-cell','Cell size (m)','number',s.cellMetres,v=>s.cellMetres=v,2,100,1);field(props,'nw-scatter-density','Density','number',s.density,v=>s.density=v,0,1,.05);field(props,'nw-scatter-spacing','Minimum canopy gap (m)','number',s.minSpacingMetres,v=>s.minSpacingMetres=v,0,32,.5);
+ function render(){if(!draft.state)return;sourceSelect.replaceChildren();for(const s of draft.state.sources){const o=make('option',null,s.name);o.value=s.key;sourceSelect.append(o);}sourceSelect.value=selected??'';props.replaceChildren();const s=current();if(s){field(props,'nw-scatter-name','Name','text',s.name,v=>{s.name=v;sourceSelect.selectedOptions[0].textContent=v;});field(props,'nw-scatter-seed','Seed','number',s.seed,v=>changeGrid(s,'seed',v),0,4294967295,1);field(props,'nw-scatter-cell','Cell size (m)','number',s.cellMetres,v=>changeGrid(s,'cellMetres',v),2,100,1);field(props,'nw-scatter-density','Density','number',s.density,v=>s.density=v,0,1,.05);field(props,'nw-scatter-spacing','Minimum canopy gap (m)','number',s.minSpacingMetres,v=>s.minSpacingMetres=v,0,32,.5);
    for(const [key,title] of [['buildingClearanceMetres','Building clearance (m)'],['roadClearanceMetres','Road clearance (m)'],['pathClearanceMetres','Path clearance (m)'],['waterClearanceMetres','Water clearance (m)']])field(props,'nw-scatter-'+key,title,'number',s.exclusions[key],v=>s.exclusions[key]=v,0,32,.5);field(props,'nw-scatter-protected','Exclude protected areas','checkbox',s.exclusions.protectedAreas,v=>s.exclusions.protectedAreas=v);
    updateCounts();props.append(counts);
    props.append(make('small','nw-scatter-placement',s.algorithm===NW_SCATTER_CURRENT?

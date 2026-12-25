@@ -10,8 +10,8 @@ const {edit,settlements}=require('./maps-edit.cjs');
 const checkpoint=JSON.parse(opened(join(base,'docs/development/checkpoints/royal-consolidation-08-v1.json')).bytes);
 assert.equal(checkpoint.milestone,'RCO-08');
 assert.equal(checkpoint.historical.sha256,reference);
-const current=require('../rdg06/reference.json');
-assert.equal(current.milestone,'RDG-06');
+const current=require('../rdg06b/reference.json');
+assert.equal(current.milestone,'RDG-06B');
 const candidate=current.sha256;
 assert.match(candidate,/^[0-9a-f]{64}$/);
 const names=['nwCreateEditorHost','nwStudioOwners','nwStudioReshapeSettlement',

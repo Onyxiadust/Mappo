@@ -23,7 +23,7 @@ const profile = interactive ? ['--editor'] : camera ? ['--camera'] : landscape ?
 const output = join(root,preview?'artifacts/preview':interactive?'artifacts/consolidation-editor':camera?'artifacts/consolidation-camera':landscape?'artifacts/consolidation-landscape':decorations?'artifacts/consolidation-decorations':elevation?'artifacts/consolidation-elevation':'artifacts/consolidation');
 const extraTools = ['link.mjs','bindings.mjs'].map(name=>'scripts/development/consolidation/'+name);
 if (decorations) extraTools.push('scripts/development/consolidation/slots.mjs');
-const editor = preview?'MappoStudio-RDG-06.html':interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
+const editor = preview?'MappoStudio-RDG-06B.html':interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
 
 export function stageSources(destination) {
   const files = {};
@@ -93,7 +93,7 @@ export async function assemble() {
     if (preview) {
       assert.equal(receipt.milestone,'RCO-07');
       assert.equal(receipt.native.editor.providers,64);
-      receipt.milestone='RDG-06';
+      receipt.milestone='RDG-06B';
       receipt.tooling['scripts/development/consolidation/build.mjs']=digest(readFileSync(import.meta.filename));
       receipt.tooling['scripts/development/native-playable.mjs']=digest(readFileSync(join(root,'scripts/development/native-playable.mjs')));
     }

@@ -1,7 +1,7 @@
 """Measure successive High Pass redraws and compare settled RGBA with RW-14.
 
 Use --baseline with the original RW-14 HTML and --reference REPORT with
-RDG-06. Add --rw12 through --rw15 to both commands for an archived comparison.
+RDG-06B. Add --rw12 through --rw15 to both commands for an archived comparison.
 Time from wheel delivery or pan release to the settled draw callback.
 Pixel reads are outside the measured interval. Speed is reported separately
 from the correctness checks.
@@ -90,8 +90,8 @@ def main():
     mode.add_argument('--reference', type=Path)
     args = parser.parse_args()
     digest = sha256(args.html.read_bytes()).hexdigest()
-    candidate = next((tag for tag in ('rw12', 'rw13', 'rw14', 'rw15') if getattr(args, tag)), 'rdg06')
-    prior = {'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14'}[candidate]
+    candidate = next((tag for tag in ('rw12', 'rw13', 'rw14', 'rw15') if getattr(args, tag)), 'rdg06b')
+    prior = {'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06b':'rw14'}[candidate]
     require(digest == pin(prior if args.baseline else candidate), 'Wrong HTML')
     require(not args.output.exists(), 'Use a fresh output path')
     errors = []

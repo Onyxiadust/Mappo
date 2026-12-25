@@ -24,9 +24,16 @@ export function nwScatterPresentation(state,project,palette=null,decorations=nul
  const owner=state??decorations;
  let cache=NW_SCATTER_SCENES.get(owner);const previous=cache?.get(project);
  if(previous&&previous.palette===palette&&previous.decorations===decorations)return previous.data;
- const value=state?nwEvaluateScatter(state,project,nwCreateStructureMeter(),palette):empty();
+ const plants=new Map();
+ const value=state?nwEvaluateScatter(state,project,nwCreateStructureMeter(),palette,plants):empty();
+ // A consumed plant cell prevents a second tree. It is still forest floor.
+ // Pass only intentional prop clearings to the ground and companion survey.
+ const sources=plants.size?state.sources.map(s=>{
+  const cells=plants.get(s.key);
+  return cells?{...s,suppressed:s.suppressed.filter(id=>!cells.has(id))}:s;
+ }):state?.sources;
  nwForestInputs.set(value.instances,{palette,scatter:state});
- r20CrownSurvey(nwWoodland(value.instances,state?.sources,palette,null,project.world.entities,decorations),project);
+ r20CrownSurvey(nwWoodland(value.instances,sources,palette,null,project.world.entities,decorations),project);
  if(Object.isFrozen(state)&&Object.isFrozen(project)){
   if(!cache){cache=new WeakMap();NW_SCATTER_SCENES.set(owner,cache);}
   for(const row of value.instances)Object.freeze(row);

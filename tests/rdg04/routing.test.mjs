@@ -13,7 +13,7 @@ const read=path=>path===fixture?"test('fixture',()=>{});":readFileSync(new URL('
 const camera='src/consolidation/camera/travel/restore.js';
 const cliff='src/consolidation/camera/terrain/cliff-stamps.js';
 const decor='src/consolidation/decorations/editor/library.js';
-const pin='tests/rdg06/reference.json';
+const pin='tests/rdg06b/reference.json';
 const native=(paths,extra={})=>derivePushRoute({
  source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',
  paths,read,readBefore:read,...extra,
@@ -102,6 +102,8 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'src/native/world-geometry.js','src/native/world-history-bytes.js','src/native/world-transaction-delta.js',
   'src/native/world-transformation.js','src/native/world-archive.js','src/native/engine/world-land.js',
   'src/consolidation/landscape/editor/reopen.js','src/consolidation/editor/picking/yard.js',
+  'src/consolidation/landscape/forest/trees.js','src/consolidation/landscape/forest/scatter.js',
+  'tests/rdg06b/scatter.cjs','tests/rdg06b/browser.cjs','tests/rdg06/reference.json',
   'src/consolidation/decorations/editing/commit.js','src/consolidation/camera/navigation/drag.js',
   'src/consolidation/camera/travel/unknown.js','scripts/development/consolidation/build.mjs',
   'tests/rco08/ci.sh','tests/rw14/reference.json','tests/rdg04/routing.test.mjs',
@@ -118,7 +120,9 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
 test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
  const plan=native([camera]);
  for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
-     [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox')]){
+     [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
+     [...plan.preview,'scatter'],[...plan.preview,'scatter','scatter-firefox'],
+     [...plan.preview,'scatter-firefox','scatter-chromium']]){
   assert.throws(()=>previewRoute({...plan,preview}));
  }
  assert.throws(()=>previewRoute({...plan,mode:'unknown'}));
@@ -158,7 +162,9 @@ test('the required planner owns both matrices and retains all historical and dir
  const expected='isolation inventory builds maps input firefox chromium artistic interaction redraw '+
   'zoom-firefox zoom-chromium rivers-firefox rivers-chromium startup-firefox startup-chromium '+
   'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium '+
-  'undo-accounting undo-depth undo-firefox undo-chromium';
+  'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium)'));
+ assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

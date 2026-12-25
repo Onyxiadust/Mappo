@@ -5,11 +5,11 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 const {opened,sha,writeNew}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
-const ref=require('../rdg06/reference.json');
+const ref=require('../rdg06b/reference.json');
 const [file,out]=process.argv.slice(2);
 assert(file&&out&&process.argv.length===4);
 const input=opened(file);
-assert.equal(ref.milestone,'RDG-06');
+assert.equal(ref.milestone,'RDG-06B');
 assert.equal(input.sha256,ref.sha256);
 assert.equal(input.size,ref.bytes);
 const fixture=opened(join(__dirname,'../rrs/browser/wildmere.json'));
@@ -45,13 +45,24 @@ function verifyLayout(instances,dense){
   assert.equal(sha(JSON.stringify(points)),digest,kind+' layout changed');
  }
 }
-function noPlantSources(doc){
- for(const source of doc.scatter?.sources??[])assert(!source.variants.some(vegetation),source.key);
+function noPlantSources(doc,expected=null){
+ // Legacy conversions still remove the original plant variants. New mixed
+ // sources retain their weighting, but every eligible plant cell is inert.
+ if(expected&&doc.scatter){
+  const cells=new Map();
+  const {instances}=api.nwEvaluateScatter(doc.scatter,doc.project,api.nwCreateStructureMeter(),doc.palette,cells);
+  assert.deepEqual(instances,expected.filter(i=>!vegetation(i)),'original live prop IDs and transforms');
+  for(const source of doc.scatter.sources)if(source.variants.some(vegetation)){
+   const masked=new Set(source.suppressed),sites=cells.get(source.key);
+   assert(source.variants.some(v=>!vegetation(v))&&sites?.size,'unexpected active plant source');
+   assert([...sites].every(id=>masked.has(id)),source.key+' can regrow');
+  }
+ }else for(const source of doc.scatter?.sources??[])assert(!source.variants.some(vegetation),source.key);
  assert.equal(api.nwPlantTrees(doc),doc,'already planted map must be a no-op');
 }
-function verifyPlanting(bytes,instances,requireCompanions=false){
+function verifyPlanting(bytes,instances,requireCompanions=false,newWorld=false){
  const doc=decode(bytes),plants=instances.filter(vegetation),rows=doc.canvas.decorations;
- noPlantSources(doc);
+ noPlantSources(doc,newWorld?instances:null);
  assert(plants.length>1000);
  const bySite=new Map(rows.slice(0,plants.length).map(r=>[site(r),r]));
  assert.equal(bySite.size,plants.length,'missing or duplicate seeded site');
@@ -136,9 +147,9 @@ function archive(){
  return {fixture:old.sha256,counts,companions,retained,legacyCompanions,overlap:prior.length-distinct.length,
   prior:prior.length,removedWithoutRegrowth:removed.length};
 }
-function inspect(host){
+function inspect(host,live){
  const view=host.view(),{project,scatter,palette,canvas}=view.document;
- noPlantSources(view.document);
+ noPlantSources(view.document,live);
  const {instances}=api.nwScatterPresentation(scatter,project,palette,canvas.decorations);
  assert(!instances.some(vegetation),'vegetation still drawn through scatter');
  assert(instances.some(i=>i.appearance.key==='rock'));
@@ -172,14 +183,14 @@ function exercise(name,dense){
  const live=world.wilderness.instances;
  verifyLayout(live,dense);
  if(dense)assert(decode(world.bytes).scatter.sources.some(s=>s.variants.some(tree)));
- else verifyPlanting(world.bytes,live);
+ else verifyPlanting(world.bytes,live,false,true);
  const bytes=api.decoratedWorld(world.bytes,density);
- const {counts,companions}=verifyPlanting(bytes,live,true);
+ const {counts,companions}=verifyPlanting(bytes,live,true,true);
  assert.deepEqual(counts,dense?{oak:1537,spruce:633,shrub:639}:{oak:1450,spruce:781,shrub:652},
   'forest placement changed relative to RW-14');
  const host=api.nwCreateEditorHost();
  host.open(bytes);
- const view=host.view(),before=inspect(host);
+ const view=host.view(),before=inspect(host,live);
  const planted=view.document.canvas.decorations,rows=planted.slice();
  assert.deepEqual(before.rows.slice(0,planted.length),planted);
  assert(before.rows.length>planted.length,'missing automatic surroundings');
@@ -203,7 +214,7 @@ function exercise(name,dense){
  host.applyMove(review,[]);
  const saved=host.save(),reopened=api.nwCreateEditorHost();
  reopened.open(saved);
- const after=inspect(reopened);
+ const after=inspect(reopened,live);
  const reopenedDoc=reopened.view().document;
  assert.deepEqual(reopenedDoc.canvas.decorations,rows,'moved or removed tree changed on reopen');
  assert(!reopenedDoc.canvas.landscapeEdited,'independent tree edit froze the automatic landscape');

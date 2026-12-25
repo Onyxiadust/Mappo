@@ -81,7 +81,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--rw03', action='store_true', help='Check the archived RW-03 preview')
     args = parser.parse_args()
-    checkpoint = HERE if args.rw03 else HERE.parent/'rdg06'
+    checkpoint = HERE if args.rw03 else HERE.parent/'rdg06b'
     pin = json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw,args.engine)

@@ -2,6 +2,8 @@
 
 With Select active and Decor visible and unlocked, click an individual shrub. Its card offers the same controls as Shrub in Add. Size, position, duplicates and deletions persist across save and reopen. Changes to a forest in Generation Studio still control the layout until you accept it.
 
+The current [RDG-06B editor](../rdg06b/README.md) preserves prop positions in newly planted mixed groves. The description below records the earlier RW-15 conversion.
+
 ## Placement and saves
 
 The forest module evaluates the original mix once. It plants standard Tree and Blue spruce decorations first, then a Shrub at each remaining shrub center, using the style and scale controls from the catalog. It removes the consumed vegetation recipes. The Forest brush uses this path for both preview and Apply.
@@ -24,8 +26,8 @@ Run in Source with the dependencies in the [preview guide](../rco08/README.md). 
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RDG-06.html
-pin=$(node -p 'require("./tests/rdg06/reference.json").sha256')
+app=artifacts/preview/MappoStudio-RDG-06B.html
+pin=$(node -p 'require("./tests/rdg06b/reference.json").sha256')
 printf '%s  %s\n' "$pin" "$app" | sha256sum --check -
 npm run pack:preview -- ../clean-source
 (cd ../clean-source && npm run build:preview && npm run verify:preview)
