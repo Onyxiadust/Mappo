@@ -33,7 +33,7 @@ const manifest = JSON.parse(source(join(native,'engine/manifest.json')));
 if (elevation) {
   // The private profile must retain the independently qualified native graph.
   assert.equal(inputs['src/native/engine/manifest.json'],
-    '64601c30d8d7a278a4df8f71e3d06fa0fb9818d53c2982c4447fb5be18bfe586','Engine F manifest changed');
+    '838c47dffa7f15dd10f08a617d7253d98fa74ca00fedba67320782b2fad900b3','Engine F manifest changed');
 }
 const pins = new Map(manifest.modules.map(row => [row.name, row.sha256]));
 assert.equal(pins.size,57);
@@ -135,7 +135,7 @@ const nativeReceipt = {modules:rows.size, enginePins:pins.size,
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    '2f5b96ed59b34faf9385f79fdc66788b236d066ef9abdb6685bc489383dea1f6','Native body changed');
+    '44b7cc5712cd99905114b69215d72d60587ad8c5b2849cf03889934deeb01eca','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),

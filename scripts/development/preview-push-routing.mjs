@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {appendFileSync} from 'node:fs';
+import locator from './current-preview.cjs';
 
 const engines=['firefox','chromium'];
 const pairs=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
@@ -10,7 +11,7 @@ const features=['zoom','rivers','startup','layers','contours','valleys','decor']
 const hostAndBrowsers=['scatter','props'];
 const decorationHistory=['history-dense','history-legacy','history-mixed',...pairs(['history'])];
 const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...pairs(['rdg10-brush']),
- 'rdg10-capacity','rdg10-scenery','rdg10-crown'];
+ 'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown'];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
@@ -72,7 +73,7 @@ const regressions=new Map([
      'rw07/valleys':'valleys','rw08/browser':'decor'})
    .map(([file,suite])=>['tests/'+file+'.py',pairs([suite])])
 ]);
-const reference='tests/rdg10/reference.json';
+const {milestone,referencePath:reference}=locator.locatePreview();
 const digest=text=>createHash('sha256').update(text).digest('hex');
 export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
@@ -83,7 +84,7 @@ export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('doc
 // digest. Each direct job rebuilds and verifies both the byte count and SHA.
 function checkReference(read,readBefore,pins){
  const prior=JSON.parse(readBefore(reference)),next=JSON.parse(read(reference));
- assert.equal(prior.milestone,'RDG-10');
+ assert.equal(prior.milestone,milestone);
  assert.match(next.sha256,/^[a-f0-9]{64}$/);
  assert(Number.isSafeInteger(next.bytes)&&next.bytes>0);
  for(const [key,value] of pins){
@@ -97,6 +98,10 @@ export function reviewedPreview(paths,read,readBefore){
  if(typeof readBefore!=='function'||!paths.some(p=>owners.has(p)))return null;
  const suites=new Set(core),pins=new Map();
  try{
+  // A narrow integration must use the same reviewed target on both sides.
+  const current=read(locator.locatorPath);
+  assert.equal(readBefore(locator.locatorPath),current);
+  assert.deepEqual(JSON.parse(current),{milestone});
   for(const path of paths){
    if(draftDocument(path)||path===reference)continue;
    const owner=owners.get(path),required=owner?.suites??regressions.get(path);

@@ -3,7 +3,7 @@
 Record a same-browser reference with --baseline on RW-09. Verify each
 subsequent build with --reference PATH to its verified predecessor.
 Use --rw10 through --rw14 for the archived comparisons. The default verifies
-RDG-10 against RW-14. No editor hooks or worker results are replaced.
+the current preview against RW-14. No editor hooks or worker results are replaced.
 """
 import argparse
 from hashlib import sha256
@@ -73,8 +73,7 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def pin(tag):
-    return json.loads((TESTS / tag / 'reference.json').read_bytes())['sha256']
+pin = runpy.run_path(str(TESTS/'current_preview.py'))['preview_pin']
 
 
 def check_click(page, box, doc):
@@ -181,9 +180,9 @@ def main():
     mode.add_argument('--reference',type=Path)
     args=ap.parse_args()
     require(not args.output.exists(), 'Use a fresh report path')
-    versions = {'rw10':'rw09', 'rw11':'rw10', 'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14', 'rdg06b':'rw14', 'rdg07':'rw14', 'rdg08':'rw14', 'rdg10':'rw14'}
-    candidate = next((k for k in versions if getattr(args,k,False)), 'rdg10')
-    require(not args.baseline or candidate=='rdg10', 'Use --reference for archived comparisons')
+    versions = {'rw10':'rw09', 'rw11':'rw10', 'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14', 'rdg06b':'rw14', 'rdg07':'rw14', 'rdg08':'rw14', None:'rw14'}
+    candidate = next((k for k in versions if k and getattr(args,k,False)), None)
+    require(not args.baseline or candidate is None, 'Use --reference for archived comparisons')
     prior = versions[candidate]
     expected=pin('rw09' if args.baseline else candidate)
     require(digest(args.html)==expected, 'Wrong build')

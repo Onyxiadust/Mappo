@@ -5,11 +5,12 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {identity,seal,verifyPreview} from '../../scripts/development/preview-evidence.mjs';
 import {directSuites,splitPreviewSuites} from '../../scripts/development/preview-push-routing.mjs';
+import locator from '../../scripts/development/current-preview.cjs';
 
 const env={GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'341',GITHUB_RUN_ATTEMPT:'2'};
 const runtime={platform:'linux',arch:'x64',node:'v24.24.0',npm:'11.21.3',python:'Python 3.12.16'};
 const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
-const product='MappoStudio-RDG-10.html';
+const {filename:product,reference:pin}=locator.currentPreview();
 function scratch(t) {
   const folder=mkdtempSync(join(tmpdir(),'editor-check-'));
   t.after(()=>rmSync(folder,{recursive:true,force:true}));
@@ -41,7 +42,6 @@ test('a substituted preview, edited receipt, symlink, extra or missing file cann
   writeFileSync(proof,'{}');
   const initial=seal(dir,context);
   assert.throws(()=>verifyPreview(dir,'.'),/Editor length/);
-  const pin=JSON.parse(read('tests/rdg10/reference.json'));
   writeFileSync(editor,Buffer.alloc(pin.bytes));
   assert.throws(()=>verifyPreview(dir,'.'),/Editor digest/);
   assert.notEqual(seal(dir,context),initial);
@@ -66,14 +66,33 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(live.length,43);
-  assert.deepEqual(live.slice(-22),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+  assert.equal(live.length,44);
+  assert.deepEqual(live.slice(-23),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
     'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium',
     'history-dense','history-legacy','history-mixed','history-firefox','history-chromium',
     'rdg10-brush-wild','rdg10-brush-harvest','rdg10-brush-firefox','rdg10-brush-chromium',
-    'rdg10-capacity','rdg10-scenery','rdg10-crown']);
+    'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
+});
+
+test('lightweight controls share the planner and long Crownreach replay has a dedicated worker',()=>{
+  const workflow=read('.github/workflows/royal-restoration.yml');
+  const route=workflow.slice(workflow.indexOf('\n  route:'),workflow.indexOf('\n  history:'));
+  assert.match(route,/^    timeout-minutes: 5$/m);
+  assert.equal(workflow.match(/^    timeout-minutes: 15$/gm)?.length,6);
+  assert.equal(workflow.match(/^    runs-on: ubuntu-24\.04$/gm)?.length,7);
+  assert(!route.includes('if:'));
+  for(const name of ['locator','bounds']){
+    const command='run: node --test tests/rdg11/'+name+'.test.mjs';
+    assert.equal(workflow.split(command).length,2);
+    assert(route.indexOf(command)>=0&&route.indexOf(command)<route.indexOf('id: route'));
+  }
+  const runner=read('tests/rco08/ci.sh');
+  const command='node --expose-internals tests/rdg11/crown.cjs "$app" "$pin"';
+  assert.deepEqual(directSuites.filter(s=>s.startsWith('rdg11-')),['rdg11-crown']);
+  assert.equal(runner.split('tests/rdg11/').length,2);
+  assert(runner.includes('  rdg11-crown)\n    '+command+'\n    exit 0 ;;'));
 });
 
 test('history is independently replayed once per toolchain and shared only with its consumers',()=>{
@@ -94,7 +113,8 @@ test('history is independently replayed once per toolchain and shared only with 
   const shell=read('tests/rco08/ci.sh');
   const live=shell.slice(0,shell.indexOf('  inventory|maps|input)'));
   assert(!live.includes('build:history'));
-  assert(live.includes('product=artifacts/preview/'+product));
+  assert(live.includes('product="artifacts/preview/$(node scripts/development/current-preview.cjs filename)"'));
+  assert(live.includes('verifyPreviewIdentity(path.basename(process.argv[2]),fs.readFileSync(process.argv[2]),receipt,preview)'));
   assert(live.includes('node --expose-internals tests/rdg06b/scatter.cjs "$app" "$pin"'));
   assert(live.includes('node tests/rdg06b/browser.cjs "$app" "$pin" "${suite#scatter-}"'));
   assert(live.includes('node --expose-internals tests/rdg07/storage.cjs "$app" "$pin"'));

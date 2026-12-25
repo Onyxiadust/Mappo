@@ -11,14 +11,14 @@ const checkpoints=new Map([
  ['--rw13', ['RW-13',()=>require('../rw13/reference.json')]],
  ['--rw14', ['RW-14',()=>require('../rw14/reference.json')]],
  ['--rw15',['RW-15',()=>require('../rw15/reference.json')]],
- [undefined,['RDG-10',()=>require('../rdg10/reference.json')]]
+ [undefined,[null,()=>require('../../scripts/development/current-preview.cjs').currentPreview().reference]]
 ]);
 assert(checkpoints.has(option));
 const [milestone,readReference]=checkpoints.get(option);
 const reference=readReference();
 const [path,pin]=process.argv.slice(2),input=opened(path);
 assert.equal(process.argv.length,option?5:4);
-assert.equal(reference.milestone,milestone);
+if(option)assert.equal(reference.milestone,milestone);
 assert.equal(pin,reference.sha256);
 assert.equal(input.sha256,pin);
 const {prefix,suffix}=select(input).cuts;

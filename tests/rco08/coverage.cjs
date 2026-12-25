@@ -5,7 +5,7 @@ const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const current=require('../rdg10/reference.json');
+const current=require('../../scripts/development/current-preview.cjs').currentPreview().reference;
 const forest=require('../rdg06b/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rdg06b/reference.json')).bytes),
  'bbe8481345e1e48a98c65b095d0478ef2d4dfda3c30708a1182a1543f67dc523');
@@ -41,7 +41,6 @@ const additions=['nwForestTree','nwPlantTrees',...previous.added];
 additions.splice(additions.indexOf('nwTravelRaster'),0,'nwForestInputs');
 assert.deepEqual(forest.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
-assert.equal(current.milestone,'RDG-10');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');

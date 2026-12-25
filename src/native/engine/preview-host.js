@@ -26,7 +26,7 @@ import { NwDiagnosticError,nwRequireIndependentVerification,nwDiagnosticCodeIs }
 // Private native accepted world. New world and import prepare before swap.
 // Session identity and reversible history are separate and never persisted.
 import { nwGenerateTown } from './town-generator.js';
-import { nwEncodeNativeDocument,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
+import { nwEncodeNativeDocument,nwCreateAppearanceAdmission,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
 import { nwKeepSettlementHomes,nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
 import { nwRenderPlan } from './preview-renderer.js';
 import { nwBuildTranslation } from './world-transformation.js';
@@ -284,15 +284,24 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const p=pending;pending=null;if(!p?.artworkEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Catalogue review changed');if(!Array.isArray(approvedIds)||approvedIds.length)throw new NwDiagnosticError('CONSENT_REQUIRED','Catalogue requires exact empty physical consent');const m=editMeter(APPLY_WORK);let success=false;
   try{const document=artworkDocument(p.base.document,nwPaletteParseText(p.text,m),m);if(!sameBytes(nwEncodeCityPaletteValue(document.artwork??null,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed catalogue changed');if(p.trackingBytes&&!sameBytes(nwEncodeCityPaletteValue(document.artworkUpdates??null,m),p.trackingBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed artwork pins differ');const entry={artworkEdit:true,...(p.trackingBytes?{trackingBeforeAfter:true,beforeArtworkUpdates:p.base.document.artworkUpdates,afterArtworkUpdates:document.artworkUpdates}:{}),beforeArtwork:p.base.document.artwork,afterArtwork:document.artwork,session:p.base.session,appearancePairs:[[p.base.document.artwork,document.artwork,p.beforeBytes.length,p.bytes.length]],bytes:(editorQualifiedProfile?0:p.beforeBytes.length+p.bytes.length)+(p.trackingBytes?p.trackingBytes.length+p.beforeTrackingBytes.length:0)},h=appendHistory(entry,m),next=Object.freeze({...p.base,document,revision:revision+1});undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot()});}
  }
- function canvasDocument(base,state,m,palette=base.palette,presetTarget=undefined,restorePreset=false){
+ // Private to this host. A new project identity (including a new allocator)
+ // always gets fresh bounds. Full saves retain their independent writer.
+ const admitCanvas=editorQualifiedProfile?nwCreateAppearanceAdmission():null;
+ function canvasDocument(base,state,m,palette=base.palette,presetTarget=undefined,restorePreset=false,retained=false){
   const {canvas:prior,palette:oldPalette,presetUpdates:oldPreset,...rest}=base;
   const presetUpdates=restorePreset?presetTarget:nwPinPresetChanges(base.presetUpdates,base.canvas,state,m);
   // Clearing an appearance is itself a validated request. All non-empty
   // states are checked and canonicalized by the full envelope below.
   if(state&&nwCanvasEmpty(state)&&nwValidateCanvas(state,base.project,m,palette??null,base.scatter??null).summary.empty)state=null;
   const candidate=nwHostWaterDocument({...rest,...(presetUpdates?{presetUpdates}:{}),...(palette?{palette}:{}),...(state?{canvas:state}:{})},base.project,m);
-  const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(candidate,m,true));
-  if(checkedCanvas)candidate.canvas=checkedCanvas.state;
+  const {checkedCanvas}=admissionProof(m,()=>admitCanvas?admitCanvas(candidate,m):nwEncodeNativeDocument(candidate,m,true));
+  if(checkedCanvas){
+   // Ordinary history already owns the original immutable endpoint. Keep
+   // its identity only after independent admission and an exact comparison.
+   if(retained&&admitCanvas&&nwCanvasCanonicalKeys(state)&&Object.isFrozen(state)){
+    if(!sameCanvas(state,checkedCanvas.state,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Retained appearance differs');
+   }else candidate.canvas=checkedCanvas.state;
+  }
   return nwHostFreeze(candidate,base.project);
  }
  // The canonical canvas writer uses schema key order throughout. For an
@@ -305,6 +314,14 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const bytes=new TextEncoder().encode(JSON.stringify(orderedCanvas(value,m)??null));
   m.spend(1+Math.ceil(bytes.length/64));
   return bytes;
+ }
+ // Packed replay can restore a different object with the same value.
+ // Canonical canvases have fixed field order. Compare every byte, never
+ // just a hash. Older mixed-order plantings keep the structural fallback.
+ function sameCanvas(a,b,m){
+  if(a!==b&&admitCanvas&&nwCanvasCanonicalKeys(a)&&nwCanvasCanonicalKeys(b))
+   return sameBytes(canvasHistoryBytes(a,m),canvasHistoryBytes(b,m),m);
+  return historyExact(a,b,m);
  }
  // Only ordinary decoration rows, their overrides and yards may opt in.
  function decorationHistory(p,document,m){
@@ -540,12 +557,12 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
     const paletteExpected=undo?entry.afterPalette:entry.beforePalette,targetPalette=undo?entry.beforePalette:entry.afterPalette;
     if(entry.session!==base.session||base.document.palette!==paletteExpected)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Appearance history session or palette differs');
     const matches=pair?nwHistoryMatchesBytes(pair,fromSide,canvasHistoryBytes(base.document.canvas,m),m)
-     :historyExact(base.document.canvas,undo?entry.afterCanvas:entry.beforeCanvas,m);
+     :sameCanvas(base.document.canvas,undo?entry.afterCanvas:entry.beforeCanvas,m);
     if(!matches)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Appearance history base differs');
     if(entry.presetBeforeAfter&&!historyExact(base.document.presetUpdates,undo?entry.afterPreset:entry.beforePreset,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Local pin history base differs');
     const target=pair?nwPaletteParseText(new TextDecoder('utf-8',{fatal:true}).decode(nwUnpackHistoryBytes(pair,toSide,m)),m)
      :(undo?entry.beforeCanvas:entry.afterCanvas);
-    const document=canvasDocument(base.document,target,m,targetPalette,entry.presetBeforeAfter?(undo?entry.beforePreset:entry.afterPreset):undefined,entry.presetBeforeAfter===true);
+    const document=canvasDocument(base.document,target,m,targetPalette,entry.presetBeforeAfter?(undo?entry.beforePreset:entry.afterPreset):undefined,entry.presetBeforeAfter===true,!pair);
     if(pair&&!nwHistoryMatchesBytes(pair,toSide,canvasHistoryBytes(document.canvas,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Appearance history target differs');
     const next=Object.freeze({...base,document,revision:revision+1}),remaining=from.slice(0,-1),destination=[...to,entry];
     if(undo){undoStack=remaining;redoStack=destination;}else{redoStack=remaining;undoStack=destination;}

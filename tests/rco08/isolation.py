@@ -1,15 +1,16 @@
 """Audit Linux file access during a clean standalone build and a compiler replay."""
 from pathlib import Path
+import runpy
 from tempfile import TemporaryDirectory
 import argparse, ctypes, hashlib, json, os, shutil, struct, subprocess
 
-CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg10/reference.json').read_bytes())
-assert CURRENT['milestone']=='RDG-10'
+PREVIEW=runpy.run_path(str(Path(__file__).resolve().parents[1]/'current_preview.py'))['current_preview']()
+CURRENT=PREVIEW['reference']
 DIGEST=CURRENT['sha256']
 BUILD='scripts/development/consolidation/build.mjs'
 COMPILER='scripts/development/consolidation/compile.mjs'
 ROLLBACK='rollback/MappoStudio-before-F.html'
-OUTPUT='artifacts/preview/MappoStudio-'+CURRENT['milestone']+'.html'
+OUTPUT='artifacts/preview/'+PREVIEW['filename']
 HASH=lambda b:hashlib.sha256(b).hexdigest()
 ACCESS,OVERFLOW,DIRECTORY=1,0x4000,0x40000000
 HEADER=struct.Struct('iIII')
@@ -71,6 +72,8 @@ def audit(source,expected):
              '--allow-fs-write='+str(parent/'artifacts'),BUILD,'--preview']
         reads,_=observe(parent,cmd,temp)
         assert [k for k in reads if k.endswith('.html')]==[ROLLBACK]
+        assert 'tests/current-preview.json' in reads
+        assert PREVIEW['referencePath'] not in reads and PREVIEW['nativePath'] not in reads
         assert HASH((parent/OUTPUT).read_bytes())==DIGEST
         receipt=json.loads((parent/OUTPUT).with_name('receipt.json').read_bytes())
         assert receipt==expected and receipt['sha256']==DIGEST

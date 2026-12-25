@@ -14,6 +14,8 @@ const compiler = 'scripts/development/consolidation/compile.mjs';
 const shell = 'scripts/development/native-standalone.mjs';
 const digest = data => createHash('sha256').update(data).digest('hex');
 const preview = process.argv.includes('--preview');
+const selector = preview ? (await import('../current-preview.cjs')).default : null;
+const current = selector?.locatePreview();
 const interactive = preview || process.argv.includes('--editor');
 const camera = interactive || process.argv.includes('--camera');
 const landscape = camera || process.argv.includes('--landscape');
@@ -23,7 +25,7 @@ const profile = interactive ? ['--editor'] : camera ? ['--camera'] : landscape ?
 const output = join(root,preview?'artifacts/preview':interactive?'artifacts/consolidation-editor':camera?'artifacts/consolidation-camera':landscape?'artifacts/consolidation-landscape':decorations?'artifacts/consolidation-decorations':elevation?'artifacts/consolidation-elevation':'artifacts/consolidation');
 const extraTools = ['link.mjs','bindings.mjs'].map(name=>'scripts/development/consolidation/'+name);
 if (decorations) extraTools.push('scripts/development/consolidation/slots.mjs');
-const editor = preview?'MappoStudio-RDG-10.html':interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
+const editor = preview?current.filename:interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
 
 export function stageSources(destination) {
   const files = {};
@@ -93,7 +95,9 @@ export async function assemble() {
     if (preview) {
       assert.equal(receipt.milestone,'RCO-07');
       assert.equal(receipt.native.editor.providers,64);
-      receipt.milestone='RDG-10';
+      receipt.milestone=current.milestone;
+      for (const path of ['scripts/development/current-preview.cjs',selector.locatorPath])
+        receipt.tooling[path]=digest(readFileSync(join(root,path)));
       receipt.tooling['scripts/development/consolidation/build.mjs']=digest(readFileSync(import.meta.filename));
       receipt.tooling['scripts/development/native-playable.mjs']=digest(readFileSync(join(root,'scripts/development/native-playable.mjs')));
     }
@@ -123,6 +127,7 @@ async function run(args) {
     assert(readFileSync(join(output,name)).equals(Buffer.from(value)),
       name + ' differs from a fresh source-only build');
   }
+  if (preview && verify) selector.verifyPreviewIdentity(editor,Buffer.from(html),receipt);
   console.log(verify ? 'Verified' : 'Built',relative(root,join(output,editor)),receipt.bytes,receipt.sha256);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

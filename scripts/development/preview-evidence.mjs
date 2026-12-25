@@ -6,10 +6,10 @@ import {appendFileSync, chmodSync, copyFileSync, existsSync, lstatSync, mkdirSyn
   readFileSync, readdirSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import selector from './current-preview.cjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const pin = JSON.parse(readFileSync(new URL('../../tests/rdg10/reference.json',import.meta.url)));
-const editor = 'MappoStudio-'+pin.milestone+'.html';
+const {filename:editor}=selector.locatePreview();
 const files = {history:['history.br'], preview:[editor,'receipt.json']};
 const exec = (cmd,...args) => execFileSync(cmd,args,{encoding:'utf8'}).trim();
 
@@ -21,16 +21,15 @@ function regular(path) {
 export function verifyPreview(folder, root) {
   const bytes = regular(join(folder,editor));
   const receipt = JSON.parse(regular(join(folder,'receipt.json')));
-  assert.equal(bytes.length,pin.bytes,'Editor length');
-  assert.equal(sha(bytes),pin.sha256,'Editor digest');
-  for (const field of ['bytes','sha256','milestone']) assert.equal(receipt[field],pin[field],field);
+  selector.verifyPreviewIdentity(editor,bytes,receipt,selector.currentPreview(root));
   assert.equal(receipt.isolation.htmlInputs,0);
   assert.equal(receipt.isolation.readOnly,true);
   for (const section of ['inputs','tooling']) {
     const rows = Object.entries(receipt[section]);
     assert(rows.length,'Missing '+section);
     for (const [path,digest] of rows) {
-      assert(/^(src\/(native|consolidation)|scripts\/development)\/[\w./-]+$/.test(path) &&
+      assert((section==='tooling' && path===selector.locatorPath ||
+        /^(src\/(native|consolidation)|scripts\/development)\/[\w./-]+$/.test(path)) &&
         !path.split('/').some(part=>!part || part==='.' || part==='..'),'Invalid input path');
       assert.equal(sha(regular(join(root,path))),digest,path);
     }

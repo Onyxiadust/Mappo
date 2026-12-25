@@ -18,8 +18,8 @@ Use Node 24.24.0 from the repository or the extracted Source directory. The two 
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RDG-10.html
-pin=$(node -p 'require("./tests/rdg10/reference.json").sha256')
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+pin=$(node -p 'require("./scripts/development/current-preview.cjs").currentPreview().reference.sha256')
 node --test tests/rdg06/accounting.mjs
 node --expose-internals tests/rdg06/movement.mjs "$app" "$pin"
 node --expose-internals tests/rdg06/depth.mjs "$app" 1536 f

@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import {copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync} from 'node:fs';
 import {resolve,join,dirname,relative,isAbsolute,sep} from 'node:path';
+import selector from '../current-preview.cjs';
 const root=resolve(import.meta.dirname,'../../..');
+const {referencePath,nativePath}=selector.currentPreview();
 const out=resolve(process.argv[2]??join(root,'artifacts/preview-source'));
 assert(!existsSync(out),'Use a new output directory');
 const allowed=['src/native','src/consolidation','scripts/development/consolidation'];
@@ -21,11 +23,13 @@ function copy(file){
     return;
   }
   assert(stat.isFile(),'Expected regular source '+file);
-  assert(file==='rollback/MappoStudio-before-F.html'||/\.(?:m?js|json)$/.test(file),'Unexpected source '+file);
+  assert(file==='rollback/MappoStudio-before-F.html'||file==='scripts/development/current-preview.cjs'||
+    /\.(?:m?js|json)$/.test(file),'Unexpected source '+file);
   mkdirSync(dirname(to),{recursive:true});
   copyFileSync(from,to);
   copied++;
 }
 for(const path of ['package.json','rollback/MappoStudio-before-F.html',
+  'scripts/development/current-preview.cjs',selector.locatorPath,referencePath,nativePath,
   'scripts/development/native-playable.mjs','scripts/development/native-standalone.mjs',...allowed])copy(path);
 console.log('Exported',copied,'preview inputs to',out);

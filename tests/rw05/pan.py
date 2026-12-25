@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+import runpy
 from playwright.sync_api import sync_playwright, expect
 from layers import browser, require, HERE, old_trails, TOWN, HILL
 
@@ -102,8 +103,8 @@ def check(page, report):
 if __name__=='__main__':
     engine,html,output = sys.argv[1:4]
     baseline = sys.argv[4:]==['--rw04']
-    checkpoint = HERE.parent/'rw04' if baseline else HERE.parent/'rdg10'
-    pin = json.loads((checkpoint/'reference.json').read_bytes())['sha256']
+    version = 'rw04' if baseline else None
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin'](version)
     with sync_playwright() as pw:
         app = browser['launch'](pw,engine)
         try:

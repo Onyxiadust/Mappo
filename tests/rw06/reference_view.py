@@ -1,13 +1,14 @@
 """Use pre-RW-06 display settings for exact comparisons against historical terrain pixels."""
 import json
 from pathlib import Path
+import runpy
 
 
 def reference_view(page, digest):
     tests = Path(__file__).resolve().parents[1]
     pins = {json.loads((tests / version / 'reference.json').read_bytes())['sha256']
             for version in ('rw06', 'rw07', 'rw08', 'rw09', 'rw10', 'rw11', 'rw12', 'rw13', 'rw14', 'rw15', 'rdg06', 'rdg06b', 'rdg07', 'rdg08', 'rdg10')}
-    if digest not in pins:
+    if digest not in pins and digest != runpy.run_path(str(tests/'current_preview.py'))['preview_pin']():
         return
     # Only these generated fixtures lacked annotations in the old reference.
     # High Pass and authored terrain must retain their original display state.

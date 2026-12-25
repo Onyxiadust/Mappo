@@ -128,8 +128,8 @@ def main():
     previous.add_argument('--rw13',action='store_true')
     previous.add_argument('--rw14',action='store_true')
     args = ap.parse_args()
-    version = next((k for k in ('rw09','rw10','rw11','rw12','rw13','rw14') if getattr(args,k)), 'rw08' if args.baseline else 'rdg10')
-    pin = json.loads((TESTS/version/'reference.json').read_bytes())['sha256']
+    version = next((k for k in ('rw09','rw10','rw11','rw12','rw13','rw14') if getattr(args,k)), 'rw08' if args.baseline else None)
+    pin = runpy.run_path(str(TESTS/'current_preview.py'))['preview_pin'](version)
     require(sha256(args.html.read_bytes()).hexdigest()==pin,'Wrong editor')
     require(not args.output.exists(), 'Use a fresh output path')
     errors=[]

@@ -86,7 +86,7 @@ function scenario(api) {
 
 // Compare object identity as well as value. A cold recomputation can return
 // identical positions. A cache that reuses saved rows would drop a live edit.
-function cache(api) {
+function cache(api, expectGeneratedOrdinals=false) {
   const seed = scenario(api);
   const owned = seed.plan.areas[0].id, manual = seed.appearance.objects[0].targetId;
   const rows = (data, id) => data.lots.get(id).rows;
@@ -137,8 +137,15 @@ function cache(api) {
     const restored = model(api,structuredClone(seed));
     assert.deepEqual(restored.items, cold.items, name+' restored positions');
     assert.equal(rows(restored,owned)===rows(cold,owned), reuse, name+' single-survey eviction');
+    // RDG-10 shades generated scenery by its ordinal after the saved prefix.
+    // Derive the exact added field on the reference only. Compare the entire
+    // candidate frame unchanged, including the absence of fields elsewhere.
+    const prefix=next.appearance.decorations?.length??0;
+    const expected=expectGeneratedOrdinals&&prefix?after.items.map(item=>
+      item.parcelId===api.freeYard&&item.index>=prefix
+        ? {...item,surveyIndex:item.index-prefix} : item):after.items;
     summary.push({name,reuse,generated:rows(after,owned).length,
-      free:free(after).length,items:digest(after.items),key:digest(key(next))});
+      free:free(after).length,items:digest(expected),key:digest(key(next))});
   }
   return summary;
 }

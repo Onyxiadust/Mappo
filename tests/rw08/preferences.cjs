@@ -1,4 +1,4 @@
-// node --expose-internals tests/rw08/preferences.cjs RW-07.html RDG-10.html new-report.json [--rw08]
+// node --expose-internals tests/rw08/preferences.cjs RW-07.html current-preview.html new-report.json [--rw08]
 // Only the in-memory copies of test data are altered in the negative controls.
 const assert=require('node:assert/strict');
 const {opened,reference,writeNew}=require('../rco01/common.cjs');
@@ -8,8 +8,8 @@ const {checks}=require('../rco05/maps-appearance.cjs');
 const groups=require('./categories.json');
 const archived=process.argv[5]==='--rw08';
 assert.equal(process.argv.length,archived?6:5);
-const pin=archived?require('./reference.json'):require('../rdg10/reference.json');
-assert.equal(pin.milestone,archived?'RW-08':'RDG-10');
+const pin=archived?require('./reference.json'):require('../../scripts/development/current-preview.cjs').currentPreview().reference;
+if(archived)assert.equal(pin.milestone,'RW-08');
 const [previous,current,report]=process.argv.slice(2);
 const left=opened(previous),right=opened(current);
 assert.equal(right.sha256,pin.sha256);

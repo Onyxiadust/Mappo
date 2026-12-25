@@ -31,6 +31,10 @@ jobs:
           test "$(npm --version)" = 10.9.9
           node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs
           python3 -B tests/rdg03/test_assess.py
+      - name: Verify the current preview locator
+        run: node --test tests/rdg11/locator.test.mjs
+      - name: Verify work and history bounds
+        run: node --test tests/rdg11/bounds.test.mjs
       - name: Select exact restoration and direct suites
         id: route
         run: node scripts/development/native-push-routing.mjs preview

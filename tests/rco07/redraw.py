@@ -149,7 +149,7 @@ def main():
     assert not args.output.exists()
     if args.behavior != (args.reference is None):
         parser.error('Use either --behavior or a historical reference')
-    current = json.loads((HERE.parent/'rdg10/reference.json').read_bytes())['sha256']
+    current = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin']()
     if args.behavior:
         if args.archive or args.reference_report:
             parser.error('Historical controls cannot be supplied with --behavior')

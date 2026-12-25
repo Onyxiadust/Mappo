@@ -1,14 +1,14 @@
 # RDG-05 · Shared builds and current editor checks
 
-A full Royal Restoration run includes 7 historical suites and 46 direct suites. The [push planner](../../scripts/development/preview-push-routing.mjs) selects the same suites as [RDG-04](../rdg04/README.md) and then separates jobs that need historical files. Documentation-only pushes can skip all three producers.
+A full Royal Restoration run includes 7 historical suites and 47 direct suites. The [push planner](../../scripts/development/preview-push-routing.mjs) selects the same suites as [RDG-04](../rdg04/README.md) and then separates jobs that need historical files. Documentation-only pushes can skip all three producers.
 
 | Producer | Verification before publication | Consumers on a full run |
 | --- | --- | --- |
 | History on Node 22.23.5 | Reproduce 52 frozen checkpoints and RRS-05, then replay from clean sources and compare the result | 7 restoration suites |
 | References on Node 24.24.0 | Apply the same independent checks under the preview test toolchain | Inventory, maps and input |
-| Current preview on Node 24.24.0 | Build and verify from the checkout and a fresh source export. Compare HTML and receipt byte for byte | All 46 direct suites |
+| Current preview on Node 24.24.0 | Build and verify from the checkout and a fresh source export. Compare HTML and receipt byte for byte | All 47 direct suites |
 
-The previous full workflow invoked both history commands in 15 jobs. The two producers now run those pairs in parallel. The 43 jobs that use only the current preview can start as soon as it is ready. These include separate decoration history checks on dense and older maps, mixed transactions, Firefox and Chromium. Seven RDG-10 jobs cover two brush workloads, brush editing in both browsers, copy capacity and diagnostics, dense scenery and Crownreach generation. The isolation and resource suites still perform their own clean builds and destructive controls. Runner time and elapsed time are different measurements. The job counts alone cannot predict the elapsed time.
+The previous full workflow invoked both history commands in 15 jobs. The two producers now run those pairs in parallel. The 44 jobs that use only the current preview can start as soon as it is ready. These include separate decoration history checks on dense and older maps, mixed transactions, Firefox and Chromium. Seven RDG-10 jobs cover two brush workloads, brush editing in both browsers, copy capacity and diagnostics, dense scenery and Crownreach generation. RDG-11 adds a dedicated Crownreach replay with 100 individual edits. The isolation and resource suites still perform their own clean builds and destructive controls. Runner time and elapsed time are different measurements. The job counts alone cannot predict the elapsed time.
 
 ## Trust and recovery
 
@@ -31,6 +31,8 @@ Use the dependencies in the [preview guide](../rco08/README.md). Run the affecte
 
 ```sh
 node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs
+node --test tests/rdg11/locator.test.mjs
+node --test tests/rdg11/bounds.test.mjs
 bash tests/rco08/ci.sh firefox
 bash tests/rco08/ci.sh redraw
 ```

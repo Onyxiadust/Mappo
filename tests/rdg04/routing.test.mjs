@@ -7,13 +7,14 @@ import {join} from 'node:path';
 import {derivePushRoute,BATCH_MARKERS} from '../../scripts/development/native-push-routing.mjs';
 import {directSuites,previewRoute,writePreviewRoute} from '../../scripts/development/preview-push-routing.mjs';
 import {workflowFindings} from '../../scripts/development/native-security-sentinel.mjs';
+import locator from '../../scripts/development/current-preview.cjs';
 
 const fixture='tests/fixture.test.js';
 const read=path=>path===fixture?"test('fixture',()=>{});":readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const camera='src/consolidation/camera/travel/restore.js';
 const cliff='src/consolidation/camera/terrain/cliff-stamps.js';
 const decor='src/consolidation/decorations/editor/library.js';
-const pin='tests/rdg10/reference.json';
+const {referencePath:pin,nativePath}=locator.locatePreview();
 const native=(paths,extra={})=>derivePushRoute({
  source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',
  paths,read,readBefore:read,...extra,
@@ -90,6 +91,8 @@ test('unowned pin changes, hidden inventory edits and incomplete inputs cannot d
   full([camera,pin],{read:p=>p===pin?JSON.stringify({...JSON.parse(read(p)),...patch}):read(p)});
  }
  full([camera,pin],{read:p=>p===pin?'{':read(p)});
+ full([camera],{readBefore:p=>p===locator.locatorPath?'{}':read(p)});
+ full([camera],{read:p=>p===locator.locatorPath?'{}':read(p)});
  full([camera],{readBefore:null});
  full([camera],{readBefore:()=>{throw Error('addition');}});
  full([camera],{read:p=>p===camera?'':read(p)});
@@ -108,6 +111,8 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
   'tests/rdg10/brush.cjs','tests/rdg10/brush-browser.cjs','tests/rdg10/capacity.cjs','tests/rdg10/survey.cjs',
   'tests/rdg10/crown.cjs','tests/rdg10/dense.mappo.json','tests/rdg08/reference.json',
+  'tests/rdg11/crown.cjs','tests/rdg11/locator.test.mjs','tests/rdg11/bounds.test.mjs',
+  'tests/rdg10/reference.json',nativePath,locator.locatorPath,'tests/current_preview.py','scripts/development/current-preview.cjs',
   'tests/rdg07/reference.json','src/native/engine/world-history-bytes.js','src/native/engine/preview-host.js',
   'src/consolidation/landscape/placement/identity.js','src/consolidation/landscape/placement/survey-cache.js',
   'src/consolidation/decorations/editing/commit.js','src/consolidation/camera/navigation/drag.js',
@@ -126,7 +131,7 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
 test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
  const plan=native([camera]);
  const history=directSuites.filter(s=>s.startsWith('history-'));
- const capacity=directSuites.filter(s=>s.startsWith('rdg10-'));
+ const capacity=directSuites.filter(s=>s.startsWith('rdg10-')||s==='rdg11-crown');
  for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
      [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
      ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
@@ -176,7 +181,8 @@ test('the required planner owns both matrices and retains all historical and dir
   'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium '+
   'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium '+
   'props props-firefox props-chromium history-dense history-legacy history-mixed history-firefox history-chromium '+
-  'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-firefox rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown';
+  'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-firefox rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown '+
+  'rdg11-crown';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
  assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium)'));

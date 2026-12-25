@@ -264,8 +264,8 @@ if __name__=='__main__':
     archived.add_argument('--rw07',action='store_true')
     archived.add_argument('--rw08',action='store_true')
     args=parser.parse_args()
-    checkpoint=HERE.parent/('rw07' if args.rw07 else 'rw08' if args.rw08 else 'rdg10')
-    pin=json.loads((checkpoint/'reference.json').read_bytes())['sha256']
+    version = 'rw07' if args.rw07 else 'rw08' if args.rw08 else None
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin'](version)
     args.output.mkdir(parents=True,exist_ok=False)
     with sync_playwright() as pw:
         app=browser['launch'](pw,args.engine)

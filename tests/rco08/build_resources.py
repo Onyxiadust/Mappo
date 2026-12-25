@@ -1,6 +1,7 @@
 """Compare the same source graph through the private and current preview commands."""
 from collections import Counter
 from pathlib import Path
+import runpy
 import argparse,json,platform,shutil,subprocess,sys,time
 from tempfile import TemporaryDirectory
 import psutil
@@ -8,8 +9,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rco06'))
 from perf import digest,now,pass_order,write
 from perf_build import compare,sample,BUILD
 
-CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg10/reference.json').read_bytes())
-assert CURRENT['milestone']=='RDG-10'
+PREVIEW=runpy.run_path(str(Path(__file__).resolve().parents[1]/'current_preview.py'))['current_preview']()
+CURRENT=PREVIEW['reference']
 PIN=CURRENT['sha256']
 MODES={'reference':('rco07','editor','consolidation-editor','RCO-07-private'),
        'candidate':('preview','preview','preview',CURRENT['milestone'])}

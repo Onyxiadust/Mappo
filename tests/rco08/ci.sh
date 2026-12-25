@@ -21,18 +21,16 @@ else
   npm run pack:preview -- "$src"
   (cd "$src" && npm run build:preview && npm run verify:preview)
 fi
-product=artifacts/preview/MappoStudio-RDG-10.html
+product="artifacts/preview/$(node scripts/development/current-preview.cjs filename)"
 app="$src/$product"
 cp "$src/artifacts/preview/receipt.json" "$out/A/"
 pin=$(node -e '
-  const assert=require("node:assert/strict"), fs=require("node:fs");
-  const expected=require("./tests/rdg10/reference.json");
+  const fs=require("node:fs"), path=require("node:path");
+  const {currentPreview,verifyPreviewIdentity}=require("./scripts/development/current-preview.cjs");
+  const preview=currentPreview();
   const receipt=JSON.parse(fs.readFileSync(process.argv[1]));
-  assert.equal(expected.milestone,"RDG-10");
-  assert.match(expected.sha256,/^[a-f0-9]{64}$/);
-  assert.equal(fs.statSync(process.argv[2]).size,expected.bytes);
-  for(const k of ["milestone","sha256","bytes"]) assert.equal(receipt[k],expected[k],k);
-  console.log(expected.sha256);
+  verifyPreviewIdentity(path.basename(process.argv[2]),fs.readFileSync(process.argv[2]),receipt,preview);
+  console.log(preview.reference.sha256);
 ' "$out/A/receipt.json" "$app")
 printf '%s  %s\n' "$pin" "$app" | sha256sum -c -
 case "$suite" in
@@ -86,6 +84,9 @@ case "$suite" in
     exit 0 ;;
   rdg10-crown)
     node --expose-internals tests/rdg10/crown.cjs "$app" "$pin"
+    exit 0 ;;
+  rdg11-crown)
+    node --expose-internals tests/rdg11/crown.cjs "$app" "$pin"
     exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"

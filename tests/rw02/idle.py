@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import runpy
 from playwright.sync_api import sync_playwright
 
 from zoom import browser, cycle, OBSERVE, open_fernford, PRIOR, FERNFORD, require
@@ -44,8 +45,7 @@ def main():
     require(not args.output.exists(), 'Use a new report path')
     ref = json.loads(args.reference.read_bytes())
     tests = Path(__file__).resolve().parents[1]
-    checkpoint = tests / (args.checkpoint or 'rdg10') / 'reference.json'
-    pin = json.loads(checkpoint.read_bytes())['sha256']
+    pin = runpy.run_path(str(tests/'current_preview.py'))['preview_pin'](args.checkpoint)
     with sync_playwright() as pw:
         app = browser['launch'](pw, 'chromium')
         try:

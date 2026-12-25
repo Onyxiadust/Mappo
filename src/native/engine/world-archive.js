@@ -221,9 +221,9 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 }
 // Review may prepare thousands of individual immutable fragments. Share
 // only encoder and escaped field names across records in this one pass.
-function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
+function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly=false){
  const encoder=new TextEncoder(),fields=new Map();
- let parts,size,nodes,maxDepth,reused,world,ends;
+ let parts,size,nodes,maxDepth,reused,world,ends,immutable;
  function field(k,comma){
   let pair=fields.get(k);
   if(!pair){
@@ -233,9 +233,19 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
   }
   return pair[comma?1:0];
  }
- function emit(s){m.spend(1+Math.ceil(s.length/64));const len=/[^\x00-\x7f]/.test(s)?encoder.encode(s).byteLength:s.length;if(len>NW_ARCHIVE_LIMITS.bytes-size)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');size+=len;parts.push(s);}
+ function emit(s){
+  // Measurement counts the same tokens without appending parts, joining
+  // strings or allocating a full UTF-8 archive. Each visited value and
+  // every chunk of token text is still charged to the active meter.
+  m.spend((measureOnly?0:1)+Math.max(1,Math.ceil(s.length/64)));
+  const len=/[^\x00-\x7f]/.test(s)?encoder.encode(s).byteLength:s.length;
+  if(len>NW_ARCHIVE_LIMITS.bytes-size)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');
+  size+=len;
+  if(!measureOnly)parts.push(s);
+ }
  function write(v,depth,prefix=''){
   m.spend();if(depth>NW_ARCHIVE_LIMITS.depth||++nodes>NW_ARCHIVE_LIMITS.values)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');maxDepth=Math.max(maxDepth,depth);
+  if(measureOnly&&immutable&&v&&typeof v==='object'&&!Object.isFrozen(v))immutable=false;
   const prepared=nwOrderedArrayFragments.get(v);
   if(prepared&&fragmentCache===prepared.fragments){
    m.spend();nodes+=prepared.nodes-1;maxDepth=Math.max(maxDepth,depth+prepared.maxDepth);
@@ -266,14 +276,17 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
    for(let i=0;i<v.length;i++){write(v[i],depth+1,i?',':'');if(records)ends.push(size);}
    emit(']');return;
   }
-  if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));emit(prefix+'{');
+  if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=measureOnly?Object.keys(v):
+   nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));
+  emit(prefix+'{');
   for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');
  }
  return root=>{
-  parts=[];size=nodes=maxDepth=reused=0;
-  world=!fragmentsOnly&&root?.schemaVersion===12&&root.world;
+  parts=[];size=nodes=maxDepth=reused=0;immutable=true;
+  world=!measureOnly&&!fragmentsOnly&&root?.schemaVersion===12&&root.world;
   ends=world?[]:null;
   write(root,0);
+  if(measureOnly)return {byteLength:size,nodes,maxDepth,immutable};
   const text=parts.join('');
   // For ASCII JSON every code unit is exactly one UTF-8 byte. Retain the
   // independent byte count check and use the encoder for all other text.
@@ -383,23 +396,52 @@ export function nwCheckCombinedPaletteArchive(document,physicalBytes,m){
   byteLength+=to.bytes.length-from.bytes.length;nodes+=to.nodes-from.nodes;
   depth=Math.max(depth,to.maxDepth+3);
  }
- if(byteLength>NW_ARCHIVE_LIMITS.bytes||nodes>NW_ARCHIVE_LIMITS.values||depth>NW_ARCHIVE_LIMITS.depth){
-  nwArchiveFail('combined palette and city archive exceeds output limits','RESOURCE_EXHAUSTED');
- }
+ nwCheckArchiveBounds(byteLength,nodes,depth);
  // Reordering fields in a validated Canvas value preserves its encoded
  // byte length. Report the fresh measurement only after combined admission.
  return canvasSummary?.canonicalBytes??0;
 }
+function nwCheckArchiveBounds(byteLength,nodes,depth){
+ if(byteLength>NW_ARCHIVE_LIMITS.bytes||nodes>NW_ARCHIVE_LIMITS.values||depth>NW_ARCHIVE_LIMITS.depth){
+  nwArchiveFail('combined palette and city archive exceeds output limits','RESOURCE_EXHAUSTED');
+ }
+}
+// The closed Schema 12 project has exactly the same keys and values
+// before canonical ordering. Reordering its lists and fields changes
+// neither UTF-8 length nor value count nor depth. Never cache validation,
+// serialized bytes, caller measurements or a mutable project's bounds.
+export function nwCreateAppearanceAdmission(){
+ const measured=new WeakMap();
+ return (candidate,m)=>{
+  const admitted=nwArchiveEnvelope(candidate,m);
+  const document=nwCanonicalArchiveSections(admitted,m),project=document.project;
+  m.spend();
+  const prior=measured.get(project);
+  const bounds=prior??nwArchiveWriter(m,null,false,false,true)(project);
+  // The placeholder is one node and four bytes. Its replacement starts
+  // one level below the root. Recheck every other section on this meter.
+  const rest=nwArchiveWriter(m,null,false,false,true)({...document,project:null});
+  const byteLength=rest.byteLength-4+bounds.byteLength,nodes=rest.nodes-1+bounds.nodes;
+  const maxDepth=Math.max(rest.maxDepth,1+bounds.maxDepth);
+  nwCheckArchiveBounds(byteLength,nodes,maxDepth);
+  if(!prior&&bounds.immutable){m.spend();measured.set(project,bounds);}
+  return {checkedCanvas:admitted.checkedCanvas,byteLength,nodes,maxDepth};
+ };
+}
 // Validation already creates a deeply frozen, target-sorted canonical canvas.
 // Keep that result local to this admission. Callers cannot supply a proof.
-export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),details=false){
- const admitted=nwArchiveEnvelope(document,m);
- document=admitted.document;
+function nwCanonicalArchiveSections(admitted,m){
+ let document=admitted.document;
  if(document.artworkUpdates)document={...document,artworkUpdates:nwCanonicalArtworkUpdates(document.artworkUpdates,m,document.artwork??null)};
  if(document.presetUpdates)document={...document,presetUpdates:nwCanonicalPresetUpdates(document.presetUpdates,m)};
  if(document.canvas)document={...document,canvas:admitted.checkedCanvas.state};
  if(document.artwork)document={...document,artwork:nwCanonicalArtwork(document.artwork,m)};
  if(document.matching)document={...document,matching:nwCanonicalMatching(document.matching,m)};
+ return document;
+}
+export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),details=false){
+ const admitted=nwArchiveEnvelope(document,m);
+ document=nwCanonicalArchiveSections(admitted,m);
  const bytes=nwArchiveWrite({...document,project:nwArchiveCanonicalProject(document.project,m)},m,NW_SCRIBE_SCOPES.get(m)?.fragments??null);
  return details?{bytes,checkedCanvas:admitted.checkedCanvas}:bytes;
 }

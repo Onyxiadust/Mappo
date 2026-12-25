@@ -173,7 +173,7 @@ if __name__ == '__main__':
     require(sha256(raw).hexdigest() == DIGEST, 'Wrong Old Trails fixture')
     source = json.loads(raw)
     source['workspace'] = dict(schemaVersion=2, view=dict(camera=CAMERA, fitOnLoad=False))
-    pin = json.loads((HERE.parent/'rdg10/reference.json').read_bytes())['sha256']
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin']()
     with sync_playwright() as pw:
         app = BROWSER['launch'](pw, args.engine)
         try:

@@ -7,7 +7,7 @@ const [file,pin,out]=process.argv.slice(2);
 assert.equal(process.argv.length,5);
 const input=opened(file);
 assert.equal(input.sha256,pin);
-assert.equal(input.sha256,require('../rdg10/reference.json').sha256);
+assert.equal(input.sha256,require('../../scripts/development/current-preview.cjs').currentPreview().reference.sha256);
 const {prefix,suffix}=select(input).cuts;
 const {nwContourField}=new Function(prefix+'return {nwContourField};'+suffix)();
 

@@ -1,6 +1,7 @@
 // Compare the actual registry, painting inputs, survey cache and saved settings.
 // RCO-02 supplies the independent arithmetic oracle for the two paint paths.
 const assert=require('node:assert/strict');
+const {currentPreview}=require('../../scripts/development/current-preview.cjs');
 const {join}=require('node:path');
 const {createCanvas}=require('@napi-rs/canvas');
 const {base,opened,sha}=require('../rco01/common.cjs');
@@ -230,6 +231,7 @@ function ground(api,other,fixture,planted=false,checkCache=true){
 
 function checks(original,direct,candidate){
   const historical=registry(original);
+  const active=candidate===currentPreview().reference.sha256;
   const regrouped=candidate&&(candidate===require('../rw08/reference.json').sha256||
     candidate===require('../rw09/reference.json').sha256||
     candidate===require('../rw10/reference.json').sha256||
@@ -237,12 +239,12 @@ function checks(original,direct,candidate){
     candidate===require('../rw12/reference.json').sha256||
     candidate===require('../rw13/reference.json').sha256||
     candidate===require('../rw14/reference.json').sha256||
-    candidate===require('../rdg10/reference.json').sha256);
+    active);
   const tabs=regrouped?groupedMenu(original,direct):undefined;
   // RDG-07 adds exactly two optional persistence fields. Verify their
   // complete definitions and preserve all historical catalog checks.
   let catalogApi=direct;
-  if(candidate===require('../rdg10/reference.json').sha256){
+  if(active){
     const actual=structuredClone(direct.NW_CANVAS_SCHEMA);
     const {properties}=actual;
     const marker=properties.decorations.items.properties.independent;
@@ -267,7 +269,7 @@ function checks(original,direct,candidate){
     assert.deepEqual(original[key],catalogApi[key]);
     assert.equal(digest(original[key]),digest(catalogApi[key]),key+' or key order changed');
   }
-  const survey=cache(original);
+  const survey=cache(original,active);
   assert.deepEqual(survey,cache(direct));
   const geometry=residential(original,direct,original);
   const source=opened(join(base,'tests/rrs/fixtures/Ground-Detail-RDA-13B.mappo.json'));

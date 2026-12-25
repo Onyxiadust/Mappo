@@ -116,8 +116,8 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--rw06',action='store_true')
     args=parser.parse_args()
-    checkpoint=HERE.parent/'rw06' if args.rw06 else HERE.parent/'rdg10'
-    pin=json.loads((checkpoint/'reference.json').read_bytes())['sha256']
+    version = 'rw06' if args.rw06 else None
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin'](version)
     args.output.mkdir(parents=True,exist_ok=False)
     with sync_playwright() as pw:
         app=browser['launch'](pw,args.engine)

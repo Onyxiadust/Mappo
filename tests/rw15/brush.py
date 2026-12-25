@@ -105,7 +105,7 @@ if __name__ == '__main__':
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
-    pin = json.loads((HERE.parent/'rdg10/reference.json').read_bytes())['sha256']
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin']()
     with sync_playwright() as pw:
         browser = BROWSER['launch'](pw, args.engine)
         try:

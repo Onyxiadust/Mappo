@@ -2,6 +2,7 @@
 from loaded import (HERE, SAMPLE, OBSERVE, browser, expect, json, Path, require,
                     sha256, sync_playwright, trails)
 import sys
+import runpy
 
 
 def check(page,row):
@@ -41,7 +42,7 @@ def check(page,row):
 
 if __name__=='__main__':
     engine,html,out=sys.argv[1:]
-    pin=json.loads((HERE.parent/'rdg10/reference.json').read_bytes())['sha256']
+    pin=runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin']()
     with sync_playwright() as pw:
         app=browser['launch'](pw,engine)
         try:
