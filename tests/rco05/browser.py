@@ -264,6 +264,8 @@ def exercise(page, report, captures):
     require(report['groundFixture']=='b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874',
             'Changed ground fixture')
     open_map(item)
+    if (TESTS/'rw06/reference.json').is_file():
+        runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,report['sha256'])
     expected=json.loads(item)
     first,second=expected['canvas']['decorations']
     require(first['groundDetail']==0 and 'groundDetail' not in second,'Unexpected ground overrides')

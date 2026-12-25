@@ -1,0 +1,14 @@
+[
+  ["Trees", "Trees & shrubs", ["oak","birch","spruce","cypress","apple","pear","cherry","shrub","hazel","hedge","knothedge"]],
+  ["Gardens", "Flowers & gardens", ["rose","flowers","wildflowers","daisy","lavender","urn","parterre","herb","potager","raised","cropbed","glasshouse","compost","barrow"]],
+  ["Wild", "Wild terrain", ["outcrop","bedrock","rockfall","scree","grit","pebbles","windfall","stump","leaflitter","mushrooms","fern","tuft","denhole","antlers","ribs"]],
+  ["Water", "Water & shores", ["lilypond","pads","koi","rushes","cattails","dunegrass","shorestones","riverstone","shells","flotsam","fishnet","fishrack","ditch","plankwalk"]],
+  ["Farms", "Farms & livestock", ["cow","sheep","coop","feeder","trough","hitch","hive","orchardrow","vineyard","scarecrow","plough","farmwagon","haystack","bale","grainbag"]],
+  ["Home", "Home & yard", ["dining","chair","stool","picnic","bench","rug","oven","firewood","laundry","well","rain","kennel","privy"]],
+  ["Streets", "Streets & markets", ["stall","merchant","crate","cask","lantern","signpost","forksign","notice","townwell","fountain","bollard","grate","inlay","bunting","pennant"]],
+  ["Workshops", "Workshops", ["anvil","hearthforge","bellows","hammer","tongs","quench","oreheap","ingots","toolrack","cart","sawbench","logstack","lumber","cutstone","grindstone","loom","dyevat","clothrack","yarn","hideframe","potwheel","kiln","potshelf"]],
+  ["Fences", "Fences & forts", ["gatehouse","picket","rail","stone","corner","irongate","curtain","stockade","portcullis","turret","bastion","lookout","barricade","ruins","rubble"]],
+  ["Camps", "Camps & weapons", ["ridgecamp","pavilion","firepit","logseat","bedbundle","lostpack","supplycart","beacon","drillshade","bullseye","sparring","shields","spears"]],
+  ["Court", "Royal court", ["throne","dais","runner","royalflag","brazier","colonnade","royalsteps","archway","lionstone","royalbasin","mirrorpool","sundial"]],
+  ["Faith", "Faith & monuments", ["sanctuary","pew","gravestone","sarcophagus","cryptstairs","memorial","obelisk","eagle"]]
+]

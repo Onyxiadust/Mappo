@@ -64,7 +64,7 @@ def validate(row, fixture):
     assert seq[1]['actual'] == seq[4]['actual'] == seq[6]['actual']
 
 
-def observe(engine, app, inline, data):
+def observe(engine, app, inline, data, original_digest):
     failures = []
     options = dict(executable_path=os.getenv(engine.name.upper()))
     if engine.name == 'chromium':
@@ -79,9 +79,12 @@ def observe(engine, app, inline, data):
                 if not r.url.startswith((app.as_uri(),'blob:','data:')) else None)
         page.goto(app.as_uri())
         assert page.evaluate(BASE['CHECK_SCRIPT']) == inline
+        page.locator('#nw-startup').wait_for(state='detached')
         tests = {}
         for key, fixture in data.items():
             info = page.evaluate('v=>redraw.open(v)', [fixture['text'], fixture['camera']])
+            if (HERE.parent/'rw06/reference.json').is_file():
+                runpy.run_path(str(HERE.parent/'rw06/reference_view.py'))['reference_view'](page, original_digest)
             page.wait_for_timeout(450)
             row = tests[key] = dict(**info, sha256=fixture['expected'], steps=[])
             for name, indices in STEPS:
@@ -114,7 +117,7 @@ def evaluate(pw, archive, editor, expected, data, directory):
     app = directory/'redraw.html'
     app.write_bytes(instrumented)
     inline = BASE['InlineScript'](instrumented).sha
-    browsers = {e:observe(getattr(pw,e),app,inline,data) for e in ENGINES}
+    browsers = {e:observe(getattr(pw,e),app,inline,data,expected) for e in ENGINES}
     assert app.read_bytes().replace(probe,b'',1) == editor.read_bytes() == src
     return dict(sha256=expected, measured=digest(instrumented), inline=inline,
                 probe=digest(probe), ink=log.splitlines(), browsers=browsers)

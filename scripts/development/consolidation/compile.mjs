@@ -146,9 +146,9 @@ if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json')
 if (landscape) assert.equal(hash(source(join(pilot,'landscape/profile.json'))),
   'a6ffc6a82c6c691a9e2de05b99476c307554864d6464981eca95b96eb11fc042','Incomplete landscape profile');
 if (camera) assert.equal(hash(source(join(pilot,'camera/profile.json'))),
-  '8d87b7ecb2c55ca64afee7bf01d55c380cdf0811b63dba727693d3931405ee9d','Incomplete camera profile');
+  'b7aa0d457335118db31cf9b80978b256ca4e93df13457bc4346751f71eb9fd03','Incomplete camera profile');
 if (editor) assert.equal(hash(source(join(pilot,'editor/profile.json'))),
-  'f5b93734db6c15b0d7af95464ca5534f6c2e9595c2ebc9f4c9685a292b4aa91e','Incomplete editor profile');
+  'c7340b415b2de3a512817531797bcf42df067524e78c3b23719b2c2545e15003','Incomplete editor profile');
 const profile = elevation ? linker.linkProfile({
   root,source,order,nativeUnits,acorn,landscape,camera,editor,
   slots:decorations?(await import('./slots.mjs')).sourceSlots:null
@@ -172,15 +172,15 @@ if (profile) {
   }
   if (camera) {
     assert.equal(profile.camera.owners,10);
-    assert.equal(profile.camera.providers,61);
-    assert.equal(Object.keys(profile.camera.modules).length,41);
+    assert.equal(profile.camera.providers,64);
+    assert.equal(Object.keys(profile.camera.modules).length,44);
     assert.deepEqual(profile.camera.retired,['landscapePoses','drawSettledLandscape']);
     nativeReceipt.camera=profile.camera;
   }
   if (editor) {
-    assert.equal(profile.editor.owners,10);
-    assert.equal(profile.editor.providers,60);
-    assert.equal(Object.keys(profile.editor.modules).length,35);
+    assert.equal(profile.editor.owners,12);
+    assert.equal(profile.editor.providers,64);
+    assert.equal(Object.keys(profile.editor.modules).length,39);
     nativeReceipt.editor=profile.editor;
   }
   nativeReceipt.previewBodySha256=hash(profile.body);
@@ -218,7 +218,15 @@ assert(units.has(preview), 'Missing native entry import');
 assert(landscape ? inputs['src/consolidation/landscape/ground-detail.js'] : units.has(join(pilot,'landscape/ground-detail.js')), 'Missing required ground-detail.js import');
 const script = "(function(){\n'use strict';\n" + parts.join('\n') + '\n})();';
 new Script(script,{filename:milestone+'-inline.js'});
-const html = renderNativeDocument(script);
+let opening='';
+if(editor){
+  const file=join(pilot,'editor/startup/screen.js');
+  source(file);
+  opening=(await import(file)).startupScreen;
+  assert.equal(typeof opening,'string');
+  assert(opening.length&&!/<script\b/i.test(opening),'Expected static startup markup');
+}
+const html = renderNativeDocument(script,opening);
 const receipt = {format:1, milestone, entry:name(start), units:[...units.keys()].map(name),
   native:nativeReceipt, inputs, parser:acorn.version, sha256:hash(html), bytes:Buffer.byteLength(html)};
 process.stdout.write(JSON.stringify({html,receipt}));

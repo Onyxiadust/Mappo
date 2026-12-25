@@ -3,7 +3,7 @@ import {
   nwMatchingPlan, nwPaletteRenderBounds, nwParcelPresentation,
 } from "mappo:native";
 
-export function nwTravelLand(ctx,scene,view,selected){
+export function nwTravelLand(ctx,scene,view,selected,underpaint=null){
  const {camera,width,height}=view,z=camera.zoom;
  const plan=nwParcelPresentation(nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const areas=plan.areas;
@@ -42,12 +42,13 @@ export function nwTravelLand(ctx,scene,view,selected){
  ctx.save();
  try{
   ctx.fillStyle=view.groundDetail?'#e4dcc0':'#e6e5d8';ctx.fillRect(0,0,width,height);
+  underpaint?.();
   ctx.scale(z,-z);ctx.translate(-l,-t);
   ctx.lineJoin=ctx.lineCap='round';
   for(const kind of ['settlement','region'])for(const a of areas)if(a.kind===kind)
    area(a,kind==='settlement'?'#c8d1b3':'#bdcba7','#859778');
   const terraces=areas.filter(a=>a.kind==='terrainBand').sort((a,b)=>a.depth-b.depth);
-  for(const a of terraces)area(a,a.heightMm<0?'#96b5a3':'#cfaa72','#90552f');
+  for(const a of terraces)area(a,a.riseMm<0?'#aba66b':'#cfaa72',a.riseMm<0?'#705036':'#90552f');
   for(const a of areas)if(a.kind==='parcel')area(a,'#d7d9bb','#a5ad8e');
   for(const a of areas)if(a.kind==='waterBody')area(a,'#42879b','#386e83');
   for(const a of plan.roads)line(a,a.footpath?'#b2a283':'#cfc5ac','#aa997c');

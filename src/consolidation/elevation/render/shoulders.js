@@ -1,9 +1,10 @@
+import {nwRenderBuffer} from 'mappo:native';
 // shoulders · preview-renderer.js
 import {
   absolute, fit, roadGround,
 } from "./road-surface.js";
 import {
-  homes10d, junctions10d, layout10d, rel10dPrefix, rel10dState, water10d,
+  homes10d, junctions10d, layout10d, rel10dPrefix, rel10dState, lowlandLakes10d,
 } from "../terrain/contours.js";
 
 export const slopeSettings=new Map();
@@ -125,7 +126,7 @@ export function slopedSurface(base,profiles){
   }
  }
  const {img,heights,grades}=base,W=img.width,H=img.height;
- const canvas=base.work??=document.createElement('canvas');
+ const canvas=base.work??=nwRenderBuffer(typeof document==='undefined'?null:document);
  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
  const ctx=canvas.getContext('2d');
  ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0);
@@ -179,10 +180,10 @@ export function baseSurface(terraces){
  const bands=terraces.map(a=>({id:a.id,rise:a.riseMm/1000,ring:a.polygons[0].outer}));
  const key=JSON.stringify(bands);
  if(originalSurface?.key===key)return originalSurface;
- const rel10dGrid=fit(layout10d,bands,water10d,homes10d,junctions10d);
+ const rel10dGrid=fit(layout10d,bands,lowlandLakes10d,homes10d,junctions10d);
  const model=absolute(rel10dGrid,bands);
  const {width:w,height:h,nx,ny,dx,dy,z}=rel10dGrid;
- const img=document.createElement('canvas');
+ const img=nwRenderBuffer(typeof document==='undefined'?null:document);
  // Two texels per metre. Keep the relief texture independent of zoom.
  const density=2,W=w*density,H=h*density;
  const heights=new Float32Array(W*H),grades=new Float32Array(W*H);
@@ -210,6 +211,6 @@ export function baseSurface(terraces){
  }
  brush.putImageData(data,0,0);
  const faces=model.faces();
- originalSurface={key,heights,grades,faces,model,img,bands,ink:document.createElement('canvas'),lines:model.contours(faces)};
+ originalSurface={key,heights,grades,faces,model,img,bands,ink:nwRenderBuffer(typeof document==='undefined'?null:document),lines:model.contours(faces)};
  return originalSurface;
 }

@@ -1,6 +1,6 @@
 // editor · controls · nwMountPreview
 import {
-  adminIdle, appearanceEditor, camera, cancelReviewedFromUI, canvas, changeLayer, commitReview,
+  adminIdle, appearanceEditor, camera, cancelReviewedFromUI, canvas, commitReview,
   displayLighting, displayUI, doc, el, host, integration, layers, paint, paletteBusy, previewEditorRequest,
   queuePaint, reportError, review, roadDraft, scatterEditor, status,
 } from "mappo:context";
@@ -22,7 +22,7 @@ import {
 
 scatterEditor=nwMountScatterEditor({doc,canvas,crownAmount:()=>el('nw-ground-detail').checked&&(displayUI?.terrainMode??'relief')==='relief'?countryCoverage:0,view:()=>host.view(),camera:()=>camera,busy:paletteBusy,api:integration.api,currentReview:()=>review,cancel:cancelReviewedFromUI,repaint:paint,status,onError:reportError});
 
-displayUI=nwMountDisplay(doc,canvas,layers,displayLighting,queuePaint,changeLayer,(value,coverage=countryCoverage)=>{
+displayUI=nwMountDisplay(doc,canvas,layers,displayLighting,queuePaint,(value,coverage=countryCoverage)=>{
    const before=host.view(),old=before.document.canvas?.groundDetail??100,prior=before.document.canvas?.groundCoverage??countryDefault;
    if(value===old&&coverage===prior)return;
    try{

@@ -12,6 +12,9 @@ import {
   syncStudioVerge, vergeDensity,
 } from "../ground/settings.js";
 
+import {nwScatterPresentation} from "../forest/picking.js";
+import {yardModel} from "../placement/survey-cache.js";
+
 export function show(view,keep=false,nextSelection=null){
   hideCursorTip?.();
   collection?.refresh();surveyReset(true);savedGroups.adopt(view.session);adminCloseMenu();layerCache=null;filterCache=null;
@@ -21,7 +24,13 @@ export function show(view,keep=false,nextSelection=null){
   countryCoverage=view.document.canvas?.groundCoverage??countryDefault;syncCountry();
   vergeDensity=view.document.canvas?.groundDetail??100;
   syncStudioVerge();displayUI?.sync();
-  if(layersUI)syncLayers(counts);
+  if(layersUI){
+   // Count the committed model even when the editor hides part of it.
+   const {project,scatter=null,palette,canvas=null}=view.document;
+   const {instances}=nwScatterPresentation(scatter,project,palette);
+   counts.decor=yardModel(view.plan,project,scatter,instances,canvas).items.length;
+   syncLayers(counts);
+  }
   disconnectedIds=view.plan.areas.filter(a=>a.kind==='building'&&a.disconnected).map(a=>a.id).sort();
   const nextDisconnected=el('nw-next-disconnected');nextDisconnected.textContent=disconnectedIds.length+' disconnected'+(disconnectedIds.length?' · Find next':'');nextDisconnected.dataset.count=String(disconnectedIds.length);
   el('nw-title').textContent=w.name;

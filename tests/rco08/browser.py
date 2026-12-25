@@ -59,6 +59,7 @@ def visit(browser,engine,path,digest,exercise,init=''):
             if engine=='chromium':
                 require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(COMMON['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
+            page.locator('#nw-startup').wait_for(state='detached')
             exercise(page,row)
             row.update(page.evaluate(COMMON['LOADED']))
             require(row['scriptSha256']==expected and row['editorStarts']==1 and row['mounts']==[1]*4,
@@ -117,6 +118,8 @@ def worlds(page,row):
         kinds = Counter(e['kind'] for e in before['project']['world']['entities'])
         require(kinds['building']==count and kinds['terrainBand']==26,'Wrong scene counts')
         require(before['project']==doc['project'],'Unexpected accepted world')
+        if (TESTS/'rw06/reference.json').is_file():
+            runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,row['sha256'])
         settled = ui('map').evaluate(FRAME)
         print(key,'settled',settled['rgba'][:12],flush=True)
         png = export_view(page)

@@ -59,7 +59,7 @@ async function compare(){
   const n=Math.max(1,Math.min(3,availableParallelism()-1));
   const jobs=Array.from({length:n},(_,i)=>dispatch(i,n));
   const [all,extras]=await Promise.all([Promise.all(jobs).then(rows=>rows.flat()),
-    Promise.resolve().then(()=>checks(original,direct))]);
+    Promise.resolve().then(()=>checks(original,direct,expected))]);
   const byFile=new Map(all.map(r=>[r.map,r]));
   assert.equal(byFile.size,22);
   const maps=summarize(fixtures.map(f=>byFile.get(f.file)));

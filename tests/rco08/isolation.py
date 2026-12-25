@@ -3,11 +3,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import argparse, ctypes, hashlib, json, os, shutil, struct, subprocess
 
-DIGEST='c4ce3de48f1e5279bd4d27304b3944c320c74592e9f271e012eaca14b83ce09d'
+CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rw08/reference.json').read_bytes())
+assert CURRENT['milestone']=='RW-08'
+DIGEST=CURRENT['sha256']
 BUILD='scripts/development/consolidation/build.mjs'
 COMPILER='scripts/development/consolidation/compile.mjs'
 ROLLBACK='rollback/MappoStudio-before-F.html'
-OUTPUT='artifacts/preview/MappoStudio-RCO-08.html'
+OUTPUT='artifacts/preview/MappoStudio-'+CURRENT['milestone']+'.html'
 HASH=lambda b:hashlib.sha256(b).hexdigest()
 ACCESS,OVERFLOW,DIRECTORY=1,0x4000,0x40000000
 HEADER=struct.Struct('iIII')
@@ -72,6 +74,7 @@ def audit(source,expected):
         assert HASH((parent/OUTPUT).read_bytes())==DIGEST
         receipt=json.loads((parent/OUTPUT).with_name('receipt.json').read_bytes())
         assert receipt==expected and receipt['sha256']==DIGEST
+        assert receipt['milestone']==CURRENT['milestone'] and receipt['bytes']==CURRENT['bytes']
         assert receipt['isolation']['htmlInputs']==0 and receipt['isolation']['readOnly']
         assert set(receipt['inputs'])|set(receipt['tooling']) <= set(reads)
         assert all(p.startswith(('src/native/','src/consolidation/')) or p in receipt['tooling']

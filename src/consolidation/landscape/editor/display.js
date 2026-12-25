@@ -5,8 +5,11 @@ import {
 import {
   showVerge, syncStudioVerge, vergeDensity, vergeHelp,
 } from "../ground/settings.js";
+import {
+  rel10dContours,
+} from "../../elevation/terrain/contours.js";
 
-export function nwMountDisplay(doc,canvas,layers,getLighting,repaint,changeLayer,storeGround){
+export function nwMountDisplay(doc,canvas,layers,getLighting,repaint,storeGround){
  const bar=doc.querySelector('.ri-camera'),get=id=>doc.getElementById('nw-'+id);
  function make(tag,parent,text=''){
   const n=doc.createElement(tag);n.textContent=text;parent.append(n);return n;
@@ -88,7 +91,8 @@ export function nwMountDisplay(doc,canvas,layers,getLighting,repaint,changeLayer
  }
  terrain.onchange=refresh;
  const bands=control('elevation-bands','Elevation bands','checkbox');
- bands.onchange=()=>{changeLayer(bands.checked?'show':'hide','terrainBand');sync()};
+ bands.parentElement.title='Show contour lines and elevation labels. The Terrain layer controls the mountains.';
+ bands.onchange=()=>{rel10dContours=bands.checked;refresh();};
  setting('building-labels','Building labels');
  setting('roof-detail','Roof detail');
  setting('scatter-detail','Vegetation and props');
@@ -136,10 +140,10 @@ export function nwMountDisplay(doc,canvas,layers,getLighting,repaint,changeLayer
  const footer=make('div',panel);make('small',footer,'Both ground sliders save with the map.');
  button(footer,'display-reset','Reset display',()=>{
   countryCoverage=countryDefault;syncCountry();reset();storeGround(100,countryDefault);
-  if(!layers.solo&&layers.hidden.has('terrainBand'))changeLayer('show','terrainBand');
   refresh();
  });
  function reset(){
+  rel10dContours=true;
   mode.value='artistic';terrain.value='relief';overrides={};vergeDensity=100;syncStudioVerge();
   for(const {source} of toggles)source.checked=true;
  }
@@ -151,8 +155,9 @@ export function nwMountDisplay(doc,canvas,layers,getLighting,repaint,changeLayer
   surfaceSlider.disabled=physical||terrain.value!=='relief'||!get('ground-detail').checked;
   surfaceSlider.title=surfaceSlider.disabled?'Choose Artistic or Hybrid, Relief and Ground textures to see coverage.':countryHelp;
   showVerge(verge,amount);verge.disabled=physical||!!layers.solo||!get('scatter-detail').checked;
-  bands.checked=!layers.hidden.has('terrainBand');bands.disabled=!!layers.solo;
-  bands.parentElement.title=layers.solo?'Exit isolation to change elevation bands.':'Show or hide the terrain terraces without changing the land.';
+  bands.checked=rel10dContours;
+  const tour=get('tour-contours');
+  if(tour)tour.textContent=rel10dContours?'Contours on':'Contours off';
   for(const {input,source,id} of toggles){
    input.checked=source.checked;
    input.disabled=(id!=='building-labels'&&physical)||(id==='scatter-detail'&&!!layers.solo);

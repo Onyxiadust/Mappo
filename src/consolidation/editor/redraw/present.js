@@ -1,4 +1,5 @@
 // redraw · present · nwMountPreview
+import {nwDrawWorldContours} from "../render/contours.js";
 import {
   canvas, editorInk, lastInk, planInk, restoreInk, stillArt,
 } from "mappo:context";
@@ -27,6 +28,13 @@ import {
 canvas.addEventListener('contextlost',()=>{stillArt=null;lastInk=null;presentEditor.spare=null;});
 
 export function presentEditor(ctx,frame,options,navigating,ink){
+  // Draw once on the visible camera, including after a cached tile replay.
+  // The clean still below already includes the overlay on subsequent hits.
+  function paint(settings){
+   const stats=nwTravelPresentation(ctx,frame,settings);
+   nwDrawWorldContours(ctx,frame,settings);
+   return stats;
+  }
   const {scene,view}=frame,{camera,width,height,dpr,mode}=view;
   const {yardUI,selected,hover}=options;
   const w=ctx.canvas.width,h=ctx.canvas.height;
@@ -41,7 +49,7 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    presentEditor.spare=moving&&mode==='artistic'&&!scene.draft&&surface&&
     surface.width===w&&surface.height===h&&!ctx.isContextLost?.()?surface:null;
    stillArt=null;
-   return nwTravelPresentation(ctx,frame,options);
+   return paint(options);
   }
   const spare=presentEditor.spare;
   presentEditor.spare=null;
@@ -52,14 +60,14 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    JSON.stringify(options.lighting)];
   if(selected.length&&scene.plan.areas.some(a=>a.kind==='terrainBand'&&a.generatedTerrain&&selected.includes(a.id))&&
      scene.plan.areas.some(a=>a.kind==='terrainBand'&&!a.generatedTerrain))
-   return nwTravelPresentation(ctx,frame,options);
+   return paint(options);
   let image=stillArt;
   const hit=image&&key.every((v,i)=>v===image.key[i])&&!image.surface.getContext('2d').isContextLost?.();
   if(!hit){
    stillArt=null;
    // Obtain a clean frame from the existing camera/atlas path. Never
    // promote a motion layer, selection outline or drag preview to artwork.
-   const stats=nwTravelPresentation(ctx,frame,{...options,hover:null,selected:[]});
+   const stats=paint({...options,hover:null,selected:[]});
    const reusable=spare&&spare.width===w&&spare.height===h&&spare.getContext('2d');
    const surface=image?.surface??(reusable&&!reusable.isContextLost?.()?spare:nwRenderBuffer(ctx.canvas.ownerDocument));
    if(surface.height>h)surface.height=h;
@@ -67,7 +75,7 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    if(surface.height!==h)surface.height=h;
    const back=surface.getContext('2d');
    if(!back||back.isContextLost?.()||ctx.isContextLost?.())
-    return hover||selected.length?nwTravelPresentation(ctx,frame,options):stats;
+    return hover||selected.length?paint(options):stats;
    // A newly allocated surface starts transparent. Match it even when
    // the settled frame has transparent pixels.
    if(surface===spare)back.clearRect(0,0,w,h);

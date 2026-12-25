@@ -1,4 +1,4 @@
-# MappoStudio · RCO-08 local preview
+# MappoStudio · RW-08 local preview
 
 ## Build the offline editor
 
@@ -10,11 +10,11 @@ npm run build:preview
 npm run verify:preview
 npm run pack:preview -- ../clean-preview
 (cd ../clean-preview && npm run build:preview && npm run verify:preview)
-cmp artifacts/preview/MappoStudio-RCO-08.html ../clean-preview/artifacts/preview/MappoStudio-RCO-08.html
+cmp artifacts/preview/MappoStudio-RW-08.html ../clean-preview/artifacts/preview/MappoStudio-RW-08.html
 cmp artifacts/preview/receipt.json ../clean-preview/artifacts/preview/receipt.json
 ```
 
-Open `artifacts/preview/MappoStudio-RCO-08.html` in Firefox or Chromium. This is the only file needed to use the editor offline. The adjacent receipt identifies the ordered sources, compiler, inputs and output. Verification reconstructs both files in memory and compares every byte. Treat any nonzero exit as a stop even if an older file remains. Check the copied delivery bytes again after packaging.
+Open `artifacts/preview/MappoStudio-RW-08.html` in Firefox or Chromium. This is the only file needed to use the editor offline. The adjacent receipt identifies the ordered sources, compiler, inputs and output. Verification reconstructs both files in memory and compares every byte. Treat any nonzero exit as a stop even if an older file remains. Check the copied delivery bytes again after packaging.
 
 The legacy aliases `build:rrs` and `verify:rrs` follow this preview. Run `npm run build:history` and `npm run verify:history` only in the full test tree for the 52 frozen intermediates and RRS-05. See the [history guide](../../scripts/development/rrs/README.md) for historical dependencies. Keep `npm run build`, `npm run verify` and full native qualification in the complete Git checkout separate.
 
@@ -27,7 +27,7 @@ Use the shared native modules and the domain profiles under `src/consolidation/`
 | Elevation, roads, slopes and bridges | [RCO-03](../rco03/README.md) |
 | Decoration rules, collision and artwork | [RCO-04](../rco04/README.md) |
 | Landscape, placement and ground | [RCO-05](../rco05/README.md) |
-| Camera, worker and cache | [RCO-06](../rco06/README.md) |
+| Camera, worker and cache | [RCO-06](../rco06/README.md) and [RW-02](../rw02/README.md) |
 | Input, selection, editing and redraw | [RCO-07](../rco07/README.md) |
 
 The earlier guides describe each checkpoint at the time of its approval. This guide governs the current preview. Historical tests retain their frozen digests. Keep the packaged previews and previous accepted source recoverable when a future authorized change creates a new baseline.
@@ -36,20 +36,28 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 
 Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. The script makes a fresh source export and removes its temporary directory on exit.
 
-- isolation observes actual Linux file accesses to the outer build and a separate restricted replay of its compiler. It checks removal of a required module, worker sampler, crown artwork and ground detail. Modified rollback and engine data, stale HTML and a stale receipt must fail.
+- decor-firefox and decor-chromium check [all twelve categories](../rw08/README.md), item coverage, cross-category search, favorites, recent choices and placing a styled decoration.
+- valleys-firefox and valleys-chromium open a [negative terrace with raised islands and a lake](../rw07/README.md).
+- contours-firefox and contours-chromium check [contours and heights on loaded terrain](../rw06/README.md). The isolation job also samples the emitted contour geometry.
+- layers-firefox and layers-chromium check [independent Parcels and Decor, layer isolation, picking and contour visibility](../rw05/README.md).
+- startup-firefox and startup-chromium check [the first visible frame, precaching and the optional tour](../rw04/README.md). Firefox also tests the fallback when the cache worker is blocked.
+- rivers-firefox and rivers-chromium check [six river crossings](../rw03/README.md), the ground readout and the contour toggle.
+- zoom-firefox and zoom-chromium exercise repeated wheel reversals, look for blank rectangles, and check detailed view reuse. See [RW-02](../rw02/README.md) for comparison with the frozen RCO-08 editor.
+- isolation observes actual Linux file accesses to the outer build and a separate restricted replay of its compiler. It checks removal of a required module, worker sampler, the three RW-02 modules, crown artwork and ground detail. Modified rollback and engine data, stale HTML and a stale receipt must fail.
 - inventory traces the historical definitions and checks all original top-level statements by name and occurrence, including duplicates. The 52 distinct outputs, 25 nested predecessors and shoreline repair account for 78 records. See the original [inventory](../rco01/README.md).
+- Both inventory and input verify the exact RW-04 shell digest. Removing only the startup markup between `<body>` and `<header>` must recover the original RRS-05 shell. The browser tests wait for the startup screen to leave the document before using the editor.
 - maps, input, firefox, chromium, artistic, interaction and redraw cover [maps and generation](maps.md), [offline rendering](browser.md), [camera probes](../rco06/rv4.md), [input](../rco07/picking.md) and [damage redraw](../rco07/redraw.md).
 - builds compares clean build duration and sampled process-tree memory for the private editor and preview targets using the same maintained graph. The two routes must emit identical HTML. Keep the full [browser performance comparison](performance.md) on a quiet host and separate from functional jobs. Run both before switching any local route.
 
-For a handoff, export twice, archive the second source before building it, and test the extracted tree separately. Keep the full history tree outside both. Run the comparisons in both trees with the matching RRS-05 reference and the RCO-08 checkpoint digest. Save the raw results. See the accompanying evidence instructions for exact commands, tool versions, limitations and rollback.
+For a handoff, export twice, archive the second source before building it, and test the extracted tree separately. Keep the full history tree outside both. Run the comparisons in both trees with the matching RRS-05 reference and the [current checkpoint digest](../rw06/reference.json). Save the raw results. See the accompanying evidence instructions for exact commands, tool versions, limitations and rollback.
 
-## Local acceptance
+## Historical RCO-08 local acceptance
 
-On 24 December 2026 the owner accepted three p95 exceptions for this exact local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
+On 24 December 2026 the owner accepted three p95 exceptions for the exact RCO-08 local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
 
 Use `python3 -B tests/rco08/acceptance.py ../Evidence` to check the local decision from the packaged Source directory. The strict performance report and its exit status are preserved.
 
-## Rendering repair and qualification
+## Historical RCO-08 rendering repair and qualification
 
 RCO-08 reuses a single backing canvas while navigating. On motion it drops the previous frame, labels, image key and model. It clears a matching backing buffer before capturing the clean map again. It discards incompatible buffers on resize and drops the spare on context loss. Feedback-only paints sort disconnected buildings for warnings. They retain the complete sorted road network when a road is highlighted or elevation arrows require it. This affects rendering only.
 

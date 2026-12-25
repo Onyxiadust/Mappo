@@ -133,7 +133,7 @@ export function nwCameraPresentation(ctx,frame,options){
    visit(id,i,j,Math.max(l,i),Math.max(t,j),Math.min(r,i+N),Math.min(b,j+N));
   }
  }
- function save(source,l,t,r,b,ox,oy){
+ function save(source,l,t,r,b,ox,oy,background=false){
   cells(l,t,r,b,(id,i,j,L,T,R,B)=>{
    let tile=items.get(id);
    if(!tile||tile.c.isContextLost?.()){
@@ -143,7 +143,14 @@ export function nwCameraPresentation(ctx,frame,options){
     if(!c||c.isContextLost?.())return;
     tile={c,x:i+fx,y:j+fy,scale:keyScale,detail,rects:[]};
    }
-   tile.c.drawImage(source,L-ox,T-oy,R-L,B-T,L-i,T-j,R-L,B-T);
+   // An idle edge fill uses a different sample origin. Put the extra
+   // artwork behind the opaque pixels the user has already seen.
+   if(background){
+    tile.c.save();
+    tile.c.globalCompositeOperation='destination-over';
+   }
+   try{tile.c.drawImage(source,L-ox,T-oy,R-L,B-T,L-i,T-j,R-L,B-T)}
+   finally{if(background)tile.c.restore()}
    // Keep only proven coverage. Drop redundant subrectangles, never
    // infer that two disconnected patches fill their bounding box.
    tile.rects=tile.rects.filter(a=>a[0]<L||a[1]<T||a[2]>R||a[3]>B);
@@ -191,7 +198,7 @@ export function nwCameraPresentation(ctx,frame,options){
    {detailSpan:Math.max(width,height),contrastOutlines:options.contrastOutlines,
     lighting:options.lighting,yardUI:background?null:capture.yardUI});
   if(c.isContextLost?.())return false;
-  save(canvas,ix+L,iy+T,ix+R,iy+B,ix+L-pad,iy+T-pad);
+  save(canvas,ix+L,iy+T,ix+R,iy+B,ix+L-pad,iy+T-pad,background);
   if(!background){
    atlas.stats=stats;replay();ctx.save();ctx.resetTransform();
    ctx.drawImage(canvas,pad,pad,R-L,B-T,L,T,R-L,B-T);ctx.restore();
@@ -221,7 +228,7 @@ export function nwCameraPresentation(ctx,frame,options){
   const task=nwGroundJobs.get(ctx);
   if(task!==undefined){clearTimeout(task);nwGroundJobs.delete(ctx)}
   replay();
-  if(!atlas.model&&view.scatterDetail&&scene.project&&yardUI){
+  if(!atlas.model&&view.scatterDetail&&!scene.plan.hideDecor&&scene.project&&yardUI){
    const data=nwScatterPresentation(scene.scatter,scene.project,scene.palette);
    atlas.model=yardModel(scene.plan,scene.project,scene.scatter,data.instances,scene.appearance);
   }

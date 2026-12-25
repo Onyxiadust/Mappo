@@ -123,7 +123,12 @@ export function nwMountAddMenu(doc,launch,ready){
  #nw-decor-category{margin:0 14px 10px;font-weight:600}
  #nw-add-menu .decor-body{max-height:clamp(130px,calc(100dvh - 300px),415px);overflow:auto;scrollbar-width:thin;padding:2px 0;overscroll-behavior:contain}
  #nw-add-menu .decor-grid.home{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #nw-add-menu .decor-grid.home canvas{height:55px}
+ #nw-add-menu:has(.decor-grid.home){width:min(428px,calc(100vw - 20px))}
+ #nw-add-menu .decor-grid.home button{position:relative;padding:7px 3px 6px;gap:2px;align-content:center;grid-template-columns:minmax(0,1fr)}
+ #nw-add-menu .decor-grid.home canvas{height:clamp(33px,6.5vh,48px)}
+ #nw-add-menu .decor-grid.home span{display:grid;align-content:center;min-height:30px;text-wrap:balance;overflow-wrap:anywhere}
+ #nw-add-menu .decor-grid.home button::after{content:attr(data-count);position:absolute;right:4px;top:4px;min-width:16px;padding:1px 2px;border-radius:8px;background:#e0ebdf;color:#34564c;font:600 10px/14px system-ui}
+ @media(max-width:350px){#nw-add-menu .decor-grid.home{grid-template-columns:repeat(2,minmax(0,1fr))}}
  #nw-add-menu .decor-tile{display:flex;position:relative;flex-direction:column;min-width:0;border-radius:10px;background:#f3f6ee;border:1px solid #d2dfd5;overflow:hidden}
  #nw-add-menu .decor-tile:focus-within,#nw-add-menu .decor-tile:hover{border-color:#16816a}
  #nw-add-menu .decor-tile button{border:0;background:transparent;border-radius:0}
@@ -229,15 +234,18 @@ export function nwMountAddMenu(doc,launch,ready){
   else if(search.parentNode!==panel||picker.parentNode===panel)panel.replaceChildren(heading,search,nav,body,controls,hint);
   if(detail)showOptions();
   else if(home){
-   baseline='Choose a category or search all decorations.';
+   baseline='Choose a category or search all '+catalog.length+' decorations.';
    for(const [categoryName,items] of decorTabs){
     const b=button('',()=>category(categoryName));
-    b.append(picture(items[0][0]),make('span',decorCategoryLabels[categoryName]??categoryName));
-    grid.append(describe(b,decorCategoryHelp[categoryName]??categoryName));
+    b.dataset.count=String(items.length);
+    b.setAttribute('aria-label',decorCategoryLabels[categoryName]);
+    b.append(picture(items[0][0]),make('span',decorCategoryLabels[categoryName]));
+    grid.append(describe(b,items.length+' items. '+decorCategoryHelp[categoryName]));
    }
   }else{
    const rows=query?catalog.filter(({name,category,kind,tip})=>{
-    const terms=[name,category,decorCategoryLabels[category],decorAliases[kind],tip,...(decorStyles[kind]??[])].join(' ').toLowerCase();
+    const related={Trees:'plants',Gardens:'plants',Wild:'nature',Home:'everyday furniture',Fences:'walls',Camps:'military',Faith:'religion'}[category];
+    const terms=[name,category,decorCategoryLabels[category],related,decorAliases[kind],tip,...(decorStyles[kind]??[])].join(' ').toLowerCase();
     return query.split(/\s+/).every(word=>terms.split(' ').some(token=>token.startsWith(word)));
    }):mode?list.map(k=>catalog.find(i=>i.kind===k)):catalog.filter(i=>i.category===state.category);
    rows.forEach(tile);
@@ -264,7 +272,7 @@ export function nwMountAddMenu(doc,launch,ready){
   if(e.key==='Escape'&&search.value){e.preventDefault();e.stopPropagation();search.value='';search.oninput();}
   if(e.key==='Enter'){e.preventDefault();grid.querySelector('.decor-use')?.click();}
  };
- describe(openDecor,'Place plants, fences and everyday objects.');
+ describe(openDecor,'Browse '+catalog.length+' decorations in '+decorTabs.length+' categories or search by name.');
  openDecor.onblur=openDecor.onpointerleave=()=>{hint.textContent=help;};
  openDecor.onclick=()=>{detail=null;mode=0;search.value='';renderLibrary();tabs[0].focus();};
  back.onclick=()=>{

@@ -4,7 +4,7 @@ Native Schema 12 city generation and editing, version 0.4.0-dev. This is a devel
 
 ## Current local editor preview
 
-Run `npm run build:preview` and `npm run verify:preview` using Node 24.24.0. Open `artifacts/preview/MappoStudio-RCO-08.html` offline. The [preview guide](tests/rco08/README.md) covers source packaging, isolation and qualification. The active build reads maintained JavaScript and JSON. It needs neither previous previews, Git patches nor Python transforms. Use `npm run build:history` and `npm run verify:history` for the separate [52-stage record](scripts/development/rrs/README.md).
+Run `npm run build:preview` and `npm run verify:preview` using Node 24.24.0. Open `artifacts/preview/MappoStudio-RW-08.html` offline. See [RW-08](tests/rw08/README.md) for the twelve decoration categories. See [RW-07](tests/rw07/README.md) for natural valley floors and banks. See [RW-06](tests/rw06/README.md) for contour lines and height labels on loaded maps. See [RW-05](tests/rw05/README.md) for independent Decor, Parcels and elevation annotations. See [RW-04](tests/rw04/README.md) for startup and precaching. The [RW-03 checkpoint](tests/rw03/README.md) covers river elevation continuity. See [RW-02](tests/rw02/README.md) for the whole-map zoom cache. The [preview guide](tests/rco08/README.md) covers source packaging, isolation and qualification. The active build reads maintained JavaScript and JSON. It needs neither previous previews, Git patches nor Python transforms. Use `npm run build:history` and `npm run verify:history` for the separate [52-stage record](scripts/development/rrs/README.md).
 
 ## Native development
 

@@ -3,7 +3,7 @@ import {
   NW_LIMITS, nwScreenToWorld, nwWorldToScreen,
 } from "mappo:native";
 import {
-  camera, canvas, clearHover, commitReview, ctx, dimensions, doc, el, gesture, host, insertionDraft,
+  camera, canvas, clearHover, commitReview, ctx, dimensions, doc, gesture, host, insertionDraft,
   inspect, landDraft, layers, local, paint, pendingWork, previewEditorRequest, queuePaint, reportError,
   review, roadDraft, selectedIds, stampDraft, status, surveyMode, warn, win, yardUI,
 } from "mappo:context";
@@ -91,14 +91,13 @@ export function mountDecorPlacement(){
    const loop=points.length>2&&!near&&lineDistance(point,points[0])*camera.zoom<=10;
    const path=loop||near?points:[...points,point];
    const area=lineParcel(tool.base.plan,path,loop);
-   const error=area&&layers.locked.has('parcel')?'Unlock this parcel first':area&&layers.hidden.has('parcel')?'Show parcels first':null;
-   return {area,error,loop,path,near,snap};
+   return {area,loop,path,near,snap};
   }
   function paintPath(){
    const view={camera,...dimensions()},s=at?linePreview(at):{path:tool.path};
    const path=s.path??tool.path;
    ctx.save();
-   if(s.area){
+   if(s.area&&!layers.hidden.has('parcel')){
     ctx.beginPath();
     for(const poly of s.area.polygons)for(const ring of [poly.outer,...poly.holes]){
      ring.forEach((p,i)=>{const q=nwWorldToScreen(p,camera,view.width,view.height);if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);});ctx.closePath();
@@ -122,11 +121,10 @@ export function mountDecorPlacement(){
    tip.style.top=Math.max(4,Math.min(win.innerHeight-tip.offsetHeight-4,rect.top+at.y+18))+'px';
   }
   function finishPath(loop=false){
-   if(!tool?.path||tool.base!==host.view()||pendingWork())return;
+   if(!tool?.path||yardUI.blocked()||tool.base!==host.view()||pendingWork())return;
    const pts=tool.path;
    if(pts.length<(loop?3:2)){status('Choose another point first.');return;}
    const area=lineParcel(tool.base.plan,pts,loop);
-   if(area&&(layers.locked.has('parcel')||layers.hidden.has('parcel'))){status('Show and unlock this parcel first.');return;}
    const id=area?.id??freeYard,lot=yardUI.lot(id);
    if(!lot){status('Show decorations to finish drawing.');return;}
    const r=makeLine(tool.kind,pts,loop,lot.anchor,{variant:tool.style});
@@ -147,9 +145,8 @@ export function mountDecorPlacement(){
   }
 
   function start(kind,choice=1,draw=false){
-   if(layers.solo||el('nw-display-mode').value==='physical'||!el('nw-scatter-detail').checked){
-    warn('Show decorations in the artistic map view and leave layer isolation first.');return;
-   }
+   const reason=yardUI.blocked();
+   if(reason){warn(reason);return;}
    if(selectedIds.length)inspect(null);
    yardUI.dismiss();clearHover();
    tool={kind,choice,style:decorPick(kind,choice),turn:0,base:host.view()};
@@ -172,11 +169,9 @@ export function mountDecorPlacement(){
     return {id,rows,r,item:yardObject(id,wall.anchor,r,rows.length),next,wallIndex:wall.index};
    }
    const area=decorParcel(tool.base.plan,point);
-   if(area&&layers.locked.has('parcel'))return {error:'Unlock this parcel first',area};
-   if(area&&layers.hidden.has('parcel'))return {error:'Show parcels first'};
    const id=area?.id??freeYard;
    const lot=yardUI.lot(id);
-   if(!lot)return {error:'Choose a visible parcel'};
+   if(!lot)return {error:'Decoration placement unavailable here'};
    const r=styledDecoration(tool.kind,point.x-lot.anchor.x,point.y-lot.anchor.y,tool.turn,tool.style);
    if(last?.id===id&&last.r.x===r.x&&last.r.y===r.y&&last.r.turn===r.turn)return last;
    last={area,id,r,rows:lot.rows,item:yardObject(id,lot.anchor,r,lot.rows.length)};
@@ -184,13 +179,12 @@ export function mountDecorPlacement(){
   }
   function paintGhost(){
    if(!tool)return;
-   if(tool.base!==host.view()||review||roadDraft||landDraft||insertionDraft||stampDraft||surveyMode!=='off'||layers.solo||
-      el('nw-display-mode').value==='physical'||!el('nw-scatter-detail').checked){stop();return;}
+   if(tool.base!==host.view()||review||roadDraft||landDraft||insertionDraft||stampDraft||surveyMode!=='off'||yardUI.blocked()){stop();return;}
    if(tool.path&&!gesture){paintPath();return;}
    if(!at||gesture){tip.hidden=true;return;}
    const sample=resolve(at),{width,height}=dimensions(),rect=canvas.getBoundingClientRect();
    ctx.save();
-   if(sample.area){
+   if(sample.area&&!layers.hidden.has('parcel')){
     ctx.beginPath();
     for(const poly of sample.area.polygons)for(const ring of [poly.outer,...(poly.holes??[])]){
      ring.forEach((p,i)=>{const a=nwWorldToScreen(p,camera,width,height);if(i)ctx.lineTo(a.x,a.y);else ctx.moveTo(a.x,a.y);});
@@ -223,6 +217,7 @@ export function mountDecorPlacement(){
   }
   function place(e,p){
    if(!tool)return false;
+   if(yardUI.blocked()){stop();return false;}
    if(tool.base!==host.view()||pendingWork()){stop();paint();return true;}
    at=p;
    if(tool.path)return addPoint(p);

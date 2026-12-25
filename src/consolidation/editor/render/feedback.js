@@ -41,7 +41,7 @@ import {
   rel10dDraw,
 } from "../../camera/labels/contours.js";
 import {
-  rel10dPrefix,
+  rel10dContours, rel10dPrefix,
 } from "../../elevation/terrain/contours.js";
 
 export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null){
@@ -159,8 +159,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   });
  }
  const terraces=plan.areas.filter(a=>a.kind==='terrainBand').sort((a,b)=>a.depth-b.depth||byId(a,b));
+ const cutStroke=terrainMode==='relief'?'#705036':'#365e65';
  const terrainStart=measureTerrain?performance.now():0;
- let rel10dField=null;
+ let rel10dField=null,riverContours=null;
  const climbs=new Map();
  function prepareDrape(){
   const surface=groundRoads(rel10dField,roads,plan.junctions,wallShare);
@@ -170,6 +171,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
  }
  function paintTags(terraceLabels){
+ if(!rel10dContours)return;
  const occupiedLabels=new Set();
  for(const {anchor,stroke,label} of terraceLabels){
   ctx.save();ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';
@@ -193,7 +195,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   // A generated terrace normally has no height tag until selected.
   const tags=[];
   for(const a of terraces)if(a.generatedTerrain&&selected.has(a.id)&&!a.id.startsWith(rel10dPrefix)){
-   const down=a.riseMm<0,stroke=down?'#365e65':a.riseMm>0?'#92512b':'#765237';
+   const down=a.riseMm<0,stroke=down?cutStroke:a.riseMm>0?'#92512b':'#765237';
    tags.push({anchor:xy(a.polygons[0].outer[0]),stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+Math.abs(a.riseMm)/1000+' m'});
   }
   if(tags.length)paintTags(tags);
@@ -337,7 +339,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   const gold=terrainMode==='relief'&&a.riseMm>0;
   const profile=demoSurface||gold?null:worldShoulder(a);
   if(offscreen(outer,Math.max(52/camera.zoom,profile?.width??0)))continue;
-  const down=a.riseMm<0,stroke=down?'#365e65':gold?'#92512b':'#765237',points=outer.map(xy);
+  const down=a.riseMm<0,stroke=down?cutStroke:gold?'#92512b':'#765237',points=outer.map(xy);
   let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,winding=0;
   for(const [i,p] of points.entries()){
    const q=points[(i+1)%points.length];
@@ -356,19 +358,23 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   const root=gold&&mountainContext?mountainRoot(mountainContext.es,a.id):null;
   const finish=root&&mountainDraft?.root===root?mountainDraft.value:mountainContext?.objects.get(root)?.mountain??defaultMountain;
   const surface=gold?terraceBase[finish.texture]:ctx.createLinearGradient(left,top,right,bottom);
-  // Each generated cut has its own depth. Keep adjacent shelves legible
-  // even where a cliff face projects away from the viewer.
-  if(!gold&&down&&a.generatedTerrain){
-   const light=84-Math.min(36,a.depth*4+12*Math.tanh(Math.abs(a.heightMm)/140000));
-   surface.addColorStop(0,'hsl(145, 22%, '+light+'%)');
-   surface.addColorStop(1,'hsl(163, 21%, '+(light-9)+'%)');
+  // Lowered ground is still land. Deepen the olive wash on nested
+  // shelves, including cuts in a mountain above sea level.
+  if(down){
+   const shade=Math.min(22,(a.depth??0)*3+8*Math.tanh(metres/30));
+   surface.addColorStop(0,'hsl(61, 32%, '+(69-shade)+'%)');
+   surface.addColorStop(1,'hsl(77, 25%, '+(56-shade)+'%)');
   }else if(!gold){
-  surface.addColorStop(0,down?'#b7d2bf':'hsl(43, 49%, '+(73+high*16)+'%)');
-  surface.addColorStop(1,down?'hsl(166, 19%, '+(49+high*14)+'%)':'hsl(36, 40%, '+(53+high*17)+'%)');
+   surface.addColorStop(0,'hsl(43, 49%, '+(73+high*16)+'%)');
+   surface.addColorStop(1,'hsl(36, 40%, '+(53+high*17)+'%)');
   }
   if(profile)paintShoulder(ctx,outer,ring,surface,profile,camera.zoom,width,height,opacity*(1-wall));
   ctx.globalAlpha=ambient*opacity;
   ctx.beginPath();ring(outer);ctx.fillStyle=surface;ctx.fill();
+  if(down&&coverAmount){
+   ctx.save();ctx.globalAlpha*=.78*coverAmount/100;
+   ctx.fillStyle=terracePaint('valley');ctx.fill();ctx.restore();
+  }
   if(gold&&finish.weathering){
    ctx.save();ctx.globalAlpha*=finish.weathering/100;
    ctx.fillStyle=terracePaint(finish.texture);ctx.fill();ctx.restore();
@@ -429,8 +435,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    if(Math.max(p.x,q.x)<-pad||Math.min(p.x,q.x)>width+pad||
       Math.max(p.y,q.y)<-pad||Math.min(p.y,q.y)>height+pad)continue;
    const light=side*(vx-.68*vy)/Math.hypot(vx,vy);
-   const shade=gold?39+light*6:31+light*11;
-   const color=t=>'hsl('+(down?'174, 18%, ':'23, 52%, ')+(shade+t)+'%)';
+   const shade=gold?39+light*6:down?36+light*8:31+light*11;
+   const color=t=>'hsl('+(down?'29, 38%, ':'23, 52%, ')+(shade+t)+'%)';
    // Interpolate along the projected wall, keeping strata parallel to the rim.
    const normal=(vy*dx-vx*dy)/(vx*vx+vy*vy);
    const face=gold?ctx.createLinearGradient(p.x,p.y,p.x+vy*normal,p.y-vx*normal):ctx.createLinearGradient(0,top,0,bottom);
@@ -475,7 +481,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  cuts?.shoulders(ctx);
  rel10dField=rel10dSurface(terraces);
  if(rel10dField){
-  rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay);
+  riverContours=rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay);
   prepareDrape();
  }
  paintTags(terraceLabels);
@@ -574,6 +580,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    clipped(shape.area,()=>{excludeRegions(layers.slice(index+1));waterShore(body,mask.style);});
   }
  }
+ // Carry the actual terrain isolines over the banks and channel, beneath
+ // the whitewater, bridge decks and roads. Cached bases include this pass.
+ riverContours?.();
  // Keep the crest on the exact rim. Each sheet follows the downhill normal
  // of its own rim segment, including the reversed normal of a depression.
  function drawCascade(ctx,lip,fall,depth,zoom){

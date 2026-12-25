@@ -27,11 +27,32 @@ import {
   wildDefs,
 } from "./wilderness.js";
 
-export const decorCategoryLabels={Plants:'Plants & gardens',Fences:'Fences & walls',Everyday:'Everyday'};
+export const decorCategoryLabels={
+ Trees:'Trees & shrubs',Gardens:'Flowers & gardens',Wild:'Wild terrain',
+ Water:'Water & shores',Farms:'Farms & livestock',Home:'Home & yard',
+ Streets:'Streets & markets',Workshops:'Workshops',Fences:'Fences & forts',
+ Camps:'Camps & weapons',Court:'Royal court',Faith:'Faith & monuments'
+};
 
-export const decorCategoryHelp={Plants:'Trees, shrubs, flowers and vegetable beds.',Fences:'Fences, stone walls and garden corners.',Everyday:'Furniture, market stalls, tools and backyard shelters.'};
+export const decorCategoryHelp={
+ Trees:'Shade trees, fruit trees, bushes and hedges.',
+ Gardens:'Flowers, planters, vegetable beds and garden tools.',
+ Wild:'Rocks, woodland plants, fallen trees and animal traces.',
+ Water:'Ponds, reeds, fishing gear, shorelines and irrigation.',
+ Farms:'Animals, fodder, crop rows and farming equipment.',
+ Home:'Furniture, cooking, laundry, wells and yard shelters.',
+ Streets:'Stalls, cargo, street signs, lighting and festival flags.',
+ Workshops:'Tools and materials for smiths, builders, weavers and potters.',
+ Fences:'Fences, walls, gates, towers and ruined masonry.',
+ Camps:'Tents, campfires, supplies, weapons and training gear.',
+ Court:'Royal banners, thrones, arches and palace fountains.',
+ Faith:'Shrines, burial sites, statues and memorials.'
+};
 
-export const previousGardenTabs=['Orchard trees','Woodland edge','Cottage borders','Kitchen courtyard'];
+export const previousGardenTabs=new Map([
+ ['Orchard trees','Trees'],['Woodland edge','Trees'],
+ ['Cottage borders','Gardens'],['Kitchen courtyard','Gardens']
+]);
 
 export const decorStyles={...dailyField(3),lantern:lampStyles,bench:['Wood','Stone'],stall:['Produce','Cloth','Bread'],
  ...Object.fromEntries(['apple','pear','cherry','spruce','birch','hazel'].map(k=>[k,['Young','Mature','Broad']])),
@@ -56,7 +77,7 @@ export function decorBook(doc){
  try{stored=JSON.parse(doc.defaultView.localStorage.getItem(key));}catch{}
  const list=value=>Array.isArray(value)?[...new Set(value.filter(k=>all.includes(k)))]:[];
  const state={favorites:list(stored?.favorites),recent:list(stored?.recent).slice(0,12),
-  category:previousGardenTabs.includes(stored?.category)?'Plants':decorTabs.some(t=>t[0]===stored?.category)?stored.category:null,choices:{}};
+  category:previousGardenTabs.get(stored?.category)??decorTabs.find(([key])=>key===stored?.category)?.[0]??null,choices:{}};
  for(const [k,options] of Object.entries(decorStyles)){
   const i=stored?.choices?.[k];
   state.choices[k]=Number.isInteger(i)&&i>=-1&&i<options.length?i:k==='lantern'?0:1;

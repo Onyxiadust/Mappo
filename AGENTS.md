@@ -17,9 +17,11 @@
 4. **Keep reproducible evidence.** Record the source revision and local changes or a source manifest, build and verification commands, output filename, byte count, SHA-256 and actual test outcomes with the maintained source. Preserve a recoverable local source checkpoint before delivery. Identify byte-identical builds and distinguish local verification from hosted qualification.
 5. **Stop delivery on failure.** Missing source, missing dependencies, a failed or skipped required check, a stale output or any unexplained mismatch blocks delivery. Do not attach a fallback build, claim completion or treat a successful browser launch as proof. Repair the source or build process and rerun verification. If blocked, report the failed check and what remains.
 
-### RCO-08 · Current local editor preview
+### RW-08 · Current local editor preview
 
-On 24 December 2026 the owner accepted three p95 exceptions for this exact local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
+The [decoration library checkpoint](tests/rw08/README.md) records the current sources and tests for `MappoStudio-RW-08.html`. Test [valley relief](tests/rw07/README.md) beside real water as well as raised terrain. Verify [contour heights](tests/rw06/README.md) using saved generated and authored maps as well as High Pass. Keep the [layer visibility](tests/rw05/README.md), [startup](tests/rw04/README.md), [river contour](tests/rw03/README.md) and [zoom cache](tests/rw02/README.md) checks active. The earlier timing exceptions apply only to the RCO-08 bytes.
+
+On 24 December 2026 the owner accepted three p95 exceptions for the RCO-08 local preview. They cover switching cards and drawing during zoom in Firefox on Westmarch, and settling after a pan in Chromium on Old Trails. The RCO-08 checkpoint identifies the approved bytes and measurements. All other requirements remain in force. New measurements or builds with different bytes need their own review. The original timing test still reports these results as failures.
 
 Use `npm run build:preview` and `npm run verify:preview` for the current offline editor. Implement changes in the native and consolidation sources under `src/`. Keep the module profiles, required assets, workers and tests in sync. Build a fresh export with `npm run pack:preview -- NEW_DIRECTORY` and verify the same HTML and receipt there. The active compiler may use only its declared source snapshot. Keep previous HTML, Python transforms, Git patch replay and historical builders out of that snapshot. Only the outer verifier may check the protected pre-F rollback hash.
 
@@ -29,9 +31,9 @@ Keep the [preview and qualification guide](tests/rco08/README.md) current. Prese
 
 Every new decoration must have an explicit entry in the [maintained decoration catalog](src/consolidation/decorations/catalog/tags.js). Supply semantic tags, a physical placement rule and any relevant companion relationships. Declare the appropriate generation mode when activating automatic placement. A manual-only decoration still needs tags. Keep eligibility and prohibitions separate from inherited preferences. Validate catalog coverage against the complete Add menu on every decoration update, including the final standalone build. Keep generated placements editable and check their rotated footprint, access clearance, and save/reopen behavior.
 
-## Owner preference · Decoration library · 22 December 2026 Pacific
+## Owner preference · Decoration library · 24 December 2026 Pacific
 
-Keep top-level categories to a minimum. Place new decorations in an existing category whenever they fit. Treat themes and collections as search terms. Add a category only for a distinct use that would be difficult to find in the existing menu.
+Organize the library into the twelve [browsing categories](tests/rw08/README.md). Give each decoration one primary category in the [active Add menu](src/consolidation/landscape/catalog/menu.js) and keep the category test inventory in sync. Treat themes and collections as search terms. Add a category only for a distinct use that would be difficult to find in the existing menu.
 
 ## Owner update · Local work and delivery · 21 December 2026 Pacific
 

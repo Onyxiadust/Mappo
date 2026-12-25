@@ -32,7 +32,7 @@ def fixture(name):
     return path, json.loads(data)
 
 
-def exercise(page, report, blocked):
+def exercise(page, report, blocked, digest=None):
     frames = report['frames'] = {}
     poses = report['camera'] = {}
 
@@ -49,6 +49,8 @@ def exercise(page, report, blocked):
         if ui('replace-discard').is_visible():
             ui('replace-discard').click()
         expect(ui('map-name')).to_have_text(doc['project']['world']['name'], timeout=90000)
+        if name == TRAILS and (TESTS/'rw06/reference.json').is_file():
+            runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,digest or report['sha256'])
         page.mouse.move(4,4)
         page.evaluate(RAF)
         require(state()['id'] == doc['project']['world']['id'], 'Wrong map')
@@ -350,7 +352,7 @@ def run(args, report):
             for blocked in (False, True):
                 visit('blocked' if blocked else 'live', data,
                       'window.denyGround='+json.dumps(blocked)+';\n'+init,
-                      lambda page,row:exercise(page,row,blocked))
+                      lambda page,row:exercise(page,row,blocked,args.sha256))
             if args.browser=='firefox':
                 require(report['live']['trace']['layers']>0, 'No live transform layer')
             for field in ('frames','camera'):

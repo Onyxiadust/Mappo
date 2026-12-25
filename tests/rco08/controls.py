@@ -28,6 +28,16 @@ def run(source,root):
         finally:
             file.write_bytes(orig)
     for path in ['src/consolidation/editor/picking/window.js','src/consolidation/camera/ground/sampler.js',
+                 'src/consolidation/editor/startup/screen.js',
+                 'src/consolidation/landscape/catalog/menu.js','src/consolidation/decorations/catalog/choices.js',
+                 'src/consolidation/decorations/editor/library.js',
+                 'src/consolidation/editor/render/feedback.js','src/consolidation/camera/travel/overview.js',
+                 'src/consolidation/elevation/render/terrace-style.js',
+                 'src/consolidation/editor/render/contours.js','src/consolidation/editor/render/contour-field.js',
+                 'src/consolidation/editor/layers/kinds.js','src/consolidation/editor/layers/labels.js',
+                 'src/consolidation/elevation/terrain/contours.js','src/consolidation/camera/labels/contours.js',
+                 'src/consolidation/camera/travel/pyramid.js','src/consolidation/camera/travel/raster.js',
+                 'src/consolidation/camera/travel/worker.js',
                  'src/consolidation/decorations/art/crowns.js','src/consolidation/landscape/ground-detail.js']:
         missing(path)
         assert not app.exists() and not proof.exists()

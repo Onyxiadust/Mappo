@@ -20,6 +20,7 @@ on:
       - 'scripts/development/consolidation/**'
       - 'docs/development/checkpoints/royal-consolidation-*'
       - 'tests/rco*/**'
+      - 'tests/rw*/**'
 permissions:
   contents: read
 jobs:
@@ -86,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [isolation, inventory, builds, maps, input, firefox, chromium, artistic, interaction, redraw]
+        suite: [isolation, inventory, builds, maps, input, firefox, chromium, artistic, interaction, redraw, zoom-firefox, zoom-chromium, rivers-firefox, rivers-chromium, startup-firefox, startup-chromium, layers-firefox, layers-chromium, contours-firefox, contours-chromium, valleys-firefox, valleys-chromium, decor-firefox, decor-chromium]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -105,12 +106,13 @@ jobs:
           source "$RUNNER_TEMP/rco-python/bin/activate"
           echo "$RUNNER_TEMP/rco-python/bin" >> "$GITHUB_PATH"
           case "$SUITE" in
-            firefox|chromium|artistic|interaction|redraw)
+            firefox|chromium|artistic|interaction|redraw|zoom-firefox|zoom-chromium|rivers-firefox|rivers-chromium|startup-firefox|startup-chromium|layers-firefox|layers-chromium|contours-firefox|contours-chromium|valleys-firefox|valleys-chromium|decor-firefox|decor-chromium)
               python3 -m pip install playwright==1.62.0 Pillow==13.0.0 psutil==7.2.2
+              browser=${SUITE##*-}
               if [[ "$SUITE" == artistic ]]; then
                 python3 -m playwright install --with-deps chromium
-              elif [[ "$SUITE" == firefox || "$SUITE" == chromium ]]; then
-                python3 -m playwright install --with-deps "$SUITE"
+              elif [[ "$browser" == firefox || "$browser" == chromium ]]; then
+                python3 -m playwright install --with-deps "$browser"
               else
                 python3 -m playwright install --with-deps firefox chromium
               fi ;;

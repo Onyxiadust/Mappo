@@ -86,7 +86,9 @@
       "travel/presentation.js",
       "camera/frames.js",
       "terrain/base.js",
-      "render/presentation.js"
+      "render/presentation.js",
+      "travel/raster.js",
+      "travel/pyramid.js"
     ],
     "provide": [
       "nwStillBase",
@@ -113,7 +115,9 @@
           "nwTravelCopy",
           "nwTravelMotion",
           "nwTravelPresentation",
-          "nwDrawCameraFrame"
+          "nwDrawCameraFrame",
+          "nwTravelRaster",
+          "nwTravelPyramid"
         ]
       }
     ],
@@ -187,7 +191,8 @@
       "navigation/hover.js",
       "navigation/drag.js",
       "navigation/release.js",
-      "navigation/zoom.js"
+      "navigation/zoom.js",
+      "travel/worker.js"
     ],
     "provide": [
       "nwMountPreview/mapFrames",
@@ -202,6 +207,12 @@
       "nwMountPreview/@navigatorUI"
     ],
     "declare": [
+      {
+        "before": "nwMountPreview",
+        "add": [
+          "@nwMountPreview.mapWorker"
+        ]
+      },
       {
         "before": "nwMountPreview/budget",
         "add": [

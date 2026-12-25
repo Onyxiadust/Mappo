@@ -19,12 +19,22 @@
   {
     "native": "src/native/engine/preview-renderer.js",
     "modules": [
-      "render/feedback.js"
+      "render/feedback.js",
+      "render/contour-field.js",
+      "render/contours.js"
     ],
     "provide": [
       "nwDrawNative"
     ],
-    "declare": []
+    "declare": [
+      {
+        "before": "nwDrawNative",
+        "add": [
+          "nwContourField",
+          "nwDrawWorldContours"
+        ]
+      }
+    ]
   },
   {
     "native": "src/native/preview-scene.js",
@@ -225,5 +235,25 @@
         ]
       }
     ]
+  },
+  {
+    "native": "src/native/preview-administration.js",
+    "modules": [
+      "layers/kinds.js"
+    ],
+    "provide": [
+      "NW_ADMIN_LAYERS"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-layers.js",
+    "modules": [
+      "layers/labels.js"
+    ],
+    "provide": [
+      "names"
+    ],
+    "declare": []
   }
 ]

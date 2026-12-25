@@ -4,12 +4,18 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
-const expected='c4ce3de48f1e5279bd4d27304b3944c320c74592e9f271e012eaca14b83ce09d';
+const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
+const current=require('../rw08/reference.json');
+const verifyShell=require('../rw04/shell.cjs');
+assert.equal(current.milestone,'RW-08');
+const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
 const inventory=JSON.parse(snapshot.bytes);
 const receipt=JSON.parse(opened(path.join(folder,'A/receipt.json')).bytes);
 assert.equal(receipt.sha256,expected);
+assert.equal(receipt.milestone,current.milestone);
+assert.equal(receipt.bytes,current.bytes);
 assert.equal(inventory.reference,reference);
 assert.deepEqual(inventory.stages.slice(25,-1).map(x=>x.id),history().map(x=>x.stage));
 const ast=n=>sha(JSON.stringify(n,(k,v)=>['start','end','raw'].includes(k)?undefined:typeof v==='bigint'?v.toString()+'n':v));
@@ -35,21 +41,28 @@ function inspect(file,original){
  for(const n of list){
   let label=key(n);
   for(let i=2;index.has(label);i++)label=key(n)+'#'+i;
-  index.set(label,{hash:ast(n),at:n.start});
+  index.set(label,{hash:ast(n),at:n.start,end:n.end});
  }
- return {shell:sha(shell),index};
+ return {shell,index,source};
 }
 const before=inspect(ref,true),after=inspect(preview,false);
-assert.equal(before.shell,after.shell);
+const shell=verifyShell(before.shell,after.shell);
 const added=[...after.index.keys()].filter(k=>!before.index.has(k));
 const different=[];
 for(const [k,row] of before.index){
  assert(after.index.has(k),k);
  if(after.index.get(k).hash!==row.hash)different.push(k);
 }
-assert.deepEqual(different,['streetPaint','nwCliffStamp','nwDrawNative','automaticGround','drawVerge','surveyParcelYards',
- 'nwCameraPresentation','nwDrawCameraFrame','r19Activity','nwMountEarth','nwMountPreview']);
-assert.equal(added.length,26);
+// Preserve the original ordered inventory. Require an independently reviewed
+// name for every additional changed or newly introduced top-level declaration.
+assert.equal(before.index.size,checkpoint.declarations.original);
+for(const [actual,old,extra] of [
+ [different,checkpoint.declarations.different,current.changed],
+ [added,checkpoint.declarations.added,current.added]
+]){
+ assert.deepEqual(actual.filter(name=>old.includes(name)),old);
+ assert.deepEqual(actual.filter(name=>!old.includes(name)),extra);
+}
 const domains={profile:'elevation',decorations:'decorations',landscape:'landscape',camera:'camera',editor:'editor'};
 const bindings=new Map();
 for(const [k,domain] of Object.entries(domains)){
@@ -61,6 +74,26 @@ for(const [k,domain] of Object.entries(domains)){
  }
 }
 for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
+// Verify the live owners outside the editor profile. The landscape menu
+// supplies the complete catalog, including the later roadside additions.
+for(const [name,module,pin] of [
+ ['terraceTile','elevation/render/terrace-style.js',current.terraceStyle],
+ ['nwTravelLand','camera/travel/overview.js',current.travelOverview],
+ ['decorTabs','landscape/catalog/menu.js',current.decorMenu],
+ ['decorCategoryLabels','decorations/catalog/choices.js',current.decorChoices],
+ ['decorCategoryHelp','decorations/catalog/choices.js',current.decorChoices],
+ ['previousGardenTabs','decorations/catalog/choices.js',current.decorChoices],
+ ['decorBook','decorations/catalog/choices.js',current.decorChoices],
+ ['nwMountAddMenu','decorations/editor/library.js',current.decorLibrary]
+]){
+ const file='src/consolidation/'+module;
+ assert.equal(bindings.get(name),file,name+' module');
+ const owner=opened(path.join(base,file));
+ assert.equal(owner.sha256,pin,name+' source');
+ const {at,end}=after.index.get(name);
+ const emitted=after.source.slice(at,end);
+ assert(owner.bytes.toString().includes('export '+emitted),name+' emitted source');
+}
 const assigned={
  'elevation':['structure','maps-extra','interaction','rv4'],
  'decorations':['maps','habitat','capacity','browser'],
@@ -84,7 +117,7 @@ const stages=inventory.stages.map((r,i)=>{
 assert.equal(stages.length,78);
 assert.equal(stages.reduce((total,row)=>total+row.changes,0),2142);
 assert.equal(inventory.summary.unclassifiedChanges,0);
-writeNew(out,{passed:true,reference,candidate:expected,original:before.index.size,direct:after.index.size,
+writeNew(out,{passed:true,reference,candidate:expected,shell,original:before.index.size,direct:after.index.size,
  identical:before.index.size-different.length,different,added,stages,bindings:Object.fromEntries(bindings),
  inventory:inventory.summary});
 console.log('PASS',before.index.size,'original statements,',different.length,'reviewed edits,',added.length,'additions');

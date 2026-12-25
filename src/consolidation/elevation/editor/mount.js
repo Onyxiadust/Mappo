@@ -88,9 +88,36 @@ import {
   slopeSettings, worldShoulder,
 } from "../render/shoulders.js";
 
-export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
- if(!doc&&typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope)return globalThis.name==='Mappo Placement'?nwPlacementWorkerEntry(nwEditorRoutineGesture,nwEditorRoutineVertexGesture):nwStudioWorkerEntry();
+export async function nwMountPreview(doc=globalThis.document,win=globalThis.window){
+ if(!doc&&typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope){
+  if(globalThis.name==='Mappo Map Cache'&&nwMountPreview.mapWorker)return nwMountPreview.mapWorker();
+  return globalThis.name==='Mappo Placement'?nwPlacementWorkerEntry(nwEditorRoutineGesture,nwEditorRoutineVertexGesture):nwStudioWorkerEntry();
+ }
  const el=id=>doc.getElementById(id),canvas=el('nw-map'),ctx=canvas.getContext('2d');
+ const opening=el('nw-startup'),openingText=el('nw-startup-status');
+ function blockStartupKeys(event){
+  if(!event.ctrlKey&&!event.metaKey&&!event.altKey)event.stopImmediatePropagation();
+ }
+ function startupFailed(){
+  openingText.textContent='The editor could not start. Reload to try again.';
+  opening.style.cursor='auto';
+  opening.querySelector('.track').hidden=true;
+  win.removeEventListener('keydown',blockStartupKeys,true);
+ }
+ if(opening){
+  openingText.textContent='Preparing the map…';
+  win.addEventListener('keydown',blockStartupKeys,true);
+  win.addEventListener('error',startupFailed,{once:true});
+  win.addEventListener('unhandledrejection',startupFailed,{once:true});
+  // Give the static screen a paint before synchronous layout and map
+  // preparation. Background tabs can suspend animation frames.
+  if(!doc.hidden)await new win.Promise(resolve=>{
+   const timer=win.setTimeout(resolve,200);
+   win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{
+    win.clearTimeout(timer);resolve();
+   }));
+  });
+ }
  // Historical builds share this template. Retire the command only in the current editor.
  el('nw-context-related')?.remove();
  // Keep the frozen standalone template unchanged. Mount the readable
@@ -646,7 +673,13 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
  function layerPlan(plan){
   if(!hiddenLayers.size)return plan;
   if(layerCache?.plan===plan)return layerCache.visible;
-  const visible=nwAdminLayerPlan(plan,hiddenLayers);layerCache={plan,visible};return visible;
+  const visible=nwAdminLayerPlan(plan,hiddenLayers);
+  // The filtered plan owns the view and its cache identity. Keep the unfiltered
+  // survey as the source of anchors and obstacles, also in the tile worker.
+  if(hiddenLayers.has('decor'))visible.hideDecor=true;
+  else visible.decorPlan=plan;
+  if(layers.solo==='decor')visible.decorOnly=true;
+  layerCache={plan,visible};return visible;
  }
  function adminAllowed(view,kind=el('nw-kind').value){
   const origin=el('nw-origin-filter').value;
@@ -2361,7 +2394,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  }
  function syncLayers(counts){
   layerCache=null;filterCache=null;
-  for(const k of NW_ADMIN_LAYERS)el('nw-layer-'+k).checked=!hiddenLayers.has(k);
+  for(const k of NW_ADMIN_LAYERS)if(k!=='decor')el('nw-layer-'+k).checked=!hiddenLayers.has(k);
   layersUI?.sync(counts);
  }
  function changeLayer(action,kind){
@@ -2376,7 +2409,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   else paint();
   if(layersUI)status(layers.solo?'Isolation on · Use the toolbar to restore layers':'Layer view updated');
  }
- for(const kind of NW_ADMIN_LAYERS)el('nw-layer-'+kind).addEventListener('change',e=>changeLayer(e.target.checked?'show':'hide',kind));
+ for(const kind of NW_ADMIN_LAYERS)if(kind!=='decor')el('nw-layer-'+kind).addEventListener('change',e=>changeLayer(e.target.checked?'show':'hide',kind));
  el('nw-layers-all').addEventListener('click',()=>changeLayer('showAll'));
  for(const [id,invert] of [['nw-select-all',false],['nw-select-invert',true]])el(id).addEventListener('click',()=>{
   if(!selectionUnlocked()||!adminIdle())return;const v=host.view();inspectSelection(nwAdminBulk(v.document.project,layers.excluded,el('nw-kind').value,el('nw-origin-filter').value,selectedIds,invert));
@@ -3849,7 +3882,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  function item(text,title,fn){
   const b=doc.createElement('button');b.type='button';b.textContent=text;b.title=title;
   b.style.cssText='border:none;border-radius:7px;background:#e8eee4;color:#193e38;font:bold 13px system-ui;padding:8px 11px;cursor:pointer';
-  b.onclick=()=>{if(gesture||review)return;fn(b)};panel.append(b);
+  b.onclick=()=>{if(gesture||review)return;fn(b)};panel.append(b);return b;
  }
  item('World','Fit the entire map',fitCity);
  function passZoom(bounds){
@@ -3900,8 +3933,10 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  });
  item('Contours on','Toggle 1 m contours. Bolder lines mark 5 m intervals.',b=>{
   rel10dContours=!rel10dContours;
-  b.textContent=rel10dContours?'Contours on':'Contours off';paint();
- });
+  if(displayUI)displayUI.sync();
+  else b.textContent=rel10dContours?'Contours on':'Contours off';
+  paint();
+ }).id='nw-tour-contours';
  const readout=doc.createElement('output');
  readout.style.cssText='display:flex;align-items:center;justify-content:center;min-width:114px;padding:0 6px;color:#16443e;font:600 13px system-ui;font-variant-numeric:tabular-nums';
  readout.title='Absolute ground height at the pointer. Move over a cliff edge to see both sides.';
@@ -3932,7 +3967,43 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  doc.body.append(panel);
  if(original.name==='High Pass')passZoom(passView);
  const identity=el('nw-identity');
- new MutationObserver(()=>{panel.style.display=identity.textContent===original.id?'flex':'none'}).observe(identity,{childList:true,subtree:true});
+ const tourLabel=doc.createElement('label'),tour=doc.createElement('input');
+ tour.type='checkbox';tour.autocomplete='off';tour.id='nw-show-tour';tour.setAttribute('aria-controls',panel.id);
+ tourLabel.append(tour,'Show High Pass tour');
+ tourLabel.title='Show the sample map shortcuts, contour controls and elevation readout';
+ el('nw-settings-panel').append(tourLabel);
+ function showTour(){
+  const active=identity.textContent===original.id;
+  tourLabel.style.display=active?'flex':'none';
+  panel.style.display=active&&tour.checked?'flex':'none';
+ }
+ tour.addEventListener('change',showTour);
+ new MutationObserver(showTour).observe(identity,{childList:true,subtree:true});
+ showTour();
+ }
+ if(opening){
+  win.removeEventListener('error',startupFailed);
+  win.removeEventListener('unhandledrejection',startupFailed);
+  openingText.textContent='Caching the map…';
+  // The whole-map fallback and detailed first view have been painted.
+  // Reveal as soon as the first padded navigation image is reusable.
+  const watch=new win.MutationObserver(check);
+  let timeout;
+  function reveal(){
+   watch.disconnect();
+   win.clearTimeout(timeout);
+   win.removeEventListener('keydown',blockStartupKeys,true);
+   opening.remove();
+  }
+  function check(){
+   const {rwBase,rwPrimed}=canvas.dataset;
+   if(!rwBase||rwPrimed==='true')reveal();
+  }
+  watch.observe(canvas,{attributes:true,attributeFilter:['data-rw-primed','data-rw-base']});
+  // Hidden tabs may suspend frame callbacks. A lost preview context
+  // or suspended callback must not strand the user on startup.
+  timeout=win.setTimeout(reveal,2500);
+  check();
 }
 
 }

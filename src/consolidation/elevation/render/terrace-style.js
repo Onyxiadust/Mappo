@@ -22,7 +22,7 @@ export function terraceTile(style,doc){
   };
  }
  const broad=field(6),small=field(18),fine=field(80);
- const stone=style==='sandstone',grass=style==='highlands';
+ const stone=style==='sandstone',grass=style==='highlands',valley=style==='valley';
  for(let y=0,k=0;y<size;y++)for(let x=0;x<size;x++){
   const a=broad(x,y),b=small(x,y),d=fine(x,y),grain=(rand()+rand()-1);
   let r=199,g=157,blue=99,l=grain*36+d*6+b*3+a*3;
@@ -31,6 +31,12 @@ export function terraceTile(style,doc){
    const vein=Math.pow((1+Math.cos(phase))*.5,10);
    r=180;g=137;blue=107;
    l=grain*15+a*9+b*5+d*3+Math.sin(phase)*4+vein*(13+10*b);
+  }else if(valley){
+   // Patchy grass over warm soil. Use the same world scale and grain
+   // as the surrounding terraces without adding a saved texture choice.
+   const cover=Math.max(0,Math.min(1,.53+a*.87+b*.43+d*.17));
+   r=206-cover*70;g=178-cover*25;blue=118-cover*26;
+   l=grain*24+d*8+b*6;
   }else if(grass){
    const cover=Math.max(0,Math.min(1,.46+a*.93+b*.42+d*.24+grain*.16));
    r=193-cover*47;g=153-cover*20;blue=89-cover*10;

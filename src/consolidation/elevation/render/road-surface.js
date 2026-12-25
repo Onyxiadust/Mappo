@@ -1,7 +1,8 @@
+import {nwRenderBuffer} from 'mappo:native';
 // road surface · preview-renderer.js
 
 
-export function fit(source,bands,water,buildings,junctions=[]){
+export function fit(source,bands,lakes,buildings,junctions=[]){
  const {nx,ny,dx,dy,width,height}=source;
  function ring(points){
   const edges=points.map((a,i)=>{
@@ -20,7 +21,7 @@ export function fit(source,bands,water,buildings,junctions=[]){
  }
  const shelves=bands.map(b=>({test:ring(b.ring),p:b.ring[0],rise:b.rise}));
  for(const a of shelves)a.depth=shelves.filter(b=>a!==b&&b.test(a.p.x,a.p.y)<0).length;
- const wet=water.map(ring);
+ const basins=lakes.map(ring);
  const raw=[],caps=[];
  for(let j=0;j<=ny;j++){
   const row=[],cap=[];raw.push(row);caps.push(cap);
@@ -38,11 +39,11 @@ export function fit(source,bands,water,buildings,junctions=[]){
    const run=d=>Math.min(32,Math.max(.01,d-5));
    const start=run(outer),end=run(inner);
    const rise=depth<0?Math.max(0,2.5-Math.max(0,inner-4)*.078):2.5+depth*2+2*start/(start+end);
-   const clearance=Math.min(...wet.map(w=>w(x,y)))-Math.hypot(dx,dy);
+   const clearance=Math.min(...basins.map(distance=>distance(x,y)))-Math.hypot(dx,dy);
    row.push(Math.min(rise,Math.max(0,clearance*.145)));
   }
  }
- // Relax only high samples, leaving the water mask intact. Bound
+ // Relax only high samples, leaving the lake beds intact. Bound
  // the grade across narrow shelves instead of inventing new cliffs.
  for(const step of [1,-1,1,-1])for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
   const a=step>0?i:nx-i,b=step>0?j:ny-j;
@@ -320,7 +321,7 @@ export function shadeRoad(ctx,s,xy,zoom){
  // section from its two tangents, keeping the authored pavement visible.
  const {n,m,heights:h,step,across,u,v}=s;
  if(!s.light){
-  const tile=document.createElement('canvas');tile.width=n;tile.height=m;
+  const tile=nwRenderBuffer(typeof document==='undefined'?null:document);tile.width=n;tile.height=m;
   const brush=tile.getContext('2d'),image=brush.createImageData(n,m);
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){
    const k=j*(n+1)+i,a=h[k],b=h[k+1],c=h[k+n+1],d=h[k+n+2];

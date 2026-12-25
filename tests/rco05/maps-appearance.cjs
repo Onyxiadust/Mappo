@@ -9,7 +9,26 @@ const {automaticGround,resolveGroundDetail}=require('../../src/consolidation/lan
 const {open,state}=require('./maps-rows.cjs');
 const digest=value=>sha(JSON.stringify(value));
 
-function registry(api){
+// Reassemble only the expected menu from the independent category list and
+// the sealed historical item records. Never reorder or repair the candidate.
+function groupedMenu(original,direct){
+  const groups=require('../rw08/categories.json');
+  assert.equal(groups.length,12);
+  const keys=groups.map(([key])=>key);
+  assert.equal(new Set(keys).size,12);
+  assert.equal(new Set(groups.map(([,label])=>label)).size,12);
+  assert.deepEqual(Object.keys(direct.decorCategoryHelp).sort(),[...keys].sort());
+  assert.deepEqual(direct.decorCategoryLabels,Object.fromEntries(groups.map(([key,label])=>[key,label])));
+  const entries=original.decorTabs.flatMap(([,items])=>items);
+  const byId=new Map(entries.map(row=>[row[0],row]));
+  assert.deepEqual(groups.flatMap(([,,ids])=>ids).sort(),[...byId.keys()].sort());
+  return groups.map(([key,label,ids])=>{
+    assert(key.trim()&&label.trim()&&direct.decorCategoryHelp[key].trim()&&ids.length,key);
+    return [key,ids.map(id=>byId.get(id))];
+  });
+}
+
+function registry(api,expectedTabs){
   const {decorTabs,placementTags,checkPlacementTags,lifeSizes,decorStyles,yardNames,NW_CANVAS_SCHEMA:schema}=api;
   const schemaOrder=schema.properties.decorations.items.properties.kind.enum;
   assert.deepEqual(schema.$defs.objectSettings.properties.yard,schema.properties.decorations);
@@ -17,7 +36,8 @@ function registry(api){
   assert.equal(ids.length,168);
   assert.deepEqual([...schemaOrder].sort(),ids);
   assert.deepEqual(Object.keys(yardNames).sort(),ids);
-  assert.deepEqual(decorTabs.map(([name,rows])=>[name,rows.length]),[['Plants',47],['Fences',14],['Everyday',107]]);
+  if(expectedTabs)assert.deepEqual(decorTabs,expectedTabs,'Category order, membership, names and descriptions');
+  else assert.deepEqual(decorTabs.map(([name,rows])=>[name,rows.length]),[['Plants',47],['Fences',14],['Everyday',107]]);
   checkPlacementTags(decorTabs,placementTags);
   assert.throws(()=>checkPlacementTags([...decorTabs,['Test',[['untagged']]]],placementTags),/untagged/);
   assert.throws(()=>checkPlacementTags([...decorTabs,decorTabs[0]],placementTags),/duplicate/);
@@ -35,16 +55,16 @@ function registry(api){
   assert.equal(Object.keys(modes).length,10);
   assert.deepEqual(rows.scree.near,['outcrop']);
   const sha256=digest({decorTabs,placementTags,lifeSizes,schema});
-  assert.equal(sha256,'522ec3791a94a9bd6a08e30ca0636b1a8ce95ca0352d2784ecd328bd6171e021','RCO-01 registry');
+  if(!expectedTabs)assert.equal(sha256,'522ec3791a94a9bd6a08e30ca0636b1a8ce95ca0352d2784ecd328bd6171e021','RCO-01 registry');
   return {types:ids.length,active:Object.keys(rows).length,sha256,modes,menuOrder:Object.keys(rows),schemaOrder,rows};
 }
 
 // The examples exercise 149 IDs. Construct every catalog selection as the
 // editor does, including each named style and each unstyled default. Require
 // the other editor to recover the same saved order and artwork geometry.
-function styles(api,other,fixture){
+function styles(api,other,fixture,tabs=api.decorTabs){
   const rows=[];
-  for(const [,members] of api.decorTabs)for(const [id] of members){
+  for(const [,members] of tabs)for(const [id] of members){
     for(let style=0;style<(api.decorStyles[id]?.length??1);style++){
       const i=rows.length;
       rows.push(api.styledDecoration(id,12*(i%20)-120,12*Math.floor(i/20)-160,i%360,style));
@@ -208,10 +228,14 @@ function ground(api,other,fixture){
     woodlandCache:woodCache(api,host),settings:settings(api,other,host,initial)};
 }
 
-function checks(original,direct){
-  const catalog=registry(original);
-  assert.deepEqual(registry(direct),catalog);
-  for(const key of ['NW_CANVAS_SCHEMA','lifeSizes','decorStyles','placementTags','yardNames','decorTabs']){
+function checks(original,direct,candidate){
+  const historical=registry(original);
+  const regrouped=candidate&&candidate===require('../rw08/reference.json').sha256;
+  const tabs=regrouped?groupedMenu(original,direct):undefined;
+  const catalog=registry(direct,tabs);
+  const expected=tabs?registry({...original,decorTabs:tabs},tabs):historical;
+  assert.deepEqual(catalog,expected);
+  for(const key of ['NW_CANVAS_SCHEMA','lifeSizes','decorStyles','placementTags','yardNames','decorAliases']){
     assert.deepEqual(original[key],direct[key]);
     assert.equal(digest(original[key]),digest(direct[key]),key+' or key order changed');
   }
@@ -220,8 +244,15 @@ function checks(original,direct){
   const geometry=residential(original,direct,original);
   const fixture=opened(join(base,'tests/rrs/fixtures/Ground-Detail-RDA-13B.mappo.json'));
   assert.equal(fixture.sha256,'b99356232bf21cf55fefeb8f56147cb5bf122c326c55f12c43188cf53f9af874');
-  catalog.saved=styles(original,direct,fixture);
+  // The position and rotation of a test row depend on its ordinal. Supply
+  // identical instructions to both versions and cross-open both layouts.
+  catalog.saved=styles(original,direct,fixture,direct.decorTabs);
   assert.deepEqual(styles(direct,original,fixture),catalog.saved);
+  if(tabs){
+    catalog.categories=tabs.map(([id,items])=>[id,direct.decorCategoryLabels[id],items.length]);
+    catalog.previousSaved=styles(original,direct,fixture);
+    assert.deepEqual(styles(direct,original,fixture,original.decorTabs),catalog.previousSaved);
+  }
   const reference=ground(original,direct,fixture);
   assert.deepEqual(ground(direct,original,fixture),reference);
   return {catalog,cache:survey,residential:geometry,ground:reference};

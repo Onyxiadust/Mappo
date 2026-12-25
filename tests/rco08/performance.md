@@ -1,8 +1,8 @@
 # RCO-08 paired editor timings and browser memory
 
-## Repaired preview
+## Repaired preview at the RCO-08 digest
 
-Use the Linux prerequisites below and a new output folder. Run from the project root. REF is the verified RRS-05 file and C is the current standalone. Verify the captured measurements against the other independent copy.
+Use the Linux prerequisites below and a new output folder. Run from the project root. REF is the verified RRS-05 file and C is the archived RCO-08 standalone. Verify the captured measurements against the other independent copy of RCO-08. These commands reproduce the historical measurements and require that checkpoint's exact bytes.
 
 ```sh
 python3 -Bu tests/rco08/qualification.py "$REF" "$C" "$E/qualification.json"

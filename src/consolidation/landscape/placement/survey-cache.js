@@ -29,6 +29,8 @@ export function yardSurveyKey(plan,project,existing,appearance){
 }
 
 export function yardModel(plan,project,source,existing,appearance){
+ // Layer filtering must never resurvey, detach, or reorder decorations.
+ plan=plan.decorPlan??plan;
  let data=parcelYardCache.get(plan);
  const woodKey=nwWoodSets.get(existing)?.key;
  if(data&&data.woodKey===woodKey&&data.source===source&&data.project===project&&data.appearance===appearance)return data;

@@ -13,6 +13,7 @@ function inspect(input,profile){
   const wrapper=tree.body[0].expression.callee.body.body;
   assert.equal(wrapper[0].directive,'use strict');
   const names=[...new Set([...survey.names,...catalog.names,'nwCreateEditorHost','nwPngScene',
+    'decorCategoryLabels','decorCategoryHelp','decorAliases',
     'nwScatterPresentation','yardUpdate','yardSurveyKey','nwWoodSets','r20CrownRadius',
     'nwStillBase','vergeSizes','drawVerge','r19Activity','r19Kinds'])];
   const ground=profile?

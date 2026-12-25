@@ -216,6 +216,8 @@ def exercise(page,row):
 
     bridge = fixture(BANK,dict(x=19,y=191,zoom=39))
     open_map(bridge)
+    if (TESTS/'rw06/reference.json').is_file():
+        runpy.run_path(str(TESTS/'rw06/reference_view.py'))['reference_view'](page,row['sha256'])
     _,before = save('bank')
     accepted = state('bank')
     center = at(19,191)
@@ -296,6 +298,7 @@ def visit(browser,engine,path,digest):
             if engine=='chromium':
                 require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
+            page.locator('#nw-startup').wait_for(state='detached')
             exercise(page,row)
             row.update(page.evaluate(common['LOADED']))
             require(row['scriptSha256']==expected and row['editorStarts']==1 and row['mounts']==[1]*4,

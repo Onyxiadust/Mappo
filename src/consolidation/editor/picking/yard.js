@@ -39,7 +39,7 @@ import {
   fortGate, fortWall,
 } from "../../decorations/catalog/fortifications.js";
 import {
-  freeYard, yardScope,
+  yardScope,
 } from "../../decorations/persistence/ownership.js";
 import {
   gardenSizes,
@@ -145,6 +145,16 @@ export const yardUI=(()=>{
   doc.body.append(panel);
   const [angle,size]=panel.querySelectorAll('input'),[degrees,percent]=panel.querySelectorAll('output');
   let data=null,selected=null,drag=null,draft=null,base=null,visible=false;
+  // A lot owns its decoration coordinates. The Decor layer owns editing
+  // for both attached and independent items, including wall attachments.
+  function blocked(){
+   if(layers.hidden.has('decor'))return layers.solo?'Leave layer isolation to edit decorations.':'Show Decor in Layers first.';
+   if(layers.locked.has('decor'))return 'Unlock Decor in Layers first.';
+   if(el('nw-display-mode').value==='physical')return 'Choose Artistic or Hybrid to edit decorations.';
+   if(layers.solo!=='decor'&&!el('nw-scatter-detail').checked)return 'Enable Vegetation and props in Display first.';
+   return null;
+  }
+  function editable(){return visible&&!blocked();}
   const beds=panel.querySelectorAll('[data-bed] input'),units=panel.querySelectorAll('[data-metres]');
   beds.forEach((input,j)=>{
    input.addEventListener('input',()=>{
@@ -333,7 +343,7 @@ export const yardUI=(()=>{
    degrees.textContent=angle.value+'°';percent.textContent=size.value+'%';
   }
   function save(action){
-   if(!selected||host.view()!==base||gesture||review||appearanceEditor?.draftActive){close();paint();return;}
+   if(!selected||!editable()||host.view()!==base||gesture||review||appearanceEditor?.draftActive){close();paint();return;}
    const {parcelId:id,index,r}=selected,rows=data.lots.get(id).rows.slice();
    let next=index;
    if(action==='delete'){rows.splice(index,1);next=-1;}
@@ -486,17 +496,19 @@ export const yardUI=(()=>{
   },true);
   canvas.addEventListener('dblclick',e=>{if(selected)e.stopImmediatePropagation();},true);
   return {
-   fortSnap:p=>visible?fortSnap(data.items.filter(i=>i.parcelId===freeYard||!layers.locked.has('parcel')&&!layers.hidden.has('parcel')),p,camera.zoom):null,
-   snap:(p)=>visible?lineSnap(data.items,p,camera.zoom):null,
+   blocked,
+   fortSnap:p=>editable()?fortSnap(data.items,p,camera.zoom):null,
+   snap:p=>editable()?lineSnap(data.items,p,camera.zoom):null,
    dismiss:close,
-   lot:id=>visible?data?.lots.get(id):null,
+   lot:id=>editable()?data.lots.get(id):null,
    reveal(id,index){
+    if(!editable())return;
     const item=data?.items.find(i=>i.parcelId===id&&i.index===index);
     if(item)select(item);
    },
    begin(view){
     visible=false;
-    if(selected&&(view!==base||review||roadDraft||landDraft||stampDraft||insertionDraft||bridgePick||surveyMode!=='off'||selectedId||vertexMode()!=='off'))close();
+    if(selected&&(blocked()||view!==base||review||roadDraft||landDraft||stampDraft||insertionDraft||bridgePick||surveyMode!=='off'||selectedId||vertexMode()!=='off'))close();
    },
    frame(model){
     visible=true;data=model;
@@ -517,7 +529,7 @@ export const yardUI=(()=>{
     return items;
    },
    down(e,start){
-    if(!visible||e.button!==0||review||bridgePick||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||vertexMode()!=='off'||el('nw-kind').value!=='auto'||camera.zoom<.65)return false;
+    if(!editable()||e.button!==0||review||bridgePick||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||vertexMode()!=='off'||el('nw-kind').value!=='auto'||camera.zoom<.65)return false;
     const {width,height}=dimensions(),p=nwScreenToWorld(start,camera,width,height);
     if(removingTower&&selected){
      const r=selected.r,site=fortSites(r,selected.points).find(s=>!s.auto&&lineDistance(p,s.p)<=2.6*r.scale);
@@ -536,13 +548,12 @@ export const yardUI=(()=>{
       close();return false;
      }
     }
-    const eligible=i=>i.parcelId===freeYard||!layers.locked.has('parcel');
-    let item=data.items.findLast(i=>eligible(i)&&hit(i,p));
+    let item=data.items.findLast(i=>hit(i,p));
     if(item&&Object.hasOwn(gardenSizes,item.r.kind)){
      // Prefer the nearest plant centre where neighbouring crowns overlap.
      let distance=lineDistance(item,p);
      for(const candidate of data.items){
-      if(!Object.hasOwn(gardenSizes,candidate.r.kind)||!eligible(candidate))continue;
+      if(!Object.hasOwn(gardenSizes,candidate.r.kind))continue;
       const d=lineDistance(candidate,p);
       if(d<distance&&hit(candidate,p)){item=candidate;distance=d;}
      }

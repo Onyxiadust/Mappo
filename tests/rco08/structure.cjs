@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 const acorn=require('internal/deps/acorn/acorn/dist/acorn');
 const walk=require('internal/deps/acorn/acorn-walk/dist/walk');
+const verifyShell=require('../rw04/shell.cjs');
 const {base,opened,script,parseJS,reference,sha,writeNew}=require('../rco01/common.cjs');
 const [file,preview,expected,out]=process.argv.slice(2);
 assert.equal(process.argv.length,6,'structure.cjs RRS-05.html preview.html expected-sha256 new.json');
@@ -25,10 +26,10 @@ function get(input){
   assert.equal(run.arguments.length,0);
   const body=run.callee.body.body;
   assert.equal(body[0].directive,'use strict');
-  return {source,shell:sha(shell),body};
+  return {source,shell,body};
 }
 const before=get(original),after=get(direct);
-assert.equal(before.shell,after.shell);
+const shell=verifyShell(before.shell,after.shell);
 assert(!after.source.includes('__rco02'));
 assert.equal(after.body.length,3);
 function unit(n){
@@ -100,7 +101,7 @@ function scope(list,owner){
 
 const root=join(base,'src/consolidation/editor');
 const profile=opened(join(root,'profile.json'));
-assert.equal(profile.sha256,'f5b93734db6c15b0d7af95464ca5534f6c2e9595c2ebc9f4c9685a292b4aa91e');
+assert.equal(profile.sha256,'c7340b415b2de3a512817531797bcf42df067524e78c3b23719b2c2545e15003');
 const owners=JSON.parse(profile.bytes),sources=[],records=[];
 for(const owner of owners){
   const slots=[...owner.provide,...owner.declare.flatMap(d=>d.add)];
@@ -142,28 +143,38 @@ const promoted=records.filter(r=>r.reference===r.ast);
 const other=records.filter(r=>r.reference!==r.ast);
 const order=digest(records.map(r=>r.id));
 
-assert.equal(new Set(records.map(r=>r.id)).size,60);
-assert.equal(new Set(sources.map(r=>r.path)).size,35);
-assert.equal(owners.length,10);
+assert.equal(new Set(records.map(r=>r.id)).size,64);
+assert.equal(new Set(sources.map(r=>r.path)).size,39);
+assert.equal(owners.length,12);
 for(const key of ['nwPickWindow','nwPickNativeCandidates','nwSettlementEdgeHits','nwCreateAuthority',
   'nwAuthorityFromIndex','nwCameraUncached','nwRenderPresentation','nwDrawNative','nwDrawTradeSigns'])
   assert(find(current,key));
-assert.equal(order,'ff9273f3df19d74f6c52eedce7caadc86e94ed0ae90272e9d295734a5f657cc8');
+assert.equal(order,'fbc7604130f19898d92ebfb1912e5cef2bfe0833b61d134c5095e6a479520707');
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-assert.equal(direct.sha256,checkpoint.preview.sha256);
-const approved=['nwDrawNative','nwMountPreview/yardUI','nwMountPreview/@canvas.addEventListener:contextlost#stillArt','nwMountPreview/presentEditor'];
-assert.deepEqual(other.map(r=>r.id),approved);
-for(const r of other.filter(r=>r.id!==approved[1])){
-  assert.equal(r.source,checkpoint.repair['src/consolidation/editor/'+r.path]);
-}
-const yard=scope(earlier,'nwMountPreview').find(r=>name(r)==='yardUI');
-const yardSource=before.source.slice(yard.start,yard.end);
-const legacy='r.groundDetail??automaticGround(selected)';
-assert.equal(yardSource.split(legacy).length,2);
-// Only the ground-detail rule already shared with the painter may differ.
-const adjusted=parseJS(yardSource.replace(legacy,'itemGroundDetail(selected,r)'));
-assert.equal(other[1].ast,ast(adjusted.body[0]));
-assert.equal(promoted.length,56);
+const candidate=require('../rw08/reference.json');
+assert.equal(candidate.milestone,'RW-08');
+assert.equal(direct.sha256,candidate.sha256);
+assert.equal(direct.bytes.length,candidate.bytes);
+// Preserve all previously reviewed integrations and pin the exact layer sources.
+const edits={
+  nwContourField:candidate.contourField,
+  nwDrawWorldContours:candidate.worldContours,
+  nwDrawNative:candidate.riverRenderer,
+  nwRenderPresentation:candidate.presentation,
+  NW_ADMIN_LAYERS:candidate.layerKinds,
+  names:candidate.layerLabels,
+  'nwMountPreview/yardUI':candidate.yardEditor,
+  'nwMountPreview/@canvas.addEventListener:contextlost#stillArt':candidate.present,
+  'nwMountPreview/presentEditor':candidate.present,
+  'nwMountPreview/paintScene':candidate.scene
+};
+assert.deepEqual(other.map(r=>r.id),Object.keys(edits));
+for(const r of other)assert.equal(r.source,edits[r.id],r.id+' maintained editor source');
+const yard=find(scope(current,'nwMountPreview'),'yardUI');
+const yardSource=after.source.slice(yard.start,yard.end);
+assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
+assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
+assert.equal(promoted.length,54);
 const mount=scope(current,'nwMountPreview');
 for(const event of ['pointerleave','contextlost']){
   const listeners=list=>list.filter(n=>name(n).startsWith('@canvas.addEventListener:'+event));
@@ -177,8 +188,8 @@ for(const event of ['pointerleave','contextlost']){
   });
   assert.deepEqual(listeners(mount).map(ast),expected);
 }
-assert(records.every(row=>row.reference));
-writeNew(out,{passed:true,reference:original.sha256,candidate:direct.sha256,shell:before.shell,
+assert.deepEqual(records.filter(r=>!r.reference).map(r=>r.id),['nwContourField','nwDrawWorldContours']);
+writeNew(out,{passed:true,reference:original.sha256,candidate:direct.sha256,shell,
   profile:profile.sha256,owners:owners.length,modules:sources.length,providers:records.length,
   order,identical:promoted.length,integrations:other.map(r=>r.id),records});
 console.log('PASS',records.length,'unique editor providers,',promoted.length,'identical to reference,',

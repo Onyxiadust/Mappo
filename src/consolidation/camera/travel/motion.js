@@ -3,12 +3,15 @@ import {
   nwTravelCopy, nwTravelPose,
 } from "./pose.js";
 
+import {nwRenderPresentation} from "../render/presentation.js";
+
 export function nwTravelMotion(ctx,frame,options,sheet){
  const {view}=frame,{width,height}=view;
  const {near,world}=sheet;
- const front=nwTravelPose(near??world,view);
+ const cached=sheet.pyramid?.motion(view);
+ const front=cached??nwTravelPose(near??world,view);
  const {image,x,y,scale}=front;
- const below=near&&(x<0||y<0||x+width/scale>near.w||y+height/scale>near.h)
+ const below=!cached&&near&&(x<0||y<0||x+width/scale>near.w||y+height/scale>near.h)
   ?nwTravelPose(world,view):null;
  const ground=view.groundDetail?'#e4dcc0':'#e6e5d8';
  if(!options.presentLayer?.(image,x,y,scale,width,height,below,ground)){
@@ -23,6 +26,8 @@ export function nwTravelMotion(ctx,frame,options,sheet){
   }finally{ctx.restore()}
  }
  image.paintContours?.(ctx,x,y,scale,width,height,false);
+ if(cached&&options.selected?.length)
+  nwRenderPresentation(ctx,frame,{...options,feedbackOnly:true});
  if(sheet.model)options.yardUI?.frame(sheet.model);
  return near?.stats??null;
 }
