@@ -2,6 +2,7 @@
 import {
   lineDistance, lineLerp,
 } from "../../decorations/geometry/lines.js";
+import {markAutoDecoration} from "./identity.js";
 import {
   livingBanks,
 } from "../shore/survey.js";
@@ -45,7 +46,7 @@ export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, 
        const place=(key,x,y,variant=0,scale=1,turn=0)=>{
         const rule=placementTags[key];
         if(rule.mode==='manual'||!rule.tags.some(t=>['public','commercial','civic','market'].includes(t)))return false;
-        return put(key,at(x,y),facing(theta+turn),variant,scale);
+        return put(key,at(x,y),facing(theta+turn),variant,scale,'square',e.id,x,y);
        };
        const focus=theme===2?['inlay','eagle','obelisk'][Math.floor(seed/3)%3]:['fountain','townwell'][theme];
        if(!place(focus,0,0,theme===2?Math.floor(roll('alloy')*3):theme,.91))continue;
@@ -63,7 +64,7 @@ export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, 
           if(samples.every(p=>safe(p,p.radius)&&clear(p,land[0].outer,p.radius,true,true)&&land[0].holes.every(h=>clear(p,h,p.radius,true)))){
            const flags=styledDecoration('bunting',center.x,center.y,facing(theta)*180/Math.PI,marketStyle);
            flags.size=6.6;flags.points=[{x:-3.3,y:0},{x:3.3,y:0}];
-           rows.push(flags);samples.forEach(occupy);
+           rows.push(markAutoDecoration(flags,'square',e.id,0,7.56));samples.forEach(occupy);
           }
          }
         }
@@ -121,7 +122,7 @@ export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, 
       const r=styledDecoration(k,p.x||0,p.y||0,(angle*180/Math.PI)%360||0,v);
       r.scale=scale;
       if(k==='shells')r.density=42+Math.floor(rand(30)*57);
-      rows.push(r);occupy({...p,radius});
+      rows.push(markAutoDecoration(r,'shore',e.id,index,i,d));occupy({...p,radius});
       // RRS-04. Loose stones on the dry side of an accepted boulder.
       // Inherit its density roll and finish. Offset along the same normal
       // by both rotating radii plus a little bare ground between the two.
@@ -150,7 +151,7 @@ export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, 
       if(samples.some(p=>!fits(p,radius,offset<0)))return false;
       const row=makeLine(k,points,false,{x:0,y:0},{variant:v,scale});
       if(!row)return false;
-      rows.push(row);for(const p of samples)occupy({...p,radius});
+      rows.push(markAutoDecoration(row,'shore',e.id,index,i,d));for(const p of samples)occupy({...p,radius});
       return true;
      }
      const twist=rand(4)*Math.PI*2-Math.PI,style=rand(2);

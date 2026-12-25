@@ -37,4 +37,22 @@ NW_CANVAS_SCHEMA.properties.decorationDensity=yardNumber(0,100);
 
 NW_CANVAS_SCHEMA.properties.landscapeEdited={type:'boolean'};
 
-NW_CANVAS_SCHEMA.properties.decorations=NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard;
+// Freehand additions can opt out of the generated survey. Never allow that
+// marker on a parcel row or on a replacement for an automatic decoration.
+NW_CANVAS_SCHEMA.properties.decorations={
+ ...NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard,
+ items:{
+  ...NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard.items,
+  properties:{...NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard.items.properties,independent:{const:true}}
+ }
+};
+
+// Each edit addresses one versioned candidate. Omit replacement to hide it.
+NW_CANVAS_SCHEMA.properties.decorationEdits={
+ type:'array',minItems:1,maxItems:NW_CANVAS_SCHEMA.properties.decorations.maxItems,
+ items:{type:'object',additionalProperties:false,required:['source','origin'],properties:{
+  source:{type:'string',maxLength:512,pattern:'^(?=.{1,512}$)v1:[a-z]+:[A-Za-z0-9:._+-]+$'},
+  origin:{type:'string',maxLength:32,pattern:'^[0-9a-f]{32}$'},
+  replacement:NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard.items
+ }}
+};

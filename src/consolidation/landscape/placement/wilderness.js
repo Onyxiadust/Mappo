@@ -2,6 +2,7 @@
 import {
   makeLine,
 } from "../editing/lines.js";
+import {markAutoDecoration} from "./identity.js";
 import {
   nwDiversityWord,
 } from "mappo:native";
@@ -21,12 +22,13 @@ export function placeWilderness({existing, limit, occupy, openGround, plan, proj
    const a=seed%6283/1000-3.141+2.4,d=t.radius+1.8;
    const p={x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d};
    const k=seed%3?'stump':'denhole';
-   if(placementTags[k].site==='shade'&&openGround(p,1.48))put(k,p,a,Math.floor(seed/3)%3,.9);
+   if(placementTags[k].site==='shade'&&openGround(p,1.48))put(k,p,a,Math.floor(seed/3)%3,.9,'edge',t.id,'remnant');
   }
   const b=plan.bounds;
   // Keep the survey sparse on very large maps and stable between edits.
   const step=Math.max(80,(b.maxX-b.minX)/80,(b.maxY-b.minY)/80);
-  const world=parseInt(project?.world?.id?.split(':').at(-1).slice(0,8),16)>>>0;
+  const source=project?.world?.id;
+  const world=parseInt(source?.split(':').at(-1).slice(0,8),16)>>>0;
   for(let x=Math.floor(b.minX/step);x*step<b.maxX&&rows.length<limit;x++)
    for(let y=Math.floor(b.minY/step);y*step<b.maxY&&rows.length<limit;y++){
     const roll=k=>nwDiversityWord(world,'parcels','remnant:'+x+':'+y,k)/4294967296;
@@ -43,7 +45,8 @@ export function placeWilderness({existing, limit, occupy, openGround, plan, proj
      const group=[];
      function item(k,l,h,angle=0,variant=style){
       const p=at(l,h),r=styledDecoration(k,p.x,p.y,(a+mirror*(angle+.38*(roll('twist'+k)-.5)))*180/Math.PI,variant);
-      group.push(r);return r;
+      // The two rubble piles and the two ferns occupy opposite sides.
+      group.push(markAutoDecoration(r,'wild',source??world,x,y,Math.sign(l)));return r;
      }
      if(pick<.23){
       const w=3.68+roll('wings')*.46,h=2.79+roll('depth')*.35;
@@ -52,7 +55,7 @@ export function placeWilderness({existing, limit, occupy, openGround, plan, proj
       if(decay<.3)pts.splice(4);else if(decay<.62)pts.splice(0,2);
       const wall=makeLine('ruins',pts,false,{x:0,y:0},{variant:style,deterioration:27+Math.floor(roll('wear')*44)});
       if(!wall)continue;
-      group.push(wall);
+      group.push(markAutoDecoration(wall,'wild',source??world,x,y,0));
       item('rubble',-1.78,1,.16).density=64;
       if(rate>.5)item('rubble',1.94,-.88,-.28).density=39;
       // Both recesses fit within the surveyed disc, clear of wall and rubble.

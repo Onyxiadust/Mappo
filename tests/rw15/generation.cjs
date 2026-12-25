@@ -5,11 +5,11 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 const {opened,sha,writeNew}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
-const ref=require('../rdg06b/reference.json');
+const ref=require('../rdg07/reference.json');
 const [file,out]=process.argv.slice(2);
 assert(file&&out&&process.argv.length===4);
 const input=opened(file);
-assert.equal(ref.milestone,'RDG-06B');
+assert.equal(ref.milestone,'RDG-07');
 assert.equal(input.sha256,ref.sha256);
 assert.equal(input.size,ref.bytes);
 const fixture=opened(join(__dirname,'../rrs/browser/wildmere.json'));
@@ -19,7 +19,7 @@ const api=new Function(prefix+`return {
  nwMountainWorld,nwWorldPreset,nwTunedWorld,nwTuningBase,nwCommitForests,
  nwPlantTrees,nwForestTree,decoratedWorld,nwCreateEditorHost,nwScatterPresentation,
  nwDecodeNativeDocument,nwEncodeNativeDocument,nwEvaluateScatter,nwCreateStructureMeter,
- nwWoodSets,yardModel,freeYard,yardUpdate,nwValidateCanvas,nwWorldCapacity
+ nwWoodSets,yardModel,freeYard,yardUpdate,yardTransaction,nwValidateCanvas,nwWorldCapacity
 };`+suffix)();
 const decode=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 const tree=i=>i.appearance?.kind==='builtin'&&['oak','pine'].includes(i.appearance.key);
@@ -168,7 +168,7 @@ function inspect(host,live){
  const summary=api.nwValidateCanvas(canvas,project,undefined,palette,scatter).summary;
  const capacity=api.nwWorldCapacity(project.world).entities;
  assert(summary.combinedRecords<=capacity);
- return {rows,combined:summary.combinedRecords,capacity,liveInstances:instances.length};
+ return {rows,lot:model.lots.get(api.freeYard),combined:summary.combinedRecords,capacity,liveInstances:instances.length};
 }
 function exercise(name,dense){
  const recipe=JSON.parse(fixture.bytes);
@@ -223,23 +223,49 @@ function exercise(name,dense){
  for(const gone of removed)assert(!after.rows.some(r=>woody(r)&&site(r)===site(gone)));
  assert.deepEqual(reopenedDoc.project.world,view.document.project.world);
  console.log('PASS',name,'independent edit and reopen, stored',rows.length,'of',after.rows.length,'visible free rows');
- // An ordinary automatic prop edit stores the entire free list, including
- // the new independent trees. Verify that this path can also be admitted.
+ // Compare the same move in the live editor and in a legacy full-list
+ // snapshot. Only the latter should convert all scenery to stored rows.
  const all=after.rows.slice(),at=all.findIndex((r,i)=>i>=rows.length&&r.kind!=='oak'&&r.kind!=='spruce'&&r.kind!=='shrub');
  assert(at>=0);
  all[at]={...all[at],x:all[at].x+.125};
  const next=reopened.view();
+ const keys=after.lot.origins.slice(rows.length);
+ assert(keys.every(key=>key&&key.source&&/^[a-f0-9]{32}$/.test(key.origin)));
+ assert.equal(new Set(keys.map(k=>k.source)).size,keys.length);
+ const transaction=api.yardTransaction(next,api.freeYard,after.lot,all,'edit',at);
+ assert(!transaction.error,transaction.error);
+ const sparseReview=reopened.previewCanvasAppearance({expectedRevision:next.revision,text:JSON.stringify(transaction.state)});
+ reopened.applyMove(sparseReview,[]);
+ const sparseBytes=reopened.save(),active=api.nwCreateEditorHost();
+ active.open(sparseBytes);
+ const sparse=inspect(active,live),canvas=active.view().document.canvas;
+ assert.equal(sparse.combined,after.combined+1);
+ assert.deepEqual(sparse.rows,all,'moving one item displaced its neighbors');
+ assert.deepEqual(canvas.decorations,rows);
+ assert(!canvas.landscapeEdited);
+ assert.deepEqual(canvas.decorationEdits,[{...after.lot.origins[at],replacement:all[at]}]);
+ const sparseHistory=reopened.history().bytes;
+ reopened.undo();
+ assert.deepEqual(reopened.view().document.canvas,next.document.canvas);
+ reopened.redo();
+ assert.deepEqual(reopened.view().document.canvas,canvas);
+ reopened.open(saved);
  const fullText=JSON.stringify(api.yardUpdate(next,api.freeYard,all));
- const fullReview=reopened.previewCanvasAppearance({expectedRevision:next.revision,text:fullText});
+ const fullReview=reopened.previewCanvasAppearance({expectedRevision:reopened.view().revision,text:fullText});
  reopened.applyMove(fullReview,[]);
  const final=reopened.view().document;
  assert.deepEqual(final.canvas.decorations,all);
  const fullCombined=api.nwValidateCanvas(final.canvas,final.project,undefined,final.palette,final.scatter).summary.combinedRecords;
  assert(fullCombined<=after.capacity);
- console.log('PASS',name,'edit and reopen, all rows combined',fullCombined,'of',after.capacity);
+ assert.equal(fullCombined-after.combined,keys.length);
+ const comparison={kind:all[at].kind,automatic:keys.length,records:sparse.combined,
+  growth:sparseBytes.length-saved.length,legacyGrowth:reopened.save().length-saved.length,
+  history:sparseHistory,legacyHistory:reopened.history().bytes};
+ assert(comparison.growth<comparison.legacyGrowth&&comparison.history<comparison.legacyHistory);
+ console.log('PASS',name,'same prop, one saved edit vs legacy snapshot',comparison);
  return {density,counts,companions,removedWithoutRegrowth:removed.length,treeInstances:0,shrubInstances:0,
   otherInstances:before.liveInstances,freeRows:before.rows.length,
-  combinedBefore:before.combined,combinedAfter:after.combined,fullCombined,capacity:after.capacity,
+  combinedBefore:before.combined,combinedAfter:after.combined,comparison,fullCombined,capacity:after.capacity,
   savedBytes:saved.length,rowsDigest:sha(JSON.stringify(after.rows))};
 }
 const archived=archive();

@@ -2,6 +2,7 @@
 import {
   lineDistance,
 } from "../../decorations/geometry/lines.js";
+import {markAutoDecoration} from "./identity.js";
 import {
   nwEstateBounds, nwEstateNear, nwGroundHash,
 } from "mappo:native";
@@ -30,13 +31,13 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
    const turn=a=>Math.atan2(Math.sin(a),Math.cos(a))/radians||0;
    const stations=[],signs=[],lamps=rows.filter(r=>r.kind==='lantern');
    const spaced=(list,p,d)=>!list.some(q=>(p.x-q.x)**2+(p.y-q.y)**2<d*d);
-   function place(kind,tag,p,angle,v,scale,nearby){
+   function place(kind,tag,p,angle,v,scale,nearby,...slot){
     if(!matches(kind,tag)||rows.length>=limit)return null;
     const radius=publicRadius(kind,scale);
     if(!rural(p,radius,nearby)||!safe(p,radius))return null;
     const row=styledDecoration(kind,p.x||0,p.y||0,turn(angle),v);
     row.scale=scale;
-    rows.push(row);occupy({...p,radius});return row;
+    rows.push(markAutoDecoration(row,...slot));occupy({...p,radius});return row;
    }
    // The two arrows follow outgoing directions, rotated together about
    // the bisector. Neither a bend nor a grade landing makes a sign.
@@ -67,10 +68,10 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
      const d=(width/2+publicRadius('forksign',scale)+1.1)/Math.sin(gap/2);
      if(d>17)continue;
      const at={x:p.x+d*Math.cos(a),y:p.y+d*Math.sin(a)};
-     const sign=place('forksign','fork',at,a-Math.PI/2,Math.floor(nwGroundHash(seed,22,53)*2),scale,lands);
+     const sign=place('forksign','fork',at,a-Math.PI/2,Math.floor(nwGroundHash(seed,22,53)*2),scale,lands,'fork',id);
      if(!sign)continue;
      sign.forkAngle=Math.round(gap/radians);signs.push(at);
-     const stones=place('pebbles','verge',{x:at.x+3.93*Math.cos(a),y:at.y+3.93*Math.sin(a)},a-.58,0,.66,lands);
+     const stones=place('pebbles','verge',{x:at.x+3.93*Math.cos(a),y:at.y+3.93*Math.sin(a)},a-.58,0,.66,lands,'fork',id);
      if(stones)stones.density=25;
      break;
     }
@@ -99,7 +100,7 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
      const {p,u,v,start}=segments[lo],x=p.x+(s-start)*u,y=p.y+(s-start)*v;
      return {x,y,a:Math.atan2(side*v,side*u),point:(t,d)=>({x:x+side*(u*t-v*(half+d)),y:y+side*(v*t+u*(half+d))})};
     }
-    const track={length,nearby,rand,half,at};tracks.push(track);extent+=length;
+    const track={id:road.id,length,nearby,rand,half,at};tracks.push(track);extent+=length;
     if(!nearby.length||!matches('lantern','threshold'))continue;
     // Put one light just beyond the last built frontage. A threshold
     // requires a real change between rural and developed ground.
@@ -116,7 +117,7 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
        if(s<3||s>length-3)break;
        const t=at(s,side),point=t.point(0,2.2);
        if(!spaced(lamps,point,11))continue;
-       const lamp=place('lantern','threshold',point,t.a+Math.PI/2,0,.95,nearby);
+       const lamp=place('lantern','threshold',point,t.a+Math.PI/2,0,.95,nearby,'threshold',road.id,j);
        if(lamp){lamps.push(lamp);break}
       }
      }
@@ -125,7 +126,7 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
    }
    // Test the full pull-off, including gaps between independent pieces.
    // Four overlapping discs reserve the pad and both tapered ends.
-   for(const {length,nearby,rand,at,half} of tracks){
+   for(const {id,length,nearby,rand,at,half} of tracks){
     if(length<63||rows.length+3>limit||half<1.35)continue;
     const count=Math.min(limit,Math.max(1,Math.floor(length/195)));
     for(let i=0;i<count&&rows.length+3<=limit;i++){
@@ -146,7 +147,7 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
        function item(k,x,y,angle,style,scale){
         if(!matches(k,'wayside'))return;
         const p=pos(x,y),r=styledDecoration(k,p.x||0,p.y||0,turn(a+angle),style);
-        r.scale=scale;group.push(r);
+        r.scale=scale;group.push(markAutoDecoration(r,'stop',id,i));
        }
        item('trough',-2.9,.04,.22,1,1.22);
        item('hitch',.51,1.44,0,0,1.04);
@@ -167,7 +168,7 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
    // One sparse swathe at a time. Avoid a picket line of repeated props
    // and keep the placement budget proportional to validated capacity.
    const step=Math.max(10,extent*2.5/Math.max(1,limit-rows.length));
-   for(const {length,nearby,rand,at} of tracks){
+   for(const {id,length,nearby,rand,at} of tracks){
     const n=Math.round(length/step);
     for(let i=0;i<n&&rows.length<limit;i++){
      if(rand(i,29)>=rate)continue;
@@ -178,16 +179,16 @@ export function placeRoadside({clear, limit, m, occupy, plan, project, publicRad
      const twist=rand(i,35)*Math.PI*2-Math.PI;
      if(rand(i,32)<.69){
       const p=point(-.86,2.08+.54*rand(i,33));
-      const rocks=place('pebbles','verge',p,a+.62*(rand(i,34)-.5),rand(i,36)<.68?0:1,.62+.32*rand(i,37),nearby);
+      const rocks=place('pebbles','verge',p,a+.62*(rand(i,34)-.5),rand(i,36)<.68?0:1,.62+.32*rand(i,37),nearby,'verge',id,i,side);
       if(rocks)rocks.density=27+Math.floor(rand(i,38)*56);
      }
      const flower=rand(i,39)<.34;
      const p=point(1.48,3.55+rand(i,40)*2.35);
      const v=flower?(rand(i,41)<.81?0:rand(i,42)>.5?1:2):rand(i,43)<.56?0:1;
-     place(flower?'wildflowers':'tuft','verge',p,twist,v,.78+rand(i,44)*.44,nearby);
+     place(flower?'wildflowers':'tuft','verge',p,twist,v,.78+rand(i,44)*.44,nearby,'verge',id,i,side);
      if(rand(i,45)<.61){
       const q=at(d,-side);
-      place('tuft','verge',q.point(1,2.47+rand(i,46)*2.83),-twist,rand(i,47)<.86?1:0,.58+.44*rand(i,48),nearby);
+      place('tuft','verge',q.point(1,2.47+rand(i,46)*2.83),-twist,rand(i,47)<.86?1:0,.58+.44*rand(i,48),nearby,'verge',id,i,-side);
      }
     }
    }

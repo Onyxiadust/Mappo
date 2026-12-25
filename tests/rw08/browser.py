@@ -264,7 +264,7 @@ if __name__=='__main__':
     archived.add_argument('--rw07',action='store_true')
     archived.add_argument('--rw08',action='store_true')
     args=parser.parse_args()
-    checkpoint=HERE.parent/('rw07' if args.rw07 else 'rw08' if args.rw08 else 'rdg06b')
+    checkpoint=HERE.parent/('rw07' if args.rw07 else 'rw08' if args.rw08 else 'rdg07')
     pin=json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     args.output.mkdir(parents=True,exist_ok=False)
     with sync_playwright() as pw:

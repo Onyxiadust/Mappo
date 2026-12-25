@@ -2,6 +2,7 @@
 import {
   decorRecord, styledDecoration,
 } from "../../decorations/model/styles.js";
+import {markAutoDecoration} from "./identity.js";
 import {
   nwForestRims,
 } from "../forest/clearance.js";
@@ -23,7 +24,14 @@ export function placeUndergrowth({limit, m, occupy, openGround, plan, publicRadi
     if(!trees.length||source.density===0)continue;
     const blocked=(source.operations??[]).filter(o=>o.mode==='erase').map(o=>o.shape).concat(source.exclusions?.custom??[]);
     const suppressed=new Set(source.suppressed);
-    const parents=trees.filter(t=>t.appearance.key!=='shrub');
+    // Identical planted crowns may deliberately overlap. Count only
+    // indistinguishable parents so unrelated edits never shift a slot.
+    const parents=[],copies=new Map();
+    for(const t of trees)if(t.appearance.key!=='shrub'){
+     const source=t.id+':'+t.radius,copy=copies.get(source)??0;
+     copies.set(source,copy+1);
+     parents.push({t,parent:source+':'+copy});
+    }
     const removals=suppressed.size>0;
     function space(p,r){
      if(removals){
@@ -40,7 +48,7 @@ export function placeUndergrowth({limit, m, occupy, openGround, plan, publicRadi
      }
      return openGround(p,r,source.exclusions)&&crownClear(p,r);
     }
-    function grow(t,pass){
+    function grow({t,parent},pass){
      // Only the initial forest survey may add woody plants. The live
      // ground detail pass keeps fallen timber, ferns and leaf litter.
      if(!woods.planting&&pass!==1&&pass!==2)return;
@@ -56,13 +64,14 @@ export function placeUndergrowth({limit, m, occupy, openGround, plan, publicRadi
        const p={x:t.x+Math.cos(angle)*d,y:t.y+Math.sin(angle)*d};
        if(!space(p,radius))continue;
        const row=build(p);
-       rows.push(row);occupy({...p,radius});
+       rows.push(markAutoDecoration(row,'woods',parent,pass,'main'));occupy({...p,radius});
        if(rows.length<limit&&pass>=4&&rnd(50)<rate*(gaps.length?1.2:.73)){
         // A side shoot makes a cluster, rather than another isolated dot.
         const r=Math.min(1.23,radius*(.48+rnd(51)*.36)),az=angle+1.28;
         const q={x:p.x+Math.cos(az)*(r+radius+.26),y:p.y+Math.sin(az)*(r+radius+.26)};
         if(space(q,r)){
-         rows.push({...decorRecord('shrub',q.x||0,q.y||0,(az*180/Math.PI)%360||0),size:r,variant:Math.floor(360*rnd(52))});
+         const shoot={...decorRecord('shrub',q.x||0,q.y||0,(az*180/Math.PI)%360||0),size:r,variant:Math.floor(360*rnd(52))};
+         rows.push(markAutoDecoration(shoot,'woods',parent,pass,'shoot'));
          occupy({...q,radius:r});
         }
        }

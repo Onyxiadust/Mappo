@@ -237,14 +237,35 @@ function checks(original,direct,candidate){
     candidate===require('../rw12/reference.json').sha256||
     candidate===require('../rw13/reference.json').sha256||
     candidate===require('../rw14/reference.json').sha256||
-    candidate===require('../rdg06b/reference.json').sha256);
+    candidate===require('../rdg07/reference.json').sha256);
   const tabs=regrouped?groupedMenu(original,direct):undefined;
-  const catalog=registry(direct,tabs);
+  // RDG-07 adds exactly two optional persistence fields. Verify their
+  // complete definitions and preserve all historical catalog checks.
+  let catalogApi=direct;
+  if(candidate===require('../rdg07/reference.json').sha256){
+    const actual=structuredClone(direct.NW_CANVAS_SCHEMA);
+    const {properties}=actual;
+    const marker=properties.decorations.items.properties.independent;
+    assert.deepEqual(marker,{const:true});
+    assert.deepEqual(properties.decorationEdits,{
+      type:'array',minItems:1,maxItems:9216,
+      items:{type:'object',additionalProperties:false,required:['source','origin'],properties:{
+        source:{type:'string',maxLength:512,pattern:'^(?=.{1,512}$)v1:[a-z]+:[A-Za-z0-9:._+-]+$'},
+        origin:{type:'string',maxLength:32,pattern:'^[0-9a-f]{32}$'},
+        replacement:original.NW_CANVAS_SCHEMA.$defs.objectSettings.properties.yard.items
+      }}
+    });
+    delete properties.decorations.items.properties.independent;
+    delete properties.decorationEdits;
+    assert.deepEqual(actual,original.NW_CANVAS_SCHEMA);
+    catalogApi={...direct,NW_CANVAS_SCHEMA:actual};
+  }
+  const catalog=registry(catalogApi,tabs);
   const expected=tabs?registry({...original,decorTabs:tabs},tabs):historical;
   assert.deepEqual(catalog,expected);
   for(const key of ['NW_CANVAS_SCHEMA','lifeSizes','decorStyles','placementTags','yardNames','decorAliases']){
-    assert.deepEqual(original[key],direct[key]);
-    assert.equal(digest(original[key]),digest(direct[key]),key+' or key order changed');
+    assert.deepEqual(original[key],catalogApi[key]);
+    assert.equal(digest(original[key]),digest(catalogApi[key]),key+' or key order changed');
   }
   const survey=cache(original);
   assert.deepEqual(survey,cache(direct));

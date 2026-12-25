@@ -11,6 +11,7 @@ export function placeWoodlandEdges({existing, put, rate}){
    if(nwDiversityWord(seed,'parcels','woods','chance')/4294967296>rate*.22)continue;
    const a=seed%6283/1000-3.141;
    const at=d=>({x:tree.x+Math.cos(a)*(tree.radius+d),y:tree.y+Math.sin(a)*(tree.radius+d)});
-   if(put(seed%2?'fern':'mushrooms',at(1.7),a,1))put(seed%3?'leaflitter':'windfall',at(6),a,1,.76);
+   if(put(seed%2?'fern':'mushrooms',at(1.7),a,1,1,'edge',tree.id,'near'))
+    put(seed%3?'leaflitter':'windfall',at(6),a,1,.76,'edge',tree.id,'far');
   }
 }

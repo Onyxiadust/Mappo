@@ -34,7 +34,7 @@ export function r19Activity(c,items,view,pens,land,strength){
   const level=(itemGroundDetail(o))/100;
   const weight=strength*(1-(1-level)**4);
   if(!weight)continue;
-  const seed=nwGroundSeed(o.parcelId+':'+o.index+':'+r.kind);
+  const seed=nwGroundSeed(o.parcelId+':'+(o.surveyIndex??o.index)+':'+r.kind);
   const theta=r.turn*Math.PI/180,s=r.scale;
   const u=Math.cos(theta)*s,v=Math.sin(theta)*s;
   function spot(x,y,w,h,color,p){

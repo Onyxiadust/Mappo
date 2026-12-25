@@ -9,7 +9,7 @@ import {directSuites,splitPreviewSuites} from '../../scripts/development/preview
 const env={GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'341',GITHUB_RUN_ATTEMPT:'2'};
 const runtime={platform:'linux',arch:'x64',node:'v24.24.0',npm:'11.21.3',python:'Python 3.12.16'};
 const read=file=>readFileSync(new URL('../../'+file,import.meta.url),'utf8');
-const product='MappoStudio-RDG-06B.html';
+const product='MappoStudio-RDG-07.html';
 function scratch(t) {
   const folder=mkdtempSync(join(tmpdir(),'editor-check-'));
   t.after(()=>rmSync(folder,{recursive:true,force:true}));
@@ -41,7 +41,7 @@ test('a substituted preview, edited receipt, symlink, extra or missing file cann
   writeFileSync(proof,'{}');
   const initial=seal(dir,context);
   assert.throws(()=>verifyPreview(dir,'.'),/Editor length/);
-  const pin=JSON.parse(read('tests/rdg06b/reference.json'));
+  const pin=JSON.parse(read('tests/rdg07/reference.json'));
   writeFileSync(editor,Buffer.alloc(pin.bytes));
   assert.throws(()=>verifyPreview(dir,'.'),/Editor digest/);
   assert.notEqual(seal(dir,context),initial);
@@ -66,9 +66,9 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(live.length,28);
-  assert.deepEqual(live.slice(-7),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
-    'scatter','scatter-firefox','scatter-chromium']);
+  assert.equal(live.length,31);
+  assert.deepEqual(live.slice(-10),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+    'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
 });
@@ -94,6 +94,9 @@ test('history is independently replayed once per toolchain and shared only with 
   assert(live.includes('product=artifacts/preview/'+product));
   assert(live.includes('node --expose-internals tests/rdg06b/scatter.cjs "$app" "$pin"'));
   assert(live.includes('node tests/rdg06b/browser.cjs "$app" "$pin" "${suite#scatter-}"'));
+  assert(live.includes('node --expose-internals tests/rdg07/storage.cjs "$app" "$pin"'));
+  assert(live.includes('node --expose-internals tests/rdg07/props.cjs "$app" "$pin"'));
+  assert(live.includes('node --expose-internals tests/rdg07/browser.cjs "$app" "$pin" "${suite#props-}"'));
   for (const script of ['rco08/browser.py','rco08/browser-artistic.py','rco07/browser.py','rco07/redraw.py']) {
     assert(live.split('\n').some(line=>line.includes(script+' ') && line.endsWith(' --behavior')),script);
   }

@@ -8,7 +8,7 @@ import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const pin = JSON.parse(readFileSync(new URL('../../tests/rdg06b/reference.json',import.meta.url)));
+const pin = JSON.parse(readFileSync(new URL('../../tests/rdg07/reference.json',import.meta.url)));
 const editor = 'MappoStudio-'+pin.milestone+'.html';
 const files = {history:['history.br'], preview:[editor,'receipt.json']};
 const exec = (cmd,...args) => execFileSync(cmd,args,{encoding:'utf8'}).trim();

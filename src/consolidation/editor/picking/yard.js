@@ -39,7 +39,7 @@ import {
   fortGate, fortWall,
 } from "../../decorations/catalog/fortifications.js";
 import {
-  freeYard, yardScope,
+  yardScope,
 } from "../../decorations/persistence/ownership.js";
 import {
   gardenSizes,
@@ -87,7 +87,7 @@ import {
   yardObject,
 } from "../../decorations/model/records.js";
 import {
-  yardUpdate,
+  yardTransaction,
 } from "../../decorations/editing/commit.js";
 
 export const yardUI=(()=>{
@@ -342,37 +342,39 @@ export const yardUI=(()=>{
    angle.value=((r.turn+540)%360)-180;size.value=r.scale*100;
    degrees.textContent=angle.value+'°';percent.textContent=size.value+'%';
   }
+  function findItem(id,index,source){
+   // Moving an automatic item may reorder the survey. Never select its old
+   // neighbour if the edited source is absent from the new frame.
+   if(source!==undefined)index=data?.lots.get(id)?.origins?.findIndex(o=>o?.source===source)??-1;
+   if(index>=0)return data?.items.find(o=>o.parcelId===id&&o.index===index);
+  }
   function save(action){
    if(!selected||!editable()||host.view()!==base||gesture||review||appearanceEditor?.draftActive){close();paint();return;}
    const {parcelId:id,index,r}=selected;
-   // Editing a planted tree or shrub must not freeze every regenerated roadside,
-   // bank and forest decoration into the same save transaction.
-   const stored=base.document.canvas?.decorations;
-   const independent=id===freeYard&&index<(stored?.length??0)&&(r.kind==='oak'||r.kind==='spruce'||r.kind==='shrub');
-   const rows=(independent?stored:data.lots.get(id).rows).slice();
-   let next=index;
-   if(action==='delete'){rows.splice(index,1);next=-1;}
+   const lot=data.lots.get(id),rows=lot.rows.slice();
+   if(action==='delete')rows.splice(index,1);
    else if(action==='copy'){
-    next=rows.length;
     const offset=Math.min(3,Math.max(1,r.size*r.scale*.6));
     rows.push({...r,x:r.x+(r.x>0?-offset:offset),y:r.y+(r.y>0?-.7:.7)});
    }else{
     if(!draft||JSON.stringify(draft)===JSON.stringify(r)){draft=null;paint();return;}
     rows[index]=draft;
-    if(changePoint&&!joinedRows(data.lots.get(id),id,rows,index,draft,changePoint)){
+    if(changePoint&&!joinedRows(lot,id,rows,index,draft,changePoint)){
      draft=null;status('Leave space between connected corners.');paint();return;
     }
    }
-   const before=base,state=yardUpdate(base,id,rows,independent),keep=editing&&action==='edit',point=vertex;
+   const before=base,keep=editing&&action==='edit',point=vertex;
    close();
    try{
-    previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(state)});
+    const result=yardTransaction(before,id,lot,rows,action,index);
+    if(result.error){status(result.error);paint();return;}
+    previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(result.state)});
     const scopes=review?.appearance?.changedScopes;
     if(!review||scopes?.length!==1||scopes[0]!==yardScope(id)||review.effects.length||!host.isReviewCurrent(review))return;
     commitReview([]);
     if(host.view()===before)return;
     paint();
-    const item=data?.items.find(o=>o.parcelId===id&&o.index===next);
+    const item=findItem(id,result.index,result.source);
     if(item){editing=keep;vertex=keep?point:-1;select(item);}
     status(yardNames[r.kind]+(action==='delete'?' removed':action==='copy'?' duplicated':' updated'));
     paint();
@@ -506,9 +508,9 @@ export const yardUI=(()=>{
    snap:p=>editable()?lineSnap(data.items,p,camera.zoom):null,
    dismiss:close,
    lot:id=>editable()?data.lots.get(id):null,
-   reveal(id,index){
+   reveal(id,index,source){
     if(!editable())return;
-    const item=data?.items.find(i=>i.parcelId===id&&i.index===index);
+    const item=findItem(id,index,source);
     if(item)select(item);
    },
    begin(view){
@@ -523,6 +525,7 @@ export const yardUI=(()=>{
     selected=model.items[at];
     if(!draft)return model.items;
     const items=model.items.slice();items[at]=yardObject(selected.parcelId,selected.anchor,draft,selected.index);
+    if(selected.surveyIndex!==undefined)items[at].surveyIndex=selected.surveyIndex;
     if(drag?.from){
      const target=items[at].points[drag.point];
      for(let j=0;j<items.length;j++){

@@ -7,11 +7,12 @@ import {appendFileSync} from 'node:fs';
 const engines=['firefox','chromium'];
 const pairs=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
 const features=['zoom','rivers','startup','layers','contours','valleys','decor'];
+const hostAndBrowsers=['scatter','props'];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
  'undo-accounting','undo-depth',...pairs(['undo']),
- 'scatter',...pairs(['scatter'])
+ ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])])
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -68,7 +69,7 @@ const regressions=new Map([
      'rw07/valleys':'valleys','rw08/browser':'decor'})
    .map(([file,suite])=>['tests/'+file+'.py',pairs([suite])])
 ]);
-const reference='tests/rdg06b/reference.json';
+const reference='tests/rdg07/reference.json';
 const digest=text=>createHash('sha256').update(text).digest('hex');
 export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
@@ -79,7 +80,7 @@ export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('doc
 // digest. Each direct job rebuilds and verifies both the byte count and SHA.
 function checkReference(read,readBefore,pins){
  const prior=JSON.parse(readBefore(reference)),next=JSON.parse(read(reference));
- assert.equal(prior.milestone,'RDG-06B');
+ assert.equal(prior.milestone,'RDG-07');
  assert.match(next.sha256,/^[a-f0-9]{64}$/);
  assert(Number.isSafeInteger(next.bytes)&&next.bytes>0);
  for(const [key,value] of pins){
@@ -126,10 +127,10 @@ export function previewRoute(plan){
   assert(Array.isArray(plan.preview));
   assert.deepEqual(plan.preview,directSuites.filter(s=>plan.preview.includes(s)));
   assert(core.every(s=>plan.preview.includes(s)));
-  for(const feature of [...features,'scatter']){
+  for(const feature of [...features,...hostAndBrowsers]){
    assert.equal(plan.preview.includes(feature+'-firefox'),plan.preview.includes(feature+'-chromium'));
   }
-  assert.equal(plan.preview.includes('scatter'),plan.preview.includes('scatter-firefox'));
+  for(const name of hostAndBrowsers)assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-firefox'));
   return {tier:'integration',direct:plan.preview};
  }
  assert(!plan.paths.some(p=>p.startsWith('src/consolidation/')),'Missing preview integration plan');

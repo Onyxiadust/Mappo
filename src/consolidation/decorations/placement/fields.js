@@ -12,7 +12,7 @@ import {
   styledDecoration,
 } from "../model/styles.js";
 
-export function placeFarmPlots({bins, context, labels, large, limit, lots, m, occupy, rate, rows, safe, visit}){
+export function placeFarmPlots({bins, context, labels, large, limit, lots, m, markFree=r=>r, occupy, rate, rows, safe, visit}){
   // A farmstead may fill its plot. Try its nearest unoccupied field
   // along a parcel edge, leaving a central aisle facing the farmhouse.
   for(const lot of lots){
@@ -43,20 +43,22 @@ export function placeFarmPlots({bins, context, labels, large, limit, lots, m, oc
       /granary/i.test(names)?'grain':['garden','grain','glass','orchard','vineyard','pasture'][Math.floor(roll('layout')*6)];
      const style=Math.floor(roll('style')*3),rich=rate>.55,full=rate>.34;
      const group=[],used=new Set();
-     function stage(r){
+     // Template coordinates identify a member even when lower density
+     // removes one of its neighbours or the field fits on another edge.
+     function stage(r,x,y){
       const rule=placementTags[r.kind];
       if(rule.mode==='manual'||!rule.tags.some(t=>['rural','agricultural','livestock','orchard'].includes(t)))throw Error('Invalid farm detail '+r.kind);
-      group.push(r);used.add(r.kind);
+      group.push(markFree(r,'farm',lot.id,type,x,y));used.add(r.kind);
      }
      function item(k,x,y,variant=style,angle=0,scale=1){
       const p=at(x,y),turn=Math.atan2(Math.sin(a+angle),Math.cos(a+angle))*180/Math.PI;
       const r=styledDecoration(k,p.x||0,p.y||0,turn||0,variant);
-      r.scale=scale;stage(r);return r;
+      r.scale=scale;stage(r,x,y);return r;
      }
      function line(k,xy,variant=style){
       const r=makeLine(k,xy.map(pair=>at(...pair)),false,{x:0,y:0},{variant});
       if(!r)throw Error('Invalid farm row '+k);
-      stage(r);
+      stage(r,...xy[0]);
      }
      function bed(x,y,w,h,crop){
       const r=item('cropbed',x,y,crop);

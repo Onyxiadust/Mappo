@@ -1,4 +1,5 @@
 // placement · survey cache
+import {projectDecorationEdits} from "./overrides.js";
 import {nwWorldCapacity} from "mappo:native";
 import {nwValidateCanvas} from "../persistence/canvas.js";
 import {nwForestInputs} from "../forest/picking.js";
@@ -23,7 +24,8 @@ import {
 
 export function yardSurveyKey(plan,project,existing,appearance){
  const {areas,paths,roads,bounds}=plan;
- const {groundDetail,groundCoverage,...settings}=appearance??{};
+ const {groundDetail,groundCoverage,decorationEdits,...settings}=appearance??{};
+ if(settings.decorations)settings.decorations=settings.decorations.filter(row=>!row.independent);
  // Compare the actual inputs, including the evaluated scatter obstacles.
  // Ground detail on saved decorations only affects painting.
  const visualFree=JSON.stringify(settings,(k,v)=>k==='groundDetail'?undefined:v);
@@ -44,7 +46,12 @@ export function yardModel(plan,project,source,existing,appearance){
   const lot=lots.get(row.targetId);
   if(lot&&row.settings.yard){lot.rows=row.settings.yard;lot.saved=true;}
  }
- lots.set(freeYard,{anchor:{x:0,y:0},rows:[...(appearance?.decorations??[])],saved:true});
+ const stored=appearance?.decorations??[];
+ // New freehand items are drawn over the survey. Replaying their footprints
+ // as generation inputs would displace the originals when copying a prop.
+ const planting=nwWoodSets.get(existing)?.planting;
+ const surveyed=planting?stored.slice():stored.filter(row=>!row.independent);
+ lots.set(freeYard,{anchor:{x:0,y:0},rows:surveyed,saved:true});
  const key=yardSurveyKey(plan,project,existing,appearance);
  const free=lots.get(freeYard).rows,manual=free.length;
  if(lastYardSurvey&&key.every((part,i)=>part===lastYardSurvey.key[i])){
@@ -60,16 +67,21 @@ export function yardModel(plan,project,source,existing,appearance){
   for(const [id,lot] of lots)if(!lot.saved)generated.set(id,lot.rows);
   lastYardSurvey={key,generated,wild:free.slice(manual)};
  }
- // A later edit to a generated prop stores the free list. Reserve room
- // for that transaction and a duplicate within the existing world budget.
- // This bound applies only to optional generated detail, never saved rows.
+ // Preserve the original visible survey on older, nearly full maps. Sparse
+ // edits and new freehand rows must never truncate unrelated scenery.
  const inputs=nwForestInputs.get(existing);
  if(inputs&&manual&&free.length>manual&&appearance.objects&&project?.world){
   const {combinedRecords}=nwValidateCanvas(appearance,project,undefined,inputs.palette,inputs.scatter).summary;
-  const room=nwWorldCapacity(project.world).entities-combinedRecords;
+  const additions=planting?0:stored.length-manual+(appearance.decorationEdits?.length??0);
+  const room=nwWorldCapacity(project.world).entities-combinedRecords+additions;
   free.length=Math.min(free.length,manual+Math.max(0,room-1));
  }
- for(const [id,lot] of lots)lot.rows.forEach((r,i)=>items.push(yardObject(id,lot.anchor,r,i)));
+ if(!planting)projectDecorationEdits(lots.get(freeYard),stored,free.slice(manual),appearance?.decorationEdits,project?.world?.id,manual);
+ for(const [id,lot] of lots)lot.rows.forEach((r,i)=>{
+  const item=yardObject(id,lot.anchor,r,i),shade=lot.shades?.[i];
+  if(shade!==undefined&&shade!==i)item.surveyIndex=shade;
+  items.push(item);
+ });
  // Keep the original indices for map edits. Pick figures before their bases.
  if(items.some(i=>royalBase(i.r.kind)))items.sort((a,b)=>Number(royalBase(b.r.kind))-Number(royalBase(a.r.kind)));
  data={lots,items,project,source,appearance,woodKey};

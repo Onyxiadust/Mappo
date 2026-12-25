@@ -142,9 +142,9 @@ if (elevation) {
     'a22106c9509e2b2645286799e5ebbcfac48c75541bac23295f3326242595e6d7','Incomplete or changed source profile');
 }
 if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json'))),
-  'd16db8ebebdb4b2a72eb2aa4081d50e5bd2e148c2deb59983b9373133777a34b','Incomplete decoration profile');
+  '6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501','Incomplete decoration profile');
 if (landscape) assert.equal(hash(source(join(pilot,'landscape/profile.json'))),
-  '98dd1ba1b7360ffb06dd43e21efa2a5943b2182d29ff91855359a6749858f146','Incomplete landscape profile');
+  'e16008826d69d9cb98ce0d5d83d34f11d1b00cde005f0e8d5dd17fe6ff9d8697','Incomplete landscape profile');
 if (camera) assert.equal(hash(source(join(pilot,'camera/profile.json'))),
   'd634289ea35524eda5a5b16edc0153a8dd64d86a364cbdaa994065eb3ea4b2e2','Incomplete camera profile');
 if (editor) assert.equal(hash(source(join(pilot,'editor/profile.json'))),
@@ -160,14 +160,14 @@ if (profile) {
   nativeReceipt.profile=profile.report;
   if (decorations) {
     assert.equal(profile.extension.owners,10);
-    assert.equal(profile.extension.providers,205);
+    assert.equal(profile.extension.providers,207);
     assert.equal(Object.keys(profile.extension.modules).length,88);
     nativeReceipt.decorations=profile.extension;
   }
   if (landscape) {
     assert.equal(profile.landscape.owners,17);
-    assert.equal(profile.landscape.providers,184);
-    assert.equal(Object.keys(profile.landscape.modules).length,94);
+    assert.equal(profile.landscape.providers,187);
+    assert.equal(Object.keys(profile.landscape.modules).length,96);
     nativeReceipt.landscape=profile.landscape;
   }
   if (camera) {

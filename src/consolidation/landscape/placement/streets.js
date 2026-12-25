@@ -57,13 +57,13 @@ export function placeStreetFurniture({clear, limit, m, plan, publicRadius, put, 
          const mate={x:at.x+u*step,y:at.y+v*step};
          if(!clear(mate,town.poly.outer,r,true,true)||town.poly.holes.some(h=>!clear(mate,h,r,true)))continue;
          if(!safe(mate,r)||rows.length+2>limit)continue;
-         put(kind,at,turn,0);
-         put(other,mate,turn,0);
+         put(kind,at,turn,0,1,'street',road.id,index);
+         put(other,mate,turn,0,1,'street',road.id,index);
          paired=true;
          break;
         }
         if(paired)break;
-       }else if(put(kind,at,turn,style,scale))break;
+       }else if(put(kind,at,turn,style,scale,'street',road.id,index))break;
       }
      }
      offset+=len;

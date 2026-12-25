@@ -11,6 +11,7 @@ import {
 import {
   lineLerp,
 } from "../../decorations/geometry/lines.js";
+import {markAutoDecoration} from "./identity.js";
 import {nwWoodSets} from "../forest/stands.js";
 import {
   nwForestRims,
@@ -60,7 +61,7 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
     const rule=placementTags[kind];
     return rule.mode!=='manual'&&rule.tags.includes(where);
    }
-   function addPiece(k,where,p,angle,variant,scale,density){
+   function addPiece(k,where,p,angle,variant,scale,density,...slot){
     if(rows.length>=limit||!tag(k,where))return false;
     const theta=Math.atan2(Math.sin(angle),Math.cos(angle));
     const d=styledDecoration(k,p.x||0,p.y||0,theta*180/Math.PI||0,variant);
@@ -78,11 +79,11 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
      if(!openGround(q,radius)||reserved(q,radius)||!masks(q,radius))return false;
      samples.push(q);
     }
-    rows.push(d);
+    rows.push(markAutoDecoration(d,where,...slot));
     for(const q of samples)occupy(q);
     return true;
    }
-   function run(t,poly,rim){
+   function run(t,poly,rim,part){
     const {a,alt,grade,summit}=t;
     const points=poly.outer,b=nwPaletteRenderBounds(points);
     const width=b.x1-b.x0,height=b.y1-b.y0;
@@ -127,7 +128,7 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
         -(2.25*scale+1.64+2.42*roll(i,9));
        const q={x:p.x+normal.x*d,y:p.y+normal.y*d};
        if(base?inside(q,poly):!top(q))continue;
-       if(addPiece(base?'rockfall':'bedrock',base?'base':'rim',q,turn,material,scale,density))break;
+       if(addPiece(base?'rockfall':'bedrock',base?'base':'rim',q,turn,material,scale,density,a.id,part,i))break;
       }
      }
      return;
@@ -161,8 +162,8 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
        if(!top(p))continue;
        const factor=attempt<3?1:attempt<5?.76:.59;
        if(outcrop){
-        if(!addPiece('bedrock','summit',p,angle,material,(1.38+.82*roll(i,107))*factor,62+Math.floor(37*roll(i,108))))continue;
-       }else if(!addPiece('tuft','summit',p,roll(i,109)*6.28,2,.78+.38*roll(i,110)))continue;
+        if(!addPiece('bedrock','summit',p,angle,material,(1.38+.82*roll(i,107))*factor,62+Math.floor(37*roll(i,108)),a.id,part,x,y))continue;
+       }else if(!addPiece('tuft','summit',p,roll(i,109)*6.28,2,.78+.38*roll(i,110),undefined,a.id,part,x,y))continue;
        break;
       }
       continue;
@@ -178,7 +179,7 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
       const k=flora<.14&&j===0?'shrub':flora<.55&&r(2)>.24?'wildflowers':'tuft';
       if(k==='shrub'&&!plantShrubs)continue;
       const variant=k==='tuft'?(alt>.68||r(3)<.22?2:r(3)<.76?1:0):k==='shrub'?Math.floor(r(4)*3):color;
-      addPiece(k,'plateau',p,r(5)*6.28,variant,.85+.59*r(6));
+      addPiece(k,'plateau',p,r(5)*6.28,variant,.85+.59*r(6),undefined,a.id,part,x,y,j);
      }
     }
    }
@@ -186,6 +187,6 @@ export function placeHighlands({appearance, clear, existing, limit, m, occupy, o
    for(const rim of [true,false])for(const t of bands){
     if(rows.length>=limit)return;
     if(locked.has(t.a.id)||locked.has(t.root))continue;
-    for(const poly of t.a.polygons)run(t,poly,rim);
+    for(const [part,poly] of t.a.polygons.entries())run(t,poly,rim,part);
    }
 }

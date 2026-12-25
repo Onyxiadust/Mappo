@@ -11,6 +11,7 @@ import {
 import {
   lineDistance,
 } from "../../decorations/geometry/lines.js";
+import {markAutoDecoration} from "./identity.js";
 import {
   nwWoodSets,
 } from "../forest/stands.js";
@@ -101,13 +102,13 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
   function publicRadius(k,scale){
    return (k==='lantern'?1.38:Math.hypot(...lifeSizes[k])/2)*scale+.14;
   }
-  function put(k,p,a,v,scale=1){
+  function put(k,p,a,v,scale=1,...slot){
    if(rows.length>=limit)return false;
    const r=styledDecoration(k,p.x||0,p.y||0,a*180/Math.PI||0,v);
    r.scale*=scale;
    const [w,h]=lifeSizes[k],radius=publicRadius(k,r.scale);
    if(!safe(p,radius))return false;
-   rows.push(r);occupy({...p,radius});return true;
+   rows.push(markAutoDecoration(r,...slot));occupy({...p,radius});return true;
   }
   // Portable saves canonicalize record order. Process numeric ordinals
   // before reserving space, so a lexicographic reorder cannot move a stop.
@@ -119,7 +120,7 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
   const openGround=(p,r,forest=null)=>safe(p,r,forest)&&towns.every(poly=>clear(p,poly.outer,r,true,false));
   // The public-area pass queues companions. Every later pass reserves
   // its footprint before we try those companions against the dry bank.
-  const space={plan,project,existing,lots,rate,context,labels,m,large,visit,bins,clear,occupy,
+  const space={plan,project,existing,lots,rate,context,labels,m,large,visit,bins,clear,occupy,markFree:markAutoDecoration,
     rows,safe,nearLanding,limit,publicRadius,put,bankCompanions,nearShoreRim,stableRoads,roadOrder,openGround,towns,add};
   placeFarmPlots(space);
   placeWoodlandEdges(space);

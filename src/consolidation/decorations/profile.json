@@ -151,6 +151,7 @@
           "@decorationDensity",
           "@landscapeEdited",
           "@decorations",
+          "@decorationEdits",
           "freeYard",
           "yardScope"
         ]
@@ -247,6 +248,7 @@
           "yardModel",
           "drawParcelYards",
           "yardUpdate",
+          "yardTransaction",
           "yardClearance",
           "createPlacementSpace",
           "placeHousehold",

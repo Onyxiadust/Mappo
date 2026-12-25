@@ -258,6 +258,8 @@
       "forest/stands.js",
       "forest/floor.js",
       "forest/picking.js",
+      "placement/identity.js",
+      "placement/overrides.js",
       "placement/survey-cache.js",
       "ground/settings.js",
       "ground-detail.js",
@@ -293,6 +295,9 @@
       {
         "before": "NW_SCATTER_SCENES",
         "add": [
+          "autoDecorationSources",
+          "markAutoDecoration",
+          "projectDecorationEdits",
           "nwForestInputs",
           "r20CrownWeights",
           "r20CrownSurvey",

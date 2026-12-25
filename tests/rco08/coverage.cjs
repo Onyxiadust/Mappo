@@ -5,31 +5,42 @@ const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const current=require('../rdg06b/reference.json');
+const current=require('../rdg07/reference.json');
+const forest=require('../rdg06b/reference.json');
+assert.equal(sha(opened(path.join(base,'tests/rdg06b/reference.json')).bytes),
+ 'bbe8481345e1e48a98c65b095d0478ef2d4dfda3c30708a1182a1543f67dc523');
+const changed=forest.changed.slice(),extraNames=forest.added.slice();
+changed.splice(1,0,'@NW_CANVAS_SCHEMA.properties.decorations','nwCanvasEmpty','nwValidateCanvas','nwCanvasChanges');
+changed.splice(changed.indexOf('yardModel'),0,'yardSurveyKey');
+extraNames.splice(extraNames.indexOf('nwPlantTrees')+1,0,'@NW_CANVAS_SCHEMA.properties.decorationEdits');
+extraNames.splice(extraNames.indexOf('nwForestInputs'),0,'autoDecorationSources','markAutoDecoration','projectDecorationEdits');
+extraNames.splice(extraNames.indexOf('nwForestInputs')+1,0,'yardTransaction');
+assert.deepEqual(current.changed,changed);
+assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw15/reference.json')).bytes),
  '0ce40c4ed9c8b846614b5a7b8b0f7e9096b26cd6a9e5f736f85139276c9d8cae');
-assert.deepEqual(current.changed,['nwEvaluateScatter',...shrubs.changed]);
-assert.deepEqual(current.added,shrubs.added);
+assert.deepEqual(forest.changed,['nwEvaluateScatter',...shrubs.changed]);
+assert.deepEqual(forest.added,shrubs.added);
 const trees=require('../rw14/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw14/reference.json')).bytes),
  'fcd1cee242016e681aa713dcf9c49f78f16edbb7b8d62c3d6077a9c3dcba451a');
-assert.deepEqual(current.changed,['nwEvaluateScatter',...trees.changed]);
-assert.deepEqual(current.added,trees.added);
-assert.equal(current.landscapeProfile,trees.landscapeProfile);
-assert.equal(current.landscapeBindings,trees.landscapeBindings);
+assert.deepEqual(forest.changed,['nwEvaluateScatter',...trees.changed]);
+assert.deepEqual(forest.added,trees.added);
+assert.equal(forest.landscapeProfile,trees.landscapeProfile);
+assert.equal(forest.landscapeBindings,trees.landscapeBindings);
 const previous=require('../rw13/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw13/reference.json')).bytes),
  '03eb605e49c877aadbe2c9c2c6a429c511450d4a4c403baf4b3541d0011794bf');
 const reviewed=['nwEvaluateScatter','nwCreatePreviewHost','nwWoodland','nwScatterPresentation','yardUpdate',
  'nwPngBounds','nwMountainWorld','decoratedWorld','nwDrawStudioScene','nwCreateScatterDraft','nwMountScatterEditor'];
-assert.deepEqual(current.changed.filter(k=>!reviewed.includes(k)),previous.changed);
-assert.deepEqual(current.changed.filter(k=>reviewed.includes(k)),reviewed);
+assert.deepEqual(forest.changed.filter(k=>!reviewed.includes(k)),previous.changed);
+assert.deepEqual(forest.changed.filter(k=>reviewed.includes(k)),reviewed);
 const additions=['nwForestTree','nwPlantTrees',...previous.added];
 additions.splice(additions.indexOf('nwTravelRaster'),0,'nwForestInputs');
-assert.deepEqual(current.added,additions);
+assert.deepEqual(forest.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
-assert.equal(current.milestone,'RDG-06B');
+assert.equal(current.milestone,'RDG-07');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
@@ -42,7 +53,17 @@ const landscape=receipt.native.landscape;
 const profileName='src/consolidation/landscape/profile.json';
 assert.equal(sha(opened(path.join(base,profileName)).bytes),current.landscapeProfile);
 assert.equal(receipt.inputs[profileName],current.landscapeProfile);
-assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,184,94]);
+assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,187,96]);
+const decor=receipt.native.decorations;
+assert.deepEqual([decor.owners,decor.providers,Object.keys(decor.modules).length],[10,207,88]);
+assert.equal(sha(JSON.stringify(decor)),current.decorationBindings);
+assert.equal(receipt.inputs['src/consolidation/decorations/profile.json'],current.decorationProfile);
+for(const [file,digest] of Object.entries(current.sceneryOwners)){
+ assert.equal(sha(opened(path.join(base,file)).bytes),digest,file);
+ assert.equal(receipt.inputs[file],digest,file);
+}
+assert.equal(current.sceneryOwners['src/consolidation/landscape/placement/overrides.js'],
+ receipt.inputs['src/consolidation/landscape/placement/overrides.js']);
 assert.equal(sha(JSON.stringify(landscape)),current.landscapeBindings,'complete landscape provider list');
 assert.equal(inventory.reference,reference);
 assert.deepEqual(inventory.stages.slice(25,-1).map(x=>x.id),history().map(x=>x.stage));
@@ -133,6 +154,10 @@ for(const [name,file] of native){
  assert(!bindings.has(name),name+' already supplied by consolidation');
  bindings.set(name,file);
 }
+for(const slot of ['decorations','decorationEdits']){
+ assert.equal(bindings.get('@'+slot),'src/consolidation/decorations/persistence/yard-schema.js');
+ bindings.set('@NW_CANVAS_SCHEMA.properties.'+slot,bindings.get('@'+slot));
+}
 for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // Verify the live owners outside the editor profile. The landscape menu
 // supplies the complete catalog, including the later roadside additions.
@@ -163,6 +188,11 @@ for(const [name,module,pin] of [
  ['nwForestInputs','landscape/forest/picking.js',current.forestPicking],
  ['nwScatterPresentation','landscape/forest/picking.js',current.forestPicking],
  ['yardModel','landscape/placement/survey-cache.js',current.surveyCache],
+ ['yardTransaction','decorations/editing/commit.js',current.yardCommit],
+ ...[['markAutoDecoration','identity'],['projectDecorationEdits','overrides']].map(([fn,unit])=>{
+  const file='landscape/placement/'+unit+'.js';
+  return [fn,file,current.sceneryOwners['src/consolidation/'+file]];
+ }),
  ['nwPngBounds','landscape/render/export.js',current.pngBounds],
  ['nwMountainWorld','landscape/studio/world.js',current.studioWorld],
  ['decoratedWorld','landscape/studio/world.js',current.studioWorld],
