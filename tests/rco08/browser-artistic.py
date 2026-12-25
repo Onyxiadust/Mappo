@@ -8,6 +8,8 @@ import runpy
 api = runpy.run_path(str(Path(__file__).resolve().with_name('browser.py')))
 require = api['require']
 DELAYS = (0, 2400, 0)
+RCO08 = 'c4ce3de48f1e5279bd4d27304b3944c320c74592e9f271e012eaca14b83ce09d'
+RESTORED = ('artistic', 'settled', 'pointerAway')
 STEPS = ('initial', 'zeroCoverage', 'full', 'texturesOff', 'texturesOn',
          'zeroDetail', 'fullDetail', 'hybrid', 'physical', 'artistic', 'settled', 'pointerAway')
 
@@ -120,19 +122,28 @@ def validate(row, html, expected):
 
 def compare(candidate, reference):
     require(candidate['version'] == reference['version'], 'Different Chromium versions')
+    # RCO-08 replays the historical idle edge repaint. Since RW-02 the
+    # previously visible pixels must survive that fill exactly.
+    preserve_visible = candidate['sha256'] != RCO08
     trials = []
     for a, b in zip(candidate['probes'], reference['probes']):
+        restored = preserve_visible and a['delay'] > 0
         for key in STEPS:
+            expected = b['full'] if restored and key in RESTORED else b[key]
             for prop in ('width', 'height', 'rgba'):
-                require(a[key][prop] == b[key][prop], f'Frame mismatch at {a["delay"]} ms, {key}')
+                require(a[key][prop] == expected[prop], f'Frame mismatch at {a["delay"]} ms, {key}, {prop}')
             for prop in ('different', 'max', 'bounds'):
-                require(a[key].get('stats', {}).get(prop) == b[key].get('stats', {}).get(prop),
+                require(a[key].get('stats', {}).get(prop) == expected.get('stats', {}).get(prop),
                         f'Pixel delta mismatch at {a["delay"]} ms, {key}')
         stats = a['artistic']['stats']
         trials.append(dict(delayAfterFullDetailMs=a['delay'], framePairs=len(STEPS),
                            candidate=a['artistic']['rgba'], reference=b['artistic']['rgba'],
                            changedPixelsVsFull=stats['different'], maximumChannelDelta=stats['max'],
                            inclusiveBounds=stats['bounds']))
+        if restored:
+            trials[-1]['expectedFullFrame'] = b['full']['rgba']
+            require((stats['different'], stats['max'], stats['bounds']) == (0, 0, None),
+                    'Idle edge preparation changed visible pixels')
     return dict(sha256=candidate['sha256'], reference=reference['sha256'],
                 browser='chromium', version=candidate['version'], trials=trials, passed=True)
 
