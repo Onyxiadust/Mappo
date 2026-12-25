@@ -21,14 +21,14 @@ else
   npm run pack:preview -- "$src"
   (cd "$src" && npm run build:preview && npm run verify:preview)
 fi
-product=artifacts/preview/MappoStudio-RDG-07.html
+product=artifacts/preview/MappoStudio-RDG-08.html
 app="$src/$product"
 cp "$src/artifacts/preview/receipt.json" "$out/A/"
 pin=$(node -e '
   const assert=require("node:assert/strict"), fs=require("node:fs");
-  const expected=require("./tests/rdg07/reference.json");
+  const expected=require("./tests/rdg08/reference.json");
   const receipt=JSON.parse(fs.readFileSync(process.argv[1]));
-  assert.equal(expected.milestone,"RDG-07");
+  assert.equal(expected.milestone,"RDG-08");
   assert.match(expected.sha256,/^[a-f0-9]{64}$/);
   assert.equal(fs.statSync(process.argv[2]).size,expected.bytes);
   for(const k of ["milestone","sha256","bytes"]) assert.equal(receipt[k],expected[k],k);
@@ -61,6 +61,16 @@ case "$suite" in
     exit 0 ;;
   props-firefox|props-chromium)
     node --expose-internals tests/rdg07/browser.cjs "$app" "$pin" "${suite#props-}"
+    exit 0 ;;
+  history-dense|history-legacy)
+    node --expose-internals tests/rdg08/depth.cjs "$app" "$pin" "${suite#history-}"
+    exit 0 ;;
+  history-mixed)
+    node --test tests/rdg08/accounting.mjs
+    node --expose-internals tests/rdg08/mixed.cjs "$app" "$pin"
+    exit 0 ;;
+  history-firefox|history-chromium)
+    node --expose-internals tests/rdg08/browser.cjs "$app" "$pin" "${suite#history-}"
     exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"

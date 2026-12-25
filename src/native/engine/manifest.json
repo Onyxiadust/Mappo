@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "b2451509288cb2655a0d00fc13403f4dc2ca02cb6645db959d6ad8964b6787f8",
-      "bytes": 137939
+      "sha256": "81357a2a474848a88bb59e310ace2646b62c64b37e6b594cb35f667be07745c1",
+      "bytes": 141267
     },
     {
       "name": "preview-renderer.js",
@@ -196,8 +196,8 @@
     },
     {
       "name": "world-history-bytes.js",
-      "sha256": "0dfc57b873122a8453999e089e5a620d05f0a21e09fbebd83007f4c343ff81ca",
-      "bytes": 13770
+      "sha256": "e7786e3998ae4e7dd42851a5c4f7ae26baa2df646b2e10f75055b68fdc2cb2e6",
+      "bytes": 13981
     },
     {
       "name": "world-land.js",

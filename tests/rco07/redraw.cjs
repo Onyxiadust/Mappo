@@ -8,7 +8,7 @@ const {suite,select}=require('../rco06/rv4-select.cjs');
 const [archive,editor,expected,mode]=process.argv.slice(2);
 const behavior=archive==='--behavior';
 const input=opened(editor),original=behavior?null:opened(archive);
-if(behavior)assert.equal(expected,require('../rdg07/reference.json').sha256);
+if(behavior)assert.equal(expected,require('../rdg08/reference.json').sha256);
 else assert.equal(original.sha256,'cc1eaec0656c092d9d19e2e389f6c098bf0be4ec9605f9fc11a87237cd8e5b33');
 assert.equal(input.sha256,expected);
 const dir=join(suite,'rv5'),file=join(dir,'compare-ink.cjs');

@@ -3,7 +3,7 @@
 From the full maintained test checkout, run the command once per verified output. Use a distinct report directory for each. The isolated build directories remain independent of all historical inputs. Supply the sealed RRS-05 file with the sealed `MappoStudio-RDA-12J.html` beside it and a verified preview. Use the reviewed RDG-06 checkpoint for the same source revision. The harness compares the supplied SHA-256 and the preview bytes with that checkpoint before invoking editor code. Use the same Node and `@napi-rs/canvas` versions as the other consolidation tests.
 
 ```sh
-pin=$(node -p "require('./tests/rdg07/reference.json').sha256")
+pin=$(node -p "require('./tests/rdg08/reference.json').sha256")
 node --expose-internals --expose-gc tests/rco08/maps.cjs \
   "$RRS05" "$PREVIEW" "$pin" "$OUT"
 ```

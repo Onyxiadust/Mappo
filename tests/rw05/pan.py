@@ -102,7 +102,7 @@ def check(page, report):
 if __name__=='__main__':
     engine,html,output = sys.argv[1:4]
     baseline = sys.argv[4:]==['--rw04']
-    checkpoint = HERE.parent/'rw04' if baseline else HERE.parent/'rdg07'
+    checkpoint = HERE.parent/'rw04' if baseline else HERE.parent/'rdg08'
     pin = json.loads((checkpoint/'reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw,engine)

@@ -1,4 +1,4 @@
-"""Compare RW-14 and RDG-07 camera behavior across the change in tree artwork."""
+"""Compare RW-14 and RDG-08 camera behavior across the change in tree artwork."""
 import argparse
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ args = parser.parse_args()
 prior = json.loads(args.prior.read_bytes())
 require(prior['sha256'] == test['pin']('rw14') and prior['passed'], 'Wrong camera history')
 pin = test['digest'](args.html)
-require(pin == test['pin']('rdg07'), 'Wrong editor')
+require(pin == test['pin']('rdg08'), 'Wrong editor')
 url = args.html.resolve().as_uri()
 errors = []
 report = dict(browser=args.engine, sha256=pin, reference=test['digest'](args.prior), results={},

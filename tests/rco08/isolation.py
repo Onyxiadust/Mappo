@@ -3,8 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import argparse, ctypes, hashlib, json, os, shutil, struct, subprocess
 
-CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg07/reference.json').read_bytes())
-assert CURRENT['milestone']=='RDG-07'
+CURRENT=json.loads((Path(__file__).resolve().parents[1]/'rdg08/reference.json').read_bytes())
+assert CURRENT['milestone']=='RDG-08'
 DIGEST=CURRENT['sha256']
 BUILD='scripts/development/consolidation/build.mjs'
 COMPILER='scripts/development/consolidation/compile.mjs'

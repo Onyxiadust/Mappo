@@ -13,7 +13,7 @@ const read=path=>path===fixture?"test('fixture',()=>{});":readFileSync(new URL('
 const camera='src/consolidation/camera/travel/restore.js';
 const cliff='src/consolidation/camera/terrain/cliff-stamps.js';
 const decor='src/consolidation/decorations/editor/library.js';
-const pin='tests/rdg07/reference.json';
+const pin='tests/rdg08/reference.json';
 const native=(paths,extra={})=>derivePushRoute({
  source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',
  paths,read,readBefore:read,...extra,
@@ -105,6 +105,8 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'src/consolidation/landscape/forest/trees.js','src/consolidation/landscape/forest/scatter.js',
   'tests/rdg06b/scatter.cjs','tests/rdg06b/browser.cjs','tests/rdg06/reference.json',
   'tests/rdg07/storage.cjs','tests/rdg07/props.cjs','tests/rdg07/browser.cjs','tests/rdg06b/reference.json',
+  'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
+  'tests/rdg07/reference.json','src/native/engine/world-history-bytes.js','src/native/engine/preview-host.js',
   'src/consolidation/landscape/placement/identity.js','src/consolidation/landscape/placement/survey-cache.js',
   'src/consolidation/decorations/editing/commit.js','src/consolidation/camera/navigation/drag.js',
   'src/consolidation/camera/travel/unknown.js','scripts/development/consolidation/build.mjs',
@@ -121,8 +123,10 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
 
 test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
  const plan=native([camera]);
+ const history=directSuites.filter(s=>s.startsWith('history-'));
  for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
      [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
+     ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
      ...['scatter','props'].flatMap(name=>[
        [...plan.preview,name],[...plan.preview,name,name+'-firefox'],[...plan.preview,name,name+'-chromium'],
        [...plan.preview,name+'-firefox',name+'-chromium']
@@ -167,9 +171,9 @@ test('the required planner owns both matrices and retains all historical and dir
   'zoom-firefox zoom-chromium rivers-firefox rivers-chromium startup-firefox startup-chromium '+
   'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium '+
   'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium '+
-  'props props-firefox props-chromium';
+  'props props-firefox props-chromium history-dense history-legacy history-mixed history-firefox history-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium)'));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium)'));
  assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

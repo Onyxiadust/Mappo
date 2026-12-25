@@ -205,8 +205,17 @@ function nwHistoryInventory(entries,m,exhaustive,byteLimit){
   else for(const chunk of manifest.chunks)visit(chunk);
   if(link?.base&&!exhaustive)departures.set(link.base,link.removed);
  }
+ function addPair(packed){
+  const pair=nwHistoryBytesData(packed).manifests;
+  manifestBytes+=32;
+  addManifest(pair[1]);addManifest(pair[0]);
+ }
  function add(entry){
   m.spend();
+  if(entry.packedCanvas){
+   if(!entry.canvasEdit||entry.appearancePairs||entry.beforeCanvas||entry.afterCanvas)nwHistoryBytesFail();
+   addPair(entry.packedCanvas);
+  }
   if(entry.appearancePairs){
    for(const [before,after,a,b] of entry.appearancePairs){
     appearance(before,a);appearance(after,b);
@@ -223,11 +232,8 @@ function nwHistoryInventory(entries,m,exhaustive,byteLimit){
      entry.artworkEdit||entry.canvasEdit||entry.scatterEdit||entry.paletteEdit){
    raw(entry.bytes);return;
   }
-  if(entry.packed){
-   manifestBytes+=32;
-   const pair=nwHistoryBytesData(entry.packed).manifests;
-   addManifest(pair[1]);addManifest(pair[0]);
-  }else for(const b of [entry.beforeBytes,entry.afterBytes]){
+  if(entry.packed)addPair(entry.packed);
+  else for(const b of [entry.beforeBytes,entry.afterBytes]){
    m.spend();if(!(b instanceof Uint8Array))nwHistoryBytesFail();
    if(!buffers.has(b.buffer)){buffers.add(b.buffer);raw(b.buffer.byteLength);}
   }

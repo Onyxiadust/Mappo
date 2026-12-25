@@ -19,7 +19,7 @@ assert.equal(groups.length,10,'Missing restored shoreline groups');
 // RW-14 stores the 84 forest trees as free rows. Compare the restored
 // groups to the exact digest from RW-13, independently of other growth.
 const planted=candidate.sha256===require('../rw14/reference.json').sha256;
-const shrubs=candidate.sha256===require('../rdg07/reference.json').sha256;
+const shrubs=candidate.sha256===require('../rdg08/reference.json').sha256;
 if(shrubs){
   assert.equal(counts.scatter,0);
   assert.equal(counts.savedFree,416);
