@@ -12,10 +12,11 @@ const dev=join(base,'scripts/development'),read=f=>fs.readFileSync(f,'utf8');
 const rel=f=>relative(base,f).replaceAll('\\','/');
 const native=join(base,'src/native'), html=await buildHistoricalBase();
 const sources=await historicalEngine();
-const names=new Set([...sources.keys()].map(file=>basename(file)));
 const seen=new Set(),order=new Map();
 function visit(file){
-  if(dirname(file)===native&&names.has(basename(file)))file=join(native,'engine',basename(file));
+  // Match buildHistoricalBase. Frozen views retain their native paths.
+  const selected=join(native,'engine',basename(file));
+  if(dirname(file)===native&&sources.has(selected))file=selected;
   if(seen.has(file))return;
   seen.add(file);
   const code=sources.get(file)??read(file),imports=/^\s*import\s+[^;]+?\s+from\s+['"]([^'"]+)['"];?\s*$/gm;

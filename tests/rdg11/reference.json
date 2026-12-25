@@ -112,8 +112,8 @@
   "undergrowth": "f4c50238e1d6048d2ef1f56f8717e85198b373ec7e9411316faf7592553d4b0d",
   "highlands": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
   "nativeOwners": {
-    "src/native/engine/manifest.json": "838c47dffa7f15dd10f08a617d7253d98fa74ca00fedba67320782b2fad900b3",
-    "src/native/engine/preview-host.js": "d5ad9d3973e2bea5cc4d9f4a306f44bbd2e7bf59212f21ff40f7eb2b199e3de9",
+    "src/native/engine/manifest.json": "a6319d2d28315dee95aa306ea01e0c23e8246b3332d81a5030161ed0fb8ab1c1",
+    "src/native/engine/preview-host.js": "8f4c2f483cd97abdebe1bfc4b8a6610530a7d1bbee93bf4ca3b3a7c32476eeca",
     "src/native/engine/world-archive.js": "d114a262bbb7926680a41ea3538a083965584e6cfc39134b3a97ce8ff83cb247",
     "src/native/engine/world-history-bytes.js": "57e6058a898f6a7ead1b6d7075cc25a0783818a581e99c5f1f90fd3cf0f8080d",
     "src/consolidation/elevation/transactions/validate-review.js": "f21edeafb653c822627cefc97a594e130f45d7c09c53ba5f0e65d09181f4aba6",

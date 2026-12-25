@@ -131,13 +131,23 @@ function main(){
  const reopened=run(right,true,null,{replay:saves});
  assert.deepEqual(reopened,actual,'Habitat changed on save and reopen');
  assert.deepEqual(Object.keys(actual.frames),Object.keys(oracle.frames));
- // Only these views contain changed vegetation or its ground detail. Keep
- // the comparison to RRS-05 exact for the other 83 frames.
+ // RDG-10 shades live rows by their survey ordinal, excluding 416 saved
+ // plants. RRS-05 reproduces the approved RDG-10 pixels exactly when its
+ // automaticGround uses 99 and 958 for outcrop 112 and scree 1261.
+ // Pin both renders. Keep every other field from the original oracle.
+ const expectedFrames={...oracle.frames};
+ if(expected===require('../../scripts/development/current-preview.cjs').currentPreview().reference.sha256||
+    expected===require('../rdg10/reference.json').sha256){
+  const label='old-trails-companions',original=oracle.frames[label];
+  assert.equal(original.rgba,'ae74cf32e81b18d587e3bf9c44e83554cef3ddbfba18ec2120050dd7f34750d1');
+  expectedFrames[label]={...original,rgba:'ad434e12bd422686507816c259f958b7918fe69eb6e4e94c2d0be8e31a621720'};
+ }
+ // Only these views contain changed vegetation or its ground detail.
  const changed=['shores-lake','shores-coast','wayfarers-fork','wayfarers-rest','wayfarers-country',
   'suncrest-rim','suncrest-base','suncrest-summit','suncrest-reopen',
   ...['Fernford','Wildmere'].flatMap(n=>['grove-0','grove-75','grove-100','hidden'].map(label=>n+'-'+label)),
   'hearthwick-market','hearthwick-forge','hearthwick-ground'];
- for(const [k,v] of Object.entries(oracle.frames)){
+ for(const [k,v] of Object.entries(expectedFrames)){
   if(!changed.includes(k))assert.deepEqual(actual.frames[k],v,'Different rendered frame '+k);
   else{
    const {rgba,...frame}=actual.frames[k];

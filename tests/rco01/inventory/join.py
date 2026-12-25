@@ -17,7 +17,7 @@ def historical_source(name):
     # Read the copies that belong to that revision after an editor update.
     if name in ('scripts/development/rda12b/elevation.mjs',
                 'src/native/engine/preview-host.js', 'src/native/engine/world-archive.js',
-                'src/native/engine/world-history-bytes.js'):
+                'src/native/engine/world-history-bytes.js', 'src/native/engine/world-canvas.js'):
         return ROOT/'scripts/development/rda12b/frozen'/(Path(name).name+'.txt')
     return ROOT/name
 

@@ -414,7 +414,11 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   return paletteDocument(base.document,text===null?undefined:nwPaletteParseText(text,m),m);
  }
  function scatterDocument(base,state,project,m){
-  const {scatter:prior,...rest}=base,candidate=nwHostWaterDocument(state?.sources.length?{...rest,scatter:state}:rest,project,m);admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));return nwHostFreeze(candidate,project);
+  const {scatter:prior,...rest}=base,candidate=nwHostWaterDocument(state?.sources.length?{...rest,scatter:state}:rest,project,m);
+  // Native scatter changes an appearance section. Validate every phase
+  // and measure the full envelope without serializing the unchanged world.
+  admissionProof(m,()=>admitCanvas?admitCanvas(candidate,m):nwEncodeNativeDocument(candidate,m));
+  return nwHostFreeze(candidate,project);
  }
  // One private byte pair covers the exact changed sections. Share only
  // with retained Undo entries, never with an abandoned Redo branch.
