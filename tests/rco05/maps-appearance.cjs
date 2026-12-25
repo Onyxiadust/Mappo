@@ -237,7 +237,7 @@ function checks(original,direct,candidate){
     candidate===require('../rw12/reference.json').sha256||
     candidate===require('../rw13/reference.json').sha256||
     candidate===require('../rw14/reference.json').sha256||
-    candidate===require('../rw15/reference.json').sha256);
+    candidate===require('../rdg06/reference.json').sha256);
   const tabs=regrouped?groupedMenu(original,direct):undefined;
   const catalog=registry(direct,tabs);
   const expected=tabs?registry({...original,decorTabs:tabs},tabs):historical;

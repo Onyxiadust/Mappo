@@ -27,7 +27,10 @@ def run(source,root):
             invoke('missing '+path,path)
         finally:
             file.write_bytes(orig)
-    for path in ['src/consolidation/editor/picking/window.js','src/consolidation/camera/ground/sampler.js',
+    for path in ['src/native/engine/preview-host.js',
+                 'src/native/engine/world-archive.js','src/native/engine/world-history-bytes.js',
+                 'src/consolidation/elevation/transactions/validate-review.js',
+                 'src/consolidation/editor/picking/window.js','src/consolidation/camera/ground/sampler.js',
                  'src/consolidation/editor/startup/screen.js',
                  'src/consolidation/landscape/catalog/menu.js','src/consolidation/decorations/catalog/choices.js',
                  'src/consolidation/decorations/editor/library.js',
@@ -61,6 +64,16 @@ def run(source,root):
     invoke('clean build')
     html,receipt=app.read_bytes(),proof.read_bytes()
     assert HASH(html)==DIGEST and json.loads(receipt)['sha256']==DIGEST
+    # A native qualification run can mount a local cache after checkout.
+    # Neither an existing source receipt nor a new export may acquire it.
+    cache=root/'src/native/inactive-2k'
+    cache.mkdir()
+    (cache/'probe.js').write_text("throw Error('historical probe')\n")
+    invoke('historical cache excluded',verify=True)
+    clean=root.parent/'export'
+    subprocess.run(['node','scripts/development/consolidation/package.mjs',str(clean.resolve())],
+                   cwd=root,check=True,timeout=60)
+    assert not (clean/'src/native/inactive-2k').exists()
     for path in [ROLLBACK,'src/native/engine/manifest.json']:
         file=root/path
         original=file.read_bytes()

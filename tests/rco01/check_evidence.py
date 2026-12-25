@@ -1,5 +1,6 @@
 """Reconcile the archived results with the exact source and test inputs."""
 from pathlib import Path
+from inventory.join import historical_source
 from hashlib import sha256
 import sys, json, csv
 from collections import Counter
@@ -32,7 +33,7 @@ def verify(folder):
     assert [s['sha256'] for s in stages[25:]]==[h for _,h in expected]
     assert all(s['changes'] and s['contract']==contracts[s['id']] for s in stages)
     for name,expected_hash in catalog['files'].items():
-        assert sha256((ROOT/name).read_bytes()).hexdigest()==expected_hash, name
+        assert sha256(historical_source(name).read_bytes()).hexdigest()==expected_hash, name
     rows=[r for s in stages for r in s['changes']]
     counts=Counter(r['status'] for r in rows)
     assert set(counts)=={'retained','superseded'}

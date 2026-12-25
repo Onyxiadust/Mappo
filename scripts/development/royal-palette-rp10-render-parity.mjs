@@ -16,10 +16,23 @@ import {nwCaptureCameraFrame,nwReadMountedArchive,nwFramePoint} from './native-b
 export const RP10_RENDER_BASE='2493d16126f29530fa44fead640d2d33c9b80fc4';
 export const RP10_RENDER_BASE_SHA='8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b';
 export const RP10_RENDER_CASES=Object.freeze(['built-in','styled','concave-holed-rotated','wide-city-edge','wide-region-edge','wide-object-edge','warped-overhang','selected-hovered']);
-export async function rp10ReferenceBuild(directory,suffix=''){
- const root=fileURLToPath(new URL('../../',import.meta.url)),native=resolve(root,'src/native'),engine=resolve(native,'engine'),manifest=await currentEngineInventory(),names=new Set(manifest.modules.map(r=>r.name));
+async function rp10ReferenceGraph(frozen=null){
+ const root=fileURLToPath(new URL('../../',import.meta.url)),native=resolve(root,'src/native'),engine=resolve(native,'engine');
+ const modules=frozen??new Set((await currentEngineInventory()).modules.map(r=>resolve(engine,r.name)));
  const reference=execFileSync('git',['-c','safe.directory='+resolve(root),'-C',root,'show',RP10_RENDER_BASE+':src/native/engine/preview-renderer.js'],{encoding:'utf8'});assert.equal(rp10Hash(reference),RP10_RENDER_BASE_SHA);
- const html=await buildNativePreviewGraph(file=>dirname(file)===native&&names.has(basename(file))?resolve(engine,basename(file)):file,file=>file===resolve(engine,'preview-renderer.js')?reference:readFile(file,'utf8'));
+ return buildNativePreviewGraph(file=>{
+  const target=resolve(engine,basename(file));
+  return dirname(file)===native&&modules.has(target)?target:file;
+ },file=>file===resolve(engine,'preview-renderer.js')?reference:frozen?.get(file)??readFile(file,'utf8'));
+}
+// The RRF-06 seal covers the graph that shipped then, including its old engine.
+// The mounted comparison below still substitutes only the RP-10 renderer.
+export async function rp10HistoricalReferenceHash(){
+ const {historicalEngine}=await import('./rda12b/frozen-engine.mjs');
+ return rp10Hash(await rp10ReferenceGraph(await historicalEngine()));
+}
+export async function rp10ReferenceBuild(directory,suffix=''){
+ const html=await rp10ReferenceGraph();
  const path=resolve(directory,'rp10-render-reference'+(suffix?'-'+suffix:'')+'.html');await writeFile(path,html);return {path,rendererSource:RP10_RENDER_BASE,rendererSha256:RP10_RENDER_BASE_SHA,htmlSha256:rp10Hash(html),scope:'current UI and engine graph with only the renderer replaced by immutable pre-repair source'};
 }
 export function verifyRp10RenderParity(r){

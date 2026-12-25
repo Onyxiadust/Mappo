@@ -1,6 +1,6 @@
 // validate review · preview-host.js / nwCreatePreviewHost / prepare
 import {
-  access, allowGroupClearance, base, broadWriter, clearance, construction, coordinated, directOnly,
+  access, allowGroupClearance, base, broadWriter, clearance, construction, coordinated, directBuilding, directOnly,
   editorQualifiedProfile, formation, frontage, group, indexReview, intent, jurisdiction, kind, land,
   lastSealReview, localityBase, m, pending, placementCanvas, placementRoof, policy, project, replication,
   researchAccessRadius, researchGridSeal, researchHighwayProofGrid, researchJurisdictionProof, researchMovementProofGrid,
@@ -46,15 +46,18 @@ export const completeReview=({chosen,reservation,proposal})=>{
   indexReview?.close(); // Candidate scope always ends before independent proof.
   const proofEligible=transformScopedReview||!!localityBase||researchReplicationIndex&&replication||researchGridSeal&&researchHighwayProofGrid&&road&&intent.operation==='road-split'||nwHostProofEligible({road,coordinated,group,intent,reservation,allowGroupClearance});
   const highwayProof=researchHighwayProofGrid&&road&&intent.operation==='road-split';
-  // Only completed preservation candidates for functional building movement.
+  // Only preservation moves qualify, including decorative buildings.
   // Scope each outer proof separately; no coordinator receipt or grid is reused.
   const copyProof=researchGridSeal&&replication&&intent.mode==='copy'&&(researchAccessRadius!==null||editorQualifiedProfile);
-   const movementProof=researchMovementProofGrid&&coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&['direct','access'].includes(reservation.strategy)&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building';});
+  const movementProof=researchMovementProofGrid&&(
+   directBuilding&&!reservation&&jurisdiction?.base===base&&!!jurisdiction.district||
+   coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&['direct','access'].includes(reservation.strategy)&&project.world.entities.some(e=>{m.spend();return e.id===intent.targetId&&e.kind==='building';}));
   const localReview=researchJurisdictionProof&&(movementProof||copyProof)&&jurisdiction?.base===base&&jurisdiction.district?jurisdiction:null;
   const reviewProof=run=>{
    const proof=()=>indexReview?indexReview.proof(m,proofEligible,run):run();
-   const checked=()=>transformScopedReview?nwWithResearchRouteBounds(m,()=>nwWithResearchRelationshipGrid(m,proof)):highwayProof||movementProof||copyProof?nwWithResearchRelationshipGrid(m,proof):proof();
-   const routed=()=>movementProof||copyProof?nwWithResearchRouteBounds(m,checked):checked();return localReview?nwWithResearchLocalCandidate(m,localReview.reviewProof,localReview.reviewStats,routed):routed();
+   const checked=()=>transformScopedReview||highwayProof||movementProof||copyProof?nwWithResearchRelationshipGrid(m,proof):proof();
+   const routed=()=>transformScopedReview||movementProof||copyProof?nwWithResearchRouteBounds(m,checked):checked();
+   return localReview?nwWithResearchLocalCandidate(m,localReview.reviewProof,localReview.reviewStats,routed):routed();
   };
   const verifyReview=()=>nwLedgerMeasure(m,'review-proof',()=>reviewProof(()=>{
   const connectivity=nwReviewConnectivity(project,proposal.project,proposal.intent,proposal.accessLossIds??[],proposal.effects,m);
@@ -114,7 +117,7 @@ export const completeReview=({chosen,reservation,proposal})=>{
   // Finish packing the private snapshot pair on Review. Apply still reconstructs and
   // validates both worlds independently and compares every canonical byte.
   const packedMove=movementProof&&!scatterConversion&&jurisdiction?.base===base&&jurisdiction.packingBase
-   ?nwPackPreparedMove(jurisdiction.packingBase,bytes,m):null;
+   ?nwLedgerMeasure(m,'history-review',()=>nwPackPreparedMove(jurisdiction.packingBase,bytes,m)):null;
   let placementPreview=null;
   if(resolvePlacement&&proposal.intent.operation==='building-create'){
    const id=proposal.effects.find(e=>e.kind==='building'&&e.action==='create').id;

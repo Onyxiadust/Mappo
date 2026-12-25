@@ -10,7 +10,8 @@ const checkpoints=new Map([
  ['--rw12', ['RW-12',()=>require('../rw12/reference.json')]],
  ['--rw13', ['RW-13',()=>require('../rw13/reference.json')]],
  ['--rw14', ['RW-14',()=>require('../rw14/reference.json')]],
- [undefined,['RW-15',()=>require('../rw15/reference.json')]]
+ ['--rw15',['RW-15',()=>require('../rw15/reference.json')]],
+ [undefined,['RDG-06',()=>require('../rdg06/reference.json')]]
 ]);
 assert(checkpoints.has(option));
 const [milestone,readReference]=checkpoints.get(option);

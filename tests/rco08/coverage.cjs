@@ -5,7 +5,12 @@ const path=require('node:path');
 const {script,parseJS,opened,sha,writeNew,base,reference,history}=require('../rco01/common.cjs');
 const [ref,preview,folder,out]=process.argv.slice(2);
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
-const current=require('../rw15/reference.json');
+const current=require('../rdg06/reference.json');
+const shrubs=require('../rw15/reference.json');
+assert.equal(sha(opened(path.join(base,'tests/rw15/reference.json')).bytes),
+ '0ce40c4ed9c8b846614b5a7b8b0f7e9096b26cd6a9e5f736f85139276c9d8cae');
+assert.deepEqual(current.changed,shrubs.changed);
+assert.deepEqual(current.added,shrubs.added);
 const trees=require('../rw14/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw14/reference.json')).bytes),
  'fcd1cee242016e681aa713dcf9c49f78f16edbb7b8d62c3d6077a9c3dcba451a');
@@ -24,7 +29,7 @@ const additions=['nwForestTree','nwPlantTrees',...previous.added];
 additions.splice(additions.indexOf('nwTravelRaster'),0,'nwForestInputs');
 assert.deepEqual(current.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
-assert.equal(current.milestone,'RW-15');
+assert.equal(current.milestone,'RDG-06');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
 assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
@@ -79,12 +84,40 @@ for(const [k,row] of before.index){
 // Preserve the original ordered inventory. Require an independently reviewed
 // name for every additional changed or newly introduced top-level declaration.
 assert.equal(before.index.size,checkpoint.declarations.original);
-for(const [actual,old,extra] of [
- [different,checkpoint.declarations.different,current.changed],
- [added,checkpoint.declarations.added,current.added]
+// Native ownership remains separate from the historical consolidation
+// providers. Verify each changed declaration and bind the exact inputs.
+for(const [file,pin] of Object.entries(current.nativeOwners)){
+ assert.equal(sha(opened(path.join(base,file)).bytes),pin,file);
+ assert.equal(receipt.inputs[file],pin,file);
+}
+const native=new Map();
+for(const [file,edits] of Object.entries(current.nativeEdits)){
+ assert(current.nativeOwners[file]);
+ const owner=opened(path.join(base,file)).bytes.toString();
+ for(const name of [...edits.changed,...edits.added]){
+  assert(!native.has(name),name);
+  native.set(name,file);
+  const {at,end}=after.index.get(name);
+  const emitted=after.source.slice(at,end);
+  if(name==='nwCreatePreviewHost'){
+   // The host includes scoped providers from the consolidation profiles.
+   const provider='src/consolidation/elevation/transactions/validate-review.js';
+   assert(current.nativeOwners[provider]);
+   const module=opened(path.join(base,provider)).bytes.toString();
+   const definition=module.slice(module.indexOf('export const completeReview=')+7).trim();
+   assert(definition.startsWith('const completeReview=')&&emitted.includes(definition),provider);
+  }else assert(owner.includes(emitted),name+' emitted native source');
+ }
+}
+for(const [actual,old,extra,field] of [
+ [different,checkpoint.declarations.different,current.changed,'changed'],
+ [added,checkpoint.declarations.added,current.added,'added']
 ]){
+ const edits=Object.values(current.nativeEdits).flatMap(row=>row[field]);
  assert.deepEqual(actual.filter(name=>old.includes(name)),old);
- assert.deepEqual(actual.filter(name=>!old.includes(name)),extra);
+ assert.deepEqual(actual.filter(name=>!old.includes(name)&&!edits.includes(name)),extra.filter(name=>!edits.includes(name)));
+ assert.deepEqual(actual.filter(name=>edits.includes(name)).sort(),edits.slice().sort());
+ assert.deepEqual(actual.filter(name=>extra.includes(name)),extra);
 }
 const domains={profile:'elevation',decorations:'decorations',landscape:'landscape',camera:'camera',editor:'editor'};
 const bindings=new Map();
@@ -95,6 +128,10 @@ for(const [k,domain] of Object.entries(domains)){
   assert.equal(sha(opened(path.join(base,file)).bytes),receipt.inputs[file]);
   for(const key of keys)bindings.set(key,file);
  }
+}
+for(const [name,file] of native){
+ assert(!bindings.has(name),name+' already supplied by consolidation');
+ bindings.set(name,file);
 }
 for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // Verify the live owners outside the editor profile. The landscape menu

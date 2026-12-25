@@ -207,6 +207,11 @@ function nwArchiveCanonicalProject(project,m){
   policies:{profile:w.policies.profile,rules:nwArchiveSort(w.policies.rules,x=>[x.targetId,x.actor,x.action].join('|'),m),
    locks:nwArchiveSort(w.policies.locks,x=>x.targetId+'|'+x.aspect,m)}}};
 }
+// Private hints for the history codec. Only the canonical project writer
+// knows the exact UTF-8 extents of both ordered lists. Neither the hints
+// nor the bytes confer validation authority or enter a saved document.
+const NW_PROJECT_RECORD_ENDS=new WeakMap();
+export function nwProjectRecordEnds(bytes){return NW_PROJECT_RECORD_ENDS.get(bytes);}
 // Called only on known validated records. Writes bounded UTF-8, stable
 // code-unit key order, preserves ordered geometry arrays and exact numbers.
 function nwArchiveWrite(root,m,fragmentCache=null,details=false){
@@ -216,7 +221,7 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 // only encoder and escaped field names across records in this one pass.
 function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
  const encoder=new TextEncoder(),fields=new Map();
- let parts,size,nodes,maxDepth,reused;
+ let parts,size,nodes,maxDepth,reused,world,ends;
  function field(k,comma){
   let pair=fields.get(k);
   if(!pair){
@@ -234,6 +239,11 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
    m.spend();nodes+=prepared.nodes-1;maxDepth=Math.max(maxDepth,depth+prepared.maxDepth);
    if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');
    emit(prefix);if(prepared.byteLength>NW_ARCHIVE_LIMITS.bytes-size)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');
+   if(world&&(v===world.entities||v===world.relations)){
+    m.spend(1+Math.ceil(prepared.ends.length/64));
+    ends.push(size+1);
+    for(const end of prepared.ends)ends.push(size+end);
+   }
    m.spend(1+Math.ceil((parts.length+prepared.parts.length)/64));size+=prepared.byteLength;parts=parts.concat(prepared.parts);reused+=prepared.reused;return;
   }
 
@@ -247,12 +257,20 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
    emit(prefix+s);return;
   }
   if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))nwArchiveFail('output number','INTERNAL_VERIFICATION_DEFECT');emit(prefix+String(v));return;}
-  if(Array.isArray(v)){emit(prefix+'[');for(let i=0;i<v.length;i++)write(v[i],depth+1,i?',':'');emit(']');return;}
+  if(Array.isArray(v)){
+   emit(prefix+'[');
+   const records=world&&(v===world.entities||v===world.relations);
+   if(records){m.spend(1+Math.ceil(v.length/64));ends.push(size);}
+   for(let i=0;i<v.length;i++){write(v[i],depth+1,i?',':'');if(records)ends.push(size);}
+   emit(']');return;
+  }
   if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));emit(prefix+'{');
   for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');
  }
  return root=>{
   parts=[];size=nodes=maxDepth=reused=0;
+  world=!fragmentsOnly&&root?.schemaVersion===12&&root.world;
+  ends=world?[]:null;
   write(root,0);
   const text=parts.join('');
   // For ASCII JSON every code unit is exactly one UTF-8 byte. Retain the
@@ -264,6 +282,7 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false){
   }
   const bytes=encoder.encode(text);
   if(bytes.byteLength!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+  if(ends?.length)NW_PROJECT_RECORD_ENDS.set(bytes,Object.freeze(ends));
   return details?{bytes,text,nodes,maxDepth,reused}:bytes;
  };
 }
@@ -398,7 +417,7 @@ function nwOrderedRecords(w,m){
  // A broad edit retains the unchanged canonical sort as its fallback.
  if(es.size+rs.size>(w.entities.length+w.relations.length)/8)return null;
  function merge(old,rest){if(!rest.size)return old;const added=nwArchiveSort([...rest],x=>x.id,m),out=[];let i=0,j=0;while(i<old.length&&j<added.length){m.spend();out.push(old[i].id<added[j].id?old[i++]:added[j++]);}while(i<old.length){m.spend();out.push(old[i++]);}while(j<added.length){m.spend();out.push(added[j++]);}return out;}
- function prepare(records){let byteLength=2+Math.max(0,records.length-1),nodes=1,maxDepth=0,reused=0;const parts=['['];for(let i=0;i<records.length;i++){m.spend(2);const cached=fragments.get(records[i]),f=cached??nwArchiveWrite(records[i],m,null,true);if(cached)reused++;byteLength+=cached?f.byteLength:f.bytes.byteLength;nodes+=f.nodes;maxDepth=Math.max(maxDepth,1+f.maxDepth);if(byteLength>NW_ARCHIVE_LIMITS.bytes)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');if(i)parts.push(',');parts.push(f.text);}parts.push(']');Object.freeze(parts);Object.freeze(records);nwOrderedArrayFragments.set(records,Object.freeze({fragments,parts,byteLength,nodes,maxDepth,reused}));return records;}
+ function prepare(records){let byteLength=2+Math.max(0,records.length-1),nodes=1,maxDepth=0,reused=0;const parts=['['],ends=[];for(let i=0;i<records.length;i++){m.spend(2);const cached=fragments.get(records[i]),f=cached??nwArchiveWrite(records[i],m,null,true);if(cached)reused++;byteLength+=cached?f.byteLength:f.bytes.byteLength;nodes+=f.nodes;maxDepth=Math.max(maxDepth,1+f.maxDepth);if(byteLength>NW_ARCHIVE_LIMITS.bytes)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');if(i)parts.push(',');parts.push(f.text);ends.push(byteLength-1-(records.length-1-i));}parts.push(']');Object.freeze(parts);Object.freeze(records);nwOrderedArrayFragments.set(records,Object.freeze({fragments,parts,ends:Object.freeze(ends),byteLength,nodes,maxDepth,reused}));return records;}
  return {entities:prepare(merge(entities,es)),relations:prepare(merge(relations,rs))};
 }
 export function nwTwoKWriter(value,m,cache=null,details=false){return nwArchiveWrite(value,m,cache,details); }

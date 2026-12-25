@@ -12,6 +12,8 @@ for(const dir of allowed){
 }
 let copied=0;
 function copy(file){
+  // Matches stageSources. This generated qualification cache is never an input.
+  if(file===join('src/native','inactive-2k'))return;
   const from=join(root,file),to=join(out,file);
   const stat=lstatSync(from);
   if(stat.isDirectory()){

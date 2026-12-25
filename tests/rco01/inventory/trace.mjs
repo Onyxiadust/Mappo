@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {resolve,dirname,basename,join,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildPlayable,currentEngineInventory} from '../../../scripts/development/native-playable.mjs';
+import {buildHistoricalBase,historicalEngine} from '../../../scripts/development/rda12b/frozen-engine.mjs';
 import index from './index.cjs';
 import common from '../common.cjs';
 const {base,sha,history,reference,requireCheck:check,writeNew}=common;
@@ -10,14 +10,15 @@ const [dir,out]=process.argv.slice(2);
 check(process.argv.length===4,'USAGE','node --expose-internals inventory/trace.mjs historyDir newTrace.json');
 const dev=join(base,'scripts/development'),read=f=>fs.readFileSync(f,'utf8');
 const rel=f=>relative(base,f).replaceAll('\\','/');
-const native=join(base,'src/native'), html=await buildPlayable();
-const names=new Set((await currentEngineInventory()).modules.map(r=>r.name));
+const native=join(base,'src/native'), html=await buildHistoricalBase();
+const sources=await historicalEngine();
+const names=new Set([...sources.keys()].map(file=>basename(file)));
 const seen=new Set(),order=new Map();
 function visit(file){
   if(dirname(file)===native&&names.has(basename(file)))file=join(native,'engine',basename(file));
   if(seen.has(file))return;
   seen.add(file);
-  const code=read(file),imports=/^\s*import\s+[^;]+?\s+from\s+['"]([^'"]+)['"];?\s*$/gm;
+  const code=sources.get(file)??read(file),imports=/^\s*import\s+[^;]+?\s+from\s+['"]([^'"]+)['"];?\s*$/gm;
   for(const m of code.matchAll(imports))visit(resolve(dirname(file),m[1]));
   order.set(rel(file),code.replace(imports,'').replace(/^export\s+(?=(?:function|class|const|let)\b)/gm,'').replaceAll('</script','<\\/script'));
 }

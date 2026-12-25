@@ -41,7 +41,7 @@ def check(page,row):
 
 if __name__=='__main__':
     engine,html,out=sys.argv[1:]
-    pin=json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']
+    pin=json.loads((HERE.parent/'rdg06/reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app=browser['launch'](pw,engine)
         try:

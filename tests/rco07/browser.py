@@ -340,7 +340,7 @@ def main(args,report):
     # Cross-editor saves, pixels and snapshot IDs must come from the same
     # landscape. Repeat all edits on untouched maps with vegetation as well.
     control = None
-    current = json.loads((TESTS/'rw15/reference.json').read_bytes())['sha256']
+    current = json.loads((TESTS/'rdg06/reference.json').read_bytes())['sha256']
     if args.behavior:
         require(args.sha256==current,'Behavior checks require the current verified editor')
         report['mode'] = 'behavior'

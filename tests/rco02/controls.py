@@ -59,7 +59,14 @@ def run(directory):
     native = subprocess.check_output(['node','--input-type=module','-e',
         'import {buildPlayable} from "./scripts/development/native-playable.mjs";'
         'process.stdout.write(await buildPlayable())'],cwd=directory)
-    check(sha256(native).hexdigest() == REFERENCE, 'Native artifact changed')
+    current = json.loads((ROOT/'tests/rdg06/native.json').read_bytes())
+    check(current['milestone'] == 'RDG-06' and len(native) == current['bytes']
+          and sha256(native).hexdigest() == current['sha256'], 'Native artifact changed')
+    # Replay the original Engine F separately, outside the clean product tree.
+    historical = subprocess.check_output(['node', '--input-type=module', '-e',
+        'import {buildHistoricalBase} from "./scripts/development/rda12b/frozen-engine.mjs";'
+        'process.stdout.write(await buildHistoricalBase())'], cwd=ROOT)
+    check(sha256(historical).hexdigest() == REFERENCE, 'Historical native artifact changed')
     errors = [
         ('unresolved named import', entry, start.replace('import {automaticGround,', 'import {noSuchExport,'),
          'Unresolved import noSuchExport'),
@@ -90,10 +97,10 @@ def run(directory):
 
     # Two different modules deliberately declare the same private constant.
     # The only change to the calculation is an imported test offset of one.
-    helper = module.with_name('offset.js')
+    helper = entry.with_name('offset.js')
     helper.write_text('const edge = 1;\nexport function offset(){return edge}\n',encoding='utf8')
     edited = original.replace('return Math.round(', 'return edge + increment() + Math.round(')
-    module.write_text("import {offset as increment} from './offset.js';\nconst edge=0;\n" + edited,
+    module.write_text("import {offset as increment} from '../offset.js';\nconst edge=0;\n" + edited,
                       encoding='utf8')
     command('stale build after source edit','differs from a fresh source-only build',verify=True)
     command('private names and source edit')
@@ -118,7 +125,8 @@ def run(directory):
     module.write_text(original,encoding='utf8')
     command('restored source')
     check(base == artifact.read_bytes() and evidence == receipt.read_bytes(), 'Restore failed')
-    return dict(passed=True, nativeSha256=REFERENCE, pilotSha256=info['sha256'],
+    return dict(passed=True, nativeSha256=current['sha256'], historicalNativeSha256=REFERENCE,
+                pilotSha256=info['sha256'],
                 cases=cases, liveEdit=pair, restored=True)
 
 

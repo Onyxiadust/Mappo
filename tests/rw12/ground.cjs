@@ -10,9 +10,9 @@ assert([undefined,'--rw12','--rw13','--rw14'].includes(archived));
 assert.equal(process.argv.length,archived?4:3);
 const ref=archived==='--rw12'?require('./reference.json'):
  archived==='--rw13'?require('../rw13/reference.json'):
- archived==='--rw14'?require('../rw14/reference.json'):require('../rw15/reference.json');
+ archived==='--rw14'?require('../rw14/reference.json'):require('../rdg06/reference.json');
 const input=opened(process.argv[2]);
-assert.equal(ref.milestone,archived?'RW-'+archived.slice(4):'RW-15');
+assert.equal(ref.milestone,archived?'RW-'+archived.slice(4):'RDG-06');
 assert.equal(input.sha256,ref.sha256);
 assert.equal(input.bytes.length,ref.bytes);
 const {prefix,suffix}=select(input).cuts;

@@ -21,14 +21,14 @@ else
   npm run pack:preview -- "$src"
   (cd "$src" && npm run build:preview && npm run verify:preview)
 fi
-product=artifacts/preview/MappoStudio-RW-15.html
+product=artifacts/preview/MappoStudio-RDG-06.html
 app="$src/$product"
 cp "$src/artifacts/preview/receipt.json" "$out/A/"
 pin=$(node -e '
   const assert=require("node:assert/strict"), fs=require("node:fs");
-  const expected=require("./tests/rw15/reference.json");
+  const expected=require("./tests/rdg06/reference.json");
   const receipt=JSON.parse(fs.readFileSync(process.argv[1]));
-  assert.equal(expected.milestone,"RW-15");
+  assert.equal(expected.milestone,"RDG-06");
   assert.match(expected.sha256,/^[a-f0-9]{64}$/);
   assert.equal(fs.statSync(process.argv[2]).size,expected.bytes);
   for(const k of ["milestone","sha256","bytes"]) assert.equal(receipt[k],expected[k],k);
@@ -36,6 +36,19 @@ pin=$(node -e '
 ' "$out/A/receipt.json" "$app")
 printf '%s  %s\n' "$pin" "$app" | sha256sum -c -
 case "$suite" in
+  undo-accounting)
+    node --test tests/rdg06/accounting.mjs
+    node --expose-internals tests/rdg06/movement.mjs "$app" "$pin"
+    node --expose-internals tests/rdg06/depth.mjs "$app" 1536 f
+    exit 0 ;;
+  undo-depth)
+    for digit in 0 f; do
+      node --expose-internals tests/rdg06/depth.mjs "$app" 2048 "$digit"
+    done
+    exit 0 ;;
+  undo-firefox|undo-chromium)
+    node --expose-internals tests/rdg06/browser.cjs "$app" "$pin" "${suite#undo-}"
+    exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"
     exit 0 ;;

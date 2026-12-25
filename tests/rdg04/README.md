@@ -8,7 +8,7 @@ Use this procedure on the New World development branch. [AGENTS.md](../../AGENTS
 | --- | --- | --- |
 | Development | Working locally on a patch | Reproduce the failure, check the affected modules and their consumers, then verify the related user journeys. Follow all existing delivery requirements when providing an editor. |
 | Integration | An authorized ordinary push | Native standalone verification, selected unit tests, security checks and applicable browser coverage. An isolated preview change selects paired feature checks from the direct preview matrix. |
-| Qualification | A completed batch, a sensitive change or an uncertain range | All planned native workers, their combined verification, 7 history suites and 24 direct preview suites. Separate approval still governs Grand and release work. |
+| Qualification | A completed batch, a sensitive change or an uncertain range | All planned native workers, their combined verification, 7 history suites and 28 direct preview suites. Separate approval still governs Grand and release work. |
 
 The [native router](../../scripts/development/native-push-routing.mjs) checks the full Git comparison with the push parent, including deletions and both sides of renames. Both workflows use the [same preview rules](../../scripts/development/preview-push-routing.mjs). An eligible change to a listed presentation module can include its tests, documentation and a matching reference update. Feature selections combine across modules. The pin alone cannot establish eligibility. Unknown owners, changed inventory in a pin, missing comparison data, CI policy, save or history changes and world geometry go to qualification. Keep the completed-batch marker even for a small fix.
 

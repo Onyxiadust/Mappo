@@ -12,6 +12,15 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 REF='f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a'
 
+def historical_source(name):
+    # The immutable ledger uses the logical paths from the original checkout.
+    # Read the copies that belong to that revision after an editor update.
+    if name in ('scripts/development/rda12b/elevation.mjs',
+                'src/native/engine/preview-host.js', 'src/native/engine/world-archive.js',
+                'src/native/engine/world-history-bytes.js'):
+        return ROOT/'scripts/development/rda12b/frozen'/(Path(name).name+'.txt')
+    return ROOT/name
+
 def must(ok, message):
     if not ok:
         raise ValueError(message)
@@ -88,7 +97,7 @@ def main(trace,output):
             records.append((stage,r))
     hashes={}
     for f in sorted(files):
-        src=(ROOT/f).resolve()
+        src=historical_source(f).resolve()
         must(src.is_relative_to(ROOT) and src.is_file(),'Missing source or test '+f)
         hashes[f]=sha256(src.read_bytes()).hexdigest()
     for key,chain in versions.items():

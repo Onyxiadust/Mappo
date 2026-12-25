@@ -1,4 +1,4 @@
-// node --expose-internals tests/rw08/catalog.cjs RRS-05.html RW-15.html new-report.json [--rw08]
+// node --expose-internals tests/rw08/catalog.cjs RRS-05.html RDG-06.html new-report.json [--rw08]
 // A source handoff can also use the verified RW-07 preview as the reference.
 const assert=require('node:assert/strict');
 const {opened,reference,writeNew}=require('../rco01/common.cjs');
@@ -6,8 +6,8 @@ const {inspect}=require('../rco05/maps-api.cjs');
 const {checks}=require('../rco05/maps-appearance.cjs');
 const archived=process.argv[5]==='--rw08';
 assert.equal(process.argv.length,archived?6:5);
-const pin=archived?require('./reference.json'):require('../rw15/reference.json');
-assert.equal(pin.milestone,archived?'RW-08':'RW-15');
+const pin=archived?require('./reference.json'):require('../rdg06/reference.json');
+assert.equal(pin.milestone,archived?'RW-08':'RDG-06');
 const [previous,current,report]=process.argv.slice(2);
 const left=opened(previous),right=opened(current);
 assert.equal(right.sha256,pin.sha256);

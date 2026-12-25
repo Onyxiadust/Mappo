@@ -3,7 +3,7 @@
 Record a same-browser reference with --baseline on RW-09. Verify each
 subsequent build with --reference PATH to its verified predecessor.
 Use --rw10 through --rw14 for the archived comparisons. The default verifies
-RW-15 against RW-14. No editor hooks or worker results are replaced.
+RDG-06 against RW-14. No editor hooks or worker results are replaced.
 """
 import argparse
 from hashlib import sha256
@@ -175,14 +175,15 @@ def main():
     archived.add_argument('--rw12',action='store_true',help='Verify archived RW-12 against RW-11')
     archived.add_argument('--rw13',action='store_true',help='Verify archived RW-13 against RW-12')
     archived.add_argument('--rw14',action='store_true',help='Verify archived RW-14 against RW-13')
+    archived.add_argument('--rw15',action='store_true',help='Verify archived RW-15 against RW-14')
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument('--baseline',action='store_true')
     mode.add_argument('--reference',type=Path)
     args=ap.parse_args()
     require(not args.output.exists(), 'Use a fresh report path')
-    versions = {'rw10':'rw09', 'rw11':'rw10', 'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14'}
-    candidate = next((k for k in versions if getattr(args,k,False)), 'rw15')
-    require(not args.baseline or candidate=='rw15', 'Use --reference for archived comparisons')
+    versions = {'rw10':'rw09', 'rw11':'rw10', 'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14'}
+    candidate = next((k for k in versions if getattr(args,k,False)), 'rdg06')
+    require(not args.baseline or candidate=='rdg06', 'Use --reference for archived comparisons')
     prior = versions[candidate]
     expected=pin('rw09' if args.baseline else candidate)
     require(digest(args.html)==expected, 'Wrong build')

@@ -13,7 +13,7 @@ const read=path=>path===fixture?"test('fixture',()=>{});":readFileSync(new URL('
 const camera='src/consolidation/camera/travel/restore.js';
 const cliff='src/consolidation/camera/terrain/cliff-stamps.js';
 const decor='src/consolidation/decorations/editor/library.js';
-const pin='tests/rw15/reference.json';
+const pin='tests/rdg06/reference.json';
 const native=(paths,extra={})=>derivePushRoute({
  source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',
  paths,read,readBefore:read,...extra,
@@ -157,7 +157,8 @@ test('the required planner owns both matrices and retains all historical and dir
  const runner=read('tests/rco08/ci.sh');
  const expected='isolation inventory builds maps input firefox chromium artistic interaction redraw '+
   'zoom-firefox zoom-chromium rivers-firefox rivers-chromium startup-firefox startup-chromium '+
-  'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium';
+  'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium '+
+  'undo-accounting undo-depth undo-firefox undo-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
 });

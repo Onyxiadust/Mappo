@@ -9,7 +9,8 @@ const pairs=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
 const features=['zoom','rivers','startup','layers','contours','valleys','decor'];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
- 'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features)
+ 'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
+ 'undo-accounting','undo-depth',...pairs(['undo'])
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -66,7 +67,7 @@ const regressions=new Map([
      'rw07/valleys':'valleys','rw08/browser':'decor'})
    .map(([file,suite])=>['tests/'+file+'.py',pairs([suite])])
 ]);
-const reference='tests/rw15/reference.json';
+const reference='tests/rdg06/reference.json';
 const digest=text=>createHash('sha256').update(text).digest('hex');
 export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
@@ -77,7 +78,7 @@ export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('doc
 // digest. Each direct job rebuilds and verifies both the byte count and SHA.
 function checkReference(read,readBefore,pins){
  const prior=JSON.parse(readBefore(reference)),next=JSON.parse(read(reference));
- assert.equal(prior.milestone,'RW-15');
+ assert.equal(prior.milestone,'RDG-06');
  assert.match(next.sha256,/^[a-f0-9]{64}$/);
  assert(Number.isSafeInteger(next.bytes)&&next.bytes>0);
  for(const [key,value] of pins){

@@ -82,7 +82,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--blocked',action='store_true')
     args = parser.parse_args()
-    pin = json.loads((HERE.parent/'rw15/reference.json').read_bytes())['sha256']
+    pin = json.loads((HERE.parent/'rdg06/reference.json').read_bytes())['sha256']
     with sync_playwright() as pw:
         app = browser['launch'](pw,args.engine)
         try:

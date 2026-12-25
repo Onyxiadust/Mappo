@@ -2,7 +2,7 @@
 // Unique top-level names preserve module semantics in the flat offline bundle.
 import {NwDiagnosticError} from './world-diagnostic.js';
 import {nwIsNativeWorkMeter} from './world-structure.js';
-import {NW_ARCHIVE_LIMITS} from './world-archive.js';
+import {NW_ARCHIVE_LIMITS,nwProjectRecordEnds} from './world-archive.js';
 const NW_HISTORY_MANIFEST_LINKS=new WeakMap();
 const NW_HISTORY_BYTE_PAIRS=new WeakMap(),NW_HISTORY_BYTE_MAX=NW_ARCHIVE_LIMITS.bytes;
 const NW_HISTORY_BYTE_GEAR=Array.from({length:256},(_,i)=>{let x=(i+1)*2654435761|0;x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;});
@@ -10,7 +10,8 @@ function nwHistoryBytesFail(){throw new NwDiagnosticError('INTERNAL_VERIFICATION
 function nwHistoryBytesCheck(m){if(!nwIsNativeWorkMeter(m))nwHistoryBytesFail();}
 function nwHistoryBytesData(pair){const p=NW_HISTORY_BYTE_PAIRS.get(pair);if(!p)nwHistoryBytesFail();return p;}
 function nwHistoryBytesEqualRange(a,b,start,end,m){if(a.length!==end-start)return false;m.spend(Math.max(1,Math.ceil(a.length/64)));for(let i=0;i<a.length;i++)if(a[i]!==b[start+i])return false;return true;}
-// Content-defined boundaries survive insertions; hash collisions always receive
+// Canonical projects use record boundaries. Other binary inputs keep the
+// content-defined codec. Hash collisions always receive
 // exact byte comparison. There is no global strong pool or cross-world cache.
 export function nwPackHistoryBytes(before,after,retained,m,fluent=false){
  return nwPackSnapshots(before,after,retained,m,fluent,null);
@@ -67,10 +68,11 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared,baseOnly=false)
      }
     }
    }
-   if(!chunk){m.spend(Math.max(1,Math.ceil((end-start)/64)));chunk=Object.freeze({key,bytes:bytes.slice(start,end)});list.push(chunk);pool.set(key,list);}
+   if(!chunk){m.spend(Math.max(1,Math.ceil((end-start)/64)));chunk=Object.freeze({key,bytes:new Uint8Array(bytes.subarray(start,end))});list.push(chunk);pool.set(key,list);}
    chunks.push(chunk);
   }
-  let start=0;
+  const ends=fluent&&nwProjectRecordEnds(bytes);
+  let start=0,record=0;
   while(start<bytes.length){
    // Exact private bytes at a known reset boundary can replace rehashing.
    // This table belongs to this packing call;it grants no validation authority.
@@ -87,18 +89,37 @@ function nwPackSnapshots(before,after,retained,m,fluent,prepared,baseOnly=false)
     if(!prepared&&shift!==0){m.spend();const shifted=anchors.get(start-shift),shiftedEnd=start+(shifted?.bytes.length??0);if(shifted&&shifted!==known&&shiftedEnd<=bytes.length&&nwHistoryBytesEqualRange(shifted.bytes,bytes,start,shiftedEnd,m)){m.spend();chunks.push(shifted);start=shiftedEnd;continue;}}
    }
    let end=start,rolling=0,hash=2166136261;
-   while(end<bytes.length){const value=bytes[end++];rolling=((rolling<<1)+NW_HISTORY_BYTE_GEAR[value])>>>0;hash=Math.imul(hash^value,16777619);const n=end-start;if(n>=2048||n>=128&&(rolling&511)===0)break;}
+   if(ends){
+    // Group adjacent small records, splitting oversized ones at 2 KiB.
+    // A shifted record boundary can restore sharing after insert/delete.
+    // It only suggests a cut. The next anchor still compares every byte.
+    const limit=Math.min(bytes.length,start+2048),shift=bytes.length-before.length;
+    while(record<ends.length&&ends[record]<=start)record++;
+    while(record<ends.length&&ends[record]<=limit){
+     end=ends[record++];
+     if(end-start>=1024||anchors&&shift&&anchors.has(end-shift))break;
+    }
+    if(end===start||record===ends.length&&bytes.length<=limit)end=limit;
+    for(let i=start;i<end;i++)hash=Math.imul(hash^bytes[i],16777619);
+   }else while(end<bytes.length){const value=bytes[end++];rolling=((rolling<<1)+NW_HISTORY_BYTE_GEAR[value])>>>0;hash=Math.imul(hash^value,16777619);const n=end-start;if(n>=2048||n>=128&&(rolling&511)===0)break;}
    if(fluent)m.spend(Math.max(1,Math.ceil((end-start)/64)));
    emit(start,end,hash);start=end;
   }
   const manifest=Object.freeze({length:bytes.length,chunks:Object.freeze(chunks)});
   if(fluent){
-   // A symbol names a storage dependency without retaining an older manifest.
-   // The delta is only an exact object-identity inventory of byte chunks.
-   const base=previous??(anchors?beforeManifest:null),link=base?NW_HISTORY_MANIFEST_LINKS.get(base):null;
-   let additions=null;
-   if(link){const known=prepared?.offsets??new Set();if(!prepared)for(const chunk of base.chunks){m.spend();known.add(chunk);}additions=[];for(const chunk of chunks){m.spend();if(!known.has(chunk))additions.push(chunk);}Object.freeze(additions);}
-   NW_HISTORY_MANIFEST_LINKS.set(manifest,{key:Symbol(),base:link?.key??null,additions});
+   // Retention walks newest first. Record which parent slots are absent
+   // here so those are the only chunks to add when extending the window.
+   // Never hold a parent, or any dropped bytes, through this metadata.
+   const base=previous??(anchors?beforeManifest:null),link=base&&NW_HISTORY_MANIFEST_LINKS.get(base);
+   let removed=null;
+   if(link){
+    m.spend(1+chunks.length+base.chunks.length);
+    const present=new Set(chunks);
+    removed=[];
+    for(let i=0;i<base.chunks.length;i++)if(!present.has(base.chunks[i]))removed.push(i);
+    Object.freeze(removed);
+   }
+   NW_HISTORY_MANIFEST_LINKS.set(manifest,{key:Symbol(),base:link?.key??null,removed});
   }
   return manifest;
  }
@@ -140,29 +161,86 @@ export function nwUnpackHistoryBytes(pair,side,m){
 // tables and pair headers. It is not a JS-heap measurement. Count only actual
 // shared private chunk objects,never hashes or merely equal unshared buffers.
 export function nwHistoryStorage(entries,m,exhaustive=false){
- nwHistoryBytesCheck(m);const sharedCanvases=new Set(),chunks=new Set(),buffers=new Set(),scribes=new Set(),manifests=new Set(),storageKeys=new Set();let total=0,manifestBytes=0,chunkBytes=0,rawBytes=0,scribeBytes=0;
- for(const entry of entries){
-  m.spend();
-  if(entry.themeEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.artworkUpdateEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.presetEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.matchingBytes){m.spend();if(!Number.isSafeInteger(entry.matchingBytes)||entry.matchingBytes<0)nwHistoryBytesFail();rawBytes+=entry.matchingBytes;total+=entry.matchingBytes;}
-  if(entry.matchingEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.artworkBytes){m.spend();if(!Number.isSafeInteger(entry.artworkBytes)||entry.artworkBytes<0)nwHistoryBytesFail();rawBytes+=entry.artworkBytes;total+=entry.artworkBytes;}
-  if(entry.artworkEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.sharedCanvasBytes){
-   m.spend();
-   const value=entry.beforeCanvas,n=entry.sharedCanvasBytes;
-   if(!value||value!==entry.afterCanvas||!Object.isFrozen(value)||!Number.isSafeInteger(n)||n<=0)nwHistoryBytesFail();
-   if(!sharedCanvases.has(value)){sharedCanvases.add(value);rawBytes+=n;total+=n;}
-  }
-  if(entry.canvasBytes){m.spend();if(!Number.isSafeInteger(entry.canvasBytes)||entry.canvasBytes<0)nwHistoryBytesFail();rawBytes+=entry.canvasBytes;total+=entry.canvasBytes;}
-  if(entry.canvasEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.scatterEdit){if(!Number.isSafeInteger(entry.bytes)||entry.bytes<0)nwHistoryBytesFail();rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.paletteEdit){rawBytes+=entry.bytes;total+=entry.bytes;continue;}
-  if(entry.packed){total+=32;manifestBytes+=32;for(const manifest of nwHistoryBytesData(entry.packed).manifests){m.spend();if(manifests.has(manifest))continue;manifests.add(manifest);const link=NW_HISTORY_MANIFEST_LINKS.get(manifest),header=32+8*manifest.chunks.length+(link?96+8*(link.additions?.length??0):0);total+=header;manifestBytes+=header;const visit=!exhaustive&&link?.base&&storageKeys.has(link.base)?link.additions:manifest.chunks;if(link)storageKeys.add(link.key);for(const chunk of visit){m.spend();if(!chunks.has(chunk)){chunks.add(chunk);const n=32+chunk.bytes.byteLength;chunkBytes+=n;total+=n;}}}}
-  else for(const b of [entry.beforeBytes,entry.afterBytes]){m.spend();if(!(b instanceof Uint8Array))nwHistoryBytesFail();if(!buffers.has(b.buffer)){buffers.add(b.buffer);rawBytes+=b.buffer.byteLength;total+=b.buffer.byteLength;}}
-  if(entry.scribe&&!scribes.has(entry.scribe)){scribes.add(entry.scribe);scribeBytes+=entry.scribe.retainedBytes;total+=entry.scribe.retainedBytes;}
+ return nwHistoryInventory(entries,m,exhaustive,null);
+}
+// Take the largest suffix that fits. Each older entry adds only its own
+// references and the chunks dropped by a child already in the window.
+// Local scratch only: cancellation, a failed meter or a discarded Redo
+// branch cannot mutate the committed inventory.
+export function nwRetainHistory(entries,m,limit,byteLimit){
+ const first=Math.max(0,entries.length-limit);
+ return nwHistoryInventory(entries.slice(first),m,false,byteLimit);
+}
+function nwHistoryInventory(entries,m,exhaustive,byteLimit){
+ nwHistoryBytesCheck(m);
+ const appearances=new Map(),chunks=new Set(),buffers=new Set(),scribes=new Set(),manifests=new Set(),departures=new Map();
+ let manifestBytes=0,chunkBytes=0,rawBytes=0,scribeBytes=0;
+ const total=()=>manifestBytes+chunkBytes+rawBytes+scribeBytes;
+ function raw(n){
+  if(!Number.isSafeInteger(n)||n<0)nwHistoryBytesFail();
+  rawBytes+=n;
  }
- return Object.freeze({bytes:total,manifestBytes,chunkBytes,rawBytes,scribeBytes,chunks:chunks.size,scribes:scribes.size});
+ function appearance(value,n){
+  m.spend();
+  if(!value){raw(n);return;}
+  if(!Object.isFrozen(value)||!Number.isSafeInteger(n)||n<=0)nwHistoryBytesFail();
+  if(appearances.has(value)){
+   if(appearances.get(value)!==n)nwHistoryBytesFail();
+   return;
+  }
+  appearances.set(value,n);raw(n);
+ }
+ function visit(chunk){
+  m.spend();
+  if(!chunks.has(chunk)){chunks.add(chunk);chunkBytes+=32+chunk.bytes.byteLength;}
+ }
+ function addManifest(manifest){
+  m.spend();
+  if(manifests.has(manifest))return;
+  manifests.add(manifest);
+  const link=NW_HISTORY_MANIFEST_LINKS.get(manifest);
+  manifestBytes+=32+8*manifest.chunks.length+(link?96+8*(link.removed?.length??0):0);
+  const slots=!exhaustive&&link&&departures.get(link.key);
+  if(slots){for(const i of slots)visit(manifest.chunks[i]);}
+  else for(const chunk of manifest.chunks)visit(chunk);
+  if(link?.base&&!exhaustive)departures.set(link.base,link.removed);
+ }
+ function add(entry){
+  m.spend();
+  if(entry.appearancePairs){
+   for(const [before,after,a,b] of entry.appearancePairs){
+    appearance(before,a);appearance(after,b);
+   }
+  }
+  if(entry.sharedCanvasBytes!==undefined){
+   if(!entry.beforeCanvas||entry.beforeCanvas!==entry.afterCanvas)nwHistoryBytesFail();
+   appearance(entry.beforeCanvas,entry.sharedCanvasBytes);
+  }
+  if(entry.matchingBytes){m.spend();raw(entry.matchingBytes);}
+  if(entry.artworkBytes){m.spend();raw(entry.artworkBytes);}
+  if(entry.canvasBytes){m.spend();raw(entry.canvasBytes);}
+  if(entry.themeEdit||entry.artworkUpdateEdit||entry.presetEdit||entry.matchingEdit||
+     entry.artworkEdit||entry.canvasEdit||entry.scatterEdit||entry.paletteEdit){
+   raw(entry.bytes);return;
+  }
+  if(entry.packed){
+   manifestBytes+=32;
+   const pair=nwHistoryBytesData(entry.packed).manifests;
+   addManifest(pair[1]);addManifest(pair[0]);
+  }else for(const b of [entry.beforeBytes,entry.afterBytes]){
+   m.spend();if(!(b instanceof Uint8Array))nwHistoryBytesFail();
+   if(!buffers.has(b.buffer)){buffers.add(b.buffer);raw(b.buffer.byteLength);}
+  }
+  if(entry.scribe&&!scribes.has(entry.scribe)){scribes.add(entry.scribe);scribeBytes+=entry.scribe.retainedBytes;}
+ }
+ for(let i=entries.length-1;i>=0;i--){
+  const prior=total();
+  add(entries[i]);
+  if(byteLimit!==null&&total()>byteLimit){
+   if(i===entries.length-1)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','History capacity exceeded');
+   return {history:entries.slice(i+1),total:prior};
+  }
+ }
+ if(byteLimit!==null)return {history:entries,total:total()};
+ return Object.freeze({bytes:total(),manifestBytes,chunkBytes,rawBytes,scribeBytes,chunks:chunks.size,scribes:scribes.size});
 }

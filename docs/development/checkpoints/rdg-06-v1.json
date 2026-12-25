@@ -1,0 +1,343 @@
+{
+  "milestone": "RDG-06",
+  "date": "2026-12-25",
+  "base": "0b68d8f7542c9f0e51c09d69fbdd32aa2adbeb1a",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Owner approved deterministic history, shared appearance accounting, direct movement and local qualification. Schema 12, archive, permissions, work caps and storage caps retained.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "d5350444dbe79bbd1a1281fb1912992e973ba2fbedc5a3af03dd6f62ecf0f7a3",
+    "README.md": "4c19dcb9bee6bd80731f811f6d93596fddb04d6ffc21ca1400b4c64be1a34c93",
+    "scripts/development/consolidation/build.mjs": "b298dfa879be235a5fb9f5d2abf4c4b7bf0e6d3ad041d4d479e69f2cd941bcf3",
+    "scripts/development/consolidation/compile.mjs": "1e672d2e3d1cb137a652efd12735e710cd34c1fe76c099729ffa066342a79fe0",
+    "scripts/development/consolidation/package.mjs": "b7c5ebcd6bb2c434ec872fb7afff6f81aaafaa0185fbda0e205526e733786442",
+    "scripts/development/preview-evidence.mjs": "843bc34f7590e1b697df9b08538b36684b9bea26f3a76a814a61ad4e0eeffe95",
+    "scripts/development/preview-push-routing.mjs": "09756ab8ed440b334dfba1f0efa8d56e6c0e5b7f89277b2751abf7de0d671176",
+    "scripts/development/rda12b/elevation.mjs": "1a321bf23fafafe31471cd4e03fc0a937f0c2ef95ee638e22ec04db9207b4531",
+    "scripts/development/rda12b/frozen-engine.mjs": "c384c733b5ae57d7980fdb802ff01887e13c075feee7ec544ef381b426a3595d",
+    "scripts/development/rda12b/frozen/elevation.mjs.txt": "5a06ebd30733a93e3ed4bf8eebf356ead72007e7d0794a00825b9871340db95d",
+    "scripts/development/rda12b/frozen/manifest.json": "2165f9400b1583db96984cb8f8297ed51d4e1aeb8236567048f0ce137e17749e",
+    "scripts/development/rda12b/frozen/preview-host.js.txt": "d35402c0f812b76a3414d857173e9f1016f11068c7a9921b20ce45c2c3dbc96a",
+    "scripts/development/rda12b/frozen/world-archive.js.txt": "9d34d16959da291de3e76c56b2432fd5a996eb2f53ff387c54ce9bb000c6f12b",
+    "scripts/development/rda12b/frozen/world-history-bytes.js.txt": "ab971d4a9b21930c79242fc22b8789caae04104e756a0d8bcdb80ff3ec16f78b",
+    "scripts/development/royal-palette-rp10-render-parity.mjs": "9d8426f88447280a3946e7adf09bf9f083d374b09f5f3c79952f1f78ea97b935",
+    "src/consolidation/elevation/transactions/validate-review.js": "f21edeafb653c822627cefc97a594e130f45d7c09c53ba5f0e65d09181f4aba6",
+    "src/native/engine/manifest.json": "24b8540935279cd7e4dc37ef1cb60ed61394798aa6dc60bfc8ba7dbdb609911e",
+    "src/native/engine/preview-host.js": "83b9c0a1bad07ec3f41ed139d4c8ac0e00f20016b47ef9e76afba503fa26fb67",
+    "src/native/engine/world-archive.js": "9ae8cde580bc8e7d96f782fbb8178c5e617132c2054e01b93bfca52956747ecd",
+    "src/native/engine/world-history-bytes.js": "0dfc57b873122a8453999e089e5a620d05f0a21e09fbebd83007f4c343ff81ca",
+    "tests/native-current-engine.test.js": "3d6335b75264baf8e9589119d0b628a6585fc3da0e4d91186ebcded6935f59d1",
+    "tests/native-palette-rp10.test.js": "88c609ad2a97e1b9d5bd15a4979af7b2eb81dac60c5e55f4da20ae510aa3fb91",
+    "tests/rco01/check_evidence.py": "13ed3046edf32aff1422c8f25fe1e4c867c250e0261d9aa1efbaf1a623764507",
+    "tests/rco01/inventory/join.py": "858a0671f74bf17ab3cdc4304f3a25372b6164280c2e223d9df811e2459b6ad5",
+    "tests/rco01/inventory/trace.mjs": "6ee831598eeed0217d5d12b6e7cbeafb57efab0a51e6b006b4e5da2d6fa3b3d0",
+    "tests/rco02/controls.py": "b108e9fc2748c3850107dc628ae2223586a55512be3a50ff8c32c3ced5b07635",
+    "tests/rco05/maps-appearance.cjs": "3e2fe6510805b6be5dffa6c3d2f8d2c8af753b405d889fbc81c81340d55cfb42",
+    "tests/rco05/shoreline.cjs": "ad953d69f89d15a2ad34291409203cf253fa89bb37e8a77ee30004d093cc6416",
+    "tests/rco07/browser.py": "d99df87adae71fbc6070a14a8de747494755367b53483490beaa9a8e7b85f45a",
+    "tests/rco07/picking.cjs": "ce238bc605e8c74aa7eba440a440f10a8313bb1f53194627f0abd9f5b94214a1",
+    "tests/rco07/redraw.cjs": "614512895d8d1823846beca6191e3a67cc0d26a89b7f5f66bc3f8e4488e620a8",
+    "tests/rco07/redraw.py": "346ca2168f0ccd1279e56350e93a858ee2a3bbe8d95b375181f11f8119fec9a4",
+    "tests/rco08/README.md": "52639a9d5476021683ea2387766929e9c097d3cd1703a774da24a2432af0008b",
+    "tests/rco08/build_resources.py": "37dd5eaaa256f0461595b3f116bbcdec73182512b21310ba6c311d80e3b06ce1",
+    "tests/rco08/ci.sh": "f7b0c5f99ee35262ede0e0e4b42aedf100eaa0586043ec0cb128cfa4c61edfbc",
+    "tests/rco08/controls.py": "d1e6ff5fabb8b6d6a8b2da34e1d6ee0ea9f8851068ca894b385d166d84ddc162",
+    "tests/rco08/coverage.cjs": "958d1c9791a5110970f651fb0026406652f7cbb7410dc94751b12f7c998843b1",
+    "tests/rco08/isolation.py": "ce1ff89ac75e3f3ef01d3258ad5a5297ef75cabc9b947302aaff41c8c51f9851",
+    "tests/rco08/maps-extra.cjs": "fe7938f182a7afc7c91cef23da9b1362adb74dfded919ecee775bf3721fdb2d5",
+    "tests/rco08/maps.md": "d5152dab1ab133aa7bd6d5d641e2bc35255dcfbff63e15e14a6d0c8f6211b72e",
+    "tests/rco08/structure.cjs": "34a0eea6ddb7cdbbdb2749d3b6fbb9bc09508677f9666ddd51da6e0f87d03403",
+    "tests/rdg04/README.md": "5f2e4f9440adafe17ecda46474e7de4082dd808c6805bb90656802557daaf614",
+    "tests/rdg04/routing.test.mjs": "cf4e04f8cf87d6156dbefeea1faaa292ab47d0b7a2c6b790795b869fb810e0dc",
+    "tests/rdg05/README.md": "e2763567ab745866398009dcc1b3a052efa79ac7711a495bfb26a501e19d79a4",
+    "tests/rdg05/evidence.test.mjs": "36f58e61218a2ab2adf7f2a99788f9f1b408a52083f3b4da3407775a87d757e9",
+    "tests/rdg06/README.md": "d8f6acad8bdb4130241cc4777e514abf1a12db0387c22f8ffe11c233a5dc46a1",
+    "tests/rdg06/accounting.mjs": "db7512262618307e1cc7cd5be52535f1b43eeded87d2cb4d775b690bd653d60e",
+    "tests/rdg06/browser.cjs": "703ea5018f28c73567e2491bec27734f263da67e19e3b6065607d3fffd9ec01f",
+    "tests/rdg06/depth.mjs": "b66734e3709958ecfe2a7449e3f489d92489df6a702f2b1f3771be8e79e15a8d",
+    "tests/rdg06/movement.mjs": "0b05439ce55ee641d72f95a6b0f804d3b28a6002ea9550f4b4095a0c95229c29",
+    "tests/rdg06/native.json": "d8378570d56681a064ca071a6ea2315e7c7ad975a1c6c2b8bb263b585732c9fb",
+    "tests/rdg06/reference.json": "dc2f9bb145f5a84da8652d9bd43ef6277ec0d160a90e0c6ad2c287b25c21a1a8",
+    "tests/rw02/idle.py": "3ffe93a1dc9556fb54bbce849da5723475b215c0714ab412968affc0c8a38c91",
+    "tests/rw03/rivers.py": "9215feb31ce94afbdc09fe0f79c549560c60bda1c6b1f5c5cc2d8e8df8d6efcb",
+    "tests/rw04/startup.py": "faec5e1e60c6ed7e953289551a63493b95941a9be8e76de8cd494bdad663c075",
+    "tests/rw05/layers.py": "110df9a174e0c1459918b1f385173728a2bb726c2e073e9af295c28fcbb2eaba",
+    "tests/rw05/pan.py": "ae24478d8242f51c72e40588669364d5edc8d75ddd4cc76b42d0fe9c8674c950",
+    "tests/rw06/geometry.cjs": "5103de656f72e3618fa89c0e2cd711722129b044733080cf75efd91d40860d65",
+    "tests/rw06/loaded.py": "ea0b4b8ca1b7225339726589d896ec61473a9cfb6624d5a167ba0bea5368cdb4",
+    "tests/rw06/open.py": "1b4b184d39c047925aa07b3717fcd0ba84a76a8eb561405a93b3358415162552",
+    "tests/rw06/reference_view.py": "f592cc87fae73a15552e40c6f0d82e2972c1853f2c14180cd32eb26648732a2b",
+    "tests/rw07/valleys.py": "c751c8da78e6a3bd27c6c39caf306e01a59d75c03504f75662e06d2e038d73db",
+    "tests/rw08/browser.py": "89bc6647e4ac49f4ec0a4e12a1db0a2552971d5acb3d6ea62b7310e0a392f815",
+    "tests/rw08/catalog.cjs": "e1331a74e05169b6b654f90cb299aaa7b9c73e059b9b5e6d8662320f80321c3c",
+    "tests/rw08/preferences.cjs": "bdaf61697b5cc889ccf3d72da43c9f0e2a9e01796ae471be6a47b10f74fdd0e8",
+    "tests/rw09/cache.cjs": "ab208a4a79f605866834d4be0dc96b690d45187e087f2da333091d162355691a",
+    "tests/rw09/first-motion.py": "c0909df22eac280ae15ffe96eab0d3e48451312b4bb87e58fa5e4a116c72dcb4",
+    "tests/rw10/restore.cjs": "395b191886fb5e25987ad6b6441087a4327710cb53ad363ef08c7da06169ab95",
+    "tests/rw10/settle.py": "fb0cfcf3e7f61d78e72cce1dc1dfa14fccfcbc9a24a7fcf1db704bfb21a242e9",
+    "tests/rw12/artwork.py": "6e0b8758ae89e34bacb74a00b90ebedb30823a50cc7a8229fefeee1485d0cb3d",
+    "tests/rw12/ground.cjs": "4f149a7ade6849abd2d12116b1907cfcdc4b50072945dca2d3adf4d16b9642b6",
+    "tests/rw12/shadows.cjs": "4e0d60775a64c2db568ad5f9579f79a042f97eeb79da707b3378194aeaa3a910",
+    "tests/rw13/water.cjs": "b2227b9f8e2a3f113861d73e69d9b2b308df5567f68d3ad4f8a702e680eee2b9",
+    "tests/rw15/README.md": "03c947ce30bedaacca4d8f0ae01b917473b7cb2fc569676585eb84490af2db5e",
+    "tests/rw15/brush.py": "3a770322645a8814942b5d7967e0b6be961706c34a43d1902e814e3525785afc",
+    "tests/rw15/camera.py": "28a2c6a1f5165059c45f9c6187f26b7369aaafcad784359a440012b7048c86ac",
+    "tests/rw15/generation.cjs": "b90491ee0d22b6e5c8ce4ae4c31cbc6dad272e3d9273cbb65afca33eda0f3813",
+    "tests/rw15/high.py": "17510f864d90a4f6f8b1af96d80ceb21a8cda396559153fb8eb2cca289ef577d",
+    "tests/rw15/studio.cjs": "8c84918975646b006053d60dacd75e6816722b79944f1c5e56ffde42ab54ec93",
+    "tests/rw15/trees.py": "b0ebf6d7de137663c5af9271db3b3b678f358dd360210cd0091bd5084ca9cf35",
+    "tests/rw15/wildmere.py": "58c79e3d34e82d348be6964e02f100429334fa51aa65917c090ec3b02eb2b8d8"
+  },
+  "editor": {
+    "file": "MappoStudio-RDG-06.html",
+    "sha256": "b7083adeff99539519a7dbd01e81ac9152e3da3f5d5408f0a3bd2b6894f82fe8",
+    "bytes": 4600388,
+    "receipt": "afc2a082e37a421b8fa60a1f038c140777913cdc41806bb912f50463ec0ad76f",
+    "native": {
+      "milestone": "RDG-06",
+      "sha256": "5cbdfd51c1fe2f77745c583e0a11d8c401ee2d95fea1dd5f69693947f15cff24",
+      "bytes": 3588149,
+      "inventorySha256": "676e33c881956e4ea47200690d2c89fabe330bb3c1d58e3b739186d02d41f885",
+      "referenceSha256": "bad74c41502ec74e76fa2948e99b5297cbddaa9acd7798e151e512dbc9398935"
+    },
+    "archive": {
+      "MappoStudio-RDG-06-source-and-tests.zip": "9fc78084a979313ca6503959727ef9475a471a2833799cd958f5ac6ea6653075"
+    }
+  },
+  "local": {
+    "node": "v24.24.0",
+    "profiles": [
+      {
+        "digit": "0",
+        "extra": true,
+        "setup": 5000635,
+        "review": 1270430,
+        "apply": 3753868,
+        "history": {
+          "undo": 1,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 13049354,
+          "byteLimit": 16777216
+        },
+        "preparing": {
+          "history-prepare": 408849,
+          "history-review": 115705
+        },
+        "applying": {
+          "apply-reconstruction": 2035349,
+          "canonical": 984701,
+          "history-comparison": 201848,
+          "history-retention": 4919,
+          "apply-geometry-registration": 22280
+        }
+      },
+      {
+        "digit": "0",
+        "extra": false,
+        "setup": 3357815,
+        "review": 1265835,
+        "apply": 3751547,
+        "history": {
+          "undo": 2,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 13091416,
+          "byteLimit": 16777216
+        },
+        "preparing": {
+          "history-prepare": 320559,
+          "history-review": 115788
+        },
+        "applying": {
+          "apply-reconstruction": 2035367,
+          "canonical": 984843,
+          "history-comparison": 201848,
+          "history-retention": 4926,
+          "apply-geometry-registration": 22287
+        }
+      },
+      {
+        "digit": "f",
+        "extra": true,
+        "setup": 5000635,
+        "review": 1270430,
+        "apply": 3753868,
+        "history": {
+          "undo": 1,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 13049354,
+          "byteLimit": 16777216
+        },
+        "preparing": {
+          "history-prepare": 408849,
+          "history-review": 115705
+        },
+        "applying": {
+          "apply-reconstruction": 2035349,
+          "canonical": 984701,
+          "history-comparison": 201848,
+          "history-retention": 4919,
+          "apply-geometry-registration": 22280
+        }
+      },
+      {
+        "digit": "f",
+        "extra": false,
+        "setup": 3357815,
+        "review": 1265835,
+        "apply": 3751547,
+        "history": {
+          "undo": 2,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 13091416,
+          "byteLimit": 16777216
+        },
+        "preparing": {
+          "history-prepare": 320559,
+          "history-review": 115788
+        },
+        "applying": {
+          "apply-reconstruction": 2035367,
+          "canonical": 984843,
+          "history-comparison": 201848,
+          "history-retention": 4926,
+          "apply-geometry-registration": 22287
+        }
+      }
+    ],
+    "retention": [
+      {
+        "target": 1536,
+        "digit": "f",
+        "i": 33,
+        "review": 905419,
+        "apply": 2888017,
+        "undo": 32,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 10463784,
+        "byteLimit": 16777216
+      },
+      {
+        "target": 2048,
+        "digit": "0",
+        "i": 33,
+        "review": 1349029,
+        "apply": 3754054,
+        "undo": 32,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 14308799,
+        "byteLimit": 16777216
+      },
+      {
+        "target": 2048,
+        "digit": "f",
+        "i": 33,
+        "review": 1349029,
+        "apply": 3754054,
+        "undo": 32,
+        "redo": 0,
+        "limit": 32,
+        "bytes": 14308799,
+        "byteLimit": 16777216
+      }
+    ],
+    "browsers": [
+      {
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "b7083adeff99539519a7dbd01e81ac9152e3da3f5d5408f0a3bd2b6894f82fe8",
+        "large": [
+          {
+            "digit": "0",
+            "direct": {
+              "review": 1270429,
+              "apply": 3753055,
+              "bytes": 13049354
+            },
+            "coordinated": {
+              "review": 1349028,
+              "apply": 3753062,
+              "bytes": 13049362
+            }
+          },
+          {
+            "digit": "f",
+            "direct": {
+              "review": 1270429,
+              "apply": 3753055,
+              "bytes": 13049354
+            },
+            "coordinated": {
+              "review": 1349028,
+              "apply": 3753062,
+              "bytes": 13049362
+            }
+          }
+        ],
+        "small": {
+          "moves": 33,
+          "undo": 32,
+          "redo": 32,
+          "bytes": 43867
+        }
+      },
+      {
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "b7083adeff99539519a7dbd01e81ac9152e3da3f5d5408f0a3bd2b6894f82fe8",
+        "large": [
+          {
+            "digit": "0",
+            "direct": {
+              "review": 1270439,
+              "apply": 3753519,
+              "bytes": 13049354
+            },
+            "coordinated": {
+              "review": 1349028,
+              "apply": 3753510,
+              "bytes": 13049362
+            }
+          },
+          {
+            "digit": "f",
+            "direct": {
+              "review": 1270429,
+              "apply": 3753470,
+              "bytes": 13049354
+            },
+            "coordinated": {
+              "review": 1349028,
+              "apply": 3753476,
+              "bytes": 13049362
+            }
+          }
+        ],
+        "small": {
+          "moves": 33,
+          "undo": 32,
+          "redo": 32,
+          "bytes": 43867
+        }
+      }
+    ],
+    "verification": [
+      "npm run build and npm run verify",
+      "npm run build:preview and npm run verify:preview, identical HTML and receipt across two clean exports including extracted ZIP",
+      "npm run build:history and npm run verify:history, 52 checkpoints and RRS-05 unchanged",
+      "RCO-08 inventory and structure, 49 build controls including missing inputs, 32 extra map cross-opens, RW-15 generation and Studio checks",
+      "tests/rdg06/README.md, four accounting cases, consent, fresh host movement parity, 33-edit sessions, forced retention failure, complete small-map replay in offline Firefox and Chromium",
+      "Native 40-edit 2K session and 32 pairs of replays, direct movement and native fluency controls",
+      "37 routing, retry, evidence and packing controls. Rehearsed full route with 7 historical and 28 direct suites. Both native assignment waves unchanged."
+    ],
+    "corrections": "Initial pre-binding tests saw a stale manifest and an RP-10 renderer bound to the previous engine. Rechecked after binding. Original historical native and reference hashes independently reproduced. Ignored historical probe caches are excluded from exports.",
+    "limits": "Measured work units and encoded bytes describe these operations. Different edits and large maps may still hit real limits. No hosted CI or push."
+  },
+  "next": "RDG-07 entity and vegetation capacity requires separate approval.",
+  "rollback": "Revert the single local RDG-06 commit, retain pre-existing work through RDG-05 and rebuild from maintained source."
+}

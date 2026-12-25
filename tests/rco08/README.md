@@ -1,6 +1,6 @@
-# MappoStudio · RW-15 local preview
+# MappoStudio · RDG-06 local preview
 
-See [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
+See [RDG-06](../rdg06/README.md) for the direct movement and history checks and [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
 
 ## Build the offline editor
 
@@ -12,11 +12,11 @@ npm run build:preview
 npm run verify:preview
 npm run pack:preview -- ../clean-preview
 (cd ../clean-preview && npm run build:preview && npm run verify:preview)
-cmp artifacts/preview/MappoStudio-RW-15.html ../clean-preview/artifacts/preview/MappoStudio-RW-15.html
+cmp artifacts/preview/MappoStudio-RDG-06.html ../clean-preview/artifacts/preview/MappoStudio-RDG-06.html
 cmp artifacts/preview/receipt.json ../clean-preview/artifacts/preview/receipt.json
 ```
 
-Open `artifacts/preview/MappoStudio-RW-15.html` in Firefox or Chromium. This is the only file needed to use the editor offline. The adjacent receipt identifies the ordered sources, compiler, inputs and output. Verification reconstructs both files in memory and compares every byte. Treat any nonzero exit as a stop even if an older file remains. Check the copied delivery bytes again after packaging.
+Open `artifacts/preview/MappoStudio-RDG-06.html` in Firefox or Chromium. This is the only file needed to use the editor offline. The adjacent receipt identifies the ordered sources, compiler, inputs and output. Verification reconstructs both files in memory and compares every byte. Treat any nonzero exit as a stop even if an older file remains. Check the copied delivery bytes again after packaging.
 
 The legacy aliases `build:rrs` and `verify:rrs` follow this preview. Run `npm run build:history` and `npm run verify:history` only in the full test tree for the 52 frozen intermediates and RRS-05. See the [history guide](../../scripts/development/rrs/README.md) for historical dependencies. Keep `npm run build`, `npm run verify` and full native qualification in the complete Git checkout separate.
 
@@ -39,6 +39,7 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. Local runs create a fresh source export and remove their temporary directory on exit. Hosted runs use the [RDG-05 verified builds](../rdg05/README.md). The current browser checks test observable behavior. The historical paired comparison scripts remain available for investigation.
 
 - decor-firefox and decor-chromium check [all twelve categories](../rw08/README.md), item coverage, cross-category search, favorites, recent choices and placing a styled decoration.
+- undo-accounting and undo-depth verify exact history costs, failure, replay, branching and the Crownreach limits. The undo-firefox and undo-chromium jobs exercise the public editor on the same verified file using the pinned native browser dependencies.
 - valleys-firefox and valleys-chromium open a [negative terrace with raised islands and a lake](../rw07/README.md).
 - contours-firefox and contours-chromium check [contours and heights on loaded terrain](../rw06/README.md). The isolation job also samples the emitted contour geometry.
 - layers-firefox and layers-chromium check [independent Parcels and Decor, layer isolation, picking and contour visibility](../rw05/README.md).
@@ -52,7 +53,7 @@ Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions en
 - maps, input, firefox, chromium, artistic, interaction and redraw cover [maps and generation](maps.md), [offline rendering](browser.md), [camera probes](../rco06/rv4.md), [input](../rco07/picking.md) and [damage redraw](../rco07/redraw.md).
 - builds compares clean build duration and sampled process-tree memory for the private editor and preview targets using the same maintained graph. The two routes must emit identical HTML. For current editor responsiveness, use the [RDG-03 comparison](../rdg03/README.md) on a quiet host separately from functional jobs. Retain resource checks and compare the affected interactions in both browsers before switching a local route.
 
-For a handoff, export twice, archive the second source before building it, and test the extracted tree separately. Keep the full history tree outside both. Run the comparisons in both trees with the matching RRS-05 reference and the [current checkpoint digest](../rw15/reference.json). Save the raw results. See the accompanying evidence instructions for exact commands, tool versions, limitations and rollback.
+For a handoff, export twice, archive the second source before building it, and test the extracted tree separately. Keep the full history tree outside both. Run the comparisons in both trees with the matching RRS-05 reference and the [current checkpoint digest](../rdg06/reference.json). Save the raw results. See the accompanying evidence instructions for exact commands, tool versions, limitations and rollback.
 
 ## Historical RCO-08 local acceptance
 

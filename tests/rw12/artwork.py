@@ -1,7 +1,7 @@
 """Measure successive High Pass redraws and compare settled RGBA with RW-14.
 
 Use --baseline with the original RW-14 HTML and --reference REPORT with
-RW-15. Add --rw12 through --rw14 to both commands for an archived comparison.
+RDG-06. Add --rw12 through --rw15 to both commands for an archived comparison.
 Time from wheel delivery or pan release to the settled draw callback.
 Pixel reads are outside the measured interval. Speed is reported separately
 from the correctness checks.
@@ -83,14 +83,15 @@ def main():
     archived.add_argument('--rw12', action='store_true', help='Compare archived RW-12 against RW-11')
     archived.add_argument('--rw13', action='store_true', help='Compare archived RW-13 against RW-12')
     archived.add_argument('--rw14', action='store_true', help='Compare archived RW-14 against RW-13')
+    archived.add_argument('--rw15', action='store_true', help='Compare archived RW-15 against RW-14')
     parser.add_argument('--extended', action='store_true', help='Measure ten consecutive warm pans')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--baseline', action='store_true')
     mode.add_argument('--reference', type=Path)
     args = parser.parse_args()
     digest = sha256(args.html.read_bytes()).hexdigest()
-    candidate = next((tag for tag in ('rw12', 'rw13', 'rw14') if getattr(args, tag)), 'rw15')
-    prior = {'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14'}[candidate]
+    candidate = next((tag for tag in ('rw12', 'rw13', 'rw14', 'rw15') if getattr(args, tag)), 'rdg06')
+    prior = {'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14'}[candidate]
     require(digest == pin(prior if args.baseline else candidate), 'Wrong HTML')
     require(not args.output.exists(), 'Use a fresh output path')
     errors = []
