@@ -13,11 +13,12 @@ const root=resolve(import.meta.dirname,'../../..');
 const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
-const original=new Set(['world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
+const original=new Set(['world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
  'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['preview-artwork-pack-editor.js','559f91475371f3845bd193a2b2fdbf98b855d6352c477963ec8ae1b505ce7957'],
  ['wild-country.js','366b02df817d7b2740303a33248ab08309528606dfcb6e6b709e29dc84982c01'],
  ['generation-foundation.js','6eb86fe2efad8ce50b31ad6c8d74ed2152a3547e516b232b844282a4a2a2305d'],
  ['public-api.js','cbf76fd73990965025282709b77b347dbfcf6c18e0e6023f2b2e94613b9b9987'],

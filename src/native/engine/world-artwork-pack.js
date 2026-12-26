@@ -1,3 +1,4 @@
+import {nwPinArtworkChanges,nwArtworkHistoryEntry} from './world-artwork-updates.js';
 import {nwPresetCombinedSummary} from './world-preset-updates.js';
 import {nwEmptyArtwork,nwArtworkStructural,nwCanonicalArtwork,nwValidateArtwork} from './world-artwork.js';
 import {nwValidateMatching} from './world-matching.js';
@@ -26,5 +27,10 @@ export function nwSharedPrepareArtworkPack(text,document,m=nwCreateStructureMete
  nwPackMeter(m);const {pack,summary}=nwSharedReadArtworkPack(text,m),base=document.artwork??nwEmptyArtwork(),keys=new Set();for(const row of [...base.entries,...base.resources]){m.spend();keys.add(row.key);}let serial=0;const fresh=prefix=>{let k;do{m.spend();k=prefix+'-'+(++serial);}while(keys.has(k));keys.add(k);return k;},mapping=new Map(),entryMap=[];
  const resources=pack.resources.map(r=>{m.spend();const k=fresh('resource');mapping.set(r.key,k);return {key:k,imagery:r.imagery};}),entries=pack.entries.map(e=>{m.spend();const key=fresh('artwork');entryMap.push({source:e.key,destination:key});return {...e,key,resourceKey:mapping.get(e.resourceKey)};});
  const state=nwCanonicalArtwork({...base,resources:[...base.resources,...resources],entries:[...base.entries,...entries]},m),result=document.matching?nwValidateMatching(document.matching,document.project,m,state,document.palette??null,document.scatter??null,document.canvas??null):nwValidateArtwork(state,document.project,m,document.palette??null,document.scatter??null,document.canvas??null),before=nwEncodeCityPaletteValue(document.artwork??null,m),after=nwEncodeCityPaletteValue(state,m);
- return {pack,state,entryMap,summary:{...summary,totalDecodedPixels:result.summary.totalDecodedPixels,combinedRecords:nwPresetCombinedSummary({...document,artwork:state},m,result.summary).combinedRecords,catalogueBytes:after.length,historyBytes:before.length+after.length,work:m.snapshot()}};
+ const tracking=nwPinArtworkChanges(document.artworkUpdates,document.artwork,state,m);
+ const sizes={beforeBytes:before,bytes:after,
+  beforeTrackingBytes:tracking?nwEncodeCityPaletteValue(document.artworkUpdates,m):null,
+  trackingBytes:tracking?nwEncodeCityPaletteValue(tracking,m):null};
+ const entry=nwArtworkHistoryEntry(document,{artwork:state,artworkUpdates:tracking},null,sizes,false);
+ return {pack,state,entryMap,summary:{...summary,totalDecodedPixels:result.summary.totalDecodedPixels,combinedRecords:nwPresetCombinedSummary({...document,artwork:state},m,result.summary).combinedRecords,catalogueBytes:after.length,historyBytes:entry.bytes,work:m.snapshot()}};
 }

@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "75ce5e0c7a72868d4d0728ddcbbc2b8d21b62db96d8bafa781d81670c13bf1aa",
-      "bytes": 146065
+      "sha256": "6a31068da2c5c2cedcf04293f41ebd1e9823d1cc5149933fed3fe1da337af255",
+      "bytes": 147350
     },
     {
       "name": "preview-renderer.js",
@@ -106,13 +106,13 @@
     },
     {
       "name": "world-artwork-pack.js",
-      "sha256": "c7d5886281b8c162059fe07a0db4463249ad89536772cefccc5d436e283fd166",
-      "bytes": 7852
+      "sha256": "faea74fa9de1332dbc9d03164b9606385cc469a206f927003cf20e3d18bc3598",
+      "bytes": 8317
     },
     {
       "name": "world-artwork-updates.js",
-      "sha256": "ea87facaeebff81e653a18cd3689175a0740a677c4f72efa8f7934fc7ea9b634",
-      "bytes": 21509
+      "sha256": "02a2649a4519fa411b28992a0d8626f88a41db71a28d91815dd01bcbb7769704",
+      "bytes": 22248
     },
     {
       "name": "world-artwork.js",

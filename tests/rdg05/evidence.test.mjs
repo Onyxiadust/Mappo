@@ -66,9 +66,9 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(directSuites.length,67);
-  assert.equal(live.length,64);
-  assert.deepEqual(live.slice(-43),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+  assert.equal(directSuites.length,72);
+  assert.equal(live.length,69);
+  assert.deepEqual(live.slice(-48),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
     'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium',
     'history-dense','history-legacy','history-mixed','history-firefox','history-chromium',
     'rdg10-brush-wild','rdg10-brush-harvest','rdg10-brush-firefox','rdg10-brush-chromium',
@@ -77,7 +77,8 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
     'batch03-history','batch03-groves-firefox','batch03-groves-chromium',
     'batch04-water','batch04-sequence','batch04-plateaus','batch04-studio-firefox','batch04-studio-chromium',
     'batch05-towns','batch05-lake','batch05-geometry-firefox','batch05-geometry-chromium',
-    'batch06-transport','batch06-yards-firefox','batch06-yards-chromium']);
+    'batch06-transport','batch06-yards-firefox','batch06-yards-chromium',
+    'batch07-small','batch07-1024','batch07-2048','batch07-packs-firefox','batch07-packs-chromium']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
 });
@@ -137,6 +138,8 @@ test('history is independently replayed once per toolchain and shared only with 
   assert(live.includes('  rw17-save-firefox|rw17-save-chromium)\n'+
     '    node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"\n'+
     '    node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"\n    exit 0 ;;'));
+  assert(live.includes('  batch07-small|batch07-1024|batch07-2048)\n    node --expose-internals tests/batch07/crown.cjs "$app" "$pin" "${suite#batch07-}"\n    exit 0 ;;'));
+  assert(live.includes('  batch07-packs-firefox|batch07-packs-chromium)\n    node --expose-internals tests/batch07/browser.cjs "$app" "$pin" "${suite#batch07-packs-}"\n    exit 0 ;;'));
   assert(live.includes('  batch06-transport)\n    node --expose-internals tests/batch06/transport.cjs "$app" "$pin"\n    exit 0 ;;'));
   assert(live.includes('  batch06-yards-firefox|batch06-yards-chromium)\n    node --expose-internals tests/batch06/browser.cjs "$app" "$pin" "${suite#batch06-yards-}"\n    exit 0 ;;'));
   assert(live.includes('  batch05-towns)\n    node --expose-internals tests/batch05/ownership.cjs "$app" "$pin"\n    node --expose-internals tests/batch05/bounds.cjs "$app" "$pin" towns\n    exit 0 ;;'));

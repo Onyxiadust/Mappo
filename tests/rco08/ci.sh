@@ -101,6 +101,12 @@ case "$suite" in
     node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"
     node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"
     exit 0 ;;
+  batch07-small|batch07-1024|batch07-2048)
+    node --expose-internals tests/batch07/crown.cjs "$app" "$pin" "${suite#batch07-}"
+    exit 0 ;;
+  batch07-packs-firefox|batch07-packs-chromium)
+    node --expose-internals tests/batch07/browser.cjs "$app" "$pin" "${suite#batch07-packs-}"
+    exit 0 ;;
   batch06-transport)
     node --expose-internals tests/batch06/transport.cjs "$app" "$pin"
     exit 0 ;;

@@ -53,3 +53,14 @@ export function nwPlanArtworkUntrack(document,m=nwCreateStructureMeter()){
 }
 
 export function nwPlanArtworkUpdate(document,incoming,action,choices,cleanupResourceKeys,m=nwCreateStructureMeter()){const stage=nwStageArtworkUpdate(document,incoming,action,choices,cleanupResourceKeys,m);return {...stage,artwork:nwCanonicalArtwork(stage.artwork,m)};}
+
+// Price the two catalogue endpoints and their tracking records identically
+// for pack preparation, the host's retention forecast and publication.
+export function nwArtworkHistoryEntry(base,after,session,sizes,shared){
+ const {beforeBytes,bytes,beforeTrackingBytes,trackingBytes}=sizes;
+ const metadata=trackingBytes?beforeTrackingBytes.length+trackingBytes.length:0;
+ return {artworkEdit:true,session,beforeArtwork:base.artwork,afterArtwork:after.artwork,
+  ...(trackingBytes?{trackingBeforeAfter:true,beforeArtworkUpdates:base.artworkUpdates,afterArtworkUpdates:after.artworkUpdates}:{}),
+  appearancePairs:[[base.artwork,after.artwork,beforeBytes.length,bytes.length]],
+  bytes:metadata+(shared?0:beforeBytes.length+bytes.length)};
+}
