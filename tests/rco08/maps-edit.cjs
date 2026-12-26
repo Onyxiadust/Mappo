@@ -76,6 +76,10 @@ function settlements(api,host,crossOpen){
   for(const p of changed[0].outer)if(p.x===106)p.x=x;
   return changed;
  };
+ // Compare every plan value, preserving array order. A live reshaped
+ // border and its reopened form can insert object keys in different order.
+ const planDigest=value=>sha(JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v));
  const summarize=(draft,joined,left,count)=>{
   assert.deepEqual(draft.transfers,{joined,left});
   const fresh=crossOpen(draft.bytes).view();
@@ -88,10 +92,11 @@ function settlements(api,host,crossOpen){
     assert.equal(current.links.get(key).targetId,original.links.get(key).targetId);
   }
   const {savedAt,...document}=fresh.document;
-  return {joined,left,count,preview:sha(JSON.stringify(draft.plan)),document:sha(JSON.stringify(document)),members:[...current.members]};
+  return {joined,left,count,preview:planDigest(draft.plan),document:sha(JSON.stringify(document)),members:[...current.members]};
  };
- const contact=api.nwStudioReshapeSettlement({bytes,plan},id,boundary(86));
- const smaller=api.nwStudioReshapeSettlement({bytes,plan},id,boundary(84));
+ const draft={bytes,plan,recipe:{width:720,height:560},summary:{regionPlan:{centers:[{x:0,y:0}]}}};
+ const contact=api.nwStudioReshapeSettlement(draft,id,boundary(86));
+ const smaller=api.nwStudioReshapeSettlement(draft,id,boundary(84));
  const restored=api.nwStudioReshapeSettlement(smaller,id,outline);
  assert.deepEqual(host.save(),bytes);
  return {contact:summarize(contact,0,0,8),smaller:summarize(smaller,0,2,6),restored:summarize(restored,2,0,8)};

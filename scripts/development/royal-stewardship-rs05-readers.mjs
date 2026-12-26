@@ -26,7 +26,16 @@ export async function verifyScatterReader({id,old,version,load,state,latest,deta
   });
   return {...city,scatter:{...city.scatter,sources}};
  };
- assert.deepEqual(withoutVersions(latest,'grid-jitter-2'),withoutVersions(prior,'grid-jitter-1'));
+ // A theme snapshot is untracked since Batch 13. Keep the actual legacy
+ // file (including its installation marker) intact for both readers below.
+ const expectedCity=structuredClone(prior);
+ if(id==='BT09'){
+  const library=expectedCity.palette.libraries.find(row=>row.key==='theme-library-1');
+  assert.equal(library.installed,true);
+  delete library.installed;
+  expectedCity.requiredDomains=expectedCity.requiredDomains.filter(d=>d!=='mappo.palette-updates/1');
+ }
+ assert.deepEqual(withoutVersions(latest,'grid-jitter-2'),withoutVersions(expectedCity,'grid-jitter-1'));
  // Re-export through the current application, retaining every original source.
  await load(prior);
  const portable=await state();

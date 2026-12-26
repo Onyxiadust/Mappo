@@ -16,6 +16,8 @@ def historical_source(name):
     # The immutable ledger uses the logical paths from the original checkout.
     # Read the copies that belong to that revision after an editor update.
     if name in ('scripts/development/rda12b/elevation.mjs',
+                'src/native/engine/world-land.js', 'src/native/engine/world-transformation.js',
+                'src/native/preview-app.js', 'src/native/studio-regenerate.js',
                 'src/native/mountains.js',
                 'src/native/wild-country.js',
                 'src/native/generation-foundation.js',

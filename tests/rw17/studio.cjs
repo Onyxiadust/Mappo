@@ -44,7 +44,7 @@ async function run(){
   await earth('local-compare').waitFor({state:'visible'});
   await earth('local-apply').click();
   await earth('undo-boundary').waitFor({state:'visible'});
-  assert.match(await earth('stats').textContent(),/\b111 parcels.*\b173 buildings/);
+  assert.match(await earth('stats').textContent(),/\b108 settlement parcels · 3 rural · \b173 buildings/);
   const edited=await guarded();
   assert.deepEqual(await accepted(),original);
   await earth('undo-boundary').click();

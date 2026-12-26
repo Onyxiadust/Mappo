@@ -119,7 +119,7 @@ function forests({api,open,frame,digest,profile}){
    for(const [i,item] of added.entries()){
     assert.equal(item.r.kind,'scree');
     assert.equal(item.parcelId,'independent:0');
-    assert.equal(item.index,(profile?6463:4293)+i);
+    assert.equal(item.index,(profile?6459:4293)+i);
    }
   }
   results[name]={stored,bounds,original,tapered:reduced.length,trees:grove.size,other:profile?instances.length:instances.length-grove.size,

@@ -974,7 +974,9 @@ for(const engine of selected){
       assert(await get('nw-copy').isEnabled());assert(await get('nw-duplicate').isEnabled());assert(await get('nw-mirror-x').isDisabled());
       await get('nw-copy-mode').selectOption('copy');await get('nw-map').focus();await page.keyboard.press('Control+c');
       assert.match(await get('nw-clipboard-status').textContent(),/reusable/);
-      const destination=await drawPoint({x:(Math.min(...ring.map(p=>p.x))+Math.max(...ring.map(p=>p.x)))/2+20,y:(Math.min(...ring.map(p=>p.y))+Math.max(...ring.map(p=>p.y)))/2});
+      // Paste outside the source settlement, leaving room for screen rounding.
+      const left=Math.min(...ring.map(p=>p.x)),right=Math.max(...ring.map(p=>p.x));
+      const destination=await drawPoint({x:(left+right)/2+(kind==='settlement'?right-left+5:20),y:(Math.min(...ring.map(p=>p.y))+Math.max(...ring.map(p=>p.y)))/2});
       // drawPoint exports an archive via the Save button, which owns focus.
       await get('nw-map').focus();assert(await get('nw-map').evaluate(node=>node===document.activeElement));
       await page.keyboard.press('Control+v');assert.match(await get('nw-preview-label').textContent(),/LIVE.*paste/,await get('nw-status').textContent());assert(await get('nw-apply').isDisabled());

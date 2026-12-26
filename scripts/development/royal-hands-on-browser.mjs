@@ -1,3 +1,4 @@
+import {checkFlatWork} from './flat-work.mjs';
 // Actual mouse/keyboard evidence, scoped to the approved Hands-On batch.
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
@@ -32,9 +33,11 @@ export async function createHandsOnPage(browser,{directory='artifacts/native-pre
  const unobscured=async p=>assert(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.id==='nw-map',p),'Gesture point must be on visible canvas');
  const qDrag=async(id,{dx=0,dy=1,point=null}={})=>{const before=await snapshot(),f=await frame(),p=nwFramePoint(f,point??areaPoint(before.project,id)),to={x:p.x+dx*f.camera.zoom,y:p.y-dy*f.camera.zoom};await unobscured(p);await unobscured(to);await get('nw-map').focus();await page.keyboard.down('q');await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:5});await page.waitForFunction(()=>document.getElementById('nw-preview-label').textContent.startsWith('LIVE'));assert(await get('nw-apply').isDisabled());await unchanged(before);await page.mouse.up();await page.keyboard.up('q');assert(await get('nw-apply').isEnabled(),await get('nw-status').textContent());await unchanged(before);return {before,frame:f,from:p,to};};
  const proofs=[];
- const apply=async()=>{
-  const review=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(review.stage,'review');assert(review.success&&review.work?.success);assert.equal(review.work.limit,2000000);
-  await get('nw-map').focus();const started=performance.now();await page.keyboard.press('e');const applyMs=performance.now()-started;assert(await get('nw-apply').isDisabled());cache=null;const after=await snapshot(),applied=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(applied.stage,'apply');assert(applied.success&&applied.work?.success);assert.equal(applied.work.limit,4000000);
+ const apply=async(fullLand=false)=>{
+  const world=fullLand?(await snapshot()).project.world:null;
+  const review=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(review.stage,'review');assert(review.success&&review.work?.success);
+  await get('nw-map').focus();const started=performance.now();await page.keyboard.press('e');const applyMs=performance.now()-started;assert(await get('nw-apply').isDisabled());cache=null;const after=await snapshot(),applied=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(applied.stage,'apply');assert(applied.success&&applied.work?.success);
+  checkFlatWork({review:review.work,apply:applied.work},world?world.entities.length+world.relations.length:null);
   const m=nwCreateStructureMeter(),decoded=withUnitedAdmissionGrid(m,()=>nwDecodeNativeDocument(new TextEncoder().encode(JSON.stringify({...input.document,project:after.project})),m));assert.equal(stable(decoded.document.project),stable(after.project));proofs.push({review:review.work,apply:applied.work,applyMs,independent:{status:'passed',limit:6000000,...m.snapshot()}});return after;
  };
  const recovery=async(before,after)=>{

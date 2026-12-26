@@ -45,7 +45,7 @@ async function exercise(page,{api,fixture,normalized}){
  assert(cost.bytes>0);
  assert.deepEqual(cost,{...empty,undo:1,bytes:receipt.historyBytes});
  assert.equal(receipt.archiveDeltaBytes,Buffer.byteLength(after)-Buffer.byteLength(before));
- assert.equal(receipt.archiveDeltaBytes,2240);
+ assert.equal(receipt.archiveDeltaBytes,2218);
  assert.equal(receipt.planted,9);
  assert.equal(receipt.instances,96);
  assert.equal(receipt.jointSummary.combinedRecords,5789);
@@ -56,7 +56,7 @@ async function exercise(page,{api,fixture,normalized}){
  assert.equal(rocks.length,7);
  assert(rocks.every(r=>r.appearance.key==='rock'));
  const applied=digest(after);
- assert.equal(applied,'5b71464c5b90ec5ab73453ad937374c373b948671931fe77de6e2039acff67b4');
+ assert.equal(applied,'ab1d9a5d8038a58aed05790d582c289360268ff530d2fc0e57009d317d47f3c1');
  await toolbar('undo').click();
  assert.equal(digest(await archive()),fixture.normalized);
  assert.deepEqual(await history(),{...cost,undo:0,redo:1});

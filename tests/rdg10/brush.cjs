@@ -6,6 +6,7 @@ const {join}=require('node:path');
 const {opened,sha}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
 
+// Batch 09 rounds derived grove poses to eight decimals and faces new spruces north.
 // Archive digests use the fixture's original timestamp. Wildmere's mixed and
 // pure transactions exceeded Review in RDG-08, so their expected results were
 // computed with that build's placement and native writer individually.
@@ -13,28 +14,28 @@ const fixtures={
  wild:{
   path:'../rw15/Wildmere-RW-14.mappo.json',
   sha256:'81380593cc49229a814db825fd8a045666b44cb5a40df427d2947da3eea715e5',
-  normalized:'3ce16ec30e7142bc0048e8fbcf3c15adf87969728269180bb74035851c1e7fda',
+  normalized:'e47f38cc0ae7c23610d3af5b18c7eba929328f50029b4f8bdbd63ebea45b0156',
   stored:5416,records:5755,capacity:9305,live:89,
   centers:[[-70,160],[-160,160]],branch:[-250,160],
   mixed:{plants:[9,20],slots:[20,23],rocks:[7,12],
-   end:'c96ad9347d1f0988a4f1ce6e3b9d460a3942f61fe7d1638a3e9084a1fb7d9060'},
+   end:'8d6e4f14bc63db571d7ea8f30f2df7999f93627b7a5ac52a651ef74517f827c7'},
   plants:{plants:[15,31],
-   end:'195940a5687c9a123834b67fd613c27cf6893e57780ed6a8e2dee6cd761d9469'},
+   end:'c908b112d1d506e19fadc93fc46e1e1aa9e468111ae058dd6de99d81b8a89e10'},
   rock:{rocks:[26,35],history:23790,
-   end:'2dac24a6df8cb179838aa6a14f3db71692cb5a37da7fcb3b356890a62ed3498e'}
+   end:'d300f2192c5298d60f8bd4dee5753903d77a9383dec84a63dae4af6ea22bb171'}
  },
  harvest:{
   path:'../rrs/fixtures/Harvest-Lanes-RDA-12E.mappo.json',
   sha256:'a68587aea3dec5b55c70557c3f68c22ab48eb0d149408cfa68a9054a86d2e7b2',
-  normalized:'52ac43b53ff21c62ce1688d8b3fbe0223d9fafa472b1ca737f95eba4b55cde5a',
+  normalized:'a6db89375aea4930e7a1a947853e34123f27b7ebe69f8f518630b1fc505f2046',
   stored:416,records:813,capacity:9323,live:0,
   centers:[[70,-237],[148,-237],[226,-237],[304,-237],[304,-157],[226,-157]],branch:[148,-157],
   mixed:{plants:[12,16,19,21,20,21],slots:[20,20,22,23,20,25],rocks:[5,11,12,5,15,11],
-   history:1078083,end:'9b016749c0e5d1271c2736f19155ae87bd446e8b2f9f82b585420549fc882a16'},
+   history:1078083,end:'27959b332413742a4692dd21ffaa6b253e4eaba9f340045a184a954d550e2a42'},
   plants:{plants:[15,25,27,25,29,28],
-   history:1077450,end:'59d2d9623533169972c31fc3d0ba48f47bf27d2dab39d660345e054a0beca5c1'},
+   history:1077450,end:'0cce33e11200b3026b4c38d9c7cdb4ab46b67b7fac62757d2889abb90544d1c3'},
   rock:{rocks:[21,29,36,28,37,38],
-   history:9899,end:'3575b20e79e3e5b9f9d24b96d4539ef74b2257e442da525953698a5bfb4f745f'}
+   history:9899,end:'bbd6811c96a4dcc3584cb92ae8ad51457eecbd957c157d5daa22040d24a420c2'}
  }
 };
 
@@ -149,7 +150,7 @@ function exercise({api,fixture:f,open,normalized},mode){
   states.push(sha(saved));charges.push(after.bytes);lengths.push(saved.length);
  }
  for(let i=0;i<n;i++)stroke(i);
- assert.equal(states[n],reference.end,'Changed RDG-09 placement or archive');
+ assert.equal(states[n],reference.end,'Changed brush placement or archive');
  if(mode==='rock')assert.equal(charges[n],reference.history);
  else if(reference.history)assert(charges[n]*5<reference.history,mode+' retained '+charges[n]+' of '+reference.history);
  const reopen=open(host.save());

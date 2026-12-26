@@ -1280,7 +1280,7 @@ test('Property survey handles multiple structures, holes, ambiguous lots, water,
  const shed=area('building','shed',21,7,3,3);
  const entities=[land,main,barn,shed,area('building','cross',28,8,4,4),area('building','wet',22.5,22.5,1,1),
   area('waterBody','pond',20,12,6,5),{kind:'accessPath',id:'path',payload:{width:2},geometry:{points:[{x:14,y:7},{x:14,y:0}]}}];
- const project={world:{entities,relations:[{kind:'access-binding',sourceId:'home',targetId:'path'}]}};
+ const project={world:{entities,relations:[{kind:'access-binding',sourceId:'home',targetId:'path',payload:{providerPort:{end:'start'}}}]}};
  const survey=id=>nwPropertySurvey(project,id,1);
  const q=survey('lot');
  assert.deepEqual(q.selection,['lot','home','barn','shed']);

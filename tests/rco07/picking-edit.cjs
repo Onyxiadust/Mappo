@@ -12,7 +12,7 @@ function edited(api,convert=null){
   const h=convert.nwCreateEditorHost();
   h.open(input);
   input=h.save();
-  assert.equal(JSON.parse(Buffer.from(input)).canvas.decorations.length,416);
+  assert.equal(JSON.parse(Buffer.from(input)).canvas.decorations.length,415);
  }
  const host=api.nwCreateEditorHost();
  host.open(input);

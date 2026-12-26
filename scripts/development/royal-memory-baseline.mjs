@@ -1352,7 +1352,9 @@ export function runTwoThousandOperation(create,input,spec){
  const row={id:spec.id,expected:spec.expected,request:spec.request,times};
  try{
   r=clock('firstReview',preview);check(h.view()===before&&equal(h.history(),history),'Review mutated accepted state');h.cancelMove();check(h.view()===before&&equal(h.history(),history),'Cancel mutated accepted state');
-  r=clock('repeatReview',preview);stage='apply';accepted=clock('apply',()=>h.applyMove(r,r.effects.map(e=>e.id)));row.work=h.attemptWork();check(row.work.review.success&&row.work.apply.success,'Missing successful charged work');check(row.work.review.limit===2000000&&row.work.apply.limit===4000000,'Changed edit budget');
+  r=clock('repeatReview',preview);stage='apply';accepted=clock('apply',()=>h.applyMove(r,r.effects.map(e=>e.id)));row.work=h.attemptWork();check(row.work.review.success&&row.work.apply.success,'Missing successful charged work');const w=before.document.project.world;
+  const limit=spec.method==='previewLand'?Math.max(2000000,160*(w.entities.length+w.relations.length)):2000000;
+  check(row.work.review.limit===limit&&row.work.apply.limit===2*limit&&row.work.review.spent<=2000000&&row.work.apply.spent<=4000000,'Changed edit budget');
   stage='undo';clock('undo',()=>h.undo());undoWork=h.historyWork();row.undoWork=undoWork;const expected=structuredClone(before.document.project);expected.world.allocation=accepted.document.project.world.allocation;check(equal(h.view().document.project,expected),'Undo changed original world or consumed allocation');
   stage='redo';clock('redo',()=>h.redo());row.redoWork=h.historyWork();check(equal(h.view().document.project,accepted.document.project),'Redo differs from accepted product');check(undoWork.success&&row.redoWork.success,'Replay incomplete');
   stage='save';const saved=clock('save',()=>h.save()),after=h.view().document.project;row.archiveBytes=saved.byteLength;stage='reopen';clock('reopen',()=>h.open(saved));

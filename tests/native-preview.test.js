@@ -828,10 +828,17 @@ test('At world fit a one-pixel roof tolerates rounding without bypassing filters
  assert.deepEqual(pick(2,['house']),[j]);
 });
 
+// The legacy medium fixture supplies no Studio metadata. Give its
+// original town and the optional eastern settlement a bounded draft.
+function settlementDraft(host){
+ return {bytes:host.save(),plan:host.view().plan,recipe:{width:720,height:560},
+  summary:{regionPlan:{centers:[{x:0,y:0},{x:165,y:15}]}}};
+}
+
 test('Studio vertex drag changes only the draft settlement and survives opening the resulting world',async()=>{
  const {nwStudioReshapeSettlement}=await import('../src/native/mountains.js');
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
- const editor=nwCreateEditorHost(),initial=editor.generate(opts),source={bytes:editor.save(),plan:initial.plan};
+ const editor=nwCreateEditorHost(),initial=editor.generate(opts),source=settlementDraft(editor);
  const border=initial.plan.areas.find(a=>a.kind==='settlement'),polygons=structuredClone(border.polygons);
  polygons[0].outer[0].x-=2;
  const edited=nwStudioReshapeSettlement(source,border.id,polygons);
@@ -851,7 +858,7 @@ test('Studio vertex drag changes only the draft settlement and survives opening 
 test('Studio boundary crossings release buildings, restore districts and protect the last home',async()=>{
  const {nwStudioReshapeSettlement:reshape}=await import('../src/native/mountains.js');
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
- const h=nwCreateEditorHost(),view=h.generate(opts),draft={bytes:h.save()};
+ const h=nwCreateEditorHost(),view=h.generate(opts),draft=settlementDraft(h);
  const town=view.plan.areas.find(e=>e.kind==="settlement"),before=nwCreateEditorHost().open(draft.bytes).document.project.world;
  const clip=x=>town.polygons.map(p=>({...p,outer:p.outer.map(v=>({...v,x:Math.min(v.x,x)}))}));
  const read=d=>nwCreateEditorHost().open(d.bytes).document.project.world;
@@ -884,7 +891,7 @@ test('Studio expansion takes in outlying buildings from another town without mov
  const id=apply({operation:'container-create',containerKind:'settlement',minX:154,maxX:180,minY:-22,maxY:66});
  const before=host.view(),old=before.plan.areas.find(a=>a.id===id).polygons;
  const next=old.map(p=>({...p,outer:p.outer.map(v=>v.x===154?{...v,x:85}:v)}));
- const edited=reshape({bytes:host.save()},id,next);
+ const edited=reshape(settlementDraft(host),id,next);
  const after=nwCreateEditorHost().open(edited.bytes).document.project.world;
  const links=after.relations.filter(r=>r.kind==='admin-owner'&&r.targetId===id);
  assert(links.length>0);
@@ -900,7 +907,7 @@ test('Studio expansion takes in outlying buildings from another town without mov
 test('Studio insertion on the closing edge preserves ownership and corner removal updates it',async()=>{
  const {nwStudioReshapeSettlement:reshape}=await import('../src/native/mountains.js');
  const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
- const h=nwCreateEditorHost(),view=h.generate(opts),source={bytes:h.save()};
+ const h=nwCreateEditorHost(),view=h.generate(opts),source=settlementDraft(h);
  const town=view.plan.areas.find(e=>e.kind==='settlement'),polygons=structuredClone(town.polygons);
  const outer=polygons[0].outer,first=outer[0],last=outer.at(-1);
  outer.push({x:(first.x+last.x)/2,y:(first.y+last.y)/2});
@@ -915,7 +922,7 @@ test('Studio insertion on the closing edge preserves ownership and corner remova
  const triangle=reshape(restored,town.id,polygons);
  assert(triangle.transfers.left>0);
  outer.pop();
- assert.throws(()=>reshape(triangle,town.id,polygons),/polygon/);
+ assert.throws(()=>reshape(triangle,town.id,polygons),/ring winding or area floor/);
  assert.equal(outline(triangle)[0].outer.length,3);
 });
 
@@ -952,7 +959,7 @@ test('Studio settlement regeneration rebuilds local streets and homes only withi
  }
 });
 
-test('Studio forest drafts defer replanting and commit independently of adjacent woods and settlements',async()=>{
+test('Studio forest outlines replant the draft immediately and commit independently of adjacent woods and settlements',async()=>{
  const {nwMountainWorld}=await import('../src/native/mountains.js');
  const {nwEarthPreset}=await import('../src/native/earth.js');
  const {nwForestOutline,nwForestPreview,nwCommitForests,nwForestDefaults}=await import('../src/native/wild-country.js');
@@ -971,24 +978,28 @@ test('Studio forest drafts defer replanting and commit independently of adjacent
  const pa=edit(a),pb=edit(b);
  assert.throws(()=>nwForestOutline(city,a,[{outer:[],holes:[]}]));
  const draft=nwForestOutline(nwForestOutline(city,a,pa),b,pb);
- assert.equal(draft.bytes,city.bytes);
+ assert.notDeepEqual(decode(draft),original);
+ const outlined=structuredClone(original);
+ for(const [key,shape] of [[a,pa],[b,pb]]){
+  grove(outlined,key).operations[0].shape.polygons=ground(outlined.palette,key).shape.polygons=shape;
+ }
+ assert.deepEqual(decode(draft),outlined);
+ assert.equal(draft.forestDrafts.size,0);
  assert.deepEqual(ground(nwForestPreview(draft).palette,a).shape.polygons,pa);
  const next=nwCommitForests(draft,a,37);
- assert.deepEqual([...next.forestDrafts.keys()],[b]);
- assert.deepEqual(next.wilderness.instances.filter(t=>t.sourceKey!==a),city.wilderness.instances.filter(t=>t.sourceKey!==a));
+ assert.deepEqual([...next.forestDrafts.keys()],[]);
+ assert.deepEqual(next.wilderness.instances.filter(t=>t.sourceKey!==a),draft.wilderness.instances.filter(t=>t.sourceKey!==a));
  assert.deepEqual(decode(city),original);
- const expected=structuredClone(original);
+ const expected=structuredClone(outlined);
  grove(expected,a).seed=37;
- grove(expected,a).operations[0].shape.polygons=ground(expected.palette,a).shape.polygons=pa;
  assert.deepEqual(decode(next),expected);
- grove(expected,b).operations[0].shape.polygons=ground(expected.palette,b).shape.polygons=pb;
  assert.deepEqual(decode(nwCommitForests(next)),expected);
  const base=grove(original,a),settings={density:82,size:125,pine:100};
  // RGEO-27: settings preserve the original seed and other forest drafts.
  const live=nwCommitForests(draft,a,null,false,settings);
  assert.equal(grove(decode(live),a).seed,base.seed);
- assert.deepEqual([...live.forestDrafts.keys()],[b]);
- assert.deepEqual(live.wilderness.instances.filter(i=>i.sourceKey!==a),city.wilderness.instances.filter(i=>i.sourceKey!==a));
+ assert.deepEqual([...live.forestDrafts.keys()],[]);
+ assert.deepEqual(live.wilderness.instances.filter(i=>i.sourceKey!==a),draft.wilderness.instances.filter(i=>i.sourceKey!==a));
  const liveReset=nwCommitForests(live,a,null,false,nwForestDefaults(base));
  assert.deepEqual(grove(decode(liveReset),a),{...base,operations:grove(decode(live),a).operations});
  assert.deepEqual(decode(city),original);
@@ -999,9 +1010,9 @@ test('Studio forest drafts defer replanting and commit independently of adjacent
  const pine=source.variants.find(v=>v.key==='pine');
  assert.deepEqual(pine.rotationDegrees,{min:0,max:0});
  assert.equal(pine.scale.max,Math.min(4,base.variants.find(v=>v.key==='pine').scale.max*125/100));
- assert.deepEqual([...mixed.forestDrafts.keys()],[b]);
- assert.deepEqual(grove(decode(mixed),b),grove(original,b));
- assert.deepEqual(mixed.wilderness.instances.filter(t=>t.sourceKey!==a),city.wilderness.instances.filter(t=>t.sourceKey!==a));
+ assert.deepEqual([...mixed.forestDrafts.keys()],[]);
+ assert.deepEqual(grove(decode(mixed),b),grove(outlined,b));
+ assert.deepEqual(mixed.wilderness.instances.filter(t=>t.sourceKey!==a),draft.wilderness.instances.filter(t=>t.sourceKey!==a));
  const repeated=nwCommitForests(mixed,a,92,false,settings);
  assert.deepEqual(grove(decode(repeated),a).variants,source.variants);
  const empty=nwCommitForests(repeated,a,93,false,{density:0,size:50,pine:0});
@@ -1127,7 +1138,7 @@ test('RV2 settlement retries keep occupied frontage and rural sites independent'
   assert.equal(result.towns.fallback.length,3-cores);
   assert.deepEqual(result.buildings.counts,counts);
   assert.equal(result.buildings.rural,rural);
-  assert.equal(result.parcels.count,result.buildings.count-rural);
+  assert.equal(result.parcels.count,result.buildings.count);
   const roads=c=>c.plan.roads.map(r=>[r.width,r.points]);
   const boundaries=c=>c.plan.areas.filter(a=>a.kind==='settlement').map(a=>a.polygons);
   const homes=(c,i)=>JSON.parse(new TextDecoder().decode(c.bytes)).project.world.entities

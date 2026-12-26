@@ -1,3 +1,4 @@
+import {checkFlatProof,imageryRecords} from './flat-work.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -171,7 +172,7 @@ export function imagery2kIdentity(){return {inputSha256:createHash('sha256').upd
 export function verifyImagery2kReceipt(r,m){
  assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri05');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.sessions.map(s=>s.layout),m.layouts??FUNCTIONAL_ASSET_LAYOUTS);
  for(const s of r.sessions){const input=functionalAssets2kInput(s.layout);assert.equal(s.inputSha256,input.inputSha256);assert.deepEqual(s.counts,input.counts);assert.equal(s.buildings,2050);assert.deepEqual(s.proofs.map(p=>p.label),IMAGERY_2K_ACTIONS);for(const f of IMAGERY_2K_FLAGS)assert.equal(s[f],true,f);assert.equal(s.undoActions,18);assert.equal(s.redoActions,18);assert.equal(s.finalResources,2);assert.equal(s.decodedBytes,6144);
-  for(const p of s.proofs){for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}for(const k of ['nodeReviewMs','nodeApplyMs','independentMs','hostActionMs'])assert(Number.isFinite(p[k])&&p[k]>=0);assert(/^[a-f0-9]{64}$/.test(p.projectSha256));}
+  for(const [i,p] of s.proofs.entries()){checkFlatProof(p,imageryRecords[i]);for(const k of ['nodeReviewMs','nodeApplyMs','independentMs','hostActionMs'])assert(Number.isFinite(p[k])&&p[k]>=0);assert(/^[a-f0-9]{64}$/.test(p.projectSha256));}
   assert.equal(s.paint.length,2);for(const p of s.paint){assert.equal(p.trusted,true);for(const k of ['eventToCanvasMs','eventToFrameOpportunityMs','hostMs'])assert(Number.isFinite(p[k])&&p[k]>=0);assert(p.eventToFrameOpportunityMs>=p.eventToCanvasMs);}assert.deepEqual(s.presentation,waters2kSummary(s.paint.map(p=>p.eventToFrameOpportunityMs)));assert(Number.isFinite(s.elapsedMs)&&s.elapsedMs>0);
  }assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }

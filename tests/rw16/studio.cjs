@@ -58,7 +58,7 @@ async function run(){
    await earth('local-apply').click();
    assert(retained(await draft()),'Local regeneration must produce 173 buildings');
   };
-  const retained=d=>d.open&&d.stage==='5'&&d.use&&d.undo&&d.density==='0'&&/\b111 parcels.*\b173 buildings/.test(d.stats);
+  const retained=d=>d.open&&d.stage==='5'&&d.use&&d.undo&&d.density==='0'&&/\b108 settlement parcels · 3 rural · \b173 buildings/.test(d.stats);
   async function prompt(){
    await earth('use').click();
    await ui('replace').waitFor({state:'visible'});

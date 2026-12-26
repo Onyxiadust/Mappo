@@ -111,7 +111,9 @@ test('encoder rejects accessors without evaluation and invalid Unicode before pu
  Object.defineProperty(d,'appVersion',{enumerable:true,get(){invoked=true;throw Error('getter');}});
  assert.throws(()=>nwEncodeNativeDocument(d),/accessor/);assert.equal(invoked,false);
  const q=fixture();q.project.world.name='broken \ud800';
- assert.throws(()=>nwEncodeNativeDocument(q),/surrogate/);
+ // The maintained validator catches a malformed world name before the
+ // legacy archive writer would encounter its unpaired surrogate.
+ assert.throws(()=>nwEncodeNativeDocument(q),e=>/surrogate/.test(e.message)||e.message==='Native world structure: world name');
 });
 
 test('compact history bytes reconstruct edits exactly,share owned chunks,and reject forged descriptors',async()=>{
