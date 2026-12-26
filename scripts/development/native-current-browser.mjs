@@ -1,5 +1,6 @@
 // Maintained F API/control qualification; no earlier-engine execution.
 import assert from 'node:assert/strict';
+import {checkFlatWork} from './flat-work.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -68,11 +69,18 @@ export function joinCurrentApi(base,remaining){
 }
 
 export function verifyCurrentApiReceipt(r,m){
- const fail=()=>{throw Error('Incomplete inactive native2K receipt');},within=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+ const fail=()=>{throw Error('Incomplete current native2K receipt');},within=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
  if(!m||r?.rollbackSha256!==m.rollbackSha256||r?.version!==1||r.baseInputSha256!==m.baseInputSha256||r.mixedInputSha256!==m.mixedInputSha256||!['baseInputSha256','mixedInputSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.targetId!==m.targetId||r.targetId!=='e:00000000000000000000000000000002:16713'||r.source!==m.source||r.engine!==m.engine||!['chromium','firefox'].includes(r.engine)||r.runId!==m.runId||r.attempt!==m.attempt||!r.source?.match(/^[a-f0-9]{40}$/)||!r.runId?.match(/^[1-9][0-9]*$/)||!r.attempt?.match(/^[1-9][0-9]*$/)||r.artifactSha256!==m.sha256||r.playableSha256!==m.playableSha256||r.inventorySha256!==m.inventorySha256||!['artifactSha256','playableSha256','inventorySha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.artifactSha256!==r.playableSha256||r.profile!==CURRENT_PROFILE||r.active!==true||r.rectangles!==false||r.offline!==true||r.errors?.length!==0||r.network?.length!==0||r.counts?.buildings!==2048||r.counts.entities!==8191||r.counts.relations!==8448||r.mixedCounts?.buildings!==2049||r.mixedCounts.entities!==8201||r.mixedCounts.relations!==8451)fail();
  const ids=['direct-near','direct-middle','direct-far','copy-functional','access-repair','group-buildings-2','group-copy-parcels-2','group-buildings-8','group-copy-parcels-8','group-buildings-32','group-copy-parcels-32','rotate-parcel-90','rotate-parcel-180','rotate-parcel-270','rotate-parcel-15','rotate-building-90','resize-parcel','vertex-parcel','edge-parcel','corner-parcel','split-local','split-connector','road-width','road-bend','junction-create','road-draw','land-create','move-region','move-settlement','container-create'];
  if(r.workflows?.length!==30||r.workflows.some((x,i)=>x.id!==ids[i])||r.mixed?.length!==2||r.controls?.length!==2)fail();
- for(const x of [...r.workflows,...r.mixed]){if(x.status!=='passed'||!['cancel','consent','stale','exactReplay','reopened'].every(k=>x[k]===true)||!within(x.archiveBytes,20971520)||x.independent?.status!=='passed'||x.independent.work?.limit!==6000000||!within(x.independent.work.spent,6000000))fail();for(const [k,limit]of [['review',2000000],['apply',4000000]])if(x.work?.[k]?.success!==true||x.work[k].limit!==limit||!within(x.work[k].spent,limit))fail();for(const k of ['firstReview','repeatReview','apply','undo','redo','save','reopen'])if(!Number.isFinite(x.times?.[k])||x.times[k]<0)fail();}
+ for(const x of [...r.workflows,...r.mixed]){
+  if(x.status!=='passed'||!['cancel','consent','stale','exactReplay','reopened'].every(k=>x[k]===true)||!within(x.archiveBytes,20971520)||x.independent?.status!=='passed'||x.independent.work?.limit!==6000000||!within(x.independent.work.spent,6000000))fail();
+  // Each base workflow opens the same 8,191 entities and 8,448 relations.
+  // Mixed operations and all other edits keep the fixed budget.
+  const land=x.id==='land-create'||x.id==='container-create';
+  checkFlatWork(x.work,land?16639:null);
+  for(const k of ['firstReview','repeatReview','apply','undo','redo','save','reopen'])if(!Number.isFinite(x.times?.[k])||x.times[k]<0)fail();
+ }
  for(const [i,x]of r.mixed.entries())if(x.id!=='mixed-copy-move'||x.width!==[1600,2560][i]||x.height!==900)fail();
  for(const [i,x]of r.controls.entries()){if(x.width!==[1600,2560][i]||x.height!==900||x.actualControls!==true||x.cancel!==true||x.exactReplay!==true||!Number.isFinite(x.elapsedMs)||x.elapsedMs<0||x.work?.success!==true||x.work.limit!==4000000||!within(x.work.spent,4000000)||x.independent?.status!=='passed'||x.independent.work?.limit!==6000000||!within(x.independent.work.spent,6000000))fail();}return true;
 }

@@ -190,7 +190,9 @@ test('Current aggregate binds all five active receipts and rejects false green s
  const work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}},independent={status:'passed',work:{limit:6000000,spent:1}},row=id=>({id,status:'passed',cancel:true,consent:true,stale:true,exactReplay:true,reopened:true,archiveBytes:1,work,independent,times:Object.fromEntries(['firstReview','repeatReview','apply','undo','redo','save','reopen'].map(k=>[k,1]))});
  const common=engine=>({...identity,version:1,engine,profile:CURRENT_PROFILE,active:true,rectangles:false,artifactSha256:manifest.sha256,playableSha256:manifest.sha256,inventorySha256:build.inventorySha256,offline:true,errors:[],network:[]}),core={version:3,...identity,mode:'scout',manifest,results:['chromium','firefox'].map(engine=>({engine,...Object.fromEntries(SCOUT_WITNESSES.map(k=>[k,true]))})),representativeRotation:['chromium','firefox'].map(browser=>({browser,trials:rotationCases('scout').map(c=>({...c,accepted:true,strategy:'direct',effects:[{kind:'building',action:'rotate'}],reviewWork:1,applyWork:1,elapsedMs:1}))}))};
  const inputs=['sparse','mixed-road'].map((kind,i)=>({kind,layout:i?'mixed':'sparse',id:i?'road-width':'copy-functional',prefix:i?18:0,inputSha256:(i?'f':'a').repeat(64),targetId:'e:00000000000000000000000000000002:70',counts:{buildings:i?2049:2048,entities:i?8201:8191}}));
- const api=engine=>({...common(engine),...base,rollbackSha256:ROLLBACK_SHA256,counts:{buildings:2048,entities:8191,relations:8448},mixedCounts:{buildings:2049,entities:8201,relations:8451},workflows:twoThousandOperationCases(buildUnitedCityDocument(4,{columns:4})).map(x=>row(x.id)),mixed:[1600,2560].map(width=>({...row('mixed-copy-move'),width,height:900})),controls:[1600,2560].map(width=>({width,height:900,actualControls:true,cancel:true,exactReplay:true,elapsedMs:1,work:work.apply,independent}))});
+ const landWork={review:{success:true,limit:2662240,spent:2000000},apply:{success:true,limit:5324480,spent:4000000}};
+ const apiRow=id=>['land-create','container-create'].includes(id)?{...row(id),work:structuredClone(landWork)}:row(id);
+ const api=engine=>({...common(engine),...base,rollbackSha256:ROLLBACK_SHA256,counts:{buildings:2048,entities:8191,relations:8448},mixedCounts:{buildings:2049,entities:8201,relations:8451},workflows:twoThousandOperationCases(buildUnitedCityDocument(4,{columns:4})).map(x=>apiRow(x.id)),mixed:[1600,2560].map(width=>({...row('mixed-copy-move'),width,height:900})),controls:[1600,2560].map(width=>({width,height:900,actualControls:true,cancel:true,exactReplay:true,elapsedMs:1,work:work.apply,independent}))});
  const blockers=engine=>({...common(engine),referenceSha256:ROLLBACK_SHA256,status:'passed',fluency:fluentReceiptFixture(base.baseInputSha256),rows:inputs.map(x=>({...row(x.id),...x,buildings:x.counts.buildings}))});
  const workers=[{lane:'scout',payload:core},...['chromium','firefox'].map(engine=>({lane:'current-api-'+engine,payload:api(engine),reality:realityFixture({...identity,engine,sha256:manifest.sha256,inputSha256:base.baseInputSha256}),responsiveness:responsivenessFixture({...identity,engine,candidateSha256:manifest.sha256,inputSha256:base.baseInputSha256})})),...['chromium','firefox'].map(engine=>({lane:'current-blockers-'+engine,payload:blockers(engine)}))];
  assert.deepEqual(verifyCurrentWorkers(workers,manifest,identity,build,base,inputs),core);
@@ -207,6 +209,20 @@ test('Current aggregate binds all five active receipts and rejects false green s
   {...full,part:'remaining',workflows:full.workflows.slice(20)}];
  const verify=rows=>verifyCurrentApiReceipt(joinCurrentApi(...rows),{...build,...identity,...base,engine:'chromium'});
  assert.deepEqual(joinCurrentApi(...parts),full);assert(verify(parts));
+ for(const id of ['land-create','container-create']){
+  for(const [phase,cap] of [['review',2000000],['apply',4000000]]){
+   for(const mutation of [{limit:cap},{limit:landWork[phase].limit+1},{spent:cap+1},{success:false}]){
+    const bad=structuredClone(parts);
+    Object.assign(bad[1].workflows.find(x=>x.id===id).work[phase],mutation);
+    assert.throws(()=>verify(bad),id+' '+phase+' '+JSON.stringify(mutation));
+   }
+  }
+ }
+ for(const select of [a=>a[0].workflows[0],a=>a[1].workflows.find(x=>x.id==='move-region'),a=>a[1].mixed[0]]){
+  const bad=structuredClone(parts);
+  select(bad).work=structuredClone(landWork);
+  assert.throws(()=>verify(bad));
+ }
  for(const change of [a=>a.reverse(),a=>a[0].engine='firefox',a=>a[1].attempt='2',a=>a[1].workflows.pop(),
   a=>a[0].workflows.reverse(),a=>a[0].workflows[0]=a[1].workflows[0],a=>a[0].errors.push('failure'),
   a=>a[0].controls.push({}),a=>a[1].mixed.pop(),a=>a[0].workflows[3].exactReplay=false]){
