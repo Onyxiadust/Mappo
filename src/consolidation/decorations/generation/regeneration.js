@@ -1,7 +1,7 @@
 // generation · regeneration
 import {
   localIds, nwAppearanceDocumentCapabilities, nwCreateStructureMeter, nwEvaluateScatter, nwGeometryPointLocation,
-  nwGeometryPolygonsContact, nwSettlementHomes, nwSpreadSites, nwStartGeneration, overlaps, studioRegenerationBounds,
+  nwGeometryPolygonsContact, nwSettlementHomes, nwStudioSummary, nwSpreadSites, nwStartGeneration, overlaps, studioRegenerationBounds,
 } from "mappo:native";
 import {
   nwCanvasEmpty,
@@ -101,14 +101,11 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   if(!counts[i])throw Error('Every settlement needs a functional building.');
  }
  if(only)trimTerraceLots(world);
- const labels=new Map(),urban=counts.reduce((a,b)=>a+b,0);
- let wings=0;
- for(const e of world.entities)if(e.kind==='building'){
-  if(e.payload.label)labels.set(e.id,e.payload.label);
-  if(e.payload.functionalClass!=='access-required')wings++;
- }
- const summary={...city.summary,distributed:!!reserves.size,parcels:{...parcels,count:urban,counts:counts.slice(),eligible},
-  buildings:{...b,count:urban+b.rural,available:urban+b.rural,counts,wings,signs:labels.size}};
+ const labels=new Map();
+ for(const e of world.entities)if(e.kind==='building'&&e.payload.label)labels.set(e.id,e.payload.label);
+ const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
+  parcels:{...parcels,eligible},buildings:{...b,signs:labels.size}},world,actual);
+ summary.buildings.available=summary.buildings.count;
  const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(nwAppearanceDocumentCapabilities(doc,nwCreateStructureMeter()));
  const result={...city,recipe:p,reserves,summary,bytes,plan:view.plan,planning,propertyCanvas:doc.canvas,propertyLabels:labels,landmarks};
  if(city.wilderness){

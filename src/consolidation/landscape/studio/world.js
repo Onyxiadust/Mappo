@@ -1,6 +1,6 @@
 // studio · world
 import {nwPlantTrees} from "../forest/trees.js";
-import {nwOnMap,nwTunedWorld,nwTuningBase,nwWorldPreset} from "mappo:native";
+import {nwOnMap,nwTunedWorld,nwTuningBase,nwWaterBase,nwWorldPreset} from "mappo:native";
 import {
   countryCoverage,
 } from "../ground/coverage.js";
@@ -28,6 +28,10 @@ export function decoratedWorld(bytes,decorationDensity,{groundCoverage=countryCo
 // Exported landscape previews and reset must publish the same ordinary
 // decorations as Use world. Studio keeps its layout until edits are committed.
 export function nwMountainWorld(recipe,settings={}){
+ if(recipe?.formatVersion===31){
+  const preset=nwWorldPreset(recipe);
+  return {...nwMountainWorld(nwWaterBase(preset),settings),recipe:preset};
+ }
  const p=recipe?.formatVersion===30?nwWorldPreset(recipe):null;
  const result=p?{...nwTunedWorld(nwTuningBase(p),p.adjustments),recipe:p}:nwTunedWorld(recipe,{});
  return {...result,bytes:decoratedWorld(result.bytes,settings.decorationDensity??70,{...settings,bounds:result.recipe})};

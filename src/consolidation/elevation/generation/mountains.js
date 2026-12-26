@@ -5,7 +5,7 @@ import {
   nwDryEarth, nwEarthKind, nwEmptyProject, nwFitWorldOutlines, nwGeoBox, nwGeoBoxesMeet, nwGeoFail,
   nwGeoPolyBox, nwGeometryPathHitsPolygons, nwGeometryPointLocation, nwGeometryWorldPolygons, nwIsCandidateRefusal,
   nwLandscapeSeeds, nwMountainBands, nwPopulatedRegion, nwPosePoint, nwRegionalStages, nwSecureNamespace,
-  nwSettlementHomes, nwStartGeneration, nwStudioOwners, nwSurveyTerrain, nwTerrainDraftSteps, nwWaterways,
+  nwSettlementHomes, nwStartGeneration, nwStudioOwners, nwStudioSummary, nwSurveyTerrain, nwTerrainDraftSteps, nwWaterways,
   nwWorldPreset,
 } from "mappo:native";
 import {
@@ -135,9 +135,10 @@ export function* nwRegionalSteps(base,p,cache,tune){
   const ownership=nwStudioOwners(world);
   const trimmed=trimTerraceLots(world);
   const adjusted=fitStreetPlacements(doc,p);
-  if(!trimmed&&!adjusted)return {...city,ownership};
+  const summary=nwStudioSummary(city.summary,world,counts);
+  if(!trimmed&&!adjusted)return {...city,ownership,summary};
   const {bytes,view,planning}=adjusted??nwStartGeneration('landscape',p).admit(doc);
-  return {...city,bytes,plan:view.plan,planning,ownership,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
+  return {...city,bytes,plan:view.plan,planning,ownership,summary,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
  }
  trimTerraceLots(world);
  // With buildings deliberately switched off, retain the exact planning

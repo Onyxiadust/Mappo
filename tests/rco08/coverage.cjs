@@ -22,6 +22,8 @@ changed.splice(1,0,'nwKeepSettlementHomes');
 changed.splice(changed.indexOf('nwMountainWorld'),0,'nwWildCountry');
 changed.splice(changed.indexOf('layout10d'),0,'nwCanvasAfterPhysical');
 changed.splice(changed.indexOf('nwCreateMapFrames'),0,'nwCreateWorkbench');
+changed.splice(changed.indexOf('nwWoodland'),0,'nwOccupiedDraft','nwRegenerateSettlementSteps');
+changed.splice(changed.indexOf('nwMountainWorld'),0,'nwRegionalSteps');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -203,6 +205,10 @@ for(const [name,module,pin] of [
  }),
  ['nwPngBounds','landscape/render/export.js',current.pngBounds],
  ['nwStudioDialog','landscape/studio/dialog.js',current.nativeOwners['src/consolidation/landscape/studio/dialog.js']],
+ ...[['nwRegenerateSettlementSteps','elevation/generation/regenerate.js'],
+     ['nwRegionalSteps','elevation/generation/mountains.js'],
+     ['nwOccupiedDraft','decorations/generation/regeneration.js']].map(([name,module])=>
+       [name,module,current.nativeOwners['src/consolidation/'+module]]),
  ['nwMountainWorld','landscape/studio/world.js',current.studioWorld],
  ['decoratedWorld','landscape/studio/world.js',current.studioWorld],
  ['yardUpdate','decorations/editing/commit.js',current.yardCommit],

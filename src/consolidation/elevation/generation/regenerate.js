@@ -5,7 +5,7 @@ import {
 import {
   guard, nwAppearanceDocumentCapabilities, nwCheckWorldBox, nwCreateStructureMeter, nwEvaluateScatter,
   nwGeometryPointLocation, nwGeometryPolygonsContact, nwSettlementHomes, nwSpreadSites, nwStartGeneration,
-  nwStreetParcels, nwTownDocument, overlaps, studioRegenerationBounds, trim,
+  nwStudioSummary, nwStreetParcels, nwTownDocument, overlaps, studioRegenerationBounds, trim,
 } from "mappo:native";
 import {
   nwLocalStreets,
@@ -105,14 +105,11 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   if(!counts[i])throw Error('Every settlement needs a functional building.');
  }
  if(only)trimTerraceLots(world);
- const labels=new Map(),urban=counts.reduce((a,b)=>a+b,0);
- let wings=0;
- for(const e of world.entities)if(e.kind==='building'){
-  if(e.payload.label)labels.set(e.id,e.payload.label);
-  if(e.payload.functionalClass!=='access-required')wings++;
- }
- const summary={...city.summary,distributed:!!reserves.size,parcels:{...parcels,count:urban,counts:counts.slice(),eligible},
-  buildings:{...b,count:urban+b.rural,available:urban+b.rural,counts,wings,signs:labels.size}};
+ const labels=new Map();
+ for(const e of world.entities)if(e.kind==='building'&&e.payload.label)labels.set(e.id,e.payload.label);
+ const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
+  parcels:{...parcels,eligible},buildings:{...b,signs:labels.size}},world,actual);
+ summary.buildings.available=summary.buildings.count;
  const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(nwAppearanceDocumentCapabilities(doc,nwCreateStructureMeter()));
  const result={...city,recipe:p,reserves,summary,bytes,plan:view.plan,planning,propertyCanvas:doc.canvas,propertyLabels:labels,landmarks};
  if(city.wilderness){
@@ -211,19 +208,15 @@ export function* nwRegenerateSettlementSteps(city,id,seed,settings,preserve){
  rebuiltStreets.set(number,new Set([...kept,...fresh]));
  const wilderness=city.wilderness?{...city.wilderness,project,instances:final.scatter?nwEvaluateScatter(final.scatter,project,nwCreateStructureMeter(),final.palette).instances:[]}:null;
  const landmarks=new Set([...(city.landmarks??[]),...(built.landmarks??[])].filter(id=>active.has(id)));
- const counts=city.summary.buildings.counts.slice();
- counts[number-1]=homes.get(id);
- const count=counts.reduce((a,b)=>a+b,0);
- const summary={...city.summary,distributed:!!reserves.size,
-  parcels:{...city.summary.parcels,count,counts:counts.slice()},
-  buildings:{...city.summary.buildings,counts,count:count+city.summary.buildings.rural}};
+ const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
+  regionPlan:{...city.summary.regionPlan,centers}},project.world,homes);
  if(summary.buildings.civilization){
   summary.buildings.civilization=summary.buildings.civilization.slice();
   summary.buildings.civilization[number-1]=built.summary.buildings.civilization?.[number-1]??{uses:{},landmarks:[]};
  }
  const settlementSettings=new Map(city.settlementSettings);
  if(settings)settlementSettings.set(id,{...settings});
- return {world:project.world,streets:fresh.length,homes:counts[number-1],
+ return {world:project.world,streets:fresh.length,homes:summary.buildings.counts[number-1],
   city:{...city,settlementSettings,reserves,changedOutlines,bytes:built.bytes,plan:built.plan,planning:built.planning,rebuiltStreets,propertyLabels:labels,
    propertyCanvas:final.canvas,landmarks,wilderness,summary}};
 }

@@ -1,0 +1,106 @@
+// node --expose-internals tests/batch08/browser.cjs HTML SHA256 firefox|chromium
+'use strict';
+const assert=require('node:assert/strict');
+const {opened}=require('../rco01/common.cjs');
+const {pathToFileURL}=require('node:url');
+const [file,pin,engine]=process.argv.slice(2),input=opened(file);
+assert.equal(input.sha256,pin);
+assert(['firefox','chromium'].includes(engine));
+(async()=>{
+ const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
+ const browser=await require('playwright')[engine].launch(config),errors=[];
+ try{
+  const p=await browser.newPage({offline:true,viewport:{width:1280,height:800}});
+  p.on('pageerror',err=>errors.push(err.message));
+  p.on('console',m=>{if(m.text().startsWith('PASS '))console.log(m.text())});
+  await p.goto(pathToFileURL(input.path).href);
+  await p.waitForFunction(()=>window.Mappo&&document.querySelector('#nw-map').dataset.rwPrimed==='true');
+  console.log(engine,browser.version(),pin);
+  const page=p,fs=require('node:fs');
+  page.setDefaultTimeout(75000);
+  page.on('dialog',d=>d.accept());
+  const sel=t=>page.locator('#earth-'+t), btn=t=>sel(t).click(), set=(t,v)=>sel(t).selectOption(String(v)), view=t=>sel(t).innerText(), val=t=>sel(t).inputValue();
+  const ready=()=>page.waitForFunction(()=>{const $=key=>document.querySelector('#nw-studio div').shadowRoot.querySelector('#earth-'+key);return !$('use').disabled;},null,{timeout:75000});
+  const show=async()=>console.log('STATUS',await view('stats'),await view('message'),await view('legend'));
+  const recipe=async()=>{const d=page.waitForEvent('download');await btn('save');return JSON.parse(fs.readFileSync(await (await d).path(),'utf8'))};
+  const log=(...args)=>console.log(...args.map(a=>typeof a==='object'?JSON.stringify(a):a));
+  const range=(id,x)=>sel(id).evaluate((e,x)=>{e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},x);
+  const get=async (...ids)=>Object.fromEntries(await Promise.all(ids.map(async id=>[id,await sel(id).evaluate(e=>e.type==='checkbox'?e.checked:e.tagName==='DIV'||e.tagName==='BUTTON'||e.tagName==='P'?e.innerText:e.value)])));
+  const load=async p=>{await sel('file').setInputFiles({name:'probe.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await page.waitForTimeout(150);await ready();await show()};
+  await page.locator('#nw-generation-studio').click();
+  await sel('use').waitFor({state:'attached'});
+  await ready();await show();
+  const initial=await recipe(),stats=await view('stats');
+  assert.match(stats,/146 settlement parcels · 3 rural · 218 buildings/);
+  assert.match(await view('centers'),/69 homes · 113 buildings/);
+  const clickTown=async(x,y)=>{
+   const at=await sel('map').evaluate((c,[x,y])=>{const r=c.getBoundingClientRect(),z=Math.min((c.width-64)/1200,(c.height-64)/960);return [r.left+r.width*(.5+x*z/c.width),r.top+r.height*(.5-y*z/c.height)]},[x,y]);
+   await page.mouse.click(...at);
+   await sel('local-card').waitFor({state:'visible',timeout:15000});log('Clicked',at,await get('local-title','local-summary','local-density','population','focus'));
+  };
+  const applied=async ()=>{
+   await sel('local-density').press('Home');
+   await page.waitForFunction(()=>!document.querySelector('#nw-studio div').shadowRoot.querySelector('#earth-local-apply').disabled,null,{timeout:75000});
+   log('Local preview',await get('local-summary','local-status','local-apply','local-density'));
+   await btn('local-apply');await sel('undo-boundary').waitFor({state:'visible',timeout:20000});
+   log('Applied',await get('local-summary','local-density','stats','message'));
+   if(await sel('local-close').isVisible())await btn('local-close');
+   log('After closing',await get('stats','population','population-value','focus','undo-boundary','centers'),'preset unchanged?',JSON.stringify(initial)===JSON.stringify(await recipe()));
+  };
+  await clickTown(-6.5,-65);await applied();
+  assert.equal(await val('population'),'0');
+  assert.equal(await view('population-value'),'0%');
+  assert.match(await view('centers'),/0% · 1 home · 2 buildings/);
+  assert.match(await sel('local-summary').textContent(),/^2 buildings/);
+  await btn('undo-boundary');await ready();
+  assert.match(await view('stats'),/146 settlement parcels · 3 rural · 218 buildings/);
+  assert.equal(await val('population'),'100');
+  assert.match(await view('centers'),/39 homes · 47 buildings/);
+  assert.deepEqual(await recipe(),initial);
+  console.log('PASS local density, building counts and Undo');
+  await btn('open-nature');
+  const nature=()=>get('verge','coverage','decoration-density'),base=await nature();
+  for(const id of Object.keys(base))await sel(id).press('Home');
+  assert.deepEqual(Object.values(await nature()),['0','0','0']);
+  await btn('reset');await ready();
+  assert.deepEqual(await nature(),base);
+  await set('build','0');await ready();await btn('open-water');
+  await sel('enable-rivers').uncheck();await set('density','arid');await ready();
+  const dry=await recipe();
+  log('Dry',dry);
+  assert.equal(dry.formatVersion,31);
+  assert.deepEqual(dry.waterLayers,{coast:true,lakes:true,rivers:false});
+  await range('verge',36);await range('coverage',42);await range('decoration-density',50);
+  const saved=await nature();
+  await load(dry);
+  assert.equal(await sel('enable-rivers').isChecked(),false);
+  assert.equal(await sel('water-ambiguity').evaluate(e=>e.hidden),true);
+  assert.deepEqual(await recipe(),dry);
+  await btn('open-water');await set('density','moderate');await ready();
+  assert.equal((await recipe()).water.count,0);
+  await range('coverage',12);
+  await btn('reset');await ready();
+  assert.deepEqual(await nature(),saved);
+  assert.deepEqual(await recipe(),dry);
+  console.log('PASS Nature reset, loaded reset, water density');
+  const all={...dry,waterLayers:{...dry.waterLayers,rivers:true}};
+  await load(all);
+  assert.equal(await sel('enable-rivers').isChecked(),true);
+  assert.deepEqual(await recipe(),all);
+  const {waterBase,waterLayers,...legacy}=dry;
+  await load({...legacy,formatVersion:waterBase});
+  assert.equal(await sel('water-ambiguity').evaluate(e=>e.hidden),false);
+  const before=await recipe();
+  await sel('file').setInputFiles({name:'invalid.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify({...dry,waterLayers:{...waterLayers,lakes:'yes'}}))});
+  await page.locator('#studio-feedback').waitFor({timeout:6000});
+  assert.deepEqual(await recipe(),before);
+  for(const width of [1536,3440]){
+   await page.setViewportSize({width,height:width===1536?960:1440});
+   assert(await sel('map').isVisible());
+   assert(await sel('save').isVisible());
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS',engine,'round trips, legacy warning, rejected import, viewports');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

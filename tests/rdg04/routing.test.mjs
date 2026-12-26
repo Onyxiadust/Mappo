@@ -111,6 +111,7 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
   'tests/rdg10/brush.cjs','tests/rdg10/brush-browser.cjs','tests/rdg10/capacity.cjs','tests/rdg10/survey.cjs',
   'tests/rdg10/crown.cjs','tests/rdg10/dense.mappo.json','tests/rdg08/reference.json',
+  'tests/batch08/world.cjs','tests/batch08/browser.cjs','tests/batch07/reference.json',
   'tests/batch07/crown.cjs','tests/batch07/browser.cjs','tests/batch06/reference.json',
   'tests/batch06/transport.cjs','tests/batch06/browser.cjs','tests/batch05/reference.json',
   'tests/batch05/bounds.cjs','tests/batch05/browser.cjs','tests/batch05/ownership.cjs','tests/batch04/reference.json',
@@ -143,6 +144,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
  const plan=native([camera]);
  const history=directSuites.filter(s=>s.startsWith('history-'));
  const save=directSuites.filter(s=>s.startsWith('rw17-'));
+ const summaries=directSuites.filter(s=>s.startsWith('batch08-'));
  const undo=directSuites.filter(s=>s.startsWith('batch07-'));
  const parcels=directSuites.filter(s=>s.startsWith('batch06-'));
  const boundaries=directSuites.filter(s=>s.startsWith('batch05-'));
@@ -153,6 +155,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
      [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
      ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
      ...save.map(omitted=>[...plan.preview,...save.filter(s=>s!==omitted)]),
+     ...summaries.map(omitted=>[...plan.preview,...summaries.filter(s=>s!==omitted)]),
      ...undo.map(omitted=>[...plan.preview,...undo.filter(s=>s!==omitted)]),
      ...parcels.map(omitted=>[...plan.preview,...parcels.filter(s=>s!==omitted)]),
      ...boundaries.map(omitted=>[...plan.preview,...boundaries.filter(s=>s!==omitted)]),
@@ -210,9 +213,10 @@ test('the required planner owns both matrices and retains all historical and dir
   'batch04-water batch04-sequence batch04-plateaus batch04-studio-firefox batch04-studio-chromium '+
   'batch05-towns batch05-lake batch05-geometry-firefox batch05-geometry-chromium '+
   'batch06-transport batch06-yards-firefox batch06-yards-chromium '+
-  'batch07-small batch07-1024 batch07-2048 batch07-packs-firefox batch07-packs-chromium';
+  'batch07-small batch07-1024 batch07-2048 batch07-packs-firefox batch07-packs-chromium '+
+  'batch08-census batch08-markers batch08-water batch08-studio-firefox batch08-studio-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium)'));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium|batch08-studio-firefox|batch08-studio-chromium)'));
  assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

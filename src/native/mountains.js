@@ -5,7 +5,7 @@ import {nwStudioRunner,nwServeStudio} from './studio-worker.js';
 import {nwRestoreStudioSurvey,nwEnableStudioReuse,nwOpenStudioDraft} from './generation-foundation.js';
 import {nwStudioProgress,nwFinishStudioSteps} from './studio-progress.js';
 import {nwEvaluateScatter} from './engine/world-scatter.js';
-import {nwRegenerateSettlement,nwOccupiedDraft} from './studio-regenerate.js';
+import {nwRegenerateSettlement,nwOccupiedDraft,nwStudioSummary,nwStudioCenter} from './studio-regenerate.js';
 import {nwVertexInsertionHit} from './preview-vertices.js';
 import {nwCheckSettlementBoundary} from './preview-settlement.js';
 import {nwStudioSections,nwStudioSlider,nwStudioCamera} from './studio-controls.js';
@@ -136,7 +136,34 @@ function nwTunedPreset(base,adjustments){
 function nwTuningBase({tuningBase,adjustments,...base}){
  return {...base,formatVersion:tuningBase};
 }
+// Only exact counts can lose a layer choice. A random subset is
+// already resolved to exact targets before the preset is written.
+function nwWaterAmbiguous(w){
+ return w?.density==='exact'&&(
+  w.mode==='mixed'&&(!w.count||!w.coasts)||
+  w.mode==='coast'&&!w.count);
+}
+function nwLayerPreset(base,enabled){
+ if(!nwWaterAmbiguous(base.water))return base;
+ return Object.freeze({...base,formatVersion:31,waterBase:base.formatVersion,
+  waterLayers:Object.freeze({coast:enabled.coast,lakes:enabled.lakes,rivers:enabled.rivers})});
+}
+function nwWaterBase({waterBase,waterLayers,...base}){
+ return {...base,formatVersion:waterBase};
+}
 export function nwMountainRecipe(p){
+ if(p?.formatVersion===31){
+  const {waterBase,waterLayers:e}=p;
+  if(!Number.isInteger(waterBase)||waterBase<17||waterBase>30||
+     !e||Object.getPrototypeOf(e)!==Object.prototype||Object.keys(e).sort().join()!=='coast,lakes,rivers'||
+     Object.values(e).some(v=>typeof v!=='boolean'))throw Error('Invalid World water switches or base version.');
+  const base=nwWorldPreset(nwWaterBase(p)),w=base.water;
+  if(!nwWaterAmbiguous(w)||(!e.coast&&w.coasts)||(!e.lakes&&w.lakes)||(!e.rivers&&w.count)||
+     (w.mode==='mixed'?!(e.lakes&&(e.rivers||e.coast)):!e.coast||e.lakes))
+   throw Error('Water switches disagree with the saved water amounts.');
+  return nwLayerPreset(base,e);
+ }
+ if(p&&(Object.hasOwn(p,'waterBase')||Object.hasOwn(p,'waterLayers')))throw Error('Water switches require World preset 31.');
  if(p?.formatVersion===30){
   const {tuningBase,adjustments}=p;
   if(!Number.isInteger(tuningBase)||tuningBase<15||tuningBase>29||
@@ -244,6 +271,7 @@ export function nwLandscapeSeeds(p){
 }
 export function nwRollLandscape(recipe,layer='all'){
  const p=nwMountainRecipe(recipe);
+ if(p.formatVersion===31)return nwLayerPreset(nwRollLandscape(nwWaterBase(p),layer),p.waterLayers);
  if(p.formatVersion===30)return nwTunedPreset(nwRollLandscape(nwTuningBase(p),layer),p.adjustments);
  if([19,20,21,22,23,24,25,26,27,28,29].includes(p.formatVersion)){
   if(!['civilization','all'].includes(layer)||p.regionPlan.locked)throw Error('Unlock the plan seed or return to terrain settings.');
@@ -283,6 +311,7 @@ export function nwRollLandscape(recipe,layer='all'){
 }
 
 export function nwMountainBands(recipe,tune={}){
+ if(recipe?.formatVersion===31)return nwMountainBands(nwWaterBase(nwWorldPreset(recipe)),tune);
  if(recipe?.formatVersion===30){
   const p=nwWorldPreset(recipe);
   return nwMountainBands(nwTuningBase(p),p.adjustments);
@@ -397,7 +426,7 @@ function* nwRegionalSteps(base,p,cache,tune){
   const empty=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)))
    .flatMap((e,i)=>counts.get(e.id)?[]:[i+1]);
   if(empty.length)throw Error('No legal building fit at settlement '+empty.join(', ')+'. Choose fewer sites, move a pin or reroll settlements. Every settlement needs at least one building.');
-  return {...city,ownership:nwStudioOwners(world)};
+  return {...city,ownership:nwStudioOwners(world),summary:nwStudioSummary(city.summary,world,counts)};
  }
  // With buildings deliberately switched off, retain the exact planning
  // boundaries and ownership hierarchy as regions, including on reset.
@@ -573,6 +602,10 @@ function* nwPopulatedRegion(base,p,cache,tune){
  return yield* nwWorldUplands(populated,p,true);
 }
 export function nwMountainWorld(recipe){
+ if(recipe?.formatVersion===31){
+  const p=nwWorldPreset(recipe);
+  return {...nwMountainWorld(nwWaterBase(p)),recipe:p};
+ }
  if(recipe?.formatVersion!==30)return nwTunedWorld(recipe,{});
  const p=nwWorldPreset(recipe);
  return {...nwTunedWorld(nwTuningBase(p),p.adjustments),recipe:p};
@@ -726,14 +759,20 @@ function* nwSettlementEditSteps(source,id,polygons){
  const original=source.initialOwners??ownership;
  const changes=nwStudioTransfers(view.plan,ownership,id,polygons,original);
  const joined=changes.filter(c=>c.targetId).length,left=changes.length-joined;
- const summary={joined,left};
+ function acceptedOutline(view){
+  const world=view.document.project.world,area=world.entities.find(e=>e.id===id);
+  const summary=nwStudioSummary(source.summary,world);
+  const centers=summary.regionPlan.centers.slice(),i=ownership.towns.get(id)-1;
+  centers[i]=nwStudioCenter(centers[i],area.geometry.polygons,world);
+  return {summary:{...summary,regionPlan:{...summary.regionPlan,centers}},transfers:{joined,left}};
+ }
  const changedOutlines=new Set(source.changedOutlines).add(id);
  const reserves=new Map(source.reserves);
  reserves.delete(id);
  source={...source,changedOutlines,reserves};
  if(!changes.length){
   reshape(host);
-  return {...source,bytes:host.save(),plan:host.view().plan,transfers:summary};
+  return {...source,bytes:host.save(),plan:host.view().plan,...acceptedOutline(host.view())};
  }
  const doc=host.view().document,world=doc.project.world;
  const updates=new Map(),additions=new Map(),effects=[{kind:'settlement',id,action:'reshape'}];
@@ -768,7 +807,7 @@ function* nwSettlementEditSteps(source,id,polygons){
   bytes=draft.save();
  });
  return {...source,bytes,plan:next.view.plan,planning:next.planning,
-  initialOwners:original,ownership:nwStudioOwners(project.world),transfers:summary};
+  initialOwners:original,ownership:nwStudioOwners(project.world),...acceptedOutline(next.view)};
 }
 
 // Use the same automatic crossing transaction as the map editor. Nothing
@@ -1126,7 +1165,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function recover(recipe){
   if(!rejected||!completed)return null;
   const identity=p=>JSON.stringify(withLocks(p));
-  return identity(nwTunedPreset(recipe,adjustments()))===identity(completed.recipe)?completed:null;
+  return identity(nwLayerPreset(nwTunedPreset(recipe,adjustments()),enabledWater()))===identity(completed.recipe)?completed:null;
  }
  function finish(job,restore){
   const corrected=rejected;
@@ -1162,6 +1201,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const terrain=sections.section('terrain','Terrain','Elevation and ruggedness');
  const water=sections.section('water','Water','Shorelines and channels');
  const nature=sections.section('nature','Nature','Woodland and farms');
+ make(nature.panel,'p',null,'World presets omit ground detail, ground coverage and decoration density. Reset draft restores their values from when you opened Studio or loaded the preset.','hint');
  const civilization=sections.section('civilization','Civilization','Roads, towns and architecture');
  const advanced=sections.section('advanced','Advanced','Layer seeds and road grading');
  sections.reset();
@@ -1197,9 +1237,12 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const waters=make(quick,'fieldset','earth-water');
  make(waters,'legend',null,'Waterways');
  const elements={};
+ const waterNotice=make(waters,'p','earth-water-ambiguity','This older preset records zero amounts without all layer choices. Check the switches before increasing water.','hint');
+ waterNotice.hidden=true;
  for(const [key,name] of Object.entries({coast:'Coast',lakes:'Lakes',rivers:'Rivers'})){
   const item=elements[key]=check(waters,'earth-enable-'+key,name);
   item.onchange=()=>{
+   waterNotice.hidden=true;
    const {coast,lakes:lakeOn,rivers}=enabledWater();
    waters.value=coast?(lakeOn?'mixed':'coast'):lakeOn?(rivers?'mixed':'lakes'):rivers?'rivers':'none';
    // Random recipes store zeros. Give newly enabled exact layers a target.
@@ -1214,7 +1257,22 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function enabledWater(){
   return {coast:elements.coast.checked,lakes:elements.lakes.checked,rivers:elements.rivers.checked};
  }
- function reflectWater(w){
+ function reflectWater(w,layers){
+  waterNotice.hidden=!!layers||!nwWaterAmbiguous(w);
+  if(layers){
+   for(const key of Object.keys(elements))elements[key].checked=layers[key];
+   return;
+  }
+  // In Studio, mixed always includes Lakes. If both other amounts
+  // are zero an earlier file cannot tell which was enabled. Present
+  // both switches, with the warning above, without changing any amount.
+  if(w?.density==='exact'&&['mixed','coast'].includes(w.mode)){
+   const mixed=w.mode==='mixed',unknown=!w.count&&!w.coasts;
+   elements.coast.checked=!mixed||w.coasts>0||unknown;
+   elements.lakes.checked=mixed;
+   elements.rivers.checked=w.count>0||unknown;
+   return;
+  }
   const positive=w?.density==='exact'&&(w.count||w.lakes||w.coasts);
   elements.coast.checked=['coast','mixed'].includes(waters.value)&&(!positive||w.coasts>0);
   elements.lakes.checked=['lakes','mixed'].includes(waters.value)&&(!positive||w.lakes>0);
@@ -1312,14 +1370,20 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  population.type='range';population.min=0;population.max=100;population.step=1;
  population.style.cssText='min-width:150px;margin:4px 0 0';
  const resetLevel=button(densityPanel,'earth-population-reset','Use default density',()=>{
-  delete levels[focus.value];syncDensity();previewPlan();
+  delete levels[focus.value];syncDensity(true);previewPlan();
  });
  const growthHint=make(densityPanel,'span','earth-growth-hint','Homes spread across the settlement. At 0%, one home remains.');
- function syncDensity(){
+ function localDensity(number){
+  if(number&&candidate?.ownership){
+   for(const [id,n] of candidate.ownership.towns)if(n===number)return candidate.settlementSettings?.get(id)?.density;
+  }
+ }
+ function syncDensity(planning=false){
   growthHint.hidden=level()<5;
-  const id=Number(focus.value),custom=id&&Object.hasOwn(levels,id);
-  const value=levels[id]??levels[0];
-  caption.firstChild.textContent=id?'Settlement density ':'Default density ';
+  const id=Number(focus.value),local=planning?undefined:localDensity(id);
+  const custom=id&&(local!==undefined||Object.hasOwn(levels,id));
+  const value=local??levels[id]??levels[0];
+  caption.firstChild.textContent=id?'Settlement density ':'Regional default density ';
   percentLabel.textContent=value+'%';
   population.value=value;population.setAttribute('aria-valuetext',value+'% of eligible parcels');
   resetLevel.hidden=!custom;
@@ -1817,20 +1881,21 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   undoBoundary.textContent=last?.road?'Undo road edit':last?.river?'Undo river edit':last?.regenerated?(last.forest?'Undo forest regeneration':'Undo regeneration'):'Undo outline';
  }
  function refreshTotals(){
-  const buildings=candidate.plan.areas.filter(a=>a.kind==='building').length;
-  const parcels=candidate.plan.areas.filter(a=>a.kind==='parcel').length;
-  stats.textContent=candidate.ownership.towns.size+' settlements · '+parcels+' parcels · '+buildings+' buildings';
-  parcelResult.textContent=parcels+' parcels · '+buildings+' buildings including outbuildings';
+  const {buildings:houses,parcels}=candidate.summary;
+  if(!houses||!candidate.ownership)return;
+  syncDensity();
+  const buildings=houses.count+houses.wings;
+  stats.textContent=candidate.ownership.towns.size+' settlements · '+parcels.count+' settlement parcels · '+parcels.rural+' rural · '+buildings+' buildings';
+  parcelResult.textContent=parcels.count+' settlement parcels · '+parcels.rural+' rural parcels · '+houses.count+' homes · '+houses.wings+' outbuildings';
   localResult.textContent=candidate.plan.roads.length+' roads including regional connections';
-  const counts=new Map();
-  for(const id of candidate.ownership.members.values())counts.set(id,(counts.get(id)??0)+1);
   for(const [id,n] of candidate.ownership.towns){
    const row=list.children[n-1],c=candidate.summary.regionPlan.centers[n-1];
    const pref=candidate.settlementSettings?.get(id);
    const custom=pref?.type&&pref.type!=='auto';
    const displayName=pref?.name||(custom?pref.type[0].toUpperCase()+pref.type.slice(1):c.role);
    if(focus.options[n])focus.options[n].textContent=n+' · '+displayName+(custom?(pref.name?' · '+pref.type:''):c.purpose?' · '+(c.identity??c.purpose):'');
-   if(row)row.textContent=n+' · '+displayName+' · '+(counts.get(id)??0)+' buildings including outbuildings';
+   if(row)row.textContent=n+' · '+displayName+' · '+(pref?.density??levels[n]??levels[0])+'% · '+
+    houses.counts[n-1]+(houses.counts[n-1]===1?' home · ':' homes · ')+houses.totals[n-1]+' buildings including outbuildings';
   }
  }
  async function localPreview(job,request){
@@ -1922,7 +1987,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    message.textContent='Previous forest restored.';return;
   }
   focus.value=String(last.town);focus.onchange();
-  if(last.regenerated||candidate.rebuiltStreets)refreshTotals();
+  refreshTotals();
   message.textContent=last.regenerated?'Previous settlement restored.':'Outline and building assignments restored.';
  });
  undoBoundary.hidden=true;
@@ -2059,7 +2124,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
      const pending=readLocal();
      openLocal(cardTarget);fillLocal(pending);
     }
-    if(candidate.rebuiltStreets)refreshTotals();
+    refreshTotals();
     const {joined,left}=next.transfers;
     message.textContent=description+' · Buildings · '+joined+' joined · '+left+' left. Use world keeps edits. Reroll world resets them.';
    }
@@ -2212,7 +2277,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  });
  population.oninput=()=>{
   levels[focus.value]=population.valueAsNumber;
-  syncDensity();previewPlan(180);
+  syncDensity(true);previewPlan(180);
  };
  const localResult=make(streetTools,'p','earth-streets');
  localResult.setAttribute('role','status');
@@ -2581,20 +2646,20 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
       const {count,available,counts,eligible=counts}=candidate.summary.parcels;
       const capacity=eligible.reduce((n,v)=>n+v,0);
       parcelResult.textContent=count+' street-front parcels · '+counts.filter(Boolean).length+' of '+centers.length+' settlements served';
-      stats.textContent+=' · '+count+' parcels';
+      stats.textContent+=' · '+count+(candidate.summary.buildings?' settlement parcels · '+candidate.summary.parcels.rural+' rural':' parcels');
       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+counts[i]+'/'+eligible[i]+' lots · '+(levels[i+1]??levels[0])+'%';
       if(candidate.summary.parcels.replannedFrom)parcelResult.textContent+=' · Wider lots after edit limits on '+candidate.summary.parcels.replannedFrom+' sites';
       const houses=candidate.summary.buildings;
       if(houses){
        stats.textContent+=' · '+(houses.count+(houses.wings??0))+' buildings';
-       parcelResult.textContent+=' · '+(houses.count-houses.rural)+' on lots · '+houses.rural+' rural';
+       parcelResult.textContent+=' · '+candidate.summary.parcels.rural+' rural parcels · '+(houses.count-houses.rural)+' settlement homes · '+houses.rural+' rural homes';
        if(houses.recovered)parcelResult.textContent+=' ('+houses.recovered+' on previously empty approaches)';
        if(houses.families&&!candidate.summary.distributed){
         parcelResult.textContent+=' · '+houses.compounds+' compounds including '+houses.estates+' great estates · '+houses.wings+' outbuildings · '+houses.signs+' trade signs';
         if(houses.expanded)parcelResult.textContent+=' · '+houses.expanded+' widened properties';
         if(houses.simplified)message.textContent+=' Some designs were simplified to preserve occupancy.';
        }
-       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+houses.counts[i]+' homes';
+       for(const [i,item] of [...list.children].entries())item.textContent+=' · '+houses.counts[i]+(houses.counts[i]===1?' home · ':' homes · ')+houses.totals[i]+' buildings including outbuildings';
        if(houses.count<houses.available)message.textContent+=' Editor capacity allows '+houses.count+' of '+houses.available+' buildings.';
       }
       const report=candidate.summary.towns;
@@ -2623,6 +2688,12 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    }catch(e){if(ticket!==epoch)return;candidate=null;roadInfo.textContent='';fail(e);}
   },delay);
  }
+ // Display controls are session state. Snapshot the controls together
+ // when starting a draft or loading a preset, before any preview work.
+ let openingNature=[];
+ function natureInputs(){
+  return ['verge','coverage','decoration-density'].map(k=>root.getElementById('earth-'+k)).filter(Boolean);
+ }
  let opened,initialRecipe=null;
  const resume=button(bottom,'earth-resume','Restore last preview',()=>{
   if(rejected&&completed)load(completed.recipe,completed);
@@ -2630,10 +2701,14 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  resume.hidden=true;
  resume.title='Return to the last valid preview with its local edits and Undo history.';
  button(bottom,'earth-reset','Reset draft',()=>{
-  if(opened)load(opened);
+  if(!opened)return;
+  for(const [input,value] of openingNature)if(input.value!==value){
+   input.value=value;input.oninput();
+  }
+  load(opened);
  });
  function currentRecipe(){
-  return candidate?withLocks(nwTunedPreset(candidate.recipe,adjustments())):last;
+  return candidate?nwLayerPreset(withLocks(nwTunedPreset(candidate.recipe,adjustments())),enabledWater()):last;
  }
  const save=savePreset(bottom,'earth-save',currentRecipe);
  const use=button(bottom,'earth-use','Use world',()=>{
@@ -2731,6 +2806,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  function load(p,restore=null){
   if(!restore)rejected=false;
+  const layers=p.waterLayers;
+  if(p.formatVersion===31)p=nwWaterBase(p);
   const values=p.adjustments??{};
   if(p.formatVersion===30)p=nwTuningBase(p);
   for(const c of tuning)c.set(values[c.key]??0);
@@ -2748,7 +2825,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   else if(pending)p=nwFoundingTerrain(pending);
   base=site=null;panelMode(false);
   draft=nwReadWaterways(p);replay=p.formatVersion===16;
-  waters.value=p.water?.mode??'none';reflectWater(p.water);count.value=p.water?.count??2;channelWidth.value=p.water?.width??12;
+  waters.value=p.water?.mode??'none';reflectWater(p.water,layers);count.value=p.water?.count??2;channelWidth.value=p.water?.width??12;
   lakes.value=p.water?.lakes??1;coasts.value=p.water?.coasts??1;shore.value=p.water?.shore??'natural';density.value=p.water?.density??'exact';
   waterSeed.value=p.water?.seed??42;waterLock.checked=p.water?.locked??false;
   shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
@@ -3155,7 +3232,10 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   beginSession(){initialRecipe=opened=completed=null;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);},
   open(next){
    const p=next??last;
-   if(next||!opened)opened=structuredClone(p);
+   if(next||!opened){
+    opened=structuredClone(p);
+    openingNature=natureInputs().map(input=>[input,input.value]);
+   }
    observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;
   }
  };

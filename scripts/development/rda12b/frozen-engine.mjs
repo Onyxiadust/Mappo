@@ -18,6 +18,7 @@ const original=new Set(['world-artwork-updates.js','world-artwork-pack.js','worl
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['studio-regenerate.js','7e2ce662916e91c7caad1cd5e374bde839420009af1ff322e5b5263722b48d59'],
  ['preview-artwork-pack-editor.js','559f91475371f3845bd193a2b2fdbf98b855d6352c477963ec8ae1b505ce7957'],
  ['wild-country.js','366b02df817d7b2740303a33248ab08309528606dfcb6e6b709e29dc84982c01'],
  ['generation-foundation.js','6eb86fe2efad8ce50b31ad6c8d74ed2152a3547e516b232b844282a4a2a2305d'],

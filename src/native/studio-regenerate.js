@@ -11,6 +11,79 @@ import {nwStartGeneration} from './generation-foundation.js';
 import {nwLocalStreets} from './local-streets.js';
 import {nwStreetParcels,nwSpreadSites} from './street-parcels.js';
 
+// Ownership can change without any street or lot being rebuilt. Recount
+// the accepted entities, keeping the planner's eligibility data separate.
+export function nwStudioSummary(summary,world,homes=nwSettlementHomes(world,nwCreateStructureMeter())){
+ if(!summary.buildings)return summary;
+ const serial=e=>Number(e.id.split(':').at(-1));
+ const towns=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b));
+ const index=new Map(towns.map((t,i)=>[t.id,i])),owners=new Map();
+ for(const r of world.relations)if(r.kind==='admin-owner')owners.set(r.sourceId,r.targetId);
+ const lots=towns.map(()=>0),counts=towns.map(t=>homes.get(t.id)??0),totals=towns.map(()=>0);
+ const m=nwCreateStructureMeter();
+ let count=0,wings=0,rural=0;
+ for(const e of world.entities){
+  if(e.kind!=='parcel'&&e.kind!=='building')continue;
+  let parent=e.id;
+  while(owners.has(parent)&&!index.has(parent)){m.spend();parent=owners.get(parent);}
+  const i=index.get(parent);
+  if(e.kind==='parcel'){
+   if(i===undefined)rural++;else lots[i]++;
+  }else{
+   if(i!==undefined)totals[i]++;
+   if(e.payload.functionalClass==='access-required')count++;else wings++;
+  }
+ }
+ return {...summary,
+  parcels:{...summary.parcels,counts:lots,count:lots.reduce((a,b)=>a+b,0),rural},
+  buildings:{...summary.buildings,counts,totals,count,wings,rural:count-counts.reduce((a,b)=>a+b,0)}};
+}
+
+// Use a strict interior point for both the numbered marker and Inspect.
+// A concave outline can exclude its previous center and its centroid.
+export function nwStudioCenter(center,polygons,world){
+ const m=nwCreateStructureMeter(),inside=p=>nwGeometryPointLocation(p,polygons,m)==='inside';
+ let point=center;
+ if(!inside(center)){
+  // Prefer the nearest existing junction, matching local street generation.
+  let best=Infinity;
+  for(const e of world.entities)if(e.kind==='junction'){
+   const p=e.geometry.position,d=Math.hypot(p.x-center.x,p.y-center.y);
+   if(d<best&&inside(p)){best=d;point=p;}
+  }
+  if(best===Infinity){
+   // Intersect an open horizontal strip between distinct vertex heights.
+   // Even-odd pairs skip holes and work for deeply indented outlines.
+   const rings=polygons.flatMap(p=>[p.outer,...p.holes]);
+   const ys=[...new Set(rings.flat().map(p=>p.y))].sort((a,b)=>a-b);
+   let gap=0,y;
+   for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]>gap){
+    gap=ys[i]-ys[i-1];y=ys[i-1]+gap/2;
+   }
+   const xs=[];
+   for(const ring of rings){
+    let a=ring.at(-1);
+    for(const b of ring){
+     if((a.y>y)!==(b.y>y))xs.push(a.x+(b.x-a.x)*((y-a.y)/(b.y-a.y)));
+     a=b;
+    }
+   }
+   xs.sort((a,b)=>a-b);
+   let span=0;
+   for(let i=1;i<xs.length;i+=2)if(xs[i]-xs[i-1]>span){
+    span=xs[i]-xs[i-1];point={x:xs[i-1]+span/2,y};
+   }
+   if(!inside(point))throw Error('Could not place a marker inside this settlement.');
+  }
+ }
+ const {x,y}=point;
+ const outer=polygons.find(p=>nwGeometryPointLocation(point,[p],m)==='inside').outer;
+ const box=studioRegenerationBounds(polygons);
+ let reach=0;
+ for(const p of polygons)for(const v of p.outer)reach=Math.max(reach,Math.hypot(v.x-x,v.y-y));
+ return {...center,x,y,outer,reach,width:Math.max(10,Math.min(box.r-box.l,box.t-box.b))};
+}
+
 function localIds(city,center){
  if(city.rebuiltStreets?.has(center))return city.rebuiltStreets.get(center);
  const ids=new Set(city.streetGroups?.get(center));
@@ -121,14 +194,11 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   counts[i]=actual.get(t.id);
   if(!counts[i])throw Error('Every settlement needs a functional building.');
  }
- const labels=new Map(),urban=counts.reduce((a,b)=>a+b,0);
- let wings=0;
- for(const e of world.entities)if(e.kind==='building'){
-  if(e.payload.label)labels.set(e.id,e.payload.label);
-  if(e.payload.functionalClass!=='access-required')wings++;
- }
- const summary={...city.summary,distributed:!!reserves.size,parcels:{...parcels,count:urban,counts:counts.slice(),eligible},
-  buildings:{...b,count:urban+b.rural,available:urban+b.rural,counts,wings,signs:labels.size}};
+ const labels=new Map();
+ for(const e of world.entities)if(e.kind==='building'&&e.payload.label)labels.set(e.id,e.payload.label);
+ const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
+  parcels:{...parcels,eligible},buildings:{...b,signs:labels.size}},world,actual);
+ summary.buildings.available=summary.buildings.count;
  const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(nwAppearanceDocumentCapabilities(doc,nwCreateStructureMeter()));
  const result={...city,recipe:p,reserves,summary,bytes,plan:view.plan,planning,propertyCanvas:doc.canvas,propertyLabels:labels,landmarks};
  if(city.wilderness){
@@ -301,19 +371,15 @@ function* nwRegenerateSettlementSteps(city,id,seed,settings,preserve){
  rebuiltStreets.set(number,new Set([...kept,...fresh]));
  const wilderness=city.wilderness?{...city.wilderness,project,instances:final.scatter?nwEvaluateScatter(final.scatter,project,nwCreateStructureMeter(),final.palette).instances:[]}:null;
  const landmarks=new Set([...(city.landmarks??[]),...(built.landmarks??[])].filter(id=>active.has(id)));
- const counts=city.summary.buildings.counts.slice();
- counts[number-1]=homes.get(id);
- const count=counts.reduce((a,b)=>a+b,0);
- const summary={...city.summary,distributed:!!reserves.size,
-  parcels:{...city.summary.parcels,count,counts:counts.slice()},
-  buildings:{...city.summary.buildings,counts,count:count+city.summary.buildings.rural}};
+ const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
+  regionPlan:{...city.summary.regionPlan,centers}},project.world,homes);
  if(summary.buildings.civilization){
   summary.buildings.civilization=summary.buildings.civilization.slice();
   summary.buildings.civilization[number-1]=built.summary.buildings.civilization?.[number-1]??{uses:{},landmarks:[]};
  }
  const settlementSettings=new Map(city.settlementSettings);
  if(settings)settlementSettings.set(id,{...settings});
- return {world:project.world,streets:fresh.length,homes:counts[number-1],
+ return {world:project.world,streets:fresh.length,homes:summary.buildings.counts[number-1],
   city:{...city,settlementSettings,reserves,changedOutlines,bytes:built.bytes,plan:built.plan,planning:built.planning,rebuiltStreets,propertyLabels:labels,
    propertyCanvas:final.canvas,landmarks,wilderness,summary}};
 }
