@@ -29,6 +29,7 @@ extraNames.splice(extraNames.indexOf('nwPlantTrees')+1,0,'roadSplitSources','nwC
 changed.unshift('nwTerrainModel');
 changed.splice(changed.indexOf('nwKeepSettlementHomes'),0,'crossingLevels','terraceRule');
 extraNames.splice(extraNames.indexOf('nwCheckJunctionSites')+1,0,'crossingGroundMm');
+changed.splice(changed.indexOf('nwForgePlan'),0,'nwBuildTranslation');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -176,6 +177,7 @@ for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // supplies the complete catalog, including the later roadside additions.
 for(const [name,module,pin] of [
  ...[
+  ['nwBuildTranslation','editing/translation.js'],
   ['nwTerrainModel','terrain/preparation.js'],['terraceRule','validation/terrace-homes.js'],
   ['crossingGroundMm','validation/terrain-occupancy.js'],['crossingLevels','validation/terrain-occupancy.js'],
   ['nwCheckJunctionSites','validation/junction-sites.js'],['roadSplitSources','roads/split-merge.js'],

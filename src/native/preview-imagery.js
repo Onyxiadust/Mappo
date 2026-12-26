@@ -42,7 +42,17 @@ export function nwMountImagery({doc,canvas,footprint,getView,getSelection,busy,c
  function discard(){request++;pending=null;draft=null;thumbnail.width=0;thumbnail.height=0;thumbnail.hidden=true;info.textContent='Image discarded';canvas.style.cursor='';sync();repaint();}
  pick.addEventListener('click',()=>{if(!busy())file.click();});
  file.addEventListener('change',async()=>{const selected=file.files?.[0],base=getView(),serial=++request;file.value='';if(!selected)return;let bitmap=null;try{if(busy())throw nwImageError('finish the current edit before importing');if(selected.size>NW_IMAGE_LIMITS.inputBytes)throw nwImageError('image file exceeds 2 MiB','RESOURCE_EXHAUSTED');const bytes=new Uint8Array(await selected.arrayBuffer()),header=nwImageFileInfo(bytes);try{bitmap=await createImageBitmap(new Blob([bytes],{type:header.mime}));}catch{throw nwImageError('the image could not be decoded; choose an intact PNG, JPEG or WebP');}if(bitmap.width*bitmap.height!==header.width*header.height||bitmap.width>NW_IMAGE_LIMITS.dimension||bitmap.height>NW_IMAGE_LIMITS.dimension)throw nwImageError('decoded dimensions disagree with the image header');if(serial!==request||getView()!==base||busy())throw nwImageError('city changed while reading the image. Choose the file again','STALE_REVIEW');thumbnail.width=bitmap.width;thumbnail.height=bitmap.height;const c=thumbnail.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,thumbnail.width,thumbnail.height);c.drawImage(bitmap,0,0);pending=nwImageryFromPixels(bitmap.width,bitmap.height,c.getImageData(0,0,bitmap.width,bitmap.height).data);thumbnail.hidden=false;info.textContent='Ready: '+selected.name+' · '+bitmap.width+' × '+bitmap.height+' · artwork does not define collisions';status('Image ready — select a building or draw its physical footprint');sync();}catch(e){onError(e);}finally{bitmap?.close();}});
- attach.addEventListener('click',()=>guard(()=>{if(attach.disabled)return;clear();const target=getView().document.project.world.entities.find(e=>e.id===getSelection()),placement=target.payload.imagePlacement??nwImagePlacement({...target,payload:{...target.payload,imagery:pending}});preview({operation:'building-image-attach',targetId:getSelection(),imagery:pending,placement});}));remove.addEventListener('click',()=>guard(()=>{if(remove.disabled)return;clear();preview({operation:'building-image-remove',targetId:getSelection()});}));
+ attach.addEventListener('click',()=>guard(()=>{
+  if(attach.disabled)return;
+  clear();
+  const target=getView().document.project.world.entities.find(e=>e.id===getSelection());
+  const request={operation:'building-image-attach',targetId:target.id,imagery:pending};
+  // Existing frames belong to the building. Reuse them without offering
+  // stored warp geometry as a caller-supplied affine placement.
+  if(!target.payload.imagePlacement)request.placement=nwImagePlacement({...target,payload:{...target.payload,imagery:pending}});
+  preview(request);
+ }));
+ remove.addEventListener('click',()=>guard(()=>{if(remove.disabled)return;clear();preview({operation:'building-image-remove',targetId:getSelection()});}));
  draw.addEventListener('click',()=>guard(()=>{if(draw.disabled)return;clear();draft={base:getView(),points:[],pointer:null};canvas.style.cursor='crosshair';canvas.focus({preventScroll:true});status('Draw physical footprint: click vertices · E reviews · Esc cancels');repaint();}));cancel.addEventListener('click',discard);
  canvas.addEventListener('pointermove',e=>{if(!draft||e.buttons)return;e.preventDefault();e.stopImmediatePropagation();draft.pointer={clientX:e.clientX,clientY:e.clientY};repaint();},true);
  canvas.addEventListener('pointerleave',()=>{if(draft?.pointer){draft.pointer=null;repaint();}});

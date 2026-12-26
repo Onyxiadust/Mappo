@@ -609,7 +609,23 @@ function nwAssetLifecycleSource(base,i,m){
 }
 function nwAssetLifecycleBuild(base,i,m,validate){
  const target=nwAssetLifecycleSource(base,i,m),retire=['asset-retire-definition','asset-remove-preserve','image-resource-retire'].includes(i.operation);let next=null;
- if(!retire){const payload={...target.payload};if(i.operation==='asset-detach'){delete payload.assetDefinitionId;delete payload.assetScale;delete payload.assetFrontage;}else if(i.operation==='asset-rename')payload.name=i.name;else if(i.operation==='building-label'){if(i.label)payload.label=i.label;else delete payload.label;}else if(i.operation==='building-image-attach'){nwValidateImagery(i.imagery,m);delete payload.imageResourceId;payload.imagery=i.imagery;if(i.placement)payload.imagePlacement=i.placement;}else if(i.operation==='building-image-align')payload.imagePlacement=i.placement;else if(i.operation==='building-image-remove'){delete payload.imagery;delete payload.imageResourceId;delete payload.imagePlacement;}else payload.height=i.height;next={...target,payload};}
+ if(i.operation==='building-image-attach'||i.operation==='building-image-align'){
+  const prior=target.payload.imagePlacement;
+  // Omission preserves the accepted frame, including its deformation. An
+  // explicitly supplied affine frame can intentionally remove a warp.
+  const sameFrame=!i.placement||prior&&!prior.warp&&
+   ['x','y','ux','uy','vx','vy','opacity','clip'].every(k=>prior[k]===i.placement[k]);
+  if(i.imagery)nwValidateImagery(i.imagery,m);
+  if(sameFrame){
+   if(!i.imagery)nwLandFail('Artwork alignment is unchanged.');
+   const image=nwResolveImagery(target,base.world.entities,m);
+   // Valid RGBA chunks have canonical lengths, encoding and padding.
+   if(image&&image.width===i.imagery.width&&image.height===i.imagery.height&&
+    image.rgba.every((chunk,index)=>{m.spend(1+Math.ceil(chunk.length/64));return chunk===i.imagery.rgba[index];}))
+    nwLandFail('Artwork and alignment are unchanged.');
+  }
+ }
+ if(!retire){const payload={...target.payload};if(i.operation==='asset-detach'){delete payload.assetDefinitionId;delete payload.assetScale;delete payload.assetFrontage;}else if(i.operation==='asset-rename')payload.name=i.name;else if(i.operation==='building-label'){if(i.label)payload.label=i.label;else delete payload.label;}else if(i.operation==='building-image-attach'){delete payload.imageResourceId;payload.imagery=i.imagery;if(i.placement)payload.imagePlacement=i.placement;}else if(i.operation==='building-image-align')payload.imagePlacement=i.placement;else if(i.operation==='building-image-remove'){delete payload.imagery;delete payload.imageResourceId;delete payload.imagePlacement;}else payload.height=i.height;next={...target,payload};}
  const effects=[],entities=[];for(const e of base.world.entities){m.spend();if(e.id===target.id){if(next)entities.push(next);}else if(i.operation==='asset-remove-preserve'&&e.payload.assetDefinitionId===target.id){const payload={...e.payload};delete payload.assetDefinitionId;delete payload.assetScale;delete payload.assetFrontage;entities.push({...e,payload});effects.push({id:e.id,kind:e.kind,action:'detach',actor:'manual'});}else entities.push(e);}
  effects.push({id:target.id,kind:target.kind,action:retire?'retire':i.operation==='asset-detach'?'detach':'reshape',actor:'manual'});
  const project={...base,world:{...base.world,entities}};return {project,intent:i,effects,evidence:validate?nwValidateRelationships(project,m):null};

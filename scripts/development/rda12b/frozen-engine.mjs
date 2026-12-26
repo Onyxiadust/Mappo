@@ -13,11 +13,13 @@ const root=resolve(import.meta.dirname,'../../..');
 const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
-const original=new Set(['world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
+const original=new Set(['world-transformation.js','world-land.js','world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
  'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['preview-imagery.js','dc9be553c3a01e48803b88f202e945110bce2fe6aed44ee16835b42cb9b9458c'],
+ ['preview-app.js','022a469d33e0be9adce7b7aacb7b92e7d4cdfe9b15997e9ae618ab00f2d1009d'],
  ['property-survey.js','9082f81657c86fd3e8670367fd142a23c23730fe6a54bd0706887e86afe47401'],
  ['preview-property.js','4d125a420f1bc62c5061cb01533f9ac84c4e0af11e20b2bf1baf7259cc038589'],
  ['studio-regenerate.js','7e2ce662916e91c7caad1cd5e374bde839420009af1ff322e5b5263722b48d59'],

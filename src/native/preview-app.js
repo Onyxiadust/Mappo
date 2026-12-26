@@ -3013,8 +3013,8 @@ export function nwMountPreview(doc=globalThis.document,win=globalThis.window){
   return replay(direction,true);
  }
  function replay(direction,propagate=false){
-  clearReview();cancelGesture();
-  try{const result=host[direction]();return finishAccepted(result,direction,()=>{show(result,true);success(direction==='undo'?'Native edit undone':'Native edit redone',direction==='undo'?'Undo successful':'Redo successful');});}
+  try{const result=host[direction]();return finishAccepted(result,direction,()=>{
+   clearReview();cancelGesture();show(result,true);success(direction==='undo'?'Native edit undone':'Native edit redone',direction==='undo'?'Undo successful':'Redo successful');});}
   catch(e){nwObserveFailure(()=>{syncHistory();paint();},e,{stage:'cleanup'});reportError(e);if(propagate)throw e;}
  }
  function replayFromUI(direction){

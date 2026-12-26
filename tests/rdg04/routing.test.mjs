@@ -111,6 +111,7 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
   'tests/rdg10/brush.cjs','tests/rdg10/brush-browser.cjs','tests/rdg10/capacity.cjs','tests/rdg10/survey.cjs',
   'tests/rdg10/crown.cjs','tests/rdg10/dense.mappo.json','tests/rdg08/reference.json',
+  'tests/batch12/world.cjs','tests/batch12/browser.cjs','tests/batch11/reference.json',
   'tests/batch11/world.cjs','tests/batch11/browser.cjs','tests/batch10/reference.json',
   'tests/batch10/world.cjs','tests/batch10/browser.cjs','tests/batch09/reference.json',
   'tests/batch09/world.cjs','tests/batch09/browser.cjs','tests/batch08/reference.json',
@@ -147,6 +148,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
  const plan=native([camera]);
  const history=directSuites.filter(s=>s.startsWith('history-'));
  const save=directSuites.filter(s=>s.startsWith('rw17-'));
+ const images=directSuites.filter(s=>s.startsWith('batch12-'));
  const terrain=directSuites.filter(s=>s.startsWith('batch11-'));
  const roads=directSuites.filter(s=>s.startsWith('batch10-'));
  const planting=directSuites.filter(s=>s.startsWith('batch09-'));
@@ -161,6 +163,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
      [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
      ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
      ...save.map(omitted=>[...plan.preview,...save.filter(s=>s!==omitted)]),
+     ...images.map(omitted=>[...plan.preview,...images.filter(s=>s!==omitted)]),
      ...terrain.map(omitted=>[...plan.preview,...terrain.filter(s=>s!==omitted)]),
      ...roads.map(omitted=>[...plan.preview,...roads.filter(s=>s!==omitted)]),
      ...planting.map(omitted=>[...plan.preview,...planting.filter(s=>s!==omitted)]),
@@ -226,9 +229,10 @@ test('the required planner owns both matrices and retains all historical and dir
   'batch08-census batch08-markers batch08-water batch08-studio-firefox batch08-studio-chromium '+
   'batch09-trees batch09-grove-firefox batch09-grove-chromium '+
   'batch10-sites batch10-roads-firefox batch10-roads-chromium '+
-  'batch11-survey batch11-terrain-firefox batch11-terrain-chromium';
+  'batch11-survey batch11-terrain-firefox batch11-terrain-chromium '+
+  'batch12-history batch12-images-firefox batch12-images-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium|batch08-studio-firefox|batch08-studio-chromium|batch09-grove-firefox|batch09-grove-chromium|batch10-roads-firefox|batch10-roads-chromium|batch11-terrain-firefox|batch11-terrain-chromium)'));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium|batch08-studio-firefox|batch08-studio-chromium|batch09-grove-firefox|batch09-grove-chromium|batch10-roads-firefox|batch10-roads-chromium|batch11-terrain-firefox|batch11-terrain-chromium|batch12-images-firefox|batch12-images-chromium)'));
  assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

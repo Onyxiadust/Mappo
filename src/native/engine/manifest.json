@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "3ebe8a3c912851958e1a3bc0329e23787fc3405dc7b4f19ffe3b48261f849c74",
-      "bytes": 147631
+      "sha256": "c5ae0cd652ad07a4c25cbc109f582ff9819024dc1116ba8fd9de75c64ce9bec5",
+      "bytes": 147788
     },
     {
       "name": "preview-renderer.js",
@@ -201,8 +201,8 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "07d1a7ab12513bfbc06ee325652ef42a47a8f054b8c2340960ff158b1f7dd8a7",
-      "bytes": 81084
+      "sha256": "865e893708057bca621e247920ab5def09e58beb535d109e2347676c412f7aad",
+      "bytes": 81983
     },
     {
       "name": "world-ledger.js",
@@ -311,8 +311,8 @@
     },
     {
       "name": "world-transformation.js",
-      "sha256": "55bdd8f1ce35568ddd18b0cdb179703750c6ea11616e647e003bc9f78f97a7da",
-      "bytes": 21082
+      "sha256": "3c293a833f4849c5c747b44fa297bf5859cf8973d44fa7b694bc8a0e0ac59f9a",
+      "bytes": 21459
     },
     {
       "name": "world-vertex-edit.js",

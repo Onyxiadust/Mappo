@@ -454,8 +454,8 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    },
    history(){return nwPublicCopy(getHistory());},
    lastAttempt(){return lastAttempt;},
-   undo(){const base=current();active=null;return receipt(requestHistory('undo'),base.revision,'undo');},
-   redo(){const base=current();active=null;return receipt(requestHistory('redo'),base.revision,'redo');}
+   undo(){const base=current(),result=requestHistory('undo');active=null;return receipt(result,base.revision,'undo');},
+   redo(){const base=current(),result=requestHistory('redo');active=null;return receipt(result,base.revision,'redo');}
   }),
   events:guard({
    on(type,callback){

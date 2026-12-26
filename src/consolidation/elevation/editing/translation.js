@@ -26,13 +26,13 @@ export function nwBuildTranslation(base,request,m=nwCreateStructureMeter(),repai
  if(!target||!['parcel','building','junction','road','region','settlement'].includes(target.kind))nwMoveFail('select a parcel, building, junction or road','INVALID_INPUT');
  function effect(id,kind,action){effects.set(id,{id,kind,action});}
  function replace(e,g,action){m.spend();changed.set(e.id,{...e,geometry:g});effect(e.id,e.kind,action);}
- function translatePoint(e){replace(e,{...e.geometry,position:nwMovePoint(e.geometry.position,dx,dy)},'translate');}
+ function translatePoint(e){replace(e,{...e.geometry,position:nwMovePoint(e.geometry.position,dx,dy,target.id)},'translate');}
  const g=target.geometry;
  if(['parcel','region','settlement'].includes(target.kind)){
-  const ring=ps=>ps.map(p=>{m.spend();return nwMovePoint(p,dx,dy);});
+  const ring=ps=>ps.map(p=>{m.spend();return nwMovePoint(p,dx,dy,target.id);});
   replace(target,{...g,polygons:g.polygons.map(p=>({outer:ring(p.outer),holes:p.holes.map(ring)}))},'translate');
  }else if(target.kind==='building'){
-  replace(target,{...g,transform:nwMovePoint(g.transform,dx,dy)},'translate');
+  replace(target,{...g,transform:nwMovePoint(g.transform,dx,dy,target.id)},'translate');
   for(const r of w.relations){
    m.spend();if(r.kind!=='access-binding'||r.sourceId!==target.id)continue;
    const path=es.get(r.targetId);
@@ -49,7 +49,7 @@ export function nwBuildTranslation(base,request,m=nwCreateStructureMeter(),repai
    if(g.interior.length){
     const authority=nwCreateAuthority(w,m);
     nwRequireAuthority(authority,{id:target.id,actor:'manual',action:'reshape'},{defaultAllowed:true});
-    replace(target,{...g,interior:g.interior.map(p=>{m.spend();return nwMovePoint(p,dx,dy);})},'translate');
+    replace(target,{...g,interior:g.interior.map(p=>{m.spend();return nwMovePoint(p,dx,dy,target.id);})},'translate');
    }else effect(target.id,'road','translate');
    for(const id of [target.payload.startId,target.payload.endId])translatePoint(es.get(id));
   }

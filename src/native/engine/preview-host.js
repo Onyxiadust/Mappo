@@ -550,9 +550,15 @@ export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespac
   return {history,total};
  }
  function replay(direction){
-  pending=null;resetIndex();lastIndexReview=null;lastIndexApply=null;
+  // A refused replay has not superseded the current review.
+  const result=replayEntry(direction);
+  pending=null;
+  return result;
+ }
+ function replayEntry(direction){
   const from=direction==='undo'?undoStack:redoStack,to=direction==='undo'?redoStack:undoStack;
   if(!accepted||!from.length)throw new NwDiagnosticError('INVALID_INPUT','No '+direction+' history');
+  resetIndex();lastIndexReview=null;lastIndexApply=null;
   const base=accepted,entry=from.at(-1),m=editMeter(true,entry.land===true);
   if(entry.themeEdit){
    let success=false;

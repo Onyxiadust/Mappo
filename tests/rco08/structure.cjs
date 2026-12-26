@@ -177,6 +177,11 @@ assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
 assert.equal(promoted.length,52);
 const mount=scope(current,'nwMountPreview');
+const replay=find(mount,'replay');
+const mountFile='src/consolidation/elevation/editor/mount.js';
+const mountSource=opened(join(base,mountFile));
+assert.equal(mountSource.sha256,candidate.nativeOwners[mountFile]);
+assert(mountSource.bytes.toString().includes(after.source.slice(replay.start,replay.end)));
 // Compare each scoped provider to the emitted declaration as well as
 // checking its enclosing function in the top-level inventory.
 for(const [path,parent,keys,pin] of [
