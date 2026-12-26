@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "0a582a9345f9645694816ce90dc6f6590a808714",
+  "build": "fd5f0ca252b35a5e08892766e72073195f381a9d5e50aecd044832987f07ec58",
+  "baseline": "dbd5a02c4aef74253d032742f4f1cf08bd5ff4d35abf0a88b3cd20cf9a27eecc",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "f731f7791189eaa181f269a42da85d3d0277dcabc75fe64109cdc22687694dfe",
+    "scripts/development/consolidation/compile.mjs": "2105ae5b3845acd85c5f6a175037454820d85307c52e6aaafc657b3bff974d2b",
+    "scripts/development/preview-push-routing.mjs": "06400cfe20b9ee6dd03936bc8e927255877a4eee184b5978d61806d63cf94933",
+    "scripts/development/rda12b/frozen-engine.mjs": "e8be1527f80b141e7b75418235efd07d50f7aa40c3aad957435519a6ef0ec2db",
+    "scripts/development/rda12b/frozen/world-relationships.js.txt": "31b5e4c0a00130d9f9aec49dfdf752d6b9e25b76c49dae8fd62f5f8f6f65f494",
+    "src/consolidation/decorations/studio/density.js": "b4113ceafa876c3d2238f36ab106835edd9d0efc0f0e9f36658f9db956db2e30",
+    "src/consolidation/elevation/validation/terrace-homes.js": "7915633e060357f65b35f0211cd5ce10b7e425c468e42455407c2c6e3a362a79",
+    "src/consolidation/landscape/studio/wilderness.js": "9f94d006241314e7b56948d9bc703012ffa6bb9594e86a7db20c83208a0a84eb",
+    "src/consolidation/landscape/studio/world.js": "4935d14ec39a3cbda53e3519fa95012b8d35d87d268fbcb85338c09add9091fc",
+    "src/native/engine/manifest.json": "d4a919a9c3e9e92594bd36c5bc6148615bf44831d0c73802e03d3a13f4a473ed",
+    "src/native/engine/world-relationships.js": "e986a15704b7dd2621627cbd114b646340f4f6db106c551bec5c9a1d1a5426b8",
+    "src/native/mountains.js": "e487270dcf948de5bce2e85b42d5bb5570f99ef07bf42df4286e2a82f2a71331",
+    "src/native/wild-country.js": "6939a37cfffa83bbdf4769c4a3f4830e23e3676b76e33888a79e3bdabbfc3f16",
+    "tests/batch05/README.md": "c29fea5e34b4323f1d7cc976f4bc84dd43b396b21dbc01057f91428b611a8b90",
+    "tests/batch05/bounds.cjs": "f43c72cd15d6407faf959ec8223137b7b68417c17e87e6ab164940ffd9de1e1e",
+    "tests/batch05/browser.cjs": "1814c6d0523f53061d9f6f737f2d3bf2101b443e9abb75b78c179b1715e91c5f",
+    "tests/batch05/native.json": "227b15e5bc13a4973cc2787615d648edbb53f45a5277f4347ef416f8861a6a54",
+    "tests/batch05/ownership.cjs": "cdfc9f2a7e6553c0624aceda43bd73a51a316fb470364170a5a1bc2d125ef96a",
+    "tests/batch05/reference.json": "46d22b59d021c1bfc6019af4138cd86d1c2ab004324135bd0209462ab3c5847c",
+    "tests/current-preview.json": "f7c071c2427b236e21c50738993d3d3d2a0a242788b18f1c877f42309b69cc64",
+    "tests/rco01/inventory/join.py": "d1d127647717c145066cc3290a88805bc508efa3961fb8a1e0f5c4d059bb0525",
+    "tests/rco08/README.md": "e4b0ae8cc617fb5a119bf7c6dd0457be5a427cedce57e3cafbe64c86499c9bf9",
+    "tests/rco08/ci.sh": "b8f816b6157ce747116dcdc25cb7ec62605b9ff5004a32f1984dd77b3a51ab81",
+    "tests/rco08/coverage.cjs": "03854976de60f53de83e72cafb86c5d1b8e6a5deea640ffe86a6c0e6658fac71",
+    "tests/rdg04/README.md": "ce1eec93df7824c448bcfe2d68436481403cc40fa2a0b22aab9b20ac245cb5c8",
+    "tests/rdg04/routing.test.mjs": "946db8823ded25a9bedea06e5b21e99558d21056149a3a99903f60301327434d",
+    "tests/rdg05/README.md": "b9e2e9b38172d2fc3d9d5b886b50bded05fd7e0e23a062fd022910efc2cfdd97",
+    "tests/rdg05/evidence.test.mjs": "7f486a5af967c43e668edf4d6640ca231544f22fa91ca6f1f9dcf1cbcea46509"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "55185383c2e41b8dabb8cc279d91ead1fc7a19c699f1382192f55faf193a36d2",
+    "sourceAndTests": 619,
+    "cases": [
+      "GEO-01",
+      "GEO-02",
+      "GEO-03",
+      "GEN-05",
+      "GEN-06",
+      "GEN-19"
+    ]
+  },
+  "milestone": "BATCH-05",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 05 · Enforce settlement occupancy and map bounds",
+  "persistenceChanged": false,
+  "scope": [
+    "Check eligible ownership and positive building footprint overlap on the complete candidate",
+    "Keep settlement interiors disjoint when editing and shared edges legal",
+    "Enforce the generation rectangle for towns, forest outlines, vegetation sites, decoration centers and lake edits"
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch05/ownership.cjs HTML SHA256",
+    "node --expose-internals tests/batch05/bounds.cjs HTML SHA256 towns",
+    "node --expose-internals tests/batch05/bounds.cjs HTML SHA256 lake",
+    "node --expose-internals tests/batch05/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch05/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Firefox and Chromium refused empty transformations, last-home moves, detachments and retirement, and overlapping interiors. Group relocation, shared edges, Undo, Redo and reopen succeeded.",
+    "A two-way outline edit restored 32 transferred assignments and all 69 functional homes. Town 2 regenerated 27 homes at 70% after two invalid edits.",
+    "Town, grove and lake exact-edge handoffs passed. Exterior vertices and the larger lake were refused.",
+    "Historical verification, 7 native checks, 55 geometry and territory cases, Wildmere, mixed Plateaus, Studio sequencing, 38 routing and 12 assessment checks passed.",
+    "Source export and extracted archive produced identical HTML and receipt. Omitting a required source stopped the build."
+  ],
+  "limits": [
+    "Existing empty outlines remain editable. The generation rectangle does not constrain free editing after handoff.",
+    "No GitHub push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-05-source-and-tests.zip": {
+      "sha256": "7198dd0d1de63d7aab39a9326be7475a4e31e7227d29f66c6fa664b98d38fa3d",
+      "bytes": 3040222
+    },
+    "MappoStudio-BATCH-05.html": {
+      "sha256": "fd5f0ca252b35a5e08892766e72073195f381a9d5e50aecd044832987f07ec58",
+      "bytes": 4646183
+    }
+  }
+}

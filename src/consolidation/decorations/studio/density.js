@@ -36,7 +36,7 @@ export const use=button(bottom,'earth-use','Use world',()=>{
   if(!candidate)return;
   try{
    const ready=nwCommitForests(candidate);
-   if(!accept(decoratedWorld(ready.bytes,decorationDensity),JSON.stringify(currentRecipe()),inspection?.source===candidate?chosen?.entity:null))
+   if(!accept(decoratedWorld(ready.bytes,decorationDensity,{bounds:ready.recipe}),JSON.stringify(currentRecipe()),inspection?.source===candidate?chosen?.entity:null))
     message.textContent='The open map changed. Reopen Generation Studio.';
   }catch(error){message.textContent='The map could not be opened. '+error.message;}
  },'primary');

@@ -13,6 +13,7 @@ const decorationHistory=['history-dense','history-legacy','history-mixed',...pai
 const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...pairs(['rdg10-brush']),
  'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown'];
 const saveChecks=['rw17-capacity',...pairs(['rw17-save'])];
+const boundaryChecks=['batch05-towns','batch05-lake',...pairs(['batch05-geometry'])];
 const handoffChecks=['batch04-water','batch04-sequence','batch04-plateaus',...pairs(['batch04-studio'])];
 const groveChecks=['batch03-history',...pairs(['batch03-groves'])];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
@@ -20,7 +21,7 @@ export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
  'undo-accounting','undo-depth',...pairs(['undo']),
  ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks,
- ...pairs(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks
+ ...pairs(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks,...boundaryChecks
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -143,7 +144,7 @@ export function previewRoute(plan){
    assert.equal(plan.preview.includes(feature+'-firefox'),plan.preview.includes(feature+'-chromium'));
   }
   for(const name of hostAndBrowsers)assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-firefox'));
-  for(const group of [decorationHistory,capacityChecks,saveChecks,groveChecks,handoffChecks]){
+  for(const group of [decorationHistory,capacityChecks,saveChecks,groveChecks,handoffChecks,boundaryChecks]){
    if(group.some(s=>plan.preview.includes(s)))assert(group.every(s=>plan.preview.includes(s)));
   }
   return {tier:'integration',direct:plan.preview};

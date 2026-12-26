@@ -5,7 +5,7 @@ import {
 import {
   nwClassifyOccupiedArea, nwCreateStructureMeter, nwGeoBox, nwGeoBoxesMeet, nwGeoFail, nwGeoPolyBox,
   nwGeoSegmentsNear, nwGeometryPathHitsPolygons, nwGeometryPointLocation, nwGeometryWorldPolygons,
-  nwLawFail, nwRoadLocateStation, nwSettlementHomes, nwWorldWing,
+  nwCheckSettlementChange, nwRoadLocateStation, nwWorldWing,
 } from "mappo:native";
 
 export function terraceGuard(rows,m,pad=.5,generated=false){
@@ -202,13 +202,5 @@ export function terraceFit(s,shape,guard,m,rims){
 
 export function nwKeepSettlementHomes(before,after,effects,m){
  terraceRule(before,after);
- // Recheck retirement and ownership edits on both Review and Apply.
- // Translation and other shape-only edits cannot change occupancy.
- if(!effects.some(e=>(e.kind==='admin-owner'&&['retire','rebind'].includes(e.action))||
-    (e.kind==='building'&&['retire','detach'].includes(e.action))))return;
- const remaining=nwSettlementHomes(after,m);
- if(![...remaining.values()].includes(0))return;
- for(const [id,n] of nwSettlementHomes(before,m)){
-  if(n&&remaining.get(id)===0)nwLawFail('Keep at least one functional building in each settlement. Add a replacement before removing its last building.');
- }
+ nwCheckSettlementChange(before,after,effects,m);
 }

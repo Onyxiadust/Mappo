@@ -66,16 +66,17 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(directSuites.length,60);
-  assert.equal(live.length,57);
-  assert.deepEqual(live.slice(-36),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+  assert.equal(directSuites.length,64);
+  assert.equal(live.length,61);
+  assert.deepEqual(live.slice(-40),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
     'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium',
     'history-dense','history-legacy','history-mixed','history-firefox','history-chromium',
     'rdg10-brush-wild','rdg10-brush-harvest','rdg10-brush-firefox','rdg10-brush-chromium',
     'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown','rw16-studio-firefox','rw16-studio-chromium',
     'rw17-capacity','rw17-save-firefox','rw17-save-chromium',
     'batch03-history','batch03-groves-firefox','batch03-groves-chromium',
-    'batch04-water','batch04-sequence','batch04-plateaus','batch04-studio-firefox','batch04-studio-chromium']);
+    'batch04-water','batch04-sequence','batch04-plateaus','batch04-studio-firefox','batch04-studio-chromium',
+    'batch05-towns','batch05-lake','batch05-geometry-firefox','batch05-geometry-chromium']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
 });
@@ -135,6 +136,9 @@ test('history is independently replayed once per toolchain and shared only with 
   assert(live.includes('  rw17-save-firefox|rw17-save-chromium)\n'+
     '    node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"\n'+
     '    node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"\n    exit 0 ;;'));
+  assert(live.includes('  batch05-towns)\n    node --expose-internals tests/batch05/ownership.cjs "$app" "$pin"\n    node --expose-internals tests/batch05/bounds.cjs "$app" "$pin" towns\n    exit 0 ;;'));
+  assert(live.includes('  batch05-lake)\n    node --expose-internals tests/batch05/bounds.cjs "$app" "$pin" lake\n    exit 0 ;;'));
+  assert(live.includes('  batch05-geometry-firefox|batch05-geometry-chromium)\n    node --expose-internals tests/batch05/browser.cjs "$app" "$pin" "${suite#batch05-geometry-}"\n    exit 0 ;;'));
   assert(live.includes('  batch04-water|batch04-sequence|batch04-plateaus)\n    node --expose-internals tests/batch04/world.cjs "$app" "$pin" "${suite#batch04-}"\n    exit 0 ;;'));
   assert(live.includes('  batch04-studio-firefox|batch04-studio-chromium)\n    node --expose-internals tests/batch04/browser.cjs "$app" "$pin" "${suite#batch04-studio-}"\n    exit 0 ;;'));
   assert(live.includes('  batch03-history)\n'+

@@ -9,7 +9,7 @@ import {nwRegenerateSettlement,nwOccupiedDraft} from './studio-regenerate.js';
 import {nwVertexInsertionHit} from './preview-vertices.js';
 import {nwCheckSettlementBoundary} from './preview-settlement.js';
 import {nwStudioSections,nwStudioSlider,nwStudioCamera} from './studio-controls.js';
-import {nwGeometryPolygonsContact,nwGeometryPointLocation} from './engine/world-geometry.js';
+import {nwGeometryPolygonsContact,nwGeometryPointLocation,nwValidateAreaShape} from './engine/world-geometry.js';
 import {nwNormalizeLandIntent,nwReserveLand} from './engine/world-land.js';
 import {nwKeepSettlementHomes,nwSettlementHomes} from './engine/world-relationships.js';
 import {nwWorldTowns,nwWorldUplands} from './preview-generation.js';
@@ -709,15 +709,19 @@ export function nwStudioReshapeSettlement(source,id,polygons){
  return nwFinishStudioSteps(nwSettlementEditSteps(source,id,polygons));
 }
 function* nwSettlementEditSteps(source,id,polygons){
- const host=nwOpenStudioDraft(source.bytes);
+ if(polygons.some(p=>p.outer.some(v=>!nwOnMap(source.recipe,v))))throw Error('This settlement would extend beyond the map. Move its boundary inside the map.');
+ const host=nwOpenStudioDraft(source.bytes),view=host.view();
  yield [30,'Checking settlement boundaries'];
- const view=host.view(),review=host.previewLand({operation:'container-reshape',targetId:id,polygons});
- if(review.effects.length!==1||review.effects[0].kind!=='settlement'||review.effects[0].id!==id)
-  throw Error('Only the selected settlement outline can change.');
- nwCheckSettlementBoundary(view.document.project.world,view.plan,review.plan,id);
- yield [49,'Applying settlement boundary'];
- host.applyMove(review,[id]);
- yield [70,'Checking building assignments'];
+ nwValidateAreaShape({geometry:{kind:'area',polygons}},nwCreateStructureMeter());
+ function reshape(draft){
+  const review=draft.previewLand({operation:'container-reshape',targetId:id,polygons});
+  if(review.effects.length!==1||review.effects[0].kind!=='settlement'||review.effects[0].id!==id)
+   throw Error('Only the selected settlement outline can change.');
+  const current=draft.view();
+  nwCheckSettlementBoundary(current.document.project.world,current.plan,review.plan,id);
+  draft.applyMove(review,[id]);
+ }
+ yield [49,'Checking building assignments'];
  const ownership=source.ownership??nwStudioOwners(view.document.project.world);
  const original=source.initialOwners??ownership;
  const changes=nwStudioTransfers(view.plan,ownership,id,polygons,original);
@@ -727,9 +731,12 @@ function* nwSettlementEditSteps(source,id,polygons){
  const reserves=new Map(source.reserves);
  reserves.delete(id);
  source={...source,changedOutlines,reserves};
- if(!changes.length)return {...source,bytes:host.save(),plan:host.view().plan,transfers:summary};
+ if(!changes.length){
+  reshape(host);
+  return {...source,bytes:host.save(),plan:host.view().plan,transfers:summary};
+ }
  const doc=host.view().document,world=doc.project.world;
- const updates=new Map(),additions=new Map(),effects=[];
+ const updates=new Map(),additions=new Map(),effects=[{kind:'settlement',id,action:'reshape'}];
  // Each building has at most one change. Check authority and ancestry
  // against the same immutable draft. No district or town links change.
  for(const request of changes){
@@ -747,12 +754,20 @@ function* nwSettlementEditSteps(source,id,polygons){
  }
  const {addresses,allocation}=nwPlanAddresses(world.allocation,world.allocation.namespaces[0].namespace,[...additions.keys()]);
  for(const {key,id} of addresses){
+  effects.push({id,kind:'admin-owner',action:'create',actor:'manual'});
   relations.push({id,kind:'admin-owner',sourceId:key,targetId:additions.get(key),payload:{}});
  }
  const project={...doc.project,world:{...world,relations,allocation}};
- nwKeepSettlementHomes(world,project.world,effects,nwCreateStructureMeter());
- const next=nwStartGeneration('landscape',source.recipe??{}).admit({...doc,project});
- return {...source,bytes:next.bytes,plan:next.view.plan,planning:next.planning,
+ // The private host must see incoming homes when it reviews the outline.
+ // Compare every donor and recipient to the untouched original before saving.
+ yield [70,'Applying settlement boundary'];
+ let bytes;
+ const next=nwStartGeneration('landscape',source.recipe).admit({...doc,project},draft=>{
+  reshape(draft);
+  nwKeepSettlementHomes(world,draft.view().document.project.world,effects,nwCreateStructureMeter());
+  bytes=draft.save();
+ });
+ return {...source,bytes,plan:next.view.plan,planning:next.planning,
   initialOwners:original,ownership:nwStudioOwners(project.world),transfers:summary};
 }
 
@@ -786,11 +801,10 @@ function nwLakeShape(base,{size,roughness}){
 function* nwLakeEditSteps(source,id,polygons,settings){
  const lake=source.plan.areas.find(a=>a.id===id&&a.kind==='waterBody'&&a.waterKind==='lake');
  if(!lake)throw Error('Choose a lake.');
- const lakeSettings=new Map(source.lakeSettings);
+ const lakeSettings=new Map(source.lakeSettings),base=lakeSettings.get(id)?.base??lake.polygons;
+ if(settings)polygons=nwLakeShape(base,settings);
+ if(polygons.some(p=>p.outer.some(v=>!nwOnMap(source.recipe,v))))throw Error('This lake would extend beyond the map. Move the shore inward or reduce its size.');
  if(settings){
-  const base=lakeSettings.get(id)?.base??lake.polygons;
-  polygons=nwLakeShape(base,settings);
-  if(polygons.some(p=>p.outer.some(v=>!nwOnMap(source.recipe,v))))throw Error('This lake would extend beyond the map. Reduce its size.');
   const meter=nwCreateStructureMeter();
   for(const other of source.plan.areas){
    if(other.kind!=='waterBody'||other.id===id)continue;

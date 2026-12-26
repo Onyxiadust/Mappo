@@ -1,7 +1,7 @@
 // studio · wilderness
 import {
   NW_SCATTER_CURRENT, NW_SCATTER_DOMAIN, NW_SCATTER_LIMITS, nwAppearanceDocumentCapabilities, nwCreateStructureMeter,
-  nwDiagnosticCodeIs, nwJoinWoodlands, nwNaturalRelief, nwScatterStream, nwStartGeneration, nwWildFields,
+  nwDiagnosticCodeIs, nwOnMap, nwJoinWoodlands, nwNaturalRelief, nwScatterStream, nwStartGeneration, nwWildFields,
   nwWildMixes, nwWildRound, nwWildSurvey,
 } from "mappo:native";
 import {
@@ -133,6 +133,7 @@ export function nwWildCountry(city,p,tune={},cache=null){
   const palette=operations.length?nwWildFields(operations):null;
   const scatter=sources.length?{format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources}:null;
   const derived=scatter?nwEvaluateScatter(scatter,project,nwCreateStructureMeter(),palette):{instances:[]};
+  if(derived.instances.some(v=>!nwOnMap(p,v)))throw Error('Generated vegetation would extend beyond the map. Move the forest inward.');
   const wild={counts,merged:chosen.reduce((n,p)=>n+(p.merged??0),0),patches:n,available:plots.length,instances:derived.instances.length,spacing:grid.size};
   const result={...city,recipe:p,summary:{...city.summary,wild}};
   if(!n)return result;

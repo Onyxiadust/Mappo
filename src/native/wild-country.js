@@ -1,3 +1,4 @@
+import {nwOnMap} from './world-bounds.js';
 import {nwFinishStudioSteps} from './studio-progress.js';
 // RGEO-12. Only the appearance envelope changes after the last physical
 // stage. Survey complete cells, including the unbuilt parts of reserves.
@@ -260,6 +261,7 @@ export function nwWildCountry(city,p,tune={},cache=null){
 export function nwForestOutline(city,key,polygons){
  const wild=city.wilderness,layer=wild?.forestLayers.get(key);
  if(!layer)throw Error('Choose a forest.');
+ if(polygons.some(p=>p.outer.some(v=>!nwOnMap(city.recipe,v))))throw Error('This forest would extend beyond the map. Move its boundary inside the map.');
  const shape={kind:'polygon',polygons};
  nwValidatePaletteShape(shape,nwCreateStructureMeter());
  const drafts=new Map(city.forestDrafts);
@@ -341,6 +343,7 @@ function* nwForestSteps(city,key,seed,settings){
  yield [25,'Placing trees and plants'];
  const {instances}=nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette);
  yield [61,'Checking forest placement'];
+ if(instances.some(v=>!nwOnMap(city.recipe,v)))throw Error('A forest site would extend beyond the map. Move the forest inward.');
  const {bytes,view,planning}=nwStartGeneration('landscape',city.recipe).admit(doc);
  const summary={...city.summary,wild:{...city.summary.wild,instances:instances.length}};
  return {...city,bytes,plan:view.plan,planning,summary,forestDrafts:drafts,forestSettings,

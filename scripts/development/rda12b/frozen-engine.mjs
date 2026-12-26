@@ -13,7 +13,7 @@ const root=resolve(import.meta.dirname,'../../..');
 const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
-const original=new Set(['preview-host.js','world-archive.js','world-history-bytes.js',
+const original=new Set(['world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
  'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.

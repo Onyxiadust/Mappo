@@ -9,21 +9,21 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // NW-01c C: native relation and initial authority semantics, read-only.
 // Not an Apply gate: trusted session, deltas and lifecycle remain NW-04/07.
 import { NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter } from './world-structure.js';
-import { nwValidateGeometryForReview,nwReviewObstructionMode,nwRecordReviewObstructions,nwBeginReviewObstructions,nwOrientation,nwSegmentRelation,nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometrySegmentsNear,nwEntranceFacePosition,nwRoadCentreline,nwRoadSegmentLength,nwRoadSegmentMetrics,nwRoadLocateStation,nwBuildObstructionGrid,nwQueryObstructionGrid,nwCreateResearchLocalGeometry,nwCreateGeometryIndexContext,nwOpenGeometryReview,nwResetGeometryIndexContext } from './world-geometry.js';
+import { nwClassifyOccupiedArea,nwValidateGeometryForReview,nwReviewObstructionMode,nwRecordReviewObstructions,nwBeginReviewObstructions,nwOrientation,nwSegmentRelation,nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons,nwGeometrySegmentsNear,nwEntranceFacePosition,nwRoadCentreline,nwRoadSegmentLength,nwRoadSegmentMetrics,nwRoadLocateStation,nwBuildObstructionGrid,nwQueryObstructionGrid,nwCreateResearchLocalGeometry,nwCreateGeometryIndexContext,nwOpenGeometryReview,nwResetGeometryIndexContext } from './world-geometry.js';
 
 const NW_ACCESS_TOL=0.001;
 function nwLawFail(message,code='RELATIONSHIP_CONFLICT',evidence={}){throw new NwDiagnosticError(code,('Native world relationships: '+message).slice(0,1000),evidence,'relationships');}
 // Trace actual buildings through administrative districts. Nearby rural
 // houses, accessory wings and unbuilt parcels cannot establish a town.
-export function nwSettlementHomes(world,m){
- const owners=new Map(),counts=new Map();
+export function nwSettlementHomes(world,m,firstOnly=false){
+ const owners=new Map(),counts=new Map(),towns=new Map();
  for(const r of world.relations){
   m.spend();
   if(r.kind==='admin-owner')owners.set(r.sourceId,r.targetId);
  }
  for(const e of world.entities){
   m.spend();
-  if(e.kind==='settlement')counts.set(e.id,0);
+  if(e.kind==='settlement'){counts.set(e.id,0);towns.set(e.id,e.geometry.polygons);}
  }
  for(const e of world.entities){
   m.spend();
@@ -31,23 +31,53 @@ export function nwSettlementHomes(world,m){
   let id=e.id,steps=0;
   while(owners.has(id)){
    m.spend();id=owners.get(id);
-   if(counts.has(id)){counts.set(id,counts.get(id)+1);break;}
+   if(counts.has(id)){
+    if(firstOnly&&counts.get(id))break;
+    const footprint=nwGeometryWorldPolygons(e,m),outline=towns.get(id);
+    // An interior vertex proves positive area. An exterior or boundary
+    // vertex cannot decide the case, including a town inside a large home.
+    if(nwGeometryPointLocation(footprint[0].outer[0],outline,m)==='inside'){
+     counts.set(id,counts.get(id)+1);
+    }else{
+     const hit=nwClassifyOccupiedArea(footprint,outline,m);
+     if(hit==='partial-overlap'||hit==='contained')counts.set(id,counts.get(id)+1);
+    }
+    break;
+   }
    if(++steps>owners.size)nwLawFail('cyclic administrative ownership');
   }
  }
  return counts;
 }
 
-export function nwKeepSettlementHomes(before,after,effects,m){
- // Recheck retirement and ownership edits on both Review and Apply.
- // Translation and other shape-only edits cannot change occupancy.
- if(!effects.some(e=>(e.kind==='admin-owner'&&['retire','rebind'].includes(e.action))||
-    (e.kind==='building'&&['retire','detach'].includes(e.action))))return;
- const remaining=nwSettlementHomes(after,m);
+// Validate the completed transaction on both Review and Apply. Imported
+// empty outlines remain editable. Only changed outlines can create overlap.
+export function nwCheckSettlementChange(before,after,effects,m){
+ if(!effects.some(e=>e.kind==='settlement'||e.kind==='building'||e.kind==='admin-owner'))return;
+ const moved=new Set(effects.filter(e=>e.kind==='settlement').map(e=>e.id));
+ if(moved.size){
+  const towns=after.entities.filter(e=>{m.spend();return e.kind==='settlement'});
+  for(const a of towns)if(moved.has(a.id)){
+   for(const b of towns){
+    m.spend();
+    if(a.id===b.id||moved.has(b.id)&&a.id>b.id)continue;
+    const hit=nwClassifyOccupiedArea(a.geometry.polygons,b.geometry.polygons,m);
+    if(hit==='partial-overlap'||hit==='contained')
+     nwLawFail('Settlement boundaries can touch, but their interiors cannot overlap.','GEOMETRIC_CONFLICT');
+   }
+  }
+ }
+ // One witness per town is sufficient, even on a dense map. Check the
+ // original only if the proposed layout has a surviving empty outline.
+ const remaining=nwSettlementHomes(after,m,true);
  if(![...remaining.values()].includes(0))return;
- for(const [id,n] of nwSettlementHomes(before,m)){
+ for(const [id,n] of nwSettlementHomes(before,m,true)){
   if(n&&remaining.get(id)===0)nwLawFail('Keep at least one functional building in each settlement. Add a replacement before removing its last building.');
  }
+}
+
+export function nwKeepSettlementHomes(before,after,effects,m){
+ nwCheckSettlementChange(before,after,effects,m);
 }
 
 // Enrich only genuine relationship refusals without existing record evidence.
