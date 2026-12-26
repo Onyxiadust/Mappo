@@ -1035,6 +1035,7 @@ export function nwStudioWorkerEntry(){
 
 export function nwMountEarth({root,make,button,select,row,check,frame,actions,savePreset,accept}){
  const generate=button(actions,'earth-generate','Reroll world',()=>{
+  if(!syncRolls())return;
   const [land,water,plan,streets,parcels,houses]=crypto.getRandomValues(new Uint32Array(6));
   if(!lock.checked)seed.value=land;
   if(!waterLock.checked)waterSeed.value=water;
@@ -1102,15 +1103,25 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   if(completed){load(completed.recipe,completed);return;}
   stats.textContent='Generation cancelled';
   message.textContent='Reset draft to retry, or change the terrain settings.';
-  roll.disabled=lock.checked||shape.value==='flat';
-  waterRoll.disabled=waterLock.checked;
+  syncRolls();
+ }
+ // An in-flight form never owns the last accepted world's Undo chain.
+ // Only commit a new chain when its preview succeeds. Re-entering the
+ // accepted inputs after rejection reuses the exact locally edited scene.
+ let rejected=false;
+ function recover(recipe){
+  if(!rejected||!completed)return null;
+  const identity=p=>JSON.stringify(withLocks(p));
+  return identity(nwTunedPreset(recipe,adjustments()))===identity(completed.recipe)?completed:null;
  }
  function finish(job,restore){
-  paint();save.disabled=use.disabled=false;
+  const corrected=rejected;
+  boundaryHistory.splice(0,boundaryHistory.length,...(restore?.history??[]));
+  updateUndo();undoBoundary.disabled=false;
+  paint();save.disabled=use.disabled=false;syncRolls();rejected=false;
   if(restore){
-   boundaryHistory.splice(0,boundaryHistory.length,...restore.history);updateUndo();
-   if(candidate.rebuiltStreets)refreshTotals();
-   message.textContent='Generation cancelled. Previous preview restored.';
+   if(candidate.rebuiltStreets||restore.history.some(entry=>entry.town))refreshTotals();
+   message.textContent=corrected?'Previous preview restored.':'Generation cancelled. Previous preview restored.';
   }
   job?.finish('World ready');
  }
@@ -1163,6 +1174,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const seed=number(world.panel,'seed','Land seed',0,4294967295),line=row(world.panel);
  const lock=check(line,'earth-lock','Lock land seed');
  const roll=button(line,'earth-roll','Reroll land',()=>{
+  if(!syncRolls()||roll.disabled)return;
   seed.value=nwRollLandscape(read(),'terrain').seed;update();
  });
  const dry=make(waterPanel,'p',null,'Choose waterways in Quick setup to adjust water details.','hint');
@@ -1217,6 +1229,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const waterSeed=number(wet,'water-seed','Water seed',0,4294967295),waterRow=row(wet);
  const waterLock=check(waterRow,'earth-water-lock','Lock water');
  const waterRoll=button(waterRow,'earth-water-roll','Reroll water',()=>{
+  if(!syncRolls()||waterRoll.disabled)return;
   waterSeed.value=nwRollLandscape(read(),'water').water.seed;update();
  },'primary');
 
@@ -1228,6 +1241,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  target.value=20;seedTown.value=42;
  const lockTown=check(panel,'earth-town-lock','Lock settlement seed');
  const reroll=button(panel,'earth-town-roll','Reroll settlement',()=>{
+  if(!syncRolls()||reroll.disabled)return;
   seedTown.value=nwRollLandscape(settledRecipe(),'civilization').founding.seed;previewTown();
  });
  const outcome=make(panel,'p','earth-outcome');
@@ -1259,6 +1273,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  regionSeed.value=42;
  const fixed=check(planTools,'earth-region-lock','Lock plan seed');
  const shuffle=button(planTools,'earth-region-roll','Reroll plan',()=>{
+  if(!syncRolls()||shuffle.disabled)return;
   regionSeed.value=nwRollLandscape(regionRecipe(),'civilization').regionPlan.seed;previewPlan();
  });
  const release=button(region,'earth-release','Unpin center',()=>{pin=null;previewPlan();});
@@ -1267,7 +1282,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  make(streetTools,'strong',null,'Local streets');
  const streetSeed=number(streetTools,'street-seed','Local street seed',0,4294967295);
  streetSeed.value=42;streetSeed.oninput=()=>previewPlan(210);
- button(streetTools,'earth-street-roll','Reroll local streets',()=>{
+ const streetRoll=button(streetTools,'earth-street-roll','Reroll local streets',()=>{
+  if(!syncRolls()||streetRoll.disabled)return;
   const value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
   streetSeed.value=value===streetSeed.valueAsNumber?(value+1)>>>0:value;previewPlan();
  });
@@ -1876,7 +1892,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   if(!menu.hidden&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideMenu();canvas.focus({preventScroll:true});}
  },true);
  const undoBoundary=button(bottom,'earth-undo-boundary','Undo outline',()=>{
-  if(rebuilding||dragPoint||!boundaryHistory.length)return;
+  if(rebuilding||dragPoint||!candidate||candidate!==completed?.city||undoBoundary.disabled||!boundaryHistory.length)return;
   dismissCard(false);
   const last=boundaryHistory.pop();
   candidate=last.source;updateUndo();
@@ -1900,9 +1916,11 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const w=candidate.summary.wild;
   wildResult.textContent=w.patches+' patches · '+w.instances+' trees, shrubs and rocks'+(w.merged?' · '+w.merged+' woodland joins':'');
  }
+ function suspendBoundaries(){
+  outlineView=null;undoBoundary.disabled=true;resume.hidden=true;clearInspection();
+ }
  function resetBoundaries(){
-  outlineView=null;
-  boundaryHistory.length=0;updateUndo();clearInspection();
+  suspendBoundaries();boundaryHistory.length=0;updateUndo();
  }
  function editableOutline(){return !!(!live&&!proposal&&!rebuilding&&inspection&&chosen&&(chosen.lake||chosen.forest||chosen.entity&&chosen.town));}
  function controls(){
@@ -2188,7 +2206,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  make(parcelTools,'strong',null,'Parcels');
  const parcelSeed=number(parcelTools,'parcel-seed','Parcel seed',0,4294967295);
  parcelSeed.value=42;parcelSeed.oninput=()=>previewPlan(210);
- button(parcelTools,'earth-parcel-roll','Reroll parcels',()=>{
+ const parcelRoll=button(parcelTools,'earth-parcel-roll','Reroll parcels',()=>{
+  if(!syncRolls()||parcelRoll.disabled)return;
   const value=globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
   parcelSeed.value=value===parcelSeed.valueAsNumber?(value+1)>>>0:value;previewPlan();
  });
@@ -2198,7 +2217,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  const buildingTools=make(parcelTools,'div');
  const buildingSeed=number(buildingTools,'building-seed','Building seed',0,4294967295);
  buildingSeed.value=42;buildingSeed.oninput=()=>previewPlan(210);
- button(buildingTools,'earth-building-roll','Reroll buildings',()=>{
+ const buildingRoll=button(buildingTools,'earth-building-roll','Reroll buildings',()=>{
+  if(!syncRolls()||buildingRoll.disabled)return;
   const [value]=crypto.getRandomValues(new Uint32Array(1));
   buildingSeed.value=value===buildingSeed.valueAsNumber?(value+1)>>>0:value;previewPlan();
  });
@@ -2260,18 +2280,20 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  const cover=wildSlider('cover','Wild cover'),farms=wildSlider('farms','Farmland');
  wildOn.onchange=()=>previewVegetation();wildSeed.oninput=()=>previewVegetation(220);
- button(wildBox,'earth-wild-roll','Reroll countryside',()=>{
+ const wildRoll=button(wildBox,'earth-wild-roll','Reroll countryside',()=>{
+  if(!syncRolls()||wildRoll.disabled)return;
   wildSeed.value=crypto.getRandomValues(new Uint32Array(1))[0];previewVegetation();
  });
  const wildResult=make(wildBox,'p','earth-wild-result');
  const grove=select(wildBox,'earth-grove','Grove to edit',[]);
  let groveSeeds={},protectedBands=new Set();
  const changeGrove=button(wildBox,'earth-grove-roll','Reroll selected grove',()=>{
+  if(!syncRolls()||changeGrove.disabled)return;
   if(!grove.value)return;
   groveSeeds[grove.value]=crypto.getRandomValues(new Uint32Array(1))[0];previewVegetation();
  });
  const restoreGroves=button(wildBox,'earth-grove-reset','Reset all groves',()=>{groveSeeds={};previewVegetation();});
- grove.onchange=()=>{changeGrove.disabled=!grove.value;paint();};
+ grove.onchange=()=>{syncRolls();paint();};
  // Signed preferences are relative to the original seed's layout.
  const tuning=[],woodsControls=[];
  function group(parent,id,title,rows,physical=false){
@@ -2361,7 +2383,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const choice=grove.value,band=contour.value,s=candidate.summary.sculpt;
   grove.replaceChildren(new Option('Choose a grove',''));
   for(const g of candidate.wilderness?.sources??[])grove.add(new Option(g.name+(Object.hasOwn(groveSeeds,g.key)?' · rerolled':''),g.key));
-  grove.value=choice;changeGrove.disabled=!grove.value;
+  grove.value=choice;changeGrove.disabled=wildRoll.disabled||!grove.value;
   restoreGroves.disabled=!Object.keys(groveSeeds).length;
   contour.replaceChildren(new Option('Show changed contours',''));
   for(const b of candidate.bands)contour.add(new Option(b.name+(protectedBands.has(b.name)?' · protected':''),b.name));
@@ -2389,12 +2411,11 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function syncLocks({target:changed}){
   if(changed===lock){
    seed.disabled=lock.checked;
-   roll.disabled=lock.checked||shape.value==='flat';
   }else if(changed===waterLock){
    waterSeed.disabled=waterLock.checked;
-   waterRoll.disabled=waterLock.checked||waters.value==='none';
-  }else if(changed===fixed)regionSeed.disabled=shuffle.disabled=fixed.checked;
-  else seedTown.disabled=reroll.disabled=lockTown.checked;
+  }else if(changed===fixed)regionSeed.disabled=fixed.checked;
+  else seedTown.disabled=lockTown.checked;
+  syncRolls();
   world.description.textContent=size.value+' · seed '+seed.value+(lock.checked?' 🔒':'');
   water.description.textContent=waters.value==='none'?'Off':density.selectedOptions[0].textContent+(waterLock.checked?' 🔒':'');
   advanced.description.textContent=regional?(fixed.checked?'Plan locked · layer seeds':'Layer seeds and road grading'):'Plan settings';
@@ -2408,13 +2429,34 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   }
  }
  lock.onchange=waterLock.onchange=fixed.onchange=lockTown.onchange=syncLocks;
- function regionRecipe(){
+ // The same check guards clicks and lock changes, including the debounce
+ // interval before the next preview. Never roll through a rejected field.
+ function syncRolls(){
+  let valid=true;
+  try{
+   const terrain=read();
+   if(site)settledRecipe();
+   else if(regional||pending?.regionPlan)regionRecipe(terrain);
+  }catch{
+   // Invalid input can be corrected before the debounce timer fires.
+   valid=false;rejected=true;
+  }
+  generate.disabled=!valid;
+  roll.disabled=!valid||lock.checked||shape.value==='flat';
+  waterRoll.disabled=!valid||waterLock.checked||waters.value==='none';
+  reroll.disabled=!valid||!site||lockTown.checked;
+  shuffle.disabled=!valid||!regional||!base||fixed.checked;
+  streetRoll.disabled=parcelRoll.disabled=buildingRoll.disabled=wildRoll.disabled=!valid||!regional||!base;
+  changeGrove.disabled=wildRoll.disabled||!grove.value;
+  return valid;
+ }
+ function regionRecipe(terrain=draft){
   const streets=level()>=3;
   const populate=level()===5;
   const designs=populate?properties.read():{};
   const custom=level()>=4&&(levels[0]!==100||Object.keys(levels).length>1);
   const stage=designs.architecture?25:populate?24:custom?23:streets?(level()>=4?22:21):level()>=2?20:19;
-  const physical=nwRegionRecipe({...draft,...(kingdom.checked&&level()>=2?{formatVersion:stage===25&&character.checked?27:26,stage}:{formatVersion:stage}),baseVersion:draft.formatVersion,regionPlan:{
+  const physical=nwRegionRecipe({...terrain,...(kingdom.checked&&level()>=2?{formatVersion:stage===25&&character.checked?27:26,stage}:{formatVersion:stage}),baseVersion:terrain.formatVersion,regionPlan:{
    ...designs,...(town&&stage===25?{town}:{}),...(populate?{buildingSeed:buildingSeed.valueAsNumber}:{}),
    ...(custom||populate?{density:levels}:{}),
    ...(level()>=4?{parcelSeed:parcelSeed.valueAsNumber}:{}),
@@ -2422,7 +2464,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    count:places.value===''&&!places.validity.badInput?0:places.checkValidity()?places.valueAsNumber:NaN,
    seed:regionSeed.valueAsNumber,locked:fixed.checked,pin}});
   const prior=wildOn.checked?nwRegionRecipe({...physical,formatVersion:28,wildBase:physical.formatVersion,
-   wild:{seed:wildSeed.valueAsNumber,cover:cover(),farms:farms()}}):physical;
+   wild:{seed:readSeed(wildSeed,'Countryside'),cover:cover(),farms:farms()}}):physical;
   const groves=wildOn.checked?{...groveSeeds}:{};
   if(!sculptOn.checked&&!Object.keys(groves).length)return prior;
   return nwRegionRecipe({...prior,formatVersion:29,sculptBase:prior.formatVersion,sculpt:{
@@ -2442,7 +2484,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   supersedeLocal();
   const job=restore?null:parent??progress.start('Updating the world');
   clearTimeout(timer);const ticket=++epoch;
-  resetBoundaries();candidate=null;save.disabled=use.disabled=shuffle.disabled=true;regionSeed.disabled=fixed.checked;release.hidden=!pin;
+  suspendBoundaries();candidate=null;save.disabled=use.disabled=true;regionSeed.disabled=fixed.checked;release.hidden=!pin;
+  syncRolls();
   const building=level()>=2,streets=level()>=3;
   syncSections();
   townMode.disabled=!properties.read().architecture;
@@ -2465,15 +2508,17 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   timer=setTimeout(async()=>{
    if(ticket!==epoch)return;
    try{
-    const p=regionRecipe();shuffle.disabled=fixed.checked;
+    const p=regionRecipe();
     // Discard the cached street draft whenever terrain or water changes.
-    if(restore)candidate=restore.city;
+    restore??=recover(p);
+    if(restore){base=restore.base;candidate=restore.city;}
     else{
      const tune=adjustments(),streets=streetDraft??={token:++streetVersion},source=base;
      if(!completed)paintPending(source);
      const next=await runner.run(job,{kind:'regional',source,token:streets.token,recipe:p,tune},
       ()=>job.run(nwRegionalSteps(source,p,streets,tune)));
      await job.step(97,'Drawing the world',next.summary.regionPlan.centers.length+' sites');
+     if(ticket!==epoch||!job.current())return;
      candidate=next;
     }
     const wild=candidate.summary.wild;
@@ -2565,6 +2610,11 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   },delay);
  }
  let opened;
+ const resume=button(bottom,'earth-resume','Restore last preview',()=>{
+  if(rejected&&completed)load(completed.recipe,completed);
+ });
+ resume.hidden=true;
+ resume.title='Return to the last valid preview with its local edits and Undo history.';
  button(bottom,'earth-reset','Reset draft',()=>{
   if(opened)load(opened);
  });
@@ -2597,8 +2647,9 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   canvas.setAttribute('aria-label',site?'Settlement preview':regional?'Regional preview':'Uninhabited terrain preview');
  }
  function settledRecipe(){
+  if(!target.value||!target.checkValidity())throw Error('Building count must be a positive whole number.');
   return nwFoundingRecipe({...draft,baseVersion:draft.formatVersion,formatVersion:18,
-   founding:{x:site.x,y:site.y,target:target.valueAsNumber,seed:seedTown.valueAsNumber,locked:lockTown.checked}});
+   founding:{x:site.x,y:site.y,target:target.valueAsNumber,seed:readSeed(seedTown,'Settlement'),locked:lockTown.checked}});
  }
  function found(s,job,restore){
   if(!candidate||!s)return;
@@ -2611,18 +2662,21 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   supersedeLocal();
   const job=restore?null:parent??progress.start('Planning a settlement');
   clearTimeout(timer);const ticket=++epoch;
-  candidate=null;save.disabled=use.disabled=reroll.disabled=true;seedTown.disabled=lockTown.checked;
+  suspendBoundaries();candidate=null;save.disabled=use.disabled=true;seedTown.disabled=lockTown.checked;
+  syncRolls();
   message.textContent='Planning streets and homes…';stats.textContent=legend.textContent=outcome.textContent='';
   timer=setTimeout(async()=>{
    if(ticket!==epoch)return;
    try{
-    const recipe=settledRecipe();reroll.disabled=recipe.founding.locked;
+    const recipe=settledRecipe();
+    restore??=recover(recipe);
     if(restore)candidate=restore.city;
     else{
      await job.step(15,'Planning streets and homes');
      const source=base;
      const next=await runner.run(job,{kind:'found',source,recipe},()=>nwFirstSettlement(source,recipe));
      await job.step(95,'Drawing the settlement');
+     if(ticket!==epoch||!job.current())return;
      candidate=next;
     }
     const f=candidate.summary.founding;
@@ -2636,16 +2690,22 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  function returnToSurvey(){
   supersedeLocal();progress.clear();cameraTools.reset();++epoch;clearTimeout(timer);candidate=base;base=site=null;regional=false;
-  panelMode(false);
+  resetBoundaries();panelMode(false);
   [stats.textContent,legend.textContent,message.textContent]=original;
-  save.disabled=use.disabled=false;paint();
+  finish(null,null);
+ }
+ function readSeed(input,label){
+  const value=input.valueAsNumber;
+  if(!Number.isInteger(value)||Object.is(value,-0)||value<0||value>4294967295)
+   throw Error(label+' seed must be a whole number from 0 to 4294967295.');
+  return value;
  }
  function read(){
   const land=nwReadEarth({...nwDryEarth(draft),form:shape.value,width:width.valueAsNumber,height:height.valueAsNumber,intensity:intensity.value,
-   roughness:rough.valueAsNumber,seed:seed.valueAsNumber,locked:lock.checked});
+   roughness:rough.valueAsNumber,seed:readSeed(seed,'Land'),locked:lock.checked});
   if(waters.value==='none')return land;
   const water={mode:waters.value,count:waters.value==='lakes'?0:count.valueAsNumber,width:elements.rivers.checked?channelWidth.valueAsNumber:channelWidth.valueAsNumber||12,
-   seed:waterSeed.valueAsNumber,locked:waterLock.checked};
+   seed:readSeed(waterSeed,'Water'),locked:waterLock.checked};
   if(replay)return nwReadWaterways({...land,formatVersion:16,water});
   const exact=density.value==='exact',coastal=['mixed','coast'].includes(waters.value);
   const enabled=enabledWater();
@@ -2656,6 +2716,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   return subset&&!exact?nwWaterSelection(selected,enabled):selected;
  }
  function load(p,restore=null){
+  if(!restore)rejected=false;
   const values=p.adjustments??{};
   if(p.formatVersion===30)p=nwTuningBase(p);
   for(const c of tuning)c.set(values[c.key]??0);
@@ -2679,6 +2740,19 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   shape.value=p.form;intensity.value=p.intensity;seed.value=p.seed;lock.checked=p.locked;rough.value=p.roughness;
   width.value=p.width;height.value=p.height;
   size.value=Object.keys(ranges).find(k=>ranges[k][0]===p.width&&ranges[k][1]===p.height)??'Custom';
+  // Hydrate all six controls before the first interaction. A delayed terrain
+  // result must never write an older preset over fresh rolls or lock changes.
+  if(pending?.regionPlan){
+   const a=pending.regionPlan,version=pending.wildBase??pending.sculptBase??pending.formatVersion,stage=pending.stage??version;
+   savedProfile=a.town&&typeof a.town==='object'?a.town:null;
+   townMode.querySelector('[value=copy]')?.remove();
+   if(savedProfile)townMode.add(new Option('Saved profile','copy'));
+   setTown(a.town);character.checked=version===27;kingdom.checked=version>=26;build.value=String(stage>=24?5:stage>=22?4:stage-18);
+   properties.load(a.architecture);buildingSeed.value=a.buildingSeed??42;
+   levels={...(a.density??{0:100})};parcelSeed.value=a.parcelSeed??a.streetSeed??a.seed;
+   streetSeed.value=a.streetSeed??a.seed;
+   places.value=a.count||'';regionSeed.value=a.seed;fixed.checked=a.locked;pin=a.pin;
+  }
   // Let the dialog paint and navigation or edits cancel an unopened
   // preview before starting a full regional build on the UI thread.
   update(restore||completed?0:pending?.regionPlan?.town?800:0,restore);
@@ -2692,11 +2766,15 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  rough.oninput=()=>update(160);
  function invalidate(){
   supersedeLocal();progress.clear();
-  resetBoundaries();
+  suspendBoundaries();
   streetDraft=null;survey.reset();++epoch;clearTimeout(timer);candidate=null;save.disabled=use.disabled=roll.disabled=true;
   stats.textContent='Updating terrain…';legend.textContent='';message.textContent='';
  }
- function fail(e){progress.clear();stats.textContent='Preview out of date';message.textContent=e.message;}
+ function fail(e){
+  progress.clear();rejected=true;resume.hidden=!completed;syncRolls();
+  stats.textContent='Preview out of date';message.textContent=e.message;
+  paintPending(completed?.city??base);
+ }
  function update(delay=0,restore=null){
   // Changing land invalidates its survey and every downstream layer.
   // Never combine new controls with a stale terrain candidate.
@@ -2723,10 +2801,12 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   count.parentNode.hidden=!exact||!enabled.rivers;channelWidth.parentNode.hidden=!enabled.rivers;
   lakes.parentNode.hidden=!exact||!enabled.lakes;
   coasts.parentNode.hidden=!exact||!enabled.coast;shore.parentNode.hidden=!enabled.coast;
-  waterSeed.disabled=waterLock.checked;waterRoll.disabled=true;
+  waterSeed.disabled=waterLock.checked;syncRolls();
   timer=setTimeout(async()=>{
+   if(ticket!==epoch)return;
    try{
-    draft=read();waterRoll.disabled=!draft.water||draft.water.locked;roll.disabled=draft.locked||draft.form==='flat';
+    draft=read();
+    if(!regional&&!pending)restore??=recover(draft);
     if(restore)candidate=restore.base??restore.city;
     else{
      const recipe=draft,tune=adjustments(),terrainOnly=!regional&&!pending;
@@ -2737,6 +2817,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
      const next=nwRestoreStudioSurvey(await runner.run(job,{kind:'terrain',recipe,tune,terrainOnly,view},
       ()=>job.run(nwTerrainSteps(recipe,tune,terrainOnly,terrainCache))));
      if(!regional&&!pending)await job.step(96,'Drawing the landscape');
+     if(ticket!==epoch||!job.current())return;
      candidate=next;
     }
     const heights=[0,...candidate.plan.areas.filter(a=>!a.waterKind).map(a=>a.heightMm/1000)];
@@ -2761,15 +2842,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
      previewPlan(0,job,restore);return;
     }
     if(pending?.regionPlan){
-     const a=pending.regionPlan,version=pending.wildBase??pending.sculptBase??pending.formatVersion,stage=pending.stage??version;
-     savedProfile=a.town&&typeof a.town==='object'?a.town:null;
-     townMode.querySelector('[value=copy]')?.remove();
-     if(savedProfile)townMode.add(new Option('Saved profile','copy'));
-     setTown(a.town);character.checked=version===27;kingdom.checked=version>=26;build.value=String(stage>=24?5:stage>=22?4:stage-18);
-     properties.load(a.architecture);buildingSeed.value=a.buildingSeed??42;
-     levels={...(a.density??{0:100})};parcelSeed.value=a.parcelSeed??a.streetSeed??a.seed;
-     streetSeed.value=a.streetSeed??a.seed;pending=null;
-     places.value=a.count||'';regionSeed.value=a.seed;fixed.checked=a.locked;beginPlan(a.pin,job,restore);
+     pending=null;beginPlan(pin,job,restore);
     }else if(pending){
      const f=pending.founding;pending=null;
      target.value=f.target;seedTown.value=f.seed;lockTown.checked=f.locked;
@@ -3051,7 +3124,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   terrainCache.geography=null;streetDraft=null;
   if(completed)last=completed.recipe;
   if(rebuilding)localLock(false);
-  observer.disconnect();cameraTools.reset();invalidate();runner.close();releaseFrames();pendingImage=null;frame.hidden=true;
+  observer.disconnect();cameraTools.reset();invalidate();resetBoundaries();runner.close();releaseFrames();pendingImage=null;frame.hidden=true;
  }
 
  return {

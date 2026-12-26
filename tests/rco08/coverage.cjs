@@ -16,6 +16,7 @@ extraNames.splice(extraNames.indexOf('nwPlantTrees')+1,0,'@NW_CANVAS_SCHEMA.prop
 extraNames.splice(extraNames.indexOf('nwForestInputs'),0,'autoDecorationSources','markAutoDecoration','projectDecorationEdits');
 extraNames.splice(extraNames.indexOf('nwForestInputs')+1,0,'yardTransaction');
 changed.splice(changed.indexOf('decorTabs'),0,'nwPlacementReason');
+changed.splice(changed.indexOf('nwMountainWorld'),0,'nwStudioDialog');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -194,6 +195,7 @@ for(const [name,module,pin] of [
   return [fn,file,current.sceneryOwners['src/consolidation/'+file]];
  }),
  ['nwPngBounds','landscape/render/export.js',current.pngBounds],
+ ['nwStudioDialog','landscape/studio/dialog.js',current.nativeOwners['src/consolidation/landscape/studio/dialog.js']],
  ['nwMountainWorld','landscape/studio/world.js',current.studioWorld],
  ['decoratedWorld','landscape/studio/world.js',current.studioWorld],
  ['yardUpdate','decorations/editing/commit.js',current.yardCommit],

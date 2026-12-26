@@ -149,7 +149,10 @@ export function nwStudioDialog(doc,view,busy,install){
  let current;
  function installLandscape(bytes,text,selection){
   if(view()!==current||busy())return false;
-  dialog.close();install(bytes,text,true,selection);return true;
+  // Closing stops the live candidate and its local Undo history. Leave the
+  // Studio dialog beneath the replacement prompt until the city is accepted.
+  install(bytes,text,true,selection,()=>dialog.close());
+  return true;
  }
  const earth=nwMountEarth({root,make,button,select,row,check,frame:studio.frame,actions:studio.actions,
   savePreset:studio.savePreset,accept:installLandscape});

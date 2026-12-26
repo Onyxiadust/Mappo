@@ -86,7 +86,7 @@ test('unowned pin changes, hidden inventory edits and incomplete inputs cannot d
  full([pin]);
  full([pin,'tests/rw15/README.md']);
  full(['tests/rco08/browser.py']);
- for(const patch of [{bytes:0},{sha256:'bad'},{changed:[]},{milestone:'RW-16'},
+ for(const patch of [{bytes:0},{sha256:'bad'},{changed:[]},{milestone:locator.locatePreview().milestone==='QA-01'?'QA-02':'QA-01'},
                      {travelRestore:'0'.repeat(64)},{forestTrees:'0'.repeat(64)}]){
   full([camera,pin],{read:p=>p===pin?JSON.stringify({...JSON.parse(read(p)),...patch}):read(p)});
  }
@@ -111,6 +111,8 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
   'tests/rdg10/brush.cjs','tests/rdg10/brush-browser.cjs','tests/rdg10/capacity.cjs','tests/rdg10/survey.cjs',
   'tests/rdg10/crown.cjs','tests/rdg10/dense.mappo.json','tests/rdg08/reference.json',
+  'tests/rdg11/reference.json','tests/rw16/studio.cjs','src/native/mountains.js','src/native/settlement-plan.js',
+  'src/consolidation/landscape/studio/dialog.js','src/consolidation/elevation/editor/mount.js',
   'tests/rdg11/crown.cjs','tests/rdg11/locator.test.mjs','tests/rdg11/bounds.test.mjs',
   'tests/rdg10/reference.json',nativePath,locator.locatorPath,'tests/current_preview.py','scripts/development/current-preview.cjs',
   'tests/rdg07/reference.json','src/native/engine/world-history-bytes.js','src/native/engine/preview-host.js',
@@ -182,9 +184,9 @@ test('the required planner owns both matrices and retains all historical and dir
   'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium '+
   'props props-firefox props-chromium history-dense history-legacy history-mixed history-firefox history-chromium '+
   'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-firefox rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown '+
-  'rdg11-crown';
+  'rdg11-crown rw16-studio-firefox rw16-studio-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium)'));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium)'));
  assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

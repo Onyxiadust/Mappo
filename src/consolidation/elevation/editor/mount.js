@@ -3369,14 +3369,19 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  el('nw-generate').addEventListener('click',generate);
  if(NW_TERRAIN_ADMISSION)nwMountGenerationStudio(doc,{
   classic:el('nw-generate'),view:()=>host.view(),busy:()=>pendingWork(),blocked,
-  install(bytes,text,landscape=false,selection){
+  install(bytes,text,landscape=false,selection,installed){
    if(text===null){
     const archive=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-    replacement.begin().offer('Use generated terrain',()=>integration.api.world.importArchive({text:archive,replace:true}),bytes);
+    replacement.begin().offer('Use generated terrain',()=>{
+     const receipt=integration.api.world.importArchive({text:archive,replace:true});
+     installed?.();
+     return receipt;
+    },bytes);
     return;
    }
    replacement.begin().offer(landscape?'Use generated terrain':'Use generated town',()=>{
     const receipt=integration.acceptTown(bytes,text,landscape);
+    installed?.();
     if(selection&&host.view().document.project.world.entities.some(e=>e.id===selection)){
      inspect(selection);
      status('Selected '+inspectorInfo.kind+' from Generation Studio · '+nwPreferenceLabel(editorPreferences.keys.vertices)+' edits vertices');

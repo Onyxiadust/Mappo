@@ -88,6 +88,10 @@ case "$suite" in
   rdg11-crown)
     node --expose-internals tests/rdg11/crown.cjs "$app" "$pin"
     exit 0 ;;
+  rw16-studio-firefox|rw16-studio-chromium)
+    node --test tests/rw16/recipe.test.mjs
+    node --expose-internals tests/rw16/studio.cjs "$app" "$pin" "${suite#rw16-studio-}"
+    exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"
     exit 0 ;;

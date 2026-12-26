@@ -18,6 +18,8 @@ const original=new Set(['preview-host.js','world-archive.js','world-history-byte
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['mountains.js','be2e9ea5eaf909be854231ddff9a0b3e6a37dfce3e5b328c018d36d08e7bff1d'],
+ ['settlement-plan.js','88b4eced3384f079564db23863df800748a811a06381a3bdf67cd83a8281be00'],
  ['preview-creator-handbook.js','94cd3dee7bbd4da86f8d6bb6c4bf78f20ee74894b2244d8ba30b02f1851ef3ac'],
  ['preview-diagnostics.js','26383e316a741f6d4f8d000250e7b4f8088679236ed35f3e5068ce7b10252236']
 ]);

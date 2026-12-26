@@ -53,13 +53,19 @@ export function nwRegionRecipe(p){
  }
  if(![19,20,21,22,23,24,25].includes(p.formatVersion)||!a||Object.getPrototypeOf(a)!==Object.prototype||
     Object.keys(a).sort().join()!== (properties?'architecture,buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':homes?'buildingSeed,count,density,locked,parcelSeed,pin,seed,streetSeed':custom?'count,density,locked,parcelSeed,pin,seed,streetSeed':lots?'count,locked,parcelSeed,pin,seed,streetSeed':local?'count,locked,pin,seed,streetSeed':'count,locked,pin,seed')||
-    homes&&(!Number.isInteger(a.buildingSeed)||Object.is(a.buildingSeed,-0)||a.buildingSeed<0||a.buildingSeed>4294967295)||
-    lots&&(!Number.isInteger(a.parcelSeed)||Object.is(a.parcelSeed,-0)||a.parcelSeed<0||a.parcelSeed>4294967295)||
-    local&&(!Number.isInteger(a.streetSeed)||Object.is(a.streetSeed,-0)||a.streetSeed<0||a.streetSeed>4294967295)||typeof a.locked!=='boolean'||
-    !Number.isSafeInteger(a.count)||a.count<0||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295||
-    Object.is(a.count,-0)||Object.is(a.seed,-0)||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||
+    typeof a.locked!=='boolean'||a.pin!==null&&(!Array.isArray(a.pin)||a.pin.length!==2||
      !a.pin.every(n=>Number.isFinite(n)&&!Object.is(n,-0))))
-  throw Error('Choose Automatic or a positive settlement count and a whole settlement seed.');
+  throw Error('Check the regional plan, its seed lock and the pinned location.');
+ if(!Number.isSafeInteger(a.count)||a.count<0||Object.is(a.count,-0))
+  throw Error('Settlement count must be a positive whole number or blank for Automatic.');
+ function checkSeed(value,label){
+  if(!Number.isInteger(value)||Object.is(value,-0)||value<0||value>4294967295)
+   throw Error(label+' seed must be a whole number from 0 to 4294967295.');
+ }
+ checkSeed(a.seed,'Plan');
+ if(local)checkSeed(a.streetSeed,'Local street');
+ if(lots)checkSeed(a.parcelSeed,'Parcel');
+ if(homes)checkSeed(a.buildingSeed,'Building');
  return Object.freeze({...base,formatVersion:p.formatVersion,baseVersion:base.formatVersion,
   regionPlan:Object.freeze({...a,...(properties?{architecture:nwArchitectRecipe(a.architecture,{homes:true},true)}:{}),...(custom?{density:Object.freeze({...a.density})}:{}),pin:a.pin&&Object.freeze([...a.pin])})});
 }

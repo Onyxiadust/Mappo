@@ -16,7 +16,8 @@ const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
  'undo-accounting','undo-depth',...pairs(['undo']),
- ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks
+ ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks,
+ ...pairs(['rw16-studio'])
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
