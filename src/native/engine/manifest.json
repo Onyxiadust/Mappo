@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "profile": "royal-budget-f-inactive",
+  "active": false,
+  "rectangles": false,
+  "source": "8c7fa777b017de9b4f87db4bd9693cf03a72a4a7",
+  "referenceProfile": "royal-breakthrough-e-inactive",
+  "referenceInventorySha256": "f00a6b0cc86980f961d0974d90805607914a3b4743b82f9288fd551ef3f27692",
+  "qualifiedDetachedSha256": "cf823958b32d6b37a35a51c564cc9ab42dc12d13d2318d7837029437cbba3673",
+  "options": {
+    "numbers": true,
+    "preparationFacts": true,
+    "movementApplyFacts": true,
+    "stableGeometryFacts": true,
+    "batchedWriter": true,
+    "sharedFrozenPreparation": true,
+    "warmAcceptedFacts": true,
+    "descriptorSeal": true,
+    "replayFacts": true,
+    "localCopy": true,
+    "entranceFacts": true,
+    "combinedShapeFacts": true,
+    "ownedStructureSeal": true,
+    "proofRouteBounds": true,
+    "adjacentSegments": true,
+    "ownedReplay": true,
+    "recordStructureAliases": true,
+    "orderedScribe": true,
+    "splitStructure": true,
+    "splitScribe": true,
+    "transformScopes": true,
+    "transformLaw": true,
+    "transformEquality": true,
+    "rotationPreflight": true,
+    "infrastructureScopes": true,
+    "structuralShapes": true,
+    "routeProofInventory": true,
+    "tieredGrid": true,
+    "roadRepairInventory": true
+  },
+  "changed": [
+    "preview-host.js",
+    "world-access.js",
+    "world-archive.js",
+    "world-facts.js",
+    "world-geometry.js",
+    "world-history-bytes.js",
+    "world-relationships.js",
+    "world-structure.js"
+  ],
+  "modules": [
+    {
+      "name": "acceleration-clock.js",
+      "sha256": "312e598f8433bfaeb910e0b4f264a5e9355d0cb08ac1eb89c565f5e461dbd622",
+      "bytes": 2196
+    },
+    {
+      "name": "preview-host.js",
+      "sha256": "c5ae0cd652ad07a4c25cbc109f582ff9819024dc1116ba8fd9de75c64ce9bec5",
+      "bytes": 147788
+    },
+    {
+      "name": "preview-renderer.js",
+      "sha256": "dc0e3f60141b3a4fbe95e2b69d5f1a663731c97bcd8b6a272a4db5e5bf099a94",
+      "bytes": 54602
+    },
+    {
+      "name": "town-generator.js",
+      "sha256": "5060eb9109796e3dce44900949fcd470cd4a934202f4a4edd18af985853ebe6a",
+      "bytes": 144819
+    },
+    {
+      "name": "world-access-inventory.js",
+      "sha256": "50c94b284d79801cf19cb112c304a7a9d1a7a88e09aecc81e1079c9ea9607f1d",
+      "bytes": 3481
+    },
+    {
+      "name": "world-access-policy.js",
+      "sha256": "9d8cfe3add44b933401341400b11b7b78b284e5bff9ae4aab0374cef683d5720",
+      "bytes": 5762
+    },
+    {
+      "name": "world-access-recovery.js",
+      "sha256": "7620559e75269043d7514ff688d50a90fd43099677d58bfd79b9e7cc4619a750",
+      "bytes": 20907
+    },
+    {
+      "name": "world-access-service.js",
+      "sha256": "bef5bfd1d0e4b6ad2ca4fd9db3220ded96d7b6298168144e87e9801d67053768",
+      "bytes": 15443
+    },
+    {
+      "name": "world-access-treasury.js",
+      "sha256": "c2153cb258141a7f3eb2ac72505aaabee1010668751737ae867b09c17ac89447",
+      "bytes": 3043
+    },
+    {
+      "name": "world-access.js",
+      "sha256": "8b5ab081e4e4f51ed4cc65b48a99d3a332d0c549b90cd2e729db3dc6d3819d78",
+      "bytes": 70933
+    },
+    {
+      "name": "world-archive.js",
+      "sha256": "6b06fa572b5868aea166636cbebaa99512ab7416a2a61ea5fc8b7bef6a7adbd8",
+      "bytes": 46062
+    },
+    {
+      "name": "world-artwork-pack.js",
+      "sha256": "faea74fa9de1332dbc9d03164b9606385cc469a206f927003cf20e3d18bc3598",
+      "bytes": 8317
+    },
+    {
+      "name": "world-artwork-updates.js",
+      "sha256": "02a2649a4519fa411b28992a0d8626f88a41db71a28d91815dd01bcbb7769704",
+      "bytes": 22248
+    },
+    {
+      "name": "world-artwork.js",
+      "sha256": "2ea12684eac33a7de1847d36c06827db859713b9c51bce2194e111f1d943d921",
+      "bytes": 13753
+    },
+    {
+      "name": "world-authority.js",
+      "sha256": "11bc1f1706e8b98b6317c97eef6df2b68bb04855116c8af79e6730fda36ea3b5",
+      "bytes": 13007
+    },
+    {
+      "name": "world-canvas-preset.js",
+      "sha256": "c664345c0c4a360bb35307875651b80329cfd887a8279624646217c9ad435908",
+      "bytes": 9266
+    },
+    {
+      "name": "world-canvas.js",
+      "sha256": "c969de40b6b2c299f56e124603f4f1a0d561972a411802f96211e9516db6dabd",
+      "bytes": 28222
+    },
+    {
+      "name": "world-clearance.js",
+      "sha256": "55a5c2b87e19de0564f7aea9f58c0a9645e102d50f5101d1b51bd032b2d4f30c",
+      "bytes": 19063
+    },
+    {
+      "name": "world-connectivity-policy.js",
+      "sha256": "b3a62dd9ccaed6753f58f70658e6e1b2145d6c9b3082975966c36e82c051a523",
+      "bytes": 8132
+    },
+    {
+      "name": "world-coordinator.js",
+      "sha256": "3e6de746fea5f1dacf3d107f9f1a31cc06cfdb5e1019a53c4d0178cf028c3e68",
+      "bytes": 42505
+    },
+    {
+      "name": "world-crossroads.js",
+      "sha256": "7a63adcda68c082946e6d386daf0c5010b54dd63e18734d4724d9df062924688",
+      "bytes": 40113
+    },
+    {
+      "name": "world-diagnostic.js",
+      "sha256": "57d1408105b45b8575a5b01d799f51f47b7caa146995277d72096c125bfee87d",
+      "bytes": 9066
+    },
+    {
+      "name": "world-facts.js",
+      "sha256": "75df008cf92ebe1d9d0fd540fb93cccc9bce0f132ed9e743aee60259a9a9b619",
+      "bytes": 3639
+    },
+    {
+      "name": "world-formation.js",
+      "sha256": "61eab2059ddd627895749838a8104ced17f5f46473f083502b84473f5a834b55",
+      "bytes": 7014
+    },
+    {
+      "name": "world-frontage.js",
+      "sha256": "30ce516796090fd3544167203a6d9f5ce82765a034a68397bdc17dddbab79ea9",
+      "bytes": 24713
+    },
+    {
+      "name": "world-geometry.js",
+      "sha256": "7c22922f6fcdc3ecd2c9e7bd3e0ab982e6a513010fde89e364a5c7b0fe205d39",
+      "bytes": 87297
+    },
+    {
+      "name": "world-group-delta.js",
+      "sha256": "b875e4e8dd1cdace3ffde0f66b1bc97c6480677f650272aff50d3a641a7c6fd9",
+      "bytes": 26433
+    },
+    {
+      "name": "world-group-intent.js",
+      "sha256": "ad9ab3e08e850986e92b1115e10633144c313afddce5d5300d6e26021d2c3bcb",
+      "bytes": 8443
+    },
+    {
+      "name": "world-group-translation.js",
+      "sha256": "43be0f22226c5fe7c56f83402bab83aa91c985c0cdbc3db4d0751524ed4bcca3",
+      "bytes": 10638
+    },
+    {
+      "name": "world-history-bytes.js",
+      "sha256": "57e6058a898f6a7ead1b6d7075cc25a0783818a581e99c5f1f90fd3cf0f8080d",
+      "bytes": 14216
+    },
+    {
+      "name": "world-land.js",
+      "sha256": "865e893708057bca621e247920ab5def09e58beb535d109e2347676c412f7aad",
+      "bytes": 81983
+    },
+    {
+      "name": "world-ledger.js",
+      "sha256": "dbf4a842011fa9307d76148ee7ceda770ef3e456f9e3851c79e92dd44113746b",
+      "bytes": 4442
+    },
+    {
+      "name": "world-matching.js",
+      "sha256": "7c85b807b269d51dccb73a65d98034bb32928ac69815132fffc0f2eaabec466d",
+      "bytes": 14495
+    },
+    {
+      "name": "world-palette.js",
+      "sha256": "2dffad884bace0f0a29f1d4050084448861920d487c49422f126e7e53a9d2ce7",
+      "bytes": 34637
+    },
+    {
+      "name": "world-path-vertices.js",
+      "sha256": "7438976aa0806df5c4f6b6f584cfa980e9e009f87e1eafd4e400b1b56111c53e",
+      "bytes": 8907
+    },
+    {
+      "name": "world-pose.js",
+      "sha256": "34e8e4d84f372b3de8318b954cca4aea78204a2c0827bca31bc3fbd8cd2c0ab5",
+      "bytes": 1393
+    },
+    {
+      "name": "world-preset-updates.js",
+      "sha256": "f56a330519b286e31954ded871887d73c5c55d8d854341b8249c9d1afbb18ab4",
+      "bytes": 21496
+    },
+    {
+      "name": "world-primitives.js",
+      "sha256": "5430687115f9958996306de60ad5d0b57d3760f2d884e7b8d56e6c658e850f95",
+      "bytes": 866
+    },
+    {
+      "name": "world-reconstruction.js",
+      "sha256": "36a711e54ee13080adb2fc5a4d66583cb7d33307251c8b3cb2e1158f6a144ff3",
+      "bytes": 7285
+    },
+    {
+      "name": "world-relationships.js",
+      "sha256": "e986a15704b7dd2621627cbd114b646340f4f6db106c551bec5c9a1d1a5426b8",
+      "bytes": 55627
+    },
+    {
+      "name": "world-replication.js",
+      "sha256": "116312cb1c8041432da157764abe2c8df093cf945cb5d516f3ad139c08d6a70c",
+      "bytes": 18055
+    },
+    {
+      "name": "world-road-edit.js",
+      "sha256": "91250b1b6a2c66aa6bce216c8377ee668e41495ab743c3953145556a244b1733",
+      "bytes": 71860
+    },
+    {
+      "name": "world-rotation-edit.js",
+      "sha256": "30feb2c4b94a6dc3714fad2c5d0292eed9aa69ddb0e236c6628c28f8bd11853c",
+      "bytes": 22952
+    },
+    {
+      "name": "world-rotation.js",
+      "sha256": "45c87c2538db8909a981b7ebf3591c8b2f3448072e4fe76382e30c685827a6b9",
+      "bytes": 7290
+    },
+    {
+      "name": "world-scale-edit.js",
+      "sha256": "7629a09cb2423e85de12d39a19f20edd80e29b88887dc9c9a5081114cf8bcf03",
+      "bytes": 15778
+    },
+    {
+      "name": "world-scale.js",
+      "sha256": "535ef45fd1ea015e69c7b3934b6c56770f61249dfad47eb84fd9c5077bff0c6c",
+      "bytes": 10030
+    },
+    {
+      "name": "world-scatter-preset.js",
+      "sha256": "417b6c5d133f0adf04a4b1d9076eb4abacb934ef9ca6629ca1e82257f5a92a94",
+      "bytes": 13920
+    },
+    {
+      "name": "world-scatter.js",
+      "sha256": "f3d0e558bec41a18b672e17c9268d61b180de7aba49fa586013dfa867ac7ce44",
+      "bytes": 16897
+    },
+    {
+      "name": "world-structure.js",
+      "sha256": "b948880f8ae1632911d8a3d4180807c434ae24c4e8c34f2a39be7157b1089dbb",
+      "bytes": 42424
+    },
+    {
+      "name": "world-theme-updates.js",
+      "sha256": "602dda50bb81348c2febd27fdda2d24adbfc167e0f1be92d9e456ba2cd71daa8",
+      "bytes": 28725
+    },
+    {
+      "name": "world-theme.js",
+      "sha256": "8825c41c43d2d9a61e40c00a8b02ffb36d743c3e59fd2235e3b0e1b82a3f4e35",
+      "bytes": 61014
+    },
+    {
+      "name": "world-transaction-delta.js",
+      "sha256": "24d728b37be3eb1ec3189d2421ec3a312193f93ca6d34f139aa8be830b37c1b8",
+      "bytes": 17621
+    },
+    {
+      "name": "world-transformation.js",
+      "sha256": "3c293a833f4849c5c747b44fa297bf5859cf8973d44fa7b694bc8a0e0ac59f9a",
+      "bytes": 21459
+    },
+    {
+      "name": "world-vertex-edit.js",
+      "sha256": "3a971f65cdcefd718f9c428f21cbb32fa92d7d38b6777de9c9c49ca6aa7d4c57",
+      "bytes": 7973
+    },
+    {
+      "name": "world-vertices.js",
+      "sha256": "5a6a03f2988c181bae3b380ec2c83e4375353acae1b6be2ec8b4d6ce6998580b",
+      "bytes": 43310
+    },
+    {
+      "name": "world-water.js",
+      "sha256": "7d9fe4e8c76ff23876e1c07c2c0f1232ffa4c591e4a0e55e61d2e5f4b5d6cd0f",
+      "bytes": 68602
+    },
+    {
+      "name": "world-terrain.js",
+      "sha256": "0c4eaef4cc37698a4c413c907a225d5144f491f5202b4152fd6c693cf235bcac",
+      "bytes": 10297
+    }
+  ],
+  "fluency": {
+    "baseline": "d13381924f0b57954eb674eb939f27d24e2e17d4",
+    "baselineSha256": "b0ae4b0dda9a04e82a1984988b5ce067c1cf9ca9f1569d8a3100a4cdbce4472e"
+  },
+  "responsiveness": {
+    "baseline": "4cd83b862d74ea95bb7691782e2572e2b8708e90",
+    "baselineSha256": "b8845eae9fc04ec467f633671d46529b9e2362c94bfc3fc066657b540a3be9d4"
+  }
+}

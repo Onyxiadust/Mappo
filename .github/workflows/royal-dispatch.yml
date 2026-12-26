@@ -1,0 +1,100 @@
+name: Mappo Royal Dispatch sessions
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  sessions:
+    if: github.repository == 'Onyxiadust/Mappo' && (contains(github.event.head_commit.message, 'RD-03D') || contains(github.event.head_commit.message, 'RD-04') || contains(github.event.head_commit.message, 'RD-08') || contains(github.event.head_commit.message, 'RD-11') || contains(github.event.head_commit.message, 'RD-12') || contains(github.event.head_commit.message, 'RD-15') || contains(github.event.head_commit.message, 'RD-19') || contains(github.event.head_commit.message, 'RD-31') || contains(github.event.head_commit.message, 'RD-27') || contains(github.event.head_commit.message, 'RD-23'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 52
+      matrix:
+        engine: [firefox, chromium]
+        mode: ${{ fromJSON(contains(github.event.head_commit.message, 'RD-31') && '["rank-gcintent","rank-gctools","rank-gcstartup","rank-gcbefore","rank-gcafter","rank-gcreply","rank-gchistory","rank-gsintent","rank-gstools","rank-gsstartup","rank-gsbefore","rank-gsafter","rank-gsreply","rank-gshistory","rank-gthistory","rank-gqhistory","rank-cmove0","rank-cdirect0","rank-cgroup0","rank-ccopy0","rank-crotate0","rank-cresize0","rank-cdelete0","rank-cppan0","rank-cpwheel0","rank-capan0","rank-cawheel0","rank-cescape0","rank-smove0","rank-sdirect0","rank-sgroup0","rank-scopy0","rank-srotate0","rank-sresize0","rank-sdelete0","rank-sppan0","rank-spwheel0","rank-sapan0","rank-sawheel0","rank-sescape0","rank-cmove1","rank-cdirect1","rank-cgroup1","rank-ccopy1","rank-crotate1","rank-cresize1","rank-cdelete1","rank-cppan1","rank-cpwheel1","rank-capan1","rank-cawheel1","rank-cescape1","rank-smove1","rank-sdirect1","rank-sgroup1","rank-scopy1","rank-srotate1","rank-sresize1","rank-sdelete1","rank-sppan1","rank-spwheel1","rank-sapan1","rank-sawheel1","rank-sescape1","rank-8direct","rank-8move","rank-128direct","rank-128move","rank-512direct","rank-512move","rank-1024direct","rank-1024move","rank-2304direct","rank-2304move","rank-ccold","rank-scold","rank-clife","rank-slife","rank-scompat","rank-chost"]' || contains(github.event.head_commit.message, 'RD-27') && '["guard-cintent","guard-ctools","guard-cstartup","guard-cbefore","guard-cafter","guard-creply","guard-chistory","guard-sintent","guard-stools","guard-sstartup","guard-sbefore","guard-safter","guard-sreply","guard-shistory","guard-thistory","guard-cescape","guard-sescape"]' || contains(github.event.head_commit.message, 'RD-23B') && '["screen-ccopy","screen-cpwheel","screen-cppan","screen-cawheel","screen-capan","screen-cescape","screen-spwheel","screen-sppan","screen-sawheel","screen-sapan","screen-sescape"]' || contains(github.event.head_commit.message, 'RD-23') && '["screen-cmove0","screen-cmove1","screen-cmove2","screen-cdirect","screen-cgroup","screen-cresize","screen-crotate","screen-ccopy","screen-cdelete","screen-cpwheel","screen-cppan","screen-cawheel","screen-capan","screen-cescape","screen-smove0","screen-smove1","screen-smove2","screen-sdirect","screen-sgroup","screen-sresize","screen-srotate","screen-scopy","screen-sdelete","screen-spwheel","screen-sppan","screen-sawheel","screen-sapan","screen-sescape"]' || contains(github.event.head_commit.message, 'RD-19') && '["transfer-start0","transfer-start1","transfer-start2","transfer-start3","transfer-bytes0","transfer-bytes1","transfer-bytes2","transfer-bytes3","transfer-shape0","transfer-shape1","transfer-shape2","transfer-shape3","transfer-pair0","transfer-pair1","transfer-pair2","transfer-pair3","transfer-audit","transfer-direct","transfer-group","transfer-resize","transfer-rotate","transfer-copy","transfer-delete","transfer-sequence","transfer-pause","transfer-recover"]' || contains(github.event.head_commit.message, 'RD-15') && '["reuse-small0","reuse-small1","reuse-small2","reuse-small3","reuse-layout0","reuse-layout1","reuse-layout2","reuse-layout3","reuse-pair0","reuse-pair1","reuse-pair2","reuse-pair3","reuse-audit","reuse-direct","reuse-group","reuse-resize","reuse-rotate","reuse-copy","reuse-delete","reuse-sequence","reuse-pause","reuse-recover"]' || contains(github.event.head_commit.message, 'RD-12') && '["profile-move","profile-direct","profile-group","profile-resize","profile-rotate","profile-copy","profile-delete","profile-sequence","profile-pause"]' || contains(github.event.head_commit.message, 'RD-11') && '["parallel-interrupt0","parallel-interrupt1","parallel-interrupt2","parallel-interrupt3","parallel-compare0","parallel-compare1","parallel-compare2","parallel-compare3","parallel-audit","parallel-unavailable","parallel-group","parallel-direct","parallel-rotate","parallel-resize","parallel-copy","parallel-delete","parallel-recover","parallel-sequence"]' || contains(github.event.head_commit.message, 'RD-08') && '["pool-scale0","pool-scale1","pool-scale2","pool-scale3","pool-memory","pool-controls","pool-editor"]' || contains(github.event.head_commit.message, 'RD-04I') && '["series-idle","series-delta","series-inspector","series-cache","series-move","series-direct","series-group","series-rotate","series-resize","series-copy","series-delete","series-wheel","series-recover","series-sequence","series-pause","series-boundary"]' || contains(github.event.head_commit.message, 'RD-04E') && '["editor-move","editor-direct","editor-group","editor-rotate","editor-resize","editor-copy","editor-delete","editor-cache","editor-recover","editor-wheel"]' || contains(github.event.head_commit.message, 'RD-04D') && '["edit","direct","preview-wheel","preview-pan","apply-wheel","apply-pan","resize","copy","delete","batch-move","batch-rotate","batch-resize","batch-copy","batch-delete","rotate-near","rotate-wide","history","history-2k"]' || '["edit","direct"]') }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (reviewed immutable commit)
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 (reviewed immutable commit)
+        with:
+          node-version: '22.23.5'
+      - name: Verify qualified Node and npm toolchain
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+      - name: Confirm open draft head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const response=await fetch('https://api.github.com/repos/Onyxiadust/Mappo/pulls/165',{headers:{authorization:'Bearer '+process.env.GH_TOKEN}});
+          assert(response.ok);
+          const p=await response.json();
+          assert(p.draft&&p.state==='open'&&p.head.sha===process.env.GITHUB_SHA&&p.head.ref===process.env.GITHUB_REF_NAME);
+          JS
+      - name: Compile exact native standalone
+        run: |
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          node scripts/development/native-standalone.mjs
+          node scripts/development/native-standalone.mjs --verify
+      - name: Install matching test-only browser package
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- scripts/development/native-browser-deps/package.json scripts/development/native-browser-deps/package-lock.json
+      - name: Compare standard and worker editing sessions
+        env:
+          HOME: /root
+          ENGINE: ${{ matrix.engine }}
+          PHASE: ${{ contains(github.event.head_commit.message, 'RD-04') && 'authority' || 'legacy' }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          if test "${MODE#parallel-}" != "$MODE"; then
+            mkdir -p artifacts/rd08-source
+            git -c safe.directory="$GITHUB_WORKSPACE" archive 7a04440ed677cd9ef19a48bf796fa49668e23804 'scripts/development/royal-dispatch*.mjs' | tar -x -C artifacts/rd08-source
+          elif test "$MODE" = pool-editor; then
+            mkdir -p artifacts/rd04i-source
+            git -c safe.directory="$GITHUB_WORKSPACE" archive 71025d8020c250e6f213bdb669c700881864a982 'scripts/development/royal-dispatch*.mjs' | tar -x -C artifacts/rd04i-source
+          elif test "${MODE#series-}" != "$MODE"; then
+            mkdir -p artifacts/rd04e-source
+            git -c safe.directory="$GITHUB_WORKSPACE" archive 52b1a33de6421bb7194f20cb01fc1fd5ba363bae 'scripts/development/royal-dispatch*.mjs' | tar -x -C artifacts/rd04e-source
+          elif test "$PHASE" = authority && test "${MODE#editor-}" = "$MODE"; then
+            mkdir -p artifacts/rd04c-source
+            git -c safe.directory="$GITHUB_WORKSPACE" archive ecc0bf053ecdbb5ebb3d8411039bee3f26c9e25f 'scripts/development/royal-dispatch*.mjs' | tar -x -C artifacts/rd04c-source
+          fi
+          case "$MODE" in
+            screen-*) node scripts/development/royal-dispatch-screen.mjs "$ENGINE" "$MODE" ;;
+            guard-*escape) node scripts/development/royal-dispatch-screen.mjs "$ENGINE" "$MODE" ;;
+            guard-*) node scripts/development/royal-dispatch-recovery.mjs "$ENGINE" "$MODE" ;;
+            rank-g*) node scripts/development/royal-dispatch-recovery.mjs "$ENGINE" "$MODE" ;;
+            rank-*cold|rank-*life|rank-*compat|rank-*host) node scripts/development/royal-dispatch-endurance.mjs "$ENGINE" "$MODE" ;;
+            rank-*) node scripts/development/royal-dispatch-screen.mjs "$ENGINE" "$MODE" ;;
+            pool-*) node scripts/development/royal-dispatch-pool-sessions.mjs "$ENGINE" "$MODE" ;;
+            transfer-*|reuse-*|profile-*|parallel-*|editor-*|series-*) node scripts/development/royal-dispatch-editor-sessions.mjs "$ENGINE" "$MODE" ;;
+            preview-*|apply-*) node scripts/development/royal-dispatch-input.mjs "$ENGINE" "$MODE" ;;
+            history*) node scripts/development/royal-dispatch-history.mjs "$ENGINE" "$MODE" ;;
+            resize|copy|delete|batch-*|rotate-*) node scripts/development/royal-dispatch-operations.mjs "$ENGINE" "$MODE" ;;
+            *)
+              node scripts/development/royal-dispatch-session.mjs "$ENGINE" "$MODE" "$PHASE" ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ${{ startsWith(matrix.mode, 'screen-') && 'rd23' || startsWith(matrix.mode, 'guard-') && 'rd27' || startsWith(matrix.mode, 'rank-') && 'rd31' || startsWith(matrix.mode, 'transfer-') && 'rd19' || startsWith(matrix.mode, 'reuse-') && 'rd15' || startsWith(matrix.mode, 'profile-') && 'rd12' || startsWith(matrix.mode, 'parallel-') && 'rd11' || startsWith(matrix.mode, 'pool-') && 'rd08' || startsWith(matrix.mode, 'series-') && 'rd04i' || startsWith(matrix.mode, 'editor-') && 'rd04e' || contains(github.event.head_commit.message, 'RD-04') && 'rd04d' || 'rd03d' }}-${{ matrix.engine }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/${{ startsWith(matrix.mode, 'screen-') && 'rd23' || startsWith(matrix.mode, 'guard-') && 'rd27' || startsWith(matrix.mode, 'rank-') && 'rd31' || startsWith(matrix.mode, 'transfer-') && 'rd19' || startsWith(matrix.mode, 'reuse-') && 'rd15' || startsWith(matrix.mode, 'profile-') && 'rd12' || startsWith(matrix.mode, 'parallel-') && 'rd11' || startsWith(matrix.mode, 'pool-') && 'rd08' || startsWith(matrix.mode, 'series-') && 'rd04i' || startsWith(matrix.mode, 'editor-') && 'rd04e' || contains(github.event.head_commit.message, 'RD-04') && 'rd04d' || 'rd03d' }}/
+          if-no-files-found: error
+          retention-days: 14

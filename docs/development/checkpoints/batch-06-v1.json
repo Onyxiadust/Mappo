@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "a73ab75844e8321a237702d467a604874a15c26e",
+  "build": "45fbd7c029fb2b325a1490c46d946b1bc4ae8acbbbc1bac99845cacce3047171",
+  "baseline": "fd5f0ca252b35a5e08892766e72073195f381a9d5e50aecd044832987f07ec58",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "5cadf2d404e79c1750cb3dcfbdb40943b8073fd7995d87cc226ad9689777ea96",
+    "scripts/development/preview-push-routing.mjs": "ef51411f3992330f85074a73b7d55fd8f86c83efdb279eb844466e25a2dbbbcb",
+    "src/consolidation/editor/controls/workbench.js": "6c2099e9d04eab67e0368a042b5c1e503b9a613374b13b6a56d09fbc59c4efaf",
+    "src/consolidation/elevation/persistence/mountain-style.js": "98fe1fec4d61511c6e25fe4d93fdcdcf17bfcf5a4033e457ef858c8c0508de09",
+    "tests/batch06/README.md": "61ceb38ce33c7b71aa695e24c402a418057f72971afbbe089839131743de17cd",
+    "tests/batch06/browser.cjs": "15c6df73fa618c6705945448617b7987eccb6fbd6e6c11d80506a2dcc82ae48e",
+    "tests/batch06/native.json": "67780535348e82ffbfb2b006baf5361a24659cfe56d596af50c5e11c5a7a0dd9",
+    "tests/batch06/reference.json": "6222fedddb0f54a2dd18944a022f80d0e8cb3cfaddd583d83610950b0d4c5517",
+    "tests/batch06/transport.cjs": "07bad06cb7315f81b32fe9f5cd38ca61e71ed24ef7a40a460ea5ea4d9035cc39",
+    "tests/current-preview.json": "4ae48201c54bd3251d14800f29f086d5968aee1d8bfa22511b1aad778f1df24e",
+    "tests/rco08/README.md": "b6c0dade86ab4e1a79e09c4871599449e6a3e5d0fb1a000b742b04ab76d66b4a",
+    "tests/rco08/ci.sh": "4973c53ebbb6ef8d1fc86c999a164f431aaf793284181a41cee32b0bee3e3563",
+    "tests/rco08/coverage.cjs": "51b2a0c1169c4d890d31685502359dd0b160000e20de7c76005a39d1ad000500",
+    "tests/rco08/structure.cjs": "91e6234dccc76875168c862076f95478f8c2817193ef41a169c6f77b9d04d43a",
+    "tests/rdg04/README.md": "0c8559e478ed21e21906d259b57377f4ccca775cbc49cb8ab606671edc29633f",
+    "tests/rdg04/routing.test.mjs": "686a7ed7d38d56b602b1143b8e2a00a99396374fbe51469b9f324e7b9699fa59",
+    "tests/rdg05/README.md": "9d087c2d992ecaed073eb889e40122a42c3463fb10411158f8a88ca3a991e692",
+    "tests/rdg05/evidence.test.mjs": "a943ca4e21f61552e908f25e8bfb1e729a7bcfe84bd449d3b2d57d0416c8b1ab"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "a0bd4aeccf903d56b5af81f2e2262d773212612e0548a94523c2cba3d98ebbed",
+    "sourceAndTests": 613,
+    "cases": [
+      "GEO-17",
+      "GEO-18",
+      "GEO-19",
+      "GEO-20"
+    ],
+    "tests": {
+      "native": 7,
+      "land": 51,
+      "props": 6,
+      "storage": 5,
+      "controls": 38
+    }
+  },
+  "milestone": "BATCH-06",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 06 · Keep parcel decorations through shape changes",
+  "persistenceChanged": false,
+  "scope": [
+    "Keep each saved yard row on merge. Partition by center for splits and moving shared edges.",
+    "Preserve world positions on boundary changes. Transform positions and path endpoints on rotate, resize and mirror.",
+    "Display affected yard placements in the review details."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch06/transport.cjs HTML SHA256",
+    "node --expose-internals tests/batch06/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch06/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced GEO-17 through GEO-20 in the Batch 05 standalone. Verified exact placements in the Batch 06 standalone.",
+    "Firefox and Chromium passed Review with visible details, Cancel, Apply, Undo, Redo, export and reopen. Refused invalid cuts and unassignable placements without changes.",
+    "Checked repeated placements, both merge orders, independent styles, defensive walls, both mirror axes and unequal scaling. The isolated per-yard limit accepted 9216 and refused 9217.",
+    "51 land and territory checks, 11 decoration and storage checks, 7 native checks, source coverage, 38 routing checks and 12 assessments passed.",
+    "Source export and extracted archive produced identical HTML and receipts. Missing source failed closed."
+  ],
+  "limits": [
+    "A center on the cut stays with the original owner. Individual prop sizes stay fixed on parcel resize. Earlier losses cannot be inferred from already saved data.",
+    "No GitHub push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-06-source-and-tests.zip": {
+      "sha256": "aa317fe3ae1c813b0b4564b92497e018ae055e768f2fc01a0da830e62bda196c",
+      "bytes": 2967207
+    },
+    "MappoStudio-BATCH-06.html": {
+      "sha256": "45fbd7c029fb2b325a1490c46d946b1bc4ae8acbbbc1bac99845cacce3047171",
+      "bytes": 4652830
+    }
+  }
+}

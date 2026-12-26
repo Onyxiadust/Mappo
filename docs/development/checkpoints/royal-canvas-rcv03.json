@@ -1,0 +1,183 @@
+{
+  "version": 2,
+  "kind": "royal-canvas-rcv03",
+  "date": "2026-12-10 Pacific",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "approval": "Owner explicitly requested start RCV-03; implementation and bounded qualification only.",
+  "baselineSource": "d60665a1b9a0b71433945249f47208152e52063a",
+  "baselineQualification": {
+    "run": 48624056063,
+    "conclusion": "cancelled",
+    "qualifying": false,
+    "fastChecks": "success",
+    "security": "success"
+  },
+  "candidate": {
+    "sha256": "af41c9b6fbd056223937d791887ade7357212f418361cac1c1810773d4589deb",
+    "bytes": 1581847
+  },
+  "status": "Qualified exact source7f4318bc: all41 required jobs passed. RCV-04 separately approved and resumed after owner green.",
+  "report": "../reports/royal-canvas-rcv03.md",
+  "evidence": {
+    "groundBrowsers": [
+      "chromium",
+      "firefox"
+    ],
+    "technicalParityRows": 32,
+    "workbenchNodeTestsPassed": 13,
+    "rp10NodeTestsPassed": 14,
+    "historicalSealCasePassed": true,
+    "retainedModeGestureLifecycleBrowsers": [
+      "chromium",
+      "firefox"
+    ],
+    "worldAnchors": true,
+    "paintEraseMasks": true,
+    "opaqueRoadWater": true,
+    "importedRegionalOpacity": true,
+    "physicalAndArchiveState": true,
+    "scaleSamplesPerPath": 3,
+    "scaleBuildings": [
+      100,
+      2000
+    ],
+    "cacheEntryCap": 8,
+    "ownedRgbaByteCapPerContext": 524288
+  },
+  "resourceAndDataPolicy": {
+    "acceptedArtworkLimitsChanged": false,
+    "historyArchiveWorkLimitsChanged": false,
+    "newSaveFields": false,
+    "newFormat": false,
+    "persistedDisplayChoice": false,
+    "physicalWorldChanges": false
+  },
+  "retainedCI": {
+    "nodeShards": 16,
+    "browserLanes": 23,
+    "workers": 39,
+    "browserSeconds": 900,
+    "testsRemoved": 0,
+    "workflowYamlChanged": false
+  },
+  "limitations": [
+    "Headless descriptive timing only; no general performance acceptance or FPS claim",
+    "RCV-02 timing-guard misses remain unresolved",
+    "Transitions use built-in parent tones, not arbitrary imported-neighbor sampling",
+    "Only built-in ground enhancement; authored variation/format remains separately gated",
+    "Owner visual acceptance not recorded"
+  ],
+  "nextAction": "RCV-04 separately owner-approved and in progress; preserve this qualified ground baseline.",
+  "rollback": "Revert this bounded ground batch; retain all immutable historical graphs, references and tests.",
+  "qualificationCorrection": {
+    "failedSource": "f36edd560c46ee877df0593bbb0d5097809ad2f7",
+    "run": 48631182802,
+    "observedFailures": [
+      "current-law-chromium",
+      "current-law-firefox"
+    ],
+    "cause": "Transparency expected the old flat-ground pixel despite default procedural terrain; failed around4m20s, not timeout. A second identical courtyard assumption was found by source audit.",
+    "precedent": "d60665a1b9a0b71433945249f47208152e52063a preserves frozen historical expectations separately from current presentation references; it did not change timeouts.",
+    "correction": "Compare transparent facade to the same coordinate with the triangle undone, then redo and verify logical project identity. Compare clipped courtyard to its pre-artwork ground sample. Preserve both exact historical flat-color assertions through public Ground detail-off.",
+    "runtimeChanged": false,
+    "jobWallMinutes": {
+      "plan": 5,
+      "node": 30,
+      "browser": 30,
+      "complete": 5
+    },
+    "preserved": [
+      "39 workers:16 Node+23 browser",
+      "all existing tests and required receipts",
+      "900-second RP-10 per-scenario guards",
+      "15-second individual browser actions",
+      "application capacity and Review/Apply/history limits",
+      "Grand30-minute wall cap"
+    ],
+    "focusedChecks": {
+      "workflowTests": 4,
+      "imageryNodeTests": 60,
+      "skipped": 0,
+      "todo": 0,
+      "browsers": {
+        "chromium": {
+          "imageryMs": 6721,
+          "courtyardMs": 6492
+        },
+        "firefox": {
+          "imageryMs": 7922,
+          "courtyardMs": 9382
+        }
+      },
+      "browserErrors": 0
+    }
+  },
+  "illustratedHarnessCorrection": {
+    "failedSource": "6be3bea1fa7561468ee541c8301dc6268dc5c92e",
+    "run": 48633579602,
+    "failedJobs": [
+      149464231950,
+      149464232092
+    ],
+    "cause": "Previous broad text replacement inserted courtyard setup into qualifyIllustratedBrowser, where entity is undefined. Both browsers passed corrected imagery/artwork then failed illustrated setup.",
+    "correction": "Restore the complete illustrated witness byte-for-byte from f36edd56; preserve all assertions and actions. Audit confirms only intended qualifyImageryBrowser/qualifyArtworkBrowser differ from that source.",
+    "runtimeChanged": false,
+    "rcv04": "Owner green superseded by immediate fire; no RCV-04 implementation started.",
+    "fullGate": "Fresh exact-source qualification required; no reuse of partial earlier successes.",
+    "focusedChecks": {
+      "chromium": {
+        "passed": true,
+        "elapsedMs": 6180,
+        "proofs": 16
+      },
+      "firefox": {
+        "passed": true,
+        "elapsedMs": 9434,
+        "proofs": 16
+      },
+      "pageErrors": 0,
+      "runtimeSha256": "af41c9b6fbd056223937d791887ade7357212f418361cac1c1810773d4589deb"
+    }
+  },
+  "paintedWaterHarnessCorrection": {
+    "failedSource": "4e6a2600c0217e8b6a4d6ba31e0950546e4a6ccc",
+    "run": 48635498234,
+    "failedJobs": [
+      149470959115,
+      149470959150
+    ],
+    "cause": "RP-07 compared exposed terrain to a different dry/island coordinate, valid for old flat ground but invalid for deterministic spatial ground detail. Both engines reported actual222/216/188 versus expected220/214/186.",
+    "correction": "Open an independent copy of the same world and camera with only waterBody entities removed; sample exact fill/land/island-edge coordinates, then reopen unchanged original fixture. Preserve exact equality, all actions, geometry/history/save tests and receipt gates.",
+    "changedExportFunctions": [
+      "qualifyPaintedWaters"
+    ],
+    "runtimeChanged": false,
+    "limitsChanged": false,
+    "rcv04": "Paused during fire correction.",
+    "focusedChecks": {
+      "nodeShorelineCases": 1,
+      "browserCampaigns": {
+        "chromium": {
+          "paintedWatersMs": 4257,
+          "styleExchangeMs": 3550,
+          "creatorHandbookMs": 8923
+        },
+        "firefox": {
+          "paintedWatersMs": 6448,
+          "styleExchangeMs": 5285,
+          "creatorHandbookMs": 11432
+        }
+      },
+      "allPassed": true
+    }
+  },
+  "qualification": {
+    "source": "7f4318bc8a218c4fe7574070c6177e08be3a4b27",
+    "run": 48637367141,
+    "jobs": 41,
+    "successfulJobs": 41,
+    "conclusion": "success",
+    "verified": "2026-12-10 Pacific"
+  }
+}

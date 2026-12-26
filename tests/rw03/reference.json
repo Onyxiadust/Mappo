@@ -1,0 +1,22 @@
+{
+  "milestone": "RW-03",
+  "sha256": "9cc61bc053f3ab12ef93d5a610101afbc24852e7bbbae54470ae805411f231f8",
+  "bytes": 4541861,
+  "changed": [
+    "layout10d",
+    "fit",
+    "shadeRoad",
+    "slopedSurface",
+    "baseSurface",
+    "rel10dDraw",
+    "nwTravelLand",
+    "nwTravelMotion",
+    "nwTravelPresentation"
+  ],
+  "added": [
+    "nwTravelRaster",
+    "nwTravelPyramid",
+    "@nwMountPreview.mapWorker"
+  ],
+  "riverRenderer": "366b3022fe0976c75731ba0d8bb71e1af2de46626e22d64b7ddedf94c50bb971"
+}

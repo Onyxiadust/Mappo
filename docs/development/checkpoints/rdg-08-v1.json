@@ -1,0 +1,216 @@
+{
+  "milestone": "RDG-08",
+  "date": "2026-12-25",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "base": "872478388a824c395f2267a77397a5c01a46996a",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Local decoration history and mixed Undo correctness. No change to saves, UI, placement rules, work or history limits. No GitHub submission.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "6f02e9399ef2c2e36fe6a6f587f880bfda746f2210984eb10711adf9aa99a564",
+    "README.md": "94f39c5b6a1aec404b03a0b415833d8bef866f098b4b3c107dff120d9dc416bf",
+    "scripts/development/consolidation/build.mjs": "5d793ea004553ccb1dbfd04e0ae07d314f3a2ae704c708bb05635adf2a950367",
+    "scripts/development/consolidation/compile.mjs": "50119618573944d0d08e7b2f81c80a84e12c0da99f6a41ba26efa1d579c1b631",
+    "scripts/development/preview-evidence.mjs": "195bea00bc9ea12c109e5c5d6c0e022374f7955c7170dbae2555e60192d8e9b8",
+    "scripts/development/preview-push-routing.mjs": "ab8f1fa13bf3c8c2b60d82bbdc30a6d3e88a3515e8eb23f2e00b155e5c9d7e62",
+    "src/native/engine/manifest.json": "fd5318b09a17e3d5684df6178cdd3f31298ef53f918a7fbfad01c2a561efd2ef",
+    "src/native/engine/preview-host.js": "81357a2a474848a88bb59e310ace2646b62c64b37e6b594cb35f667be07745c1",
+    "src/native/engine/world-history-bytes.js": "e7786e3998ae4e7dd42851a5c4f7ae26baa2df646b2e10f75055b68fdc2cb2e6",
+    "tests/native-current-engine.test.js": "33c530a45695e55b5d448363d0e1d51f8d8cb53de83055b4c961853de1786c37",
+    "tests/native-palette-rp10.test.js": "58809569eac20927a2bdc46dea2b163fd02ee012615775af9063e961149e136f",
+    "tests/rco02/controls.py": "092713d7502d4897b126d8ba37632cea4b626a830249a685d5d154af71b444b6",
+    "tests/rco05/maps-appearance.cjs": "da4252b04f68d07cdc354e48a653c73db6637d8751c423be7ab7ffab6c144004",
+    "tests/rco05/shoreline.cjs": "cae7982e267cf15a590bbfa325d8f8c79c116f27a3a75a012d2b71a0fc2cdcb2",
+    "tests/rco07/browser.py": "ba302552ed11a8bc87fcfbcfb87f7f2b6b7d0ae8ff6988e8a0a512cbbef27c6d",
+    "tests/rco07/picking.cjs": "989dfddbe7375709d5e901fb719ff1febb80cc0984e13e7e50773031aeddc3d6",
+    "tests/rco07/redraw.cjs": "17db54aa9652ba0a185f49beac0a868130e6b39e9ad1a025d19491e35ee2917d",
+    "tests/rco07/redraw.py": "86de68c268d57857364b563f84735aac2eea788cb6260a548fd96aab13681060",
+    "tests/rco08/README.md": "99a0aba233ec138ccf5ec149d843df1e110e45df0c3128293f0ac1b85def87a3",
+    "tests/rco08/build_resources.py": "e68ef7962a8d0c3117a50a381c6c3a97e7d065ee5667898c7286820858878f30",
+    "tests/rco08/ci.sh": "988f75c71b99b9dc75bc0695d633346e1770d121ce6a768f98211a162db5a5e4",
+    "tests/rco08/coverage.cjs": "c119c4195692c13a347cd4f964973122a5e249e1e2fcf5ba804ce73d26370975",
+    "tests/rco08/isolation.py": "dce040204d03c1d145b31e8747e4b3caac027e2395e42f32fc851c544eba3b6a",
+    "tests/rco08/maps-extra.cjs": "81b54ebe6c452563ead9df3156f4b163fdbb9835e4110c4f30c887e1c320bed9",
+    "tests/rco08/maps.md": "f87af2b31b7672f98c2cee438bc41e7b3ae4f51ec18ed6ccd944f0fc8677e551",
+    "tests/rco08/structure.cjs": "dae0abda29ee492f77d93279298bd333afe98b2728dd3c5e542de084c9862aac",
+    "tests/rdg04/README.md": "3d2452baf955d2bb26f2a0f7351a254e822cafc31ed1cd14f6d653e92a7fdf7d",
+    "tests/rdg04/routing.test.mjs": "6992bb3c4efff74dd6b29ecdc3fd67bba1335f5bc0995b5e0d756f42273b9add",
+    "tests/rdg05/README.md": "2b6caf775b565c16866a3af26c723629058e6c1beaba9c6b8fc8a25dacf501ee",
+    "tests/rdg05/evidence.test.mjs": "78e4b8afcdf05176f9d693d91fbe6362a26f60f1c841fabef62f7878a0afeb6b",
+    "tests/rdg06/README.md": "84a26707da5bd6ec96f75a15764cab653cc3a18e573e7fc369256a50ed234972",
+    "tests/rdg06/depth.mjs": "54f20ba0db556bc5c832a79ed7b79661d04f6d0ca0c23404bd2cbfb3db378fba",
+    "tests/rdg08/README.md": "b8da449da7289b0613b7efd3eb55f58d684a4c0ff61d6d1c699bc9674ad02faa",
+    "tests/rdg08/accounting.mjs": "8dc6f8967c1324058c79b0cb01c87e29fd203099e7c56dad3e09badc2edb95c3",
+    "tests/rdg08/browser.cjs": "436d6bfda646ebde8548370173787a60e2084e17fa7aff88982ea9709cce0011",
+    "tests/rdg08/depth.cjs": "90c67bc245e8b12a45f428570ee13e8f794a7b7ed84893d1f9fb131cf2ac702c",
+    "tests/rdg08/mixed.cjs": "de286b6a23d5e07e1d93ee45ad02174fce31fd58bbc6e4ca4a7f47fb9d0c6765",
+    "tests/rdg08/native.json": "da99013149d64e47ac2357033af9f7d1271e9dd06bef2b147b4b527001ad8730",
+    "tests/rdg08/reference.json": "6e7e0b2da9512711bb97800f98d2f411320a4d007e80c93200ffcdedc60490b0",
+    "tests/rw02/idle.py": "50765d8573a7054cebe451e2a5abd35b9582f55dc69edb9c8d7da8c4165f7638",
+    "tests/rw03/rivers.py": "cdaef0a316b9e2871b19b46f3913b5dcfc4c8631eb2664f40ff5c9de943bb42a",
+    "tests/rw04/startup.py": "a9346a1ce98edcdb649e5cd793a30df2cfa4525abc75a6cd8d3926c3a4e07b7c",
+    "tests/rw05/layers.py": "601a3968b0bed92708042de6c881606d6a9f2974c71ea5a1c574a085af9c733a",
+    "tests/rw05/pan.py": "eb94e3174a577325012b56428814407a15d42ca79f3bf4a99f9e66e3cd2fa61d",
+    "tests/rw06/geometry.cjs": "0042e9c4b85ef8d08a433e2ef6dbd3c4f5d18f06d1dd4c6a42259a6cb02209f9",
+    "tests/rw06/loaded.py": "223adffdb1d1bd797dd4b36b0edaf9fde9a5e43a01f6f8bd404e4cb13b2e3f21",
+    "tests/rw06/open.py": "153959472bf407c51d87b8c6771be8292001e8a9eb2498217fdf03cb15d5b668",
+    "tests/rw06/reference_view.py": "60f48a5ff4321e0d7f9e8a8d9cccac575253ee75f7c26a1ede98cebacd9ab59d",
+    "tests/rw07/valleys.py": "34108e5e5cb79c69af5601d0f2b0c0a21a84ef556190a6da05a91efbb04a22fe",
+    "tests/rw08/browser.py": "559fdcd7e94f40786588926fd3a723da2be1f9307bb3cdbcef484f5cde1f51ee",
+    "tests/rw08/catalog.cjs": "50c89420d85de250f278a9c6620cd2f7f9c782fe4192c836973bd465170bb555",
+    "tests/rw08/preferences.cjs": "98aa420f22ebcde09f6293284a3b556c0b30fbeae78d296b8286fa1248801bd6",
+    "tests/rw09/cache.cjs": "bd7d993e9c6a09410c769ab3523433f97a33a45854b332598c5648be26827463",
+    "tests/rw09/first-motion.py": "67eb6d7f4e1e80f0dd255e795fc24ae5c3c2c92d8ccfc038155ec759fd912363",
+    "tests/rw10/restore.cjs": "a0e651f591d6caddd604c1f2fe7720c04b6a704c32440067e512cb4a73578900",
+    "tests/rw10/settle.py": "f2c8f7111ae98a3e50c0cc5da125d21e1ad66ea63a06cd938b26ed0e248c0421",
+    "tests/rw12/artwork.py": "bf67199344cc14eea85130236818ca89ad716a3b2d42b6aca1d3e109f5694756",
+    "tests/rw12/ground.cjs": "b5f79e12a861f8990edb9faba71d73d9c2f3e243f75e58f6db5d6ea026dbf8d0",
+    "tests/rw12/shadows.cjs": "ea86ab17db46c2d1ee4be4073476d8e136dbf29871e93aa770ac91e77ed39051",
+    "tests/rw13/water.cjs": "cd5a3341c6f492a641b2b4ae9f870261375fed553a246e9b34bffe66140288a6",
+    "tests/rw15/README.md": "143e8dccc6cae9979279f074f833135299aa4127ac55f04f420b1224492f8099",
+    "tests/rw15/brush.py": "588e0ba8eaa5d43993ab700a796950d76de0b8e582d1f37c2f0a44b10fbb2598",
+    "tests/rw15/camera.py": "762dbb67cf927f3b89cb843912645a1f05cc74519cbb376e2222964082862c0f",
+    "tests/rw15/generation.cjs": "d289e74fbd03f110fe3a8ed0af5c0a2b6f7434d4a4e2a20ed0dddf7abbb5e9d4",
+    "tests/rw15/high.py": "666002693e419578948574bb296aa900ea79cf710722d9cdbb0f4656b7416403",
+    "tests/rw15/studio.cjs": "57090a3459641c96ccc20bc44a93fbef2f68dab90909ffbd06361cc76ff274ec",
+    "tests/rw15/trees.py": "05bb26be1329f8f09ed53f53619603176e58035a8f3de4e3b6026a306d12fa51",
+    "tests/rw15/wildmere.py": "a4ed2d6ad7baf32d39ccbaaf54e5d5cbf12ce68e04223d7e14a04fe3f4e7226d"
+  },
+  "sourceTreeBeforeCheckpoint": "e24ca8d434bbea3cdd8eb255ba35817fa8d7e06b",
+  "decisions": [
+    "Pack eligible appearance endpoints using the same private exact block storage as moved projects. Use verified native save order for previously converted plantings.",
+    "Try ordinary snapshots and packed storage in private. Prefer the window with more steps then fewer encoded bytes. Only reuse blocks from a surviving Undo pair.",
+    "Check live and destination bytes, validate the destination independently and publish only on success. Preserve the ordinary path for small or mixed settings and local pins.",
+    "Compare reconstructed scatter values by exact content, retaining the project and session guards."
+  ],
+  "artifact": {
+    "file": "MappoStudio-RDG-08.html",
+    "sha256": "896afb01d01d78edd0781246efec1fa8d852ba05c5e9a686565e9a698de3b982",
+    "bytes": 4618567,
+    "receipt": "a693eea28acf69d2d5ba6f76ac665a3ffbb21ea592ef4526d6cb4bc873ac9555",
+    "sourceBundle": "MappoStudio-RDG-08-source-and-tests.zip",
+    "sourceBundleSha256": "d22e40f4f0478c20c34f8e9d2382551bd5cec91204219af7880d84b8f4c21dfc"
+  },
+  "checks": [
+    "npm run build:preview and npm run verify:preview, two fresh npm run pack:preview exports, independent and extracted rebuilds and exact receipt comparisons. Omitted world-history-bytes.js rejected.",
+    "tests/rco08/coverage.cjs and structure.cjs on local and extracted builds. 2603 original statements, 57 reviewed edits, 45 additions and 64 unique editor providers.",
+    "tests/rdg08/accounting.mjs (2), mixed.cjs (6), tests/rdg07/storage.cjs (5), props.cjs (6), tests/rdg06b/scatter.cjs (20) on the checkout and extracted package.",
+    "tests/rdg08/depth.cjs dense and legacy, opening Undo and Redo, 33 edits, 32 exact reversals and reapplications, branch, cancel and reopen.",
+    "Firefox and Chromium offline tests for RDG-08, RDG-07, RDG-06B and RDG-06. Ten measured resize, Undo and Redo cycles per browser on each build in addition to warmup.",
+    "tests/rdg06/depth.mjs 1536 f and movement.mjs on the verified preview. Capacity, Studio, generation, preferences, ground, shadows, shoreline, cache and restore. Seven saved scenery comparisons against RDG-07.",
+    "Seven focused engine and renderer checks including frozen reference identity. 41 RDG-04, RDG-05 and RDG-06 controls. Local full range routing preserved 33 Node and 172 browser assignments. Five new dedicated preview jobs."
+  ],
+  "resolved": [
+    "Initial build rejected the first Undo on a converted planting due to key order. A permanent regression exercises that first step before eviction.",
+    "A reconstructed live scatter impeded mixed brush Undo. The mixed test now replays every saved endpoint."
+  ],
+  "local": {
+    "depth": {
+      "dense": {
+        "mode": "dense",
+        "sha256": "896afb01d01d78edd0781246efec1fa8d852ba05c5e9a686565e9a698de3b982",
+        "kind": "townwell",
+        "stored": 5926,
+        "retained": 1174470,
+        "firstBytes": 879918,
+        "added": 294252,
+        "fullAdded": 25717290,
+        "incrementalSavings": 0.988558203449897,
+        "peaks": {
+          "review": 1336225,
+          "apply": 2169116,
+          "undo": 2328635,
+          "redo": 2328635
+        }
+      },
+      "legacy": {
+        "mode": "legacy",
+        "sha256": "896afb01d01d78edd0781246efec1fa8d852ba05c5e9a686565e9a698de3b982",
+        "kind": "oak",
+        "stored": 5416,
+        "retained": 1043353,
+        "firstBytes": 772047,
+        "added": 271298,
+        "fullAdded": 22646399,
+        "incrementalSavings": 0.9880202587616689,
+        "peaks": {
+          "review": 1316824,
+          "apply": 1688624,
+          "undo": 1833312,
+          "redo": 1833312
+        }
+      }
+    },
+    "browser": {
+      "baseline": "RDG-07",
+      "candidate": "RDG-08",
+      "method": "High Pass oak Size Home/End then Undo and Redo, one warmup cycle followed by ten measured cycles. Trusted event to second animation-frame callback. One browser at a time. Compared full project and canvas, history charge and depth after each action.",
+      "limitation": "One pair on a shared host. System load was higher during baseline, so absolute differences cannot be attributed to implementation alone.",
+      "results": {
+        "firefox": {
+          "canvasBytes": 43411,
+          "baselineSha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+          "candidateSha256": "896afb01d01d78edd0781246efec1fa8d852ba05c5e9a686565e9a698de3b982",
+          "edits": 11,
+          "retainedBytes": [
+            954718,
+            59534
+          ],
+          "savingsPercent": 93.76,
+          "medianMs": {
+            "edit": [
+              1517.0,
+              768.0,
+              "record"
+            ],
+            "undo": [
+              741.0,
+              367.0,
+              "record"
+            ],
+            "redo": [
+              748.5,
+              376.5,
+              "record"
+            ]
+          }
+        },
+        "chromium": {
+          "canvasBytes": 43411,
+          "baselineSha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+          "candidateSha256": "896afb01d01d78edd0781246efec1fa8d852ba05c5e9a686565e9a698de3b982",
+          "edits": 11,
+          "retainedBytes": [
+            954718,
+            59534
+          ],
+          "savingsPercent": 93.76,
+          "medianMs": {
+            "edit": [
+              1200.6,
+              794.0,
+              "record"
+            ],
+            "undo": [
+              786.1,
+              420.5,
+              "record"
+            ],
+            "redo": [
+              863.35,
+              558.55,
+              "record"
+            ]
+          }
+        }
+      }
+    },
+    "historyLimit": 32,
+    "typicalBytes": 16777216,
+    "extendedBytes": 41943040
+  },
+  "limits": "These values describe encoded history on the measured maps. Large replacements and multi-domain edits can still evict older steps. Hosted qualification and PR status are pending.",
+  "next": "Measure retained bytes for mixed tree planting and live brush changes before proposing further work.",
+  "rollback": "Restore the preceding maintained source and its matching compiler inputs and tests from 872478388a824c395f2267a77397a5c01a46996a through a reviewed change. No document conversion is needed."
+}

@@ -1,0 +1,2648 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nwCreateWorkbenchTools} from '../src/native/preview-tools.js';
+import {nwWorkbenchFit} from '../src/native/preview-workbench.js';
+import {nwFitCamera,nwWorldToScreen} from '../src/native/preview-renderer.js';
+
+test('workbench preserves active tool while a proposal or gesture is busy',()=>{
+ const tools=nwCreateWorkbenchTools();assert.equal(tools.current(),'select');
+ assert(tools.choose('road-create'));assert.equal(tools.current(),'road-create');
+ assert.equal(tools.choose('select',true),false);assert.equal(tools.current(),'road-create');
+ assert(tools.choose('road-create',true));assert(tools.choose('select',false));
+ assert.throws(()=>tools.choose('weld'),/Unsupported/);assert.equal(tools.current(),'select');
+});
+test('workbench fit centers geometry in unobscured screen space without changing bounds',()=>{
+ const bounds={minX:0,minY:-20,maxX:96,maxY:64},before=structuredClone(bounds);
+ for(const viewport of [{width:1280,height:580},{width:2560,height:580}]){
+  const safe={x:viewport.width>1900?336:16,y:12,width:viewport.width>1900?1500:900,height:430};
+  const camera=nwWorkbenchFit(bounds,safe,viewport,nwFitCamera);
+  const center=nwWorldToScreen({x:48,y:22},camera,viewport.width,viewport.height);
+  assert(Math.abs(center.x-(safe.x+safe.width/2))<1e-9);
+  assert(Math.abs(center.y-(safe.y+safe.height/2))<1e-9);
+  for(const point of [{x:0,y:-20},{x:96,y:64}]){
+   const p=nwWorldToScreen(point,camera,viewport.width,viewport.height);
+   assert(p.x>=safe.x&&p.x<=safe.x+safe.width);assert(p.y>=safe.y&&p.y<=safe.y+safe.height);
+  }
+ }
+ assert.deepEqual(bounds,before);
+});
+test('workbench camera offset remains within archive coordinate limits',()=>{
+ const camera=nwWorkbenchFit({}, {x:0,y:0,width:100,height:100},{width:10000,height:10000},()=>({x:100000,y:-100000,zoom:.001}));
+ assert.equal(camera.x,100000);assert.equal(camera.y,-100000);
+});
+
+test('unified editor has no separate transformation modes',()=>{
+ const tools=nwCreateWorkbenchTools();
+ for(const tool of ['move','rotate','scale'])assert.throws(()=>tools.choose(tool),/Unsupported/);
+ assert.equal(tools.current(),'select');assert(tools.choose('select',true));
+ for(const tool of ['vertices','road-shape','measure']){assert(tools.choose(tool));assert.equal(tools.choose(tool),true);assert(tools.choose('select'));}
+});
+
+test('RCV-02 presentation borrows immutable accepted inputs and invalidates on revision style plan and draft changes',async()=>{
+ const {nwCreatePresentation,nwComposePresentation}=await import('../src/native/preview-scene.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const view=nwCreateEditorHost({entropy:(()=>{let n=0;return()=>String(++n).padStart(32,'0');})()}).generate({preset:'small',seed:42,name:'Canvas'}),p=nwCreatePresentation();
+ const input={plan:view.plan,entities:view.document.project.world.entities,revision:view.revision},scene=p.scene(input),before=JSON.stringify(view);
+ assert(Object.isFrozen(scene));assert.equal(scene.plan,view.plan);assert.equal(p.scene(input),scene);
+ for(const change of [{revision:view.revision+1},{palette:{}},{plan:{...view.plan}},{draft:true},{entities:[...input.entities]}])assert.notEqual(p.scene({...input,...change}),scene);
+ const frame=nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720});assert(Object.isFrozen(frame));assert(Object.isFrozen(frame.view.camera));assert.equal(frame.view.mode,'artistic');assert.equal(frame.view.time,null);
+ assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:0},width:1280,height:720}));assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720,mode:'gpu'}));assert.throws(()=>nwComposePresentation(scene,{camera:{x:0,y:0,zoom:3},width:1280,height:720,time:1}));assert.throws(()=>p.scene({...input,revision:-1}));
+ assert.equal(JSON.stringify(view),before);
+ const {nwPngFrame,nwPngScene}=await import('../src/native/preview-export.js');
+ const bounds={minX:-15,minY:-5,maxX:5,maxY:5};
+ const viewport={camera:{x:1,y:2,zoom:3},width:800,height:600};
+ const full=nwPngFrame('city',4096,2048,bounds,viewport);
+ assert.equal(full.camera.x,-5);assert.equal(full.camera.y,0);assert(full.camera.zoom*20<4096);
+ assert.deepEqual(nwPngFrame('view',1600,1200,null,viewport).camera,{x:1,y:2,zoom:6});
+ assert.deepEqual(nwPngFrame('view',1600,600,null,viewport).camera,viewport.camera);
+ for(const [x,y] of [[63,64],[64,63],[4096,2049],[4097,64],[64,4097],[256.5,100],[NaN,1024],[128,Infinity]])
+  assert.throws(()=>nwPngFrame('city',x,y,bounds,viewport));
+ assert.throws(()=>nwPngFrame('other',100,100,bounds,viewport));
+ assert.throws(()=>nwPngFrame('view',100,100,bounds,{...viewport,width:0}));
+ const warned=Object.freeze({kind:'building',disconnected:true}),clean=nwPngScene({...view,plan:{...view.plan,areas:[warned]}});
+ assert.equal(clean.plan.areas[0].disconnected,false);assert.equal(warned.disconnected,true);
+ assert.equal(clean.project,view.document.project);assert.equal(clean.draft,false);
+});
+test('RCV-02 artistic adapter preserves the complete original draw stream and overlay arguments',async()=>{
+ const {nwCreatePresentation,nwComposePresentation,nwRenderPresentation}=await import('../src/native/preview-scene.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');const {nwDrawNative,nwFitCamera}=await import('../src/native/engine/preview-renderer.js');
+ const v=nwCreateEditorHost().generate({preset:'small',seed:42,name:'Parity'}),camera=nwFitCamera(v.plan.bounds,1280,720),selected=[v.plan.areas[0].id],hover=v.plan.roads[0].id,marquee={start:{x:0,y:0},end:{x:100,y:100}};
+ const trace=()=>{const calls=[],ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:(...args)=>{calls.push([k,...args]);},set:(o,k,value)=>{o[k]=value;calls.push(['set',k,value]);return true;}});return {calls,ctx};},a=trace(),b=trace();
+ nwDrawNative(a.ctx,v.plan,camera,1280,720,selected,null,hover,marquee,null,v.document.project.world.entities);
+ const scene=nwCreatePresentation().scene({plan:v.plan,entities:v.document.project.world.entities,revision:v.revision});nwRenderPresentation(b.ctx,nwComposePresentation(scene,{camera,width:1280,height:720,groundDetail:false,waterDetail:false,roadDetail:false,architecture:{roofDetail:false}}),{selected,hover,marquee});assert.deepEqual(b.calls,a.calls);
+});
+test('RCV-02 physical inspection suppresses accepted and live artwork without mutating geometry palette or resources',async()=>{
+ const {nwCreatePresentation,nwComposePresentation,nwRenderPresentation}=await import('../src/native/preview-scene.js');const {rp10RenderFixture}=await import('../scripts/development/royal-palette-rp10-render-parity.mjs');const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const f=rp10RenderFixture('styled'),h=nwCreateEditorHost({now:()=> '2026-12-10T00:00:00.000Z'});h.open(new TextEncoder().encode(JSON.stringify(f.document)));const v=h.view(),before=new TextDecoder().decode(h.save()),calls=[],ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:(...args)=>calls.push([k,...args]),set:(o,k,value)=>(o[k]=value,true)});
+ const scene=nwCreatePresentation().scene({plan:v.plan,palette:v.document.palette,entities:v.document.project.world.entities,revision:v.revision}),frame=nwComposePresentation(scene,{camera:{x:30,y:0,zoom:3},width:1280,height:720,mode:'physical'}),image=v.plan.areas.find(a=>a.imagery);assert(image);
+ nwRenderPresentation(ctx,frame,{live:{areas:[image],roads:[],paths:[],junctions:[]}});assert(!calls.some(c=>['drawImage','createPattern','putImageData'].includes(c[0])));assert(calls.some(c=>c[0]==='fill'));assert.equal(new TextDecoder().decode(h.save()),before);assert.equal(scene.plan,v.plan);
+});
+test('RCV-02 hybrid outlines preserve picking authority and session display choices never enter archives or history',async()=>{
+ const {nwCreatePresentation,nwComposePresentation,nwRenderPresentation}=await import('../src/native/preview-scene.js');const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');const {nwPickNativeCandidates}=await import('../src/native/preview-inspection.js');
+ const h=nwCreateEditorHost({now:()=> '2026-12-10T00:00:00.000Z'}),v=h.generate({preset:'small',seed:42,name:'Inspection'}),p=nwCreatePresentation(),scene=p.scene({plan:v.plan,entities:v.document.project.world.entities,revision:v.revision}),camera={x:30,y:0,zoom:3},before=new TextDecoder().decode(h.save()),history=h.history(),hits=nwPickNativeCandidates(v.plan,{x:5,y:5},camera);
+ const calls=[],ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:(...args)=>calls.push([k,...args]),set:(o,k,value)=>(o[k]=value,true)});
+ for(const mode of ['artistic','hybrid','physical','artistic']){nwRenderPresentation(ctx,nwComposePresentation(scene,{camera,width:1280,height:720,mode}));assert.deepEqual(nwPickNativeCandidates(v.plan,{x:5,y:5},camera),hits);assert.equal(new TextDecoder().decode(h.save()),before);assert.deepEqual(h.history(),history);}
+ assert(calls.some(c=>c[0]==='setLineDash'&&JSON.stringify(c[1])==='[4,3]'));
+});
+test('RCV-02 worker receipts reject missing modes mutated physical evidence stale identities and foreign artwork proofs',async()=>{
+ const {verifyRcv02WorkflowWitness}=await import('../scripts/development/royal-canvas-rcv02-evidence.mjs');
+ const expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:100,runId:'1',attempt:'1',engine:'chromium',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64)},r={version:1,kind:'royal-canvas-rcv02-worker',...expected,witness:{kind:'RCV-02 mounted local witness',engine:'chromium',fixtureSha256:expected.inputSha256,errors:[],network:[],modes:['artistic','hybrid','physical','artistic'].map((mode,i)=>({mode,sha256:(i===3?'1':String(i+1)).repeat(64),physicalExact:true,pickingExact:true,historyExact:true,cameraExact:true})),paletteReviewCancelApplyUndoRedo:true,physicalGestureUndoRedo:true,saveOpenExact:true,sessionOnly:true,compactControl:true,sharedProfile:true}};
+ assert(verifyRcv02WorkflowWitness(r,expected));for(const mutate of [r=>r.witness.modes.pop(),r=>r.witness.modes[1].physicalExact=false,r=>r.source='f'.repeat(40),r=>r.attempt='2',r=>r.witness.network.push('https://unexpected.invalid'),r=>r.witness.modes[2].sha256=r.witness.modes[0].sha256,r=>r.producerSha256='f'.repeat(64),r=>r.witness.physicalGestureUndoRedo=false,r=>r.witness.compactControl=false,r=>r.witness.sharedProfile=false]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv02WorkflowWitness(bad,expected));}
+});
+test('RCV-03 ground noise is deterministic periodic bounded and has no camera-dependent seed',async()=>{
+ const {nwGroundSeed,nwGroundPixel,NW_GROUND_TILE_PIXELS}=await import('../src/native/preview-ground.js');const seed=nwGroundSeed('w:'+'a'.repeat(32));assert.equal(seed,nwGroundSeed('w:'+'a'.repeat(32)));assert.notEqual(seed,nwGroundSeed('w:'+'b'.repeat(32)));
+ const variants=new Set();for(const kind of ['ground','settlement','region','parcel'])for(let y=0;y<128;y+=7)for(let x=0;x<128;x+=9){const p=nwGroundPixel(seed,kind,x,y);assert.deepEqual(p,nwGroundPixel(seed,kind,x+NW_GROUND_TILE_PIXELS,y-NW_GROUND_TILE_PIXELS));assert(p.every(Number.isInteger));assert(p.every(n=>n>=0&&n<=255));assert.equal(p[3],255);variants.add(p.join(','));}assert(variants.size>30);assert.throws(()=>nwGroundPixel(seed,'water',0,0));assert.throws(()=>nwGroundPixel(seed,'ground',NaN,0));
+});
+test('RCV-03 derived ground textures have an eight-entry bounded cache and preserve world-aligned pattern transforms',async()=>{
+ const {nwDrawGroundSurface,nwGroundCacheInfo}=await import('../src/native/preview-ground.js');const transforms=[],patterns=[],doc={createElement(){return {getContext(){return {createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){}};}};}},ctx={canvas:{ownerDocument:doc},createPattern(){const p={setTransform(m){transforms.push(m);}};patterns.push(p);return p;},fillRect(){}};
+ const v={camera:{x:10,y:20,zoom:3},width:1280,height:720};assert(nwDrawGroundSurface(ctx,{kind:'ground'},v,'w:a'));assert(nwDrawGroundSurface(ctx,{kind:'ground'},v,'w:a'));assert.equal(patterns.length,1);assert.deepEqual(transforms[0],{a:1.5,b:0,c:0,d:-1.5,e:610,f:420});assert.equal(transforms[0].e+10*v.camera.zoom,640);for(let i=0;i<12;i++)nwDrawGroundSurface(ctx,{kind:'ground'},v,'w:'+i);assert.deepEqual(nwGroundCacheInfo(ctx),{entries:8,rgbaBytes:524288,entryLimit:8});assert.equal(nwDrawGroundSurface({}, {kind:'ground'},v,'w:a'),false);
+});
+test('RCV-03 terrain pass is clipped even-odd before paint and water and cannot mutate accepted world or material data',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwDrawNative,nwFitCamera}=await import('../src/native/engine/preview-renderer.js');const h=nwCreateEditorHost({now:()=> '2026-12-10T00:00:00.000Z'}),v=h.generate({preset:'small',seed:42,name:'Terrain'}),before=JSON.stringify(v),calls=[],ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:(...args)=>calls.push([k,...args]),set:(o,k,val)=>(o[k]=val,true)}),camera=nwFitCamera(v.plan.bounds,1280,720),surfaces=[];
+ nwDrawNative(ctx,v.plan,camera,1280,720,null,null,null,null,null,v.document.project.world.entities,(target,surface)=>{surfaces.push(surface.kind);if(surface.polygons)assert.deepEqual(calls.at(-1),['clip','evenodd']);return false;});assert.equal(surfaces[0],'ground');assert(surfaces.includes('region'));assert(surfaces.includes('parcel'));assert.equal(JSON.stringify(v),before);
+});
+test('RCV-03 receipts fail closed on missing terrain masks opacity anchors resource caps and foreign source proofs',async()=>{
+ const {verifyRcv03Ground}=await import('../scripts/development/royal-canvas-rcv03.mjs');const expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:10,engine:'chromium',runId:'1',attempt:'1',inputSha256:'c'.repeat(64),producerSha256:'d'.repeat(64)},r={version:1,kind:'royal-canvas-rcv03-ground',...expected,probeSha256:'e'.repeat(64),toggleAtomic:true,worldAnchors:true,zoomReturn:true,opaquePaint:true,eraseExact:true,holesAndConcavity:true,waterAndRoadExact:true,importedOpacityExact:true,physicalModeExact:true,inputExact:true,saveOpen:true,cache:{entries:3,rgbaBytes:196608},beforeSha256:'f'.repeat(64),afterSha256:'1'.repeat(64),errors:[],network:[]};assert(verifyRcv03Ground(r,expected));
+ for(const mutate of [r=>delete r.holesAndConcavity,r=>r.worldAnchors=false,r=>r.importedOpacityExact=false,r=>r.eraseExact=false,r=>r.waterAndRoadExact=false,r=>r.cache.entries=9,r=>r.cache.rgbaBytes=524289,r=>r.cache.rgbaBytes=0,r=>r.producerSha256='0'.repeat(64),r=>r.source='f'.repeat(40),r=>r.attempt='2',r=>r.afterSha256=r.beforeSha256,r=>r.network.push('https://unexpected.invalid')]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv03Ground(bad,expected));}
+});
+test('RCV-04 static water is periodic world-seeded and distinguishes lake river and ocean without accepting data',async()=>{
+ const {nwWaterPixel}=await import('../src/native/preview-water.js'),{nwGroundSeed}=await import('../src/native/preview-ground.js'),seed=nwGroundSeed('water-world');
+ for(const kind of ['lake','river','ocean'])for(let x=-17;x<128;x+=13)for(let y=-23;y<128;y+=11){const p=nwWaterPixel(seed,kind,x,y);assert.deepEqual(p,nwWaterPixel(seed,kind,x+128,y-128));assert.equal(p[3],255);assert(p.every(v=>Number.isInteger(v)&&v>=0&&v<=255));}
+ assert.notDeepEqual(nwWaterPixel(seed,'lake',2,3),nwWaterPixel(seed,'ocean',2,3));assert.throws(()=>nwWaterPixel(seed,'bogus',0,0));assert.throws(()=>nwWaterPixel(seed,'lake',NaN,0));
+});
+test('RCV-04 fixtures independently admit overlapping holed multipart and explicit regional water without changing source inputs',async()=>{
+ const {rcv04Fixture}=await import('../scripts/development/royal-canvas-rcv04.mjs'),{admitRoyalAssets}=await import('../scripts/development/royal-assets-fixture.mjs');const a=rcv04Fixture(),b=rcv04Fixture();assert.equal(a.inputSha256,b.inputSha256);assert.deepEqual(a.documents,b.documents);for(const d of Object.values(a.documents))admitRoyalAssets(new TextEncoder().encode(JSON.stringify(d)));assert(a.documents.plain.project.world.entities.some(e=>e.kind==='waterBody'&&e.geometry.polygons.length===2));assert(a.documents.plain.project.world.entities.some(e=>e.kind==='waterBody'&&e.geometry.polygons.some(p=>p.holes.length)));assert(!a.documents.dry.project.world.entities.some(e=>e.kind==='waterBody'));
+});
+test('RCV-04 required receipts reject absent union masks crossings regional opacity cache bounds and stale run identities',async()=>{
+ const {verifyRcv04Water}=await import('../scripts/development/royal-canvas-rcv04.mjs'),expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:10,engine:'chromium',runId:'1',attempt:'1',inputSha256:'c'.repeat(64),producerSha256:'d'.repeat(64)},flags=['toggleAtomic','worldAnchors','zoomReturn','highDpr','holes','multipart','boundedBanks','unionExact','regionalOpacityExact','crossingsExact','physicalModeExact','inputExact','saveOpen'],r={version:1,kind:'royal-canvas-rcv04-water',...expected,...Object.fromEntries(flags.map(k=>[k,true])),probeSha256:'e'.repeat(64),beforeSha256:'f'.repeat(64),afterSha256:'1'.repeat(64),cache:{entries:8,tileBytes:524288,entryLimit:8,viewportBytes:3145728},timings:{technicalMs:1,coldDetailMs:4,warmTechnical:[1,2,3],warmDetail:[3,4,5]},errors:[],network:[]};assert(verifyRcv04Water(r,expected));
+ for(const mutate of [...flags.map(k=>x=>delete x[k]),x=>x.source='0'.repeat(40),x=>x.attempt='2',x=>x.runId='2',x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.cache.entries=9,x=>x.cache.tileBytes++,x=>x.cache.viewportBytes++,x=>x.timings.warmDetail.pop(),x=>x.afterSha256=x.beforeSha256,x=>x.network.push('https://unexpected.invalid')]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv04Water(bad,expected));}
+});
+test('RCV-06 derives rotated rectangular roofs and flat complex fallbacks without altering physical footprints',async()=>{
+ const {rcv06Fixture}=await import('../scripts/development/royal-canvas-rcv06.mjs'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwRoofGeometry}=await import('../src/native/preview-architecture.js');const d=rcv06Fixture().documents.plain,h=nwCreateEditorHost();h.open(new TextEncoder().encode(JSON.stringify(d)));const v=h.view(),before=JSON.stringify(v.document),g=v.plan.areas.map(nwRoofGeometry);assert.equal(g.filter(x=>x.supported).length,3);assert.equal(g.filter(x=>!x.supported).length,2);assert(Math.abs(g[1].angle-.4)<1e-8);assert.equal(g[1].gabled.length,2);assert.equal(g[1].hipped.length,4);assert.equal(nwRoofGeometry(v.plan.areas[1]),g[1]);assert.equal(JSON.stringify(v.document),before);
+});
+test('RCV-06 display options are bounded session values and reject unsupported light profiles heights and materials',async()=>{
+ const {nwRoofOptions}=await import('../src/native/preview-architecture.js');assert(Object.isFrozen(nwRoofOptions()));for(const roofProfile of ['auto','flat','gabled','hipped'])assert.equal(nwRoofOptions({roofProfile}).roofProfile,roofProfile);for(const o of [{roofHeight:-1},{roofHeight:31},{roofHeight:NaN},{lightAngle:361},{lightIntensity:2},{lightColor:'javascript:bad'},{roofMaterial:'script'},{roofProfile:'execute'},{roofShadows:'yes'},{roofDetail:1}])assert.throws(()=>nwRoofOptions(o));
+ const {nwRoofPass,nwComposePresentation,NW_ROOF_CACHE_LIMIT}=await import('../src/native/preview-scene.js');
+ const scene={worldId:'one'},camera={x:0,y:0,zoom:1};
+ const pass=(quality,settings={},source=scene,pose=camera)=>nwRoofPass(source,
+  nwComposePresentation(source,{camera:pose,width:128,height:128,quality,architecture:settings}).view,null);
+ const shape=(i,w=5,x=0)=>({id:String(i),polygons:[{outer:[{x,y:0},{x:x+w,y:0},{x:x+w,y:w},{x,y:w}],holes:[]}]});
+ const a=shape(1),edge=shape(2,6),far=shape(3,5,200),image={...shape(4),imagery:{}};
+ const render=(draw,areas)=>{draw({},areas,'shadows');return draw;};
+ assert.throws(()=>pass('ultra'));
+ const options={roofShadows:false};
+ const cold=render(pass('balanced',options),[a,edge,far,image]);
+ assert.match(cold.simpleFill(a),/^rgb/);assert.equal(cold.simpleFill(edge),null);
+ assert.equal(cold.simpleFill(far),null);assert.equal(cold.simpleFill(image),null);
+ assert.equal(cold.stats.culled,1);assert.equal(cold.stats.entries,3);
+ const warm=render(pass('performance',options),[a,edge]);
+ assert.equal(warm.stats.hits,2);assert.equal(warm.simpleFill(a),cold.simpleFill(a));assert(warm.simpleFill(edge));
+ assert.equal(render(pass('maximum',options),[a]).simpleFill(a),null);
+ assert.equal(render(pass('balanced',options,scene,{...camera,zoom:4}),[a]).simpleFill(a),null);
+ const changed=render(pass('balanced',{...options,lightIntensity:0}),[a]);
+ assert.equal(changed.stats.misses,1);assert.notEqual(changed.simpleFill(a),warm.simpleFill(a));
+ const replacement=render(pass('balanced',options,{...scene}),[a]);assert.equal(replacement.stats.hits,0);
+ const large=Array.from({length:NW_ROOF_CACHE_LIMIT+3},(_,i)=>shape(i)),other={...scene};
+ for(let round=0;round<2;round++){
+  const batch=render(pass('balanced',options,other),large);
+  assert.equal(batch.stats.entries,4096);assert.equal(batch.stats.bypassed,3);
+  assert.equal(batch.stats.hits,round*4096);assert(batch.simpleFill(large.at(-1)));
+ }
+});
+test('RCV-06 mandatory roof receipts reject missing clipping image precedence history lighting and stale identities',async()=>{
+ const {verifyRcv06Roof}=await import('../scripts/development/royal-canvas-rcv06.mjs'),e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:10,engine:'chromium',runId:'1',attempt:'1',inputSha256:'c'.repeat(64),producerSha256:'d'.repeat(64)},flags=['toggleAtomic','profiles','rotated','fallback','holes','imagePrecedence','lighting','shadows','worldAnchors','highDpr','physicalModeExact','pickingExact','history','saveOpen','inputExact'],r={version:1,kind:'royal-canvas-rcv06-roof',...e,...Object.fromEntries(flags.map(k=>[k,true])),probeSha256:'e'.repeat(64),beforeSha256:'f'.repeat(64),afterSha256:'1'.repeat(64),timings:{warmTechnical:[1,2,3],warmDetail:[3,4,5]},errors:[],network:[]};assert(verifyRcv06Roof(r,e));for(const mutate of [...flags.map(k=>x=>delete x[k]),x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.afterSha256=x.beforeSha256,x=>x.timings.warmDetail.pop(),x=>x.network.push('https://unexpected.invalid')]){const b=structuredClone(r);mutate(b);assert.throws(()=>verifyRcv06Roof(b,e));}
+});
+
+test('RCV-07 mandatory scatter receipts reject missing gestures ceilings limits and foreign identities',async()=>{
+ const {verifyRcv07Scatter}=await import('../scripts/development/royal-canvas-rcv07.mjs'),e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:10,engine:'chromium',runId:'1',attempt:'1',inputSha256:'c'.repeat(64),producerSha256:'d'.repeat(64)},flags=['paintPreview','polygonErase','polygonWinding','livePolygonPreview','finishKey','pendingAreas','cancelClearsAreas','customExclusion','suppressionReplay','atomicConversion','physicalExact','pickingExact','oneEditMode','cancelAndInvalidAtomic','oneFileSaveOpen','oldReaderRefusal'],r={version:1,kind:'royal-canvas-rcv07-scatter',...e,offline:true,flags:Object.fromEntries(flags.map(k=>[k,true])),render:{worldAnchors:true,highDpr:true,physicalModeExact:true,stampAppearance:true,illustratedStamp:true,northUpPines:true,ceilingInstances:8192,ceilingReview:{limit:2000000,success:true,spent:1},ceilingApply:{limit:4000000,success:true,spent:1},ceilingDrawMs:1},probeSha256:'e'.repeat(64),beforeSha256:'f'.repeat(64),afterSha256:'1'.repeat(64),legacySha256:'d0582057c873e3ad072adaf2470bc279a62e05fce739e6c674ec4734c23b3bc4',history:{limit:32,byteLimit:16777216},counts:{paintedInstances:5,savedInstances:4,sourceRecords:1},elapsedMs:1,errors:[],network:[]};assert(verifyRcv07Scatter(r,e));for(const mutate of [...flags.map(k=>x=>delete x.flags[k]),x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.render.ceilingInstances=8191,x=>x.render.ceilingReview.limit=4000000,x=>x.render.ceilingApply.spent=4000001,x=>x.render.highDpr=false,x=>x.render.northUpPines=false,x=>x.afterSha256=x.beforeSha256,x=>x.history.limit=33,x=>x.elapsedMs=900001,x=>x.network.push('https://unexpected.invalid')]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv07Scatter(bad,e));}
+});
+
+
+test('RCV-07 drawn polygons accept either winding while retaining strict geometry refusal and caller coordinates',async()=>{
+ const {nwScatterPolygonShape}=await import('../src/native/preview-scatter-editor.js'),{nwValidatePaletteShape}=await import('../src/native/engine/world-palette.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),ring=[{x:250.145,y:7.586},{x:284.327,y:.054},{x:252.678,y:-7.483},{x:233.143,y:-1.134},{x:229.847,y:11.32}],before=structuredClone(ring);assert.throws(()=>nwValidatePaletteShape({kind:'polygon',polygons:[{outer:ring,holes:[]}]},nwCreateStructureMeter()));const clockwise=nwScatterPolygonShape(ring),counterclockwise=nwScatterPolygonShape([...ring].reverse());assert.deepEqual(clockwise,counterclockwise);assert.deepEqual(ring,before);assert.deepEqual(clockwise.polygons[0].outer,[...ring].reverse());assert(nwValidatePaletteShape(clockwise,nwCreateStructureMeter()));for(const points of [[{x:0,y:0},{x:2,y:2},{x:0,y:2},{x:2,y:0}],[{x:0,y:0},{x:1,y:0},{x:2,y:0}],[{x:0,y:0},{x:100001,y:0},{x:0,y:10}],Array.from({length:129},(_,i)=>({x:Math.cos(i*2*Math.PI/129)*10,y:Math.sin(i*2*Math.PI/129)*10}))])assert.throws(()=>nwScatterPolygonShape(points));
+});
+
+test('RCV-07 pending mask overlays retain world coordinates and pine drawing stays north without altering other variants',async()=>{
+ const {nwDrawScatterMask}=await import('../src/native/preview-scatter-editor.js'),{nwScatterDrawRotation}=await import('../src/native/preview-scatter.js'),calls=[],ctx=new Proxy({},{get:(_,k)=>(...args)=>calls.push([k,...args]),set:(_,k,v)=>(calls.push([k,v]),true)}),shape={kind:'polygon',polygons:[{outer:[{x:10,y:20},{x:20,y:20},{x:10,y:30}],holes:[]}]},before=structuredClone(shape);nwDrawScatterMask(ctx,shape,'paint',{camera:{x:10,y:20,zoom:2},width:100,height:80});assert(calls.some(c=>c[0]==='fill'&&c[1]==='evenodd'));assert(calls.some(c=>c[0]==='moveTo'&&c[1]===50&&c[2]===40));assert(calls.some(c=>c[0]==='lineTo'&&c[1]===70&&c[2]===40));assert.deepEqual(shape,before);calls.length=0;nwDrawScatterMask(ctx,{kind:'stroke',points:[{x:10,y:20}],radius:10},'exclude',{camera:{x:10,y:20,zoom:2},width:100,height:80});assert(calls.some(c=>c[0]==='arc'&&c[3]===20));for(const rotationDegrees of [0,45,180,359])assert.equal(nwScatterDrawRotation({appearance:{kind:'builtin',key:'pine'},rotationDegrees}),0);for(const key of ['oak','shrub','rock'])assert.equal(nwScatterDrawRotation({appearance:{kind:'builtin',key},rotationDegrees:90}),-Math.PI/2);assert.equal(nwScatterDrawRotation({appearance:{kind:'stamp',definitionId:'pine-named-stamp'},rotationDegrees:90}),-Math.PI/2);
+});
+
+test('RCV-05 carrier samples are deterministic periodic distinct and bounded without a world raster',async()=>{
+ const {nwCarrierPixel,nwCarrierCacheInfo}=await import('../src/native/preview-carriers.js');for(const kind of ['stone','earth','wood','iron'])for(const [x,y]of [[0,0],[15,7],[-1,-1],[128,129],[10000,-300]]){const p=nwCarrierPixel(42,kind,x,y);assert.deepEqual(nwCarrierPixel(42,kind,x+128,y-128),p);assert(p.every(v=>Number.isInteger(v)&&v>=0&&v<=255));assert.equal(p[3],255);}assert.notDeepEqual(nwCarrierPixel(42,'stone',5,5),nwCarrierPixel(42,'earth',5,5));assert.throws(()=>nwCarrierPixel(42,'unknown',0,0));assert.throws(()=>nwCarrierPixel(42,'stone',Infinity,0));assert.deepEqual(nwCarrierCacheInfo({}),{entries:0,tileBytes:0,entryLimit:4});
+});
+test('RCV-05 admitted ten-scene fixtures preserve13 buildings illustrated resources protected grammar and repeatable inputs',async()=>{
+ const {rcv05Fixture}=await import('../scripts/development/royal-canvas-rcv05.mjs'),{admitRoyalAssets}=await import('../scripts/development/royal-assets-fixture.mjs'),f=rcv05Fixture(),again=rcv05Fixture();assert.equal(f.inputSha256,again.inputSha256);assert.deepEqual(f.scenes.map(s=>s.id),Array.from({length:10},(_,i)=>'S'+String(i+1).padStart(2,'0')));for(const d of Object.values(f.documents))admitRoyalAssets(new TextEncoder().encode(JSON.stringify(d)));const w=f.documents.plain.project.world;assert.equal(w.entities.filter(e=>e.kind==='building').length,13);assert(w.entities.some(e=>e.kind==='imageResource'));assert(w.entities.some(e=>e.kind==='region'&&e.geometry.polygons.some(p=>p.holes.length)));assert(w.entities.find(e=>e.id===f.targets.thin).payload.width<w.entities.find(e=>e.id===f.targets.wide).payload.width);assert.equal(f.documents.vegetated.project.world.id,w.id);assert.deepEqual(f.documents.vegetated.project,f.documents.plain.project);
+});
+test('RCV-05 custom carrier styles including zero opacity suppress built-in decoration while unstyled carriers remain eligible',async()=>{
+ const {nwDrawNative}=await import('../src/native/engine/preview-renderer.js'),road={id:'road',points:[{x:0,y:0},{x:20,y:0}],width:4},path={id:'path',points:[{x:0,y:10},{x:20,y:10}],width:2},plan={areas:[],roads:[road],paths:[path],junctions:[{id:'start',position:{x:0,y:0}},{id:'end',position:{x:20,y:0}}],images:[]},entities=[{id:'road',kind:'road',payload:{startId:'start',endId:'end'}}],ctx=new Proxy({miterLimit:10},{get:(t,k)=>k in t?t[k]:()=>{},set:(t,k,v)=>(t[k]=v,true)}),draw=palette=>{const calls=[];nwDrawNative(ctx,plan,{x:10,y:0,zoom:4},200,200,null,null,null,null,palette,entities,null,null,null,null,(_,record,kind)=>{calls.push([record.id,kind]);return true;});return calls;};assert(draw(null).some(x=>x[0]==='road'));const palette={libraries:[{key:'l',pack:{recipes:[{key:'r',slot:'road.surface',name:'Owned',opacity:0,edge:null,material:{kind:'solid',color:'#aa5533ff'}}],resources:[]}}],city:[{slot:'road.surface',libraryKey:'l',recipeKey:'r'}],regions:[],objects:[],paintLayers:[]};const calls=draw(palette);assert(!calls.some(x=>x[0]==='road'||x[1]==='junction'));assert(calls.some(x=>x[0]==='path'));
+});
+test('RCV-05 mandatory road receipts reject missing scenes actions scales custom parity budgets and foreign identities',async()=>{
+ const {verifyRcv05Roads}=await import('../scripts/development/royal-canvas-rcv05.mjs'),e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1,engine:'firefox',runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},flags=['toggleAtomic','uiRoadEdit','uiPicking','sessionOnly','worldAnchors','zoomReturn','highDpr','physicalModeExact','customExact','regionalSamplesExact','gapExact','pathBridge','inputExact'],r={version:1,kind:'royal-canvas-rcv05-roads',...e,...Object.fromEntries(flags.map(k=>[k,true])),rows:Array.from({length:10},(_,i)=>({id:'S'+String(i+1).padStart(2,'0'),detailChanged:i!==5,physicalExact:true,technicalMs:1,detailMs:2})),bridgeSamples:['wood','stone','iron'].map(kind=>({kind,changed:true})),edits:['road-reshape','road-width','road-width','road-split','junction-move','endpoint-move','translate','rotate'].map(operation=>({operation,roundtrip:true,review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}})),timings:[100,1000,2048].map(count=>({count,warmTechnical:[1,1,1,1,1],warmDetail:[2,2,2,2,2]})),uiWork:{review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}},cache:{entries:4,entryLimit:4,tileBytes:262144},probeSha256:'f'.repeat(64),beforeSha256:'1'.repeat(64),afterSha256:'2'.repeat(64),elapsedMs:1,errors:[],network:[]};assert(verifyRcv05Roads(r,e));for(const change of [...flags.map(k=>x=>delete x[k]),x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.scaleInputSha256='0'.repeat(64),x=>x.rows.pop(),x=>x.rows[5].detailChanged=true,x=>x.edits.pop(),x=>x.uiWork.apply.limit=5000000,x=>x.uiWork.review.spent=.5,x=>x.edits[0].apply.spent=4000001,x=>x.timings[2].count=2000,x=>x.timings[0].warmDetail.pop(),x=>x.cache.entries=5,x=>x.network.push('https://unexpected.invalid')]){const bad=structuredClone(r);change(bad);assert.throws(()=>verifyRcv05Roads(bad,e));}
+});
+
+test('RCV-08B canvas grammar closes fields and preserves canonical explicit inheritance values',async()=>{
+ const {nwEmptyCanvas,nwValidateCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Canvas grammar'});const s=nwEmptyCanvas();s.defaults={roof:{material:'auto',profile:'auto'},surfaces:{path:{material:'packed-earth'},road:{variation:0,color:'#112233ff'}}};const r=nwValidateCanvas(s,h.view().document.project);assert.equal(r.summary.appearanceRecords,5);assert.equal(r.summary.empty,false);assert.deepEqual(Object.keys(r.state.defaults),['surfaces','roof']);assert.equal(r.state.defaults.surfaces.road.variation,0);assert(Object.isFrozen(r.state));
+ for(const mutate of [x=>x.extra=1,x=>x.defaults.roof.visualHeightMetres=-0,x=>x.defaults.roof.visualHeightMetres=31,x=>x.defaults.surfaces.road.color='#11223380',x=>x.defaults.surfaces.road.variation=Infinity,x=>x.defaults.lighting={directionDegrees:361},x=>x.objects.push({targetId:h.view().document.project.world.entities.find(e=>e.kind==='road').id,settings:{roof:{profile:'flat'}}})]){const x=structuredClone(s);mutate(x);assert.throws(()=>nwValidateCanvas(x,h.view().document.project));}
+ let invoked=false;const x=nwEmptyCanvas();Object.defineProperty(x,'defaults',{enumerable:true,get(){invoked=true;return {};}});assert.throws(()=>nwValidateCanvas(x,h.view().document.project));assert.equal(invoked,false);
+});
+test('RCV-08B accepted appearance is atomic physical-free reversible and portable with exact format4 domains',async()=>{
+ const {nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Canvas transaction'});const physical=h.view().document.project,s=nwEmptyCanvas();s.defaults={surfaces:{road:{color:'#334455ff'}},lighting:{intensity:0,shadows:false}};let r=h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision});assert.equal(h.view().document.canvas,undefined);h.cancelMove();assert.equal(h.history().undo,0);r=h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(r,[]);assert.equal(h.view().document.project,physical);assert.equal(h.view().document.formatVersion,4);assert.equal(h.view().document.requiredDomains.at(-1),'mappo.canvas-appearance/1');assert.equal(h.history().undo,1);const accepted=h.view().document.canvas,bytes=h.save();h.undo();assert.equal(h.view().document.canvas,undefined);h.redo();assert.deepEqual(h.view().document.canvas,accepted);h.open(bytes);assert.deepEqual(h.view().document.canvas,accepted);assert.throws(()=>h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision}),/No appearance change/);const clear=h.previewCanvasAppearance({text:JSON.stringify(nwEmptyCanvas()),expectedRevision:h.view().revision});h.applyMove(clear,[]);assert.equal(h.view().document.canvas,undefined);assert.equal(h.view().document.formatVersion,1);
+});
+test('RCV-08B archive rejects mismatched canvas envelopes and keeps supported1/2/3 admission intact',async()=>{
+ const {nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEncodeNativeDocument,nwDecodeNativeDocument}=await import('../src/native/engine/world-archive.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Canvas archive'});const original=h.view().document;assert.equal(nwDecodeNativeDocument(nwEncodeNativeDocument(original)).document.formatVersion,1);const s=nwEmptyCanvas();s.defaults={roof:{profile:'flat'}};const d={...original,formatVersion:4,requiredDomains:['mappo.canvas-appearance/1'],canvas:s};assert.deepEqual(nwDecodeNativeDocument(nwEncodeNativeDocument(d)).document.canvas,s);for(const bad of [{...d,formatVersion:3},{...d,requiredDomains:[]},{...d,canvas:nwEmptyCanvas()},Object.fromEntries(Object.entries(d).filter(([k])=>k!=='canvas'))])assert.throws(()=>nwEncodeNativeDocument(bad));assert.throws(()=>h.open(new TextEncoder().encode(JSON.stringify({...d,requiredDomains:['future/1']}))));assert.equal(h.view().document,original);
+});
+test('RCV-08B canvas defaults and existing scatter share one format4 save and preserve source identities',async()=>{
+ const {rcv07Fixture}=await import('../scripts/development/royal-canvas-rcv07.mjs');const f=rcv07Fixture();const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),h=nwCreateEditorHost();h.open(new TextEncoder().encode(JSON.stringify(f.base)));const sr=h.previewScatter({text:JSON.stringify(f.state),expectedRevision:h.view().revision});h.applyMove(sr,[]);assert.equal(h.view().document.formatVersion,3);const scatter=h.view().document.scatter,s=nwEmptyCanvas();s.defaults={lighting:{intensity:.4}};const r=h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(r,[]);assert.equal(h.view().document.scatter,scatter);assert.equal(h.view().document.formatVersion,4);h.open(h.save());assert.deepEqual(h.view().document.scatter,scatter);
+});
+test('RCV-08B scoped settings follow copied identities and physical moves through exact history',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Canvas identity'});const source=h.view().document.project.world.entities.find(e=>e.kind==='building'),s=nwEmptyCanvas();s.objects=[{targetId:source.id,settings:{roof:{material:'slate'}}}];let r=h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(r,[]);const before=h.view().document.canvas;for(const make of [()=>h.previewRotation({operation:'rotate',targetIds:[source.id],angleDegrees:15}),()=>h.previewScale({operation:'scale',targetIds:[source.id],mode:'resize',factor:1.1})]){const q=make();h.applyMove(q,q.effects.map(e=>e.id));assert.deepEqual(h.view().document.canvas,before);h.undo();}r=h.previewReplication({operation:'replicate',targetIds:[source.id],mode:'copy',dx:200,dy:200});const created=r.effects.find(e=>e.kind==='building'&&e.action==='create').id;h.applyMove(r,r.effects.map(e=>e.id));assert.deepEqual(h.view().document.canvas.objects.find(o=>o.targetId===created).settings,s.objects[0].settings);h.undo();assert.deepEqual(h.view().document.canvas,before);h.redo();assert(h.view().document.canvas.objects.some(o=>o.targetId===created));
+ const apply=q=>h.applyMove(q,q.effects.map(e=>e.id)),style=s=>apply(h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision}));
+ apply(h.previewLand({operation:'create',minX:2000,minY:2000,maxX:2100,maxY:2100}));const parcel=h.view().document.project.world.entities.filter(e=>e.kind==='parcel').at(-1),land=nwEmptyCanvas();land.objects=[{targetId:parcel.id,settings:{surfaces:{'ground.parcel':{color:'#334455ff'}}}}];style(land);
+ const original=h.view().document;apply(h.previewLand({operation:'split',targetId:parcel.id,axis:'x',cut:2050}));const split=h.view().document,child=split.canvas.objects.find(r=>r.targetId!==parcel.id).targetId;assert.equal(split.canvas.objects.length,2);apply(h.previewLand({operation:'land-merge',targetId:parcel.id,otherId:child}));assert.equal(h.view().document.canvas.objects.length,1);h.undo();assert.deepEqual(h.view().document.canvas,split.canvas);const conflict=JSON.parse(JSON.stringify(split.canvas));conflict.objects.find(r=>r.targetId===child).settings.surfaces['ground.parcel'].color='#665544ff';style(conflict);const locked=h.view(),history=h.history();assert.throws(()=>h.previewLand({operation:'land-merge',targetId:parcel.id,otherId:child}),e=>e.diagnostic?.code==='CONSENT_REQUIRED');assert.equal(h.view(),locked);assert.deepEqual(h.history(),history);
+ const {rcv08bInputs}=await import('../scripts/development/royal-canvas-rcv08b.mjs');const f=rcv08bInputs();h.open(new TextEncoder().encode(JSON.stringify(f.documents.plain)));const regional=nwEmptyCanvas();regional.regions=[{regionId:f.targets.extraRegion,settings:{roof:{profile:'flat'}}}];style(regional);const cr=h.previewReplication({operation:'replicate',targetIds:[f.targets.extraRegion],mode:'copy',dx:1000,dy:0});apply(cr);assert.equal(h.view().document.canvas.regions.length,2);h.undo();assert.deepEqual(h.view().document.canvas,regional);h.redo();assert.equal(h.view().document.canvas.regions.length,2);
+ h.open(new TextEncoder().encode(JSON.stringify(f.documents.plain)));const bridge=h.view().document.project.world.entities.find(e=>e.kind==='bridgeSpan'&&(e.payload.appearance??'wood')==='wood'),bs=nwEmptyCanvas();assert(bridge);bs.objects=[{targetId:bridge.id,settings:{surfaces:{'bridge.wood':{color:'#334455ff'}}}}];style(bs);const bv=h.view();assert.throws(()=>h.previewLand({operation:'bridge-customize',targetId:bridge.id,appearance:'stone'}),e=>e.diagnostic?.code==='CONSENT_REQUIRED');assert.equal(h.view(),bv);
+
+});
+test('RCV-08B priority resolution and partition cells retain per-field overlap inheritance and holes',async()=>{
+ const {rcv05Fixture}=await import('../scripts/development/royal-canvas-rcv05.mjs'),{nwEmptyCanvas,nwValidateCanvas,nwCanvasContext,nwCanvasResolved,nwCanvasSyncOrder}=await import('../src/native/engine/world-canvas.js'),f=rcv05Fixture(),p=f.documents.plain.project,regions=p.world.entities.filter(e=>e.kind==='region').slice(0,2),s=nwEmptyCanvas();assert.equal(regions.length,2);s.defaults={roof:{profile:'flat'}};s.regions=regions.map((e,i)=>({regionId:e.id,settings:{roof:i?{material:'slate'}:{profile:'hipped'}}}));const checked=nwValidateCanvas(s,p),c=nwCanvasContext(checked.state,p);assert(c.cells.length>0);const palette={regions:s.regions.slice().reverse().map(r=>({regionId:r.regionId,bindings:[]}))};assert.deepEqual(nwCanvasSyncOrder(s,palette).regions.map(r=>r.regionId),palette.regions.map(r=>r.regionId));assert.equal(nwCanvasResolved(c,null,null,{x:100000,y:100000},'roof').profile,'flat');
+});
+test('RCV-08B canonical appearance bytes preserve the ratified key order and reject substituted physical bounds',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCanonicalWorldBytes,nwCheckCombinedPaletteArchive}=await import('../src/native/engine/world-archive.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Canvas byte bounds'});const s=nwEmptyCanvas();s.defaults={lighting:{intensity:.5}};const r=h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(r,[]);const v=h.view(),encoded=new TextDecoder().decode(h.save());assert(encoded.includes('"canvas":{"format":"mappo-canvas-state","formatVersion":1,"requiredDomains":["mappo.canvas-appearance/1"],"defaults":'));const m=nwCreateStructureMeter(),physical=nwCanonicalWorldBytes(v.document.project,m,true);nwCheckCombinedPaletteArchive(v.document,physical,m);assert.throws(()=>nwCheckCombinedPaletteArchive(v.document,new Uint8Array(physical),nwCreateStructureMeter()),/missing matching canonical world bounds/);
+});
+test('RCV-08B mandatory six-lane receipts reject omitted semantic checks and false success substitutions',async()=>{
+ const {verifyRcv08b,RCV08B_GROUPS,RCV08B_REQUIRED}=await import('../scripts/development/royal-canvas-rcv08b.mjs');for(const group of Object.keys(RCV08B_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1,engine:'firefox',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv08b',...e,offline:true,probeSha256:'f'.repeat(64),errors:[],network:[],elapsedMs:1,rows:RCV08B_GROUPS[group].map(id=>({id,passed:true,atomic:true,actions:3,evidence:Object.fromEntries(RCV08B_REQUIRED[id].map(k=>[k,true]))}))};for(const row of r.rows){if(row.id==='B01')row.evidence.fields=12;if(row.id==='B08')row.evidence.work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}};if(row.id==='B13')row.evidence.historyEntries=32;if(row.id==='B14'){row.evidence.lifecyclePasses=12;row.evidence.cache={ground:{entryLimit:8,entries:1,rgbaBytes:65536},water:{entryLimit:8,entries:1,tileBytes:65536},carrier:{entryLimit:4,entries:1,tileBytes:65536}};}if(row.id==='B14')row.evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1},timings:[1,2,3]}));}assert(verifyRcv08b(r,e));for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].actions=2,x=>delete x.rows[0].evidence[RCV08B_REQUIRED[x.rows[0].id][0]],x=>x.rows[0].passed=false,x=>x.source='0'.repeat(40),x=>x.producerSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://unexpected.invalid'),...(group==='supplement'?[x=>x.rows[2].evidence.scales[0].review.success=false,x=>x.rows[2].evidence.scales[0].apply.spent=0,x=>x.rows[2].evidence.cache.carrier.entries=5,x=>x.rows[2].evidence.cache.ground.rgbaBytes++,x=>x.rows[2].evidence.lifecyclePasses=0]:[])]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv08b(bad,e));}}
+});
+
+function rcv08cState(id=null){const s={format:'mappo-artwork-catalogue',formatVersion:1,requiredDomains:['mappo.canvas-artwork/1'],resources:[{key:'r',imagery:{format:'rgba8',width:1,height:1,rgba:['mFUw/w==']}}],entries:[{key:'e',name:'Entry',resourceKey:'r',nativeWidthMetres:12,nativeDepthMetres:8,anchor:{u:.5,v:.5},quarterTurns:[0,1,2,3],attribution:{author:'',license:''}}],objects:[]};if(id)s.objects.push({targetId:id,entryKey:'e',quarterTurn:0});return s;}
+test('RCV-08C closed catalogue grammar canonicalizes identities and rejects hostile references without executing accessors',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwValidateArtwork}=await import('../src/native/engine/world-artwork.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Catalogue grammar'});const p=h.view().document.project,id=p.world.entities.find(e=>e.kind==='building').id,s=rcv08cState(id),checked=nwValidateArtwork(s,p);assert.equal(checked.summary.appearanceRecords,4);assert.equal(checked.summary.cataloguePixels,1);assert.equal(checked.summary.combinedRecords,p.world.entities.length+4);assert(Object.isFrozen(checked.state.resources[0].imagery));
+ for(const change of [x=>x.rules=[],x=>x.resources.push(x.resources[0]),x=>x.entries[0].resourceKey='missing',x=>x.objects[0].targetId=p.world.entities.find(e=>e.kind==='road').id,x=>x.entries[0].quarterTurns=[0,0],x=>x.entries[0].nativeWidthMetres=-0,x=>x.entries[0].nativeDepthMetres=Infinity,x=>x.resources[0].imagery.rgba=['mFUw/1==']]){const b=structuredClone(s);change(b);assert.throws(()=>nwValidateArtwork(b,p));}
+ let ran=false;const b=rcv08cState();Object.defineProperty(b,'resources',{enumerable:true,get(){ran=true;return [];}});assert.throws(()=>nwValidateArtwork(b,p));assert.equal(ran,false);
+});
+test('RCV-08C catalogue Review Apply Cancel replay and format5 portability preserve the complete physical project',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyArtwork}=await import('../src/native/engine/world-artwork.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Catalogue transactions'});const base=h.view(),s=rcv08cState(base.document.project.world.entities.find(e=>e.kind==='building').id);let q=h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:base.revision});assert.equal(h.view(),base);h.cancelMove();assert.equal(h.history().undo,0);q=h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:base.revision});assert.throws(()=>h.applyMove(q,['unexpected']),/empty physical consent/);assert.equal(h.view(),base);q=h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:base.revision});h.applyMove(q,[]);assert.equal(h.view().document.project,base.document.project);assert.equal(h.view().document.formatVersion,5);assert.equal(h.history().undo,1);const saved=h.save();assert(new TextDecoder().decode(saved).includes('"artwork":{"format":"mappo-artwork-catalogue","formatVersion":1,"requiredDomains":'));
+ h.undo();assert.equal(h.view().document.artwork,undefined);h.redo();assert.deepEqual(h.view().document.artwork,s);h.open(saved);assert.deepEqual(h.view().document.artwork,s);q=h.previewArtworkCatalogue({text:JSON.stringify(nwEmptyArtwork()),expectedRevision:h.view().revision});h.applyMove(q,[]);assert.equal(h.view().document.formatVersion,1);assert.equal(h.view().document.artwork,undefined);
+});
+test('RCV-08C native artwork pose follows exact quarter turns anchors and full local footprint bounds without accepting physical changes',async()=>{
+ const {nwArtworkPlacement}=await import('../src/native/engine/world-artwork.js'),{nwArtworkPlan}=await import('../src/native/preview-artwork.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),h=nwCreateEditorHost();const v=h.generate({preset:'small',seed:42,name:'Catalogue pose'}),e=v.document.project.world.entities.find(e=>e.kind==='building'),s=rcv08cState(e.id),old=JSON.stringify(v.document);const a=nwArtworkPlacement(e,s.entries[0]);assert.equal(a.ux,12);assert.equal(a.vy,8);assert.equal(a.clip,true);assert.deepEqual(nwArtworkPlacement(e,{...s.entries[0],quarterTurn:1}),{...a,ux:0,uy:12,vx:-8,vy:0});const shifted=nwArtworkPlacement(e,{...s.entries[0],anchor:{u:0,v:1}});assert.equal(shifted.x,a.x+6);assert.equal(shifted.y,a.y-4);const plan=nwArtworkPlan(v.plan,v.document.project,s);assert.notEqual(plan,v.plan);assert(plan.areas.find(a=>a.id===e.id).imagery);assert.equal(nwArtworkPlan(v.plan,v.document.project,s),plan);assert.equal(JSON.stringify(v.document),old);
+});
+test('RCV-08C copied and retired building bindings share one physical history step and exact recovery',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Catalogue lifecycle'});const b=h.view().document.project.world.entities.find(e=>e.kind==='building'),s=rcv08cState(b.id),apply=q=>h.applyMove(q,q.effects.map(e=>e.id));apply(h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:h.view().revision}));const base=h.view().document;apply(h.previewReplication({operation:'replicate',targetIds:[b.id],mode:'copy',dx:200,dy:200}));const copied=h.view().document.artwork;assert.equal(copied.objects.length,2);assert(copied.objects.some(o=>o.targetId!==b.id&&o.entryKey==='e'));h.undo();assert.deepEqual(h.view().document.artwork,base.artwork);h.redo();assert.deepEqual(h.view().document.artwork,copied);apply(h.previewClearance({operation:'retire',targetId:b.id}));assert(!h.view().document.artwork.objects.some(o=>o.targetId===b.id));h.undo();assert.deepEqual(h.view().document.artwork,copied);h.open(h.save());assert.deepEqual(h.view().document.artwork,copied);
+});
+test('RCV-08C deleting live resources or entries refuses atomically and explicit unassignment restores procedural fallback',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Catalogue references'});const s=rcv08cState(h.view().document.project.world.entities.find(e=>e.kind==='building').id),apply=s=>{const q=h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(q,[]);};apply(s);const base=h.view(),history=h.history();for(const bad of [{...s,entries:[]},{...s,resources:[]}]){assert.throws(()=>h.previewArtworkCatalogue({text:JSON.stringify(bad),expectedRevision:base.revision}));assert.equal(h.view(),base);assert.deepEqual(h.history(),history);}apply({...s,objects:[],entries:[]});assert.equal(h.view().document.artwork.resources.length,1);h.undo();assert.deepEqual(h.view().document.artwork,s);h.redo();assert.equal(h.view().document.artwork.objects.length,0);
+});
+test('RCV-08C catalogue shares combined pixel record and archive domains with canvas scatter and physical imagery',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyArtwork,nwValidateArtwork}=await import('../src/native/engine/world-artwork.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwEncodeNativeDocument}=await import('../src/native/engine/world-archive.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Catalogue domains'});const c=nwEmptyCanvas();c.defaults={roof:{material:'slate'}};let q=h.previewCanvasAppearance({text:JSON.stringify(c),expectedRevision:h.view().revision});h.applyMove(q,[]);const s=rcv08cState();q=h.previewArtworkCatalogue({text:JSON.stringify(s),expectedRevision:h.view().revision});h.applyMove(q,[]);assert.equal(h.view().document.formatVersion,5);assert.deepEqual(h.view().document.requiredDomains,['mappo.canvas-appearance/1','mappo.canvas-artwork/1']);const d=h.view().document;for(const bad of [{...d,formatVersion:4},{...d,artwork:nwEmptyArtwork()},{...d,requiredDomains:['mappo.canvas-artwork/1']}])assert.throws(()=>nwEncodeNativeDocument(bad));q=h.previewArtworkCatalogue({text:JSON.stringify(nwEmptyArtwork()),expectedRevision:h.view().revision});h.applyMove(q,[]);assert.equal(h.view().document.formatVersion,4);assert.deepEqual(h.view().document.canvas,c);const many=rcv08cState();many.entries=Array.from({length:257},(_,i)=>({...many.entries[0],key:'entry-'+i}));assert.throws(()=>nwValidateArtwork(many,d.project));
+});
+
+test('RCV-08C required catalogue receipts reject missing checks foreign source fake success and changed limits',async()=>{
+ const {verifyRcv08c,RCV08C_GROUPS,RCV08C_REQUIRED}=await import('../scripts/development/royal-canvas-rcv08c.mjs');assert.deepEqual(RCV08C_GROUPS,{api:['C01','C02','C03','C04','C05','C06'],law:['C07','C08','C09','C10'],supplement:['C11','C12']});const required={C01:['singleImports','independentKeys','physicalExact','rgbaExact'],C02:['nativePose','turns','anchors','physicalExact'],C03:['manualAssignment','functionalAccessExact','maskedPrecedence','fallback'],C04:['sharedReplacement','dirtyPinned','oneRevision','cancelExact','affectedBindings'],C05:['rendererOracle','holes','rotation','physicalMode','dpr'],C06:['staleReadAtomic','cancelLifecycle','cacheBounded','offline','deterministic'],C07:['referenceRefusal','explicitFallback','history','portability'],C08:['mountedDrag','copyRemap','retireCleanup','transforms','originalLaw'],C09:['acknowledgement','declineExact','sourcePreserved','packUnchanged'],C10:['apiParity','inspectionReadOnly','hostileRefusal','staleAtomic','consentExact'],C11:['oldReaderRefusal','legacySaves','combination','downgrade'],C12:['recordBoundary','pixelBoundary','overflowAtomic','historyLimits','scaleCounts','styledEdit','subordinateBoundary']};assert.deepEqual(RCV08C_REQUIRED,required);for(const group of Object.keys(RCV08C_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1,engine:'firefox',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv08c',...e,offline:true,probeSha256:'f'.repeat(64),errors:[],network:[],elapsedMs:1,rows:RCV08C_GROUPS[group].map(id=>({id,actions:id==='C05'?16:3,passed:true,atomic:true,evidence:Object.fromEntries(RCV08C_REQUIRED[id].map(k=>[k,true]))}))};for(const row of r.rows){if(row.id==='C06')row.evidence.cacheSamples=Array(12).fill(0);if(row.id==='C10')row.evidence.work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}};if(row.id==='C12')Object.assign(row.evidence,{combinedRecords:9216,decodedPixels:4194304,historyEntries:32,historyBytes:16777216,historyRefusalWork:{review:{success:false,limit:2000000,spent:1},apply:null},scales:[100,1000,2048].map(count=>({count,actualBuildings:count,review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1},coldMs:1,warmMs:[1,2,3]}))});}assert(verifyRcv08c(r,e));for(const [i,row]of r.rows.entries())for(const key of required[row.id]){const missing=structuredClone(r);delete missing.rows[i].evidence[key];assert.throws(()=>verifyRcv08c(missing,e));}for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].actions=2,x=>delete x.rows[0].evidence[RCV08C_REQUIRED[x.rows[0].id][0]],x=>x.rows[0].passed=false,x=>x.source='0'.repeat(40),x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://unexpected.invalid'),...(group==='supplement'?[x=>x.rows[1].evidence.decodedPixels++,x=>x.rows[1].evidence.historyRefusalWork.apply={success:true},x=>x.rows[1].evidence.scales[2].actualBuildings=2047,x=>x.rows[1].evidence.scales[0].apply.limit=8000000]:[])]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv08c(bad,e));}}
+});
+
+async function matchingFixture(){const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{rcv08cState}=await import('../scripts/development/royal-canvas-rcv08c.mjs'),{nwEmptyMatching,nwMatchingRectangle}=await import('../src/native/engine/world-matching.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Matching tests'});const e=h.view().document.project.world.entities.find(e=>e.kind==='building'&&nwMatchingRectangle(e,nwCreateStructureMeter())),rect=nwMatchingRectangle(e,nwCreateStructureMeter()),art=rcv08cState();art.entries[0].nativeWidthMetres=rect.width;art.entries[0].nativeDepthMetres=rect.depth;const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));apply(h.previewArtworkCatalogue({text:JSON.stringify(art),expectedRevision:h.view().revision}));const s=nwEmptyMatching();s.rules=[{key:'rule-1',name:'Native rectangles',enabled:true,priority:100,seed:42,criteria:{shape:'rectangle',minWidthMetres:.001,maxWidthMetres:100000,minDepthMetres:.001,maxDepthMetres:100000,functionalClass:'any'},sizeTolerance:0,variants:[{entryKey:art.entries[0].key,weight:1}]}];const edit=x=>apply(h.previewArtworkMatching({text:JSON.stringify(x),expectedRevision:h.view().revision}));return {h,e,rect,art,s,edit,apply};}
+test('RCV-08D closed matching grammar canonicalizes policy and rejects unsafe fields references bounds and accessors',async()=>{
+ const {h,s}=await matchingFixture(),{nwValidateMatching}=await import('../src/native/engine/world-matching.js'),v=x=>nwValidateMatching(x,h.view().document.project,undefined,h.view().document.artwork);assert.equal(v(s).summary.rules,1);assert.deepEqual(Object.keys(v(s).state.rules[0]),['key','name','enabled','priority','seed','criteria','sizeTolerance','variants']);for(const mutate of [x=>x.extra=1,x=>x.rules[0].enabled='true',x=>x.rules[0].seed=-0,x=>x.rules[0].seed=4294967296,x=>x.rules[0].sizeTolerance=.25001,x=>x.rules[0].criteria.minWidthMetres=100001,x=>x.rules[0].criteria.maxWidthMetres=.0001,x=>x.rules[0].variants[0].weight=0,x=>x.rules[0].variants[0].entryKey='missing',x=>x.rules.push(structuredClone(x.rules[0])),x=>x.rules[0].variants.push(structuredClone(x.rules[0].variants[0]))]){const x=structuredClone(s);mutate(x);assert.throws(()=>v(x));}let called=false;const x=structuredClone(s);Object.defineProperty(x.rules[0],'enabled',{enumerable:true,get(){called=true;return true;}});assert.throws(()=>v(x));assert.equal(called,false);
+});
+test('RCV-08D native rectangle fitting has independent priority quarter-turn tolerance and stable weighted hash oracles',async()=>{
+ const {h,s,e,rect}=await matchingFixture(),{nwResolveMatching}=await import('../src/native/engine/world-matching.js');const p=h.view().document.project,art=structuredClone(h.view().document.artwork);art.entries.push({...structuredClone(art.entries[0]),key:'variant-2'});s.rules[0].variants.push({entryKey:'variant-2',weight:3});let hash=2166136261;for(const c of new TextEncoder().encode(JSON.stringify([p.world.id,e.id,'rule-1',42,'variant'])))hash=Math.imul(hash^c,16777619)>>>0;const expected=hash%4<1?'artwork-1':'variant-2',r=nwResolveMatching(s,p,art).rows.find(r=>r.targetId===e.id);assert.equal(r.entryKey,expected);assert.equal(r.quarterTurn,0);assert.deepEqual(nwResolveMatching(s,{...p,world:{...p.world,entities:p.world.entities.slice().reverse()}},art).rows,nwResolveMatching(s,p,art).rows);s.rules.unshift({...structuredClone(s.rules[0]),key:'aaa',priority:100});assert.equal(nwResolveMatching(s,p,art).rows.find(r=>r.targetId===e.id).ruleKey,'aaa');s.rules.shift();s.rules[0].variants=[{entryKey:'artwork-1',weight:1}];art.entries[0].nativeWidthMetres=rect.depth;art.entries[0].nativeDepthMetres=rect.width;art.entries[0].quarterTurns=[1,3];assert.equal(nwResolveMatching(s,p,art).rows.find(r=>r.targetId===e.id).quarterTurn,1);art.entries[0].nativeWidthMetres=rect.depth*1.25;art.entries[0].nativeDepthMetres=rect.width*1.25;s.rules[0].sizeTolerance=.25;assert.equal(nwResolveMatching(s,p,art).rows.find(r=>r.targetId===e.id).source,'automatic-rule');art.entries[0].nativeWidthMetres+=.001;assert.equal(nwResolveMatching(s,p,art).rows.find(r=>r.targetId===e.id).source,'procedural-fallback');
+});
+test('RCV-08D precedence masks automatic art and unsupported shapes fall back without touching physical data',async()=>{
+ const {h,s,e}=await matchingFixture(),{nwResolveMatching}=await import('../src/native/engine/world-matching.js'),p=h.view().document.project,art=h.view().document.artwork;const source=(state=s,project=p,a=art)=>nwResolveMatching(state,project,a).rows.find(r=>r.targetId===e.id).source;assert.equal(source(),'automatic-rule');const procedural={...s,objects:[{targetId:e.id,mode:'procedural'}]};assert.equal(source(procedural),'procedural-override');const manual={...art,objects:[{targetId:e.id,entryKey:'artwork-1',quarterTurn:0}]};assert.equal(source(procedural,p,manual),'manual-catalogue');const attached=structuredClone(p);attached.world.entities.find(x=>x.id===e.id).payload.imagery=art.resources[0].imagery;assert.equal(source(procedural,attached,manual),'attached-artwork');const hole=structuredClone(p);hole.world.entities.find(x=>x.id===e.id).geometry.polygons[0].holes.push([{x:0,y:0},{x:1,y:0},{x:1,y:1}]);assert.equal(source(s,hole),'procedural-fallback');assert.equal(source({...s,rules:[]}), 'procedural-fallback');
+});
+test('RCV-08D accepted matching edits preserve exact physical authority and one-step save history with envelope6 downgrade',async()=>{
+ const {h,s,edit}=await matchingFixture(),{nwEmptyMatching}=await import('../src/native/engine/world-matching.js'),p=h.view().document.project,before=h.history().undo;const q=h.previewArtworkMatching({text:JSON.stringify(s),expectedRevision:h.view().revision});assert.equal(h.view().document.matching,undefined);h.cancelMove();assert.equal(h.history().undo,before);edit(s);assert.equal(h.view().document.project,p);assert.equal(h.view().document.formatVersion,6);assert.equal(h.view().document.requiredDomains.at(-1),'mappo.canvas-matching/1');assert.equal(h.history().undo,before+1);h.undo();assert.equal(h.view().document.formatVersion,5);h.redo();h.open(h.save());assert.deepEqual(h.view().document.matching,s);edit(nwEmptyMatching());assert.equal(h.view().document.formatVersion,5);assert.equal(h.view().document.matching,undefined);
+});
+test('RCV-08D disabled rule references prevent catalogue loss and shared definition edits name automatic users atomically',async()=>{
+ const {h,s,e,edit}=await matchingFixture();edit(s);const before=h.view(),history=h.history();for(const x of [{...h.view().document.artwork,entries:[]},{...h.view().document.artwork,resources:[]}]){assert.throws(()=>h.previewArtworkCatalogue({text:JSON.stringify(x),expectedRevision:h.view().revision}));assert.equal(h.view(),before);assert.deepEqual(h.history(),history);}const art=structuredClone(h.view().document.artwork);art.entries[0].name='Renamed';let r=h.previewArtworkCatalogue({text:JSON.stringify(art),expectedRevision:h.view().revision});assert(r.matchingImpact.affectedBuildingIds.includes(e.id));h.cancelMove();s.rules[0].enabled=false;edit(s);assert.throws(()=>h.previewArtworkCatalogue({text:JSON.stringify({...art,entries:[]}),expectedRevision:h.view().revision}));
+});
+test('RCV-08D physical copy and retirement remap matching choices and restore exact overrides through history',async()=>{
+ const {h,s,e,edit,apply}=await matchingFixture();s.objects=[{targetId:e.id,mode:'auto'}];edit(s);let r=h.previewReplication({operation:'replicate',targetIds:[e.id],mode:'copy',dx:1000,dy:1000});apply(r);assert.equal(h.view().document.matching.objects.length,2);h.undo();assert.deepEqual(h.view().document.matching,s);h.redo();assert.equal(h.view().document.matching.objects.length,2);h.undo();r=h.previewClearance({operation:'retire',targetId:e.id});apply(r);assert.equal(h.view().document.matching.objects.length,0);h.undo();assert.deepEqual(h.view().document.matching,s);h.open(h.save());assert.deepEqual(h.view().document.matching,s);
+});
+test('RCV-08D rule variant and joint record ceilings retain native work and safe archive refusal',async()=>{
+ const {h,s}=await matchingFixture(),{nwValidateMatching}=await import('../src/native/engine/world-matching.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),{nwEncodeNativeDocument}=await import('../src/native/engine/world-archive.js'),art=structuredClone(h.view().document.artwork);art.entries=Array.from({length:16},(_,i)=>({...structuredClone(art.entries[0]),key:'entry-'+i}));s.rules=Array.from({length:64},(_,i)=>({...structuredClone(s.rules[0]),key:'rule-'+i,enabled:false,variants:art.entries.map(e=>({entryKey:e.key,weight:1000}))}));const v=()=>nwValidateMatching(s,h.view().document.project,undefined,art);assert.equal(v().summary.rules,64);assert.equal(v().summary.matchingRecords,1089);s.rules.push({...s.rules[0],key:'overflow'});assert.throws(v);s.rules.pop();s.rules[0].variants.push({...s.rules[0].variants[0]});assert.throws(v);s.rules[0].variants.pop();assert.throws(()=>nwValidateMatching(s,h.view().document.project,nwCreateStructureMeter(5),art),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');for(const bad of [{...h.view().document,formatVersion:6},{...h.view().document,formatVersion:5,matching:s},{...h.view().document,formatVersion:6,matching:s,requiredDomains:['mappo.canvas-matching/1']}])assert.throws(()=>nwEncodeNativeDocument(bad));
+});
+test('RCV-08D public matching paths inspection and explanations preserve pending reviews and refuse stale consent atomically',async()=>{
+ const {h,s,e}=await matchingFixture(),{nwCreatePublicApi}=await import('../src/native/public-api.js'),{api,publish}=nwCreatePublicApi({view:()=>h.view(),requestReview:q=>{const {operation,...r}=q;return h.previewArtworkMatching(r);},isReviewCurrent:r=>h.isReviewCurrent(r),requestApply:(r,ids)=>h.applyMove(r,ids),requestCancel:()=>h.cancelMove(),requestHistory:direction=>h[direction](),getHistory:()=>h.history(),getWork:()=>h.attemptWork()}),text=JSON.stringify(s),before=api.world.getSnapshot(),history=api.edit.history();assert.equal(api.apiVersion,'0.75.0');assert.equal(api.world.getArtworkMatchingContract().portableVersion,6);let r=api.edit.previewArtworkMatching({text,expectedRevision:before.revision});assert.equal(api.world.inspectArtworkMatching({text}).work.limit,6000000);assert.equal(api.world.explainArtworkMatch({targetId:e.id}).source,'procedural-fallback');assert.deepEqual(api.world.getSnapshot(),before);assert.deepEqual(api.edit.history(),history);api.edit.cancel(r.reviewId);r=api.edit.preview({operation:'artwork-matching-edit',text,expectedRevision:before.revision});api.world.inspectArtworkMatching({text});api.edit.apply(r.reviewId,[]);assert.equal(api.world.explainArtworkMatch({targetId:e.id}).source,'automatic-rule');assert.throws(()=>api.edit.apply(r.reviewId,[]),e=>e.diagnostic?.code==='STALE_REVIEW');api.edit.undo();assert.deepEqual(api.world.getSnapshot().project,before.project);r=api.edit.previewArtworkMatching({text,expectedRevision:api.world.getSnapshot().revision});const accepted=api.world.getSnapshot(),retained=api.edit.history();assert.throws(()=>api.edit.apply(r.reviewId,['unexpected']),e=>e.diagnostic?.code==='CONSENT_REQUIRED');assert.deepEqual(api.world.getSnapshot(),accepted);assert.deepEqual(api.edit.history(),retained);for(const hostile of [text.replace('"rules":','"extra":true,"rules":'),text.replace('"formatVersion":1','"formatVersion":1,"formatVersion":1'),text.replace('"seed":42','"seed":-0'),text.replace('"seed":42','"seed":1e999')])assert.throws(()=>api.world.inspectArtworkMatching({text:hostile}));
+});
+test('RCV-08D required matching receipts reject every missing proof foreign identity false work and incomplete scale evidence',async()=>{
+ const {verifyRcv08d,RCV08D_GROUPS,RCV08D_REQUIRED}=await import('../scripts/development/royal-canvas-rcv08d.mjs');assert.deepEqual(RCV08D_GROUPS,{api:['D01','D02','D03','D04','D05','D06'],law:['D07','D08','D09','D10'],supplement:['D11','D12']});const required={D01:['mountedRule','optIn','cancelExact','physicalExact'],D02:['independentFit','nativePose','turns','tolerance'],D03:['independentHash','weights','priorities','stableRegistry','stableCamera','portable'],D04:['precedence','sourceLabels','objectChoices','resetExact'],D05:['unsupportedFallback','rotatedRectangle','clipping','dpr','physicalPicking'],D06:['dirtyPinned','staleAtomic','boundedCaches','pointerCache','offline'],D07:['disabledClosure','referenceRefusal','namedUsers','historyExact'],D08:['mountedDrag','copyRemap','retireCleanup','transforms','physicalLaw','recovery'],D09:['omissionDisclosure','acknowledgement','sourceRetained','packUnchanged'],D10:['apiParity','readOnly','hostileRefusal','staleAtomic','consentExact'],D11:['legacySaves','format6','domainClosure','downgrade','oldReaderRefusal'],D12:['actualScales','workLimits','recordBoundary','ruleVariantBoundary','historyLimits','safeRefusal','recovery']};assert.deepEqual(RCV08D_REQUIRED,required);
+ for(const group of Object.keys(RCV08D_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1,engine:'firefox',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}},r={version:1,kind:'royal-canvas-rcv08d',...e,offline:true,probeSha256:'f'.repeat(64),errors:[],network:[],elapsedMs:1,rows:RCV08D_GROUPS[group].map(id=>({id,passed:true,atomic:true,actions:3,evidence:Object.fromEntries(required[id].map(k=>[k,true]))}))};for(const row of r.rows){if(row.id==='D02')row.evidence.samples=16;if(row.id==='D06')Object.assign(row.evidence,{panCalls:1,panSamples:20});if(row.id==='D10')row.evidence.work=structuredClone(work);if(row.id==='D12')Object.assign(row.evidence,{combinedRecords:9216,rules:64,variants:16,historyEntries:32,historyBytes:16777216,inspectionWork:{success:true,limit:6000000,spent:2000001},refusal:{success:false,limit:2000000,spent:1},scales:[100,1000,2048].map(count=>({count,actualBuildings:count,...structuredClone(work),resolveMs:1,resolveWork:1,coldMs:1,warmMs:[1,2,3],physicalWork:count===2048?structuredClone(work):null}))});}assert(verifyRcv08d(r,e));for(const [i,row]of r.rows.entries())for(const k of required[row.id]){const bad=structuredClone(r);delete bad.rows[i].evidence[k];assert.throws(()=>verifyRcv08d(bad,e));}for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].passed=false,x=>x.rows[0].actions=2,x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.scaleInputSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://unexpected.invalid'),...(group==='api'?[x=>x.rows[5].evidence.panCalls=2,x=>x.rows[5].evidence.panCalls=-1,x=>x.rows[1].evidence.samples=0]:[]),...(group==='law'?[x=>x.rows[3].evidence.work.apply.limit=8000000,x=>x.rows[3].evidence.work.apply.success=false]:[]),...(group==='supplement'?[x=>x.rows[1].evidence.combinedRecords++,x=>x.rows[1].evidence.refusal.success=true,x=>x.rows[1].evidence.refusal.limit=4000000,x=>x.rows[1].evidence.scales[2].actualBuildings=2047,x=>x.rows[1].evidence.scales[1].warmMs.pop(),x=>x.rows[1].evidence.scales[0].apply.spent=4000001]:[])]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv08d(bad,e));}}
+});
+test('RCV-08D warmed display outcomes never bypass fresh metered admission or independent Apply',async()=>{
+ const {h,s,e,edit}=await matchingFixture(),{nwValidateMatching,nwMatchingImpact}=await import('../src/native/engine/world-matching.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');edit(s);const d=h.view().document,m=nwCreateStructureMeter(),checked=nwValidateMatching(d.matching,d.project,m,d.artwork);assert(checked.resolved.rows.some(r=>r.targetId===e.id&&r.source==='automatic-rule'));const spent=m.snapshot().spent;for(let i=0;i<4;i++){const m=nwCreateStructureMeter();assert.deepEqual(nwMatchingImpact(d.matching,d.matching,d.project,d.artwork,m).affectedBuildingIds,[]);}const repeat=nwCreateStructureMeter();nwValidateMatching(d.matching,d.project,repeat,d.artwork);assert.equal(repeat.snapshot().spent,spent);assert.throws(()=>nwValidateMatching(d.matching,d.project,nwCreateStructureMeter(spent-1),d.artwork),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');
+});
+
+async function bulkImportFixture(){const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwCreateArtworkImportSession}=await import('../src/native/preview-artwork-import.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Bulk import'});const raw=Buffer.alloc(16,255),image={format:'rgba8',width:2,height:2,rgba:[raw.toString('base64')]},files=n=>Array.from({length:n},()=>({name:'same-name.png',size:100})),options={base:h.view(),current:()=>h.view(),readHeader:async()=>({mime:'image/png',width:2,height:2}),decode:async(file,header,current,owned)=>{owned('bitmap',1);owned('canvas',1);try{assert(current());return structuredClone(image);}finally{owned('canvas',-1);owned('bitmap',-1);}}};return {h,files,image,options,create:patch=>nwCreateArtworkImportSession({...options,...patch})};}
+test('RCV-08E staged32 import retains independent identities and one atomic catalogue history step',async()=>{const {h,files,create}=await bulkImportFixture(),s=create(),before=h.view(),history=h.history();await s.select(files(32));const v=s.snapshot();assert.equal(v.rows.length,32);assert.equal(v.candidate.state.resources.length,32);assert.equal(v.candidate.state.entries.length,32);assert.equal(new Set(v.candidate.state.entries.map(e=>e.key)).size,32);assert.equal(new Set(v.candidate.state.resources.map(e=>e.key)).size,32);assert.equal(h.view(),before);assert.deepEqual(h.history(),history);const candidate=s.lock(),q=h.previewArtworkCatalogue({text:JSON.stringify(candidate.state),expectedRevision:h.view().revision});h.applyMove(q,[]);assert.equal(h.history().undo,history.undo+1);assert.equal(h.view().document.project,before.document.project);assert.equal(h.view().document.artwork.entries.length,32);h.undo();assert.equal(h.view().document.artwork,undefined);h.redo();h.open(h.save());assert.equal(h.view().document.artwork.entries.length,32);assert.equal(v.stats.peakBitmap,1);assert.equal(v.stats.peakCanvas,1);});
+test('RCV-08E33 refuses before reads and included bad files require explicit exclusion without partial install',async()=>{const {h,files,create}=await bulkImportFixture();let reads=0,decodes=0;const s=create({readHeader:async f=>{reads++;if(f.name==='bad.svg')throw Error('Unsupported image');return {mime:'image/png',width:2,height:2};},decode:async()=>{decodes++;return {format:'rgba8',width:2,height:2,rgba:['/////////////////////w==']};}});await assert.rejects(s.select(files(33)),/at most32/);assert.equal(reads,0);assert.equal(decodes,0);assert.equal(s.snapshot().rows.length,0);const list=files(2);list[1].name='bad.svg';await s.select(list);assert.equal(decodes,0);assert.equal(s.snapshot().candidate,null);assert.equal(h.view().document.artwork,undefined);await s.include(1,false);assert.equal(s.snapshot().candidate.state.entries.length,1);assert.equal(s.snapshot().rows[1].error,'Unsupported image');assert.equal(h.history().undo,0);});
+test('RCV-08E row metadata inclusion and invalid settings persist across the detached queue',async()=>{const {files,create}=await bulkImportFixture(),s=create();await s.select(files(2));let row=s.snapshot().rows[0];row.entry.nativeWidthMetres=37;row.entry.anchor.v=.25;row.entry.attribution.author='Author';await s.update(0,row.entry);await s.include(1,false);assert.equal(s.snapshot().candidate.state.entries[0].nativeWidthMetres,37);assert.equal(s.snapshot().candidate.state.entries[0].anchor.v,.25);assert.equal(s.snapshot().rows[1].imagery,null);row=s.snapshot().rows[0];row.entry.nativeWidthMetres=0;await s.update(0,row.entry);assert.equal(s.snapshot().candidate,null);assert(s.snapshot().rows[0].metaError);await s.include(0,false);assert.equal(s.snapshot().candidate,null);row.entry.nativeWidthMetres=37;await s.update(0,row.entry);await s.include(0,true);assert.equal(s.snapshot().candidate.state.entries[0].attribution.author,'Author');});
+test('RCV-08E cumulative preflight blocks allocation and counts equal pixels without dedup credit',async()=>{const {files,create}=await bulkImportFixture();let decodes=0;const s=create({readHeader:async()=>({mime:'image/png',width:1024,height:1024}),decode:async()=>{decodes++;throw Error('Do not decode over-budget selection');}});await s.select(files(5));assert.equal(decodes,0);assert.equal(s.snapshot().candidate,null);assert.match(s.snapshot().error,/Combined decoded pixel/);const t=create({readHeader:async()=>({mime:'image/png',width:2,height:2})});await t.select(files(2));assert.equal(t.snapshot().candidate.summary.addedPixels,8);assert.equal(t.snapshot().candidate.state.resources.length,2);});
+test('RCV-08E cancel and changed accepted revision discard late decoding and release transient ownership',async()=>{const {h,files,create}=await bulkImportFixture();let release,started;const gate=new Promise(r=>release=r),ready=new Promise(r=>started=r);let live=0;const s=create({decode:async(file,header,current,owned)=>{owned('bitmap',1);live++;started();await gate;try{if(!current())throw Error('Stale');return null;}finally{live--;owned('bitmap',-1);}}});const pending=s.select(files(1));await ready;s.cancel();release();await pending;assert.equal(live,0);assert.equal(s.snapshot().stats.bitmap,0);assert.equal(s.snapshot().rows[0].imagery,null);assert.equal(h.view().document.artwork,undefined);assert.equal(h.history().undo,0);const t=create();h.generate({preset:'small',seed:7,name:'Replacement'});await assert.rejects(t.select(files(1)),e=>e.diagnostic?.code==='STALE_REVIEW');assert.equal(t.snapshot().closed,true);});
+test('RCV-08E mandatory bulk receipts reject every missing proof foreign identity unsafe ownership and changed limits',async()=>{
+ const {verifyRcv08e,RCV08E_GROUPS,RCV08E_REQUIRED}=await import('../scripts/development/royal-canvas-rcv08e.mjs');assert.deepEqual(RCV08E_GROUPS,{api:['E01','E02','E03','E04'],law:['E05','E06','E07'],supplement:['E08','E09','E10']});const required={E01:['mixed32','singleImport','cap33','independentKeys','rgbaExact','physicalExact'],E02:['rowSettings','inclusion','invalidMetadata','previewOnly'],E03:['invalidBlocksAll','explicitExclusion','noPartialInstall','headerSafety'],E04:['cancelLate','excludeLate','cityReplacement','competingEdit','ownershipReleased'],E05:['existingApi','independentApply','oneRevision','oneEvent','oneHistory','staleAtomic','consentExact'],E06:['unassigned','matchingExact','sharedOwners','deleteRefusal','noCrossDomainGc'],E07:['formatsUnchanged','queueNotSaved','wholeReplay','portability','oldReaderRefusal'],E08:['headerBoundaries','jointPixels','catalogueCap','sequential','released','noDedup'],E09:['recordBoundary','archiveRefusal','historyRefusal','workLimits','atomicRefusal'],E10:['actualScales','import32','physicalEdit','recovery','offline','boundedLifecycle']};assert.deepEqual(RCV08E_REQUIRED,required);const work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}};
+ for(const group of Object.keys(RCV08E_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1,engine:'firefox',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv08e',...e,offline:true,probeSha256:'f'.repeat(64),errors:[],network:[],elapsedMs:1,rows:RCV08E_GROUPS[group].map(id=>({id,passed:true,atomic:true,actions:3,evidence:Object.fromEntries(required[id].map(k=>[k,true]))}))};for(const row of r.rows){if(row.id==='E01')Object.assign(row.evidence,{imported:32,oracleFiles:3});if(row.id==='E05')row.evidence.work=structuredClone(work);if(row.id==='E08')Object.assign(row.evidence,{peakBitmap:1,peakCanvas:1,finalBitmaps:0,finalCanvases:0});if(row.id==='E09')Object.assign(row.evidence,{combinedRecords:9216,historyLimit:16777216,historyEntries:32,historyWork:{review:{success:false,limit:2000000,spent:1},apply:null}});if(row.id==='E10')row.evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,imported:32,...structuredClone(work),elapsedMs:1}));}assert(verifyRcv08e(r,e));for(const [i,row]of r.rows.entries())for(const key of required[row.id]){const bad=structuredClone(r);delete bad.rows[i].evidence[key];assert.throws(()=>verifyRcv08e(bad,e));}for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].passed=false,x=>x.rows[0].actions=2,x=>x.source='0'.repeat(40),x=>x.runId='2',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.scaleInputSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://unexpected.invalid'),...(group==='api'?[x=>x.rows[0].evidence.imported=31,x=>x.rows[0].evidence.oracleFiles=2]:[]),...(group==='law'?[x=>x.rows[0].evidence.work.apply.success=false,x=>x.rows[0].evidence.work.review.limit=4000000]:[]),...(group==='supplement'?[x=>x.rows[0].evidence.peakBitmap=2,x=>x.rows[0].evidence.finalCanvases=1,x=>x.rows[1].evidence.combinedRecords++,x=>x.rows[1].evidence.historyWork.apply={success:true},x=>x.rows[1].evidence.historyWork.review.spent=2000001,x=>x.rows[2].evidence.scales[2].actualBuildings=2047,x=>x.rows[2].evidence.scales[0].apply.limit=8000000]:[])]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv08e(bad,e));}}
+});
+test('RCV-08E cancelled bulk decoders serialize with the next session and release real adapter ownership',async()=>{const {h}=await bulkImportFixture(),{nwCreateArtworkImportSession,nwDecodeArtworkFile}=await import('../src/native/preview-artwork-import.js'),{rcv08eFiles}=await import('../scripts/development/royal-canvas-rcv08e.mjs'),f=(await rcv08eFiles()).small[0],raw=Buffer.from(f.base64,'base64'),file={name:'adapter.png',size:raw.length,arrayBuffer:async()=>raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length)},old=globalThis.createImageBitmap;let release,started,active=0,peak=0,calls=0;const gate=new Promise(r=>release=r),ready=new Promise(r=>started=r),doc={createElement(){return {width:0,height:0,getContext(){return {drawImage(){},getImageData(){return {data:new Uint8ClampedArray(256)};}};}};}};globalThis.createImageBitmap=async()=>{active++;peak=Math.max(peak,active);const bitmap={width:8,height:8,close(){active--;}};if(++calls===1){started();await gate;}return bitmap;};try{const options={base:h.view(),current:()=>h.view(),decode:(...args)=>nwDecodeArtworkFile(...args,doc)},first=nwCreateArtworkImportSession(options),second=nwCreateArtworkImportSession(options),a=first.select([file]);await ready;first.cancel();const b=second.select([file]);release();await Promise.all([a,b]);assert.equal(peak,1);assert.equal(active,0);assert.equal(first.snapshot().stats.bitmap,0);assert.equal(first.snapshot().rows[0].imagery,null);assert(second.snapshot().candidate);assert.equal(second.snapshot().stats.peakCanvas,1);second.cancel();}finally{globalThis.createImageBitmap=old;}});
+
+async function galleryFixture(){const pack=await import('../src/native/preview-artwork-pack.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{rcv08cState}=await import('../scripts/development/royal-canvas-rcv08c.mjs'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Private city'});const art=rcv08cState();art.entries.push({...structuredClone(art.entries[0]),key:'artwork-2',name:'Shared',attribution:{author:'Artist',license:'Allowed'}});return {...pack,h,art,meter:nwCreateStructureMeter,meta:{name:'Portable art',author:'Pack author',description:'File only',license:'File only'}};}
+test('RCV-09A artwork-pack1 exact grammar canonical bytes and shared resource closure match the approved schema',async()=>{const f=await galleryFixture(),{readFile}=await import('node:fs/promises');assert.deepEqual(f.NW_ARTWORK_PACK_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/artwork-pack/1/schema.json',import.meta.url))));const a=f.nwExportArtworkPack(f.art,['artwork-2','artwork-1'],f.meta),b=f.nwExportArtworkPack(f.art,['artwork-1','artwork-2'],f.meta),r=f.nwReadArtworkPack(a);assert.equal(a,b);assert.equal(r.pack.entries.length,2);assert.equal(r.pack.resources.length,1);assert.equal(r.summary.pixels,64);assert.deepEqual(r.pack.entries[1].attribution,{author:'Artist',license:'Allowed'});assert.throws(()=>f.nwExportArtworkPack(f.art,[],f.meta));assert.throws(()=>f.nwExportArtworkPack(f.art,['missing'],f.meta));});
+test('RCV-09A fresh key remapping preserves existing references and one atomic catalogue history action',async()=>{const f=await galleryFixture(),q=f.h.previewArtworkCatalogue({text:JSON.stringify(f.art),expectedRevision:f.h.view().revision});f.h.applyMove(q,[]);const before=f.h.view(),history=f.h.history(),text=f.nwExportArtworkPack(f.art,['artwork-1','artwork-2'],f.meta),p=f.nwPrepareArtworkPack(text,before.document);assert.equal(f.h.view(),before);assert.deepEqual(p.state.objects,f.art.objects);assert.equal(p.state.entries.length,4);assert.equal(p.state.resources.length,2);for(const e of p.entryMap)assert(!f.art.entries.some(x=>x.key===e.destination));const keys=p.entryMap.map(e=>p.state.entries.find(x=>x.key===e.destination).resourceKey);assert.equal(keys[0],keys[1]);const r=f.h.previewArtworkCatalogue({text:JSON.stringify(p.state),expectedRevision:before.revision});f.h.applyMove(r,[]);assert.equal(f.h.history().undo,history.undo+1);assert.equal(f.h.view().document.project,before.document.project);f.h.undo();assert.deepEqual(f.h.view().document.artwork,f.art);f.h.redo();f.h.open(f.h.save());assert.equal(f.h.view().document.artwork.entries.length,4);});
+test('RCV-09A unsafe hostile and dangling packs refuse without accepting metadata or executable extensions',async()=>{const f=await galleryFixture(),text=f.nwExportArtworkPack(f.art,['artwork-1'],f.meta),pack=JSON.parse(text),before=f.h.view();const mutations=[p=>p.objects=[],p=>p.formatVersion=2,p=>p.requiredDomains.reverse(),p=>p.entries[0].key='constructor',p=>p.resources[0].key='__proto__',p=>p.entries[0].resourceKey='missing',p=>p.resources.push({...p.resources[0],key:'unused'}),p=>p.entries.push(p.entries[0]),p=>p.resources[0].imagery.rgba=['invalid'],p=>p.entries[0].nativeWidthMetres=-0,p=>p.metadata.script='alert(1)',p=>p.entries[0].anchor.u=NaN];for(const mutate of mutations){const p=structuredClone(pack);mutate(p);assert.throws(()=>f.nwValidateArtworkPack(p));}for(const bad of [text.replace('"format":','"format":0,"format":'),text.replace('"name":','"\\u006eame":0,"name":'),text.replace('Portable art','\\ud800'),'{"__proto__":{}}'])assert.throws(()=>f.nwReadArtworkPack(bad));assert.equal(f.h.view(),before);});
+test('RCV-09A pack preparation retains exact existing work pixel and catalogue ceilings without reset',async()=>{const f=await galleryFixture(),p=JSON.parse(f.nwExportArtworkPack(f.art,['artwork-1'],f.meta));p.resources[0].imagery.width=2049;assert.throws(()=>f.nwReadArtworkPack(JSON.stringify(p)));const text=f.nwExportArtworkPack(f.art,['artwork-1'],f.meta),m=f.meter(20);assert.throws(()=>f.nwPrepareArtworkPack(text,f.h.view().document,m));assert(m.snapshot().spent>0&&m.snapshot().spent<=20);const art=structuredClone(f.art);art.entries=Array.from({length:256},(_,i)=>({...art.entries[0],key:'e'+i}));assert.throws(()=>f.nwPrepareArtworkPack(text,{...f.h.view().document,artwork:art}));const large=JSON.parse(text);large.resources[0].imagery={format:'rgba8',width:1024,height:1024,rgba:Buffer.alloc(4194304).toString('base64').match(/.{1,4092}/g)};large.resources=Array.from({length:5},(_,i)=>({...structuredClone(large.resources[0]),key:'r'+i}));large.entries=large.resources.map((r,i)=>({...large.entries[0],key:'e'+i,resourceKey:r.key}));assert.throws(()=>f.nwReadArtworkPack(JSON.stringify(large)));});
+test('RCV-09A export whitelists selected entries and pixels without leaking world assignments or other domains',async()=>{const f=await galleryFixture();f.art.objects=[{targetId:'e:'+'f'.repeat(32)+':1',entryKey:'artwork-1',quarterTurn:0}];f.art.entries[1].name='PRIVATE_UNSELECTED';f.art.resources.push({...structuredClone(f.art.resources[0]),key:'PRIVATE_UNUSED'});const p=JSON.parse(f.nwExportArtworkPack(f.art,['artwork-1'],f.meta));assert.deepEqual(Object.keys(p),['format','formatVersion','requiredDomains','name','metadata','resources','entries']);assert.equal(p.entries.length,1);assert.equal(p.resources.length,1);assert(!JSON.stringify(p).includes('PRIVATE'));assert(!JSON.stringify(p).includes('targetId'));assert(!JSON.stringify(p).includes(f.h.view().document.project.world.id));});
+test('RCV-09A file-only provenance is never installed while entry attribution survives portable city replay',async()=>{const f=await galleryFixture(),p=f.nwPrepareArtworkPack(f.nwExportArtworkPack(f.art,['artwork-2'],f.meta),f.h.view().document),q=f.h.previewArtworkCatalogue({text:JSON.stringify(p.state),expectedRevision:f.h.view().revision});f.h.applyMove(q,[]);const text=new TextDecoder().decode(f.h.save());assert(!text.includes('Pack author'));assert(!text.includes('File only'));assert(text.includes('Artist'));f.h.open(f.h.save());assert.deepEqual(f.h.view().document.artwork.entries[0].attribution,{author:'Artist',license:'Allowed'});});
+test('RCV-09A mandatory gallery receipts reject missing proofs foreign identity false work and incomplete scale ownership evidence',async()=>{const {verifyRcv09a,RCV09A_GROUPS,RCV09A_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09a.mjs');for(const group of Object.keys(RCV09A_GROUPS)){const expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:100,engine:'chromium',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}},rows=RCV09A_GROUPS[group].map(id=>({id,actions:4,atomic:true,passed:true,evidence:Object.fromEntries(RCV09A_REQUIRED[id].map(k=>[k,true]))}));if(group==='api'){rows[0].evidence.exported=32;rows[1].evidence.sharedResources=2;rows[3].evidence.refusals=15;}if(group==='law')rows[0].evidence.work=structuredClone(work);if(group==='supplement'){Object.assign(rows[0].evidence,{peakScratch:1,finalScratch:0,retained:false,scannerRefusals:7});Object.assign(rows[1].evidence,{combinedRecords:9216,worldPixels:4194304,historyWork:{review:{success:false,limit:2000000,spent:1},apply:null}});rows[2].evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,imported:32,elapsedMs:1,...structuredClone(work)}));}const r={version:1,kind:'royal-canvas-rcv09a',...expected,probeSha256:'f'.repeat(64),elapsedMs:1,offline:true,errors:[],network:[],rows};assert(verifyRcv09a(r,expected));const refuse=fn=>{const bad=structuredClone(r);fn(bad);assert.throws(()=>verifyRcv09a(bad,expected));};for(const row of rows)for(const flag of RCV09A_REQUIRED[row.id])refuse(bad=>delete bad.rows.find(x=>x.id===row.id).evidence[flag]);for(const k of Object.keys(expected))refuse(bad=>bad[k]='foreign');refuse(bad=>bad.rows.pop());refuse(bad=>bad.rows.reverse());refuse(bad=>bad.elapsedMs=900001);refuse(bad=>bad.rows[0].passed=false);refuse(bad=>bad.rows[0].atomic=false);refuse(bad=>bad.errors=['fault']);refuse(bad=>bad.network=['https://invalid.example']);if(group==='law')refuse(bad=>bad.rows[0].evidence.work.apply.limit++);if(group==='supplement'){refuse(bad=>bad.rows[0].evidence.finalScratch=1);refuse(bad=>bad.rows[0].evidence.retained=true);refuse(bad=>bad.rows[1].evidence.historyWork.apply={success:true});refuse(bad=>bad.rows[2].evidence.scales.pop());refuse(bad=>bad.rows[2].evidence.scales[2].apply.limit++);}}});
+
+async function presetFixture(){const p=await import('../src/native/preview-canvas-preset.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Private preset city'});return {...p,h,empty:nwEmptyCanvas,meter:nwCreateStructureMeter,meta:{name:'Preset example',author:'FILE_ONLY_PRESET',description:'File only',license:'File only'},defaults:{surfaces:{'ground.background':{variation:0},road:{material:'worn-stone'}},roof:{profile:'auto'},lighting:{shadows:false,intensity:0}}};}
+test('RCV-09B1 canvas-preset1 schema and canonical authored-only export preserve absence auto zero and false',async()=>{const f=await presetFixture(),{readFile}=await import('node:fs/promises');assert.deepEqual(f.NW_CANVAS_PRESET_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/canvas-preset/1/schema.json',import.meta.url))));const c={...f.empty(),defaults:f.defaults},a=f.nwExportCanvasPreset(c,f.meta),p=f.nwReadCanvasPreset(a);assert.equal(a,f.nwExportCanvasPreset(c,f.meta));assert.deepEqual(p.defaults,f.defaults);assert(!Object.hasOwn(p.defaults.roof,'material'));assert.equal(p.defaults.roof.profile,'auto');assert.equal(p.defaults.lighting.shadows,false);assert.equal(p.defaults.lighting.intensity,0);assert.equal(p.defaults.surfaces['ground.background'].variation,0);assert.throws(()=>f.nwExportCanvasPreset(f.empty(),f.meta));});
+test('RCV-09B1 selected leaf merge preserves literal dotted keys unrelated fields and explicit inheritance intent',async()=>{const f=await presetFixture(),text=f.nwExportCanvasPreset({...f.empty(),defaults:f.defaults},f.meta),document={...f.h.view().document,canvas:{...f.empty(),defaults:{roof:{color:'#123456ff',visualHeightMetres:9},lighting:{color:'#ffffff ff'.replace(' ','')},surfaces:{'ground.background':{color:'#123456ff'}}}}},a=f.nwPrepareCanvasPreset(text,document),b=f.nwPrepareCanvasPreset(text,document,a.rows.map(r=>({id:r.id,use:r.path[0]==='roof'})));assert.equal(a.changed,5);assert.equal(a.state.defaults.surfaces['ground.background'].color,'#123456ff');assert.equal(a.state.defaults.surfaces['ground.background'].variation,0);assert.equal(b.changed,1);assert.equal(b.state.defaults.roof.profile,'auto');assert.equal(b.state.defaults.roof.visualHeightMetres,9);assert.deepEqual(b.state.defaults.surfaces,document.canvas.defaults.surfaces);const keep=f.nwPrepareCanvasPreset(text,document,a.rows.map(r=>({id:r.id,use:false})));assert.equal(keep.changed,0);assert.deepEqual(keep.state.defaults,document.canvas.defaults);assert.equal(f.nwPrepareCanvasPreset(text,{...document,canvas:a.state}).changed,0);});
+test('RCV-09B1 unsafe presets and unknown duplicate accessor merge choices fail closed',async()=>{const f=await presetFixture(),text=f.nwExportCanvasPreset({...f.empty(),defaults:f.defaults},f.meta),p=JSON.parse(text);for(const mutate of [x=>x.objects=[],x=>x.defaults={},x=>x.defaults.roof={},x=>x.defaults.roof.color='#fff',x=>x.defaults.lighting.intensity=-0,x=>x.defaults.lighting.shadows='false',x=>x.defaults.surfaces.road.material='lava',x=>x.requiredDomains.reverse(),x=>x.metadata.script='run',x=>x.formatVersion=2]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>f.nwValidateCanvasPreset(bad));}for(const bad of [text.replace('"format":','"format":0,"format":'),text.replace('"name":','"\\u006eame":0,"name":'),text.replace('Preset example','\\ud800')])assert.throws(()=>f.nwReadCanvasPreset(bad));const good=f.nwPrepareCanvasPreset(text,f.h.view().document),choices=good.rows.map(r=>({id:r.id,use:true}));for(const mutate of [a=>a.pop(),a=>a[0].id='["__proto__"]',a=>a[1]=a[0],a=>a[0].use='yes',a=>Object.defineProperty(a,'0',{enumerable:true,get(){throw Error('Do not execute accessor');}})]){const bad=structuredClone(choices);mutate(bad);assert.throws(()=>f.nwPrepareCanvasPreset(text,f.h.view().document,bad));}});
+test('RCV-09B1 preset acceptance uses existing canvas transaction with exact physical data one history and portable replay',async()=>{const f=await presetFixture(),before=f.h.view(),history=f.h.history(),p=f.nwPrepareCanvasPreset(f.nwExportCanvasPreset({...f.empty(),defaults:f.defaults},f.meta),before.document);assert.equal(f.h.view(),before);const q=f.h.previewCanvasAppearance({text:JSON.stringify(p.state),expectedRevision:before.revision});f.h.applyMove(q,[]);assert.equal(f.h.history().undo,history.undo+1);assert.equal(f.h.view().document.project,before.document.project);assert.equal(f.h.view().document.formatVersion,4);f.h.undo();assert.equal(f.h.view().document.canvas,undefined);f.h.redo();const save=f.h.save();assert(!new TextDecoder().decode(save).includes('FILE_ONLY_PRESET'));f.h.open(save);assert.deepEqual(f.h.view().document.canvas.defaults,p.state.defaults);});
+test('RCV-09B1 preset export whitelist omits all region object and unrelated city state',async()=>{const f=await presetFixture(),canvas={...f.empty(),defaults:f.defaults,regions:[{regionId:'PRIVATE_REGION',settings:{roof:{color:'#123456ff'}}}],objects:[{targetId:'PRIVATE_OBJECT',settings:{roof:{material:'thatch'}}}]},p=JSON.parse(f.nwExportCanvasPreset(canvas,f.meta));assert.deepEqual(Object.keys(p).sort(),['format','formatVersion','requiredDomains','name','metadata','defaults'].sort());assert(!JSON.stringify(p).includes('PRIVATE'));assert(!JSON.stringify(p).includes(f.h.view().document.project.world.id));assert(!Object.hasOwn(p,'regions'));assert(!Object.hasOwn(p,'objects'));});
+test('RCV-09B1 preset actions preserve the shared native preparation meter and closed field bounds',async()=>{const f=await presetFixture(),text=f.nwExportCanvasPreset({...f.empty(),defaults:f.defaults},f.meta),m=f.meter(20);assert.throws(()=>f.nwPrepareCanvasPreset(text,f.h.view().document,null,m));assert(m.snapshot().spent>0&&m.snapshot().spent<=20);const p=JSON.parse(text);p.defaults.roof.visualHeightMetres=30;assert(f.nwValidateCanvasPreset(p));p.defaults.roof.visualHeightMetres=30.001;assert.throws(()=>f.nwValidateCanvasPreset(p));p.defaults.roof.visualHeightMetres=0;p.defaults.lighting.directionDegrees=360;assert(f.nwValidateCanvasPreset(p));p.defaults.lighting.directionDegrees=360.001;assert.throws(()=>f.nwValidateCanvasPreset(p));});
+test('RCV-09B1 mandatory preset receipts reject omitted proofs foreign identity changed budgets and incomplete scale lifecycle evidence',async()=>{const {verifyRcv09b1,RCV09B1_GROUPS,RCV09B1_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09b1.mjs');for(const group of Object.keys(RCV09B1_GROUPS)){const expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:100,engine:'firefox',group,runId:'1',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}},rows=RCV09B1_GROUPS[group].map(id=>({id,actions:4,atomic:true,passed:true,evidence:Object.fromEntries(RCV09B1_REQUIRED[id].map(k=>[k,true]))}));if(group==='api'){rows[0].evidence.fields=10;rows[3].evidence.refusals=17;}if(group==='law')rows[0].evidence.work=structuredClone(work);if(group==='supplement'){Object.assign(rows[1].evidence,{combinedRecords:9216,historyEntries:32,historyBytes:16777216,scannerRefusals:7});rows[2].evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,elapsedMs:1,...structuredClone(work)}));Object.assign(rows[3].evidence,{cycles:6,finalOwnership:{reading:false,retained:false,text:false,choices:0}});}const r={version:1,kind:'royal-canvas-rcv09b1',...expected,probeSha256:'f'.repeat(64),elapsedMs:1,offline:true,errors:[],network:[],rows};assert(verifyRcv09b1(r,expected));const refuse=mutate=>{const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09b1(bad,expected));};for(const row of rows)for(const flag of RCV09B1_REQUIRED[row.id])refuse(bad=>delete bad.rows.find(x=>x.id===row.id).evidence[flag]);for(const key of Object.keys(expected))refuse(bad=>bad[key]='foreign');for(const mutate of [b=>b.rows.pop(),b=>b.rows.reverse(),b=>b.rows[0].atomic=false,b=>b.rows[0].passed=false,b=>b.elapsedMs=900001,b=>b.errors=['fault'],b=>b.network=['https://invalid.example']])refuse(mutate);if(group==='law'){refuse(b=>b.rows[0].evidence.work.apply.success=false);refuse(b=>b.rows[0].evidence.work.apply.limit++);}if(group==='supplement'){refuse(b=>b.rows[1].evidence.historyBytes++);refuse(b=>b.rows[1].evidence.combinedRecords++);refuse(b=>b.rows[2].evidence.scales.pop());refuse(b=>b.rows[2].evidence.scales[2].apply.limit++);refuse(b=>b.rows[3].evidence.finalOwnership.text=true);refuse(b=>b.rows[3].evidence.finalOwnership.choices=1);}}});
+
+test('RCV-09C1 tracked preset identity, three-way local pins, deletion and zero ownership are exact',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwPresetUpdateRows,nwPlanPresetUpdate,nwPresetUpdateRecords}=await import('../src/native/engine/world-preset-updates.js');
+ const h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Tracked preset'});const {nwCanonicalWorldBytes}=await import('../src/native/engine/world-archive.js'),physical=Buffer.from(nwCanonicalWorldBytes(h.view().document.project)),p={format:'mappo-canvas-preset',formatVersion:2,requiredDomains:['mappo.canvas-preset/2','mappo.canvas-appearance/1'],name:'Family',metadata:{author:'Claimed author',description:'Retained base',license:'Claimed license'},lineage:'a'.repeat(32),revision:1,defaults:{roof:{profile:'auto',visualHeightMetres:0},lighting:{shadows:false,intensity:0}}};
+ const change=(preset,action='update',alter=rows=>rows.map(r=>({path:r.path,decision:r.defaultDecision})))=>{const r=nwPresetUpdateRows(h.view().document,preset,action),q=h.previewCanvasPresetUpdate({action,text:JSON.stringify(preset),choices:alter(r.rows),expectedRevision:h.view().revision});assert.deepEqual(q.effects,[]);return h.applyMove(q,[]);};
+ change(p,'install');assert.equal(h.view().document.formatVersion,7);assert.equal(nwPresetUpdateRecords(h.view().document.presetUpdates),10);assert.deepEqual(Buffer.from(nwCanonicalWorldBytes(h.view().document.project)),physical);assert.deepEqual(h.view().document.presetUpdates.installation.base,p);
+ const state=structuredClone(h.view().document.canvas);state.defaults.roof.visualHeightMetres=4;const local=h.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:h.view().revision});h.applyMove(local,[]);const field=path=>h.view().document.presetUpdates.installation.fields.find(r=>JSON.stringify(r.path)===JSON.stringify(path));assert.equal(field(['roof','visualHeightMetres']).pinned,true);assert.equal(field(['roof','profile']).pinned,false);
+ const p2={...p,revision:2,defaults:{roof:{profile:'flat',visualHeightMetres:4},lighting:{shadows:true,intensity:0},surfaces:{road:{color:'#123456ff'}}}};change(p2);assert.equal(h.view().document.canvas.defaults.roof.profile,'flat');assert.equal(h.view().document.canvas.defaults.roof.visualHeightMetres,4);assert(field(['roof','visualHeightMetres']).pinned);assert(!field(['surfaces','road','color']));
+ // Equal current/new base never erases an explicit local pin.
+ const p3={...p2,revision:3,defaults:{...p2.defaults,roof:{profile:'hipped',visualHeightMetres:8}}};change(p3);assert.equal(h.view().document.canvas.defaults.roof.visualHeightMetres,4);change({...p3,revision:4},'update',rows=>rows.map(r=>({path:r.path,decision:'use-incoming'})));assert.equal(h.view().document.canvas.defaults.roof.visualHeightMetres,8);assert(!field(['roof','visualHeightMetres']).pinned);
+ const before=h.view(),removed={...p,revision:5,defaults:{roof:{color:'#abcdef ff'.replace(' ','')}}};change(removed);assert.equal(h.view().document.presetUpdates.installation.fields.length,0);assert.equal(h.view().document.canvas.defaults.roof.visualHeightMetres,8);assert.equal(h.view().document.presetUpdates.installation.base.revision,5);const readded=nwPresetUpdateRows(h.view().document,{...p,revision:6},'update');assert(readded.rows.every(r=>!r.owned&&r.defaultDecision==='keep-local'));h.undo();assert.deepEqual(h.view().document,before.document);h.redo();const saved=h.save();h.open(saved);assert.equal(h.view().document.presetUpdates.installation.fields.length,0);assert.deepEqual(Buffer.from(nwCanonicalWorldBytes(h.view().document.project)),physical);
+ assert.throws(()=>nwPlanPresetUpdate(h.view().document,'install',p,[]));
+});
+
+test('RCV-09C1 local absence, reset, untrack and scoped edits share atomic history and exact charges',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwPresetUpdateRows}=await import('../src/native/engine/world-preset-updates.js'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js');const h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Pin lifecycle'});const p={format:'mappo-canvas-preset',formatVersion:2,requiredDomains:['mappo.canvas-preset/2','mappo.canvas-appearance/1'],name:'One field',metadata:{author:'a',description:'d',license:'l'},lineage:'b'.repeat(32),revision:1,defaults:{roof:{profile:'auto'}}};const q=h.previewCanvasPresetUpdate({text:JSON.stringify(p),action:'install',choices:[{path:['roof','profile'],decision:'use-incoming'}],expectedRevision:h.view().revision});h.applyMove(q,[]);const installed=h.view().document;
+ const scope=structuredClone(installed.canvas),building=installed.project.world.entities.find(e=>e.kind==='building');scope.objects=[{targetId:building.id,settings:{roof:{profile:'flat'}}}];h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(scope),expectedRevision:h.view().revision}),[]);assert(!h.view().document.presetUpdates.installation.fields[0].pinned);h.undo();
+ const clear=h.previewCanvasAppearance({text:JSON.stringify(nwEmptyCanvas()),expectedRevision:h.view().revision});const historyBefore=h.history();h.applyMove(clear,[]);assert(!h.view().document.canvas);assert(h.view().document.presetUpdates.installation.fields[0].pinned);assert.equal(h.view().document.formatVersion,7);assert.equal(h.history().undo,historyBefore.undo+1);const absent=h.view().document;h.undo();assert.deepEqual(h.view().document,installed);h.redo();assert.deepEqual(h.view().document,absent);
+ const reset=h.previewCanvasPresetTracking({action:'reset-local',paths:[['roof','profile']],expectedRevision:h.view().revision});h.applyMove(reset,[]);assert.equal(h.view().document.canvas.defaults.roof.profile,'auto');assert(!h.view().document.presetUpdates.installation.fields[0].pinned);const local=h.view().document.canvas;h.applyMove(h.previewCanvasPresetTracking({action:'untrack',paths:[],expectedRevision:h.view().revision}),[]);assert.equal(h.view().document.formatVersion,4);assert.deepEqual(h.view().document.canvas,local);assert(!h.view().document.presetUpdates);h.undo();assert(h.view().document.presetUpdates);h.redo();assert(!h.view().document.presetUpdates);
+});
+
+test('RCV-09C1 hostile grammar, lineage, revision, consent and stale state refuse atomically',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwValidatePresetV2,nwCanonicalPresetUpdates,nwPlanPresetUpdate}=await import('../src/native/engine/world-preset-updates.js');const h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Refusals'});const p={format:'mappo-canvas-preset',formatVersion:2,requiredDomains:['mappo.canvas-preset/2','mappo.canvas-appearance/1'],name:'Safe family',metadata:{author:'a',description:'d',license:'l'},lineage:'c'.repeat(32),revision:1,defaults:{roof:{profile:'auto'}}},choice=[{path:['roof','profile'],decision:'use-incoming'}],base=h.view();
+ const bad=[{...p,extra:1},{...p,revision:0},{...p,revision:1.5},{...p,revision:Number.MAX_SAFE_INTEGER+1},{...p,lineage:'C'.repeat(32)},{...p,defaults:{}},{...p,defaults:{roof:{profile:'gpu'}}},{...p,metadata:{...p.metadata,extra:1}},{...p,requiredDomains:[...p.requiredDomains,'alien']}];for(const x of bad){assert.throws(()=>nwValidatePresetV2(x));assert.equal(h.view(),base);}let accessed=false;const accessor={...p};Object.defineProperty(accessor,'revision',{get(){accessed=true;return 1;},enumerable:true});assert.throws(()=>nwValidatePresetV2(accessor));assert(!accessed);
+ for(const choices of [[],[...choice,...choice],[{path:['roof.profile'],decision:'use-incoming'}],[{path:['roof','color'],decision:'use-incoming'}],[{path:['__proto__','x'],decision:'keep-local'}],[{...choice[0],proof:true}],[{...choice[0],decision:'keep-local'}]])assert.throws(()=>nwPlanPresetUpdate(base.document,'install',p,choices));
+ let r=h.previewCanvasPresetUpdate({text:JSON.stringify(p),action:'install',choices:choice,expectedRevision:h.view().revision});assert.throws(()=>h.applyMove(r,['physical-id']));assert.equal(h.view(),base);assert.equal(h.history().undo,0);r=h.previewCanvasPresetUpdate({text:JSON.stringify(p),action:'install',choices:choice,expectedRevision:h.view().revision});h.applyMove(r,[]);const accepted=h.view();for(const x of [p,{...p,revision:0},{...p,revision:2,lineage:'d'.repeat(32)}]){assert.throws(()=>h.previewCanvasPresetUpdate({text:JSON.stringify(x),action:'update',choices:choice,expectedRevision:accepted.revision}));assert.equal(h.view(),accepted);}const state=accepted.document.presetUpdates;for(const fields of [[...state.installation.fields,...state.installation.fields],[{path:['roof','color'],pinned:false}],[{path:['roof','profile'],pinned:0}]])assert.throws(()=>nwCanonicalPresetUpdates({...state,installation:{...state.installation,fields}}));assert.throws(()=>h.previewCanvasPresetTracking({action:'reset-local',paths:[['roof','color']],expectedRevision:accepted.revision}));assert.throws(()=>h.previewCanvasPresetTracking({action:'untrack',paths:[['roof','profile']],expectedRevision:accepted.revision}));assert.equal(h.view(),accepted);assert.throws(()=>h.previewCanvasPresetTracking({action:'untrack',paths:[],expectedRevision:accepted.revision-1}));const archive=JSON.parse(new TextDecoder().decode(h.save())),history=h.history();for(const mutate of [x=>x.formatVersion=6,x=>x.requiredDomains=x.requiredDomains.filter(d=>d!=='mappo.canvas-preset-updates/1'),x=>x.presetUpdates.extra=1,x=>x.presetUpdates.installation.fields.push({...x.presetUpdates.installation.fields[0]}),x=>x.presetUpdates.installation.fields[0].pinned='false']){const bad=structuredClone(archive);mutate(bad);assert.throws(()=>h.open(new TextEncoder().encode(JSON.stringify(bad))));assert.equal(h.view(),accepted);assert.deepEqual(h.history(),history);}
+});
+
+test('RCV-09C1 schemas, exact coupled history charge and literal ownership closure match the approved contracts',async()=>{
+ const {NW_PRESET_V2_SCHEMA,NW_PRESET_UPDATES_SCHEMA,nwPresetUpdateRows}=await import('../src/native/engine/world-preset-updates.js'),{readFile}=await import('node:fs/promises'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEncodeCityPaletteValue:encodePalette}=await import('../src/native/engine/world-archive.js'),{rcv09c1Preset}=await import('../scripts/development/royal-canvas-rcv09c1.mjs');const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),nwEncodeCityPaletteValue=value=>encodePalette(value,nwCreateStructureMeter());assert.deepEqual(NW_PRESET_V2_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/canvas-preset/2/schema.json',import.meta.url))));assert.deepEqual(NW_PRESET_UPDATES_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/preset-updates/1/schema.json',import.meta.url))));assert.equal(NW_PRESET_UPDATES_SCHEMA.$defs.fieldPath.enum.length,50);
+ const h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Exact accounting'});const before=h.view().document,p=rcv09c1Preset(),q=h.previewCanvasPresetUpdate({text:JSON.stringify(p),action:'install',choices:nwPresetUpdateRows(before,p,'install').rows.map(r=>({path:r.path,decision:r.defaultDecision})),expectedRevision:h.view().revision});h.applyMove(q,[]);const after=h.view().document,section=d=>nwEncodeCityPaletteValue({canvas:d.canvas??null,presetUpdates:d.presetUpdates??null}).length;assert.equal(h.history().bytes,section(before)+section(after));assert.equal(q.presetImpact.historyBytes,h.history().bytes);assert.equal(q.presetImpact.summary.presetRecords,2+7+7);
+ const local=structuredClone(after.canvas);local.defaults.roof.profile='flat';const r=h.previewCanvasAppearance({text:JSON.stringify(local),expectedRevision:h.view().revision});h.applyMove(r,[]);const edited=h.view().document,charge=d=>nwEncodeCityPaletteValue(d.canvas??null).length+nwEncodeCityPaletteValue(d.presetUpdates??null).length;
+ // The installed canvas is the same frozen object at the join. Charge it once and keep both tracking records.
+ assert(Object.isFrozen(after.canvas));
+ const shared=nwEncodeCityPaletteValue(after.canvas).length;
+ assert.equal(h.history().bytes,section(before)+section(after)+charge(after)+charge(edited)-shared);assert.equal(r.appearance.archiveDeltaBytes,nwEncodeCityPaletteValue({...edited,project:null}).length-nwEncodeCityPaletteValue({...after,project:null}).length);
+});
+
+test('RCV-09C1 mandatory receipts reject missing false reordered foreign and fabricated budget evidence',async()=>{
+ const {verifyRcv09c1,RCV09C1_GROUPS,RCV09C1_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09c1.mjs');for(const group of Object.keys(RCV09C1_GROUPS)){const identity={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1900000,engine:'firefox',group,runId:'123',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv09c1',...identity,offline:true,errors:[],network:[],elapsedMs:10,probeSha256:'f'.repeat(64),rows:RCV09C1_GROUPS[group].map(id=>({id,actions:3,atomic:true,passed:true,evidence:Object.fromEntries(RCV09C1_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api'){r.rows[2].evidence.owned=0;r.rows[3].evidence.refusals=16;}if(group==='law'){r.rows[0].evidence.events=1;r.rows[3].evidence.formats=[1,2,3,4,5,6,7];}if(group==='supplement'){Object.assign(r.rows[0].evidence,{combinedRecords:9216,maximumTrackingRecords:102,historyEntries:32,historyBytes:16777216,scannerRefusals:6});r.rows[1].evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,elapsedMs:1,physicalMove:true,exactReplay:true,review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}}));Object.assign(r.rows[3].evidence,{cycles:6,finalOwnership:{reading:false,retained:false,text:false,choices:0,selected:0}});}assert(verifyRcv09c1(r,identity));for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].passed=false,x=>x.rows[0].atomic=false,x=>x.rows[0].actions=0,x=>x.source='0'.repeat(40),x=>x.inputSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://remote.example'),...r.rows.flatMap((row,i)=>RCV09C1_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false]))]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09c1(bad,identity));}if(group==='supplement')for(const mutate of [x=>x.rows[0].evidence.maximumTrackingRecords=100,x=>x.rows[0].evidence.combinedRecords=9217,x=>x.rows[1].evidence.scales[2].actualBuildings=2000,x=>x.rows[1].evidence.scales[2].apply.limit=6000000,x=>x.rows[3].evidence.finalOwnership.text=true]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09c1(bad,identity));}}
+});
+
+test('RCV-09C1 untracking derives every remaining envelope capability after local absence',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{rcv08bInputs}=await import('../scripts/development/royal-canvas-rcv08b.mjs'),{rcv08dFixture}=await import('../scripts/development/royal-canvas-rcv08d.mjs'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{rcv09c1Preset}=await import('../scripts/development/royal-canvas-rcv09c1.mjs');const f=rcv08bInputs(),first=nwCreateEditorHost();first.generate({preset:'small',seed:42,name:'Plain1'});const plain=JSON.parse(new TextDecoder().decode(first.save())),preset={...rcv09c1Preset(),defaults:{roof:{profile:'auto'}}};
+ for(const version of [1,2,3,4,5,6]){const h=nwCreateEditorHost();h.open(new TextEncoder().encode(JSON.stringify(version===1?plain:version===3?f.documents.vegetated:f.documents.plain)));if(version===4)h.applyMove(h.previewCanvasAppearance({text:JSON.stringify({...nwEmptyCanvas(),defaults:{lighting:{color:'#123456ff'}}}),expectedRevision:h.view().revision}),[]);if(version>=5){const fx=rcv08dFixture(h.view().document);h.applyMove(h.previewArtworkCatalogue({text:JSON.stringify(fx.artwork),expectedRevision:h.view().revision}),[]);if(version===6)h.applyMove(h.previewArtworkMatching({text:JSON.stringify(fx.matching),expectedRevision:h.view().revision}),[]);}assert.equal(h.view().document.formatVersion,version);h.applyMove(h.previewCanvasPresetUpdate({action:'install',text:JSON.stringify(preset),choices:[{path:['roof','profile'],decision:'use-incoming'}],expectedRevision:h.view().revision}),[]);const local=structuredClone(h.view().document.canvas);delete local.defaults.roof;h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(local),expectedRevision:h.view().revision}),[]);assert(h.view().document.presetUpdates.installation.fields[0].pinned);assert.equal(h.view().document.formatVersion,7);const before=h.view().document;h.applyMove(h.previewCanvasPresetTracking({action:'untrack',paths:[],expectedRevision:h.view().revision}),[]);assert.equal(h.view().document.formatVersion,version);assert.deepEqual(h.view().document.canvas,before.canvas);assert.deepEqual(h.view().document.project,before.project);h.undo();assert.deepEqual(h.view().document,before);h.redo();assert.equal(h.view().document.formatVersion,version);h.open(h.save());assert.equal(h.view().document.formatVersion,version);}
+});
+
+async function artworkUpdateFixture(){const model=await import('../src/native/engine/world-artwork-updates.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),{readFile}=await import('node:fs/promises'),examples=JSON.parse(await readFile(new URL('../docs/reference/artwork-updates/1/examples.json',import.meta.url))),h=nwCreateEditorHost();h.generate({preset:'small',seed:42,name:'Tracked artwork'});const change=(p,choices=null,cleanupResourceKeys=[])=>{const action=h.view().document.artworkUpdates?'update':'install',rows=model.nwArtworkUpdateRows(h.view().document,p,action).rows,q=h.previewArtworkUpdate({action,text:JSON.stringify(p),choices:choices??rows.map(r=>({sourceEntryKey:r.sourceEntryKey,decision:r.defaultDecision})),cleanupResourceKeys,expectedRevision:h.view().revision});h.applyMove(q,[]);return q;};return {h,examples,change,meter:nwCreateStructureMeter,...model};}
+test('RCV-09C2 incremental image fingerprints match independent SHA256 and preserve original native work limits',async()=>{const f=await artworkUpdateFixture(),{createHash}=await import('node:crypto');for(const [w,h]of [[1,1],[14,1],[16,1],[65,65],[1,1024]]){const raw=Buffer.alloc(w*h*4);for(let i=0;i<raw.length;i++)raw[i]=(i*17)%256;const image={format:'rgba8',width:w,height:h,rgba:raw.toString('base64').match(/.{1,4092}/g)},m=f.meter(),actual=f.nwArtworkImageDigest(image,m),expected=createHash('sha256').update('rgba8\n'+w+'\n'+h+'\n').update(raw).digest('hex');assert.equal(actual,expected);assert(m.snapshot().spent>0);}assert.throws(()=>f.nwArtworkImageDigest(f.examples.baseFileV2.resources[0].imagery,f.meter(1)),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');assert.throws(()=>f.nwArtworkImageDigest({...f.examples.baseFileV2.resources[0].imagery,rgba:['/wAA/===']}));});
+test('RCV-09C2 subset install records exact compact baseline without extra pixels and replays one history entry',async()=>{const f=await artworkUpdateFixture(),physical=f.h.view().document.project,p=structuredClone(f.examples.baseFileV2);p.entries.push({...p.entries[0],key:'other',name:'Other'});const q=f.change(p,[{sourceEntryKey:'other',decision:'keep-local'},{sourceEntryKey:'tower',decision:'use-incoming'}]),d=f.h.view().document;assert.equal(d.formatVersion,8);assert.equal(d.artwork.entries.length,1);assert.equal(d.artwork.resources.length,1);assert.equal(d.artworkUpdates.installation.entries.length,1);assert.equal(d.artworkUpdates.installation.base.entries.length,2);assert(!JSON.stringify(d.artworkUpdates).includes('rgba'));assert.deepEqual(d.project,physical);assert.equal(q.artworkUpdateImpact.summary.artworkUpdateRecords,6);assert.equal(q.artworkUpdateImpact.summary.totalDecodedPixels,1);assert.equal(f.h.history().undo,1);assert.equal(f.h.history().bytes,q.artworkUpdateImpact.historyBytes);f.h.undo();assert.equal(f.h.view().document.formatVersion,1);f.h.redo();assert.deepEqual(f.h.view().document,d);f.h.open(f.h.save());assert.deepEqual(f.h.view().document.artworkUpdates,d.artworkUpdates);assert.throws(()=>f.nwPlanArtworkUpdate(f.h.view().document,p,'install',[],[]));});
+test('RCV-09C2 whole-entry updates preserve equal local pins and explicitly unpin incoming selections',async()=>{const f=await artworkUpdateFixture();f.change(f.examples.baseFileV2);const current=structuredClone(f.h.view().document.artwork),key=current.entries[0].key;current.entries[0].name='My tower';f.h.applyMove(f.h.previewArtworkCatalogue({text:JSON.stringify(current),expectedRevision:f.h.view().revision}),[]);assert(f.h.view().document.artworkUpdates.installation.entries[0].pinned);const local=f.h.view().document;f.h.undo();assert(!f.h.view().document.artworkUpdates.installation.entries[0].pinned);f.h.redo();assert.deepEqual(f.h.view().document,local);const p2=structuredClone(f.examples.incomingFileV2);p2.entries[0].name='My tower';f.change(p2);assert.equal(f.h.view().document.artwork.entries[0].nativeWidthMetres,8);assert(f.h.view().document.artworkUpdates.installation.entries[0].pinned);f.change({...p2,revision:3});assert(f.h.view().document.artworkUpdates.installation.entries[0].pinned);f.change({...p2,revision:4},[{sourceEntryKey:'tower',decision:'use-incoming'}]);assert.equal(f.h.view().document.artwork.entries[0].key,key);assert.equal(f.h.view().document.artwork.entries[0].nativeWidthMetres,9);assert(!f.h.view().document.artworkUpdates.installation.entries[0].pinned);});
+test('RCV-09C2 shared-resource updates preserve unrelated users and only explicitly clean eligible superseded resources',async()=>{const f=await artworkUpdateFixture(),p=structuredClone(f.examples.baseFileV2);p.entries.push({...p.entries[0],key:'second',name:'Second'});f.change(p);let art=structuredClone(f.h.view().document.artwork);const imageKey=art.resources[0].key;art.entries.push({...art.entries[0],key:'local-entry',name:'Untracked user'});f.h.applyMove(f.h.previewArtworkCatalogue({text:JSON.stringify(art),expectedRevision:f.h.view().revision}),[]);const incoming=structuredClone(p);incoming.revision=2;incoming.resources[0].imagery.rgba=['AAD//w=='];const choices=[{sourceEntryKey:'second',decision:'keep-local'},{sourceEntryKey:'tower',decision:'use-incoming'}];assert.throws(()=>f.nwPlanArtworkUpdate(f.h.view().document,incoming,'update',choices,[imageKey]));f.change(incoming,choices);art=f.h.view().document.artwork;assert.equal(art.entries.find(e=>e.key==='local-entry').resourceKey,imageKey);assert.equal(art.resources.find(r=>r.key===imageKey).imagery.rgba[0],'/wAA/w==');assert.equal(art.resources.length,2);const one=await artworkUpdateFixture();one.change(one.examples.baseFileV2);const oldKey=one.h.view().document.artwork.resources[0].key;const q=one.change(one.examples.incomingFileV2,null,[oldKey]);assert.equal(one.h.view().document.artwork.resources.length,1);assert(!one.h.view().document.artwork.resources.some(r=>r.key===oldKey));assert.deepEqual(q.artworkUpdateImpact.cleanupSelected,[oldKey]);one.h.undo();assert.equal(one.h.view().document.artwork.resources[0].key,oldKey);});
+test('RCV-09C2 local deletion stays a pinned tombstone and removed or re-added source keys never silently adopt artwork',async()=>{const f=await artworkUpdateFixture();f.change(f.examples.baseFileV2);f.h.applyMove(f.h.previewArtworkCatalogue({text:JSON.stringify({format:'mappo-artwork-catalogue',formatVersion:1,requiredDomains:['mappo.canvas-artwork/1'],resources:[],entries:[],objects:[]}),expectedRevision:f.h.view().revision}),[]);assert(!f.h.view().document.artwork);assert.deepEqual(f.h.view().document.artworkUpdates.installation.entries[0],{sourceEntryKey:'tower',entryKey:null,pinned:true});f.change(f.examples.incomingFileV2);assert(!f.h.view().document.artwork);assert.equal(f.h.view().document.formatVersion,8);const missing=f.h.view().document;f.h.open(f.h.save());assert.deepEqual(f.h.view().document.artworkUpdates,missing.artworkUpdates);f.change({...f.examples.incomingFileV2,revision:3},[{sourceEntryKey:'tower',decision:'use-incoming'}]);assert(f.h.view().document.artwork);const gone=structuredClone(f.examples.baseFileV2);gone.revision=4;gone.entries[0].key='new-source';f.change(gone);assert.equal(f.h.view().document.artworkUpdates.installation.entries.length,0);assert.equal(f.h.view().document.artwork.entries.length,1);const rows=f.nwArtworkUpdateRows(f.h.view().document,{...f.examples.baseFileV2,revision:5},'update').rows;assert(rows.every(r=>!r.owned&&r.defaultDecision==='keep-local'));f.h.applyMove(f.h.previewArtworkTracking({action:'untrack',expectedRevision:f.h.view().revision}),[]);assert.equal(f.h.view().document.formatVersion,5);assert.equal(f.h.view().document.artwork.entries.length,1);});
+test('RCV-09C2 referenced deletions preserve disabled rules and manual bindings while safe detached entries remain usable',async()=>{const f=await artworkUpdateFixture();f.change(f.examples.baseFileV2);const key=f.h.view().document.artwork.entries[0].key,{rcv08dFixture}=await import('../scripts/development/royal-canvas-rcv08d.mjs'),fx=rcv08dFixture(f.h.view().document),matching=fx.matching;matching.rules[0].enabled=false;matching.rules[0].variants=[{entryKey:key,weight:1}];f.h.applyMove(f.h.previewArtworkMatching({text:JSON.stringify(matching),expectedRevision:f.h.view().revision}),[]);const p=structuredClone(f.examples.incomingFileV2);p.entries[0].key='other';const before=f.h.view(),choices=[{sourceEntryKey:'other',decision:'keep-local'},{sourceEntryKey:'tower',decision:'use-incoming'}];assert.throws(()=>f.h.previewArtworkUpdate({action:'update',text:JSON.stringify(p),choices,cleanupResourceKeys:[],expectedRevision:before.revision}),e=>e.diagnostic?.code==='CONSENT_REQUIRED');assert.equal(f.h.view(),before);f.change(p);assert.equal(f.h.view().document.artworkUpdates.installation.entries.length,0);assert.deepEqual(f.h.view().document.matching,before.document.matching);assert.equal(f.h.view().document.artwork.entries[0].key,key);});
+test('RCV-09C2 grammar family ownership census schemas and coupled history accounting reject hostile state atomically',async()=>{const f=await artworkUpdateFixture(),{readFile}=await import('node:fs/promises');assert.deepEqual(f.NW_ARTWORK_PACK_V2_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/artwork-pack/2/schema.json',import.meta.url))));assert.deepEqual(f.NW_ARTWORK_UPDATES_SCHEMA,JSON.parse(await readFile(new URL('../docs/reference/artwork-updates/1/schema.json',import.meta.url))));const p=f.examples.baseFileV2;for(const mutate of [x=>x.revision=0,x=>x.revision=-0,x=>x.lineage='bad',x=>x.extra=1,x=>x.resources[0].key='constructor',x=>x.entries[0].key='__proto__',x=>x.entries.push({...x.entries[0]}),x=>x.resources.push({...x.resources[0]})]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>f.nwValidateArtworkPackV2(bad));}let getter=false;const bad={...p};Object.defineProperty(bad,'revision',{get(){getter=true;return 1;},enumerable:true});assert.throws(()=>f.nwValidateArtworkPackV2(bad));assert(!getter);f.change(p);const accepted=f.h.view();for(const next of [p,{...p,revision:2,lineage:'a'.repeat(32)}])assert.throws(()=>f.nwArtworkUpdateRows(accepted.document,next,'update'));const state=accepted.document.artworkUpdates;for(const row of [{sourceEntryKey:'tower',entryKey:null,pinned:false},{sourceEntryKey:'tower',entryKey:7,pinned:true},{sourceEntryKey:'alien',entryKey:null,pinned:true}])assert.throws(()=>f.nwCanonicalArtworkUpdates({...state,installation:{...state.installation,entries:[row]}},f.meter(),accepted.document.artwork));const archive=JSON.parse(new TextDecoder().decode(f.h.save()));for(const mutate of [x=>x.formatVersion=7,x=>x.requiredDomains.pop(),x=>x.artworkUpdates.extra=1]){const bad=structuredClone(archive);mutate(bad);assert.throws(()=>f.h.open(new TextEncoder().encode(JSON.stringify(bad))));assert.equal(f.h.view(),accepted);}const full=structuredClone(p);full.resources=[];full.entries=[];for(let i=0;i<32;i++){const key='source-'+i;full.resources.push({key,imagery:p.resources[0].imagery});full.entries.push({...p.entries[0],key,resourceKey:key});}const doc={...accepted.document};delete doc.artworkUpdates;const planned=f.nwPlanArtworkUpdate(doc,full,'install',full.entries.map(e=>({sourceEntryKey:e.key,decision:'use-incoming'})),[]);assert.equal(f.nwArtworkUpdateRecords(planned.artworkUpdates),98);assert(!JSON.stringify(planned.artworkUpdates).includes('rgba'));});
+
+test('RCV-09C2 untrack derives envelopes one through seven and couples local pin history bytes exactly',async()=>{const f=await artworkUpdateFixture(),{rcv08bInputs}=await import('../scripts/development/royal-canvas-rcv08b.mjs'),{rcv08dFixture}=await import('../scripts/development/royal-canvas-rcv08d.mjs'),{nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{nwEncodeCityPaletteValue}=await import('../src/native/engine/world-archive.js');const fixture=rcv08bInputs(),plain=JSON.parse(new TextDecoder().decode(f.h.save()));for(const version of [1,2,3,4,5,6,7]){const h=nwCreateEditorHost();h.open(new TextEncoder().encode(JSON.stringify(version===1?plain:version===3?fixture.documents.vegetated:fixture.documents.plain)));if(version===4)h.applyMove(h.previewCanvasAppearance({text:JSON.stringify({...nwEmptyCanvas(),defaults:{roof:{profile:'auto'}}}),expectedRevision:h.view().revision}),[]);if([5,6].includes(version)){const fx=rcv08dFixture(h.view().document);h.applyMove(h.previewArtworkCatalogue({text:JSON.stringify(fx.artwork),expectedRevision:h.view().revision}),[]);if(version===6)h.applyMove(h.previewArtworkMatching({text:JSON.stringify(fx.matching),expectedRevision:h.view().revision}),[]);}if(version===7){const p={format:'mappo-canvas-preset',formatVersion:2,requiredDomains:['mappo.canvas-preset/2','mappo.canvas-appearance/1'],lineage:'a'.repeat(32),revision:1,name:'Preset',metadata:{author:'',description:'',license:''},defaults:{roof:{profile:'auto'}}};h.applyMove(h.previewCanvasPresetUpdate({action:'install',text:JSON.stringify(p),choices:[{path:['roof','profile'],decision:'use-incoming'}],expectedRevision:h.view().revision}),[]);}assert.equal(h.view().document.formatVersion,version);const p=f.examples.baseFileV2;h.applyMove(h.previewArtworkUpdate({action:'install',text:JSON.stringify(p),choices:[{sourceEntryKey:'tower',decision:'use-incoming'}],cleanupResourceKeys:[],expectedRevision:h.view().revision}),[]);const owner=h.view().document.artworkUpdates.installation.entries[0].entryKey,art=structuredClone(h.view().document.artwork),removed=art.entries.find(e=>e.key===owner).resourceKey;art.entries=art.entries.filter(e=>e.key!==owner);art.resources=art.resources.filter(r=>r.key!==removed);const before=h.view().document,history=h.history().bytes,q=h.previewArtworkCatalogue({text:JSON.stringify(art),expectedRevision:h.view().revision});h.applyMove(q,[]);const after=h.view().document,charge=d=>nwEncodeCityPaletteValue(d.artwork??null,f.meter()).length+nwEncodeCityPaletteValue(d.artworkUpdates??null,f.meter()).length;assert.equal(h.history().bytes-history,charge(before)+charge(after));h.undo();assert.deepEqual(h.view().document,before);h.redo();assert.deepEqual(h.view().document,after);h.applyMove(h.previewArtworkTracking({action:'untrack',expectedRevision:h.view().revision}),[]);assert.equal(h.view().document.formatVersion,version);assert.deepEqual(h.view().document.presetUpdates,after.presetUpdates);h.open(h.save());assert.equal(h.view().document.formatVersion,version);}});
+
+test('RCV-09C2 mandatory receipts reject omitted proofs and fabricated budgets or scale evidence',async()=>{const {verifyRcv09c2,RCV09C2_GROUPS,RCV09C2_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09c2.mjs');for(const group of Object.keys(RCV09C2_GROUPS)){const identity={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:1950000,engine:'chromium',group,runId:'42',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv09c2',...identity,offline:true,errors:[],network:[],elapsedMs:1,probeSha256:'f'.repeat(64),rows:RCV09C2_GROUPS[group].map(id=>({id,actions:3,atomic:true,passed:true,evidence:Object.fromEntries(RCV09C2_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api'){r.rows[2].evidence.owned=0;r.rows[3].evidence.refusals=16;}if(group==='law')r.rows[0].evidence.events=1;if(group==='supplement'){r.rows[0].evidence.formats=[1,2,3,4,5,6,7,8];Object.assign(r.rows[1].evidence,{trackingRecords:98,combinedRecords:9216,historyEntries:32,historyBytes:16777216,pixelLimit:4194304});r.rows[2].evidence.scales=[100,1000,2048].map(count=>({count,actualBuildings:count,elapsedMs:1,physicalMove:true,exactReplay:true,review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}}));Object.assign(r.rows[3].evidence,{cycles:6,finalOwnership:{reading:false,retained:false,text:false,choices:0,cleanup:0,scratch:0,peakScratch:1}});}assert(verifyRcv09c2(r,identity));for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].passed=false,x=>x.rows[0].atomic=false,x=>x.source='0'.repeat(40),x=>x.producerSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://remote.example'),...r.rows.flatMap((row,i)=>RCV09C2_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false]))]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09c2(bad,identity));}if(group==='supplement')for(const mutate of [x=>x.rows[1].evidence.trackingRecords=96,x=>x.rows[2].evidence.scales[2].actualBuildings=2000,x=>x.rows[2].evidence.scales[2].apply.limit=6000000,x=>x.rows[3].evidence.finalOwnership.scratch=1]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09c2(bad,identity));}}});
+
+
+test('RCV-09C2 accepts the full64-row comparison union without adopting removed entries',async()=>{const f=await artworkUpdateFixture(),base=structuredClone(f.examples.baseFileV2);base.entries=Array.from({length:32},(_,i)=>({...base.entries[0],key:'old-'+i}));f.change(base);const incoming={...structuredClone(base),revision:2};incoming.entries=incoming.entries.map((e,i)=>({...e,key:'new-'+i}));const rows=f.nwArtworkUpdateRows(f.h.view().document,incoming,'update').rows;assert.equal(rows.length,64);assert.equal(rows.filter(r=>r.removed).length,32);f.change(incoming,rows.map(r=>({sourceEntryKey:r.sourceEntryKey,decision:r.incoming?'use-incoming':'keep-local'})));const d=f.h.view().document;assert.equal(d.artwork.entries.length,64);assert.equal(d.artworkUpdates.installation.entries.length,32);assert(d.artworkUpdates.installation.entries.every(r=>r.sourceEntryKey.startsWith('new-')));assert.equal(d.artworkUpdates.installation.base.entries.length,32);});
+
+async function themeFixture(){const model=await import('../src/native/engine/world-theme.js'),{nwCreateEditorHost,nwEditorHostWork}=await import('../src/native/engine/preview-host.js'),{readFile}=await import('node:fs/promises'),h=nwCreateEditorHost({now:()=>'2026-12-11T00:00:00.000Z'}),theme=JSON.parse(await readFile(new URL('../docs/reference/theme/1/example.json',import.meta.url)));h.generate({preset:'small',seed:42,name:'Theme 雪'});const select=p=>model.nwThemeDefaultSelection(model.nwThemeRows(p,h.view().document)),change=(p=theme,s=select(p))=>{const r=h.previewThemeImport({text:JSON.stringify(p),selection:s,expectedRevision:h.view().revision});h.applyMove(r,[]);return r;};return {h,theme,select,change,...model,work:()=>nwEditorHostWork(h)};}
+test('RCV-09B2 full theme is one physical-exact transaction with changed-section history and archive measurement parity',async()=>{const f=await themeFixture(),before=f.h.view().document,s=f.select(f.theme);s.matching[0].mode='enabled';const q=f.change(f.theme,s),after=f.h.view().document;assert.deepEqual(after.project,before.project);assert.equal(after.matching.rules[0].enabled,true);assert.equal(f.h.history().undo,1);assert.equal(f.h.history().bytes,q.themeImpact.historyBytes);assert.equal(q.themeImpact.archiveBytes,f.h.save().length);assert.equal(q.themeImpact.summary.totalDecodedPixels,1);assert(!q.themeImpact.changedSections.includes('artworkUpdates'));f.h.undo();assert.deepEqual(f.h.view().document,before);f.h.redo();assert.deepEqual(f.h.view().document,after);const saved=f.h.save();f.h.open(saved);assert.deepEqual(f.h.save(),saved);});
+test('RCV-09B2 dependencies choices and all-off no-op refuse atomically without adoption or partial installation',async()=>{const f=await themeFixture(),base=f.h.view(),history=f.h.history();for(const mutate of [s=>s.libraries[0].include=false,s=>{s.artwork[0].include=false;s.matching[0].mode='disabled';},s=>s.city.push({...s.city[0]}),s=>s.artwork[0].sourceEntryKey='alien',s=>s.appearance[0].path=['__proto__','polluted'],s=>s.matching[0].mode='replace']){const s=f.select(f.theme);mutate(s);assert.throws(()=>f.change(f.theme,s));assert.equal(f.h.view(),base);assert.deepEqual(f.h.history(),history);}const s=f.select(f.theme);for(const rows of Object.values(s))for(const r of rows){if('include'in r)r.include=false;if('useIncoming'in r)r.useIncoming=false;}assert.throws(()=>f.change(f.theme,s),/no change/i);assert.equal(f.h.view(),base);});
+test('RCV-09B2 snapshots use collision-safe independent copies and preserve incoming image sharing and existing rule records',async()=>{const f=await themeFixture(),p=structuredClone(f.theme);p.artwork.entries.push({...p.artwork.entries[0],key:'second'});const a=f.select(p);a.matching[0].mode='disabled';f.change(p,a);const first=f.h.view().document,oldRules=first.matching.rules;f.change(p,f.select(p));const d=f.h.view().document;assert.equal(d.artwork.entries.length,4);assert.equal(d.artwork.resources.length,2);assert.equal(d.palette.libraries.length,2);assert.deepEqual(d.matching.rules,oldRules);assert(d.artwork.entries.every(e=>d.artwork.resources.some(r=>r.key===e.resourceKey)));assert.equal(new Set(d.artwork.entries.map(e=>e.key)).size,4);assert.deepEqual(d.artwork.objects,first.artwork.objects);});
+test('RCV-09B2 closed full-file validation rejects unselected bad components and aggregate section overflows',async()=>{const f=await themeFixture();for(const mutate of [p=>p.extra=1,p=>p.formatVersion=2,p=>p.requiredDomains.push('mappo.canvas-artwork/1'),p=>p.appearance.formatVersion=2,p=>p.artwork.formatVersion=2,p=>p.materials.city[0].slot='unknown',p=>p.matching.rules[0].variants[0].entryKey='absent',p=>p.matching.rules[0].criteria.minWidthMetres=100,p=>p.materials.libraries.push({...p.materials.libraries[0]}),p=>p.matching.rules.push({...p.matching.rules[0]}),p=>p.name='\ud800']){const p=structuredClone(f.theme);mutate(p);assert.throws(()=>f.nwValidateTheme(p));}const p=structuredClone(f.theme),pack=p.materials.libraries[0].pack;pack.recipes=Array.from({length:33},(_,i)=>({...pack.recipes[0],key:'recipe-'+i}));p.materials.city=[];p.materials.libraries.push({key:'other',pack});assert.throws(()=>f.nwValidateTheme(p),/Aggregate material allowance/);assert.throws(()=>f.nwValidateTheme({...f.theme,materials:null,appearance:null,artwork:null,matching:null}));let invoked=false;const getter={...f.theme};Object.defineProperty(getter,'artwork',{get(){invoked=true;return null;},enumerable:true});assert.throws(()=>f.nwValidateTheme(getter));assert(!invoked);});
+test('RCV-09B2 exported snapshot has stable selected closure and excludes city ownership context',async()=>{const f=await themeFixture();f.change();const d=f.h.view().document,opts={name:'Theme 雪',author:'Example',description:'Snapshot',license:'Claimed',libraryKeys:d.palette.libraries.map(l=>l.key),citySlots:d.palette.city.map(b=>b.slot),appearance:true,entryKeys:d.artwork.entries.map(e=>e.key),ruleKeys:[]},a=f.nwExportTheme(d,opts),b=f.nwExportTheme(d,opts);assert.deepEqual(a,b);const p=JSON.parse(new TextDecoder().decode(a));assert.equal(p.materials.libraries[0].key,'library-1');assert(!JSON.stringify(p).includes(d.project.world.id));for(const k of ['project','scatter','canvas','presetUpdates','artworkUpdates','objects','paintLayers','workspace'])assert(!Object.hasOwn(p,k));assert.equal(p.artwork.resources.length,1);assert.equal(p.artwork.entries.length,1);assert.equal(p.matching,null);assert.equal(f.h.view().document,d);});
+test('RCV-09B2 ordinary theme appearance changes pin only changed tracked fields and retain artwork tombstones',async()=>{const f=await themeFixture(),{rcv09c1Preset}=await import('../scripts/development/royal-canvas-rcv09c1.mjs'),preset=rcv09c1Preset(),{nwPresetUpdateRows}=await import('../src/native/engine/world-preset-updates.js');const choices=nwPresetUpdateRows(f.h.view().document,preset,'install').rows.map(r=>({path:r.path,decision:r.defaultDecision}));f.h.applyMove(f.h.previewCanvasPresetUpdate({text:JSON.stringify(preset),action:'install',choices,expectedRevision:f.h.view().revision}),[]);const {rcv09c2Pack}=await import('../scripts/development/royal-canvas-rcv09c2.mjs'),pack=rcv09c2Pack();f.h.applyMove(f.h.previewArtworkUpdate({text:JSON.stringify(pack),action:'install',choices:[{sourceEntryKey:'tower',decision:'use-incoming'}],cleanupResourceKeys:[],expectedRevision:f.h.view().revision}),[]);const before=f.h.view().document;const themeReview=f.change();assert(themeReview.themeImpact.presetPinnedPaths.length>0);const after=f.h.view().document;assert.deepEqual(after.artworkUpdates,before.artworkUpdates);assert.deepEqual(after.presetUpdates.installation.base,before.presetUpdates.installation.base);assert(after.presetUpdates.installation.fields.some(r=>r.pinned));f.h.undo();assert.deepEqual(f.h.view().document,before);f.h.redo();assert.deepEqual(f.h.view().document,after);assert.equal(after.formatVersion,8);});
+test('RCV-09B2 partial components derive existing envelopes and skip matching until explicit activation',async()=>{for(const [part,version]of [['materials',2],['appearance',4],['artwork',5]]){const f=await themeFixture(),p=structuredClone(f.theme);for(const key of ['materials','appearance','artwork','matching'])if(key!==part)p[key]=null;f.change(p);const d=f.h.view().document;assert.equal(d.formatVersion,version);assert(!d.requiredDomains.includes('mappo.theme/1'));assert(!d.matching);f.h.open(f.h.save());assert.equal(f.h.view().document.formatVersion,version);}const f=await themeFixture();f.change();assert(!f.h.view().document.matching);const s=f.select(f.theme);s.matching[0].mode='disabled';f.change(f.theme,s);assert(f.h.view().document.matching.rules.every(r=>!r.enabled));});
+test('RCV-09B2 all50 appearance leaves and16 city slots preserve explicit false zero and literal surface keys',async()=>{const f=await themeFixture(),p=structuredClone(f.theme),schema=f.NW_THEME_SCHEMA,defs=schema.$defs;let defaults={};for(const item of defs.appearancePath.oneOf){const path=item.const;let spec=defs.appearance_city;for(const part of path){spec=spec.properties[part];if(spec.$ref)spec=defs[spec.$ref.slice(8)];}const value=spec.enum?spec.enum[0]:spec.type==='boolean'?false:spec.type==='number'?spec.minimum??1:'#123456ff';let target=defaults;for(const key of path.slice(0,-1))target=target[key]??={};target[path.at(-1)]=value;}p.appearance.defaults=defaults;const {NW_PALETTE_SLOTS}=await import('../src/native/engine/world-palette.js');p.materials.libraries[0].pack.recipes=NW_PALETTE_SLOTS.map((slot,i)=>({key:'slot-'+i,name:'Slot '+i,slot,material:{kind:'solid',color:'#123456ff'},opacity:1,edge:slot.endsWith('.edge')||slot==='water.shore'?{width:1,side:slot==='water.shore'?'land':'inside'}:null}));p.materials.city=p.materials.libraries[0].pack.recipes.map(r=>({slot:r.slot,libraryKey:p.materials.libraries[0].key,recipeKey:r.key}));assert.equal(f.nwThemeRows(p,f.h.view().document).appearance.length,50);f.change(p);const d=f.h.view().document;assert.deepEqual(d.canvas.defaults,defaults);assert.equal(d.palette.city.length,16);assert.equal(d.canvas.defaults.lighting.shadows,false);assert.equal(d.canvas.defaults.lighting.intensity,0);assert(Object.hasOwn(d.canvas.defaults.surfaces,'ground.background'));});
+test('RCV-09B2 maximum theme section inventory admits under original allowances and overflows refuse',async()=>{const f=await themeFixture(),p=structuredClone(f.theme),image=p.artwork.resources[0].imagery,template=p.artwork.entries[0];p.materials.city=[];p.materials.libraries=Array.from({length:4},(_,n)=>({key:'lib-'+n,pack:{...p.materials.libraries[0].pack,resources:Array.from({length:8},(_,i)=>({key:'r-'+i,imagery:image})),recipes:Array.from({length:16},(_,i)=>({key:'recipe-'+i,name:'Recipe '+i,slot:'ground.fill',material:i<8?{kind:'image',resourceKey:'r-'+i,size:{x:4,y:4},offset:{x:0,y:0},rotationDegrees:0,anchor:'world'}:{kind:'solid',color:'#334455ff'},opacity:1,edge:null})),requiredDomains:['mappo.palette/1','mappo.imagery/1','mappo.shared-imagery/1']}}));p.artwork.resources=Array.from({length:32},(_,i)=>({key:'r-'+i,imagery:image}));p.artwork.entries=Array.from({length:32},(_,i)=>({...template,key:'art-'+i,resourceKey:'r-'+i}));p.matching.rules=Array.from({length:16},(_,i)=>({...p.matching.rules[0],key:'rule-'+i,variants:[{entryKey:'art-'+(i*2),weight:1},{entryKey:'art-'+(i*2+1),weight:1}]}));const checked=f.nwValidateTheme(p);assert.deepEqual([checked.summary.libraries,checked.summary.recipes,checked.summary.materialResources,checked.summary.artworkEntries,checked.summary.artworkResources,checked.summary.rules,checked.summary.pixels],[4,64,32,32,32,16,64]);const q=f.change(p);assert(q.themeImpact.summary.totalDecodedPixels===64);assert.equal(f.h.view().document.artwork.entries.length,32);const bad=structuredClone(p);bad.materials.libraries[0].pack.recipes.push({...bad.materials.libraries[0].pack.recipes[8],key:'overflow'});assert.throws(()=>f.nwValidateTheme(bad),/Aggregate material allowance/);});
+test('RCV-09B2 mandatory receipts reject omitted proofs substituted source and fabricated budgets or scene counts',async()=>{const {verifyRcv09b2,RCV09B2_GROUPS,RCV09B2_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09b2.mjs');for(const group of Object.keys(RCV09B2_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:2000000,engine:'chromium',group,runId:'42',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv09b2',...e,offline:true,errors:[],network:[],elapsedMs:1,probeSha256:'f'.repeat(64),rows:RCV09B2_GROUPS[group].map(id=>({id,actions:3,atomic:true,passed:true,evidence:Object.fromEntries(RCV09B2_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api')r.rows[3].evidence.refusals=16;if(group==='law')r.rows[0].evidence.events=1;if(group==='supplement'){r.rows[0].evidence.formats=[1,2,3,4,5,6,7,8];Object.assign(r.rows[1].evidence,{combinedRecords:9216,historyEntries:32,historyLimit:16777216,destinationBounds:{catalogue:256,resources:256,rules:64,refusals:3}});Object.assign(r.rows[2].evidence,{dprs:[1,2],scales:[100,1000,2048].map(count=>({count,actualBuildings:count,elapsedMs:1,review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}}))});Object.assign(r.rows[3].evidence,{cycles:6,ownership:{reading:false,retained:false,text:false,selectionRows:0,scratch:0,peakScratch:1}});}assert(verifyRcv09b2(r,e));for(const mutate of [x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].passed=false,x=>x.source='0'.repeat(40),x=>x.producerSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.network.push('https://remote.example'),...r.rows.flatMap((row,i)=>RCV09B2_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false]))]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09b2(bad,e));}if(group==='supplement')for(const mutate of [x=>x.rows[1].evidence.combinedRecords=9200,x=>x.rows[1].evidence.destinationBounds.rules=63,x=>x.rows[2].evidence.scales[2].actualBuildings=2000,x=>x.rows[2].evidence.scales[2].apply.limit=6000000,x=>x.rows[3].evidence.ownership.scratch=1]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09b2(bad,e));}}});
+
+async function scatterPresetFixture(){const model=await import('../src/native/engine/world-scatter-preset.js'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),{readFile}=await import('node:fs/promises'),preset=JSON.parse(await readFile(new URL('../docs/reference/scatter-preset/1/example.json',import.meta.url))),h=nwCreateEditorHost({now:()=>'2026-12-11T00:00:00.000Z'});h.generate({preset:'small',seed:42,name:'Scatter preset'});const prepare=(p=preset,bindings=[],name=p.name)=>model.nwPrepareScatterPreset(JSON.stringify(p),h.view().document,bindings,name),apply=state=>{const r=h.previewScatter({text:JSON.stringify(state),expectedRevision:h.view().revision});h.applyMove(r,[]);return r;};return {...model,h,preset,prepare,apply};}
+test('RCV-09B3 empty source settings draft uses existing scatter history without changing the physical city',async()=>{const f=await scatterPresetFixture(),before=f.h.view(),history=f.h.history(),p=f.prepare();assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);assert.deepEqual(p.source.operations,[]);assert.deepEqual(p.source.exclusions.custom,[]);assert.deepEqual(p.source.suppressed,[]);const q=f.apply(p.state),after=f.h.view().document;assert.deepEqual(after.project,before.document.project);assert.equal(after.formatVersion,3);assert.equal(q.scatter.instances,0);assert.equal(q.scatter.jointSummary.combinedRecords,after.project.world.entities.length+4);assert.equal(f.h.history().undo,1);assert.equal(f.h.history().bytes,q.scatter.historyBytes);assert(!JSON.stringify(after).includes('mappo.scatter-preset'));f.h.undo();assert.deepEqual(f.h.view().document,before.document);f.h.redo();assert.deepEqual(f.h.view().document,after);const saved=f.h.save();f.h.open(saved);assert.deepEqual(f.h.save(),saved);});
+test('RCV-09B3 deterministic settings export removes painted coordinates suppression and contextual definition identities',async()=>{const f=await scatterPresetFixture(),{rcv07Fixture}=await import('../scripts/development/royal-canvas-rcv07.mjs'),fx=rcv07Fixture();f.h.open(new TextEncoder().encode(JSON.stringify(fx.base)));let p=f.prepare(),v=p.source.variants[0];v.appearance={kind:'stamp',definitionId:fx.definitionId};p.source.variants.push({...v,key:'shared'});p.source.operations.push({key:'paint',mode:'paint',shape:{kind:'stroke',points:[{x:700,y:700}],radius:20}});f.apply(p.state);const before=f.h.view(),history=f.h.history(),meta={name:'Shared props',author:'雪',description:'Claim',license:''},a=f.nwExportScatterPreset(before.document,p.source.key,meta),b=f.nwExportScatterPreset(before.document,p.source.key,meta);assert.deepEqual(a,b);const parsed=f.nwReadScatterPreset(new TextDecoder().decode(a));assert.equal(parsed.stampSlots.length,1);assert.equal(parsed.settings.variants.filter(v=>v.appearance.kind==='stamp-slot').length,2);for(const k of [fx.definitionId,before.document.project.world.id,'operations','suppressed','custom','imageResource','rgba'])assert(!new TextDecoder().decode(a).includes(k));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);});
+test('RCV-09B3 full file grammar rejects invalid unselected values hostile descriptors and slot closure',async()=>{const f=await scatterPresetFixture();for(const mutate of [p=>p.extra=1,p=>p.formatVersion=2,p=>p.requiredDomains.push('alien'),p=>p.settings.seed=-0,p=>p.settings.cellMetres=1,p=>p.settings.density=Infinity,p=>p.settings.variants[0].scale.min=3,p=>p.settings.variants[0].rotationDegrees.max=-1,p=>p.settings.variants.push(p.settings.variants[0]),p=>p.stampSlots.push({key:'unused',name:'Unused'}),p=>p.settings.variants[0].appearance={kind:'stamp-slot',slotKey:'missing'},p=>p.name='\ud800',p=>p.settings.variants[0].appearance.extra=true,p=>Object.defineProperty(p.settings,'seed',{get(){throw Error('Getter executed');},enumerable:true}),p=>delete p.settings.variants[0]]){const p=structuredClone(f.preset);mutate(p);assert.throws(()=>f.nwValidateScatterPreset(p),e=>!e.message.includes('Getter executed'));}for(const text of [JSON.stringify(f.preset).replace('"seed":42','"seed":-0'),JSON.stringify(f.preset).replace('"formatVersion":1','"formatVersion":1,"formatVersion":1'),' '.repeat(65537),' '.repeat(64000)+JSON.stringify(f.preset).replace('Mixed woodland','雪'.repeat(256))])assert.throws(()=>f.nwReadScatterPreset(text));});
+test('RCV-09B3 numeric extrema opaque legal keys and exact64KiB UTF8 bound retain original profile values',async()=>{const f=await scatterPresetFixture();for(const seed of [0,4294967295])for(const density of [0,1]){const p=structuredClone(f.preset);Object.assign(p.settings,{seed,density,cellMetres:seed?100:2,minSpacingMetres:seed?32:0});for(const k of Object.keys(p.settings.exclusions))p.settings.exclusions[k]=k==='protectedAreas'?false:seed?32:0;p.settings.variants=[{...p.settings.variants[0],key:'constructor',weight:seed?100:1,scale:{min:.25,max:4},rotationDegrees:{min:0,max:360}}];const r=f.prepare(p);assert.equal(r.source.seed,seed);assert.equal(r.source.variants[0].key,'constructor');assert.deepEqual(r.source.variants[0].rotationDegrees,{min:0,max:360});}const text=JSON.stringify(f.preset),exact=text+' '.repeat(65536-Buffer.byteLength(text));assert(f.nwReadScatterPreset(exact));assert.throws(()=>f.nwReadScatterPreset(exact+' '),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');});
+test('RCV-09B3 bindings require exact explicit destination decorative props and never install assets',async()=>{const f=await scatterPresetFixture(),{rcv07Fixture}=await import('../scripts/development/royal-canvas-rcv07.mjs'),fx=rcv07Fixture();f.h.open(new TextEncoder().encode(JSON.stringify(fx.base)));const p=structuredClone(f.preset);p.stampSlots=[{key:'slot',name:'Same name'}];p.settings.variants[0].appearance={kind:'stamp-slot',slotKey:'slot'};const before=f.h.view(),history=f.h.history();for(const bindings of [[],[{slotKey:'wrong',appearance:{kind:'builtin',key:'oak'}}],[{slotKey:'slot',appearance:{kind:'stamp',definitionId:'e:'+'f'.repeat(32)+':1'}}],[{slotKey:'slot',appearance:{kind:'builtin',key:'oak',definitionId:fx.definitionId}}],[{slotKey:'slot',appearance:{kind:'builtin',key:'pine'}},{slotKey:'slot',appearance:{kind:'builtin',key:'pine'}}]])assert.throws(()=>f.prepare(p,bindings));for(const appearance of [{kind:'builtin',key:'rock'},{kind:'stamp',definitionId:fx.definitionId}]){const r=f.prepare(p,[{slotKey:'slot',appearance}]);assert.deepEqual(r.source.variants.find(v=>v.key===p.settings.variants[0].key).appearance,appearance);assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);}assert.throws(()=>f.prepare(f.preset,[{slotKey:'alien',appearance:{kind:'builtin',key:'oak'}}]));});
+test('RCV-09B3 repeated imports create fresh source keys and preserve old sources exactly within64 slots',async()=>{const f=await scatterPresetFixture();let p=f.prepare();f.apply(p.state);const first=f.h.view().document.scatter.sources[0];p=f.prepare();assert.equal(p.source.key,'grove-2');assert.deepEqual(p.state.sources[0],first);p.state.sources=Array.from({length:63},(_,i)=>({...structuredClone(p.source),key:'grove-'+(i+1)}));f.apply(p.state);p=f.prepare();assert.equal(p.state.sources.length,64);f.apply(p.state);const before=f.h.view(),history=f.h.history();assert.throws(()=>f.prepare());assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);});
+test('RCV-09B3 actual painted source preserves north pine rotation records and reversible ordinary scatter admission',async()=>{const f=await scatterPresetFixture(),p=f.prepare(),{nwEvaluateScatter}=await import('../src/native/engine/world-scatter.js'),{nwScatterDrawRotation}=await import('../src/native/preview-scatter.js');p.source.operations.push({key:'paint',mode:'paint',shape:{kind:'stroke',points:[{x:700,y:700},{x:750,y:700}],radius:20}});const before=f.h.view().document;f.apply(p.state);const rows=nwEvaluateScatter(f.h.view().document.scatter,before.project).instances;assert(rows.length>0);for(const i of rows.filter(i=>i.appearance.key==='pine'))assert.equal(nwScatterDrawRotation(i),0);assert.deepEqual(f.h.view().document.scatter.sources[0].variants.find(v=>v.appearance.key==='pine').rotationDegrees,{min:0,max:360});f.h.undo();assert.deepEqual(f.h.view().document,before);});
+test('RCV-09B3 API adds only two observational methods and inspection preserves a pending unrelated Review',async()=>{const f=await scatterPresetFixture(),{nwCreatePublicApi}=await import('../src/native/public-api.js'),{api}=nwCreatePublicApi({view:()=>f.h.view(),requestReview:q=>f.h.previewScatter({text:q.text,expectedRevision:q.expectedRevision}),isReviewCurrent:r=>f.h.isReviewCurrent(r),requestApply:(r,ids)=>f.h.applyMove(r,ids),requestCancel:()=>f.h.cancelMove(),getHistory:()=>f.h.history(),getWork:()=>f.h.attemptWork()}),p=f.prepare(),q=api.edit.previewScatter({text:JSON.stringify(p.state),expectedRevision:f.h.view().revision}),before=f.h.view();assert.equal(api.apiVersion,'0.75.0');assert(Object.isFrozen(api.world.getScatterPresetContract().authoringSchema.$defs));const r=api.world.inspectScatterPreset({text:JSON.stringify(f.preset)});assert.equal(r.work.limit,6000000);assert(Object.isFrozen(r.preset.settings));assert.equal(f.h.view(),before);assert.throws(()=>api.world.inspectScatterPreset({text:'{}'}));assert.equal(f.h.view(),before);api.edit.apply(q.reviewId,[]);assert.equal(f.h.view().document.scatter.sources.length,1);assert(!('previewScatterPreset'in api.edit));});
+test('RCV-09B3 Review and draft preparation count both update trackers at the exact joint record boundary',async()=>{const f=await scatterPresetFixture(),{rp10PressureDocument}=await import('../scripts/development/royal-palette-rp10-fixture.mjs'),{rcv09c1Preset}=await import('../scripts/development/royal-canvas-rcv09c1.mjs'),{rcv09c2Pack}=await import('../scripts/development/royal-canvas-rcv09c2.mjs'),{nwPresetUpdateRows}=await import('../src/native/engine/world-preset-updates.js'),{nwArtworkUpdateRows}=await import('../src/native/engine/world-artwork-updates.js');f.h.open(new TextEncoder().encode(JSON.stringify(rp10PressureDocument({pixels:1,records:8400}))));let p=rcv09c1Preset(),q=f.h.previewCanvasPresetUpdate({action:'install',text:JSON.stringify(p),choices:nwPresetUpdateRows(f.h.view().document,p,'install').rows.map(r=>({path:r.path,decision:r.defaultDecision})),expectedRevision:f.h.view().revision});f.h.applyMove(q,[]);p=rcv09c2Pack();q=f.h.previewArtworkUpdate({action:'install',text:JSON.stringify(p),choices:nwArtworkUpdateRows(f.h.view().document,p,'install').rows.map(r=>({sourceEntryKey:r.sourceEntryKey,decision:r.defaultDecision})),cleanupResourceKeys:[],expectedRevision:f.h.view().revision});f.h.applyMove(q,[]);const d=structuredClone(f.h.view().document),summary=f.prepare().summary;assert(summary.presetRecords>0&&summary.artworkUpdateRecords>0);for(let i=0;i<9216-summary.combinedRecords;i++)d.palette.libraries[0].pack.recipes.push({key:'scatter-bound-'+i,name:'Boundary',slot:'ground.fill',material:{kind:'solid',color:'#334455ff'},opacity:1,edge:null});f.h.open(new TextEncoder().encode(JSON.stringify(d)));p=f.prepare();assert.equal(p.summary.combinedRecords,9216);q=f.apply(p.state);assert.equal(q.scatter.jointSummary.combinedRecords,9216);const before=f.h.view(),history=f.h.history();assert.throws(()=>f.prepare(),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');const bad=structuredClone(before.document.scatter);bad.sources.push({...structuredClone(bad.sources[0]),key:'overflow'});assert.throws(()=>f.h.previewScatter({text:JSON.stringify(bad),expectedRevision:before.revision}),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);});
+test('RCV-09B3 mandatory matrix receipts reject missing scene proofs substituted identities and fabricated counts or meters',async()=>{const {verifyRcv09b3,RCV09B3_GROUPS,RCV09B3_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09b3.mjs'),expected={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:100,engine:'chromium',runId:'42',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},work={review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1}};for(const group of Object.keys(RCV09B3_GROUPS)){const e={...expected,group},r={version:1,kind:'royal-canvas-rcv09b3',...e,probeSha256:'f'.repeat(64),offline:true,errors:[],network:[],elapsedMs:1,rows:RCV09B3_GROUPS[group].map(id=>({id,actions:3,passed:true,atomic:true,evidence:Object.fromEntries(RCV09B3_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api')r.rows[1].evidence.refusals=24;if(group==='law')r.rows[3].evidence.events=1;if(group==='supplement'){Object.assign(r.rows[0].evidence,{formats:[1,2,3,4,5,6,7,8]});Object.assign(r.rows[1].evidence,{combinedRecords:9216,historyEntries:32,historyLimit:16777216});Object.assign(r.rows[2].evidence,{scales:[100,1000,2048].map(count=>({count,actualBuildings:count,instances:1,empty:structuredClone(work),paint:structuredClone(work)})),dprValues:[1,2]});Object.assign(r.rows[3].evidence,{cycles:6,ownership:{reading:false,text:false,bindings:0,eligible:0,samplePixels:0,files:0}});}assert(verifyRcv09b3(r,e));for(const mutate of [x=>x.rows.pop(),x=>x.source='0'.repeat(40),x=>x.sha256='0'.repeat(64),x=>x.runId='43',x=>x.attempt='2',x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.scaleInputSha256='0'.repeat(64),x=>x.elapsedMs=900001,x=>x.rows[0].passed=false,x=>x.rows[0].atomic=false,...r.rows.flatMap((row,i)=>RCV09B3_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false])),x=>x.network.push('https://foreign.invalid'),...(group==='supplement'?[x=>x.rows[2].evidence.scales[2].actualBuildings=1000,x=>x.rows[2].evidence.scales[2].paint.apply.spent=4000001,x=>x.rows[3].evidence.ownership.files=1,x=>x.rows[1].evidence.combinedRecords=9215]:[])]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09b3(bad,e));}}});
+test('RCV-09B3 combined scatter admission validates fresh visual law against exact independently encoded physical bytes',async()=>{const f=await scatterPresetFixture(),{nwCheckCombinedPaletteArchive,nwCanonicalWorldBytes,nwEncodeNativeDocument}=await import('../src/native/engine/world-archive.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');f.apply(f.prepare().state);const d=f.h.view().document,m=nwCreateStructureMeter(),physical=nwCanonicalWorldBytes(d.project,m,true);assert.doesNotThrow(()=>nwCheckCombinedPaletteArchive(d,physical,m));assert(nwEncodeNativeDocument(d).length>physical.length);for(const change of [x=>x.requiredDomains=x.requiredDomains.filter(k=>k!=='mappo.canvas-scatter/1'),x=>x.scatter.sources=[],x=>x.scatter.sources[0].variants[0].appearance={kind:'stamp',definitionId:'e:'+'f'.repeat(32)+':1'},x=>x.scatter.sources[0].seed=-0,x=>x.scatter.sources[0].operations=[{key:'huge',mode:'paint',shape:{kind:'stroke',points:[{x:-10000,y:0},{x:10000,y:0}],radius:100}}]]){const bad={...d,scatter:structuredClone(d.scatter)};change(bad);assert.throws(()=>nwCheckCombinedPaletteArchive(bad,physical,nwCreateStructureMeter()));}const changed={...d,project:structuredClone(d.project)};assert.throws(()=>nwCheckCombinedPaletteArchive(changed,physical,nwCreateStructureMeter()),e=>e.diagnostic?.code==='INTERNAL_VERIFICATION_DEFECT');assert.throws(()=>nwCheckCombinedPaletteArchive(d,physical,nwCreateStructureMeter(1)),e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED');});
+
+async function themeV2Fixture(){const f=await themeFixture(),{readFile}=await import('node:fs/promises'),v2=JSON.parse(await readFile(new URL('../docs/reference/theme/2/example.json',import.meta.url))),selection=(p=v2,add=true)=>{const s=f.select(p);if(add)for(const r of s.scatter??[]){r.mode='add-empty';r.bindings=p.scatter.presets.find(x=>x.key===r.sourcePresetKey).preset.stampSlots.map(slot=>({slotKey:slot.key,appearance:{kind:'builtin',key:'rock'}}));}return s;};return {...f,v2,selection};}
+test('RCV-09B4 full theme and empty sources commit one physical-exact revision and reversible changed-section history',async()=>{const f=await themeV2Fixture(),before=f.h.view(),q=f.change(f.v2,f.selection()),after=f.h.view();assert.deepEqual(after.document.project,before.document.project);assert.equal(after.revision,before.revision+1);assert.equal(after.document.scatter.sources.length,2);for(const s of after.document.scatter.sources){assert.deepEqual(s.operations,[]);assert.deepEqual(s.exclusions.custom,[]);assert.deepEqual(s.suppressed,[]);}assert.equal(q.themeImpact.scatter.newInstances,0);assert.deepEqual(q.themeImpact.changedSections.slice().sort(),['palette','canvas','artwork','scatter'].sort());assert.equal(f.h.history().undo,1);assert.equal(f.h.history().bytes,q.themeImpact.historyBytes);assert.equal(f.h.save().length,q.themeImpact.archiveBytes);f.h.undo();assert.deepEqual(f.h.view().document,before.document);f.h.redo();assert.deepEqual(f.h.view().document,after.document);const saved=f.h.save();f.h.open(saved);assert.deepEqual(f.h.save(),saved);});
+test('RCV-09B4 versioned selection preserves theme1 and defaults every scatter profile to Skip without accepting hidden bad file data',async()=>{const f=await themeV2Fixture(),oldContract=f.NW_THEME_CONTRACT;assert.equal(oldContract.formatVersion,1);assert.equal(oldContract.authoringSchema.properties.formatVersion.const,1);assert.deepEqual(oldContract.supportedFormatVersions,[1,2]);assert.equal(oldContract.versions['2'].limits.profiles,4);assert(Object.isFrozen(oldContract.versions['2'].authoringSchema));const s=f.selection(f.v2,false);assert(s.scatter.every(r=>r.mode==='skip'&&!r.bindings.length));f.change(f.v2,s);assert(!f.h.view().document.scatter);const p=structuredClone(f.v2);p.materials=p.appearance=p.artwork=p.matching=null;const before=f.h.view(),history=f.h.history();assert.throws(()=>f.change(p,f.selection(p,false)),/no change/i);for(const mutate of [x=>x.formatVersion=1,x=>x.requiredDomains=['mappo.theme/1'],x=>delete x.scatter,x=>x.scatter.presets.push(x.scatter.presets[0]),x=>x.scatter.presets[0].preset.settings.seed=-0,x=>x.scatter.presets[0].preset.settings.variants[0].appearance.extra=true,x=>x.scatter.presets[0].preset.stampSlots.push({key:'unused',name:'Unused'}),x=>Object.defineProperty(x.scatter.presets[0].preset.settings,'density',{enumerable:true,get(){throw Error('Getter executed');}})]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>f.nwValidateTheme(bad),e=>!e.message.includes('Getter executed'));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);}const old=f.select(f.theme);assert(!Object.hasOwn(old,'scatter'));assert.throws(()=>f.change(f.theme,{...old,scatter:[]}));});
+test('RCV-09B4 scoped prop mappings reject unresolved foreign duplicate functional and skipped-row authority atomically',async()=>{const f=await themeV2Fixture(),before=f.h.view(),history=f.h.history();for(const mutate of [s=>s.scatter[0].bindings=[],s=>s.scatter[0].sourcePresetKey='foreign',s=>s.scatter.push(s.scatter[0]),s=>s.scatter[0].bindings.push(s.scatter[0].bindings[0]),s=>s.scatter[0].bindings[0].slotKey='foreign',s=>s.scatter[0].bindings[0].appearance={kind:'stamp',definitionId:before.document.project.world.entities.find(e=>e.kind==='building').id},s=>{s.scatter[0].mode='skip';},s=>s.scatter[0].bindings[0].appearance.extra=true]){const s=f.selection();const custom=s.scatter.find(r=>r.bindings.length);s.scatter=[custom,...s.scatter.filter(r=>r!==custom)];mutate(s);assert.throws(()=>f.change(f.v2,s));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);}const p=structuredClone(f.v2);p.scatter.presets=[{key:'constructor',preset:p.scatter.presets[1].preset},{key:'other',preset:p.scatter.presets[1].preset}];const s=f.selection(p);s.scatter[0].bindings[0].appearance={kind:'builtin',key:'pine'};s.scatter[1].bindings[0].appearance={kind:'builtin',key:'rock'};f.change(p,s);const sources=f.h.view().document.scatter.sources;assert.equal(sources[0].variants[0].appearance.key,'pine');assert.equal(sources[1].variants[0].appearance.key,'rock');});
+test('RCV-09B4 source allocation is deterministic collision-safe independent of selection order and preserves every old source',async()=>{const f=await themeV2Fixture();f.change(f.v2,f.selection());const before=f.h.view().document,selection=f.selection(),a=f.nwPlanTheme(before,f.v2,selection),b=f.nwPlanTheme(before,f.v2,{...selection,scatter:selection.scatter.slice().reverse()});assert.deepEqual(a.candidate,b.candidate);assert.deepEqual(a.impact.scatter.map,b.impact.scatter.map);assert.deepEqual(a.candidate.scatter.sources.slice(0,2),before.scatter.sources);assert.deepEqual(a.impact.scatter.map.map(r=>r.sourceKey),['grove-3','grove-4']);f.change(f.v2,selection);assert.equal(f.h.view().document.scatter.sources.length,4);assert.deepEqual(f.h.view().document.scatter.sources.slice(0,2),before.scatter.sources);});
+test('RCV-09B4 export chooses unchanged theme1 without profiles and settings-only theme2 with shared scoped prop aliases',async()=>{const f=await themeV2Fixture(),{rcv07Fixture}=await import('../scripts/development/royal-canvas-rcv07.mjs'),props=rcv07Fixture();f.h.open(new TextEncoder().encode(JSON.stringify(props.base)));const p=structuredClone(f.v2),custom=p.scatter.presets.find(r=>r.preset.stampSlots.length);custom.preset.settings.variants.push({...custom.preset.settings.variants[0],key:'shared'});const selection=f.selection(p);for(const c of selection.scatter)for(const b of c.bindings)b.appearance={kind:'stamp',definitionId:props.definitionId};f.change(p,selection);const d=f.h.view().document,options={name:'Snapshot 雪',author:'',description:'',license:'',libraryKeys:d.palette.libraries.map(l=>l.key),citySlots:d.palette.city.map(b=>b.slot),appearance:true,entryKeys:d.artwork.entries.map(e=>e.key),ruleKeys:[]},before=f.h.view(),hist=f.h.history(),one=f.nwExportTheme(d,options),same=f.nwExportTheme(d,{...options,sourceKeys:[]});assert.deepEqual(one,same);assert.equal(JSON.parse(new TextDecoder().decode(one)).formatVersion,1);const sourceKeys=d.scatter.sources.map(s=>s.key),a=f.nwExportTheme(d,{...options,sourceKeys}),b=f.nwExportTheme(d,{...options,sourceKeys:sourceKeys.slice().reverse()});assert.deepEqual(a,b);const x=JSON.parse(new TextDecoder().decode(a));assert.equal(x.formatVersion,2);assert.equal(x.scatter.presets.find(r=>r.preset.stampSlots.length).preset.stampSlots.length,1);for(const r of x.scatter.presets){assert.deepEqual(r.preset.metadata,{author:'',description:'',license:''});assert(!('operations'in r.preset.settings));}for(const secret of [props.definitionId,d.project.world.id,...sourceKeys])assert(!new TextDecoder().decode(a).includes(secret));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),hist);});
+test('RCV-09B4 four profiles eight slots and32 variants charge37 ordinary records and reject aggregate overflows',async()=>{const f=await themeV2Fixture(),p=structuredClone(f.v2);p.materials=p.appearance=p.artwork=p.matching=null;const original=p.scatter.presets[1].preset;p.scatter.presets=Array.from({length:4},(_,i)=>{const preset=structuredClone(original);preset.stampSlots=[{key:'one',name:'One'},{key:'two',name:'Two'}];preset.settings.variants=Array.from({length:8},(_,n)=>({...preset.settings.variants[0],key:'v'+n,appearance:{kind:'stamp-slot',slotKey:n%2?'one':'two'}}));return {key:'profile-'+i,preset};});const before=f.h.view().document,q=f.change(p,f.selection(p));assert.equal(q.themeImpact.summary.combinedRecords-before.project.world.entities.length,37);assert.equal(q.themeImpact.scatter.sourcesAfter,4);for(const mutate of [x=>x.scatter.presets.push({...x.scatter.presets[0],key:'fifth'}),x=>{const r=x.scatter.presets[0].preset;r.stampSlots.push({key:'three',name:'Three'});r.settings.variants[0].appearance.slotKey='three';},x=>x.scatter.presets[0].preset.settings.variants.push({...x.scatter.presets[0].preset.settings.variants[0],key:'ninth'})]){const bad=structuredClone(p);mutate(bad);assert.throws(()=>f.nwValidateTheme(bad));}const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');assert.throws(()=>f.nwPlanTheme(f.h.view().document,p,f.selection(p),nwCreateStructureMeter(1)));});
+test('RCV-09B4 accepted empty sources paint later through distinct ordinary history without changing the theme transaction',async()=>{const f=await themeV2Fixture(),before=f.h.view().document;f.change(f.v2,f.selection());const empty=f.h.view().document,s=structuredClone(empty.scatter);s.sources[0].operations=[{key:'paint',mode:'paint',shape:{kind:'stroke',points:[{x:700,y:700}],radius:20}}];const q=f.h.previewScatter({text:JSON.stringify(s),expectedRevision:f.h.view().revision});assert(q.scatter.instances>0);f.h.applyMove(q,[]);assert.equal(f.h.history().undo,2);f.h.undo();assert.deepEqual(f.h.view().document,empty);f.h.undo();assert.deepEqual(f.h.view().document,before);f.h.redo();assert.deepEqual(f.h.view().document,empty);});
+test('RCV-09B4 readonly inspection preserves pending Review and exact empty consent remains independently required',async()=>{const f=await themeV2Fixture(),{nwCreatePublicApi}=await import('../src/native/public-api.js'),{api}=nwCreatePublicApi({view:()=>f.h.view(),requestReview:q=>{const {operation,...r}=q;return f.h.previewThemeImport(r);},isReviewCurrent:r=>f.h.isReviewCurrent(r),requestApply:(r,ids)=>f.h.applyMove(r,ids),requestCancel:()=>f.h.cancelMove(),getHistory:()=>f.h.history(),getWork:()=>f.h.attemptWork()}),text=JSON.stringify(f.v2),before=f.h.view(),i=api.world.inspectTheme({text});assert.equal(i.work.limit,6000000);assert(i.selection.scatter.every(r=>r.mode==='skip'));assert(Array.isArray(i.eligibleDefinitions));assert.equal(api.apiVersion,'0.75.0');const r=api.edit.previewThemeImport({text,selection:f.selection(),expectedRevision:before.revision});api.world.inspectTheme({text});assert.throws(()=>api.world.inspectTheme({text:'{}'}));assert.equal(f.h.view(),before);assert.throws(()=>api.edit.apply(r.reviewId,['alien']),e=>e.diagnostic?.code==='CONSENT_REQUIRED');assert.equal(f.h.view(),before);const next=api.edit.previewThemeImport({text,selection:f.selection(),expectedRevision:before.revision});api.edit.apply(next.reviewId,[]);assert.throws(()=>api.edit.apply(next.reviewId,[]),e=>e.diagnostic?.code==='STALE_REVIEW');});
+
+test('RCV-09B4 bridge-only cities import full themes without zero-work matching failure',async()=>{const {rcv08bInputs}=await import('../scripts/development/royal-canvas-rcv08b.mjs'),{rcv09b4Theme}=await import('../scripts/development/royal-canvas-rcv09b4.mjs'),{nwPlanTheme,nwThemeRows,nwThemeDefaultSelection}=await import('../src/native/engine/world-theme.js'),d=rcv08bInputs().documents.pathBridge,p=rcv09b4Theme(),selection=nwThemeDefaultSelection(nwThemeRows(p,d));for(const c of selection.scatter){c.mode='add-empty';c.bindings=p.scatter.presets.find(r=>r.key===c.sourcePresetKey).preset.stampSlots.map(s=>({slotKey:s.key,appearance:{kind:'builtin',key:'rock'}}));}const q=nwPlanTheme(d,p,selection);assert.deepEqual(q.candidate.project,d.project);assert.equal(q.candidate.scatter.sources.length,2);assert.deepEqual(q.impact.matchingAfter,{matched:0,fallback:0,masked:0,procedural:0});});
+test('RCV-09B4 mandatory receipts reject missing matrix proofs forged identities and expanded limits',async()=>{const {verifyRcv09b4,RCV09B4_GROUPS,RCV09B4_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09b4.mjs');for(const group of Object.keys(RCV09B4_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:2070000,engine:'chromium',group,runId:'42',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv09b4',...e,offline:true,errors:[],network:[],elapsedMs:1,probeSha256:'f'.repeat(64),rows:RCV09B4_GROUPS[group].map(id=>({id,actions:3,atomic:true,passed:true,evidence:Object.fromEntries(RCV09B4_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api')r.rows[1].evidence.refusals=16;if(group==='law')r.rows[0].evidence.events=1;if(group==='supplement'){r.rows[0].evidence.formats=[1,2,3,4,5,6,7,8];Object.assign(r.rows[1].evidence,{combinedRecords:9216,newRecords:37,historyEntries:32,historyLimit:16777216});Object.assign(r.rows[2].evidence,{dprValues:[1,2],scales:[100,1000,2048].map(count=>({count,actualBuildings:count,instances:1,theme:{review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}},paint:{review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}}}))});Object.assign(r.rows[3].evidence,{cycles:6,ownership:{reading:false,retained:false,text:false,selectionRows:0,scratch:0,peakScratch:1},scatterOwnership:{definitions:0,slots:0,samplePixels:0,resultSources:0}});}assert(verifyRcv09b4(r,e));const mutations=[x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].atomic=false,x=>x.source='0'.repeat(40),x=>x.sha256='0'.repeat(64),x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.scaleInputSha256='0'.repeat(64),x=>x.runId='43',x=>x.attempt='2',x=>x.elapsedMs=900001,x=>x.network.push('https://remote.example'),...r.rows.flatMap((row,i)=>RCV09B4_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false]))];if(group==='supplement')mutations.push(x=>x.rows[1].evidence.newRecords=36,x=>x.rows[1].evidence.combinedRecords=9215,x=>x.rows[2].evidence.scales[2].actualBuildings=2000,x=>x.rows[2].evidence.scales[2].theme.apply.limit=6000000,x=>x.rows[2].evidence.scales[2].paint.review.spent=2000001,x=>x.rows[3].evidence.scatterOwnership.samplePixels=1);for(const mutate of mutations){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09b4(bad,e));}}});
+
+async function themeUpdateFixture(){const model=await import('../src/native/engine/world-theme-updates.js'),fixtures=await import('../scripts/development/royal-canvas-rcv09c3a.mjs'),{nwCreateEditorHost}=await import('../src/native/engine/preview-host.js'),f=fixtures.rcv09c3aFixture(),h=nwCreateEditorHost({now:()=>f.document.savedAt});h.open(new TextEncoder().encode(JSON.stringify(f.document)));const selection=(p=f.bundle,all=true)=>fixtures.rcv09c3aSelection(h.view().document,p,all),preview=(p=f.bundle,s=selection(p))=>h.previewThemeUpdate({text:JSON.stringify(p),selection:s,expectedRevision:h.view().revision});return {...model,...fixtures,...f,h,selection,preview};}
+test('RCV-09C3A combined tracked update accepts one theme delta and restores every native base through history and portable save',async()=>{const f=await themeUpdateFixture(),before=f.h.view(),q=f.preview();assert.equal(q.intent.operation,'theme-update-bundle');assert.equal(q.themeUpdateImpact.selected,3);assert.equal(q.themeUpdateImpact.wrapperRecords,0);assert.deepEqual(q.effects,[]);assert.equal(f.h.view(),before);f.h.applyMove(q,[]);const after=f.h.view();assert.equal(after.revision,before.revision+1);assert.equal(f.h.history().undo,1);assert.deepEqual(after.document.project,before.document.project);assert.deepEqual(after.document.scatter,before.document.scatter);assert.deepEqual(after.document.matching,before.document.matching);assert.equal(after.document.presetUpdates.installation.base.revision,2);assert.equal(after.document.artworkUpdates.installation.base.revision,2);assert.equal(after.document.palette.libraries.find(l=>l.key==='combined-surfaces').pack.revision,2);assert(!new TextDecoder().decode(f.h.save()).includes('mappo.theme-update-bundle'));f.h.undo();assert.deepEqual(f.h.view().document,before.document);f.h.redo();assert.deepEqual(f.h.view().document,after.document);const saved=f.h.save();f.h.open(saved);assert.deepEqual(f.h.save(),saved);});
+test('RCV-09C3A closed bundle validates skipped components aliases and complete declared bounds without invoking accessors',async()=>{const f=await themeUpdateFixture();for(const mutate of [p=>p.extra=true,p=>p.formatVersion=2,p=>p.requiredDomains.push('mappo.theme/2'),p=>p.materials.push(p.materials[0]),p=>p.appearance.formatVersion=1,p=>p.artwork.resources[0].imagery.rgba=['broken'],p=>p.matching={},p=>p.scatter={},p=>p.name='\ud800',p=>p.materials=[],p=>p.appearance=null]){const p=structuredClone(f.bundle);mutate(p);if(JSON.stringify(p)===JSON.stringify(f.bundle)||p.appearance===null||p.materials.length===0)continue;assert.throws(()=>f.nwValidateThemeUpdate(p));}let called=false;const p={...f.bundle};Object.defineProperty(p,'artwork',{enumerable:true,get(){called=true;return null;}});assert.throws(()=>f.nwValidateThemeUpdate(p));assert(!called);assert.throws(()=>f.nwValidateThemeUpdate({...f.bundle,materials:[],appearance:null,artwork:null}));const opaque=structuredClone(f.bundle);opaque.materials[0].key='constructor';assert.equal(f.nwValidateThemeUpdate(opaque).bundle.materials[0].key,'constructor');const bad=structuredClone(f.bundle);bad.artwork.entries[0].resourceKey='absent';assert.throws(()=>f.preview(bad,f.selection(bad,false)));});
+test('RCV-09C3A explicit eligible targets and exact choice rows cannot adopt missing stale or duplicate family ownership',async()=>{const f=await themeUpdateFixture(),s=f.selection();for(const mutate of [x=>x.materials[0].libraryKey='missing',x=>x.materials[0].choices=[],x=>x.materials[0].choices.push(x.materials[0].choices[0]),x=>x.materials.push(x.materials[0]),x=>x.appearance.choices=[],x=>x.artwork.choices[0].sourceEntryKey='foreign',x=>x.artwork.cleanupResourceKeys=['foreign'],x=>{x.materials[0].mode='skip';},x=>{x.artwork.mode='skip';}]){const x=structuredClone(s);mutate(x);const before=f.h.view();assert.throws(()=>f.preview(f.bundle,x));assert.equal(f.h.view(),before);}for(const kind of ['appearance','artwork'])for(const revision of [1,0]){const p=structuredClone(f.bundle);p[kind].revision=revision;assert.throws(()=>f.preview(p,s));}const untracked=structuredClone(f.document);delete untracked.presetUpdates;delete untracked.artworkUpdates;const rows=f.nwThemeUpdateRows(untracked,f.bundle);assert(!rows.appearance.eligible&&!rows.artwork.eligible);assert.throws(()=>f.nwPlanThemeUpdate(untracked,f.bundle,s));assert.throws(()=>f.preview(f.bundle,f.selection(f.bundle,false)));});
+test('RCV-09C3A native pins local material overrides and deleted artwork remain meaningful when selected bases advance',async()=>{const f=await themeUpdateFixture(),d=structuredClone(f.h.view().document),l=d.palette.libraries.find(l=>l.key==='combined-surfaces');l.overrides=[{...l.pack.recipes[0],material:{kind:'solid',color:'#789abcff'}}];d.canvas.defaults.lighting.intensity=0;d.presetUpdates.installation.fields.find(r=>r.path.join('/')==='lighting/intensity').pinned=true;const owned=d.artworkUpdates.installation.entries[0];d.artwork.entries[0].name='My local tower';owned.pinned=true;f.h.open(new TextEncoder().encode(JSON.stringify(d)));const before=f.h.view().document,q=f.preview();f.h.applyMove(q,[]);let after=f.h.view().document;assert.equal(after.palette.libraries.find(l=>l.key==='combined-surfaces').overrides[0].material.color,'#789abcff');assert.equal(after.canvas.defaults.lighting.intensity,0);assert.equal(after.artwork.entries[0].name,'My local tower');assert(after.presetUpdates.installation.fields.find(r=>r.path.join('/')==='lighting/intensity').pinned);assert(after.artworkUpdates.installation.entries[0].pinned);assert.equal(after.presetUpdates.installation.base.revision,2);assert.equal(after.artworkUpdates.installation.base.revision,2);assert.deepEqual(after.project,before.project);f.h.undo();const deleted=structuredClone(f.h.view().document);deleted.artwork.objects=[];deleted.artwork.entries=[];deleted.artworkUpdates.installation.entries[0]={...deleted.artworkUpdates.installation.entries[0],entryKey:null,pinned:true};f.h.open(new TextEncoder().encode(JSON.stringify(deleted)));f.h.applyMove(f.preview(),[]);after=f.h.view().document;assert.equal(after.artwork.entries.length,0);assert.equal(after.artworkUpdates.installation.entries[0].entryKey,null);assert(after.artworkUpdates.installation.entries[0].pinned);});
+test('RCV-09C3A final component failure wrong effects stale and exhausted work never accept earlier staged parts',async()=>{const f=await themeUpdateFixture(),before=f.h.view(),history=f.h.history(),s=f.selection();s.artwork.choices[0].sourceEntryKey='last-part-invalid';assert.throws(()=>f.preview(f.bundle,s));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);let q=f.preview();assert.throws(()=>f.h.applyMove(q,['alien']));assert.equal(f.h.view(),before);assert.deepEqual(f.h.history(),history);q=f.preview();f.h.cancelMove();assert.throws(()=>f.h.applyMove(q,[]));assert.equal(f.h.view(),before);const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');assert.throws(()=>f.nwPlanThemeUpdate(before.document,f.bundle,f.selection(),nwCreateStructureMeter(10)));assert.equal(f.h.view(),before);q=f.preview();f.h.applyMove(q,[]);const after=f.h.view();assert.throws(()=>f.h.applyMove(q,[]));assert.equal(f.h.view(),after);});
+test('RCV-09C3A selected subset preserves unselected families and ordinary individual updates stay available after replay',async()=>{const f=await themeUpdateFixture(),before=f.h.view().document,s=f.selection(f.bundle,false);s.appearance=f.selection().appearance;const q=f.preview(f.bundle,s);assert.equal(q.themeUpdateImpact.selected,1);f.h.applyMove(q,[]);assert.deepEqual(f.h.view().document.palette,before.palette);assert.deepEqual(f.h.view().document.artwork,before.artwork);assert.deepEqual(f.h.view().document.artworkUpdates,before.artworkUpdates);const preset=f.h.view().document.presetUpdates;f.h.applyMove(f.h.previewCanvasPresetTracking({action:'untrack',paths:[],expectedRevision:f.h.view().revision}),[]);assert(!f.h.view().document.presetUpdates);f.h.undo();assert.deepEqual(f.h.view().document.presetUpdates,preset);f.h.undo();assert.deepEqual(f.h.view().document,before);});
+test('RCV-09C3A full declared file maxima stage four libraries fifty fields and32 artwork entries under unchanged accounting',async()=>{const f=await themeUpdateFixture(),max=await f.rcv09c3aMaximum();f.h.open(new TextEncoder().encode(JSON.stringify(max.document)));const parsed=f.nwValidateThemeUpdate(max.bundle);assert.deepEqual([parsed.summary.materials,parsed.summary.recipes,parsed.summary.materialResources,parsed.summary.appearanceFields,parsed.summary.artworkEntries,parsed.summary.artworkResources],[4,64,32,50,32,32]);const q=f.preview(max.bundle,f.rcv09c3aSelection(f.h.view().document,max.bundle));assert.equal(q.themeUpdateImpact.selected,6);assert.equal(q.themeUpdateImpact.summary.presetRecords,102);assert.equal(q.themeUpdateImpact.summary.artworkUpdateRecords,98);f.h.applyMove(q,[]);assert.equal(f.h.history().undo,1);for(const mutate of [p=>p.materials.push({...p.materials[0],key:'fifth'}),p=>p.materials[0].pack.recipes.push({...p.materials[0].pack.recipes[8],key:'sixty-five'}),p=>p.artwork.entries.push({...p.artwork.entries[0],key:'thirty-three'})]){const p=structuredClone(max.bundle);mutate(p);assert.throws(()=>f.nwValidateThemeUpdate(p));}});
+test('RCV-09C3A 256 comparison rows qualify while257 uses the unchanged individual material updater',async()=>{const f=await themeUpdateFixture(),{nwAppearanceDocumentCapabilities}=await import('../src/native/engine/preview-host.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),{nwPaletteUpdate}=await import('../src/native/engine/world-palette.js');for(const count of [256,257]){let d=structuredClone(f.document);const l=d.palette.libraries.find(l=>l.key==='combined-surfaces');l.pack.recipes=Array.from({length:count},(_,i)=>({...l.pack.recipes[0],key:i?'entry-'+i:'ground'}));d=nwAppearanceDocumentCapabilities(d,nwCreateStructureMeter());const rows=f.nwThemeUpdateRows(d,f.bundle),t=rows.materials[0].targets[0];assert.equal(t.rows.length,count);assert.equal(t.eligible,count===256);const s=f.rcv09c3aSelection(d,f.bundle);s.materials[0]={sourceLibraryKey:f.bundle.materials[0].key,mode:'update',libraryKey:l.key,choices:t.rows.map(r=>({key:r.key,decision:r.defaultDecision}))};if(count===256)assert.equal(f.nwPlanThemeUpdate(d,f.bundle,s).impact.selected,3);else{assert.throws(()=>f.nwPlanThemeUpdate(d,f.bundle,s));assert.equal(nwPaletteUpdate(d.palette,l.key,f.bundle.materials[0].pack,[],d.project).state.libraries.find(x=>x.key===l.key).pack.revision,2);}}});
+test('RCV-09C3A joint9216 records include both existing tracker charges and independent overflow is atomic',async()=>{const f=await themeUpdateFixture(),{rp10PressureDocument}=await import('../scripts/development/royal-palette-rp10-fixture.mjs'),{nwAppearanceDocumentCapabilities}=await import('../src/native/engine/preview-host.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');const fixture=f.rcv09c3aFixture(rp10PressureDocument({pixels:1,records:8400}));let d=fixture.document;const initial=f.nwPlanThemeUpdate(d,f.bundle,f.rcv09c3aSelection(d,f.bundle)),room=9216-initial.summary.combinedRecords;assert(room>0);d=structuredClone(d);for(let i=0;i<room;i++)d.palette.libraries[0].pack.recipes.push({key:'capacity-'+i,name:'Capacity',slot:'ground.fill',material:{kind:'solid',color:'#334455ff'},opacity:1,edge:null});d=nwAppearanceDocumentCapabilities(d,nwCreateStructureMeter());const plan=f.nwPlanThemeUpdate(d,f.bundle,f.rcv09c3aSelection(d,f.bundle));assert.equal(plan.summary.combinedRecords,9216);assert(plan.summary.presetRecords>0&&plan.summary.artworkUpdateRecords>0);const extra=structuredClone(d);extra.palette.libraries[0].pack.recipes.push({key:'over-capacity',name:'Over',slot:'ground.fill',material:{kind:'solid',color:'#334455ff'},opacity:1,edge:null});assert.throws(()=>f.nwPlanThemeUpdate(extra,f.bundle,f.rcv09c3aSelection(extra,f.bundle)));});
+test('RCV-09C3A readonly API inspection preserves pending Review and generic coordinator uses one published event',async()=>{const f=await themeUpdateFixture(),{nwCreatePublicApi}=await import('../src/native/public-api.js'),{api,publish}=nwCreatePublicApi({view:()=>f.h.view(),requestReview:q=>{const {operation,...r}=q;return operation==='theme-update-bundle'?f.h.previewThemeUpdate(r):f.h.previewThemeImport(r);},isReviewCurrent:r=>f.h.isReviewCurrent(r),requestApply:(r,ids)=>{const next=f.h.applyMove(r,ids);publish('apply');return next;},requestCancel:()=>f.h.cancelMove(),getHistory:()=>f.h.history(),getWork:()=>f.h.attemptWork()}),text=JSON.stringify(f.bundle),before=f.h.view(),i=api.world.inspectThemeUpdate({text});assert.equal(api.apiVersion,'0.75.0');assert.equal(api.world.getThemeUpdateContract().limits.materialComparisonRows,256);assert(Object.isFrozen(i.bundle.artwork));assert(i.selection.materials.every(r=>r.mode==='skip'));assert.equal(i.work.limit,6000000);const r=api.edit.previewThemeUpdate({text,selection:f.selection(),expectedRevision:before.revision});api.world.inspectThemeUpdate({text});assert.throws(()=>api.world.inspectThemeUpdate({text:'{}'}));assert.equal(f.h.view(),before);let events=0;api.events.on('worldChanged',()=>events++);api.edit.apply(r.reviewId,[]);await Promise.resolve();assert.equal(events,1);assert.equal(api.edit.history().undo,1);f.h.undo();const q=api.edit.preview({operation:'theme-update-bundle',text,selection:f.selection(),expectedRevision:f.h.view().revision});assert.equal(q.themeUpdateImpact.selected,3);api.edit.cancel(q.reviewId);});
+test('RCV-09C3A inherited appearance and absent catalogue remain absent while empty ownership trackers advance',async()=>{const f=await themeUpdateFixture(),{nwAppearanceDocumentCapabilities}=await import('../src/native/engine/preview-host.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');const d=structuredClone(f.document);delete d.canvas;delete d.artwork;d.presetUpdates.installation.fields=d.presetUpdates.installation.fields.map(r=>({...r,pinned:true}));d.artworkUpdates.installation.entries=d.artworkUpdates.installation.entries.map(r=>({...r,entryKey:null,pinned:true}));f.h.open(new TextEncoder().encode(JSON.stringify(nwAppearanceDocumentCapabilities(d,nwCreateStructureMeter()))));const before=f.h.view().document,q=f.preview();f.h.applyMove(q,[]);const after=f.h.view().document;assert(!after.canvas&&!after.artwork);assert.equal(after.presetUpdates.installation.base.revision,2);assert.equal(after.artworkUpdates.installation.base.revision,2);assert(after.artworkUpdates.installation.entries[0].pinned);f.h.undo();assert.deepEqual(f.h.view().document,before);});
+test('RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits',async()=>{const {verifyRcv09c3a,RCV09C3A_GROUPS,RCV09C3A_REQUIRED}=await import('../scripts/development/royal-canvas-rcv09c3a.mjs');for(const group of Object.keys(RCV09C3A_GROUPS)){const e={source:'a'.repeat(40),sha256:'b'.repeat(64),bytes:2100000,engine:'chromium',group,runId:'42',attempt:'1',producerSha256:'c'.repeat(64),inputSha256:'d'.repeat(64),scaleInputSha256:'e'.repeat(64)},r={version:1,kind:'royal-canvas-rcv09c3a',...e,offline:true,errors:[],network:[],elapsedMs:1,probeSha256:'f'.repeat(64),rows:RCV09C3A_GROUPS[group].map(id=>({id,actions:3,atomic:true,passed:true,evidence:Object.fromEntries(RCV09C3A_REQUIRED[id].map(k=>[k,true]))}))};if(group==='api')r.rows[1].evidence.refusals=16;if(group==='law')r.rows[0].evidence.events=1;if(group==='supplement'){Object.assign(r.rows[0].evidence,{formats:[1,2,3,4,5,6,7,8],appliedFormats:[2,7,8]});Object.assign(r.rows[1].evidence,{combinedRecords:9216,wrapperRecords:0,maximum:[4,64,32,50,32,32],comparisonRows:[256,257],historyEntries:32,historyLimit:16777216});Object.assign(r.rows[2].evidence,{dprValues:[1,2],scales:[100,1000,2048].map(count=>({count,actualBuildings:count,selected:3,changedPixels:true,work:{review:{limit:2000000,spent:100,success:true},apply:{limit:4000000,spent:200,success:true}}}))});Object.assign(r.rows[3].evidence,{cycles:6,ownership:{reading:false,retained:false,text:false,choices:0,cleanup:0,targets:0,samplePixels:0,scratch:0,peakScratch:1}});}assert(verifyRcv09c3a(r,e));const mutations=[x=>x.rows.pop(),x=>x.rows.reverse(),x=>x.rows[0].atomic=false,x=>x.source='0'.repeat(40),x=>x.sha256='0'.repeat(64),x=>x.producerSha256='0'.repeat(64),x=>x.inputSha256='0'.repeat(64),x=>x.scaleInputSha256='0'.repeat(64),x=>x.runId='43',x=>x.attempt='2',x=>x.elapsedMs=900001,x=>x.errors.push('error'),x=>x.network.push('https://remote.example'),...r.rows.flatMap((row,i)=>RCV09C3A_REQUIRED[row.id].flatMap(k=>[x=>delete x.rows[i].evidence[k],x=>x.rows[i].evidence[k]=false]))];if(group==='supplement')mutations.push(x=>x.rows[1].evidence.wrapperRecords=1,x=>x.rows[1].evidence.maximum[1]=63,x=>x.rows[1].evidence.combinedRecords=9215,x=>x.rows[2].evidence.scales[2].actualBuildings=2000,x=>x.rows[2].evidence.scales[2].work.apply.limit=6000000,x=>x.rows[2].evidence.scales[2].work.review.spent=2000001,x=>x.rows[3].evidence.ownership.samplePixels=1);for(const mutate of mutations){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRcv09c3a(bad,e));}}});
+
+test('RV-03 session budget warms up on valid camera samples and forgets changed surfaces',async()=>{
+ const {nwCreateNavigationBudget}=await import('../src/native/preview-workbench.js');
+ const budget=nwCreateNavigationBudget();
+ budget.configure('surface-a');
+ for(const invalid of [-1,Infinity,NaN])budget.sample(invalid,true);
+ for(let i=0;i<7;i++)budget.sample(40,true);
+ assert.deepEqual(budget.read(),{samples:7,ready:false,fullMs:null,slow:false,fast:false});
+ budget.configure('surface-a');budget.sample(40,false);
+ assert.deepEqual(budget.read(),{samples:8,ready:true,fullMs:40,slow:true,fast:false});
+ for(let i=0;i<8;i++)budget.sample(15,false);
+ assert.deepEqual(budget.read(),{samples:8,ready:true,fullMs:40,slow:false,fast:true});
+ budget.configure('surface-b');assert.equal(budget.read().samples,0);
+ budget.reset();budget.sample(70,true);assert.equal(budget.read().ready,false);
+});
+
+test('RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually',async()=>{
+ const {nwCreateNavigationBudget}=await import('../src/native/preview-workbench.js');
+ const b=nwCreateNavigationBudget();b.configure('a');
+ for(const ms of [70,70,70,40,5,33,80])b.sample(ms,true);
+ assert.equal(b.detail(10),0);
+ b.sample(34,true);assert.equal(b.detail(20),1);
+ assert.equal(b.detail(269),1);assert.equal(b.detail(270),2);
+ for(let i=0;i<7;i++)b.sample(10,false);
+ assert.equal(b.detail(700),2);b.sample(21,false);
+ assert.equal(b.detail(710),1);assert.equal(b.detail(959),1);assert.equal(b.detail(960),0);
+ b.configure('b');assert.equal(b.detail(970),0);
+});
+
+test('RV-05 full redraw estimates tune quiet time independently of moving samples',async()=>{
+ const {nwCreateNavigationBudget}=await import('../src/native/preview-workbench.js');
+ const b=nwCreateNavigationBudget();
+ b.configure('a');
+ for(let i=0;i<8;i++)b.sample(40,false);
+ assert.equal(b.delay(),160);
+ b.rememberFull(0);assert.equal(b.delay(),80);
+ b.rememberFull(400);assert.equal(b.delay(true),150);assert.equal(b.delay(),95);
+ b.rememberFull(1200);assert.equal(b.delay(true),240);assert.equal(b.delay(),110);
+ assert.equal(b.read().slow,true);
+ b.configure('resize');assert.equal(b.delay(),160);
+ for(let i=0;i<7;i++)b.sample(50,true);
+ assert.equal(b.delay(),160);b.sample(50,true);assert.equal(b.delay(),88);
+ b.reset();assert.equal(b.delay(),160);
+});
+
+test('RV-05 a wheel can overtake a queued restore and only the final quiet frame is measured',async()=>{
+ const {nwCreateMapFrames}=await import('../src/native/preview-workbench.js');
+ let frame,idle,id=0,ms=80;
+ const draws=[];
+ const win={requestAnimationFrame(fn){frame=fn;return ++id;},cancelAnimationFrame(){},
+  setTimeout(fn,d){assert.equal(d,ms);idle=fn;return ++id;},clearTimeout(){}};
+ const q=nwCreateMapFrames(win,(active,restore)=>{draws.push([active,restore]);return active;},()=>ms);
+ q.queue(true);frame();idle();ms=240;q.queue(true);frame();idle();frame();
+ assert.deepEqual(draws,[[true,false],[true,false],[false,true]]);
+ assert.equal(q.pending(),false);
+ q.queue(true);frame();q.cancel();idle();assert.equal(q.pending(),false);
+});
+
+test('IX-C covers all Master Masons families, with open courts, ridges, hips and valleys',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
+ const {nwStudioDefaults,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:11,generator:3,seed:16,hearts:[{kind:'market',position:[25,25],strength:100}],places:[],
+  advanced:{shape:'natural',outline:[],compactness:50,scale:120,districts:{},forms:{},streets:null},
+  builders:{setback:0,alignment:90,variety:75,fill:100},masons:{complexity:100,variety:100,family:'auto'}};
+ Object.assign(p.settings,{pattern:'hybrid',centers:1,target:48,frontage:100,depth:100,mode:'noble',form:'mixed'});
+ const area=ring=>Math.abs(ring.reduce((s,a,i)=>{const b=ring[(i+1)%ring.length];return s+a.x*b.y-b.x*a.y;},0)/2);
+ const kinds=new Set();
+ for(const family of Object.keys(NW_MASON_NAMES)){
+  p.masons.family=family;
+  const {plan,settlement}=nwStudioTown(p);
+  const target=settlement.masons.find(b=>b.family===family);
+  assert(target,family);
+  const a=plan.areas.find(row=>row.id===target.id),before=JSON.stringify(a);
+  const poly=a.polygons[0],expected=area(poly.outer)-poly.holes.reduce((n,h)=>n+area(h),0);
+  for(const style of ['hipped','gabled']){
+   const [roof]=nwPitchedRoof(a,style);
+   assert(!roof.fallback&&roof.seams.length>0,family);
+   for(const seam of roof.seams)kinds.add(seam.kind);
+   let covered=0;
+   for(const {ring,nx,ny} of roof.faces){
+    assert(Math.abs(Math.hypot(nx,ny)-1)<1e-7);
+    covered+=area(ring);
+    const center={x:0,y:0};
+    for(const v of ring){
+     assert(Number.isFinite(v.z)&&v.z>=0);
+     center.x+=v.x/ring.length;center.y+=v.y/ring.length;
+    }
+    assert.notEqual(nwGeometryPointLocation(center,a.polygons,nwCreateStructureMeter()),'outside');
+   }
+   assert(Math.abs(covered-expected)<1e-5,family);
+  }
+  assert.equal(JSON.stringify(a),before);
+ }
+ assert.deepEqual([...kinds].sort(),['hip','ridge','valley']);
+});
+
+test('IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {rcv06Fixture}=await import('../scripts/development/royal-canvas-rcv06.mjs');
+ const host=nwCreateEditorHost();host.open(new TextEncoder().encode(JSON.stringify(rcv06Fixture().documents.plain)));
+ const a=host.view().plan.areas[0],before=nwPitchedRoof(a);
+ assert.equal(before.length,2);assert(before.every(part=>!part.fallback));
+ assert(before[0].seams.some(s=>s.kind==='valley'));
+ assert.equal(nwPitchedRoof(a),before);
+ assert.equal(nwPitchedRoof(structuredClone(a)),before);
+ const changed=structuredClone(a);changed.polygons[0].outer[1].x+=.45;
+ const rebuilt=nwPitchedRoof(changed);
+ assert.notDeepEqual(rebuilt[0],before[0]);assert.deepEqual(rebuilt[1],before[1]);
+ assert(!rebuilt[0].fallback);
+ const ring=Array.from({length:60},(_,i)=>({x:Math.cos(i*Math.PI/30),y:Math.sin(i*Math.PI/30)}));
+ const [bounded]=nwPitchedRoof({polygons:[{outer:ring,holes:[]}]});
+ assert(bounded.fallback);assert.equal(bounded.faces.length,2);assert.equal(bounded.seams[0].kind,'ridge');
+});
+
+test('IX-D fits roof furniture inside convex slopes and keeps narrow strips clear',async()=>{
+ const {nwRoofCraft}=await import('../src/native/preview-roof-craft.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const box=(w,h)=>[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+ for(const outer of [box(18,12),box(18,1),box(18,12).map(({x,y})=>({x:-y,y:x}))]){
+  const [part]=nwPitchedRoof({polygons:[{outer,holes:[]}]},'gabled');
+  const craft=nwRoofCraft(part,outer[0],32);
+  assert.equal(craft,nwRoofCraft(part,outer[0],32));
+  if(outer[2].y===1){assert.equal(craft.fittings.length,0);continue;}
+  assert.deepEqual(craft.fittings.map(f=>f.kind),['chimney','dormer']);
+  for(const {x,y,w,h,nx,ny} of craft.fittings){
+   for(const u of [-w,w])for(const v of [-h,h]){
+    const a=x+u*ny+v*nx,b=y-u*nx+v*ny;
+    const along=outer[1].x?a:b,across=outer[1].x?b:-a;
+    assert(along>0&&along<18&&across>0&&across<12&&Math.abs(across-6)>.15);
+   }
+  }
+  assert.deepEqual(nwRoofCraft({...part,fallback:true},outer[0],32).fittings,[]);
+ }
+});
+
+test('IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery',async()=>{
+ const {nwRoofOptions,nwDrawArchitecture}=await import('../src/native/preview-architecture.js');
+ const a={id:'sample',polygons:[{outer:[{x:0,y:0},{x:14,y:0},{x:14,y:9},{x:0,y:9}],holes:[]}]};
+ const before=JSON.stringify(a);
+ function paint(roofMaterial,zoom=16,roofProfile='auto',shape=a){
+  const commands=[];
+  const ctx={};
+  for(const name of ['beginPath','moveTo','lineTo','fill','stroke','fillRect','closePath','clip','save','restore']){
+   ctx[name]=(...args)=>{assert(args.every(Number.isFinite));commands.push([name,...args]);};
+  }
+  nwDrawArchitecture(ctx,[shape],{camera:{x:0,y:0,zoom},width:800,height:600,architecture:nwRoofOptions({roofMaterial,roofProfile})},'world','roof');
+  assert.equal(commands.filter(c=>c[0]==='save').length,commands.filter(c=>c[0]==='restore').length);
+  return commands;
+ }
+ const variants=['tile','thatch','slate','stone'].map(m=>JSON.stringify(paint(m)));
+ assert.equal(new Set(variants).size,4);
+ assert.equal(JSON.stringify(paint('tile')),variants[0]);
+ assert.deepEqual(paint('tile',2),paint('thatch',2));
+ assert.equal(paint('tile',15,'flat').length,1);
+ assert.deepEqual(paint('slate',15,'auto',{...a,imagery:{}}),[]);
+ assert(paint('tile',16,'auto',{...a,polygons:[{outer:a.polygons[0].outer.map(p=>({x:p.x*100,y:p.y*100})),holes:[]}]}).length<50000);
+ assert.equal(JSON.stringify(a),before);
+});
+
+import {nwSurveyTerrain} from '../src/native/topography.js';
+import {nwCreateStructureMeter} from '../src/native/engine/world-structure.js';
+
+const rtWorld=(...entities)=>({world:{entities}});
+const rtRect=(x,y,w,h)=>({outer:[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],holes:[]});
+const rtId=n=>'e:'+'a'.repeat(32)+':'+n;
+const rtBand=(n,outer,deltaMm,parentId=null)=>({id:rtId(n),kind:'terrainBand',origin:'authored',
+ geometry:{kind:'area',z:0,polygons:[outer]},payload:{name:'Shelf',parentId,deltaMm}});
+
+test('RT-01 flat grid, work ceiling, window bounds and pressure',()=>{
+ const p=rtWorld(),input={x:-10,y:-10,size:10,cols:2,rows:2,target:5};
+ const s=nwSurveyTerrain(p,input);
+ assert.equal(s.clearArea,400);assert.equal(s.shortfall,1);assert.equal(s.pressure,1.25);
+ assert.deepEqual(s.patches,[{id:0,bandId:null,heightMm:0,sites:4,isolated:true}]);
+ assert.throws(()=>nwSurveyTerrain(p,input,nwCreateStructureMeter(2)));
+ for(const change of [{size:0},{cols:1000},{x:99999},{target:-1},{y:NaN}])
+  assert.throws(()=>nwSurveyTerrain(p,{...input,...change}),/whole sites/);
+});
+
+test('RT-01 resolves nested and enclosed rims, equal-height supports and closed edges',()=>{
+ const p=rtWorld(rtBand(1,rtRect(-5,-5,60,20),25000),
+  rtBand(2,rtRect(12,-2,16,14),-40000,rtId(1)),rtBand(3,rtRect(41,1,2,2),3000,rtId(1)));
+ const before=structuredClone(p),input={x:0,y:0,cols:11,rows:1,size:5},s=nwSurveyTerrain(p,input);
+ assert.deepEqual(s.patches.map(a=>a.heightMm),[25000,-15000,25000,25000]);
+ assert.equal(s.cells[8].kind,'rim');assert.equal(s.cells[10].kind,'rim');
+ assert.equal(s.cells[3].rimSteps,1);assert.equal(s.ramps.length,0);
+ assert.deepEqual(p,before);assert.deepEqual(nwSurveyTerrain(rtWorld(...p.world.entities.reverse()),input),s);
+ assert(Object.isFrozen(s.cells[0]));
+});
+
+test('RT-01 grades candidate runs and distinguishes a restricted pass',()=>{
+ for(const [rise,mode] of [[5000,'road'],[10000,'foot'],[10001,undefined]]){
+  const s=nwSurveyTerrain(rtWorld(rtBand(1,rtRect(15,-5,30,20),rise)),{x:0,y:0,size:10,cols:3,rows:1});
+  assert.equal(s.ramps[0]?.mode,mode);assert.equal(s.patches.length,2);
+ }
+ const water=(id,y)=>({kind:'waterBody',id,geometry:{kind:'area',polygons:[rtRect(12,y,6,6)]}});
+ const s=nwSurveyTerrain(rtWorld(water('a',2),water('b',22)),{x:0,y:0,size:10,cols:3,rows:3});
+ assert.equal(s.passes,1);assert.equal(s.cells[4].waterSteps,1);assert.equal(s.counts.water,2);
+});
+
+test('RT-01 corridor width, physical occupancy and road isolation',()=>{
+ const junction=(id,y)=>({id,kind:'junction',geometry:{position:{x:-1,y}}});
+ const p=rtWorld(junction('a',-1),junction('b',11),{id:'r',kind:'road',geometry:{interior:[]},payload:{width:4,startId:'a',endId:'b'}},
+  {id:'p',kind:'parcel',geometry:{kind:'area',polygons:[rtRect(22,2,5,4)]}},
+  {id:'t',kind:'accessPath',geometry:{points:[{x:45,y:-2},{x:45,y:12}]},payload:{width:1}});
+ const s=nwSurveyTerrain(p,{x:0,y:0,size:10,cols:5,rows:1});
+ assert.equal(s.counts.occupied,3);assert.equal(s.served,1);assert.equal(s.cells[1].commercial,true);
+ assert.equal(s.cells[3].roadSteps,null);assert.equal(s.patches.length,2);
+});
+
+import {nwArchitectCanvas} from '../src/native/grand-architects.js';
+import {nwMountainPass} from '../src/native/mountain-pass.js';
+import {NW_NATURAL_FORMS,nwNaturalOrder} from '../src/native/natural-order.js';
+import {nwEmptyProject} from '../src/native/engine/world-structure.js';
+import {nwSecureNamespace,nwAppearanceDocumentCapabilities} from '../src/native/engine/preview-host.js';
+import {NW_APP_VERSION} from '../src/native/version.js';
+import {nwLandscapeSeeds} from '../src/native/mountains.js';
+// Build historical editable fixtures for the low-level terrain and property
+// tests here. The standalone Studio no longer assembles Terrain maps.
+function nwMountainWorld(recipe){
+ const p=nwMountainRecipe(recipe),land=p.formatVersion<15&&Object.hasOwn(NW_NATURAL_FORMS,p.form)?nwNaturalOrder(p,nwMountainBands):null;
+ const bands=land?.bands??nwMountainBands(p);
+ return nwBuildLandscape(p,bands,land);
+}
+function nwBuildLandscape(p,bands,land){
+ const pipeline=nwStartGeneration('landscape',p);
+ const ns=nwSecureNamespace(),project=nwEmptyProject(nwSecureNamespace(),ns,p.name);
+ const id=i=>'e:'+ns+':'+(i+1);
+ project.world.entities=bands.map(({name,outer,parent,deltaMm},i)=>({
+  id:id(i),kind:'terrainBand',origin:'generated',geometry:{kind:'area',z:0,polygons:[{outer,holes:[]}]},
+  payload:{name,deltaMm,parentId:parent===null?null:id(parent)}
+ }));
+ let flow=null;
+ const waters=land?.waters??[];
+ for(const {name,waterKind,geometry} of waters)
+  project.world.entities.push({id:id(project.world.entities.length),kind:'waterBody',origin:'generated',geometry,payload:{name,waterKind}});
+ const ground=pipeline.ground(project);
+ if(land){
+  const heights=land.path.map(v=>ground.terrain.surface(v).heightMm);
+  if(!heights.every((h,i)=>Number.isFinite(h)&&(!i||h<=heights[i-1]))||heights[0]-heights.at(-1)!==p.rise*p.levels*1000)
+   throw Error('River endpoints do not form a downhill path.');
+  flow={width:land.width,source:heights[0]/1000,outlet:heights.at(-1)/1000};
+ }
+ project.world.allocation.namespaces[0].highWater=project.world.entities.length;
+ if(p.travel)nwMountainPass(project,p,ground);
+ const {settlement,terraces,roads}=pipeline.settle(project,p,ground);
+ const time=new Date().toISOString();
+ const doc=nwAppearanceDocumentCapabilities({format:'mappo-project',formatVersion:1,appVersion:NW_APP_VERSION,
+  createdAt:time,savedAt:time,documentId:'d:'+nwSecureNamespace(),project,...(p.architecture||p.grounds&&terraces.estates.length?{canvas:nwArchitectCanvas(project,terraces.architecture,null,terraces.estates)}:{})},nwCreateStructureMeter());
+ const {bytes,view,planning}=pipeline.admit(doc);
+ const {plan,document}=view,b=plan.bounds;
+ const size=Math.ceil(Math.max(b.maxX-b.minX,b.maxY-b.minY)/20);
+ const survey=nwSurveyTerrain(document.project,{x:Math.floor((b.maxX+b.minX)/2)-10*size,
+  y:Math.floor((b.maxY+b.minY)/2)-10*size,size,cols:20,rows:20});
+ if(flow){
+  const falls=plan.areas.find(a=>a.waterKind==='river')?.falls??[];
+  if(falls.length!==p.levels||falls.reduce((n,f)=>n+Math.abs(f.riseMm),0)!==(flow.source-flow.outlet)*1000)
+   throw Error('Incomplete river descent. Change the seed or width.');
+  flow.falls=falls.length;
+ }
+ let route=null;
+ if(p.travel){
+  const ramps=plan.roads.filter(r=>r.incline);
+  route={ramps:ramps.length,grade:Math.max(...ramps.map(r=>r.grade)),length:0,bends:0};
+  if(roads){
+   route.branches=roads.branches;
+   route.bridges=roads.branches.filter(b=>b.deck).length;
+  }
+  if(route.grade>p.grade)throw Error('Route exceeds the selected grade limit.');
+  for(const r of plan.roads){
+   route.bends+=r.points.length-2;
+   for(let i=1;i<r.points.length;i++)route.length+=Math.hypot(r.points[i].x-r.points[i-1].x,r.points[i].y-r.points[i-1].y);
+  }
+ }
+ const summary={seeds:nwLandscapeSeeds(p),bands:bands.length,flow,clearSquares:survey.counts.clear,
+  routeMetres:route?.length??0,ramps:route?.ramps??0,districts:settlement?.districts.length??0,
+  squares:settlement?.sites??0,requestedSquares:p.target??0,properties:terraces?.placed??0,
+  ...(p.architecture?{compounds:terraces.architecture.compounds,requestedCompounds:terraces.architecture.requested,
+   auxiliaryBuildings:terraces.architecture.wings,simplified:terraces.architecture.simplified,roofCount:terraces.architecture.wings+terraces.placed}:{}),
+  ...(p.plots?{surveyed:terraces.lots.length,corners:terraces.lots.filter(l=>l.corner).length,yardGain:terraces.lots.reduce((n,l)=>n+l.gain,0)}:{}),
+  ...(p.growth?{satellites:terraces.satellites,plannedSatellites:terraces.plannedSatellites,requestedSatellites:p.growth.satellites,openLots:terraces.gaps.length}:{}),
+  ...(roads?{bridges:route.bridges,approaches:p.hearts.length,exits:p.arteries.exits.length}:{}),requestedProperties:p.homes??0,estates:terraces?.estates?.length??0,requestedEstates:p.estates??0,...(p.hearts?{hearts:terraces.hearts.length}:{})};
+ return {bytes,planning,plan,survey,bands,...(document.canvas?{canvas:document.canvas}:{}),recipe:p,flow,route,settlement,terraces,summary,worldId:document.project.world.id};
+}
+
+import {nwMountainBands,nwMountainRecipe,NW_MOUNTAIN_DEFAULTS} from '../src/native/mountains.js';
+import {nwCreateEditorHost as nwMountainHost} from '../src/native/engine/preview-host.js';
+
+test('RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles',()=>{
+ for(const [i,form] of ['range','plateau','ridge'].entries()){
+  for(const seed of [0,42,4294967295]){
+   const p={...NW_MOUNTAIN_DEFAULTS,form,seed,roughness:seed?100:0,span:seed?240:2400,
+    levels:seed?6:3,rise:seed?100:1,peaks:4-i,bearing:seed?359:90};
+   const {plan,bands,survey,bytes}=nwMountainWorld(p);
+   assert.deepEqual(nwMountainBands(nwMountainRecipe(JSON.parse(JSON.stringify(p)))),bands);
+   assert.notDeepEqual(nwMountainBands({...p,seed:7})[0].outer,bands[0].outer);
+   const tops=plan.areas.filter(a=>a.depth===p.levels);
+   assert.equal(tops.length,form==='range'?p.peaks:1);
+   assert(tops.every(a=>a.heightMm===p.levels*p.rise*1000));
+   assert(survey.counts.rim>0&&survey.counts.clear>0);
+   const doc=JSON.parse(new TextDecoder().decode(bytes));
+   assert.equal(doc.formatVersion,9);assert.deepEqual(doc.requiredDomains,['mappo.terrain/1']);
+   assert(doc.project.world.entities.every(e=>e.kind==='terrainBand'&&e.origin==='generated'));
+  }
+ }
+});
+
+test('RT-02 staged terrain does not touch accepted map and native height edits survive history and reopen',()=>{
+ const host=nwMountainHost(),a=nwMountainWorld(NW_MOUNTAIN_DEFAULTS);
+ host.open(a.bytes);const initial=host.view(),history=host.history();
+ const b=nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'ridge'});
+ assert.notDeepEqual(a.bytes,b.bytes);assert.equal(host.view(),initial);assert.deepEqual(host.history(),history);
+ const leaf=initial.plan.areas.find(e=>e.depth===5);
+ const edit=host.previewLand({operation:'terrain-height',targetId:leaf.id,deltaMm:27000});
+ host.applyMove(edit,edit.effects.map(e=>e.id));
+ const height=h=>h.view().plan.areas.find(e=>e.id===leaf.id).heightMm;
+ assert.equal(height(host),107000);host.undo();assert.equal(height(host),100000);host.redo();
+ const fresh=nwMountainHost();fresh.open(host.save());assert.equal(height(fresh),107000);
+});
+
+test('RT-02 rejects unknown recipes and unsafe or fractional controls',()=>{
+ for(const invalid of [null,{},...Object.entries({formatVersion:2,seed:-1,name:' ',span:0,bearing:360,
+  levels:7,roughness:101,rise:1.5,peaks:5,form:'basin',other:1}).map(([k,v])=>({...NW_MOUNTAIN_DEFAULTS,[k]:v}))])
+  assert.throws(()=>nwMountainWorld(invalid),/recipe/);
+});
+
+test('RT-03 six distinct landforms keep signed elevation, strict containment and recipe replay',()=>{
+ const outlines=new Set();
+ for(const form of ['valley','ravine','canyon','basin','depression','mesa']){
+  const p={...NW_MOUNTAIN_DEFAULTS,form,formatVersion:2,levels:6,span:240,interior:15,roughness:100,bearing:90};
+  const sign=form==='mesa'?1:-1;
+  const world=nwMountainWorld(p),bands=world.bands;
+  assert.equal(bands.length,6);assert.equal(world.survey.counts.water,0);
+  outlines.add(JSON.stringify(bands[0].outer));
+  assert.deepEqual(nwMountainBands(JSON.parse(JSON.stringify(world.recipe))),bands);
+  for(const a of world.plan.areas)assert.equal(a.heightMm,sign*a.depth*20000);
+  assert.equal(world.plan.areas.filter(a=>a.depth===6).length,1);
+  const larger=nwMountainWorld({...p,interior:80});
+  const area=ring=>ring.reduce((sum,a,i)=>{
+   const b=ring[(i+1)%ring.length];return sum+a.x*b.y-a.y*b.x;
+  },0)/2;
+  assert.deepEqual(larger.bands[0].outer,bands[0].outer);
+  assert(area(larger.bands.at(-1).outer)>area(bands.at(-1).outer));
+  assert.equal(JSON.parse(new TextDecoder().decode(world.bytes)).formatVersion,9);
+ }
+ assert.equal(outlines.size,6);
+});
+
+test('RT-03 terrain recipes reject incompatible versions and invalid interior widths',()=>{
+ const p={...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'canyon',interior:40};
+ for(const edit of [{interior:14},{interior:81},{interior:32.5},{interior:null},{form:'constructor'},
+  {form:'range'},{form:'toString'},{formatVersion:1},{formatVersion:3},{extra:true}])
+  assert.throws(()=>nwMountainRecipe({...p,...edit}),/recipe/);
+ const {interior,...missing}=p;
+ assert.throws(()=>nwMountainRecipe(missing),/recipe/);
+});
+
+test('RT-03 accessible construction on a dry basin floor survives archive exchange',()=>{
+ const p={...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'basin',seed:77,span:840,bearing:23,levels:5,roughness:62,rise:7,interior:53};
+ const host=nwMountainHost();host.open(nwMountainWorld(p).bytes);
+ const commit=r=>host.applyMove(r,r.effects.map(e=>e.id));
+ commit(host.previewRoad({operation:'road-draw',nodes:[{x:-55,y:0},{x:55,y:0}],width:5}));
+ const review=host.previewLand({operation:'building-create',minX:0,minY:10,maxX:12,maxY:26,height:4,frontage:'auto'});
+ assert(review.effects.some(e=>e.kind==='access-binding'));commit(review);
+ const restored=nwMountainHost();restored.open(host.save());
+ const s=nwSurveyTerrain(restored.view().document.project,{x:0,y:10,cols:1,rows:1,size:12});
+ assert.equal(s.cells[0].heightMm,-35000);assert.equal(s.counts.occupied,1);assert.equal(s.counts.water,0);
+});
+
+const rtWaterPreset=(form,extra={})=>({...NW_MOUNTAIN_DEFAULTS,formatVersion:3,form,flow:16,pool:60,
+ ...(['fjord','estuary'].includes(form)?{beach:4}:{}),...extra});
+
+test('RT-04 streams connect native waters through consecutive downhill rims with repeatable full banks',async()=>{
+ const {nwGeometryPolygonsContact,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const recipes=[rtWaterPreset('alpine',{seed:63,flow:24,pool:80,levels:6,roughness:100,span:240}),
+  rtWaterPreset('catchment'),rtWaterPreset('fjord',{beach:8}),
+  rtWaterPreset('estuary',{seed:Math.imul(98321173,90)>>>0,flow:20,pool:48,beach:7,roughness:90,levels:5,span:240,bearing:90})];
+ for(const p of recipes){
+  const {flow,plan,bytes}=nwMountainWorld(p),water=plan.areas.filter(a=>a.kind==='waterBody');
+  const river=water.find(a=>a.waterKind==='river'),lakes=water.filter(a=>a.waterKind==='lake');
+  assert.equal(lakes.length,p.form==='alpine'?2:1);
+  assert.equal(water.filter(a=>a.waterKind==='ocean').length,p.beach?1:0);
+  assert.equal(river.falls.length,p.levels);assert.equal(flow.source-flow.outlet,p.rise*p.levels);
+  assert(river.falls.every(f=>Math.sign(f.riseMm)===(p.form==='catchment'?-1:1)));
+  const host=nwMountainHost();host.open(bytes);
+  const terrain=nwPrepareTerrainBands(host.view().document.project.world.entities.filter(e=>e.kind==='terrainBand'));
+  for(const a of water.filter(a=>a!==river)){
+   assert(nwGeometryPolygonsContact(a.polygons,river.polygons,nwCreateStructureMeter()));
+   const heights=new Set(a.polygons[0].outer.map(v=>terrain.surface(v).heightMm));
+   assert.equal(heights.size,1);
+   if(a.waterKind==='ocean')assert(heights.has(0));
+   else assert(heights.has(flow.source*1000)||heights.has(flow.outlet*1000));
+  }
+  const replay=nwMountainWorld(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(replay.plan.areas.map(a=>a.polygons),plan.areas.map(a=>a.polygons));
+  assert.equal(JSON.parse(new TextDecoder().decode(bytes)).formatVersion,9);
+ }
+});
+
+test('RT-04 automatic bridges remain editable on generated rivers after loading',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtWaterPreset('alpine',{span:1000,bearing:0})).bytes);
+ const edit=host.previewLand({operation:'automatic-crossing',edit:{operation:'road-draw',nodes:[{x:0,y:-94},{x:0,y:94}],width:4}});
+ host.applyMove(edit,edit.effects.map(e=>e.id));
+ const fresh=nwMountainHost();fresh.open(host.save());
+ const deck=fresh.view().document.project.world.entities.find(e=>e.kind==='bridgeSpan');
+ assert(deck);
+ const review=fresh.previewLand({operation:'bridge-customize',targetId:deck.id,deckWidth:5});
+ fresh.applyMove(review,review.effects.map(e=>e.id));
+ fresh.undo();fresh.redo();
+ assert.equal(fresh.view().document.project.world.entities.find(e=>e.id===deck.id).payload.deckWidth,5);
+});
+
+test('RT-04 rejects mixed dry recipes and invalid water controls',()=>{
+ for(const change of [{flow:0},{flow:25},{pool:39},{pool:81},{beach:9},{beach:0},{interior:40},{form:'basin'},{formatVersion:2}])
+  assert.throws(()=>nwMountainRecipe({...rtWaterPreset('fjord'),...change}));
+ assert.throws(()=>nwMountainRecipe({...rtWaterPreset('alpine'),beach:3}));
+});
+
+const rtPassRecipe=(fields={})=>({...NW_MOUNTAIN_DEFAULTS,formatVersion:4,travel:'road',journey:'pass',grade:18,...fields});
+
+test('RT-05 passes cross a saddle, preserve the mountain and lengthen under a lower grade limit',()=>{
+ const plain=nwMountainWorld(NW_MOUNTAIN_DEFAULTS);
+ const normal=nwMountainWorld(rtPassRecipe()),gentle=nwMountainWorld(rtPassRecipe({grade:12}));
+ for(const result of [normal,gentle]){
+  assert.deepEqual(result.bands,plain.bands);
+  assert.equal(result.route.ramps,4);
+  assert(result.route.grade<=result.recipe.grade);
+  assert.deepEqual(result.plan.roads.filter(r=>r.incline).map(r=>r.riseMm),[20000,20000,-20000,-20000]);
+  assert.equal(result.plan.roads.length,9);
+  assert.equal(JSON.parse(new TextDecoder().decode(result.bytes)).formatVersion,10);
+  const host=nwMountainHost();host.open(result.bytes);
+  const fresh=nwMountainHost();fresh.open(host.save());
+  assert.deepEqual(fresh.view().plan,result.plan);
+  const replay=nwMountainWorld(JSON.parse(JSON.stringify(result.recipe)));
+  assert.deepEqual(replay.plan.roads.map(r=>r.points),result.plan.roads.map(r=>r.points));
+ }
+ assert(gentle.route.length>normal.route.length);
+ assert(gentle.route.bends>normal.route.bends);
+});
+
+test('RT-05 connected ramp chains alternate with level links, stay dry and support foot descent',async()=>{
+ const {nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ for(const [form,travel,journey] of [['alpine','road','climb'],['catchment','foot','climb'],['fjord','road','pass']]){
+  const wet=rtWaterPreset(form,{rise:12}),p=rtPassRecipe({...wet,travel,journey,grade:travel==='road'?18:30,formatVersion:4});
+  const {bytes,plan,route,flow}=nwMountainWorld(p);
+  assert.equal(flow.falls,p.levels);
+  assert.equal(route.ramps,p.levels*(journey==='pass'?2:1));
+  const entities=JSON.parse(new TextDecoder().decode(bytes)).project.world.entities;
+  const roads=entities.filter(e=>e.kind==='road'),starts=new Map(roads.map(r=>[r.payload.startId,r]));
+  const ends=new Set(roads.map(r=>r.payload.endId));
+  const heads=roads.filter(r=>!ends.has(r.payload.startId));assert.equal(heads.length,1);
+  let current=heads[0],i=0;
+  while(current){
+   assert.equal(current.payload.class,i%2?(travel==='road'?'ramp':'footRamp'):'ordinary');
+   const line=plan.roads.find(r=>r.id===current.id);
+   if(line.incline)assert(line.grade<=p.grade&&Math.abs(line.riseMm)===p.rise*1000);
+   for(const a of plan.areas.filter(a=>a.kind==='waterBody'))
+    assert.equal(nwGeometryPathHitsPolygons(line.points,line.width/2,a.polygons,nwCreateStructureMeter()),false);
+   current=starts.get(current.payload.endId);assert(++i<=roads.length);
+  }
+  assert.equal(i,roads.length);
+  if(form==='catchment')assert(plan.roads.filter(r=>r.incline).every(r=>r.riseMm<0));
+ }
+});
+
+test('RT-05 no partial roads on refusal and no inferred routing in older terrain presets',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(NW_MOUNTAIN_DEFAULTS).bytes);
+ const initial=host.view(),history=host.history();
+ assert.throws(()=>nwMountainWorld(rtPassRecipe({span:240,rise:100,levels:6,form:'ridge'})),/No safe route/);
+ assert.equal(host.view(),initial);assert.deepEqual(host.history(),history);
+ for(const bad of [{grade:26},{grade:4},{grade:12.5},{travel:'foot',grade:51},{travel:'auto'},{journey:'loop'},{formatVersion:3}])
+  assert.throws(()=>nwMountainRecipe(rtPassRecipe(bad)));
+ for(const p of [NW_MOUNTAIN_DEFAULTS,{...NW_MOUNTAIN_DEFAULTS,formatVersion:2,form:'basin',interior:50},rtWaterPreset('estuary')])
+  assert.equal(nwMountainWorld(p).plan.roads.length,0);
+});
+
+test('RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling',()=>{
+ const p=rtPassRecipe({seed:284,form:'plateau',span:1200,levels:6,rise:25,roughness:98,bearing:329});
+ const {route,recipe,plan}=nwMountainWorld(p);
+ assert.equal(recipe.grade,18);assert(route.grade<=17);assert.equal(route.ramps,12);
+ assert.deepEqual(plan.roads.map(r=>r.points),nwMountainWorld({...p,grade:17}).plan.roads.map(r=>r.points));
+});
+
+const rtGround=(fields={})=>rtPassRecipe({formatVersion:5,target:72,siting:'distributed',...fields});
+test('RT-06 same route, different centers, distributed growth and reproducible editable regions',()=>{
+ const road=nwMountainWorld(rtPassRecipe()),low=nwMountainWorld(rtGround({siting:'lowland'}));
+ const high=nwMountainWorld(rtGround({siting:'summit'})),spread=nwMountainWorld(rtGround());
+ assert.equal(road.settlement,null);assert.equal(low.settlement.districts[0].height,0);
+ assert.equal(high.settlement.districts[0].height,40); // reachable saddle, not an isolated summit
+ assert(spread.settlement.levels>=2);
+ for(const s of [low,high,spread]){
+  assert.deepEqual(s.plan.roads.map(r=>r.points),road.plan.roads.map(r=>r.points));
+  const host=nwMountainHost();host.open(s.bytes);
+  const {entities,relations}=host.view().document.project.world;
+  const owner=entities.filter(e=>e.kind==='settlement'),regions=entities.filter(e=>e.kind==='region');
+  assert.equal(owner.length,1);assert.equal(regions.length,s.settlement.districts.length);
+  for(const d of regions)assert(relations.some(r=>r.kind==='admin-owner'&&r.sourceId===d.id&&r.targetId===owner[0].id));
+  assert(!entities.some(e=>['building','parcel'].includes(e.kind)));
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().plan,s.plan);
+  assert.deepEqual(nwMountainWorld(JSON.parse(JSON.stringify(s.recipe))).settlement,s.settlement);
+ }
+});
+
+test('RT-06 district footprints reserve only clear grid cells on one level and report shortfalls',async()=>{
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwSurveyTerrain}=await import('../src/native/topography.js');
+ const p=rtGround({seed:388,form:'estuary',span:2130,levels:6,rise:18,roughness:92,bearing:167,flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront'});
+ const result=nwMountainWorld(p),base=nwMountainHost();
+ const {siting,target,...plain}=p;base.open(nwMountainWorld({...plain,formatVersion:4}).bytes);
+ assert(result.settlement.districts[0].waterSteps<=2);
+ for(const d of result.settlement.districts){
+  const xs=d.polygon.outer.map(v=>v.x),ys=d.polygon.outer.map(v=>v.y),x=Math.min(...xs),y=Math.min(...ys);
+  const {cells}=nwSurveyTerrain(base.view().document.project,{x:x-10,y:y-10,size:10,cols:2+(Math.max(...xs)-x)/10,rows:2+(Math.max(...ys)-y)/10});
+  const m=nwCreateStructureMeter(),inside=cells.filter(c=>nwGeometryPointLocation({x:c.x+5,y:c.y+5},[d.polygon],m)==='inside');
+  assert.equal(inside.length,d.sites);assert(inside.every(c=>c.kind==='clear'&&c.heightMm===1000*d.height));
+  assert(inside.some(c=>c.roadSteps===1&&c.x+5===d.center.x&&c.y+5===d.center.y));
+ }
+ const small=nwMountainWorld(rtGround({span:360,rise:4,target:200,journey:'climb',travel:'foot'})).settlement;
+ assert(small.shortfall>0);assert.equal(small.sites+small.shortfall,200);
+});
+
+test('RT-06 rejects malformed plans and waterfront without water, preserves older terrain',()=>{
+ for(const bad of [{target:0},{target:201},{target:1.5},{siting:'hill'},{grade:26},{travel:'none'},{formatVersion:4},{mystery:1}])
+  assert.throws(()=>nwMountainRecipe(rtGround(bad)));
+ assert.throws(()=>nwMountainWorld(rtGround({siting:'waterfront'})),/needs a landscape with water/);
+ for(const siting of ['highland','defensive','mountainside','valley']){
+  const s=nwMountainWorld(rtGround({siting,travel:'foot',target:1})).settlement;
+  assert.equal(s.sites,1);assert.equal(s.districts[0].approach,1.6);
+ }
+});
+
+const rtTerrace=(fields={})=>rtGround({formatVersion:6,homes:12,lots:'compact',...fields});
+test('RT-07 lots, entrances and pitched roofs fit the assigned dry terrace, including a foot trail and shoreline',async()=>{
+ const {nwGeometryPointLocation,nwGeometryWorldPolygons,nwGeometryPolygonsContact,nwSegmentRelation,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ for(const p of [rtTerrace(),rtTerrace({seed:388,form:'estuary',span:2130,levels:6,rise:18,roughness:92,bearing:167,flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront'}),
+  rtTerrace({form:'canyon',interior:39,seed:523,span:1770,rise:19,roughness:78,bearing:352,travel:'foot',grade:30,siting:'valley'})]){
+  const s=nwMountainWorld(p),host=nwMountainHost();host.open(s.bytes);
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().plan,s.plan);
+  const project=fresh.view().document.project,{entities,relations}=project.world,m=nwCreateStructureMeter();
+  nwValidateRelationships(project,m,{strictConnectivity:true});
+  const byKind=k=>entities.filter(e=>e.kind===k),area=e=>nwGeometryWorldPolygons(e,m);
+  const terrain=nwPrepareTerrainBands(byKind('terrainBand'),m);
+  const next=(e,k)=>entities.find(v=>v.id===relations.find(r=>r.sourceId===e.id&&r.kind===k)?.targetId);
+  for(const k of ['parcel','building','accessPath'])assert.equal(byKind(k).length,s.terraces.placed);
+  assert(s.terraces.placed>0);assert.equal(s.terraces.shortfall+s.terraces.placed,p.homes);
+  for(const b of byKind('building')){
+   const path=next(b,'access-binding'),road=next(path,'connection'),district=next(b,'admin-owner');
+   assert.equal(road.payload.class,'ordinary');assert.equal(b.payload.functionalClass,'access-required');
+   const lots=byKind('parcel').filter(l=>area(b)[0].outer.every(v=>nwGeometryPointLocation(v,area(l),m)==='inside'));
+   assert.equal(lots.length,1);const lot=lots[0];assert.equal(next(lot,'admin-owner'),district);
+   const ring=area(lot)[0].outer,border=area(district)[0].outer;
+   const support=terrain.surface(ring[0],m).bandId;
+   for(const [i,v] of ring.entries()){
+    assert.equal(nwGeometryPointLocation(v,area(district),m),'inside');
+    for(const [j,a] of border.entries())assert.equal(nwSegmentRelation(v,ring[(i+1)%4],a,border[(j+1)%border.length],m),'disjoint');
+   }
+   for(const v of [...ring,...area(b)[0].outer,...path.geometry.points])
+    assert.equal(terrain.surface({x:v.x,y:v.y},m).bandId,support);
+   for(const e of [...byKind('waterBody'),...byKind('parcel')])if(e!==lot)assert(!nwGeometryPolygonsContact(area(lot),area(e),m));
+   const roof=nwPitchedRoof(s.plan.areas.find(e=>e.id===b.id));
+   assert(roof.every(part=>part.groups.length>=2&&!part.fallback));
+  }
+ }
+});
+
+test('RT-07 uses usable frontage, preserves previous recipes and replays smaller or larger homes',()=>{
+ const small=nwMountainWorld(rtTerrace()),large=nwMountainWorld(rtTerrace({lots:'spacious'}));
+ assert.equal(small.terraces.placed,12);assert(large.terraces.placed<small.terraces.placed);
+ assert(small.terraces.counts.every(n=>n>0));
+ const prior=nwMountainWorld(rtGround());assert(!prior.plan.areas.some(a=>a.kind==='building'));
+ assert.deepEqual(small.settlement,prior.settlement);
+ const shapes=s=>s.plan.areas.filter(e=>['building','parcel'].includes(e.kind)).map(e=>e.polygons);
+ assert.deepEqual(shapes(nwMountainWorld(JSON.parse(JSON.stringify(small.recipe)))),shapes(small));
+ assert.deepEqual(new Set(small.plan.areas.filter(a=>a.kind==='building').map(a=>a.polygons[0].outer.length)),new Set([4,6,8]));
+ const basin=nwMountainWorld(rtTerrace({form:'basin',span:940,seed:3,levels:6,rise:6,roughness:69,target:120,siting:'lowland',journey:'climb',interior:45}));
+ assert(basin.terraces.placed>0&&basin.terraces.shortfall>0);
+});
+
+test('RT-07 malformed requests and unusable land cannot replace an accepted map',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtGround()).bytes);
+ const initial=host.view(),history=host.history();
+ for(const bad of [{homes:0},{homes:61},{homes:1.5},{lots:'none'},{lots:'constructor'},{formatVersion:5},{siting:'town'},{extra:true}])
+  assert.throws(()=>nwMountainRecipe(rtTerrace(bad)));
+ assert.throws(()=>nwMountainWorld(rtTerrace({target:1,lots:'spacious'})),/No terrace home/);
+ assert.equal(initial,host.view());assert.deepEqual(history,host.history());
+});
+
+const rtEstate=(fields={})=>rtTerrace({formatVersion:7,estate:'keep',estates:3,...fields});
+test('RT-08 dry estates contain one connected main structure, detached wings and pitched roofs',async()=>{
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwGeometryWorldPolygons,nwGeometryPointLocation,nwPrepareTerrainBands}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const outlines=new Set();
+ for(const estate of ['keep','abbey','manor','temple','farm','inn','smithy','merchant']){
+  const s=nwMountainWorld(rtEstate({estate})),host=nwMountainHost();host.open(s.bytes);
+  const reopened=nwMountainHost();reopened.open(host.save());
+  assert.deepEqual(reopened.view().plan,s.plan);
+  const project=reopened.view().document.project,m=nwCreateStructureMeter();
+  nwValidateRelationships(project,m,{strictConnectivity:true});
+  const {entities,relations}=project.world,kind=k=>entities.filter(e=>e.kind===k);
+  const terrain=nwPrepareTerrainBands(kind('terrainBand'),m);
+  const wings=kind('building').filter(b=>b.payload.functionalClass==='decorative');
+  assert.equal(s.terraces.estates.length,3);
+  assert.equal(kind('accessPath').length,s.terraces.placed);
+  assert.equal(kind('parcel').length,s.terraces.placed);
+  assert.equal(wings.length,s.terraces.estates.reduce((n,row)=>n+row.auxiliaries.length,0));
+  for(const b of wings){
+   assert.deepEqual(b.payload.ports,[]);assert(!b.payload.label);
+   assert(!relations.some(r=>r.kind==='access-binding'&&r.sourceId===b.id));
+  }
+  for(const d of s.terraces.estates){
+   assert.equal(d.kind,estate);assert(d.auxiliaries.length>=2);
+   const plot=[{outer:d.plot,holes:[]}];
+   const members=kind('building').filter(b=>nwGeometryWorldPolygons(b,m)[0].outer.every(v=>nwGeometryPointLocation(v,plot,m)==='inside'));
+   assert.equal(members.length,1+d.auxiliaries.length);
+   const principals=members.filter(b=>b.payload.functionalClass==='access-required');
+   assert.equal(principals.length,1);
+   assert(relations.some(r=>r.kind==='access-binding'&&r.sourceId===principals[0].id));
+   const polygon=principals[0].geometry.polygons[0];
+   assert.equal(polygon.holes.length,['keep','abbey'].includes(estate)?1:0);
+   outlines.add(JSON.stringify(polygon));
+   for(const b of members){
+    const area=s.plan.areas.find(a=>a.id===b.id);
+    assert(nwPitchedRoof(area).every(part=>!part.fallback&&part.groups.length>=2));
+    for(const v of area.polygons[0].outer)assert.equal(terrain.surface({x:v.x,y:v.y},m).heightMm,d.height*1000);
+   }
+  }
+ }
+ assert(outlines.size>=8);
+});
+
+test('RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes',()=>{
+ const s=nwMountainWorld(rtEstate()),prior=nwMountainWorld(rtTerrace());
+ assert.deepEqual(s.settlement,prior.settlement);
+ assert.equal(prior.terraces.estates,undefined);
+ assert.equal(s.terraces.estates[0].height,40);
+ assert.equal(new Set(s.terraces.estates.map(d=>d.height)).size,3);
+ const p=rtEstate({estate:'auto',travel:'foot',grade:30,journey:'climb',estates:6});
+ const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert(a.terraces.estateShortfall>0);assert.equal(a.terraces.estates.length+a.terraces.estateShortfall,6);
+ assert.deepEqual(a.terraces,b.terraces);
+ assert.deepEqual(a.plan.areas.map(v=>v.polygons),b.plan.areas.map(v=>v.polygons));
+ for(const bad of [{estate:'castle'},{estate:'constructor'},{estates:0},{estates:7},{estates:1.5},{homes:2},{formatVersion:6},{extra:1}])
+  assert.throws(()=>nwMountainRecipe(rtEstate(bad)));
+});
+
+test('RT-08 narrow ridge reports zero estates separately from ordinary properties',()=>{
+ const s=nwMountainWorld(rtEstate({seed:152,form:'ridge',span:1240,levels:3,rise:16,roughness:62,
+  siting:'mountainside',target:120,travel:'foot',grade:30,lots:'spacious',estate:'smithy'}));
+ assert(s.terraces.placed>0);assert.equal(s.terraces.estates.length,0);assert.equal(s.terraces.estateShortfall,3);
+ assert.equal(s.plan.areas.filter(a=>a.kind==='building').length,s.terraces.placed);
+});
+
+import {nwDomainPlan,nwSuggestStreet} from '../src/native/domain.js';
+import {nwEncodeNativeDocument as domainBytes} from '../src/native/engine/world-archive.js';
+function domainHost(d){
+ const host=nwMountainHost();host.open(domainBytes(d));return host;
+}
+test('RT-09 | authored heights, street proposal, protected reserve and independent copy',()=>{
+ const d=JSON.parse(new TextDecoder().decode(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes));
+ for(const e of d.project.world.entities)e.origin='authored';
+ const host=domainHost(d),base=host.view(),history=host.history(),street=nwSuggestStreet(base);
+ const reserves=[[{x:210,y:210},{x:250,y:250}]];
+ const s=nwDomainPlan(base,{street,reserves}),copy=nwMountainHost();copy.open(s.bytes);
+ assert.deepEqual(copy.view().document.project,s.document.project);
+ assert.notEqual(s.document.documentId,d.documentId);
+ const entities=s.document.project.world.entities;
+ assert.deepEqual(entities.filter(e=>!s.added.includes(e.id)),base.document.project.world.entities);
+ assert(entities.some(e=>e.kind==='region'&&e.origin==='authored'));
+ assert(s.newRoad&&s.terraces.placed>0);
+ assert.throws(()=>nwDomainPlan(base,{street,reserves:[[{x:-5000,y:-5000},{x:5000,y:5000}]]}),/protected land/);
+ assert.throws(()=>nwDomainPlan(base,{street,rebuild:'false'}),/Replan/);
+ assert.equal(host.view(),base);assert.deepEqual(host.history(),history);
+});
+test('RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld(rtEstate()).bytes);
+ const base=host.view(),world=base.document.project.world;
+ const regionId=world.entities.find(e=>e.kind==='region').id;
+ const opts={regionId,rebuild:true},s=nwDomainPlan(base,opts),after=s.document.project.world;
+ assert(s.removed.length&&s.terraces.placed);
+ assert.deepEqual(after.entities.filter(e=>!s.added.includes(e.id)),world.entities.filter(e=>!s.removed.includes(e.id)));
+ assert.deepEqual(after.relations.filter(r=>!s.added.includes(r.sourceId)&&!s.added.includes(r.targetId)),
+  world.relations.filter(r=>!s.removed.includes(r.sourceId)&&!s.removed.includes(r.targetId)));
+ const targetId=s.removed[0];
+ for(const mutate of [w=>w.policies.locks.push({targetId,aspect:'geometry'}),
+  w=>w.policies.rules.push({targetId:regionId,actor:'manual',action:'retire',decision:'deny'}),
+  w=>w.entities.find(e=>e.id===targetId).origin='authored']){
+  const d=structuredClone(base.document);mutate(d.project.world);
+  const guarded=domainHost(d),v=guarded.view();
+  assert.throws(()=>nwDomainPlan(v,opts),/protected|locked/);assert.equal(guarded.view(),v);
+ }
+ assert.equal(host.view(),base);
+});
+
+import {nwRollLandscape} from '../src/native/mountains.js';
+const rtCharter=p=>({...p,baseVersion:p.formatVersion,formatVersion:8,waterSeed:245,civilizationSeed:1713,
+ locks:{terrain:true,water:false,civilization:false}});
+test('RT-10 | river seed moves the free channel without moving terrain or breaking downhill flow',()=>{
+ for(const form of ['alpine','catchment','estuary','fjord']){
+  const p=rtCharter(rtWaterPreset(form)),a=nwMountainWorld(p),b=nwMountainWorld({...p,waterSeed:1713});
+  assert.deepEqual(a.bands,b.bands);assert.deepEqual(a.bands,nwMountainBands(rtWaterPreset(form)));
+  const water=s=>s.plan.areas.find(e=>e.waterKind==='river').polygons;
+  assert.notDeepEqual(water(a),water(b));assert.equal(a.flow.falls,p.levels);assert.equal(b.flow.falls,p.levels);
+  assert.deepEqual(water(nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)))),water(a));
+ }
+});
+test('RT-10 | settlement changes beside unchanged roads, seed locks survive export, legacy recipes stay separate',()=>{
+ const p=rtCharter(rtEstate()),a=nwMountainWorld(p),b=nwMountainWorld({...p,civilizationSeed:245});
+ assert.deepEqual(a.bands,b.bands);
+ assert.deepEqual(a.plan.roads.map(r=>r.points),b.plan.roads.map(r=>r.points));
+ assert.notDeepEqual(a.plan.areas.filter(e=>e.kind==='building').map(e=>e.polygons),b.plan.areas.filter(e=>e.kind==='building').map(e=>e.polygons));
+ assert.equal(a.summary.properties,a.terraces.placed);assert.equal(a.summary.estates,a.terraces.estates.length);
+ const q=nwRollLandscape(p,'all');
+ assert.equal(q.waterSeed,p.waterSeed);assert.equal(q.seed,p.seed);assert.notEqual(q.civilizationSeed,p.civilizationSeed);
+ assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(q))),q);assert(Object.isFrozen(q.locks));
+ for(const layer of ['water','terrain','missing'])assert.throws(()=>nwRollLandscape(p,layer));
+ assert.throws(()=>nwRollLandscape({...p,locks:{...p.locks,civilization:true}},'all'));
+ for(const bad of [{locks:null},{locks:{...p.locks,terrain:1}},{locks:{...p.locks,extra:true}},{baseVersion:8},{baseVersion:3},
+  {waterSeed:-0},{waterSeed:2**32},{civilizationSeed:1.5},{civilizationSeed:-1},{unknown:true}]){
+  assert.throws(()=>nwMountainRecipe({...p,...bad}));
+ }
+ assert.equal(nwMountainRecipe(rtEstate()).formatVersion,7);
+});
+test('RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {api}=nwCreatePlaygroundSession(),w=api.world;
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const base=w.getSnapshot(),text=JSON.stringify(w.getLandscapeContract().example);
+ assert(api.capabilities.includes('world.landscapeCharter'));
+ assert.throws(()=>w.inspectLandscapePreset({text:' '.repeat(4097)}));
+ assert.throws(()=>w.rerollLandscapePreset({text,layer:'terrain'}));
+ const next=w.rerollLandscapePreset({text,layer:'all'}),info=w.inspectLandscapePreset({text});
+ assert.equal(next.effectiveSeeds.terrain,info.effectiveSeeds.terrain);
+ assert.notEqual(next.effectiveSeeds.water,info.effectiveSeeds.water);
+ const a=w.previewLandscape({text}),b=w.previewLandscape({text:next.text});
+ assert(Object.isFrozen(a.summary.seeds));assert.equal(a.summary.water.counts.river,1);
+ assert.throws(()=>w.applyGeneration({previewId:a.previewId,replace:true}),/expired/);
+ assert.throws(()=>w.applyGeneration({previewId:b.previewId,replace:false}),/replacement/);
+ w.cancelGeneration({previewId:b.previewId});
+ assert.throws(()=>w.applyGeneration({previewId:b.previewId,replace:true}),/expired/);
+ assert.deepEqual(w.getSnapshot(),base);
+ const c=w.previewLandscape({text});
+ w.applyGeneration({previewId:c.previewId,replace:true});
+ assert.deepEqual(w.getSnapshot().project,JSON.parse(c.archive).project);assert.equal(w.getGenerationPreset(),c.text);
+ const norm=()=>JSON.stringify(w.getSnapshot().project).replace(/[a-f0-9]{32}/g,'id');
+ const previous=norm();w.reset({replace:true});assert.equal(norm(),previous);
+});
+
+import {nwStartGeneration,nwCurrentPlan} from '../src/native/generation-foundation.js';
+import {nwPlanningGround,nwPlanCapacity,nwReserveProperties,nwPlanningBlocks} from '../src/native/planning-ground.js';
+import {NW_LIMITS as ruLimits} from '../src/native/engine/world-structure.js';
+test('RU-02 | flat source keeps zero seed overrides and separates counts from square targets',async()=>{
+ const {nwStudioContract,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
+ const p=structuredClone(nwStudioContract().presets.village);
+ p.locks={roads:0,parcels:123};
+ const draft=nwStartGeneration('flat',p);
+ assert.deepEqual(draft.ground().at({x:0,y:0}),{kind:'surface',bandId:null,heightMm:0,wet:false});
+ const {planning:s,bytes}=nwStudioTown(p);
+ assert.equal(s.seeds.sections.roads,0);assert.equal(s.seeds.sections.parcels,123);
+ assert.equal(s.seeds.sections.buildings,p.seed);assert.equal(s.seeds.terrain,null);
+ assert.deepEqual(s.requested,{mainBuildings:18,squares:0,properties:0,estates:0});
+ assert(Object.isFrozen(s.seeds.sections)&&Object.isFrozen(s.before)&&Object.isFrozen(s.counts));
+ const d=JSON.parse(new TextDecoder().decode(bytes));
+ assert.equal(d.planning,undefined);assert.equal(d.project.planning,undefined);
+ assert.equal(s.after.entities,d.project.world.entities.length);
+ assert.equal(s.after.freeRelations,ruLimits.relations+s.counts.parcels-d.project.world.relations.length);
+ assert.throws(()=>nwStartGeneration('existing',p),/source/);
+});
+test('RU-02 | a common ground query distinguishes cliffs, negative support and wet boundaries',()=>{
+ const land=rtWorld(rtBand(1,rtRect(-10,-10,40,40),-8000),
+  {id:rtId(2),kind:'waterBody',geometry:{polygons:[rtRect(2,2,8,8)]}});
+ const g=nwPlanningGround(land.world);
+ assert.equal(g.at({x:-10,y:0}).kind,'cliff');
+ assert.deepEqual(g.at({x:2,y:5}),{kind:'surface',bandId:rtId(1),heightMm:-8000,wet:true});
+ assert.equal(g.at({x:1,y:5}).wet,false);
+ const p=rtCharter(rtWaterPreset('alpine')),s=nwMountainWorld(p).planning;
+ assert.equal(s.seeds.water,p.waterSeed);assert.equal(s.seeds.civilization,null);
+ assert.equal(s.counts.waters,3);assert(s.counts.bands>0);assert.deepEqual(s.locked,['terrain']);
+});
+test('RU-02 | capacity checks both limits, exact fits and metropolitan reserve before writing',()=>{
+ const world={entities:Array(9151),relations:Array(10120)};
+ const before=nwPlanCapacity(world);
+ assert.equal(before.freeEntities,65);assert.equal(before.freeRelations,120);
+ nwReserveProperties(world,21,2,1);
+ assert.throws(()=>nwReserveProperties(world,22),/Remaining capacity is 65 entities and 120 relationships/);
+ const tight={entities:[],relations:Array(ruLimits.relations-4)};
+ nwReserveProperties(tight,1);
+ assert.throws(()=>nwReserveProperties(tight,1,0,1),/relationships/);
+ assert.throws(()=>nwPlanCapacity(world,-1,0));
+ assert.deepEqual(nwPlanCapacity(world),before);
+ assert.deepEqual([...nwPlanningBlocks({policies:{locks:[{targetId:'r'}],rules:[]},relations:[{id:'r',sourceId:'a',targetId:'b'}]})],['r','a','b']);
+});
+test('RU-02 | existing project preview preserves reservations and expires even on equal revision across editors',()=>{
+ const bytes=nwMountainWorld(rtGround()).bytes;
+ const host=nwMountainHost(),other=nwMountainHost();host.open(bytes);other.open(bytes);
+ const base=host.view(),regions=base.document.project.world.entities.filter(e=>e.kind==='region').map(e=>e.id);
+ const result=nwDomainPlan(base,{regionId:regions[0],homes:4});
+ const plan=result.planning;
+ assert.equal(plan.revision,base.revision);assert.equal(plan.before.entities,base.document.project.world.entities.length);
+ assert.deepEqual(plan.reservedRegions,regions.slice(1));
+ assert.equal(plan.after.entities-plan.before.entities,result.added.length);
+ assert.equal(plan.requested.mainBuildings,0);assert.equal(plan.requested.properties,4);assert.equal(plan.requested.squares,100);
+ assert(nwCurrentPlan(plan,host.view()));assert(!nwCurrentPlan(plan,other.view()));assert(!nwCurrentPlan(structuredClone(plan),base));
+ host.open(bytes);assert(!nwCurrentPlan(plan,host.view()));
+});
+
+import {nwSurveySuitability,nwSurveyWindow} from '../src/native/land-survey.js';
+function ruSurveyMap(...entities){
+ return {world:{entities,relations:[],policies:{locks:[],rules:[]}}};
+}
+test('RU-03 | stable center ranks, separation, edge clamping and work budget',()=>{
+ const p=ruSurveyMap(),b={minX:-10,minY:-10,maxX:10,maxY:10};
+ const w=nwSurveyWindow(b),s=nwSurveySuitability(p,w);
+ assert.deepEqual(s.centers.map(a=>a.i).slice(0,1),[275]);
+ assert.equal(s.centers.length,3);
+ for(const a of s.centers)for(const b of s.centers)if(a!==b)assert(Math.hypot(a.x-b.x,a.y-b.y)>=40);
+ assert(Object.isFrozen(s.sites[0]));assert.deepEqual(s,nwSurveySuitability(p,w));
+ assert.deepEqual(s.expansion,[]);assert.deepEqual(s.upland,[]);
+ assert.equal(nwSurveySuitability(p,nwSurveyWindow(b,{x:100000,y:-100000},10)).x,99760);
+ assert.throws(()=>nwSurveySuitability(p,w,nwCreateStructureMeter(4)));
+});
+test('RU-03 | public level reach respects masks, road rights, locks and denials',()=>{
+ const point=id=>({id,kind:'junction',geometry:{position:{x:4,y:id==='a'?-1:11}}});
+ const road={kind:'road',id:'r',geometry:{interior:[]},payload:{startId:'a',endId:'b',width:2,class:'ordinary',rights:'public'}};
+ const p=ruSurveyMap(point('a'),point('b'),road,{kind:'region',id:'z',geometry:{polygons:[rtRect(22,2,4,4)]}});
+ const run=()=>nwSurveySuitability(p,{x:0,y:0,size:10,cols:5,rows:1});
+ const before=structuredClone(p),s=run();
+ assert.deepEqual(s.expansion.map(a=>a.i),[1]);assert(s.cells[2].reserved);assert.equal(s.sites[2],null);
+ assert.equal(s.sites[3].growth,null);assert.deepEqual(p,before);
+ road.payload.rights='private';assert.equal(run().served,0);
+ road.payload.rights='public';road.payload.class='ramp';assert.equal(run().served,0);
+ road.payload.class='ordinary';p.world.policies.locks.push({targetId:'r'});assert.equal(run().served,0);
+ p.world.policies.locks=[];p.world.policies.rules.push({targetId:'r',decision:'deny'});assert.equal(run().served,0);
+});
+test('RU-03 | water, cliff runs and negative ground retain distinct support',()=>{
+ const water={kind:'waterBody',id:'water',geometry:{kind:'area',polygons:[rtRect(42,2,3,3)]}};
+ const p=ruSurveyMap(rtBand(1,rtRect(15,-5,20,20),5000),water);
+ const run=()=>nwSurveySuitability(p,{x:0,y:0,size:10,cols:5,rows:1});
+ const s=run();assert.equal(s.upland[0].i,2);assert.equal(s.ramps[0].grade,.25);
+ assert.equal(s.sites[1],null);assert.equal(s.sites[4],null);assert.equal(s.sites[2].water,7);
+ p.world.entities[0].payload.deltaMm=-5000;
+ assert.equal(run().upland.length,0);assert.equal(run().cells[2].heightMm,-5000);
+ p.world.policies.locks.push({targetId:rtId(1)});assert.equal(run().sites[2],null);
+});
+
+const ruAnchor=(kind,strength=100,position=null)=>({kind,strength,position});
+const ruRealm=(hearts,base=rtTerrace({journey:'climb',lots:'village'}))=>({...base,formatVersion:9,heartBase:base.formatVersion,hearts});
+test('RU-04 | strict optional v9, immutable hearts, independent seed locks and bounded requests',()=>{
+ const p=ruRealm([ruAnchor('castle',25,[0,100]),ruAnchor('market',200)],rtCharter(rtEstate()));
+ const restored=nwMountainRecipe(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(restored,p);assert(Object.isFrozen(restored.hearts[0].position));
+ const next=nwRollLandscape(restored,'civilization');
+ assert.deepEqual(next.hearts,p.hearts);assert.notEqual(next.civilizationSeed,p.civilizationSeed);assert.equal(next.seed,p.seed);
+ for(const hearts of [[],Array(4).fill(ruAnchor('hall')),[null],[ruAnchor('tower')],[ruAnchor('temple',24)],[ruAnchor('green',201)],
+  [ruAnchor('green',100,[0,101])],[ruAnchor('market',100,[.5,0])],[{...ruAnchor('green'),extra:true}]]){
+  assert.throws(()=>nwMountainRecipe({...p,hearts}));
+ }
+ assert.throws(()=>nwMountainRecipe({...p,heartBase:9}));
+ assert.throws(()=>nwMountainRecipe({...p,homes:3}));
+ assert.throws(()=>nwMountainRecipe({...rtTerrace(),hearts:p.hearts}));
+});
+test('RU-04 | all civic roles, independent open green, working doors and reproducible ownership',()=>{
+ for(const [kinds,expected] of [[['castle','market','temple'],['keep','merchant','temple']],[['hall','green','crossroads'],['manor',null,'inn']]]){
+  const p=ruRealm(kinds.map(k=>ruAnchor(k)));
+  const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+  assert.deepEqual(a.terraces,b.terraces);assert.deepEqual(a.settlement,b.settlement);
+  assert.deepEqual(a.terraces.hearts.map(h=>h.landmark),expected);
+  assert(a.settlement.districts.every(d=>kinds[d.influence]));
+  const host=nwMountainHost();host.open(a.bytes);
+  const w=host.view().document.project.world;
+  assert.equal(w.entities.filter(e=>e.kind==='parcel').length,a.terraces.placed+Number(kinds.includes('green')));
+  assert.equal(w.relations.filter(e=>e.kind==='access-binding').length,a.terraces.placed);
+  for(const h of a.terraces.hearts){
+   assert(w.entities.some(e=>e.kind==='parcel'&&JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(h.plot)));
+  }
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project,host.view().document.project);
+ }
+});
+test('RU-04 | siting changes civic elevation and influence changes growth without moving roads or terrain',()=>{
+ const run=(...hearts)=>nwMountainWorld(ruRealm(hearts));
+ const low=run(ruAnchor('market')),high=run(ruAnchor('castle'));
+ assert(high.terraces.hearts[0].height>low.terraces.hearts[0].height);
+ const fixed=s=>JSON.stringify(JSON.parse(new TextDecoder().decode(s.bytes)).project.world.entities.filter(e=>['road','terrainBand','junction'].includes(e.kind))).replace(/[a-f0-9]{32}/g,'id');
+ assert.equal(fixed(low),fixed(high));
+ const west=run(ruAnchor('hall',100,[0,50])),east=run(ruAnchor('hall',100,[100,50]));
+ assert(west.settlement.districts[0].center.x<east.settlement.districts[0].center.x);
+ const a=run(ruAnchor('market',50),ruAnchor('castle',150)),b=run(ruAnchor('market',150),ruAnchor('castle',50));
+ assert(a.settlement.districts[0].sites<b.settlement.districts[0].sites);
+ assert.equal(fixed(a),fixed(b));
+});
+test('RU-04 | current-map site and exceptions preserve authored records and the original view',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),hearts=[ruAnchor('market')];
+ const a=nwDomainPlan(base,{street,hearts});
+ assert.equal(a.terraces.hearts[0].landmark,'merchant');
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{street,hearts,reserves:[[{x:-5000,y:-5000},{x:5000,y:5000}]]}),/protected/);
+ assert.equal(host.view(),base);
+});
+test('RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const {api}=nwCreatePlaygroundSession(),w=api.world;
+ assert(!w.getLandscapeContract().versions.includes(9));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const text=JSON.stringify(ruRealm([ruAnchor('temple')]));
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:text}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
+});
+
+const ruRoads=(base,layout='organic',water='auto',exits=[])=>({...base,formatVersion:10,arteries:{layout,water,exits}});
+const ruTide=()=>ruRealm(['market','castle','temple'].map(k=>ruAnchor(k)),{...rtCharter(rtEstate()),
+ name:'Tideward',seed:388,form:'estuary',span:2130,levels:6,rise:18,peaks:3,roughness:92,bearing:167,
+ flow:12,pool:73,beach:2,journey:'climb',grade:16,siting:'waterfront',homes:8,estate:'merchant',estates:1,civilizationSeed:245});
+test('RU-05 | optional road charter rejects invalid policies, dry bridge demands and repeated exits',()=>{
+ const base=ruRealm([ruAnchor('market')]),p=ruRoads(base);
+ assert.deepEqual(nwMountainRecipe(p),p);assert(Object.isFrozen(nwMountainRecipe(p).arteries.exits));
+ for(const change of [{water:'ford'},{layout:'chaos'},{exits:['north','north']},{exits:['side']},{exits:'east'},{extra:0}])
+  assert.throws(()=>nwMountainRecipe({...p,arteries:{...p.arteries,...change}}));
+ assert.throws(()=>nwMountainRecipe({...base,arteries:p.arteries}));
+ assert.throws(()=>nwMountainWorld(ruRoads(base,'direct','bridge')),/bridge needs water/);
+});
+test('RU-05 | connected approaches serve every heart and keep distinct directional gates, slopes and editable decks',async()=>{
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwWaterCorridorOverlaps,nwBridgeDecks}=await import('../src/native/engine/world-water.js');
+ const dirs=['north','east','south','west'],p=ruRoads(ruTide(),'organic','bridge',dirs);
+ const a=nwMountainWorld(p),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.route,b.route);assert.deepEqual(a.terraces,b.terraces);
+ assert.equal(a.route.ramps,6);assert(a.route.grade<=p.grade);assert.equal(a.route.bridges,3);
+ assert.deepEqual(a.route.branches.filter(q=>q.gate).map(q=>q.gate),dirs);
+ const h=nwMountainHost();h.open(a.bytes);
+ const project=h.view().document.project,w=project.world,es=new Map(w.entities.map(e=>[e.id,e]));
+ nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+ const roads=w.entities.filter(e=>e.kind==='road'),visited=new Set([roads[0].payload.startId]);
+ for(const id of visited)for(const {payload:r} of roads){
+  if(id===r.startId)visited.add(r.endId);
+  if(id===r.endId)visited.add(r.startId);
+ }
+ assert.equal(visited.size,w.entities.filter(e=>e.kind==='junction').length);
+ for(const branch of a.route.branches){
+  const [x,z]=[branch.points[0],branch.points.at(-1)];
+  if(branch.gate){
+   const delta={north:z.y-x.y,east:z.x-x.x,south:x.y-z.y,west:x.x-z.x};
+   assert(delta[branch.gate]>0);continue;
+  }
+  const street=a.plan.roads.find(r=>JSON.stringify(r.points)===JSON.stringify(branch.street));
+  assert(street);assert(w.relations.some(r=>r.kind==='connection'&&r.targetId===street.id));
+ }
+ const spans=w.entities.filter(e=>e.kind==='bridgeSpan');assert.equal(spans.length,3);
+ for(const span of spans){
+  const [d]=nwBridgeDecks(span,es),water=w.entities.filter(e=>e.kind==='waterBody');
+  const wet=ps=>water.some(e=>nwWaterCorridorOverlaps(ps,d.width/2,e.geometry.polygons,nwCreateStructureMeter()));
+  assert(wet(d.points));for(const end of [d.points[0],d.points.at(-1)])assert(!wet([end,end]));
+  assert.equal(es.get(span.geometry.intervals[0].carrierId).payload.class,'ordinary');
+ }
+ const id=spans[0].id,r=h.previewLand({operation:'bridge-customize',targetId:id,appearance:'stone'});
+ h.applyMove(r,r.effects.map(e=>e.id));const copy=nwMountainHost();copy.open(h.save());
+ assert.equal(copy.view().document.project.world.entities.find(e=>e.id===id).payload.appearance,'stone');
+ h.undo();assert.deepEqual(h.view().document.project,project);
+});
+test('RU-05 | dry organic and direct networks preserve terrain, change with pins and retain original recipes',()=>{
+ const base=ruRealm([ruAnchor('hall',100,[0,50])]);
+ const old=nwMountainWorld(base),a=nwMountainWorld(ruRoads(base,'direct','dry')),b=nwMountainWorld(ruRoads(base,'organic','dry'));
+ const east=nwMountainWorld(ruRoads({...base,hearts:[ruAnchor('hall',100,[100,50])]},'direct','dry'));
+ for(const r of [a,b,east]){
+  assert.equal(r.route.bridges,0);assert.deepEqual(r.bands,old.bands);
+  assert.deepEqual(r.plan.roads.slice(0,old.plan.roads.length).map(s=>s.points),old.plan.roads.map(s=>s.points));
+ }
+ assert.equal(a.route.branches[0].points.length,2);assert.equal(b.route.branches[0].points.length,3);
+ assert(east.route.branches[0].points.at(-1).x>a.route.branches[0].points.at(-1).x);
+ assert.equal(old.route.branches,undefined);
+});
+test('RU-05 | additive streets join an existing route and respect reservations without mutating the source',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),settings={street,hearts:[ruAnchor('market')],arteries:{layout:'organic',water:'auto',exits:[]}};
+ const plan=nwDomainPlan(base,settings);
+ assert.equal(plan.branches.length,1);
+ assert.deepEqual(plan.document.project.world.entities.filter(e=>!plan.added.includes(e.id)),base.document.project.world.entities);
+ const denied={...settings,arteries:{...settings.arteries,water:'bridge'}};
+ assert.throws(()=>nwDomainPlan(base,denied),/bridge needs water/);
+ assert.throws(()=>nwDomainPlan(base,{...settings,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected/);
+ assert.equal(host.view(),base);
+});
+
+const ruLiving=(base,g={})=>({...base,growthBase:base.formatVersion,formatVersion:11,
+ growth:{shape:'natural',density:75,compactness:50,quarter:'mixed',satellites:1,gaps:false,...g}});
+test('RU-06 | growth requires a property plan and preserves every nested recipe',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtEstate()),ruTide(),ruRoads(ruTide())]){
+  const p=ruLiving(base);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).growth));
+  assert.throws(()=>nwMountainRecipe({...base,growth:p.growth}));
+ }
+ for(const g of [{density:101},{density:-1},{compactness:3.5},{satellites:4},{gaps:0},{shape:'drawn'},{quarter:'constructor'},{extra:true}])
+  assert.throws(()=>nwMountainRecipe(ruLiving(rtTerrace(),g)));
+ assert.throws(()=>nwMountainRecipe(ruLiving(rtGround())));
+ assert.throws(()=>nwMountainRecipe(ruLiving(rtCharter(rtGround()))));
+});
+test('RU-06 | shared outlines and density affect frontage while leaving the terrain and route intact',()=>{
+ const base=rtTerrace({journey:'climb',target:110,homes:24});
+ const run=g=>nwMountainWorld(ruLiving(base,g));
+ const plans=['natural','long','circle','clusters','crescent','sprawl'].map(shape=>run({shape}));
+ assert.equal(new Set(plans.map(a=>JSON.stringify(a.settlement.districts))).size,6);
+ for(const a of plans){
+  assert.deepEqual(a.route,plans[0].route);assert.deepEqual(a.bands,plans[0].bands);
+  assert(a.settlement.sites<=110&&a.settlement.districts.length<=6);
+ }
+ const sparse=run({density:0}),dense=run({density:100});
+ assert(dense.summary.properties>sparse.summary.properties);
+ assert.notDeepEqual(run({compactness:0}).settlement,run({compactness:100}).settlement);
+});
+test('RU-06 | populated satellites, bridge access and open frontage survive independent regeneration',async()=>{
+ const {nwGeometryPolygonsContact,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base=ruRoads({...ruTide(),homes:20,target:110},'organic','bridge',['north','east','south','west']);
+ const a=nwMountainWorld(ruLiving(base,{shape:'crescent',density:95,quarter:'workshop',satellites:2,gaps:true}));
+ const b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.settlement,b.settlement);assert.deepEqual(a.terraces,b.terraces);
+ assert.equal(a.summary.bridges,3);assert.equal(a.summary.satellites,2);assert(a.summary.openLots>0);
+ const host=nwMountainHost();host.open(a.bytes);
+ const world=host.view().document.project.world,m=nwCreateStructureMeter();
+ assert.equal(world.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ for(const [i,d] of a.settlement.districts.entries()){
+  assert.equal(d.quarter,'workshop');
+  if(!d.satellite)continue;
+  assert(d.sites>=6&&a.terraces.counts[i]>0);
+  for(const q of a.settlement.districts.slice(0,i))assert(Math.hypot(d.center.x-q.center.x,d.center.y-q.center.y)>=80);
+ }
+ for(const g of a.terraces.gaps){
+  const plot=[{outer:g.plot,holes:[]}];
+  for(const e of world.entities){
+   if(e.kind==='parcel')assert(!nwGeometryPolygonsContact(plot,e.geometry.polygons,m));
+   if(e.kind==='accessPath')assert(!nwGeometryPathHitsPolygons(e.geometry.points,.5,plot,m));
+  }
+ }
+ const reopened=nwMountainHost();reopened.open(host.save());assert.deepEqual(reopened.view().document.project.world,world);
+});
+test('RU-06 | quarter choices change native buildings and respect current map reserves',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),growth=ruLiving(rtTerrace(),{satellites:0}).growth;
+ const plans=['residential','commercial','workshop'].map(quarter=>nwDomainPlan(base,{street,growth:{...growth,quarter}}));
+ const shapes=plans.map(a=>a.document.project.world.entities.find(e=>e.kind==='building').geometry.polygons);
+ assert.equal(new Set(shapes.map(v=>JSON.stringify(v))).size,3);
+ assert.throws(()=>nwDomainPlan(base,{street,growth,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.equal(host.view(),base);
+});
+test('RU-06 | landscape API keeps the selected growth controls through apply and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,p=ruLiving(rtTerrace(),{quarter:'commercial'});
+ assert(!w.getLandscapeContract().versions.includes(11));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:JSON.stringify(p)}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
+});
+
+const ruSurvey=(base,plots={})=>({...base,formatVersion:12,plotBase:base.formatVersion,plots:{
+ division:'balanced',contrast:70,street:60,setback:2,corners:true,alignment:90,fill:80,...plots}});
+const ruGardens=()=>ruLiving(ruRoads({...ruTide(),homes:20,target:110},'organic','bridge',['north','east','south','west']),
+ {shape:'long',density:100,satellites:2,gaps:true});
+test('RU-07 | optional plot controls reject invalid nested recipes and preserve previous versions',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtTerrace()),ruTide(),ruRoads(ruTide()),ruGardens()]){
+  const p=ruSurvey(base);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).plots));
+  assert.throws(()=>nwMountainRecipe({...base,plots:p.plots}));
+  assert.deepEqual(nwMountainRecipe(base),base);
+ }
+ for(const q of [{division:'grid'},{contrast:-1},{fill:101},{street:3.5},{setback:0},{setback:6},{alignment:-0},{corners:1},{other:1}])
+  assert.throws(()=>nwMountainRecipe(ruSurvey(rtTerrace(),q)));
+ assert.throws(()=>nwMountainRecipe(ruSurvey(rtGround())));
+ assert.throws(()=>nwMountainRecipe(ruSurvey(rtCharter(rtGround()))));
+});
+test('RU-07 | fitted yards stay inside districts and clear all other parcels, gaps and routes',async()=>{
+ const {nwClassifyOccupiedArea,nwGeometryPolygonsContact,nwGeometryWorldPolygons,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const a=nwMountainWorld(ruSurvey(ruGardens())),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.terraces,b.terraces);assert.deepEqual(a.route,b.route);
+ const {lots,gaps}=a.terraces;
+ assert.equal(a.summary.properties,20);assert.equal(a.summary.surveyed,16);assert.equal(a.summary.bridges,3);
+ assert(lots.some(v=>v.corner==='junction')&&lots.some(v=>v.corner==='bend'));
+ assert(new Set(lots.map(v=>v.width)).size>5&&a.summary.yardGain>0&&gaps.length);
+ const host=nwMountainHost();host.open(a.bytes);
+ const w=host.view().document.project.world,kind=k=>w.entities.filter(e=>e.kind===k);
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ for(const l of lots){
+  const m=nwCreateStructureMeter(),area=[{outer:l.plot,holes:[]}];
+  const own=kind('parcel').find(e=>JSON.stringify(e.geometry.polygons[0].outer)===JSON.stringify(l.plot));
+  assert(own);assert.equal(l.plot.length,l.corner?5:4);
+  assert.equal(nwClassifyOccupiedArea(area,[a.settlement.districts[l.district].polygon],m),'contained');
+  const house=kind('building').find(e=>e.geometry.transform.x===l.entry.x&&e.geometry.transform.y===l.entry.y);
+  assert.equal(nwClassifyOccupiedArea(nwGeometryWorldPolygons(house,m),area,m),'contained');
+  for(const other of kind('parcel'))if(other!==own)assert(!nwGeometryPolygonsContact(area,other.geometry.polygons,m));
+  for(const g of gaps)assert(!nwGeometryPolygonsContact(area,[{outer:g.plot,holes:[]}],m));
+  for(const e of kind('accessPath'))if(e.geometry.points[0].x!==l.entry.x||e.geometry.points[0].y!==l.entry.y)
+   assert(!nwGeometryPathHitsPolygons(e.geometry.points,.5,area,m));
+  for(const r of a.plan.roads)assert(!nwGeometryPathHitsPolygons(r.points,r.width/2,area,m));
+  assert.equal(l.path.length,3);assert(l.area>l.footprint);
+ }
+ const reopened=nwMountainHost();reopened.open(host.save());assert.deepEqual(reopened.view().document.project.world,w);
+});
+test('RU-07 | subdivision, frontage, alignment, setback and building fill are independent of terrain',()=>{
+ const base=rtTerrace({siting:'defensive',lots:'village',target:56});
+ const run=q=>nwMountainWorld(ruSurvey(base,q));
+ const small=run({fill:0}),large=run({fill:100}),aligned=run({alignment:100}),rear=run({setback:5});
+ assert.deepEqual(small.route,large.route);assert.deepEqual(small.settlement,rear.settlement);
+ assert.deepEqual(small.terraces.lots.map(v=>v.plot),large.terraces.lots.map(v=>v.plot));
+ assert(large.terraces.lots.every((v,i)=>v.footprint>small.terraces.lots[i].footprint));
+ assert(aligned.terraces.lots.every(v=>v.angle===0&&v.path.length===2));
+ assert(rear.terraces.lots.some(v=>v.setback===5));
+ const width=a=>a.terraces.lots.reduce((n,l)=>n+l.width,0)/a.terraces.lots.length;
+ assert(width(run({division:'narrow'}))<width(run({division:'broad'})));
+ assert.notDeepEqual(run({street:0}).terraces.lots,run({street:100}).terraces.lots);
+ assert.notDeepEqual(run({contrast:0}).terraces.lots,run({contrast:100}).terraces.lots);
+});
+test('RU-07 | surveying a current map respects denied ground and keeps the original project intact',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),plots=ruSurvey(rtTerrace()).plots;
+ const a=nwDomainPlan(base,{street,plots});
+ assert(a.terraces.lots.length>0);
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{street,plots,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.throws(()=>nwDomainPlan(base,{street,plots:{...plots,corners:0}}));
+ assert.equal(host.view(),base);
+});
+test('RU-07 | landscape API preserves the survey plan through apply and reset',async()=>{
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,p=ruSurvey(ruLiving(rtTerrace()));
+ assert(!w.getLandscapeContract().versions.includes(12));
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+
+ const original=w.getSnapshot();
+ assert.throws(()=>w.previewLandscape({text:JSON.stringify(p)}),/retired/);
+ assert.deepEqual(w.getSnapshot(),original);
+});
+
+import {NW_ARCHITECT_DEFAULTS,nwDefaultCharter} from '../src/native/architecture-rules.js';
+const ruArchitecture=(base,options={})=>({...base,architectureBase:base.formatVersion,formatVersion:13,
+ architecture:{...NW_ARCHITECT_DEFAULTS,...options}});
+test('RU-08 | architecture is optional and closed across the seven prior home recipes',()=>{
+ for(const base of [rtTerrace(),rtEstate(),rtCharter(rtTerrace()),ruTide(),ruRoads(ruTide()),ruGardens(),ruSurvey(ruGardens())]){
+  const p=ruArchitecture(base,{charter:nwDefaultCharter()});
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(p))),p);
+  assert(Object.isFrozen(nwMountainRecipe(p).architecture.charter.merchant));
+  assert.deepEqual(nwMountainRecipe(base),base);
+  assert.throws(()=>nwMountainRecipe({...base,architecture:p.architecture}));
+ }
+ for(const q of [{family:'pack:unknown'},{trade:'constructor'},{stage:4},{share:101},{complexity:-1},{labels:1},
+  {layout:'grid'},{profile:'flat'},{other:1},{charter:{}},{pack:{}}])
+  assert.throws(()=>nwMountainRecipe(ruArchitecture(rtTerrace(),q)));
+});
+test('RU-08 | each masonry family fits at least one real plot and every building gets a pitched roof',async()=>{
+ const {NW_MASON_NAMES}=await import('../src/native/engine/town-generator.js');
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ assert.equal(Object.keys(NW_MASON_NAMES).length,18);
+ for(const family of Object.keys(NW_MASON_NAMES)){
+  const a=nwMountainWorld(ruArchitecture(rtTerrace({lots:'spacious',target:90}),{family,share:0}));
+  assert(a.terraces.architecture.families.includes(family),family);
+  const buildings=a.plan.areas.filter(e=>e.kind==='building');
+  assert.equal(buildings.length,a.summary.properties);
+  for(const e of buildings){
+   const roof=a.canvas.objects.find(o=>o.targetId===e.id).settings.roof;
+   assert(nwPitchedRoof(e,roof.profile).every(p=>p.faces.length>=2&&p.seams.length>0));
+  }
+ }
+});
+test('RU-08 | staged courtyards keep their entrances, detached wings and saved roof styles on a bridged survey',()=>{
+ const base=ruSurvey(ruGardens()),opts={share:100,layout:'enclosed',trade:'merchant',material:'slate',profile:'gabled',labels:true};
+ const a=nwMountainWorld(ruArchitecture(base,opts)),b=nwMountainWorld(JSON.parse(JSON.stringify(a.recipe)));
+ assert.deepEqual(a.terraces,b.terraces);assert.equal(a.summary.bridges,3);
+ assert(a.terraces.architecture.compounds>0);
+ const first=nwMountainWorld(ruArchitecture(base,{...opts,stage:1}));
+ for(const [i,r] of a.terraces.architecture.properties.entries()){
+  const start=first.terraces.architecture.properties[i];
+  assert.deepEqual(start.plot,r.plot);assert.deepEqual(start.auxiliaries,r.auxiliaries.slice(0,start.auxiliaries.length));
+ }
+ const host=nwMountainHost();host.open(a.bytes);
+ const doc=host.view().document,w=doc.project.world;
+ assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+ assert.equal(w.entities.filter(e=>e.kind==='building').length,a.summary.properties+a.terraces.architecture.wings);
+ assert.equal(doc.canvas.objects.length,a.summary.properties+a.terraces.architecture.wings);
+ assert(doc.canvas.objects.every(o=>o.settings.roof.material==='slate'&&o.settings.roof.profile==='gabled'));
+});
+test('RU-08 | portable custom outlines and five district rules survive replay',()=>{
+ const pack={format:'mappo-generation-pack',formatVersion:1,name:'Harbor Guild',forms:[{id:'harbor-house',title:'Harbor house',hint:'Two rear wings.',fit:'outline',outline:[[0,0],[1,0],[1,.64],[.7,.64],[.7,1],[.22,1],[.22,.76],[0,.76]]}],presets:[{name:'Harbor',settings:{},places:[]}]};
+ const a=nwMountainWorld(ruArchitecture(rtTerrace(),{family:'pack:harbor-house',pack}));
+ assert(a.terraces.architecture.families.includes('pack:harbor-house'));
+ assert.deepEqual(nwMountainWorld(a.recipe).terraces,a.terraces);
+ const charter=nwDefaultCharter();
+ for(const rule of Object.values(charter))Object.assign(rule,{family:'ell',weight:100,material:'stone',share:0});
+ const t=nwMountainWorld(ruArchitecture(rtTerrace(),{charter})).terraces.architecture;
+ assert(t.properties.every(p=>p.material==='stone'&&p.family==='ell'&&!p.auxiliaries.length));
+});
+
+const ruGreat=base=>({...base,estateBase:base.formatVersion,formatVersion:14,grounds:true});
+const ruVale=estate=>rtEstate({name:'Kestrel Vale',form:'ridge',seed:2111,span:1500,levels:6,rise:16,peaks:3,roughness:85,
+ bearing:345,travel:'road',journey:'pass',grade:15,siting:'distributed',target:72,homes:12,lots:'spacious',estate,estates:1});
+test('RU-09 | grounds require an estate and replay on every supported recipe layer',()=>{
+ for(const p of [rtEstate(),rtCharter(rtEstate()),ruTide(),ruRoads(ruTide()),ruGardens(),ruSurvey(ruGardens()),ruArchitecture(ruSurvey(ruGardens()))]){
+  const q=ruGreat(p);
+  assert.deepEqual(nwMountainRecipe(JSON.parse(JSON.stringify(q))),q);
+  assert.deepEqual(nwMountainRecipe(p),p);
+  assert.throws(()=>nwMountainRecipe({...q,grounds:1}));
+  assert.throws(()=>nwMountainRecipe({...q,estateBase:14}));
+  assert.throws(()=>nwMountainRecipe({...q,other:true}));
+ }
+ assert.throws(()=>nwMountainRecipe(ruGreat(rtTerrace())));
+ assert.throws(()=>nwMountainRecipe(ruGreat(ruArchitecture(rtTerrace()))));
+});
+test('RU-09 | Kestrel estates choose different elevations, preserve one entrance and save distinctive grounds',async()=>{
+ const {nwPitchedRoof}=await import('../src/native/preview-pitched-roof.js');
+ const results={},colors=new Set();
+ for(const [kind,required] of Object.entries({farm:'barn',keep:'donjon',abbey:'chapel',merchant:'warehouse',smithy:'forge'})){
+  const a=nwMountainWorld(ruGreat(ruVale(kind))),host=nwMountainHost();
+  const [e]=a.terraces.estates;results[kind]=e;
+  assert.equal(e.kind,kind);assert(e.auxiliaries.includes(required));assert.equal(e.plot.length,6);
+  assert.deepEqual(nwMountainWorld(a.recipe).terraces,a.terraces);
+  host.open(a.bytes);
+  const doc=host.view().document,w=doc.project.world;
+  const painted=doc.canvas.objects.filter(o=>o.settings.surfaces);
+  assert.equal(painted.length,1);colors.add(painted[0].settings.surfaces['ground.parcel'].color);
+  assert.equal(w.relations.filter(r=>r.kind==='access-binding').length,a.summary.properties);
+  const wings=w.entities.filter(v=>v.kind==='building'&&v.payload.functionalClass==='decorative');
+  assert.equal(wings.length,e.auxiliaries.length);assert(wings.every(v=>!v.payload.ports.length&&!v.payload.label));
+  const roofs=doc.canvas.objects.filter(o=>o.settings.roof);
+  assert.equal(roofs.length,wings.length+1);
+  for(const r of roofs){
+   const area=a.plan.areas.find(v=>v.id===r.targetId);
+   assert(nwPitchedRoof(area,r.settings.roof.profile).every(p=>p.faces.length>1&&p.seams.length));
+  }
+ }
+ assert.equal(colors.size,5);
+ assert(results.keep.height>results.farm.height&&results.keep.grounds.drop>0);
+ assert.equal(results.farm.grounds.level,3);assert.equal(results.abbey.court,true);
+});
+test('RU-09 | imported roof choices survive specialized estate placement on a three-bridge map',()=>{
+ const b=ruArchitecture(ruSurvey(ruGardens()),{profile:'gabled',material:'slate'});
+ const a=nwMountainWorld(ruGreat(b)),e=a.terraces.estates[0];
+ assert.equal(a.summary.bridges,3);
+ assert(Number.isFinite(e.grounds.bank)&&e.grounds.bank>0);
+ assert(a.canvas.objects.filter(o=>o.settings.roof).every(o=>o.settings.roof.material==='slate'));
+ assert.equal(a.canvas.objects.length,a.summary.roofCount+1);
+});
+test('RU-09 | estate planning on an existing map preserves the source and honors protected land',()=>{
+ const host=nwMountainHost();host.open(nwMountainWorld({...NW_MOUNTAIN_DEFAULTS,form:'plateau',levels:4}).bytes);
+ const base=host.view(),street=nwSuggestStreet(base),settings={street,estates:1,estate:'farm',grounds:true};
+ const a=nwDomainPlan(base,settings);
+ assert.equal(a.terraces.estates[0].grounds.title,'Threshing yard');
+ assert.deepEqual(a.document.project.world.entities.filter(e=>!a.added.includes(e.id)),base.document.project.world.entities);
+ assert.throws(()=>nwDomainPlan(base,{...settings,reserves:[[{x:-2000,y:-2000},{x:2000,y:2000}]]}),/protected|clear/);
+ assert.throws(()=>nwDomainPlan(base,{...settings,estates:0}));
+ assert.deepEqual(host.view().document,base.document);
+});
+
+test('RU-10 | a civilization reroll holds the estuary and roof edits preserve the entire physical world',()=>{
+ const base=ruArchitecture(ruSurvey(ruGardens()),{profile:'gabled',material:'tile'});
+ const recipe={...base,locks:{terrain:true,water:true,civilization:false}};
+ const rolled=nwRollLandscape(recipe);
+ assert.notEqual(rolled.civilizationSeed,recipe.civilizationSeed);
+ assert.deepEqual({...rolled,civilizationSeed:recipe.civilizationSeed},recipe);
+ const open=p=>{
+  const host=nwMountainHost();host.open(nwMountainWorld(p).bytes);
+  return host.view().document;
+ };
+ const norm=x=>JSON.stringify(x).replace(/[a-f0-9]{32}/g,'namespace');
+ const first=open(recipe),second=open({...recipe,civilizationSeed:247});
+ const ground=d=>norm(d.project.world.entities.filter(e=>['terrainBand','waterBody'].includes(e.kind)));
+ assert.equal(ground(first),ground(second));
+ assert.notEqual(norm(first.project.world.entities),norm(second.project.world.entities));
+ const styled=open({...recipe,architecture:{...recipe.architecture,profile:'hipped',material:'slate'}});
+ assert.equal(norm(first.project),norm(styled.project));
+ assert.notEqual(norm(first.canvas),norm(styled.canvas));
+});
+
+test('River towns | one world contains the complete town, descending water and editable crossings on both banks',async()=>{
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const {nwRiverDefaults}=await import('../src/native/river-town.js');
+ const base=nwStudioDefaults(),landscape=nwRiverDefaults();
+ const q={...base,formatVersion:19,townVersion:1,landscape};
+ for(const bad of [{townVersion:19},{landscape:null},{landscape:{...landscape,width:33}},
+  {landscape:{...landscape,seed:-1}},{landscape:{...landscape,extra:true}},{landscape:{...landscape,axis:'z'}}])
+  assert.throws(()=>nwCheckStudioPreset({...q,...bad}));
+ const flat=nwStudioTown(base);
+ for(const [form,axis] of [['valley','auto'],['alpine','x'],['coast','y']]){
+  const p={...q,landscape:{...landscape,form,axis}},host=nwMountainHost();
+  const a=nwStudioTown(p);host.open(a.bytes);
+  const {project}=host.view().document,records=project.world.entities,of=k=>records.filter(e=>e.kind===k);
+  assert.equal(a.planning.mode,'world');assert.equal(a.planning.counts.buildings,72);
+  assert.equal(of('bridgeSpan').length,a.crossings);assert(a.crossings>0);
+  assert.equal(of('waterBody').length,3);assert(of('terrainBand').length>=8);
+  assert.equal(a.plan.areas.find(x=>x.waterKind==='river').falls.length,4);
+  assert.equal(of('waterBody').some(e=>e.payload.waterKind==='ocean'),form==='coast');
+  assert.notDeepEqual(a.lots,flat.lots);
+  const river=of('waterBody').find(e=>e.payload.waterKind==='river').geometry.polygons[0].outer;
+  const k=axis==='auto'?(Math.abs(river[0].x-river[1].x)<1?'x':'y'):axis;
+  const banks=river.map(v=>v[k]),homes=of('building').map(e=>e.geometry.transform[k]);
+  assert(Math.min(...homes)<Math.min(...banks)&&Math.max(...homes)>Math.max(...banks));
+  assert.equal(project.world.relations.filter(r=>r.kind==='access-binding').length,72);
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const again=nwMountainHost();again.open(host.save());assert.deepEqual(again.view().document.project,project);
+ }
+});
+
+test('River towns | preview, consent, application and reset replay both landscape and settlement',async()=>{
+ const {nwStudioContract}=await import('../src/native/preview-generation.js');
+ const {nwMetropolisDefaults}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioContract().presets.village,formatVersion:58,townVersion:1,landscape:nwMetropolisDefaults(),locks:{roads:42}};
+ const {nwCreatePlaygroundSession}=await import('../src/native/preview-api-playground.js');
+ const w=nwCreatePlaygroundSession().api.world,text=JSON.stringify(p);
+ w.generate({preset:'small',seed:123,name:'Existing',replace:true});
+ const original=w.getSnapshot().project,proposal=w.previewGeneration({text});
+ assert.deepEqual(w.getSnapshot().project,original);
+ assert.equal(proposal.summary.principalBuildings,18);
+ w.applyGeneration({previewId:proposal.previewId,replace:true});
+ const first=w.getSnapshot().project;
+ assert.deepEqual(first,JSON.parse(proposal.archive).project);
+ assert.deepEqual(JSON.parse(w.getGenerationPreset()),p);
+ const norm=x=>JSON.stringify(x).replace(/[a-f0-9]{32}/g,'namespace');
+ w.reset({replace:true});assert.equal(norm(w.getSnapshot().project),norm(first));
+});
+
+test('World Forge | geography precedes population, respects bounds and survives replay',async()=>{
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwForgeDefaults}=await import('../src/native/river-town.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:20,townVersion:1,landscape:nwForgeDefaults()};
+ for(const change of [{spanX:239},{spanY:6001},{spanX:1.2},{spanY:null},{extra:true}])
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:19}));
+ assert.throws(()=>nwStudioTown({...base,landscape:{...base.landscape,spanY:240}}),/fixed valley/);
+ function run(target,seed=42,landscape=base.landscape){
+  const p={...base,seed,landscape,settings:{...base.settings,target}};
+  const a=nwStudioTown(p),host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document;
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  assert.equal(a.planning.counts.buildings,target);
+  assert.equal(a.planning.bounds.width,landscape.spanX);
+  const geometry=k=>project.world.entities.filter(e=>e.kind===k).map(e=>e.geometry);
+  const ground=nwPlanningGround(project.world);
+  const samples=[];
+  for(let x=-750;x<=750;x+=50)for(let y=-750;y<=750;y+=50){
+   const {kind,heightMm,wet}=ground.at({x,y});
+   samples.push([kind,heightMm,wet]);
+  }
+  assert(samples.some(([,height])=>height>0)&&samples.some(([,,wet])=>wet));
+  const next=nwMountainHost();next.open(host.save());assert.deepEqual(next.view().document.project,project);
+  return {land:[geometry('terrainBand'),geometry('waterBody'),samples],roads:geometry('road')};
+ }
+ const a=run(72);
+ for(const b of [run(96),run(160),run(72,17)]){
+  assert.deepEqual(b.land,a.land);assert.notDeepEqual(b.roads,a.roads);
+ }
+ assert.notDeepEqual(run(72,42,{...base.landscape,seed:43}).land,a.land);
+});
+
+test('World Forge | retained terrain cannot be edited under the same ID',async()=>{
+ const {nwStudioDefaults,nwTownStage:nwStudioTown}=await import('../src/native/preview-generation.js');
+ const {nwForgeDefaults}=await import('../src/native/river-town.js');
+ const host=nwMountainHost();
+ host.open(nwStudioTown({...nwStudioDefaults(),formatVersion:20,townVersion:1,landscape:nwForgeDefaults()}).bytes);
+ const source=host.view(),plan=nwStartGeneration('existing',{},source),copy=structuredClone(source.document);
+ copy.project.world.entities.find(e=>e.kind==='terrainBand').payload.deltaMm+=1000;
+ assert.throws(()=>plan.admit(copy),/protected record/);
+ assert(!nwCurrentPlan(plan.admit(structuredClone(source.document)).planning,{...source}));
+});
+
+test('Mountain Gods | continuous ridge contours enclose distinct summits on connected foothills',async()=>{
+ const {nwRangeField,nwRangeDefaults}=await import('../src/native/river-town.js');
+ for(const peaks of [2,4,6])for(const levels of [3,4,6])for(const seed of [0,42,4294967295]){
+  const q={...nwRangeDefaults(),peaks,levels,ruggedness:seed%101};
+  const {bands,height}=nwRangeField(q,seed);
+  const parents=new Set(bands.map(b=>b.parent));
+  assert.equal(bands.filter(b=>b.parent===null).length,1);
+  assert.equal(bands.filter((b,i)=>!parents.has(i)).length,peaks);
+  assert.equal(Math.max(...bands.map(b=>b.level)),levels);
+  assert(Math.min(...bands.filter((b,i)=>!parents.has(i)).map(b=>b.level))<levels);
+  for(const b of bands){
+   if(b.parent!==null)assert.equal(bands[b.parent].level,b.level-1);
+   assert(b.outer.length<=128);
+   for(const [i,p] of b.outer.entries()){
+    const r=b.outer[(i+1)%b.outer.length];
+    assert(Math.abs(height(p.x,p.t)-b.level*q.rise)<1e-7);
+    assert(Math.abs(height((p.x+r.x)/2,(p.t+r.t)/2)-b.level*q.rise)<1e-7);
+   }
+  }
+ }
+});
+
+test('Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwRangeDefaults}=await import('../src/native/river-town.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const p={...nwStudioDefaults(),formatVersion:21,townVersion:1,landscape:nwRangeDefaults()};
+ for(const delta of [{peaks:1},{peaks:7},{peaks:3.5},{ruggedness:-1},{ruggedness:101},{rangeWidth:119},{rangeWidth:901}])
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...delta}}));
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:20}));
+ function run(target,change={}){
+  const landscape={...p.landscape,...change};
+  const a=nwStudioTown({...p,settings:{...p.settings,target},landscape});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document;
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const es=project.world.entities,bands=es.filter(e=>e.kind==='terrainBand'&&e.payload.name.includes(' range '));
+  const parents=new Set(bands.map(e=>e.payload.parentId));
+  const ranges=landscape.form==='coast'?1:2;
+  assert.equal(bands.filter(b=>!parents.has(b.id)).length,ranges*landscape.peaks);
+  assert.equal(bands.filter(b=>b.payload.parentId===null).length,ranges);
+  assert.equal(a.planning.counts.buildings,target);
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project,project);
+  return [bands.map(e=>e.geometry),es.filter(e=>e.kind==='waterBody').map(e=>e.geometry)];
+ }
+ const first=run(72);
+ assert.deepEqual(first,run(96));assert.deepEqual(first,run(160));
+ const other=run(72,{peaks:6,ruggedness:100,rangeWidth:900});
+ assert.notDeepEqual(other[0],first[0]);assert.deepEqual(other[1],first[1]);
+ run(72,{form:'coast',peaks:5,width:20});
+ run(72,{form:'alpine',axis:'x',levels:6,rise:60,rangeWidth:120,peaks:6});
+});
+
+test('Shaping the Earth | broadened contours preserve the field and split at low passes',async()=>{
+ const {nwEarthDefaults,nwRangeField,NW_EARTH_FORMS}=await import('../src/native/river-town.js');
+ for(const formation of Object.keys(NW_EARTH_FORMS))for(const breadth of [0,100]){
+  const q={...nwEarthDefaults(),peaks:6,levels:6,breadth,formation};
+  const {height,bands}=nwRangeField(q,42);
+  const roots=bands.filter(b=>b.parent===null);
+  assert.equal(roots.length,['pass','mixed'].includes(formation)?2:1);
+  if(roots.length===2)assert(Math.max(...roots[0].outer.map(p=>p.t))<Math.min(...roots[1].outer.map(p=>p.t)));
+  for(const b of bands){
+   assert(b.outer.length<=128);
+   for(const [i,v] of b.outer.entries()){
+    const w=b.outer[(i+1)%b.outer.length];
+    assert(Math.abs(height((v.x+w.x)/2,(v.t+w.t)/2)-b.level*q.rise)<1e-7);
+   }
+  }
+ }
+});
+
+test('Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay',async()=>{
+ const {nwStudioDefaults,nwTownStage:nwStudioTown,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwEarthDefaults,NW_EARTH_FORMS}=await import('../src/native/river-town.js');
+ const p={...nwStudioDefaults(),formatVersion:22,townVersion:1,landscape:nwEarthDefaults()};
+ for(const change of [{formation:'__proto__'},{formation:1},{breadth:-1},{breadth:1.1},{breadth:101},{breadth:null}]){
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:21}));
+ let water;
+ function run(formation,breadth=60,target=72){
+  const a=nwStudioTown({...p,settings:{...p.settings,target},landscape:{...p.landscape,formation,breadth}});
+  const host=nwMountainHost();host.open(a.bytes);
+  const world=host.view().document.project.world;
+  const copy=nwMountainHost();copy.open(host.save());assert.deepEqual(copy.view().document.project.world,world);
+  const ground=nwPlanningGround(world);
+  const wet=ground.water.map(w=>w.geometry);
+  water??=wet;assert.deepEqual(water,wet);
+  assert.equal(a.summits.length,8);assert.equal(a.planning.counts.buildings,target);
+  for(const {pad,id} of a.summits)if(pad){
+   for(const dx of [-10,0,10])for(const dy of [-10,0,10]){
+    const sample=ground.at({x:pad.x+dx,y:pad.y+dy});
+    assert.equal(sample.bandId,id);assert(!sample.wet&&sample.heightMm>0);
+   }
+  }
+  const names=ground.bands.map(e=>e.payload.name);
+  assert.equal(names.some(n=>n.includes('foothill')),['mixed','hills'].includes(formation));
+  assert.equal(names.some(n=>n.includes('basin')),['mixed','basin'].includes(formation));
+  assert.equal(names.some(n=>n.includes('canyon')),['mixed','canyon'].includes(formation));
+  assert.equal(ground.bands.some(e=>e.payload.deltaMm<0),['mixed','canyon','basin'].includes(formation));
+  return {geometry:ground.bands.map(e=>e.geometry),area:a.summits.reduce((s,b)=>s+b.area,0),fits:a.summits.filter(s=>s.pad).length};
+ }
+ const mixed=run('mixed');assert.equal(mixed.fits,8);assert.deepEqual(mixed,run('mixed',60,160));
+ for(const f of Object.keys(NW_EARTH_FORMS))if(f!=='mixed')run(f);
+ assert(run('plateau',100).area>run('plateau',0).area);
+});
+
+test('Watershed | native mountain springs descend to real confluences and a lake or coastal outlet',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset}=await import('../src/native/preview-generation.js');
+ const {nwWatershedDefaults}=await import('../src/native/river-town.js');
+ const {nwGeometryPointLocation,nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
+ const {nwValidateRelationships}=await import('../src/native/engine/world-relationships.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:23,townVersion:1,landscape:nwWatershedDefaults()};
+ for(const change of [{streams:-1},{streams:3},{streams:.5},{fill:91},{waterSeed:-1},{waterSeed:4294967296},{extra:1}])
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:22}));
+ function run(change={},target=72){
+  const landscape={...base.landscape,...change};
+  const a=nwStudioTown({...base,landscape,settings:{...base.settings,target}});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document,ground=nwPlanningGround(project.world);
+  const {rivers,lakes}=a.watershed,coast=landscape.form==='coast';
+  const body=id=>ground.water.find(e=>e.id===id);
+  const inside=(p,b)=>nwGeometryPointLocation(p,b.geometry.polygons,nwCreateStructureMeter())==='inside';
+  assert.equal(a.planning.seeds.water,landscape.waterSeed);
+  assert.equal(rivers.length,1+(coast?1:2)*landscape.streams);
+  assert.equal(a.planning.counts.buildings,target);
+  assert.equal(lakes.length,(coast?1:2)+(landscape.fill?(coast?1:2)*({basin:2,mixed:1}[landscape.formation]??0):0));
+  for(const r of rivers){
+   let z=ground.at(r.source).heightMm;assert(z>0);
+   for(const fall of r.falls){assert.equal(fall.heightMm,z);assert(fall.riseMm>0);z-=fall.riseMm;}
+   assert.equal(z,0);
+   assert.equal(ground.at(r.mouth).heightMm,0);
+   if(r!==rivers[0])assert(inside(r.mouth,body(rivers[0].id)));
+   else assert(ground.water.some(e=>e.payload.waterKind===(coast?'ocean':'lake')&&inside(r.mouth,e)));
+  }
+  for(const l of lakes)if(l.name.includes(' basin ')){
+   const s=ground.at(l.center);assert(s.wet&&s.heightMm===-3000*landscape.rise);
+  }
+  for(const {pad} of a.summits)if(pad){
+   const {x,y}=pad,rect=[{outer:[{x:x-10,y:y-10},{x:x+10,y:y-10},{x:x+10,y:y+10},{x:x-10,y:y+10}],holes:[]}];
+   for(const e of ground.water)assert(!nwGeometryPolygonsContact(rect,e.geometry.polygons,nwCreateStructureMeter()));
+  }
+  nwValidateRelationships(project,nwCreateStructureMeter(),{strictConnectivity:true});
+  const fresh=nwMountainHost();fresh.open(host.save());assert.deepEqual(fresh.view().document.project,project);
+  return {land:ground.bands.map(b=>b.geometry),water:ground.water.map(b=>b.geometry)};
+ }
+ const a=run();assert.deepEqual(a,run({},160));
+ const b=run({waterSeed:0});assert.deepEqual(b.land,a.land);assert.notDeepEqual(b.water,a.water);
+ run({form:'coast',formation:'hills',spanX:1440,spanY:1440,seed:0,rangeWidth:900,peaks:2,levels:3,breadth:100});
+ run({form:'alpine',axis:'x',formation:'basin',fill:90,streams:1});
+ run({streams:0,fill:0});
+});
+
+test('Royal Land Survey | dry connected sites precede streets and exclude occupied tiles',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwWatershedDefaults}=await import('../src/native/river-town.js');
+ const {nwRoyalSurvey}=await import('../src/native/land-survey.js');
+ const base={...nwStudioDefaults(),formatVersion:23,townVersion:1,landscape:nwWatershedDefaults()};
+ const a=nwStudioTown(base),s=a.survey;
+ assert.deepEqual(s.before,nwStudioTown({...base,settings:{...base.settings,target:160}}).survey.before);
+ assert(s.samples<=65536&&s.after.occupied>0);
+ assert.equal(s.before.slots,s.after.slots+s.after.occupied);
+ const ground=nwPlanningGround(JSON.parse(new TextDecoder().decode(a.bytes)).project.world);
+ assert.equal(s.before.levels.length,ground.bands.length+1);
+ for(const stage of [s.before,s.after]){
+  const keys=new Set();
+  let last=Infinity;
+  for(const site of stage.sites){
+   assert(site.score<=last);last=site.score;
+   for(const {x,y} of site.cells){
+    assert(!keys.has(x+','+y));keys.add(x+','+y);
+   }
+   for(const {x,y} of site.cells.slice(0,2))for(const dx of [-10,10])for(const dy of [-10,10]){
+    const point=ground.at({x:x+dx,y:y+dy});
+    assert(!point.wet);assert.equal(point.heightMm,site.height*1000);
+   }
+  }
+  assert.equal(keys.size,stage.slots);
+  assert(stage.sites.some(l=>l.type==='summit'&&l.approach?.run>0));
+ }
+ const rect=(lo,hi,deltaMm,parent=null)=>({kind:deltaMm?'terrainBand':'waterBody',parent,payload:{deltaMm,name:'Test'},
+  geometry:{polygons:[{outer:[{x:lo,y:lo},{x:hi,y:lo},{x:hi,y:hi},{x:lo,y:hi}]}]}});
+ const scan=nwRoyalSurvey({spanX:480,spanY:480},[rect(-140,140,-10000),rect(-90,90,-12000,0),rect(3,5,0)]);
+ const bowl=scan.before.sites.find(l=>l.height===-22);
+ assert.equal(bowl.type,'depression');assert.equal(bowl.cells.length,35);
+ assert(!bowl.cells.some(p=>p.x===12&&p.y===12));
+ assert(scan.finish({entities:[]}).after.sites.every(l=>!l.approach));
+ assert(nwRoyalSurvey({spanX:14000,spanY:14000},[]).finish({entities:[]}).samples<=65536);
+});
+
+test('Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing',async()=>{
+ const {nwWildDefaults}=await import('../src/native/river-town.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const p={...nwStudioDefaults(),formatVersion:24,townVersion:1,landscape:{...nwWildDefaults(),spanX:960,spanY:1080}};
+ for(const change of [{density:-1},{density:101},{branching:1.1},{ruggedness:101},{breadth:null},{waterSeed:-1},{streams:2}]){
+  assert.throws(()=>nwCheckStudioPreset({...p,landscape:{...p.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...p,formatVersion:23}));
+ function run(change={},target=72){
+  const a=nwStudioTown({...p,landscape:{...p.landscape,...change},settings:{...p.settings,target}});
+  const h=nwMountainHost();h.open(a.bytes);
+  const {project}=h.view().document,ground=nwPlanningGround(project.world);
+  assert.equal(a.planning.counts.buildings,target);
+  assert(a.crossings&&a.summits.length&&a.survey.before.slots);
+  const ranges=ground.bands.filter(e=>e.payload.name.startsWith('Wild range '));
+  assert(ranges.length&&ranges.every(e=>e.geometry.polygons[0].outer.length<=128));
+  return {land:ranges.map(e=>e.geometry),water:ground.water.map(e=>e.geometry),survey:a.survey.before};
+ }
+ const base=run();
+ assert.deepEqual(base,run({},96));
+ const wet=run({waterSeed:812});
+ assert.deepEqual(wet.land,base.land);assert.notDeepEqual(wet.water,base.water);
+ assert.notDeepEqual(run({seed:48}).land,base.land);
+ assert.notDeepEqual(run({branching:0}).land,base.land);
+ const fit=nwFitWildValley(p);
+ assert(fit.spanX<500&&fit.spanY<800);
+ assert.equal(p.landscape.spanX,960);
+ run(fit);
+});
+
+test('Winding Waters | native mountain forks meet the valley river above real crossings and an outlet',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwWindingDefaults}=await import('../src/native/river-town.js');
+ const {nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const base={...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape:nwWindingDefaults()};
+ for(const change of [{winding:101},{sources:0},{sources:1.5},{lakeSize:-1},{waterSeed:1.5},{extra:true}]){
+  assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,...change}}));
+ }
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:24}));
+ function run(change){
+  const landscape={...base.landscape,...change},a=nwStudioTown({...base,landscape});
+  const host=nwMountainHost();host.open(a.bytes);
+  const {project}=host.view().document,g=nwPlanningGround(project.world),[trunk,...forks]=a.watershed.rivers;
+  assert.equal(forks.length,landscape.sources);
+  assert.equal(a.crossings,project.world.entities.filter(e=>e.kind==='bridgeSpan').length);
+  assert(a.crossings>0&&g.bands.every(b=>b.payload.name.startsWith('Wild range ')));
+  const inside=(p,e)=>nwGeometryPointLocation(p,e.geometry.polygons,nwCreateStructureMeter())==='inside';
+  const main=g.water.find(e=>e.id===trunk.id);
+  assert(g.water.some(e=>e.payload.waterKind===(landscape.form==='coast'?'ocean':'lake')&&inside(trunk.mouth,e)));
+  for(const f of forks){
+   assert(inside(f.mouth,main));assert.equal(g.at(f.mouth).heightMm,0);
+   let z=g.at(f.source).heightMm;assert(z>0);
+   for(const fall of f.falls){assert.equal(fall.heightMm,z);z-=fall.riseMm;}
+   assert.equal(z,0);
+  }
+  const bank=main.geometry.polygons[0].outer;
+  assert(bank.length<=128);
+  return {land:g.bands.map(b=>b.geometry),water:g.water.map(b=>b.geometry),bank};
+ }
+ const first=run({});
+ assert.deepEqual(run({}),first);
+ const changed=run({waterSeed:817});
+ assert.deepEqual(changed.land,first.land);assert.notDeepEqual(changed.bank,first.bank);
+ assert.notDeepEqual(run({winding:0}).bank,first.bank);
+ assert.notDeepEqual(run({seed:44}).bank,first.bank);
+ run({form:'coast',sources:1,winding:90});
+ run(nwFitWildValley(base));
+});
+
+test('Winding Waters | six-level headwater edits fit the normal review and history budgets',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const {nwWindingDefaults}=await import('../src/native/river-town.js');
+ const p={...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape:{...nwWindingDefaults(),seed:46,form:'alpine',levels:6,rise:24,breadth:96,winding:100}};
+ const h=nwMountainHost();h.open(nwStudioTown(p).bytes);
+ const water=h.view().document.project.world.entities.find(e=>e.kind==='waterBody'&&e.payload.name==='Valley river');
+ const op=h.previewLand({operation:'water-translate',targetId:water.id,dx:.1,dy:0});
+ h.applyMove(op,op.effects.map(e=>e.id));h.undo();
+ assert.deepEqual(h.view().document.project.world.entities.find(e=>e.id===water.id),water);
+});
+
+test('Winding Waters | bank clearance follows the actual shoreline on both sides',async()=>{
+ const {nwWindingDefaults,nwRiverTownPlan}=await import('../src/native/river-town.js');
+ const {nwTownStage:nwStudioTown,nwStudioDefaults}=await import('../src/native/preview-generation.js');
+ const landscape={...nwWindingDefaults(),seed:43};
+ const {dry}=nwRiverTownPlan(landscape);
+ const a=nwStudioTown({...nwStudioDefaults(),formatVersion:25,townVersion:1,landscape});
+ const {project}=JSON.parse(new TextDecoder().decode(a.bytes));
+ const ring=project.world.entities.find(e=>e.payload.name==='Valley river').geometry.polygons[0].outer;
+ let usable=0;
+ for(const [i,p] of ring.entries()){
+  const q=ring.at(-1-i),x=(p.x+q.x)/2,y=(p.y+q.y)/2;
+  if(Math.abs(y)>350)continue;
+  assert(!dry({x,y})&&!dry(p)&&!dry({x:p.x+10,y:p.y}));
+  if(dry({x:x<0?22:-22,y}))usable++;
+ }
+ assert(usable>0);
+});
+
+test('Living Landscape | dry raised shelves near the town and an open valley across seeds',async()=>{
+ const {nwTownStage:nwStudioTown,nwStudioDefaults,nwCheckStudioPreset,nwFitWildValley}=await import('../src/native/preview-generation.js');
+ const {nwLivingDefaults,nwValleyAxis,nwRiverTownPlan}=await import('../src/native/river-town.js');
+ const base={...nwStudioDefaults(),formatVersion:26,townVersion:1,landscape:nwLivingDefaults()};
+ for(const valleyInset of [-1,100.01,1.5,undefined])assert.throws(()=>nwCheckStudioPreset({...base,landscape:{...base.landscape,valleyInset}}));
+ assert.throws(()=>nwCheckStudioPreset({...base,formatVersion:25}));
+ assert.equal(nwValleyAxis(base.landscape),'x');
+ assert.equal(nwValleyAxis({...base.landscape,spanX:900}),'y');
+ function run(changes,target=72){
+  const p={...base,settings:{...base.settings,target},landscape:{...base.landscape,...changes}};
+  const city=nwStudioTown(p),host=nwMountainHost();host.open(city.bytes);
+  const world=host.view().document.project.world,g=nwPlanningGround(world);
+  assert.equal(world.relations.filter(r=>r.kind==='access-binding').length,target);
+  assert(city.survey.before.levels[0].slots>0);
+  assert(city.crossings>0);
+  assert.equal(g.at(city.watershed.rivers[0].mouth).heightMm,0);
+  const near=city.survey.after.sites.filter(s=>s.height>0&&s.cells.length>=4&&s.approach?.distance<=120);
+  assert(near.length>0);
+  for(const site of near)assert.equal(g.at(site.cells[0]).heightMm,site.height*1000);
+  return g.bands.map(e=>e.geometry);
+ }
+ const first=run({});
+ assert.deepEqual(first,run({waterSeed:82},48));
+ assert.notDeepEqual(first,run({valleyInset:55}));
+ run({axis:'y'});
+ run(nwFitWildValley(base));
+ for(const seed of [53,59])assert(nwRiverTownPlan({...base.landscape,seed}).survey.before.levels[0].slots>0);
+});
+
+test('Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots',async()=>{
+ const {nwMicroSurvey,nwRoyalSurvey}=await import('../src/native/land-survey.js');
+ const {nwGeometryPolygonsContact}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const land={spanX:400,spanY:400},center={x:0,y:0};
+ for(const angle of [0,.51,.9]){
+  const c=Math.cos(angle),s=Math.sin(angle),xy=(x,y)=>({x:x*c-y*s,y:x*s+y*c});
+  const outer=[xy(-50,-7),xy(50,-7),xy(50,7),xy(-50,7)];
+  const ledge={id:'shelf',kind:'terrainBand',parent:null,payload:{parentId:null,deltaMm:10000,name:'Ledge'},geometry:{kind:'area',polygons:[{outer,holes:[]}]}};
+  const world={entities:[ledge]},coarse=nwRoyalSurvey(land,[ledge]).finish(world).after;
+  assert.equal(coarse.levels[1].slots,0);
+  for(const kind of ['cottage','house','estate']){
+   const a=nwMicroSurvey(world,land,center,'after',kind,coarse);
+   assert(a.samples<=6720&&a.attempts<=512&&a.counts[2]>0);
+   const sites=a.sites.filter(g=>g.height===10);
+   assert.equal(sites.length,1);assert.equal(sites[0].coarse,false);
+   assert(sites[0].fits.length>=2);
+   const placed=[];
+   for(const f of sites[0].fits){
+    const shape=[{outer:f.ring,holes:[]}];
+    for(const v of f.ring)assert(Math.abs(v.x*c+v.y*s)<50&&Math.abs(v.y*c-v.x*s)<7);
+    for(const p of placed)assert(!nwGeometryPolygonsContact(shape,p,nwCreateStructureMeter()));
+    placed.push(shape);
+   }
+  }
+ }
+});
+
+test('Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map',async()=>{
+ const {nwMicroSurvey}=await import('../src/native/land-survey.js');
+ const {nwGeometryPolygonsContact,nwGeometryPathHitsPolygons}=await import('../src/native/engine/world-geometry.js');
+ const {nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js');
+ const area=(kind,l,r,b,t)=>({kind,geometry:{kind:'area',polygons:[{holes:[],outer:[{x:l,y:b},{x:r,y:b},{x:r,y:t},{x:l,y:t}]}]}});
+ const water=area('waterBody',1.1,1.2,-110,110),lot=area('parcel',-26,-25,-26,-25);
+ const path={kind:'accessPath',geometry:{points:[{x:-100,y:1},{x:100,y:1}]},payload:{width:3}};
+ const world={entities:[water,lot,path]},copy=structuredClone(world),land={spanX:240,spanY:240},center={x:0,y:0};
+ const before=nwMicroSurvey(world,land,center,'before'),after=nwMicroSurvey(world,land,center);
+ assert.equal(before.sites.length,2);assert.equal(after.sites.length,4);
+ assert.deepEqual(after,nwMicroSurvey(world,land,center));assert.deepEqual(world,copy);
+ for(const site of after.sites)for(const f of site.fits){
+  const shape=[{outer:f.ring,holes:[]}];
+  for(const e of [water,lot])assert(!nwGeometryPolygonsContact(shape,e.geometry.polygons,nwCreateStructureMeter()));
+  assert(!nwGeometryPathHitsPolygons(path.geometry.points,1.5,shape,nwCreateStructureMeter()));
+ }
+ assert.throws(()=>nwMicroSurvey(world,land,center,'after','unknown'));
+});
+
+test('RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types',async()=>{
+ const {nwMicroSurvey}=await import('../src/native/land-survey.js');
+ const {createHash}=await import('node:crypto');
+ const box=(x,y,r)=>[{x:x-r,y:y-r},{x:x+r,y:y-r},{x:x+r,y:y+r},{x:x-r,y:y+r}];
+ const band={id:'a',kind:'terrainBand',payload:{parentId:null,deltaMm:8000,name:'Ridge'},
+  geometry:{kind:'area',polygons:[{outer:box(0,0,73),holes:[box(-20,20,13).reverse()]}]}};
+ const world={entities:[band,{kind:'waterBody',geometry:{kind:'area',polygons:[{outer:box(40,0,9),holes:[]}]}},
+  ...Array.from({length:17},(_,i)=>({kind:'accessPath',payload:{width:1+i%3},geometry:{points:[{x:i*9-73,y:-70},{x:i*9-68,y:-45}]}}))]};
+ const hash=createHash('sha256');
+ for(const center of [{x:0,y:0},{x:-11,y:9},{x:19,y:-21}])for(const kind of ['cottage','house','estate']){
+  const result=nwMicroSurvey(world,{spanX:400,spanY:400},center,'after',kind);
+  assert(result.sites.length>0);
+  hash.update(JSON.stringify(result));
+ }
+ // Includes fit order, distances, rotation, frontage and the original work charges.
+ assert.equal(hash.digest('hex'),'ef7a2ee2664d9f0f10a39ea739bdbdeb719a862266d8de8e4084fc6495f079bc');
+});
+
+test('RCH-01 through 03 | cosmetic census, field inheritance, physical isolation and native history',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCharacterCount,nwEmptyCanvas,nwCanvasContext,nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Royal Character'});
+ h.open(h.save()); // Compare the same canonical archive ordering before and after.
+ const project=h.view().document.project,before=structuredClone(project),entities=project.world.entities;
+ const houses=entities.filter(e=>e.kind==='building'),[first,second]=houses;
+ const town=entities.find(e=>e.kind==='settlement'),region=entities.find(e=>e.kind==='region');
+ for(const e of [town,region])assert.equal(nwCharacterCount(project,e.id),houses.length);
+ const canvas=nwEmptyCanvas();
+ const base={color:[{value:'#ac483aff'}],material:[{value:'tile'}],profile:[{value:'gabled'}],visualHeightMetres:{value:8,variation:2}};
+ const local={material:[{value:'slate'}],profile:[{value:'flat',weight:0},{value:'hipped',weight:10}]};
+ canvas.objects=[{targetId:town.id,settings:{character:base}},{targetId:region.id,settings:{character:local}},
+  {targetId:first.id,settings:{roof:{color:'#121212ff',profile:'auto',visualHeightMetres:0}}}];
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ const style=()=>h.previewCanvasAppearance({text:JSON.stringify(canvas),expectedRevision:h.view().revision});
+ const roof=id=>{const d=h.view().document;return nwAppearanceRoof(nwCanvasContext(d.canvas,d.project),id);};
+ style();assert.equal(h.view().document.canvas,undefined);h.cancelMove();
+ apply(style());assert.deepEqual(h.view().document.project,before);
+ assert.deepEqual(roof(first.id),{color:'#121212ff',profile:'auto',material:'slate',visualHeightMetres:0});
+ const drawn=houses.map(e=>roof(e.id));
+ assert.equal(drawn[1].profile,'hipped');assert.equal(drawn[1].color,'#ac483aff');
+ assert(drawn.slice(1).every(r=>r.visualHeightMetres>=6&&r.visualHeightMetres<=10));
+ const save=h.save();h.undo();assert.equal(h.view().document.canvas,undefined);
+ h.redo();assert.deepEqual(houses.map(e=>roof(e.id)),drawn);
+ h.open(save);assert.deepEqual(houses.map(e=>roof(e.id)),drawn);assert.deepEqual(h.view().document.project,before);
+ apply(h.previewMove({targetId:region.id,dx:200,dy:0}));
+ assert.equal(nwCharacterCount(h.view().document.project,region.id),0);
+ assert.equal(roof(second.id).material,'tile');assert.equal(roof(second.id).profile,'gabled');
+ assert.equal(roof(first.id).color,'#121212ff');
+ h.undo();assert.deepEqual(houses.map(e=>roof(e.id)),drawn);
+ for(const invalid of [{material:[]},{profile:[{value:'flat',weight:0}]},{color:[{value:'#ffffff00'}]},
+  {material:[{value:'tile'},{value:'tile'}]},{visualHeightMetres:{value:29,variation:2}},{density:1}]){
+  const x=structuredClone(canvas);x.objects[0].settings.character=invalid;
+  assert.throws(()=>nwValidateCanvas(x,project));
+ }
+ const bad=structuredClone(canvas);bad.objects[0].targetId=second.id;assert.throws(()=>nwValidateCanvas(bad,project));
+});
+test('RCH-01 | holes, shared edges, multipart territories and moved footprints',async()=>{
+ const {nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const box=(x,y,w)=>[{x,y},{x:x+w,y},{x:x+w,y:y+w},{x,y:y+w}];
+ const region={kind:'region',id:'ward',geometry:{kind:'area',polygons:[{outer:box(0,0,20),holes:[box(4,4,4).reverse()]},{outer:box(30,0,10),holes:[]}]}};
+ const homes=[[6,6],[0,10],[35,5],[21,5]].map(([x,y],id)=>({id,kind:'building',geometry:{kind:'area',polygons:[{outer:box(x-1,y-1,2),holes:[]}]}}));
+ const p={world:{entities:[region,...homes]}};
+ assert.equal(nwCharacterCount(p,'ward'),2);
+ homes[0].geometry.polygons[0].outer=box(11,11,2);
+ assert.equal(nwCharacterCount(p,'ward'),3);
+});
+test('RCH-03 | independent, proportional, stable choices with minimal churn',async()=>{
+ const {nwCharacterResolve}=await import('../src/native/engine/world-canvas.js');
+ const rows=[{value:'tile',weight:2},{value:'slate',weight:1},{value:'stone',weight:1}];
+ let hits=0;
+ for(let i=0;i<10000;i++){
+  const pick=material=>nwCharacterResolve('home:'+i,{material}).material;
+  const a=pick(rows),b=pick([{value:'tile',weight:3},...rows.slice(1)]);
+  assert.equal(a,pick([...rows].reverse()));assert(a===b||b==='tile');
+  if(a==='tile')hits++;
+ }
+ assert(hits>4800&&hits<5200);
+});
+test('RCH-02 | generated defaults yield per field and explicit edits survive a new character',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwArchitectCanvas}=await import('../src/native/grand-architects.js');
+ const {nwCanvasContext,nwMarkRoofOverride}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Districts'});
+ const p=h.view().document.project,homes=p.world.entities.filter(e=>e.kind==='building');
+ const s=nwArchitectCanvas(p,{wings:0,properties:homes.map(()=>({profile:'flat',material:'tile',auxiliaries:[]}))});
+ const town=p.world.entities.find(e=>e.kind==='settlement');
+ const save=()=>{
+  h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(s),expectedRevision:h.view().revision}),[]);
+  h.open(h.save());
+  const d=h.view().document;
+  return nwAppearanceRoof(nwCanvasContext(d.canvas,d.project),homes[0].id);
+ };
+ const original=save();
+ assert.equal(original.profile,'flat');
+ s.objects.push({targetId:town.id,settings:{character:{profile:[{value:'gabled'}],material:[{value:'stone'}]}}});
+ assert.deepEqual(save(),{...original,profile:'gabled',material:'stone'});
+ nwMarkRoofOverride(s.objects[0].settings,'material');
+ assert.deepEqual(save(),{...original,profile:'gabled'});
+ s.objects.pop();
+ assert.deepEqual(save(),original);
+});
+test('RCH-04 | a dragged share stays fixed and all displayed percentages total 100',async()=>{
+ const {nwPaletteShares}=await import('../src/native/preview-workbench.js');
+ assert.deepEqual(nwPaletteShares([1,1,1]),[34,33,33]);
+ assert.deepEqual(nwPaletteShares([70,20,10],0,40),[40,40,20]);
+ assert.deepEqual(nwPaletteShares([0,100,0],1,0),[50,0,50]);
+ for(let n=2;n<=32;n++)for(const value of [0,1,32,50,99,100]){
+  const weights=Array.from({length:n},(_,i)=>i%4);
+  const shares=nwPaletteShares(weights,n-1,value);
+  assert.equal(shares[n-1],value);
+  assert.equal(shares.reduce((a,b)=>a+b),100);
+  assert(shares.every(x=>Number.isInteger(x)&&x>=0));
+ }
+});
+
+test('RCH-08 | regional influence selects one stable subset across fields without altering physical data',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwEmptyCanvas,nwCanvasContext,nwValidateCanvas,nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Regional influence'});h.open(h.save());
+ const p=h.view().document.project,es=p.world.entities,homes=es.filter(e=>e.kind==='building');
+ const town=es.find(e=>e.kind==='settlement'),region=es.find(e=>e.kind==='region');
+ assert.equal(nwCharacterCount(p,region.id),homes.length);
+ const base={color:[{value:'#aabbccff'}],material:[{value:'tile'}],profile:[{value:'flat'}],visualHeightMetres:{value:5}};
+ const local={material:[{value:'slate'}],profile:[{value:'gabled'}],visualHeightMetres:{value:10}};
+ const state=nwEmptyCanvas();
+ state.objects=[{targetId:town.id,settings:{character:base}},{targetId:region.id,settings:{character:local}}];
+ const apply=()=>h.applyMove(h.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:h.view().revision}),[]);
+ function regional(){
+  const d=h.view().document,ctx=nwCanvasContext(d.canvas,d.project);
+  const ids=[];
+  for(const e of homes){
+   const r=nwAppearanceRoof(ctx,e.id),on=r.material==='slate';
+   assert.equal(r.profile,on?'gabled':'flat');
+   assert.equal(r.visualHeightMetres,on?10:5);
+   assert.equal(r.color,'#aabbccff');
+   if(on)ids.push(e.id);
+  }
+  return ids;
+ }
+ apply();assert.equal(regional().length,homes.length);
+ let prior=[];
+ for(const percent of [0,25,50,75,100]){
+  local.influence=percent;apply();
+  const selected=regional();
+  assert.equal(selected.length,Math.round(homes.length*percent/100));
+  assert(prior.every(id=>selected.includes(id)));prior=selected;
+  assert.deepEqual(h.view().document.project,p);
+  if(percent===50){
+   const bytes=h.save();h.undo();h.redo();assert.deepEqual(regional(),selected);
+   h.open(bytes);assert.deepEqual(regional(),selected);
+  }
+ }
+ local.influence=50;apply();
+ const chosen=regional()[0];
+ state.objects.push({targetId:chosen,settings:{roof:{material:'stone'}}});
+ apply();
+ const roof=nwAppearanceRoof(nwCanvasContext(h.view().document.canvas,p),chosen);
+ assert.equal(roof.material,'stone');assert.equal(roof.profile,'gabled');
+ for(const influence of [-1,101,NaN,'50'])assert.throws(()=>nwValidateCanvas({...state,objects:[{targetId:region.id,settings:{character:{...local,influence}}}]},p));
+ for(const [targetId,character] of [[town.id,{...base,influence:45}],[region.id,{influence:40}]]){
+  assert.throws(()=>nwValidateCanvas({...state,objects:[{targetId,settings:{character}}]},p));
+ }
+});
+test('RCH-09 | built-in and rolled presets round-trip in one reversible appearance edit',async()=>{
+ const {nwCharacterPresets,nwRandomCharacter,nwCharacterCapture}=await import('../src/native/preview-character-presets.js');
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwEmptyCanvas,nwValidateCanvas}=await import('../src/native/engine/world-canvas.js');
+ const host=nwCreateEditorHost();
+ host.generate({preset:'small',seed:42,name:'Architecture presets'});host.open(host.save());
+ const project=host.view().document.project,entities=project.world.entities;
+ const region=entities.find(e=>e.kind==='region'),house=entities.find(e=>e.kind==='building');
+ const single={targetId:house.id,settings:{roof:{color:'#aa1122ff',material:'tile'}}};
+ let seed=9;
+ const draw=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ const looks=nwCharacterPresets();
+ assert.equal(new Set(looks.map(r=>r.name)).size,6);
+ const samples=Array.from({length:32},()=>nwRandomCharacter(draw));
+ assert.equal(new Set(samples.map(s=>JSON.stringify(s))).size,32);
+ for(const settings of [...looks.map(r=>r.settings),...samples]){
+  const value=nwCharacterCapture({...settings,influence:0});
+  assert.deepEqual(value,settings);
+  const state=nwEmptyCanvas();
+  state.objects=[single,{targetId:region.id,settings:{character:{...value,influence:50}}}];
+  nwValidateCanvas(state,project);
+  if(!samples.includes(settings)||settings===samples[0]){
+   const prior=host.view().document.canvas;
+   host.applyMove(host.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:host.view().revision}),[]);
+   const applied=host.view().document.canvas;
+   assert.deepEqual(applied.objects.find(o=>o.targetId===house.id),single);
+   host.undo();assert.deepEqual(host.view().document.canvas,prior);
+   host.redo();assert.deepEqual(host.view().document.canvas,applied);
+   host.open(host.save());assert.deepEqual(host.view().document.canvas,applied);
+   assert.deepEqual(host.view().document.project,project);
+  }
+ }
+});
+test('RCH-09 | named presets preserve inherited fields and exclude regional influence',async()=>{
+ const {nwCharacterLibrary}=await import('../src/native/preview-character-presets.js');
+ let data;
+ const store=()=>({getItem:()=>data,setItem:(key,value)=>{data=value;}});
+ const saved=nwCharacterLibrary(store);
+ assert(!saved.save('Empty',{influence:0}));
+ assert(saved.save(' Slate ',{material:[{value:'slate'}],influence:75}));
+ assert(!saved.save('slate',{profile:[{value:'flat'}]}));
+ const [row]=nwCharacterLibrary(store).read();
+ assert.deepEqual(row,{name:'Slate',settings:{material:[{value:'slate'}]}});
+ assert(saved.remove(row));assert.deepEqual(saved.read(),[]);
+});
+test('RCH-10 | repeated draws reuse weighted choices across 3261 homes and invalidate on geometry or appearance edits',async()=>{
+ const {nwCanvasContext,nwEmptyCanvas,nwCharacterCount}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const {nwCharacterPresets}=await import('../src/native/preview-character-presets.js');
+ function area(id,kind,x,y,w){
+  const outer=[{x,y},{x:x+w,y},{x:x+w,y:y+w},{x,y:y+w}];
+  return {id,kind,geometry:{kind:'area',polygons:[{outer,holes:[]}]}};
+ }
+ const homes=Array.from({length:3261},(_,i)=>area('b'+i,'building',i%60*10,Math.floor(i/60)*10,5));
+ const project={world:{entities:Object.freeze([area('town','settlement',0,0,600),area('ward','region',0,0,600),...homes])}};
+ const looks=nwCharacterPresets(),state=nwEmptyCanvas();
+ state.objects=[{targetId:'town',settings:{character:looks[0].settings}},
+  {targetId:'ward',settings:{character:{...looks[5].settings,influence:50}}}];
+ const c=nwCanvasContext(state,project);
+ const draw=context=>homes.map(e=>nwAppearanceRoof(context,e.id));
+ const roofs=draw(c);
+ assert.equal(roofs.filter(r=>r.visualHeightMetres>=10).length,1631);
+ const cached=c.character.get('b0').resolved;
+ assert(cached);
+ nwAppearanceRoof(c,'b0').color='#ffffffff';
+ assert.deepEqual(draw(c),roofs);
+ assert.equal(c.character.get('b0').resolved,cached);
+ const paused=structuredClone(state);
+ paused.objects[1].settings.character.influence=0;
+ assert(draw(nwCanvasContext(paused,project)).every(r=>r.visualHeightMetres<=9));
+ const moved={world:{entities:Object.freeze(project.world.entities.map(e=>e.id==='b0'?area('b0','building',700,700,5):e))}};
+ assert.equal(nwCharacterCount(moved,'town'),3260);
+ assert.deepEqual(nwAppearanceRoof(nwCanvasContext(state,moved),'b0'),{});
+ assert.deepEqual(draw(c),roofs);
+});
+test('RCH-10 | clean host reopens layered town, region and hand edits after undo and redo',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCanvasContext,nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const {nwCharacterPresets}=await import('../src/native/preview-character-presets.js');
+ const host=nwCreateEditorHost(),fresh=nwCreateEditorHost();
+ host.generate({preset:'large',seed:42,name:'Character qualification'});
+ host.open(host.save());
+ const original=host.view().document.project,entities=original.world.entities;
+ const homes=entities.filter(e=>e.kind==='building'),id=kind=>entities.find(e=>e.kind===kind).id;
+ const state=nwEmptyCanvas(),looks=nwCharacterPresets();
+ state.objects=[{targetId:id('settlement'),settings:{character:looks[4].settings}},
+  {targetId:id('region'),settings:{character:{...looks[1].settings,influence:37}}},
+  {targetId:homes[0].id,settings:{roof:{color:'#112233ff',visualHeightMetres:0}}}];
+ const draw=h=>{
+  const {canvas,project}=h.view().document,c=nwCanvasContext(canvas,project);
+  return homes.map(e=>nwAppearanceRoof(c,e.id));
+ };
+ function apply(){
+  const change=host.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:host.view().revision});
+  host.applyMove(change,change.effects.map(e=>e.id));
+ }
+ apply();
+ const roofs=draw(host);
+ assert.equal(roofs[0].color,'#112233ff');
+ assert.equal(roofs[0].visualHeightMetres,0);
+ state.objects.splice(1,1);apply();
+ const inherited=draw(host);
+ assert.notDeepEqual(inherited,roofs);
+ host.undo();assert.deepEqual(draw(host),roofs);
+ host.redo();assert.deepEqual(draw(host),inherited);
+ host.undo();fresh.open(host.save());
+ assert.deepEqual(fresh.view().document.canvas,host.view().document.canvas);
+ assert.deepEqual(draw(fresh),roofs);
+ assert.deepEqual(fresh.view().document.project,original);
+});
+
+test('RI-02 | view history groups continuous input, forks after Back and clears on map replacement',async()=>{
+ const {nwViewHistory}=await import('../src/native/preview-navigator.js');
+ const h=nwViewHistory(),a={x:0,y:0,zoom:1},b={...a,x:10},c={...b,zoom:2},d={...a,y:-10};
+ const stroke={};
+ h.record(a,b,stroke);h.record(b,c,stroke);
+ assert.deepEqual(h.go(c,false),a);
+ assert.equal(h.back,false);
+ assert.equal(h.forward,true);
+ h.record(a,{...a});
+ assert.deepEqual(h.go(a,true),c);
+ assert.deepEqual(h.go(c,false),a);
+ h.record(a,d);
+ assert.equal(h.forward,false);
+ assert.equal(h.go(d,true),null);
+ assert.deepEqual(h.go(d,false),a);
+ h.clear();
+ assert.equal(h.go(a,true),null);
+ assert.equal(h.back,false);
+});
+
+test('RI-04E | placement commits a roof with its building and replays the first appearance change',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const host=nwCreateEditorHost(),fresh=nwCreateEditorHost();
+ const original=host.generate({preset:'small',seed:42,name:'Roof placement'});
+ const request={operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3};
+ const roof={profile:'gabled',material:'slate',color:'#557765ff',visualHeightMetres:9};
+ const review=host.previewLand(request,roof,true);
+ assert.deepEqual(review.placementPreview.roof,roof);
+ assert.equal(host.view(),original);
+ const result=host.applyMove(review,review.effects.map(e=>e.id));
+ assert.deepEqual(result.document.canvas.objects,[{targetId:review.placementPreview.id,settings:{roof}}]);
+ assert.equal(result.document.project.world.entities.find(e=>e.id===review.placementPreview.id).payload.height,3);
+ assert.deepEqual(fresh.open(host.save()).document.canvas,result.document.canvas);
+ assert.equal(host.undo().document.canvas,undefined);
+ assert.equal(host.view().document.project.world.entities.length,original.document.project.world.entities.length);
+ assert.deepEqual(host.redo().document.canvas,result.document.canvas);
+ assert.throws(()=>host.previewLand({...request,minX:220,maxX:230},{visualHeightMetres:31}));
+ assert.equal(host.view().document.project.world.entities.length,result.document.project.world.entities.length);
+});
+
+test('RI-04E | preview and saved roof inherit each untouched field from the current region',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCanvasContext,nwEmptyCanvas}=await import('../src/native/engine/world-canvas.js');
+ const {nwAppearanceRoof}=await import('../src/native/preview-appearance-paint.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Inheritance'});
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ const region=h.previewLand({operation:'container-create',containerKind:'region',minX:190,minY:190,maxX:250,maxY:250});
+ apply(region);
+ const state=nwEmptyCanvas();
+ state.objects.push({targetId:region.effects.find(e=>e.kind==='region').id,settings:{character:{material:[{value:'thatch'}],profile:[{value:'flat'}],visualHeightMetres:{value:7}}}});
+ apply(h.previewCanvasAppearance({text:JSON.stringify(state),expectedRevision:h.view().revision}));
+ const request={operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3};
+ const preview=h.previewLand(request,null,true).placementPreview;
+ assert.deepEqual(preview.roof,{profile:'flat',material:'thatch',visualHeightMetres:7});
+ const color='#557765ff',placed=apply(h.previewLand(request,{color})).document;
+ assert.deepEqual(nwAppearanceRoof(nwCanvasContext(placed.canvas,placed.project),preview.id),{...preview.roof,color});
+ assert.deepEqual(placed.canvas.objects.find(o=>o.targetId===preview.id).settings.roof,{color});
+});
+
+test('RI-05A | building movement, rotation and resize checks never commit a preview',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCheckBuildingGesture}=await import('../src/native/preview-placement.js');
+ const host=nwCreateEditorHost();
+ host.generate({preset:'small',seed:42,name:'Building gestures'});
+ function add(x){
+  const review=host.previewLand({operation:'building-create',minX:x,minY:200,maxX:x+10,maxY:208,height:3});
+  host.applyMove(review,review.effects.map(e=>e.id));
+  return review.effects.find(e=>e.kind==='building').id;
+ }
+ const id=add(200);
+ add(220);
+ const base=host.view(),history=host.history();
+ const move={operation:'translate',targetId:id,dx:2,dy:0,allowClearance:false,allowReconstruction:false};
+ const edge={targetId:id,polygonIndex:0,ringIndex:0,vertexIndex:1};
+ for(const q of [move,{operation:'rotate',targetIds:[id],angleDegrees:15,allowClearance:false},
+  {operation:'scale',targetIds:[id],mode:'resize',factor:1.1},
+  {operation:'edge-move',edge,dx:2,dy:0,allowAccessLoss:false}]){
+  const result=nwCheckBuildingGesture(host,q);
+  assert.equal(result.effects[0].id,id);
+  assert.equal(host.view(),base);
+ }
+ assert.throws(()=>nwCheckBuildingGesture(host,{...move,dx:20}),/overlap|touch/);
+ assert.throws(()=>nwCheckBuildingGesture(host,{operation:'edge-move',edge,dx:16,dy:0,allowAccessLoss:false}),/overlap|touch/);
+ assert.equal(host.view(),base);
+ assert.deepEqual(host.history(),history);
+});
+
+test('RI-05D | quick copy validates collisions, preserves rotated footprint and roof, and undoes in one step',async()=>{
+ const {nwCreateEditorHost}=await import('../src/native/engine/preview-host.js');
+ const {nwCheckBuildingGesture}=await import('../src/native/preview-placement.js');
+ const h=nwCreateEditorHost();
+ h.generate({preset:'small',seed:42,name:'Quick duplicate'});
+ const roof={profile:'gabled',material:'slate',color:'#557765ff',visualHeightMetres:9};
+ const create=h.previewLand({operation:'building-create',minX:200,minY:200,maxX:210,maxY:208,height:3},roof,true);
+ const id=create.placementPreview.id;
+ const apply=r=>h.applyMove(r,r.effects.map(e=>e.id));
+ apply(create);
+ const before=apply(h.previewRotation({operation:'rotate',targetIds:[id],angleDegrees:30}));
+ const copy=dx=>nwCheckBuildingGesture(h,{operation:'replicate',mode:'copy',targetIds:[id],dx,dy:0},roof);
+ assert.throws(()=>copy(1),/overlap|touch/i);
+ const review=copy(25);
+ assert.equal(h.view(),before);
+ const after=apply(review),newId=review.effects.find(e=>e.kind==='building').id;
+ const building=key=>after.document.project.world.entities.find(e=>e.id===key);
+ const source=building(id),duplicate=building(newId);
+ assert.deepEqual(duplicate.geometry.polygons,source.geometry.polygons);
+ assert.deepEqual(duplicate.geometry.transform,{...source.geometry.transform,x:source.geometry.transform.x+25});
+ assert.deepEqual(duplicate.payload,source.payload);
+ assert.deepEqual(after.document.canvas.objects.find(o=>o.targetId===newId).settings.roof,roof);
+ // Undo removes copies while retaining allocated IDs to prevent reuse.
+ const undone=h.undo().document;
+ assert.deepEqual(undone.canvas,before.document.canvas);
+ assert.deepEqual(undone.project.world,{...before.document.project.world,allocation:after.document.project.world.allocation});
+ assert.deepEqual(h.redo().document,after.document);
+});
+
+test('Firefox placement | cancel during startup reuses the worker and checks only the latest tool',async t=>{
+ const {nwPlacementChecks}=await import('../src/native/preview-placement.js');
+ t.mock.timers.enable({apis:['setTimeout']});
+ const sent=[],results=[],document={id:'current'};
+ let created=0,terminated=0;
+ const port={postMessage:m=>sent.push(m),terminate:()=>terminated++};
+ const checks=nwPlacementChecks(data=>results.push(data),()=>{created++;return port;});
+ const reply=(i,fields)=>port.onmessage({data:{generation:sent[i].generation,...fields}});
+ for(const kind of ['parcel','settlement','region']){
+  checks.submit(document,kind,{kind});
+  t.mock.timers.tick(250);
+  checks.cancel();
+ }
+ checks.submit(document,'building',{kind:'building'});
+ t.mock.timers.tick(75);
+ assert.equal(created,1);assert.equal(terminated,0);
+ assert.equal(sent.length,1);
+ reply(0,{ready:true});
+ assert.equal(sent[1].key,'building');
+ checks.cancel();
+ checks.submit(document,'building',{kind:'building'});
+ t.mock.timers.tick(75);
+ reply(1,{key:'building',error:'stale'});
+ assert.deepEqual(results,[]);
+ assert.equal(sent.length,3);
+ reply(2,{key:'building',preview:{id:'latest'}});
+ assert.equal(results[0].preview.id,'latest');
+ checks.cancel();
+ t.mock.timers.tick(15000);
+ assert.equal(terminated,1);
+});
+
+test('Firefox placement | map changes reload the isolated host and ignore old collision results',async t=>{
+ const {nwPlacementChecks}=await import('../src/native/preview-placement.js');
+ t.mock.timers.enable({apis:['setTimeout']});
+ const sent=[],results=[],before={},after={};
+ const port={postMessage:m=>sent.push(m),terminate(){}};
+ const checks=nwPlacementChecks(data=>results.push(data),()=>port);
+ const reply=(i,fields)=>port.onmessage({data:{generation:sent[i].generation,...fields}});
+ checks.submit(before,'same',{x:1});reply(0,{ready:true});t.mock.timers.tick(75);
+ checks.cancel();checks.submit(after,'same',{x:1});t.mock.timers.tick(75);
+ assert.equal(sent.length,2);
+ reply(1,{key:'same',preview:{id:'stale'}});
+ assert.equal(sent[2].document,after);
+ reply(2,{ready:true});reply(3,{key:'same',error:'occupied'});
+ assert.deepEqual(results.map(r=>r.error),['occupied']);
+ checks.cancel();
+});
+
+test('RI-07B | view lighting preserves saved roof height and shading and reset restores the original',async()=>{
+ const {nwRoofPass,nwComposePresentation}=await import('../src/native/preview-scene.js');
+ const scene={worldId:'display'},view=nwComposePresentation(scene,{camera:{x:0,y:0,zoom:1},width:100,height:100}).view;
+ const building={id:'house',polygons:[{outer:[{x:0,y:0},{x:10,y:0},{x:10,y:6},{x:0,y:6}],holes:[]}]};
+ const lighting={shadows:true,directionDegrees:0,intensity:.8};
+ const roof={profile:'flat',color:'#bb5533ff',visualHeightMetres:10};
+ const appearance={state:{defaults:{lighting}},regions:[],objects:new Map([['house',{roof}]])};
+ const saved=structuredClone(appearance);
+ function render(settings){
+  const draws=[];
+  const ctx={save(){},restore(){},beginPath(){},moveTo(x,y){draws.push([x,y]);},lineTo(){},closePath(){},fill(){},fillRect(){draws.push(this.fillStyle);}};
+  const pass=nwRoofPass(scene,view,appearance,null,settings);
+  pass(ctx,[building],'shadows');pass(ctx,[building],'roof');return draws;
+ }
+ const initial=render(null);
+ assert.deepEqual(initial[0],[43,50]);
+ assert.deepEqual(render({roofShadows:false}),[initial[1]]);
+ assert.deepEqual(render({lightAngle:90})[0],[50,57]);
+ assert.notEqual(render({lightIntensity:0})[1],initial[1]);
+ assert.deepEqual(render({}),initial);
+ assert.deepEqual(appearance,saved);
+});
+
+test('RI-10A | public placement hints explain nested failures without exposing engine output',async()=>{
+ const {nwPlacementReason}=await import('../src/native/preview-placement.js');
+ const reason='No verified coordinated movement: direct Native world relationships: entrance corridor must meet a straight face at full width';
+ for(const prefix of ['','Native coordination: ']){
+  assert.equal(nwPlacementReason(prefix+reason),'The driveway won’t fit along this wall. Try moving or turning the building.');
+ }
+ assert.match(nwPlacementReason('Native checks: building overlap or touch'),/Leave a gap/);
+ assert.match(nwPlacementReason('Native checks: no eligible road access'),/closer/);
+ assert.match(nwPlacementReason('building overlaps water'),/dry land/);
+ assert.match(nwPlacementReason('unknown','RESOURCE_EXHAUSTED'),/smaller change/);
+ for(const code of ['','INVALID_INPUT','UNSUPPORTED_CAPABILITY']){
+  assert.doesNotMatch(nwPlacementReason('Native validation: unrecognized subsystem with id 152',code),/Native|validation|subsystem|152/);
+ }
+});

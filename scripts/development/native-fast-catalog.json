@@ -1,0 +1,1441 @@
+{
+  "version": 1,
+  "uiModules": [
+    "src/native/preview-administration.js",
+    "src/native/preview-api-playground.js",
+    "src/native/preview-app.js",
+    "src/native/preview-appearance-editor.js",
+    "src/native/preview-appearance-paint.js",
+    "src/native/preview-architecture.js",
+    "src/native/preview-artwork-editor.js",
+    "src/native/preview-artwork-import.js",
+    "src/native/preview-artwork-importer.js",
+    "src/native/preview-artwork-pack-editor.js",
+    "src/native/preview-artwork-pack.js",
+    "src/native/preview-artwork-updates-editor.js",
+    "src/native/preview-artwork-updates.js",
+    "src/native/preview-artwork.js",
+    "src/native/preview-assets.js",
+    "src/native/preview-canvas-preset-editor.js",
+    "src/native/preview-canvas-preset.js",
+    "src/native/preview-carriers.js",
+    "src/native/preview-contextual-inspector.js",
+    "src/native/preview-creator-desk.js",
+    "src/native/preview-creator-handbook.js",
+    "src/native/preview-diagnostics.js",
+    "src/native/preview-editor-commands.js",
+    "src/native/preview-export.js",
+    "src/native/preview-failure.js",
+    "src/native/preview-frontage.js",
+    "src/native/preview-gallery-examples.js",
+    "src/native/preview-gallery.js",
+    "src/native/preview-ground-paint.js",
+    "src/native/preview-ground.js",
+    "src/native/preview-group-controls.js",
+    "src/native/preview-handles.js",
+    "src/native/preview-host.js",
+    "src/native/preview-imagery.js",
+    "src/native/preview-inspection.js",
+    "src/native/preview-intelligence.js",
+    "src/native/preview-live.js",
+    "src/native/preview-matching-editor.js",
+    "src/native/preview-matching.js",
+    "src/native/preview-palette.js",
+    "src/native/preview-preferences.js",
+    "src/native/preview-preset-updates-editor.js",
+    "src/native/preview-renderer.js",
+    "src/native/preview-road-controls.js",
+    "src/native/preview-scatter-editor.js",
+    "src/native/preview-scatter-preset-editor.js",
+    "src/native/preview-scatter.js",
+    "src/native/preview-scene.js",
+    "src/native/preview-snap.js",
+    "src/native/preview-style-exchange.js",
+    "src/native/preview-survey.js",
+    "src/native/preview-theme-editor.js",
+    "src/native/preview-theme-update-editor.js",
+    "src/native/preview-tools.js",
+    "src/native/preview-transform-controls.js",
+    "src/native/preview-vertices.js",
+    "src/native/preview-water.js",
+    "src/native/preview-workbench.js",
+    "src/native/preview-workspace-controls.js"
+  ],
+  "basis": "Explicit positive cohorts from short measured unit suites;qualification-only native F registrations remain deferred to complete suite. New/unaccounted registrations fall back to complete qualification.",
+  "baseline": [
+    "tests/native-browser-tiers.test.js",
+    "tests/native-fireproof.test.js",
+    "tests/native-security.test.js",
+    "tests/native-successor-inventory.test.js"
+  ],
+  "suites": [
+    {
+      "file": "tests/ci-node-timing.test.js",
+      "fast": [
+        "timing parser binds native summaries to unique actual inventory and one aggregate",
+        "aggregate requires every exact inventory file, shard, successful result and same attempt",
+        "timing-based assignment is deterministic, complete and balances measured weights",
+        "native reporter preserves TAP and records real per-file summaries under Node 22+",
+        "reviewed measured assignment includes each current Node test exactly once",
+        "sixteen-runner diagnostic reuses validated measured inventory and preserves historical two-runner assignment",
+        "current scheduling automatically includes new and renamed files without weakening historical evidence"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-assets.test.js",
+      "fast": [
+        "Royal Collection captures multipart courtyard source exactly and three stamped identities remain independent through history and archive",
+        "Royal Collection cancellation stale review and exact consent cannot mutate or allocate accepted records",
+        "Royal Collection placement preserves occupancy water conflicts and atomic refusal",
+        "Royal Collection source creation permissions and protected scopes remain original-law guarded",
+        "Royal Collection independent verifier rejects forged allocation effects source edits and instances",
+        "Royal Collection archive rejects missing wrong-kind malformed definition graph and unsupported required domains",
+        "Royal Collection attached shape changes refuse but move rotate and ordinary deletion preserve siblings and definition",
+        "Royal Collection hostile fields exhausted work and unchanged fixed limits refuse safely",
+        "Royal Collection public API inventory and preview use current accepted references without exposing mutable records",
+        "Royal Collection capture placement and exact history fit the unchanged limits in an admitted 2K city",
+        "Royal Collection browser receipts reject missing steps foreign builds false recovery and exceeded work",
+        "Royal Collection definitions consume the existing entity allowance and cannot form an unmetered inventory",
+        "Royal Collection automatic names are deterministic collision-free and derived from saved definitions",
+        "RA-02 detach preserves exact identity geometry pose policies and siblings then enables independent shape and height edits",
+        "RA-02 used definition removal refuses and unused retirement preserves every building with exact recovery",
+        "RA-02 authority locks stale consent forged lifecycle deltas and exhaustion cannot detach or retire protected work",
+        "RA-02 height and lifecycle request normalization reject attached edits hostile fields wrong kinds and no-ops",
+        "RA-02 reopened canonical archives preserve allocation exactly through detach height and unused retirement",
+        "RA-03 standalone export is deterministic read-only and contains only selected declarative templates",
+        "RA-03 cross-city import reserves fresh identities preserves source and supports cumulative stamping detach customization and repeat import",
+        "RA-03 malformed unsupported hostile and duplicate-key packs refuse atomically before adopting definitions",
+        "RA-03 original creation authority exhaustion capacity and exact-delta checks remain binding",
+        "RA-03 export selectors and pack text retain descriptor Unicode byte depth and token safeguards",
+        "RA-03 public export and import share the reviewed host and never expose a mutation shortcut",
+        "Collection rename and preserve-buildings removal retain identity geometry siblings and exact whole-action recovery",
+        "Collection compound removal guards every linked copy and definition policies without partial changes",
+        "Collection management closed requests reject hostile names wrong targets and unchanged rename",
+        "RFS-01 functional capture and three connected copies preserve source and allocate exclusive destination access atomically",
+        "RFS-01 functional placement cancellation stale insufficient consent obstruction closed roads and authority refusals preserve accepted city",
+        "RFS-01 functional templates reject wrong entrance geometry missing domain inconsistent ports and premature standalone exchange",
+        "RFS-01 independent construction verifier rejects missing companions forged references changed source and exhausted work",
+        "RFS-02 decorative conversion creates a separate immutable entrance template and preserves every source record",
+        "RFS-02 functional courtyard copies move rotate detach resize and retire their template without changing source or access function",
+        "RFS-02 conversion rejects hostile requests forged deltas wrong kinds missing edges and protected sources atomically",
+        "RFS-02 conversion supports multipart exterior entrance selection while protected functional detach and template removal preserve full access",
+        "Stamp preview scale materializes exact decorative geometry without changing source and survives transforms detach history and archive",
+        "Scaled functional stamping scales entrance and verified destination access together with unchanged height source and sibling",
+        "Stamp scale rejects hostile invalid mismatched geometry domains and forged actual deltas atomically",
+        "Functional stamp frontage choice changes only the new copy and commits its actual scaled entrance and complete access together",
+        "Functional frontage blocked wall refuses atomically and another wall succeeds without relocating the pending copy",
+        "Functional frontage rejects invalid or hostile choices decorative conversion forged metadata and missing domain",
+        "RFS-03 mixed standalone packs preserve functional entrances without city identities permissions paths or instance variants",
+        "RFS-03 malformed functional pack domains ports geometry extra fields and keys refuse the entire import atomically",
+        "Custom labels travel with individual buildings and require exactly the format 11 declaration"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-browser-tiers.test.js",
+      "fast": [
+        "Swift Preview defaults to Scout; explicit tiers are distinct and invalid markers fail closed",
+        "Scout evidence requires both actual browser identities and every explicit witness",
+        "Preview trigger distinguishes runtime and browser inputs from generic Node tests",
+        "Vanguard rotation is explicit and never silently substitutes for full browser coverage",
+        "Scout rotation is exactly the previously mandatory accepted building witness, not a tournament",
+        "Royal Guard test-only Playwright graph is locked, scriptless and separated from runtime",
+        "Push routing reads complete Git rename and deletion ranges and rejects malformed paths",
+        "Ordinary push routing selects reviewed relevant cohorts and reserves browsers for runtime changes",
+        "Completed batches activation release and unclassified pushes retain complete qualification",
+        "Fast evidence requires every selected case and cannot claim complete qualification",
+        "RE-11 dispatches once and keeps fast and complete evidence mutually exclusive",
+        "Exact isolated push protocol produces and independently verifies fast evidence while deferring qualification cases",
+        "Routine test additions execute every new case and preserve exact retained inventory and timing metadata",
+        "Routine test addition proof rejects removals, altered measurements, malformed proposals and unregistered coverage",
+        "Appended cases stay focused only when old test bytes and explicit fast registrations are retained",
+        "Completed campaigns always escalate even for proven additive test-only pushes",
+        "Mounted Scout and full browser harnesses use the current published API contract and retain version rejection",
+        "Royal Express measures browser work without hiding failures or mixing attempts",
+        "Royal Express keeps every browser group and rejects missing duplicate or misplaced evidence",
+        "Swift Messenger scopes reviewed browser changes and preserves broad and completed checks",
+        "Swift Messenger rejects incomplete cross-run or substituted offline evidence",
+        "Swift Messenger reports portable test paths without accepting a foreign file of the same name",
+        "Frugal Steward requires references to finish successfully and rejects missing or failed workers",
+        "RE-09 census separates cancelled runner time and rejects incomplete or mixed successful samples",
+        "RV-02 generates only additive fast entries and checks membership, names and deferrals independently"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-current-engine.test.js",
+      "fast": [
+        "Default F is the exact qualified candidate, with frozen rollback and substitution rejection",
+        "Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates",
+        "Current aggregate binds all five active receipts and rejects false green substitutions",
+        "Archived E keeps exact source paths, shared fault scope and its own trusted diagnostic identity",
+        "RS-12 active imports exclude domain-to-view edges and split the 23-member cycle",
+        "RS-12 archive and water preserve shared serialized data boundaries and work charges",
+        "RS-13 mounted profile remains fixed and independent geometry controls retain their own work paths",
+        "Royal Reflex Review fragments match the independent full writer across text, numbers and replacement",
+        "Royal Reflex compares both packed sides exactly, including chunk boundaries and final bytes",
+        "Royal Reflex translated integer rings retain winding, envelope and topology checks within a single meter",
+        "Royal Reflex sparse 2K copy leaves one quarter of Apply available and preserves allocation on replay"
+      ],
+      "deferred": [
+        "Default F HTML completes both former blockers through the full browser producer protocol"
+      ]
+    },
+    {
+      "file": "tests/native-editor-commands.test.js",
+      "fast": [
+        "all command surfaces recheck availability and reject stale selection/revision tokens",
+        "pending reviews allow navigation and same-tool no-op while blocking different edits",
+        "hidden commands cannot execute and descriptors cannot grant themselves authority",
+        "contextual facts show accepted kind-specific information without modifying records",
+        "pending review context picking preserves targets and command token when proposed geometry omits them",
+        "scrolling command menu reveals End, Home and wrapped arrow targets without document scrolling",
+        "Focus selection follows reviewed geometry and retains accepted fallback for retired roots",
+        "RS-13 replacement requests expire on supersession, intervening input, blocked tools and accepted views",
+        "RS-13 clean replay ignores camera, protects authored domains and recovery, and preflights before discard"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-fireproof.test.js",
+      "fast": [
+        "Fireproof manifest inventory is exact, immutable, and rejects duplicates",
+        "Fireproof effect text preserves order, identity, action, kind and optional actor",
+        "Fireproof current camera capture resamples after layout and maps screen positions"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-functional-assets-2k.test.js",
+      "fast": [
+        "RFS-03 same-run browser receipts reject omitted layouts actions laws source identities input timing and history evidence"
+      ],
+      "deferred": [
+        "RFS-03 admitted 2K connected cumulative functional exchange placement transforms and exact history stay within unchanged limits",
+        "RFS-03 admitted 2K sparse cumulative functional exchange placement transforms and exact history stay within unchanged limits",
+        "RFS-03 admitted 2K irregular cumulative functional exchange placement transforms and exact history stay within unchanged limits"
+      ]
+    },
+    {
+      "file": "tests/native-imagery.test.js",
+      "fast": [
+        "RI-01 portable pixel chunks are exact bounded canonical RGBA and preserve all existing limits",
+        "RI-01 attach replace remove retain physical geometry identity function policies and exact history archives",
+        "RI-01 decorative polygon creation has independent exact allocation geometry pixel footprint and one atomic history action",
+        "RI-01 cancel stale exact consent authority malformed input and failed geometry cannot partially attach or allocate",
+        "RI-01 final independent verifier rejects forged pixels geometry source records effects and allocation",
+        "RI-01 image pixels never authorize collision water crossing or access and functional companions remain exact",
+        "RI-01 image-bearing moves rotations resize archive and removal retain materialized pixels without affecting sibling geometry",
+        "RI-01 unsupported missing image domain malformed archive and decoded city total refuse before adoption",
+        "RI-01 predecode headers reject unsupported animated oversized truncated or forged image files",
+        "RI-01 maximum one-megapixel facade fits unchanged archive token work and history allowances",
+        "RI-01 public image requests are closed detached and cannot execute nested accessors or mutate caller pixels after Review",
+        "RI-01 same-run image receipts reject lost gestures limits renderer physical picking history and artifact substitutions",
+        "RI-01 facade compositing is invariant to canonical archive registry ordering",
+        "RI-01 predecode WebP rejects animation and frame dimensions hidden behind a forged extended canvas",
+        "RI-02 independent affine alignment preserves pixels geometry function relations allocation and exact history",
+        "RI-02 alignment requests refuse malformed degenerate accessor stale unconsented locked or exhausted edits atomically",
+        "RI-02 independent actual delta verifier rejects forged alignment pixels geometry effects and unrelated fields",
+        "RI-02 whole-object translation rotation uniform and nonuniform scales carry exact artwork axes while spacing preserves local alignment",
+        "RI-02 courtyard and multipart physical vertex edits deform attached artwork and cannot create physical rights",
+        "RI-02 missing placement domain malformed archives and orphan alignment refuse without changing accepted city",
+        "RI-02 functional appearance leaves destination access exact and public alignment is detached and manifest-admitted",
+        "RI-02 copy and mirror retain independent artwork appearance and transform its local handedness exactly",
+        "RI-02 same-run artwork receipts reject omitted controls false pixel evidence stale identities and changed budgets",
+        "RI-03 illustrated decorative capture shares immutable pixels and preserves exact alignment shape height and independent copies",
+        "RI-03 recapture and decorative-to-functional conversion reuse artwork and functional placement gets destination access atomically",
+        "RI-03 resource retirement refuses all live ownership and locks while unused removal has exact Undo Redo and archive recovery",
+        "RI-03 cancel stale consent authority and exhausted capture cannot allocate resources or partially convert source artwork",
+        "RI-03 independent capture and placement verification reject forged resources ownership alignment effects and unrelated changes",
+        "RI-03 shared resource references missing domains wrong kinds duplicate pixels and forged archives refuse before adoption",
+        "RI-03 per-copy image replacement removal and template deletion never mutate shared pixels siblings or access rights",
+        "RI-03 one megapixel is stored once across illustrated copies under unchanged pixel archive work and history limits",
+        "RI-03 shared image resources count toward the unchanged entity cap and insufficient space refuses the entire capture",
+        "RI-03/RI-04 illustrated packs preserve pixels while image-free export retains its full existing contract",
+        "RI-03 shared artwork follows movement rotation nonuniform resize and mirroring without changing its resource or template",
+        "RI-03 same-run illustrated receipts reject silent artwork loss missing access unsafe ownership incomplete actions and foreign identities",
+        "RI-04 single and mixed illustrated packs include exact local geometry appearance entrances and one shared pixel resource",
+        "RI-04 cross-city mixed import uses fresh resource and definition identities and preserves every destination record on repeated imports",
+        "RI-04 imported illustrated functional placement validates fresh destination access and independent artwork customization",
+        "RI-04 malformed illustrated pack resources references metadata encodings domains geometry and duplicate fields refuse atomically",
+        "RI-04 import Cancel stale consent exhausted work and protected creation scope cannot partially allocate artwork or templates",
+        "RI-04 independent imported-delta verification rejects substituted pixels identities sharing alignment allocation and effects",
+        "RI-04 import restores exact resource ownership through stamp removal history and offline recovery",
+        "RI-04 pack-local key namespaces do not become destination IDs and long valid keys cannot collide in allocation reservations",
+        "RI-04 imported resources and templates jointly consume remaining entity capacity without partial adoption",
+        "RI-04 portable decoded artwork survives exchange with exact bytes under the unchanged archive and work allowances",
+        "RI-04 public illustrated exchange capabilities and closed import requests match the versioned manifest without exposing mutable source state",
+        "RI-04 portable receipts reject omitted downloads pixels sharing identity access preservation refusal recovery or same-run evidence",
+        "RI-05 actual2K receipts reject missing scenes actions provenance budgets mirrors history pixels and unsafe false greens",
+        "Local deformation pins image controls to dragged corners and preserves pixels exact history and save recovery",
+        "Local deformation inserts and deletes source edge coordinates without resetting the previous warp",
+        "Local deformation survives nonuniform scaling mirrors copies and independent illustrated stamp exchange",
+        "Local deformation refuses forged mappings unsupported domains and unmetered mesh work atomically",
+        "Local deformation follows courtyard-hole edits and preserves multipart source topology",
+        "Local deformation preserves functional access through ordinary and frontage boundary edits",
+        "Local manual footprint repair preserves exclusive authored connector identity consent imagery and history",
+        "Local authored connector admission retains hard locks explicit denials sharing and automatic repair policy",
+        "Local manual rotation repairs its own authored connector and retains warped artwork exact consent and history",
+        "Local authored rotation keeps locks explicit denials exclusive dependency and group boundaries",
+        "Local manual movement repairs its own authored connector without changing warped pixels or unrelated records",
+        "Local authored movement retains locks explicit denial private and shared connector restrictions"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-preview-diagnostics.test.js",
+      "fast": [
+        "terminal evidence keeps genuine strategy causes and resolves accepted records without guessing",
+        "unlocated diagnostics and proposed retirements are distinct read-only evidence",
+        "terminal overlay cannot expand beyond the bounded aggregate evidence",
+        "Royal Clarity identifies actual records and their cause codes, with honest absence of evidence",
+        "shape and relationship checks preserve the genuine failure code and identify their actual inputs",
+        "Playability work exhaustion explains non-application and concrete recovery without changing the diagnostic"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-preview-handles.test.js",
+      "fast": [
+        "area instruments are immutable CSS-pixel guides with a world pivot",
+        "empty, unknown, duplicate and unsupported selections do not advertise area controls",
+        "RL-A1 single territory handles match parcel controls without changing the render plan",
+        "generated selection guides share the authoritative accepted scaling pivot",
+        "frozen handle sampling returns world CCW angles and uniform positive ratios",
+        "custom handle pivot matches explicit world coordinates, including a bounds corner",
+        "RE-13A snap ranks actual nearby geometry, respects axis lock, zoom and excluded moving records",
+        "snap inventory is bounded, omits offscreen geometry and disables rather than truncates dense targets",
+        "point capture zone prevents nearby edge projection from starving vertices or midpoints",
+        "world-space snap radius stays fixed across zoom and optional screen cap never expands it",
+        "Royal Compass angular increments and parallel/perpendicular directions are bounded and deterministic",
+        "active transform only picks its visible handle; legacy combined mode remains available",
+        "Royal Dexterity D1: four resize corners and a single top-right rotation target share one pivot",
+        "Royal Instruments II: mixed, road and junction gizmos use the native rotation pivot and never offer road scaling",
+        "four edge grips and free corner resize freeze opposing world anchors and prevent inversion",
+        "Transformer pivot drag keeps pointer offset, frozen camera scale and coordinate limits",
+        "local frame rotates edge grips and samples projected displacement without changing world pivot",
+        "dense area selection retains a single bounded deterministic handle inventory at desktop and ultrawide sizes",
+        "junction drag weld attraction is identity-bound, bounded, axis-respecting and unambiguous",
+        "Royal Dexterity D1: removed rotation targets do not intercept pointer hits",
+        "Royal Dexterity D2: expanded pivot capture retains nearest handle priority",
+        "Royal Boundary B1: only the selected supporting edge moves, not intermediate features or holes",
+        "Royal Diagonals: adjacent supporting sides move independently, holes and opposite corner stay fixed",
+        "Royal Instruments IV: rotated building automatically exposes eight physical boundary grips and distinct world controls",
+        "Royal Instruments IV P2C: split support chains wrap ring origin but disjoint extrema are withheld",
+        "Royal Sculptor II: edge insertion follows the projected click, not the midpoint",
+        "vertex insertion hit zone is forgiving in screen pixels, excludes endpoints and ambiguous edges",
+        "Royal Chisel: selected edges share one deduplicated movement endpoint inventory",
+        "Royal Angles: physical grips cover skew edges, track exact identity and project perpendicular motion",
+        "Bridge widgets expose outer and paired internal chain ends with width grips without mutating geometry",
+        "Resize cursors follow the visible edge or corner after rotation",
+        "RI-05C | align centers and edges within four pixels, respect locked axes and ignore distant targets",
+        "RI-05C | angle snap uses absolute heading and only nearby road segments"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-security.test.js",
+      "fast": [
+        "Royal Guard active draft workflow external actions and browser containers are immutable",
+        "Royal Guard every active CI setup-node step pins and verifies the exact toolchain",
+        "Royal Guard Sentinel recognizes credential patterns without emitting token values",
+        "Royal Guard Sentinel checks active workflows and fails closed on malformed audit responses",
+        "PR 165 checks and manual gates follow the transferred repository",
+        "Royal Inquisition remains owner-dispatched and fail closed before checkout",
+        "Royal Inquisition exact deterministic independent lane plans",
+        "Royal Heresy mutation manifest is unique and anchored to current production source"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-successor-inventory.test.js",
+      "fast": [
+        "native cutover retains every active test and archives legacy inventory",
+        "active inventory rejects missing, unknown, duplicate and nonblob tests",
+        "exact checkout accounts for all native tests and archived history",
+        "public API split retains every original registration once and support registers no tests",
+        "CI rebalance retains each original performance registration byte-for-byte exactly once"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-town-generator.test.js",
+      "fast": [
+        "native generator emits a qualified inhabited world in each preset",
+        "seeded geometry, relationships and allocation are deterministic with injected identities",
+        "native road graph is connected and land can overlap a street without losing identity",
+        "native generation refuses unknown input, unsafe seed and budget exhaustion",
+        "seed extremes and several deterministic variations remain independently valid",
+        "Royal Playground: every preset is connected, deterministic, editable native road geometry"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench.test.js",
+      "fast": [
+        "workbench preserves active tool while a proposal or gesture is busy",
+        "workbench fit centers geometry in unobscured screen space without changing bounds",
+        "workbench camera offset remains within archive coordinate limits",
+        "unified editor has no separate transformation modes",
+        "RCV-02 presentation borrows immutable accepted inputs and invalidates on revision style plan and draft changes",
+        "RCV-02 artistic adapter preserves the complete original draw stream and overlay arguments",
+        "RCV-02 physical inspection suppresses accepted and live artwork without mutating geometry palette or resources",
+        "RCV-02 hybrid outlines preserve picking authority and session display choices never enter archives or history",
+        "RCV-02 worker receipts reject missing modes mutated physical evidence stale identities and foreign artwork proofs",
+        "RCV-03 ground noise is deterministic periodic bounded and has no camera-dependent seed",
+        "RCV-03 derived ground textures have an eight-entry bounded cache and preserve world-aligned pattern transforms",
+        "RCV-03 terrain pass is clipped even-odd before paint and water and cannot mutate accepted world or material data",
+        "RCV-03 receipts fail closed on missing terrain masks opacity anchors resource caps and foreign source proofs",
+        "RCV-04 static water is periodic world-seeded and distinguishes lake river and ocean without accepting data",
+        "RCV-04 fixtures independently admit overlapping holed multipart and explicit regional water without changing source inputs",
+        "RCV-04 required receipts reject absent union masks crossings regional opacity cache bounds and stale run identities",
+        "RCV-06 derives rotated rectangular roofs and flat complex fallbacks without altering physical footprints",
+        "RCV-06 display options are bounded session values and reject unsupported light profiles heights and materials",
+        "RCV-06 mandatory roof receipts reject missing clipping image precedence history lighting and stale identities",
+        "RCV-07 mandatory scatter receipts reject missing gestures ceilings limits and foreign identities",
+        "RCV-07 drawn polygons accept either winding while retaining strict geometry refusal and caller coordinates",
+        "RCV-07 pending mask overlays retain world coordinates and pine drawing stays north without altering other variants",
+        "RCV-05 carrier samples are deterministic periodic distinct and bounded without a world raster",
+        "RCV-05 admitted ten-scene fixtures preserve13 buildings illustrated resources protected grammar and repeatable inputs",
+        "RCV-05 custom carrier styles including zero opacity suppress built-in decoration while unstyled carriers remain eligible",
+        "RCV-05 mandatory road receipts reject missing scenes actions scales custom parity budgets and foreign identities",
+        "RCV-08B canvas grammar closes fields and preserves canonical explicit inheritance values",
+        "RCV-08B accepted appearance is atomic physical-free reversible and portable with exact format4 domains",
+        "RCV-08B archive rejects mismatched canvas envelopes and keeps supported1/2/3 admission intact",
+        "RCV-08B canvas defaults and existing scatter share one format4 save and preserve source identities",
+        "RCV-08B scoped settings follow copied identities and physical moves through exact history",
+        "RCV-08B priority resolution and partition cells retain per-field overlap inheritance and holes",
+        "RCV-08B canonical appearance bytes preserve the ratified key order and reject substituted physical bounds",
+        "RCV-08B mandatory six-lane receipts reject omitted semantic checks and false success substitutions",
+        "RCV-08C closed catalogue grammar canonicalizes identities and rejects hostile references without executing accessors",
+        "RCV-08C catalogue Review Apply Cancel replay and format5 portability preserve the complete physical project",
+        "RCV-08C native artwork pose follows exact quarter turns anchors and full local footprint bounds without accepting physical changes",
+        "RCV-08C copied and retired building bindings share one physical history step and exact recovery",
+        "RCV-08C deleting live resources or entries refuses atomically and explicit unassignment restores procedural fallback",
+        "RCV-08C catalogue shares combined pixel record and archive domains with canvas scatter and physical imagery",
+        "RCV-08C required catalogue receipts reject missing checks foreign source fake success and changed limits",
+        "RCV-08D closed matching grammar canonicalizes policy and rejects unsafe fields references bounds and accessors",
+        "RCV-08D native rectangle fitting has independent priority quarter-turn tolerance and stable weighted hash oracles",
+        "RCV-08D precedence masks automatic art and unsupported shapes fall back without touching physical data",
+        "RCV-08D accepted matching edits preserve exact physical authority and one-step save history with envelope6 downgrade",
+        "RCV-08D disabled rule references prevent catalogue loss and shared definition edits name automatic users atomically",
+        "RCV-08D physical copy and retirement remap matching choices and restore exact overrides through history",
+        "RCV-08D rule variant and joint record ceilings retain native work and safe archive refusal",
+        "RCV-08D public matching paths inspection and explanations preserve pending reviews and refuse stale consent atomically",
+        "RCV-08D required matching receipts reject every missing proof foreign identity false work and incomplete scale evidence",
+        "RCV-08D warmed display outcomes never bypass fresh metered admission or independent Apply",
+        "RCV-08E staged32 import retains independent identities and one atomic catalogue history step",
+        "RCV-08E33 refuses before reads and included bad files require explicit exclusion without partial install",
+        "RCV-08E row metadata inclusion and invalid settings persist across the detached queue",
+        "RCV-08E cumulative preflight blocks allocation and counts equal pixels without dedup credit",
+        "RCV-08E cancel and changed accepted revision discard late decoding and release transient ownership",
+        "RCV-08E mandatory bulk receipts reject every missing proof foreign identity unsafe ownership and changed limits",
+        "RCV-08E cancelled bulk decoders serialize with the next session and release real adapter ownership",
+        "RCV-09A artwork-pack1 exact grammar canonical bytes and shared resource closure match the approved schema",
+        "RCV-09A fresh key remapping preserves existing references and one atomic catalogue history action",
+        "RCV-09A unsafe hostile and dangling packs refuse without accepting metadata or executable extensions",
+        "RCV-09A pack preparation retains exact existing work pixel and catalogue ceilings without reset",
+        "RCV-09A export whitelists selected entries and pixels without leaking world assignments or other domains",
+        "RCV-09A file-only provenance is never installed while entry attribution survives portable city replay",
+        "RCV-09A mandatory gallery receipts reject missing proofs foreign identity false work and incomplete scale ownership evidence",
+        "RCV-09B1 canvas-preset1 schema and canonical authored-only export preserve absence auto zero and false",
+        "RCV-09B1 selected leaf merge preserves literal dotted keys unrelated fields and explicit inheritance intent",
+        "RCV-09B1 unsafe presets and unknown duplicate accessor merge choices fail closed",
+        "RCV-09B1 preset acceptance uses existing canvas transaction with exact physical data one history and portable replay",
+        "RCV-09B1 preset export whitelist omits all region object and unrelated city state",
+        "RCV-09B1 preset actions preserve the shared native preparation meter and closed field bounds",
+        "RCV-09B1 mandatory preset receipts reject omitted proofs foreign identity changed budgets and incomplete scale lifecycle evidence",
+        "RCV-09C1 tracked preset identity, three-way local pins, deletion and zero ownership are exact",
+        "RCV-09C1 local absence, reset, untrack and scoped edits share atomic history and exact charges",
+        "RCV-09C1 hostile grammar, lineage, revision, consent and stale state refuse atomically",
+        "RCV-09C1 schemas, exact coupled history charge and literal ownership closure match the approved contracts",
+        "RCV-09C1 mandatory receipts reject missing false reordered foreign and fabricated budget evidence",
+        "RCV-09C1 untracking derives every remaining envelope capability after local absence",
+        "RCV-09C2 incremental image fingerprints match independent SHA256 and preserve original native work limits",
+        "RCV-09C2 subset install records exact compact baseline without extra pixels and replays one history entry",
+        "RCV-09C2 whole-entry updates preserve equal local pins and explicitly unpin incoming selections",
+        "RCV-09C2 shared-resource updates preserve unrelated users and only explicitly clean eligible superseded resources",
+        "RCV-09C2 local deletion stays a pinned tombstone and removed or re-added source keys never silently adopt artwork",
+        "RCV-09C2 referenced deletions preserve disabled rules and manual bindings while safe detached entries remain usable",
+        "RCV-09C2 grammar family ownership census schemas and coupled history accounting reject hostile state atomically",
+        "RCV-09C2 untrack derives envelopes one through seven and couples local pin history bytes exactly",
+        "RCV-09C2 mandatory receipts reject omitted proofs and fabricated budgets or scale evidence",
+        "RCV-09C2 accepts the full64-row comparison union without adopting removed entries",
+        "RCV-09B2 full theme is one physical-exact transaction with changed-section history and archive measurement parity",
+        "RCV-09B2 dependencies choices and all-off no-op refuse atomically without adoption or partial installation",
+        "RCV-09B2 snapshots use collision-safe independent copies and preserve incoming image sharing and existing rule records",
+        "RCV-09B2 closed full-file validation rejects unselected bad components and aggregate section overflows",
+        "RCV-09B2 exported snapshot has stable selected closure and excludes city ownership context",
+        "RCV-09B2 ordinary theme appearance changes pin only changed tracked fields and retain artwork tombstones",
+        "RCV-09B2 partial components derive existing envelopes and skip matching until explicit activation",
+        "RCV-09B2 all50 appearance leaves and16 city slots preserve explicit false zero and literal surface keys",
+        "RCV-09B2 maximum theme section inventory admits under original allowances and overflows refuse",
+        "RCV-09B2 mandatory receipts reject omitted proofs substituted source and fabricated budgets or scene counts",
+        "RCV-09B3 empty source settings draft uses existing scatter history without changing the physical city",
+        "RCV-09B3 deterministic settings export removes painted coordinates suppression and contextual definition identities",
+        "RCV-09B3 full file grammar rejects invalid unselected values hostile descriptors and slot closure",
+        "RCV-09B3 numeric extrema opaque legal keys and exact64KiB UTF8 bound retain original profile values",
+        "RCV-09B3 bindings require exact explicit destination decorative props and never install assets",
+        "RCV-09B3 repeated imports create fresh source keys and preserve old sources exactly within64 slots",
+        "RCV-09B3 actual painted source preserves north pine rotation records and reversible ordinary scatter admission",
+        "RCV-09B3 API adds only two observational methods and inspection preserves a pending unrelated Review",
+        "RCV-09B3 Review and draft preparation count both update trackers at the exact joint record boundary",
+        "RCV-09B3 mandatory matrix receipts reject missing scene proofs substituted identities and fabricated counts or meters",
+        "RCV-09B3 combined scatter admission validates fresh visual law against exact independently encoded physical bytes",
+        "RCV-09B4 full theme and empty sources commit one physical-exact revision and reversible changed-section history",
+        "RCV-09B4 versioned selection preserves theme1 and defaults every scatter profile to Skip without accepting hidden bad file data",
+        "RCV-09B4 scoped prop mappings reject unresolved foreign duplicate functional and skipped-row authority atomically",
+        "RCV-09B4 source allocation is deterministic collision-safe independent of selection order and preserves every old source",
+        "RCV-09B4 export chooses unchanged theme1 without profiles and settings-only theme2 with shared scoped prop aliases",
+        "RCV-09B4 four profiles eight slots and32 variants charge37 ordinary records and reject aggregate overflows",
+        "RCV-09B4 accepted empty sources paint later through distinct ordinary history without changing the theme transaction",
+        "RCV-09B4 readonly inspection preserves pending Review and exact empty consent remains independently required",
+        "RCV-09B4 bridge-only cities import full themes without zero-work matching failure",
+        "RCV-09B4 mandatory receipts reject missing matrix proofs forged identities and expanded limits",
+        "RCV-09C3A combined tracked update accepts one theme delta and restores every native base through history and portable save",
+        "RCV-09C3A closed bundle validates skipped components aliases and complete declared bounds without invoking accessors",
+        "RCV-09C3A explicit eligible targets and exact choice rows cannot adopt missing stale or duplicate family ownership",
+        "RCV-09C3A native pins local material overrides and deleted artwork remain meaningful when selected bases advance",
+        "RCV-09C3A final component failure wrong effects stale and exhausted work never accept earlier staged parts",
+        "RCV-09C3A selected subset preserves unselected families and ordinary individual updates stay available after replay",
+        "RCV-09C3A full declared file maxima stage four libraries fifty fields and32 artwork entries under unchanged accounting",
+        "RCV-09C3A 256 comparison rows qualify while257 uses the unchanged individual material updater",
+        "RCV-09C3A joint9216 records include both existing tracker charges and independent overflow is atomic",
+        "RCV-09C3A readonly API inspection preserves pending Review and generic coordinator uses one published event",
+        "RCV-09C3A inherited appearance and absent catalogue remain absent while empty ownership trackers advance",
+        "RCV-09C3A mandatory receipts reject incomplete matrices foreign identities fabricated scales and relaxed limits",
+        "RV-03 session budget warms up on valid camera samples and forgets changed surfaces",
+        "RV-04 motion detail needs pressure, changes at most once per 250 ms and recovers gradually",
+        "RV-05 full redraw estimates tune quiet time independently of moving samples",
+        "RV-05 a wheel can overtake a queued restore and only the final quiet frame is measured",
+        "IX-C covers all Master Masons families, with open courts, ridges, hips and valleys",
+        "IX-C rebuilds after vertex edits, preserves multipart holes and limits complex drawings",
+        "IX-D fits roof furniture inside convex slopes and keeps narrow strips clear",
+        "IX-D draws distinct deterministic materials with bounded detail and preserves flat and imagery",
+        "RT-01 flat grid, work ceiling, window bounds and pressure",
+        "RT-01 resolves nested and enclosed rims, equal-height supports and closed edges",
+        "RT-01 grades candidate runs and distinguishes a restricted pass",
+        "RT-01 corridor width, physical occupancy and road isolation",
+        "RT-02 seeded terrain is reproducible, strictly nested and surveyed across profiles",
+        "RT-02 staged terrain does not touch accepted map and native height edits survive history and reopen",
+        "RT-02 rejects unknown recipes and unsafe or fractional controls",
+        "RT-03 six distinct landforms keep signed elevation, strict containment and recipe replay",
+        "RT-03 terrain recipes reject incompatible versions and invalid interior widths",
+        "RT-03 accessible construction on a dry basin floor survives archive exchange",
+        "RT-04 streams connect native waters through consecutive downhill rims with repeatable full banks",
+        "RT-04 automatic bridges remain editable on generated rivers after loading",
+        "RT-04 rejects mixed dry recipes and invalid water controls",
+        "RT-05 passes cross a saddle, preserve the mountain and lengthen under a lower grade limit",
+        "RT-05 connected ramp chains alternate with level links, stay dry and support foot descent",
+        "RT-05 no partial roads on refusal and no inferred routing in older terrain presets",
+        "RT-05 Cloudrest retries a longer traverse while respecting the selected grade ceiling",
+        "RT-06 same route, different centers, distributed growth and reproducible editable regions",
+        "RT-06 district footprints reserve only clear grid cells on one level and report shortfalls",
+        "RT-06 rejects malformed plans and waterfront without water, preserves older terrain",
+        "RT-07 lots, entrances and pitched roofs fit the assigned dry terrace, including a foot trail and shoreline",
+        "RT-07 uses usable frontage, preserves previous recipes and replays smaller or larger homes",
+        "RT-07 malformed requests and unusable land cannot replace an accepted map",
+        "RT-08 dry estates contain one connected main structure, detached wings and pitched roofs",
+        "RT-08 ranks high sites, spreads properties, reports missing estates and preserves ordinary recipes",
+        "RT-08 narrow ridge reports zero estates separately from ordinary properties",
+        "RT-09 | authored heights, street proposal, protected reserve and independent copy",
+        "RT-09 | selective replanning preserves neighbors and refuses locked, denied and authored records",
+        "RT-10 | river seed moves the free channel without moving terrain or breaking downhill flow",
+        "RT-10 | settlement changes beside unchanged roads, seed locks survive export, legacy recipes stay separate",
+        "RT-10 | API landscape preview, consent, stale replacement, cancel and deterministic reset",
+        "RU-02 | flat source keeps zero seed overrides and separates counts from square targets",
+        "RU-02 | a common ground query distinguishes cliffs, negative support and wet boundaries",
+        "RU-02 | capacity checks both limits, exact fits and metropolitan reserve before writing",
+        "RU-02 | existing project preview preserves reservations and expires even on equal revision across editors",
+        "RU-03 | stable center ranks, separation, edge clamping and work budget",
+        "RU-03 | public level reach respects masks, road rights, locks and denials",
+        "RU-03 | water, cliff runs and negative ground retain distinct support",
+        "RU-04 | strict optional v9, immutable hearts, independent seed locks and bounded requests",
+        "RU-04 | all civic roles, independent open green, working doors and reproducible ownership",
+        "RU-04 | siting changes civic elevation and influence changes growth without moving roads or terrain",
+        "RU-04 | current-map site and exceptions preserve authored records and the original view",
+        "RU-04 | landscape API exposes v9 and keeps the chosen hearts on reset",
+        "RU-05 | optional road charter rejects invalid policies, dry bridge demands and repeated exits",
+        "RU-05 | connected approaches serve every heart and keep distinct directional gates, slopes and editable decks",
+        "RU-05 | dry organic and direct networks preserve terrain, change with pins and retain original recipes",
+        "RU-05 | additive streets join an existing route and respect reservations without mutating the source",
+        "RU-06 | growth requires a property plan and preserves every nested recipe",
+        "RU-06 | shared outlines and density affect frontage while leaving the terrain and route intact",
+        "RU-06 | populated satellites, bridge access and open frontage survive independent regeneration",
+        "RU-06 | quarter choices change native buildings and respect current map reserves",
+        "RU-06 | landscape API keeps the selected growth controls through apply and reset",
+        "RU-07 | optional plot controls reject invalid nested recipes and preserve previous versions",
+        "RU-07 | fitted yards stay inside districts and clear all other parcels, gaps and routes",
+        "RU-07 | subdivision, frontage, alignment, setback and building fill are independent of terrain",
+        "RU-07 | surveying a current map respects denied ground and keeps the original project intact",
+        "RU-07 | landscape API preserves the survey plan through apply and reset",
+        "RU-08 | architecture is optional and closed across the seven prior home recipes",
+        "RU-08 | each masonry family fits at least one real plot and every building gets a pitched roof",
+        "RU-08 | staged courtyards keep their entrances, detached wings and saved roof styles on a bridged survey",
+        "RU-08 | portable custom outlines and five district rules survive replay",
+        "RU-09 | grounds require an estate and replay on every supported recipe layer",
+        "RU-09 | Kestrel estates choose different elevations, preserve one entrance and save distinctive grounds",
+        "RU-09 | imported roof choices survive specialized estate placement on a three-bridge map",
+        "RU-09 | estate planning on an existing map preserves the source and honors protected land",
+        "RU-10 | a civilization reroll holds the estuary and roof edits preserve the entire physical world",
+        "River towns | one world contains the complete town, descending water and editable crossings on both banks",
+        "River towns | preview, consent, application and reset replay both landscape and settlement",
+        "World Forge | geography precedes population, respects bounds and survives replay",
+        "World Forge | retained terrain cannot be edited under the same ID",
+        "Mountain Gods | continuous ridge contours enclose distinct summits on connected foothills",
+        "Mountain Gods | fixed land, separate native bands, strict connectivity and v21 replay",
+        "Shaping the Earth | broadened contours preserve the field and split at low passes",
+        "Shaping the Earth | dry buffered summit sites, signed formations, fixed water and native replay",
+        "Watershed | native mountain springs descend to real confluences and a lake or coastal outlet",
+        "Royal Land Survey | dry connected sites precede streets and exclude occupied tiles",
+        "Untamed Earth | seeded contours, fixed geography, independent streams and explicit valley sizing",
+        "Winding Waters | native mountain forks meet the valley river above real crossings and an outlet",
+        "Winding Waters | six-level headwater edits fit the normal review and history budgets",
+        "Winding Waters | bank clearance follows the actual shoreline on both sides",
+        "Living Landscape | dry raised shelves near the town and an open valley across seeds",
+        "Royal Microscope | a 14 m angled terrace missed by the coarse grid fits rotated lots",
+        "Royal Microscope | excludes thin water, inside obstacles and occupied corridors without changing the map",
+        "RV3-08 | survey bins preserve the full scan across holes, corners and mixed edge types",
+        "RCH-01 through 03 | cosmetic census, field inheritance, physical isolation and native history",
+        "RCH-01 | holes, shared edges, multipart territories and moved footprints",
+        "RCH-03 | independent, proportional, stable choices with minimal churn",
+        "RCH-02 | generated defaults yield per field and explicit edits survive a new character",
+        "RCH-04 | a dragged share stays fixed and all displayed percentages total 100",
+        "RCH-08 | regional influence selects one stable subset across fields without altering physical data",
+        "RCH-09 | built-in and rolled presets round-trip in one reversible appearance edit",
+        "RCH-09 | named presets preserve inherited fields and exclude regional influence",
+        "RCH-10 | repeated draws reuse weighted choices across 3261 homes and invalidate on geometry or appearance edits",
+        "RCH-10 | clean host reopens layered town, region and hand edits after undo and redo",
+        "RI-02 | view history groups continuous input, forks after Back and clears on map replacement",
+        "RI-04E | placement commits a roof with its building and replays the first appearance change",
+        "RI-04E | preview and saved roof inherit each untouched field from the current region",
+        "RI-05A | building movement, rotation and resize checks never commit a preview",
+        "RI-05D | quick copy validates collisions, preserves rotated footprint and roof, and undoes in one step",
+        "Firefox placement | cancel during startup reuses the worker and checks only the latest tool",
+        "Firefox placement | map changes reload the isolated host and ignore old collision results",
+        "RI-07B | view lighting preserves saved roof height and shading and reset restores the original",
+        "RI-10A | public placement hints explain nested failures without exposing engine output"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access-policy.test.js",
+      "fast": [
+        "AE-1 automatic path origins share the existing route eligibility predicate, no mutation or grant",
+        "AE-1 manual reshape permission is not retirement or reconstruction permission",
+        "AE-1 explicit denial and hard locks override automatic default, including dependency and inherited guards",
+        "AE-1 separate actions do not manufacture broader protection or permission",
+        "AE-1 incomplete/shared/referenced closures stay ineligible; exhaustion and invalid roots propagate",
+        "U-05 authorized lifecycle depends on action permissions, not provenance"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access-recovery-collection.test.js",
+      "fast": [
+        "The Many: two staged group roots, cumulative new IDs, deterministic fixed replay",
+        "The Many: original authority prevents partial retirement, even when another consumer is eligible",
+        "The Many: inventory detects provider endpoint motion and unrelated corridor obstruction",
+        "The Many: mixed regeneration and authorized disconnection, strict refusal and exact loss inventory"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access-route-simplicity.test.js",
+      "fast": [
+        "slightly angled road uses one access bend and straight alignment restores a straight route",
+        "turning an entrance away preserves the original two-bend fallback and admits only a better verified replacement"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access-service.test.js",
+      "fast": [
+        "Liberation explicit disconnect, exact consent, reconnect, new IDs and history/archives",
+        "Liberation exact regeneration and independent verifier reject unreviewed mutation",
+        "Liberation manual and protected service cannot be silently retired, exhaustion propagates",
+        "Liberation already-disconnected building can move without gaining fictitious access",
+        "U-05 authorized manual regeneration transfers all direct rules exactly, never relabels original",
+        "U-05 explicit transfer does not override missing permission, locks, creation denial or unsupported requests",
+        "U-05 host exposes immutable rule transfer review and commits/undoes it atomically"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access-treasury.test.js",
+      "fast": [
+        "Treasury central bounds and nonrenewable lease preserve verification reserve",
+        "Treasury service search telemetry, fixed replay and exact effect verification",
+        "Treasury compares connectivity and route quality by consumer, not replacement IDs",
+        "Treasury strategy keeps an equally good preserved route and reports collection work",
+        "U-06B optional comparison cap is local, nonrenewable and leaves required work available",
+        "U-06B actual preserved detour loses to independently verified shorter regeneration"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-access.test.js",
+      "fast": [
+        "lateral move repairs exact entrance and road station without demolition",
+        "repair selects alternate service road while preserving all record identities",
+        "hard protections, explicit route policy, no provider and bounded exhaustion refuse",
+        "review is cancelable, stale and requires exact consent; verifier rejects altered geometry and omitted effects",
+        "building access recovery remains repeatable after its provider is slanted by a junction edit",
+        "movement recovery orders eligible providers by moved entrance distance, not old identity",
+        "coordinated move rebinds to nearer eligible road, preserving path and binding IDs",
+        "Royal Access A: metered physical route score, true bends, continuity and deterministic ties",
+        "Royal Access A: public provider discovery is order independent and excludes private roads",
+        "Royal Access B1: direct comparison uses physical path geometry rather than the plan length field",
+        "Royal Access B2a: opt-in nearer provider beats eligible original and cold replay is exact",
+        "Royal Access B2a: denied optional provider retains original; worse and equal replay refused",
+        "Royal Access B2c: shared transform comparison admits only verified improvement and respects reserve",
+        "RS-14D indexed access preserves ranked stations and exact consent after Open"
+      ],
+      "deferred": [
+        "Inactive native F exact2048operation matrix retains complete lifecycle and original independent law"
+      ]
+    },
+    {
+      "file": "tests/native-world-archive.test.js",
+      "fast": [
+        "native portable save/load/save preserves exact canonical world and workspace in all presets",
+        "canonical logical bytes ignore order of unordered collections but preserve ordered geometry",
+        "document identity and save metadata are separate from canonical logical world",
+        "strict parser rejects duplicate escaped keys, dangerous keys, malformed JSON and noncanonical numeric values",
+        "unsupported archive, workspace and invalid physical world refuse without repair",
+        "exact metering and input immutability on refused encode and decode",
+        "encoder rejects accessors without evaluation and invalid Unicode before publication",
+        "compact history bytes reconstruct edits exactly,share owned chunks,and reject forged descriptors",
+        "compact history bytes preserve empty,replaced,removed and dispersed content without hash authority",
+        "compact history bytes never treat a real same-length FNV collision as equality",
+        "Momentum Scribe: immutable record identity reuse preserves exact encoding and charges fresh preparation",
+        "Quickening history packing matches pinned storage and exact bytes across shifted boundaries,tails and failed probes",
+        "Quickening packing failures across anchor and fallback work preserve retained bytes and exact retry storage"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-authority.test.js",
+      "fast": [
+        "nearest explicit scope wins, direct overrides ordinary deny but never inherited hard lock",
+        "incomparable membership scopes deny on tie, independent of rule or relation order",
+        "owner policy edit is reviewed, reversible, persisted and cannot change geometry",
+        "inherited deny blocks actual geometry, direct override and actor separation are enforced",
+        "policy verifier rejects unrelated facts and false inventory"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-clearance.test.js",
+      "fast": [
+        "manual parcel retirement leaves buildings, access and permanent allocation untouched",
+        "adaptive building movement retires only exact generated obstruction and its exclusive path",
+        "clear direct move never retires anything",
+        "authored blockers, hard locks and explicit policy-bearing retirement refuse",
+        "independent retirement verifier rejects missing effects, unexpected retirement and altered intent",
+        "manual building retirement includes the generated exclusive route and all incident relations"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-connectivity-policy.test.js",
+      "fast": [
+        "Common Law: strict default, exact explicit/permissive authorization, canonical loss set",
+        "Common Law: prior disconnection is not new loss; retiring the consumer is not disconnecting it",
+        "RP-1 ratified draft validity differs from strict functional completeness, not structural integrity",
+        "disconnected replication admission separates new creation from existing loss"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-crossroads.test.js",
+      "fast": [
+        "Crossroads identifies X, T, endpoint identity, overlap and near-miss without weakening admission",
+        "Crossroads refuses to invent a representable junction for a non-dyadic crossing",
+        "Crossroads detects ambiguous interior bend touches and retains segment evidence",
+        "Crossroads canonical order, selected-road scan, explicit protection and bounded meter",
+        "Crossroads does not connect near misses outside chosen radius or admit unsupported elevation",
+        "Crossroads Revisited A1 weld retains explicit target, rewires both incident roads, preserves bend and allocation",
+        "Crossroads Revisited A1 refuses self-loops, protected topology, unsupported dependencies and exhaustion",
+        "Crossroads Revisited A1 rejects unresolved overlap after rewiring without mutating original",
+        "DC-1 derives changed road scope from staged endpoint closure and inventories each new crossing once",
+        "DC-1 collects multiple exact X sites on one bent staged road and ignores near misses",
+        "DC-1 coalesces T contacts with both branches of an existing junction into one exact site",
+        "DC-2 exact bent X splits preserve start identities, bends, width, properties and deterministic allocation",
+        "DC-2 exact T reuses existing junction, does not split its terminating road or spend a junction ID",
+        "DC-2 refuses hard locks, policy-bearing splits, unsupported short junction approaches, unrelated staged mutation and exhausted work",
+        "DC-3A multiple exact sites split each original road in directed order with unique identities",
+        "DC-3A strict road reshape uses reviewed topology reservation, manual root and automated companions",
+        "DC-4B moved served road forges crossing and repairs only original access and station identities",
+        "DC corrective: ordinary fractional pointer translation constructs one bounded perpendicular crossing",
+        "DC corrective: non-dyadic slanted intersection uses existing bounded construction, not a global tolerance",
+        "DC corrective: overlapping roads remain refused with actionable blocker evidence",
+        "DC corrective: short cap crossing after fractional road drag preserves terminal identity and history-ready effects",
+        "owner two-crossing bent playground drag preserves the near-junction interior vertex",
+        "RB-2 draws across a served road, retains access and verifies all crossing effects",
+        "RB-2 supports exact T termination, multi-site construction and refuses overlap",
+        "II-C4 composed road drawing recovers a blocked stationary provider via final crossroads fragments",
+        "Royal Passage U2: explicit exact crossing repairs blocked unrelated provider with reviewed station"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-diagnostic.test.js",
+      "fast": [
+        "diagnostic v1 freezes the explicit vocabulary and derives classification from code",
+        "evidence is detached, bounded, frozen, and never inferred from prose",
+        "malformed or unverified-shape evidence is rejected instead of fabricated or coerced",
+        "untyped, forged, internal and resource failures cannot enter ordinary candidate refusal handling",
+        "producer-aware routing distinguishes real refusals, scope and cap exhaustion without prose",
+        "independent verification preserves resource and internal errors but never converts defects to refusals",
+        "precise producer references require bounded typed indices and actual affected IDs",
+        "U-07 nested lifecycle accepts only authentic recoverable preservation aggregates",
+        "Treasury diagnostic admits only the fixed research exhaustion allowance above the ordinary ceiling"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-facts.test.js",
+      "fast": [
+        "matched cold/demand/warm native sequences preserve exact outcomes and reduce metered review work",
+        "changed geometry, hard locks, cancellation, undo and redo do not reuse approval",
+        "cache uses only registered deep immutable keys, refuses mutable geometry and caps retained entries"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-frontage-lifecycle.test.js",
+      "fast": [
+        "U-08B blocked selected face can be reviewed disconnected without altering footprint or port key",
+        "U-08B fixed blocked frontage lifecycle refuses forged roots, loss without permission and protected path",
+        "U-08B vertex frontage derives exact lineage and selected replacement face through lifecycle replay",
+        "U-08B valid frontage preservation still qualifies and invalid flag refuses",
+        "U-08D2: already disconnected frontage changes only the named port and supports exact host history",
+        "U-08D2: disconnected frontage retains authority, no-op, exact face and exhaustion checks",
+        "U-08D3: disconnected ordinary polygon edits preserve the port and do not invent access",
+        "U-08D3: disconnected combined vertex frontage has exact shape, named port, history and no new loss",
+        "Royal Boundary B2: grip on functional frontage preserves its edge, named entrance and access through reviewed Apply",
+        "Royal Diagonals: functional building corner contraction retains frontage and exact undo/redo",
+        "Royal Instruments IV P2C: contiguous split side of a parcel reviews and commits through existing multi-vertex operation"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-frontage.test.js",
+      "fast": [
+        "frontage selection is canonical and rejects invalid fields without reading accessors",
+        "choosing a side moves the named entrance and reconnects the same access path without changing footprint",
+        "frontage cannot bypass functional locks, route protection, invalid faces or the shared meter",
+        "frontage host reviews immutable selected face and exact station, commits only with exact consent",
+        "invalid and canceled frontage previews preserve accepted geometry and redo history",
+        "frontage host refuses protected entrance atomically",
+        "frontage length takes precedence over bends and old provider",
+        "frontage selects the shortest eligible provider route and exact replay retains it",
+        "Royal Curvature B1 admits a direct frontage ray to a later bent-road segment, without mutating records",
+        "Royal Curvature B2 finds a verified bent-road approach when the entrance ray is not perpendicular to any reachable segment"
+      ],
+      "deferred": [
+        "Inactive native F stretched actual2Klayout preserves all six lifecycles and original independent law"
+      ]
+    },
+    {
+      "file": "tests/native-world-geometry.test.js",
+      "fast": [
+        "filtered orientation handles exact sign, near collinearity and underflow",
+        "native predicate preserves calibrated intersection classifications across scales and permutations",
+        "native geometry permits independent land, conceptual overlap, dead ends and compatible junctions",
+        "native rings accept concavity, holes, multipart and distant local geometry",
+        "native rings refuse winding, repeated vertices, crossing, holes and multipart conflicts",
+        "road crossings, overlap, false shared endpoints and self-crossing paths refuse",
+        "road occupancy checks physical width, not just centerline; near misses remain valid",
+        "building overlap/contact rejects but a building inside a courtyard hole is independent",
+        "geometry uses the shared structure meter and fails before budget overflow without mutation",
+        "CW-1 unequal width straight, bent, T, Y and X junction contact is local and direction independent",
+        "CW-1 acute or short junction approaches require witnessed separation before the next vertex",
+        "CW-1 rejects recontact, unrelated touch, crossing, overlap and physical near misses inside corridor",
+        "CW-1 consumes the caller treasury deterministically and never mutates records",
+        "junction-local dead-end cap requires actual incidence, straight geometry and open rays",
+        "elevation detached signed millimetres and nested cliff queries",
+        "elevation detached strict hierarchy and invalid topology",
+        "elevation detached surface oracle on integer rectangular terraces",
+        "RV2 draft reuses exact terrain comparisons only within one job and preserves work limits",
+        "RV2 survey rows match exact terrain heights, edges and work charges",
+        "RV2 road clearance agrees with exact integer projection and preserves tangency",
+        "RV2 parcel midpoint checks preserve holes, shared edges and slivers",
+        "RV3-10 | draft geometry tracks poses, road endpoints, widths, pair order and exact budget failures",
+        "RV3-10 | coincident road endpoints still require a shared junction and failed candidates never seed clearance",
+        "RV3-12 | multilevel grid preserves signed boundaries, dense order, fallback and exact query budgets",
+        "RV3-12 | projected buildings with holes retain terrain charges and invalidate on movement",
+        "RV3-16 | separated plot edges retain clearance charges and exact tangency"
+      ],
+      "deferred": [
+        "Inactive native F compact actual2Klayout preserves all six lifecycles and original independent law"
+      ]
+    },
+    {
+      "file": "tests/native-world-group-clearance.test.js",
+      "fast": [
+        "group road clearance retires exact unselected occupied obstruction, repairing surviving access atomically",
+        "group building clearance uses simultaneous destination rather than old occupied positions",
+        "authored obstruction, hard lock, denied retirement and protected access cannot be cleared",
+        "clearance opt-in does not permit selected building retirement or speculative deletion",
+        "independent clearance verifier derives exact retirement and surviving movement",
+        "independent clearance rejects fabricated plan, lost selected objects, unrelated deletion and changed effects",
+        "clearance verifier checks selected access companions and independently admits building obstruction recovery"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-group-delta.test.js",
+      "fast": [
+        "independent verifier accepts exact direct and recovered deltas without replay",
+        "independent verifier rejects missing duplicate forged or misclassified effects",
+        "independent verifier rejects wrong displacement, metadata, unrelated writes and lifecycle even if effects unchanged",
+        "recovered route geometry and alternate plan are independently constrained",
+        "independent authority and shared budget fail closed",
+        "RL-A2 verifier rejects tampered region and settlement displacement independently"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-group-host.test.js",
+      "fast": [
+        "host group direct and recovery commit once, preserve exact bytes, undo redo and save load",
+        "clearance requires explicit permission, retires only reviewed obstructions and undo restores all",
+        "stale, forged, canceled and incomplete consent refuse atomically with unchanged history",
+        "cold alternate replay binds exact rows, rejects altered plans and exhausted meter",
+        "failed group review preserves redo; successful group commit clears redo once",
+        "U-06 group permissive movement commits exact pocket disconnection with unchanged root geometry contract",
+        "U-06 valid preservation remains preferred for opt-in group; root locks still refuse",
+        "U-06B repeated 250 metre group movement uses accepted positions and preserves exact history",
+        "U-06B repeated 250 metre single movement retains truthful connectivity and fixed root displacement",
+        "DC-3B network-only group translation forges multiple intersections with direct-only refusal and exact replay"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-group-intent.test.js",
+      "fast": [
+        "canonical immutable group intent refuses malformed roots and displacement",
+        "connected roads and selected shared endpoint have one canonical closure and explicit actor wins",
+        "building and its serving road produce one path with both original terminal constraints",
+        "independent parcels do not implicitly move buildings or roads",
+        "classification preserves original authority rather than promoting implicit endpoints",
+        "one supplied meter bounds the whole operation and refusal cannot mutate inputs",
+        "canonical sort meters equal work for all selection orders and exact-budget boundaries"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-group-rotation.test.js",
+      "fast": [
+        "connected roads rotate about one pivot with a deduplicated explicitly selected junction",
+        "explicit selected endpoint retains manual authority while a shared implicit endpoint remains automated",
+        "multiple independent parcels rotate together and a forged companion transform is refused",
+        "multiple buildings keep local footprints and rotate their positions about a common pivot"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-group-translation.test.js",
+      "fast": [
+        "independent parcels translate together and preserve all unrelated records",
+        "whole street and served buildings move in one candidate even through former occupied positions",
+        "connected roads and explicitly selected shared junction move only once; stationary access remaps",
+        "selected buildings with stationary providers alter only entrance endpoints",
+        "final collision and disconnected terminal refuse the complete candidate without writes",
+        "hard locks and automated companion denial still refuse, even with explicit selected roots",
+        "one meter covers closure, construction, authority and final validation",
+        "inventory entrance descriptor is detached from base and immutable",
+        "equivalent group orders have identical direct candidate admission at the exact work limit"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-land.test.js",
+      "fast": [
+        "creation is detached, consent-bound, persisted and never reuses an undone identity",
+        "subdivision preserves low-side identity and explicit owner; other world facts unchanged",
+        "mixed translation, reshape and creation history retains high water through every replay",
+        "independent land delta rejects unrelated changes, wrong reservation and omitted effects",
+        "invalid cuts, protected parcels and unresolved scoped policies refuse atomically",
+        "RL-1 independent container boundary and retirement proofs, no cascading changes"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-network-lifecycle.test.js",
+      "fast": [
+        "U-08A network group lifecycle fixed replay independently proves all endpoints and consumer effects",
+        "U-08A single road and junction opt-in uses existing exact geometry and review consent",
+        "U-08A network group 250 metre movement has exact connected or disconnected outcomes",
+        "U-08A mixed network rotation keeps co-moving roots and routes when valid"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-qualification-tiers.test.js",
+      "fast": [
+        "native displacement tiers have fixed nested complete denominators"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-relationships.test.js",
+      "fast": [
+        "native independent land and real pedestrian corridor validate without mutation",
+        "ownership cycles and duplicate logical relationships refuse but membership cycles do not imply ownership",
+        "required access cannot be satisfied with a dangling, closed, duplicate or geometrically false binding",
+        "physical access clearance checks unrelated building obstacles",
+        "direct-target eligibility observes explicit deny, hard lock and disabled destructive automation",
+        "integrated relationship validation shares one bounded meter and refuses incomplete scans",
+        "AE-D04 explicit unmet requirement is valid editor state, but strict admission refuses it",
+        "RV3-11 | draft entrance reuse preserves work, refusals and current allocation"
+      ],
+      "deferred": [
+        "Inactive native F completes the original forty mixed edits and exact nineteenth road-width witness"
+      ]
+    },
+    {
+      "file": "tests/native-world-road-edit.test.js",
+      "fast": [
+        "Road Dominion creates and retires one road with no dependent mutations or identity reuse",
+        "road lifecycle refuses occupied providers, duplicate roads and protected endpoints",
+        "independent road verifier rejects wrong effects, allocation and unrelated mutations",
+        "junction lifecycle creates a new road endpoint and retires only isolated junctions",
+        "RD-3 splits a served road atomically, preserving access geometry, IDs and history",
+        "RD-3 refuses ambiguous stations and protections; verifier rejects forged effects and records",
+        "RD-4B1 creates an exact X junction atomically, retains old road and verifies unrelated delta",
+        "RD-4B1 reuses existing T junction; refuses protected old road and noncrossing input",
+        "RD-4B2 crosses a served street and remaps stations without moving a building or path",
+        "RD-4B2 rejects another crossing, overlap and near miss without changing world/history",
+        "Royal Unification merges a split served road, retaining authored identity and physical access",
+        "Royal Unification rejects branching, bent and incompatible chains",
+        "Royal Unification accepts reverse-oriented compatible straight chains",
+        "Royal Unification B preserves served-road terminals for reversed segment orientations",
+        "Royal Curvature A1 edits detached road interior, preserving exact endpoint and relation identity",
+        "Royal Curvature refuses invalid bends and malformed input even on served roads",
+        "Royal Curvature A2: shared centreline preserves authoritative terminals and ordered interiors",
+        "Royal Curvature A2b: cumulative segments, both station sides, bend and cap refusal, bounded scan",
+        "Royal Curvature A2b: station arithmetic matches the pre-extraction implementation exactly",
+        "Royal Highways A1: width-only exact independent delta, narrowing, history, archive and refusal",
+        "bounded split construction at arbitrary angles and large coordinates retains exact orientation",
+        "angled one-metre road split is an atomic reviewed edit with stable endpoints, bounded geometry and reversible merge",
+        "U-08C road reshaping uses exact staged provider inventory and fixed lifecycle replay",
+        "U-08C host road reshape preserves exact roots and truthful access outcomes",
+        "U-08C invalid root geometry, protected root and invalid opt-in never become recovery successes",
+        "CW-2 connected unequal-width bend, T, Y and X edits preserve every other record and exact history",
+        "CW-2 refuses connected corridor recontact and insufficient local separation atomically",
+        "DC-3A host review atomically applies multiple exact crossings and preserves allocation through undo",
+        "DC-4A dynamic crossroads retains stationary served-road paths and remaps downstream stations",
+        "junction weld of a reopened native archive preserves allocation and verifies exact consent",
+        "Royal Roadbuilder creates detached chain and standalone junction with exact effects, consent and history",
+        "RR-B05 road draw and road-create recover obstructed access without retiring identities",
+        "Royal Cut II partitions a polyline exactly, promotes vertices and rejects forged deltas"
+      ],
+      "deferred": [
+        "Inactive native F complex actual2Klayout preserves all six lifecycles and original independent law"
+      ]
+    },
+    {
+      "file": "tests/native-world-road-rotation.test.js",
+      "fast": [
+        "road rotation changes real shared junctions and inventories neighboring road effects once",
+        "implicit endpoint rotate rules and adjacent road locks reject the entire transaction",
+        "existing required access must remain valid before a road turn can be reviewed"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotated-entrance.test.js",
+      "fast": [
+        "quarter-turn building entrance projects exactly and preserves its original road",
+        "direction-aware access construction supports a noncardinal departure without changing legacy admission",
+        "pose projection preserves exact quarter turns and leaves arbitrary-angle projection explicit"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation-alternate.test.js",
+      "fast": [
+        "road rotation can preserve a consumer through an explicitly reviewed alternate provider",
+        "alternate provider replay is fixed and rejects forged, duplicated or unused reviewed rows",
+        "new provider protection and denied connection rebinding leave the accepted city unchanged"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation-clearance.test.js",
+      "fast": [
+        "rotation clearance requires explicit opt-in and exact retirement consent, with one reversible commit",
+        "authored blockers, hard locks and explicit policies cannot be cleared",
+        "reviewed clearance cannot change retirement roots, conceal effects or run without its permission"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation-edit.test.js",
+      "fast": [
+        "parcel rotation commits one independently verified transaction and restores exact history",
+        "building retains its local footprint while its world pose rotates",
+        "rotation policies, hard locks and access conflicts refuse without changing the accepted world",
+        "independent delta verification refuses unrelated writes, incorrect geometry and concealed effects"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation-movement.test.js",
+      "fast": [
+        "road rotation leaves four-point access routes movable by repeated single-building translations",
+        "roads and junctions remain movable after their rotation created two-bend access",
+        "group movement uses the same expanded route contract after road and building rotations",
+        "expanded route geometry locks still refuse later movement atomically"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation-recovery.test.js",
+      "fast": [
+        "same-provider rotation repair restores access at the exact road angle with atomic history",
+        "reviewed preservation strategy replays deterministically and independent admission catches forged stations",
+        "route permission denial aborts recovery without accepted changes",
+        "fresh-city quarter-turn buildings retain a verified perpendicular fallback or strictly improve it"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-rotation.test.js",
+      "fast": [
+        "rotation intent retains one canonical angle and immutable root order",
+        "positive turns are counterclockwise in world coordinates and quarters preserve exact basis vectors",
+        "arbitrary angles preserve rigid geometry to binary64 precision and refuse world overflow",
+        "accepted geometry defines building, road and group pivots without introducing companion effects",
+        "normalization, pivot and all rotation arithmetic spend from one supplied meter",
+        "explicit rotation pivot is immutable and validated without bypassing root eligibility"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-scale-recovery.test.js",
+      "fast": [
+        "resizing a functional building preserves its provider and straight access, without publishing",
+        "rotated entrance is repaired against the staged resized footprint",
+        "spacing can reassign to a neighbouring road, with stable identity and fixed reviewed replay",
+        "pose, geometry, functional and route protections fail closed; exhaustion is not a refusal",
+        "independent scaling verification rejects forged geometry, effects and metadata",
+        "fixed alternate review verifies and refuses a changed station",
+        "scale uses atomic host consent, stale review and shared history",
+        "rotation, resize and subsequent building movement preserve named access and one reversible history",
+        "independent building resize repairs access, verifies replay and history and respects protection",
+        "local-axis building resize uses existing reviewed recovery and atomic history",
+        "owner oblique lateral expansion recomputes the staged entrance normal and preserves the access provider",
+        "owner near-quarter-turn left edge resize repairs the actual saved entrance and preserves reviewed replay",
+        "owner two-bend access survives representative proportional expansions through validated station recovery",
+        "RR-B07b: oblique derivative of the owner archive retains strict reviewed proportional scaling",
+        "RR-B08: isolated near-quarter rotations of the owner two-bend approach use verified access admission",
+        "RR-B09: saved enlarged rotated building admits bounded far-face turnaround without losing access",
+        "Royal Passage P1: shared staged transform admission preserves qualified family boundaries"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-scale.test.js",
+      "fast": [
+        "scaling intent is canonical, immutable and strict about modes, factors and root counts",
+        "uniform scaling and spacing preserve height coordinates and accepted pivot",
+        "scale pivot depends only on accepted supported roots, not ordering or recovery companions",
+        "intent, pivot and arithmetic draw from one metered allowance",
+        "rotated building resizes footprint and named port about the accepted world pivot",
+        "spacing preserves local shape and ports while group scaling changes dimensions",
+        "parcel outer and interior rings scale together; sub-floor shapes refuse",
+        "custom scale pivot moves an independent footprint around an explicit world point",
+        "independent world-axis scale preserves quarter-turned building pose and named ports",
+        "local-axis independent scale uses the accepted building pose, preserves ports and rejects unsupported roots",
+        "owner near-quarter-turn horizontal resize retains the same oblique entrance face without relaxing exact topology"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-structure.test.js",
+      "fast": [
+        "native empty world uses a separate identity and starts with an empty allocation",
+        "native records share one address space; independent land and degree-one roads are structural facts",
+        "native structural validator rejects unsupported data, bad references and duplicate IDs without repair",
+        "structural stage rejects accessors and unsupported object prototypes without evaluating a getter",
+        "allocation plan stable across request order, no mutation, shared IDs and retired-only high water",
+        "canonical addresses refuse unsafe counters, leading zeros and unsupported namespaces",
+        "bounded structure stage charges before work and refuses without changing input",
+        "Ratification: approved4608 entity boundary leaves all other native limits unchanged",
+        "Royal Two Thousand: approved9216 entity and10240 relation boundaries preserve all other native limits",
+        "RS-06 active record boundaries admit unique memberships and reject the first excess independently",
+        "RS-06 exact archive byte boundary reopens a valid city and refuses one extra byte atomically"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-transform-lifecycle.test.js",
+      "fast": [
+        "U-07 exact blocked pocket resize: permissive fallback preserves requested affine roots and history",
+        "U-07 fixed scale collection plan refuses unapproved loss and unrelated mutation",
+        "U-07 arbitrary rotation and oblique world/local resize maintain exact stage geometry",
+        "U-07 group scale/rotation opt-in keeps fixed root geometry and exact replay"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-transformation.test.js",
+      "fast": [
+        "independent parcel translation writes exactly one record and preserves all road/building identities",
+        "occupied building translation explicitly reshapes its existing path while preserving independent land",
+        "straight road slides longitudinally with explicit junction, incident road and station effects",
+        "protection, incident relationship permission and unsupported station changes refuse",
+        "host exact review consent, cancel, stale token and accepted-only save",
+        "independent effect inventory detects omitted effects, unrelated changes and false no-op",
+        "native history replays exact logical worlds, monotone revisions and stale review invalidation",
+        "bounded history retains newest 32 entries and never saves replay authority",
+        "RR-B04 fractional translation constructs recovered entrance from authoritative staged pose",
+        "RR-B02 saved oblique road admits direct longitudinal single and group moves",
+        "RR-B02 parallel doorway survives road translation with fixed provider and entrance",
+        "Royal Passage U1: saved parallel entrance retains provider near a shared junction during single road move"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-world-vertices.test.js",
+      "fast": [
+        "vertex addresses distinguish world parcel and local building geometry, with immutable detached adjacency",
+        "vertex selection is canonical, rejects duplicates and stale/out-of-range addresses and meters work",
+        "frontage witness derives the chosen exterior face and fraction from the actual entrance and bound route",
+        "single and multi exterior vertex displacement preserve exact unrelated records and verify independently",
+        "vertex move refuses protected geometry, degenerate shapes, frontage endpoints and exhausted work",
+        "split and remove an exterior vertex, including wraparound, with exact transient edge ancestry",
+        "edge adjustment moves exactly both endpoints and preserves ordered edge identity",
+        "topology edits preserve actual functional frontage or refuse, never select unrelated face",
+        "frontage recovery reshapes the selected face and reroutes the same entrance atomically",
+        "splitting at the entrance requires explicit replacement; selected child is not silently changed",
+        "complex vertex displacement edits multiple rings and components in one intent with world-axis building motion",
+        "complex hole split and delete preserve winding, ring ordering and other components",
+        "editing a courtyard in an occupied building retains its actual entrance and route",
+        "road point insertion and deletion retain junctions, station and exact path identities",
+        "road control-point movement updates distance along the road without moving the served terminal",
+        "access path control points admit exact bends and preserve both fixed endpoints",
+        "vertex screen guides distinguish editable path points, endpoints and polygon rings without mutating render plan",
+        "frontage endpoint displacement keeps the same oblique face and repairs the actual named entrance",
+        "oblique face witness admits binary64 interpolation roundoff but not geometric displacement",
+        "ordinary fractional insertion works on non-dyadic slanted polygon edges without relaxing topology",
+        "slanted exterior insertion and bent path insertion use represented geometry and preserve endpoints",
+        "U-08D1: unrelated corridor obstruction uses shared recovery and exact polygon lineage",
+        "U-08D3: disconnected frontage root can obstruct another corridor without reconnecting itself"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-palette.test.js",
+      "fast": [
+        "RP-01 closed solid pack round trips canonically without mutating caller data",
+        "RP-01 every surface slot has bounded applicable material and edge grammar",
+        "RP-01 shared raster references preserve exact bytes and enforce closed domains and closure",
+        "RP-01 pack parser rejects duplicate escaped unsafe fields unsupported features and corrupt UTF data",
+        "RP-01 accessors prototypes symbols sparse arrays and executable fields never execute during validation",
+        "RP-01 canonical numbers colours sizes anchors lineage revisions and logical keys reject ambiguous values",
+        "RP-01 region precedence is explicit ordered slot inheritance with included boundaries and physical holes",
+        "RP-01 object overrides win only their compatible slots and clearing them resumes inheritance",
+        "RP-01 junction fallback derives actual incident roads and stable identities never caller ordering",
+        "RP-01 contextual bindings refuse missing targets regions wrong slots duplicate layers and references",
+        "RP-01 polygon and stroke paint masks preserve layer operation order and exact portable source",
+        "RP-01 invalid paint geometry brush extents eraser bindings and duplicate operations refuse atomically",
+        "RP-01 existing world and planned libraries bindings layers and operations share unchanged record capacity",
+        "RP-01 read inspection rejects exhausted or forged work meters without changing data",
+        "RP-01 API exposes frozen contract metered summaries and no city edit or install authority",
+        "RP-01 public context resolution and inspection leave accepted city history save and active work unchanged",
+        "RP-01 detached formats cannot be smuggled into city saves or old asset pack readers",
+        "RP-01 versioned manifest exposes exactly the actual local API with closed new requests",
+        "RP-01 existing decoded city pixels and new libraries use one shared image allowance",
+        "RP-01 inspection resolves detached material data in a real 2048 building context within unchanged preparation work",
+        "RP-01 same-run receipts reject missing reads foreign identities changed budgets mutations or premature editing credit",
+        "RP-01 local recipe overrides preserve immutable installed base and clearing restores inherited base values",
+        "RP-01 standalone HTML foundation compiles without concatenated module identifier collisions",
+        "RP-02 city recipes review atomically and share chronological history with physical edits",
+        "RP-02 archives require the city palette feature and refuse future scopes without adoption",
+        "RP-03 scoped binding and priority changes preserve exact physical state and portable history",
+        "RP-03 retiring a bound object refuses atomically until its style is cleared",
+        "RP-04 decorative polygons admit overlap and preserve exact fill order, physical state and archives",
+        "RP-05 brush samples preserve coverage and reject overflow without dropping a point",
+        "RP-05 polygon, brush and erase retain order through atomic history and portable admission",
+        "RP-06 road texture frames keep cumulative metre phase through bends and reversed carriers",
+        "RP-06 mixed junction styles follow physical incident IDs and explicit overrides remain inspectable",
+        "RP-07 shoreline paths preserve ordered outer rings, island rings and independent material state",
+        "RP-08 repeated style installs use fresh identities and removal preserves referenced collections",
+        "RP-08 update previews retain local choices and referenced removals with exact history",
+        "RP-08 image updates retain the installed base and local pixels through export and re-admission",
+        "RP-08 portable collections validate closure and reject foreign lineage revisions and executable fields",
+        "RP-09 independent public examples cover every surface at documented metre scale and survive city recovery",
+        "RP-09 offline starter and handbook agree with public samples without granting world authority",
+        "RP-09 invalid pack diagnostics preserve refusal and give actionable authoring guidance",
+        "RP-09 creator receipts reject missing surfaces flags wrong builds and foreign attempts",
+        "Whole-pack defaults bind every chosen slot once and preserve scoped styles paint and library pixels",
+        "Whole-pack defaults preserve missing surfaces and explicit keep choices and reuse effective local recipes",
+        "Whole-pack defaults reject missing ambiguous duplicate foreign and wrong-slot choices without mutation",
+        "RCV-07 pinned unsigned streams preserve normative golden vectors and negative cell coordinates",
+        "RCV-07 closed scatter grammar refuses unknown accessor malformed ranges and combined source allowances",
+        "RCV-07 source edits persist in one envelope3 save with Schema12 Palette1 and exact current-schema compatibility",
+        "RCV-07 placement preserves holes clearances protected areas spacing and unrelated source edits",
+        "RCV-07 ordered erase suppression replay and clearing retain stable unrelated instance identities",
+        "RCV-07 atomic stamp conversion preserves normal physical refusal consent and one-entry history",
+        "RCV-07 rejected stale malformed over-work and missing stamp edits preserve accepted state and history",
+        "RCV-07 proposed derived ceilings admit8192 instances inside Review work and refuse8193 atomically",
+        "RCV-07 valid64 sources4096 suppressions and8 variants respect exact new boundaries",
+        "RCV-07 scatter metadata shares the unchanged9216 record budget and preserves accepted state on refusal",
+        "RCV-07 stamp variants retain reference closure across ordinary edits and palette history",
+        "RCV-07 source inspection and edit requests are read-only or use existing public review consent",
+        "RS-05 projected targets use signed axes and bound asymmetric overhang about the stamp pivot",
+        "RS-05 pre-change saves retain exact IDs, positions, spacing, exclusions and suppression in a mixed city",
+        "RS-05 fresh masks exclude a real surviving stamp after rotation, save, undo and redo",
+        "RS-05 mixed sources test illustrated building obstacles with their own placement rules",
+        "RS-06 current Creator handbook and API examples match structural and visual limits",
+        "RS-13 losing a review releases its receipt while retaining the drawing and checking the exact accepted owner",
+        "RS-13 conflicting sources cannot rebase, removal clears only its own overlays and a new session replaces drafts",
+        "archive plain and escaped tokens preserve canonical bytes and work limits",
+        "RV3-11B | direct building moves retain the frozen roof through Apply, Undo and Redo"
+      ],
+      "deferred": [
+        "RP-02 a styled actual 2048-building city still supports physical Apply and history"
+      ]
+    },
+    {
+      "file": "tests/native-palette-rp10.test.js",
+      "fast": [
+        "RCV-12A composites small edge rectangles through one tile at editing zoom and draws roads in archive order",
+        "RCV-12A reuses archive order for shadows and roofs without reordering the source areas",
+        "RP-10 fixtures independently admit exact13 and2048 counts with shared illustrated ownership",
+        "RP-10 diagnostic packs preserve16 slots exact source pixels and distinct same-name lineages",
+        "RP-10 exact-scene first installed pack preserves physical state history and save admission",
+        "RP-10 approved pressure distinction retains editable success and unchanged higher-load refusals",
+        "RP-10 archive and combined record near-limit fixtures admit while independent overflows refuse",
+        "RP-10 decoded pixel boundary is tested before archive limits can mask its result",
+        "RP-10 observed Node stage meters preserve original host result and original fixed caps",
+        "RP-10 history boundary evicts only according to retained32-entry policy without inventing infinite Undo",
+        "RP-10 receipts fail closed on missing reordered duplicated foreign stale and falsely successful evidence",
+        "RP-10 supplement receipts cannot turn an omitted visual pressure or refusal case into acceptance",
+        "RE-14 preserves the 13 original and 10 RP-10 lanes within 100 workers",
+        "RP-10 report counts272 actual transactions separately from pressure physics and refusals",
+        "RP-10 renderer omits only offscreen ordinary work while wide edges junctions and overlays remain drawable",
+        "RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-settlers.test.js",
+      "fast": [
+        "First Settlers | elevated homes keep local access and dry support under replay",
+        "First Settlers | validate shares and account for the valley core",
+        "Mountain Roads | native valley reachability and measured switchback grades",
+        "Mountain Roads | grade limits and partial links survive preset replay",
+        "Royal Reservations | approaches precede lots and preserve terrain and water",
+        "Royal Reservations | reject invalid flags and replay reserved approaches",
+        "Climbing City | shared ramps serve reopened public streets",
+        "Contour Streets | fitted lots retain access and valley junctions"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-links.test.js",
+      "fast": [
+        "Missing Links | provisional repairs preserve requested levels and reopen on public roads",
+        "Waterfront | dry extensions and bridgehead frontage preserve climbs and water",
+        "Civic centers | summit, river and pass assignments survive reopening"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-architecture.test.js",
+      "fast": [
+        "Upper architecture | selected footprints reach terraces and preserve civic sites",
+        "Highland masons | controls, district preferences and upper entrance preservation",
+        "Upper households | native wings share access and preserve civic lots",
+        "Great estates | shared charters, growth and stamps at both heights",
+        "Universal architect | one household fitter across all elevations"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-neighborhoods.test.js",
+      "fast": [
+        "Living neighborhood | mixed street layouts, access and replay",
+        "Organic city | occupied contour streets and replay",
+        "Decorative accessories | independent wings and functional main buildings",
+        "Mountain links | connected summit routes preserve decorative wings",
+        "Metropolis | connected centers, street hierarchy and vertical growth survive replay"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-valley.test.js",
+      "fast": [
+        "Inhabited valley | dry lake frontage, occupied approaches and curved mountain streets",
+        "Living streets | river infill, high street contours and driveway-free courtyard wings",
+        "Living mountains | rebuild detached terrain, protect access and retain constrained worlds",
+        "Mountain architects | occupied rims, short bends and graded shortcuts",
+        "Architectural reclamation | yard-aware bends and independent upper wings",
+        "Great consolidation | occupied hillside branch and closer neighborhoods",
+        "Reformation | geography rolls, held seeds and earlier portable recipes",
+        "Formation of Earth | land-only profiles, bounds, replay and editable height history",
+        "Royal Cartographers | terrain preferences preserve neutral contours and integral elevations",
+        "Royal Cartographers | each hydrology preference changes a fixed survey and replays",
+        "Royal Cartographers | v30 replays an adjusted regional plan without changing its base",
+        "RV3-09 | full frontage survives a density change and cannot be mutated through the returned archive",
+        "RV3-13 | hillside route groups validate the completed network and expire on return or error",
+        "RV3-14 | private regional drafts reject broken road endpoints before editor admission",
+        "RV3-15 | roadside and hillside finishing publishes one coherent editable world",
+        "RGEO-22B | generated homes, parcels, roads, vegetation and river banks respect the frame",
+        "RGEO-22B | diagonal outlet terminates at the edge and road width counts",
+        "RGEO-22C/D | Stress keeps roadside architecture and connects the full hillside request",
+        "RGEO-23 | a generated L-shaped settlement keeps a broad inward bend and few handles",
+        "RGEO-29A | clipping a street removes its detached spur only when unoccupied",
+        "RGEO-29B | terrain pruning preserves exact tangent and crossing checks"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-watersheds.test.js",
+      "fast": [
+        "Great consolidation | replay near history work limit preserves terrain",
+        "Living watersheds | occupied coves and native downhill flow survive reopening",
+        "River kingdom | continuous spring to river and occupied shoreline streets",
+        "Great confluence | joint infill preserves occupied banks and functional access"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-reformation.test.js",
+      "fast": [
+        "Great reformation | rank finished coastal districts while retaining access and the brook"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-infill.test.js",
+      "fast": [
+        "War on empty land | fill a coastal gap after charging for newly vacant land",
+        "Riverlands | a dry waterfront neighborhood cannot jump across a river",
+        "Riverlands | preserve valley access, bridge approaches and native archive replay"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-kingdoms.test.js",
+      "fast": [
+        "Mountain kingdoms | develop consecutive bands below a settled alpine summit"
+      ],
+      "deferred": []
+    },
+    {
+      "file": "tests/native-workbench-serpentine.test.js",
+      "fast": [
+        "Serpentine roads | bend coastal approaches with unchanged crossings and bound doors"
+      ],
+      "deferred": []
+    }
+  ]
+}

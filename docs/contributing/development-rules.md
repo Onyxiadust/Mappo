@@ -1,5 +1,7 @@
 # Mappo — Development Rules and AI Communication Policy
 
+> **New World development.** Start with the [active rulebook](../../AGENTS.md). This catalog preserves the original development and communication selections. Use the [native CI cadence](#native-ci-cadence) and the current New World instructions for the development branch. References below to the legacy repository, Schema 9, old build outputs, editor layout and runner counts describe their original scope. The [RDG-01 archive](../development/archive/rdg-01/README.md) records how those instructions fit together.
+
 > **Owner-approved policy**, effective once the documentation PR is separately approved and merged. Companion to [AGENTS.md](../../AGENTS.md). **Owner selections:** 48 of 51 development rules ON; 3 OFF. 41 of 48 output rules ON; 7 OFF. **Reporting mode: Adaptive.**
 
 ## 0. Scope, authority and interpretation
@@ -14,6 +16,16 @@
 ## Standing restriction-review policy (owner authorized 2026-11-26)
 
 When any project rule materially limits speed, cost, architecture or capability, raise the issue promptly rather than silently working around it. Explain why the rule exists, whether its original rationale still holds, the expected/measured cost of retaining it, alternatives, risks and safeguards. Ask for a decision before substantial avoidable workaround effort or a policy change; continue only within approved bounds. Preserve preservation, coverage, exact-revision verification, and separate merge/release approvals. This requirement supplements the original 51 development and 48 output selections; it does not automatically turn any existing rule off. The owner explicitly authorized documenting this requirement and investigating 16 Node shards on 2026-11-26. DEV-39 now specifies the owner-approved twenty-runner architecture (16 measured Node shards and four browser suites); implementation must pass the normal exact-candidate qualification before adoption.
+
+## Native CI cadence
+
+Use [RDG-04](../../tests/rdg04/README.md) for development, integration and qualification. Start with focused local tests. On authorized ordinary pushes run change-relevant Fast Checks, standalone verification and Security Sentinel. Include the selected browser checks and direct preview suites. The native and preview planners must use the same complete push range.
+
+When an individual native job is retried, verify its latest outcome and the unchanged workers against the original plan, input hashes, build and runner environment. Keep each execution identifiable. Retain earlier failures. Start a fresh plan if the evidence cannot be verified. Manual workflow actions still need owner authorization.
+
+When CI configuration changes, run the affected planner locally before pushing. Use the actual checked-in planner with the proposed revision, push range and relevant event inputs. For changes to shard weights or inventory, regenerate the stored proposal with the repository balancer and verify that the resulting plan assigns every required test file exactly once. Fix planner failures before launching hosted CI.
+
+Run full native qualification for completed batches and for changes that affect saved data or archive compatibility, Undo/Redo or history replay, or physical geometry. Keep the existing safeguards for unknown or sensitive changes and the separate activation, review and release gates. See the [Native Coverage Charter](native-coverage-charter.md) for qualification requirements.
 
 ## 1. Development preferences — complete owner selection (51 rules)
 

@@ -1,0 +1,68 @@
+{
+  "milestone": "RDG-01",
+  "date": "2026-12-25",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "base": "1d39e3d6ce1d4ce45d3f86c0210138a6bf03dd06",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Local consolidation of active development instructions and preservation of their original text. Existing permissions, verification requirements, runtime and workflows remain unchanged.",
+  "documents": {
+    "AGENTS.md": {
+      "bytes": 18012,
+      "sha256": "3c9da9aaa4c9af2e610f77e16a7386a426576cb8aa15cafdc7675d256575dc9f"
+    },
+    "docs/contributing/development-rules.md": {
+      "bytes": 42634,
+      "sha256": "437564e8cede3fa813882bb7f39559f266b4ff0cebc221b312564ce34d94d2d3"
+    },
+    "docs/development/archive/rdg-01/README.md": {
+      "bytes": 4069,
+      "sha256": "e4e4b723a1de1f8a01f865265d09ebc4a161c6dcdc0c923b18adc35e613cc4bb"
+    },
+    "docs/development/archive/rdg-01/agents-before-rdg-01.txt": {
+      "bytes": 113492,
+      "sha256": "7cd0b2e486f701e2c213df751a4bf49251a8beb7065c8f29c333827ab1ecb7c8"
+    }
+  },
+  "localReview": {
+    "rootSections": 6,
+    "rootWords": 2307,
+    "archiveMatchesBase": true,
+    "catalogEntriesPreserved": {
+      "development": 51,
+      "communication": 48
+    },
+    "relativeLinksAndAnchorsChecked": 56,
+    "packageCommandsChecked": 9
+  },
+  "preview": {
+    "file": "artifacts/preview/MappoStudio-RW-15.html",
+    "delivery": "MappoStudio-RW-15-fix.html",
+    "bytes": 4597636,
+    "sha256": "d45008939c1b5667f0d16d364691732bd11df28a3513dc3c9d55df81c579d036",
+    "receiptSha256": "89ebd2b8ddb73bdcebe3d68e47bb63f6b5c42f3d83cf461eb5a4da6ef5e0e449",
+    "matchesRW15Fix": true,
+    "changedProductFiles": []
+  },
+  "commands": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- NEW_DIRECTORY",
+    "Repeat build and verification in NEW_DIRECTORY and compare HTML and receipt byte for byte.",
+    "node --expose-internals tests/rw09/cache.cjs \"$app\" \"$pin\"",
+    "node --expose-internals tests/rw10/restore.cjs \"$app\" \"$pin\"",
+    "Copy the verified receipt.json to EVIDENCE before running isolation.",
+    "python3 -B tests/rco08/isolation.py NEW_DIRECTORY EVIDENCE",
+    "python3 -B tests/rco08/controls.py NEW_DIRECTORY controls.json"
+  ],
+  "localResults": [
+    "Clean builds, verifiers, HTML and receipt comparison passed.",
+    "Camera cache, restored frames, scheduling and worker fallback checks passed.",
+    "First isolation invocation lacked the receipt in the evidence directory. With the verified receipt in place, isolation passed with zero HTML compiler inputs.",
+    "All 44 build controls passed."
+  ],
+  "hostedQualification": "Not run for RDG-01. Requires separate push authorization.",
+  "rollback": "Revert only the RDG-01 documentation commit and preserve intervening work.",
+  "next": "RDG-02 requires separate approval."
+}

@@ -1,0 +1,70 @@
+// node --expose-internals tests/batch05/bounds.cjs HTML SHA256 towns|lake
+'use strict';
+const assert=require('node:assert/strict');
+const {opened,sha}=require('../rco01/common.cjs');
+const {select}=require('../rco06/rv4-select.cjs');
+const [file,pin,mode]=process.argv.slice(2),input=opened(file);
+assert.equal(input.sha256,pin);
+const {prefix,suffix}=select(input).cuts;
+const api=new Function(prefix+"return {nwEarthPreset,nwTunedWorld,nwFinishStudioSteps,nwLocalStudioSteps,nwSettlementHomes,nwOnMap,nwCheckPaint,nwCheckWorldBox,nwTownDocument,nwCreateStructureMeter,nwCreateEditorHost,decoratedWorld};"+suffix)();
+const defaults=()=>({...api.nwEarthPreset(),formatVersion:28,water:{mode:'mixed',count:0,width:12,seed:42,locked:false,lakes:0,coasts:0,density:'moderate',shore:'natural'},baseVersion:17,regionPlan:{architecture:{family:'auto',complexity:75,variety:85,layout:'auto',trade:'auto',share:35,stage:3,profile:'auto',material:'auto',labels:true,charter:null,pack:null},buildingSeed:42,density:{0:100},parcelSeed:42,streetSeed:42,count:0,seed:42,locked:false,pin:null,town:'auto'},stage:25,wildBase:27,wild:{seed:42,cover:75,farms:48}});
+const local=(source,kind,entity,options)=>api.nwFinishStudioSteps(api.nwLocalStudioSteps({source,kind,entity,...options})).city;
+function install(city){
+ const p=city.recipe,doc=api.nwTownDocument(city);
+ api.nwCheckWorldBox(doc.project.world,p);
+ api.nwCheckPaint(doc,p);
+ for(const v of city.wilderness?.instances??[])assert(api.nwOnMap(p,v));
+ const bytes=api.decoratedWorld(city.bytes,70,{bounds:p}),h=api.nwCreateEditorHost();
+ h.open(bytes);h.open(h.save());
+ const saved=h.view().document;
+ api.nwCheckWorldBox(saved.project.world,p);
+ for(const d of saved.canvas.decorations??[])assert(api.nwOnMap(p,d));
+ for(const n of api.nwSettlementHomes(saved.project.world,api.nwCreateStructureMeter()).values())assert(n>0);
+ return saved.canvas.decorations?.length??0;
+}
+const change=(shapes,i,point)=>{
+ const polygons=structuredClone(shapes);Object.assign(polygons[0].outer[i],point);
+ return {polygons};
+};
+if(mode==='towns'){
+ const s=api.nwTunedWorld(defaults(),{}),before=sha(s.bytes);
+ const [a,b]=s.plan.areas.filter(a=>a.kind==='settlement').sort((x,y)=>Number(x.id.split(':').at(-1))-Number(y.id.split(':').at(-1)));
+ const town=x=>local(s,'town-outline',a.id,change(a.polygons,0,{x}));
+ assert.throws(()=>town(630),/settlement.*beyond the map/);
+ const k='w4gm',shape=s.wilderness.sources.find(v=>v.key===k).operations[0].shape;
+ const forest=y=>local(s,'forest-outline',k,change(shape.polygons,12,{y}));
+ assert.throws(()=>forest(595),/forest.*beyond the map/);
+ assert.equal(sha(s.bytes),before);
+ const settings={density:70,limit:0,type:'auto',name:'',roads:50,commerce:50,farms:50,wealth:50};
+ const changed=api.nwFinishStudioSteps(api.nwLocalStudioSteps({kind:'settlement',source:s,entity:b.id,seed:42,preserve:true,settings}));
+ assert.equal(changed.homes,27);
+ console.log('Town 2 regenerated',changed.homes,'homes after two refusals');
+ const transferred=local(s,'town-outline',a.id,change(a.polygons,0,{x:461.6877428236919,y:-377.720224489426}));
+ assert(transferred.transfers.left>0);
+ const actual=api.nwSettlementHomes(api.nwTownDocument(transferred).project.world,api.nwCreateStructureMeter());
+ assert.equal(actual.get(a.id),43);
+ console.log('Transferred',transferred.transfers,'retained',actual.get(a.id),'homes',install(transferred));
+ const restored=local(transferred,'town-outline',a.id,{polygons:structuredClone(a.polygons)});
+ assert.equal(restored.transfers.joined,transferred.transfers.left);
+ const homes=c=>api.nwSettlementHomes(api.nwTownDocument(c).project.world,api.nwCreateStructureMeter());
+ assert.deepEqual(homes(restored),homes(s));
+ console.log('Restored',restored.transfers,homes(restored).get(a.id),'homes');
+ const edge=town(600);
+ assert.equal(edge.plan.areas.find(v=>v.id===a.id).polygons[0].outer[0].x,600);
+ console.log('Town at east edge',install(edge));
+ const grove=forest(480);
+ console.log('Grove at north edge',install(grove));
+ assert.equal(sha(s.bytes),before);
+}else if(mode==='lake'){
+ const s=api.nwTunedWorld(require('../batch04/plateaus.json'),{}),before=sha(s.bytes);
+ const lake=s.plan.areas.find(a=>a.waterKind==='lake');
+ const edit=options=>local(s,'lake-outline',lake.id,options);
+ const refusal=/lake would extend beyond the map/;
+ assert.throws(()=>edit({settings:{size:150,roughness:50}}),refusal);
+ assert.throws(()=>edit(change(lake.polygons,0,{x:395})),refusal);
+ const edge=edit(change(lake.polygons,0,{x:360}));
+ assert.equal(edge.plan.areas.find(v=>v.id===lake.id).polygons[0].outer[0].x,360);
+ console.log('Lake at east edge',install(edge));
+ assert.equal(sha(s.bytes),before);
+}else throw Error('Expected towns or lake');
+console.log('PASS',mode,pin);

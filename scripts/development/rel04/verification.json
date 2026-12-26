@@ -1,0 +1,146 @@
+{
+  "points": 32217,
+  "edits": 29137,
+  "summary": [
+    {
+      "seed": 2253499551,
+      "index": 0,
+      "stats": {
+        "hits": 611,
+        "misses": 277,
+        "carried": 0,
+        "entries": 277,
+        "reused": 0,
+        "built": 0
+      },
+      "edit": {
+        "hits": 277,
+        "misses": 0,
+        "carried": 277,
+        "entries": 277,
+        "reused": 0,
+        "built": 0
+      }
+    },
+    {
+      "seed": 1530350304,
+      "index": 0,
+      "stats": {
+        "hits": 5439,
+        "misses": 4607,
+        "carried": 0,
+        "entries": 4096,
+        "reused": 0,
+        "built": 7
+      },
+      "edit": {
+        "hits": 3551,
+        "misses": 1056,
+        "carried": 3551,
+        "entries": 4096,
+        "reused": 7,
+        "built": 0
+      }
+    },
+    {
+      "seed": 1530350304,
+      "index": 1,
+      "stats": {
+        "hits": 5912,
+        "misses": 2466,
+        "carried": 1775,
+        "entries": 4096,
+        "reused": 6,
+        "built": 1
+      },
+      "edit": {
+        "hits": 3433,
+        "misses": 686,
+        "carried": 3433,
+        "entries": 4096,
+        "reused": 7,
+        "built": 0
+      }
+    },
+    {
+      "seed": 4015278091,
+      "index": 0,
+      "stats": {
+        "hits": 8536,
+        "misses": 5786,
+        "carried": 0,
+        "entries": 4096,
+        "reused": 0,
+        "built": 26
+      },
+      "edit": {
+        "hits": 0,
+        "misses": 5786,
+        "carried": 3018,
+        "entries": 4096,
+        "reused": 26,
+        "built": 0
+      }
+    },
+    {
+      "seed": 2326485587,
+      "index": 0,
+      "stats": {
+        "hits": 5670,
+        "misses": 5550,
+        "carried": 0,
+        "entries": 4096,
+        "reused": 0,
+        "built": 19
+      },
+      "edit": {
+        "hits": 2,
+        "misses": 5548,
+        "carried": 2,
+        "entries": 4096,
+        "reused": 19,
+        "built": 0
+      }
+    },
+    {
+      "seed": 2326485587,
+      "index": 1,
+      "stats": {
+        "hits": 5435,
+        "misses": 5435,
+        "carried": 3092,
+        "entries": 4096,
+        "reused": 18,
+        "built": 1
+      },
+      "edit": {
+        "hits": 3,
+        "misses": 5432,
+        "carried": 3,
+        "entries": 4096,
+        "reused": 19,
+        "built": 0
+      }
+    },
+    {
+      "seed": 564707047,
+      "index": 0,
+      "stats": {
+        "hits": 5347,
+        "misses": 3363,
+        "carried": 0,
+        "entries": 3363,
+        "reused": 0,
+        "built": 20
+      },
+      "edit": {
+        "hits": 2424,
+        "misses": 939,
+        "carried": 2424,
+        "entries": 3363,
+        "reused": 20,
+        "built": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Mappo residential preview
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+    paths:
+      - 'scripts/development/rda*/**'
+      - 'scripts/development/rel16*/**'
+      - 'src/native/**'
+      - '.github/workflows/residential-preview.yml'
+permissions:
+  contents: read
+jobs:
+  residential:
+    name: Residential placement and offline editor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify qualified Node and npm toolchain
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+      - name: Build standalone preview and exercise all residential items
+        run: |
+          node scripts/development/rda12b/build.mjs "$RUNNER_TEMP/residential.html"
+          node scripts/development/rda12b/verify.mjs "$RUNNER_TEMP/residential.html"
+      - name: Install test-only browsers and verify pinned revisions
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+          bash scripts/development/native-browser-install.sh
+      - name: Open the preview in Firefox and Chromium
+        run: node scripts/development/rda12b/browser.mjs "$RUNNER_TEMP/residential.html"

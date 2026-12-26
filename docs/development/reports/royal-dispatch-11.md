@@ -1,0 +1,9 @@
+# Royal Dispatch | Batch II, RD-09 through RD-11
+
+Experimental standalone only. Open the plain test city, select Try worker, then choose Drawing checks. Original is the default. The report helper count remains independent. The authoritative worker owns proposals, admission, validation, history, recovery and all writes.
+
+- RD-09 queues reports for 80 ms so an immediate edit can cancel before packing. On edits, close all report slots, including workers still starting. Compare the same build with no report, immediate cancellation and cancellation immediately after dispatch. Include pinned RD-08 with immediate interruption for context. Measure waiting before Preview separately.
+- RD-10 compares ordered area drawing rows in Preview, Apply, Undo and Redo. Pack untextured four-corner area pairs as doubles with a metadata change flag. Compare on the authority or transfer disjoint halves to two dedicated helpers while the authority checks other layers. Maximum 6,144 pairs, 835,584 bytes of numeric input. An explicit selection requests two workers. Retire idle helpers after 30 seconds. Fall back to original comparison for unsupported shapes, structural differences, worker failure, invalid replies or a 1.5 second deadline. No shared mutable state. This does not accelerate geometric admission.
+- RD-11 rotates same-runner comparisons within each browser. Four runs of four interruption rounds and four runs of six computation rounds per browser. Separate audit builds compare every returned delta against the serial reference and exercise failed creation, group and direct moves, rotation, resize, copy, delete, recovery and consecutive edits. Compare state and history to the ordinary editor and pinned RD-08 for audit cases. Only use uninstrumented comparison builds for the timing decision. Retain Original unless there is repeatable end-to-end evidence.
+
+GitHub Actions only. No default editor change, capacity change, Grand, merge or release.

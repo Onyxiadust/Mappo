@@ -1,0 +1,198 @@
+{
+  "sparse": {
+    "sha256": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+    "bytes": 4409626,
+    "counts": {
+      "building": 2048,
+      "road": 767,
+      "waterBody": 0,
+      "bridgeSpan": 0,
+      "imageResource": 0,
+      "entities": 8191,
+      "relations": 8448,
+      "served": 2048
+    },
+    "camera": {
+      "x": 140,
+      "y": -12,
+      "zoom": 4
+    },
+    "actions": [
+      [
+        "previewCoordinated",
+        {
+          "targetId": "e:00000000000000000000000000000002:72",
+          "dx": 1,
+          "dy": 0,
+          "allowClearance": false,
+          "allowReconstruction": false
+        }
+      ],
+      [
+        "previewReplication",
+        {
+          "operation": "replicate",
+          "targetIds": [
+            "e:00000000000000000000000000000002:72"
+          ],
+          "mode": "copy",
+          "dx": 11,
+          "dy": 0
+        }
+      ],
+      [
+        "previewRoad",
+        {
+          "operation": "road-split",
+          "targetId": "e:00000000000000000000000000000002:70",
+          "distance": 24
+        }
+      ],
+      [
+        "previewRotation",
+        {
+          "operation": "rotate",
+          "targetIds": [
+            "e:00000000000000000000000000000002:71"
+          ],
+          "angleDegrees": 90
+        }
+      ]
+    ],
+    "actionSha256": "4841031f4f927cc2bbefc177c244674936347f8d49113f7836c9de90a923c729"
+  },
+  "connected": {
+    "sha256": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+    "bytes": 4396278,
+    "counts": {
+      "building": 2048,
+      "road": 767,
+      "waterBody": 0,
+      "bridgeSpan": 0,
+      "imageResource": 0,
+      "entities": 8191,
+      "relations": 8448,
+      "served": 2048
+    },
+    "camera": {
+      "x": 140,
+      "y": 0,
+      "zoom": 4.5
+    },
+    "actions": [
+      {
+        "targetId": "e:00000000000000000000000000000002:9998",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      {
+        "targetId": "e:00000000000000000000000000000002:88",
+        "dx": 0.1,
+        "dy": 0,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "water-under-road",
+      "road-over-water",
+      "path-over-water",
+      "appearance",
+      "width",
+      "length",
+      "island",
+      "banks",
+      "carrier-bend",
+      "wet-split",
+      "water-away"
+    ],
+    "actionSha256": "8f2a9b8680bafbc6fcd6c57fa825e0a4f912438bfdee4b978dd64133d17f11e0"
+  },
+  "citywide": {
+    "sha256": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c",
+    "bytes": 4465092,
+    "counts": {
+      "building": 2048,
+      "road": 787,
+      "waterBody": 4,
+      "bridgeSpan": 6,
+      "imageResource": 1,
+      "entities": 8248,
+      "relations": 8448,
+      "served": 2048
+    },
+    "camera": {
+      "x": 13,
+      "y": 12,
+      "zoom": 4
+    },
+    "actions": [
+      "e:00000000000000000000000000000002:72",
+      "fit",
+      "wheel",
+      "local",
+      "hit",
+      "save",
+      "reopen"
+    ],
+    "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+  },
+  "illustrated": {
+    "sha256": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+    "bytes": 4463891,
+    "counts": {
+      "building": 2048,
+      "road": 787,
+      "waterBody": 4,
+      "bridgeSpan": 6,
+      "imageResource": 1,
+      "entities": 8248,
+      "relations": 8448,
+      "served": 2048
+    },
+    "camera": {
+      "x": 13,
+      "y": 12,
+      "zoom": 4
+    },
+    "actions": [
+      "e:00000000000000000000000000000002:72",
+      "fit",
+      "wheel",
+      "local",
+      "hit",
+      "save",
+      "reopen"
+    ],
+    "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+  },
+  "flat": {
+    "sha256": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515",
+    "bytes": 4463733,
+    "counts": {
+      "building": 2048,
+      "road": 787,
+      "waterBody": 4,
+      "bridgeSpan": 6,
+      "imageResource": 1,
+      "entities": 8248,
+      "relations": 8448,
+      "served": 2048
+    },
+    "camera": {
+      "x": 13,
+      "y": 12,
+      "zoom": 4
+    },
+    "actions": [
+      "e:00000000000000000000000000000002:72",
+      "fit",
+      "wheel",
+      "local",
+      "hit",
+      "save",
+      "reopen"
+    ],
+    "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+  }
+}

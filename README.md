@@ -1,69 +1,29 @@
-# Mappo
+# MappoStudio
 
-> **Current stable release: [Mappo v0.2.0](https://github.com/xbwtyz/Mappo/releases/tag/v0.2.0).** The 2D City Designer milestone is complete. v0.1.0 remains available as an archived release. The hosted Pages site is deployed separately and may be a different version.
+Native Schema 12 city generation and editing, version 0.4.0-dev. This is a development branch, not a public release.
 
-> **0.3.0 release candidate (unpublished):** [ARES and Schema 11 release notes](docs/releases/v0.3.0.md). The official stable download remains v0.2.0 until separately authorized publication.
+## Current local editor preview
 
-**Mappo** is an offline-first medieval and fantasy city generator and 2D editor, shipped as **one standalone HTML file**.
+Run `npm run build:preview` and `npm run verify:preview` using Node 24.24.0. Open the HTML named by the verifier in `artifacts/preview/` offline. [RDG-11](tests/rdg11/README.md) keeps large-city decoration edits and Redo within budget and centralizes preview identification. [RDG-10](tests/rdg10/README.md) fixes large-map decoration edits, brush history, scenery and copy capacity. [RDG-08](tests/rdg08/README.md) shares unchanged decoration data across Undo steps. [RDG-07](tests/rdg07/README.md) saves individual scenery changes and keeps untouched placements automatic. [RDG-06B](tests/rdg06b/README.md) preserves rock and stamp positions in new mixed forests and shows the applied cost before committing a brush. [RDG-06](tests/rdg06/README.md) fixes direct building moves on large flat cities and keeps more Undo steps when appearance stays unchanged. [RW-15](tests/rw15/README.md) lets you select and edit forest shrubs just like Shrub from Add, including in existing maps. [RW-14](tests/rw14/README.md) makes generated forest trees individually editable. Click a tree to change it just like a Tree or Blue spruce from Add. See [RW-13](tests/rw13/README.md) for shoreline masks and water texture reuse. See [RW-12](tests/rw12/README.md) for ground artwork and cliff shadow reuse. See [RW-11](tests/rw11/README.md) for camera priority during background caching. See [RW-10](tests/rw10/README.md) for interruptible full-detail redraws. See [RW-09](tests/rw09/README.md) for the camera preview used on the first pan or zoom. See [RW-08](tests/rw08/README.md) for the twelve decoration categories. See [RW-07](tests/rw07/README.md) for natural valley floors and banks. See [RW-06](tests/rw06/README.md) for contour lines and height labels on loaded maps. See [RW-05](tests/rw05/README.md) for independent Decor, Parcels and elevation annotations. See [RW-04](tests/rw04/README.md) for startup and precaching. The [RW-03 checkpoint](tests/rw03/README.md) covers river elevation continuity. See [RW-02](tests/rw02/README.md) for the whole-map zoom cache. The [preview guide](tests/rco08/README.md) covers source packaging, isolation and qualification. The active build reads maintained JavaScript and JSON. It needs neither previous previews, Git patches nor Python transforms. Use `npm run build:history` and `npm run verify:history` for the separate [52-stage record](scripts/development/rrs/README.md).
 
-**[Download the official v0.2.0 HTML](https://github.com/xbwtyz/Mappo/releases/download/v0.2.0/mappo-0.2.0.html)** · **[0.2.0 release notes](docs/releases/v0.2.0.md)** · **[Hosted Pages site](https://xbwtyz.github.io/Mappo/)** · **[User guide](docs/guides/user-guide.md)** · **[Development roadmap](docs/plans/README.md)**
+## Native development
 
-**Stable release:** `0.2.0` · Project schema **9** · Portable format **1** · Offline browser runtime.
+- `npm run build` produces `artifacts/native-preview/mappo-new-world.html`.
+- `npm run verify` verifies the exact deterministic offline artifact.
+- Open the HTML in Firefox or Chromium. The hosted [native qualification](https://github.com/Onyxiadust/Mappo/actions/workflows/native-successor.yml) provides the exact-head playable artifact and combined Node/browser evidence.
+- [Creator’s Handbook](docs/reference/palette/1/creator/README.md) · [Palette specification](docs/reference/PALETTE_FORMAT.md)
+- [Native source](src/native/) · [Native editor handbook](docs/guides/native-editor.md) · [Manual QA](docs/guides/native-inspection.md) · [Public API 0.72.0](docs/api/0.72.0/reference.md) · [Renaissance](docs/plans/0.4x/royal-renaissance.md) · [Housekeeping](docs/plans/0.4x/operation-housekeeping.md)
 
-## Foundation introduced in 0.1.0
+Routine pushes use change-relevant Fast Change Checks and Security Sentinel, with automatic full escalation for sensitive or unaccounted changes. Completed batches use `[native-batch]` for [RE-08 Scout](docs/development/reports/royal-express-re08.md). Eight jobs run all 16 logical Node shards in pairs alongside 23 browser jobs. The final verifier requires all 16 reports and every browser lane from the same run and attempt. Per-job timeouts remain unchanged. Grand remains separately opt-in. The [capacity study](docs/development/reports/royal-express-scale.md) is a proposal.
 
-- Create a city with one of eight starting boundary shapes or a user-drawn outline. Generate radial, organic, linear, or planned street patterns with repeatable seeds.
-- Shape rivers, coastlines, lakes, mountains, and related terrain/water features. Work with districts, perimeter defenses and a civic square.
-- Select **properties first**, inspect individual buildings, and give properties and buildings independent names and descriptions.
-- Edit existing four-corner property boundaries and plot dividers with safe previews, geometry checks and atomic Apply. Delete properties with confirmation and session-only restoration.
-- Move, rotate, and resize building footprints. Add, replace, or delete individual buildings; **clear every building on a property in one reversible operation**.
-- Use precise editing nudges, scoped keyboard shortcuts, live dimensions, contextual validation feedback and session-scoped Undo/Redo.
-- Choose **Presentation**, **Planning**, **Minimal**, or **All layers** presets, or customize visibility manually.
-- Download the **currently visible map as PNG**, with optional filenames shared with `.mappo.json` project downloads.
-- Save/load portable validated project files. Browser-local recovery snapshots provide additional safety; downloaded files are the recommended backup.
+## Archive and release boundaries
 
-## New in published 0.2.0
+The legacy 0.3.0 engine, builds, tests, fixtures and research are archived at [archive/mappo-0.3.0](https://github.com/Onyxiadust/Mappo/tree/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9). [Pre-cutover development history](https://github.com/Onyxiadust/Mappo/tree/18870b60646b8e50bd46416c8da13737544b3904) preserves later work as well. Schema 11 and older saves are not migrated. Main, releases and Pages are untouched. No merge or release is authorized; new native release and publishing contracts must be qualified separately. Draft routing fails closed on review-ready promotion.
 
-The [v0.2.0 City Designer](https://github.com/xbwtyz/Mappo/releases/tag/v0.2.0) adds road editing and validated neighborhood adaptation, property creation/split/merge, adjustable plots, advanced building footprints, and the **Generation / Add / Roads** workspace. The [versioned offline HTML](dist/mappo-0.2.0.html) is tracked in the repository. Schema 9 and file format 1 remain unchanged. Historical v0.1.0 and development distributions are preserved.
+Internal shorthand: Mappo.
 
-**Generation** hosts city, districts and defenses. **Add** begins property/building placement and landscape drafts. **Roads** exposes road changes, impact review and comparison. The property-first Inspector edits existing land, plots, buildings, names and uses. Desktop/laptop Firefox and Chromium are the current support targets; phone/touch acceptance is deferred.
+Functional stamps can be exported individually or together with decorative stamps and imported into another city. Copies obtain their own verified destination access. RFS-03 adds cumulative connected, sparse and irregular2K qualification without increasing any limits. See the [approved contract](docs/plans/0.4x/royal-functional-stamps.md).
 
-## Launch and create a city
+RI-01 adds static PNG/JPEG/WebP image facades to existing buildings or newly drawn physical polygons. Artwork can overhang a completely different footprint; only that footprint governs world interaction. Pixels travel in ordinary offline city saves. [Royal Imagery contract](docs/plans/0.4x/royal-imagery.md).
 
-1. Download the [official v0.2.0 standalone HTML](https://github.com/xbwtyz/Mappo/releases/download/v0.2.0/mappo-0.2.0.html) and open it in a desktop browser. No server or installation is required. [GitHub Pages](https://xbwtyz.github.io/Mappo/) is published separately and may not match this version.
-2. In **Generation**, draw or select a city outline, choose a street pattern and seed, then generate.
-3. Use **Add** for new properties/buildings/landscape, **Roads** for road edits, and the **Inspector** for modifying existing sites.
-4. Under **Project**, download the `.mappo.json` backup and optionally export the visible map as PNG.
-
-See the [User Guide](docs/guides/user-guide.md) for detailed editing and save/recovery behavior.
-
-## Historical interface screenshots
-
-The following images document the earlier 3F property/building Inspector, **not** the published v0.2.0 Generation/Add/Roads desktop layout. They remain useful development examples. For current controls, see the [user guide](docs/guides/user-guide.md).
-
-| Property-first selection | Individual building details | Identity customization |
-| --- | --- | --- |
-| ![Property Inspector and selected site](docs/images/mappo-3faa-property.jpg) | ![Building Inspector and generated facts](docs/images/mappo-3fb-building.jpg) | ![Property identity editor](docs/images/mappo-3fc-property.jpg) |
-
-[Full gallery](docs/guides/gallery.md)
-
-## Development
-
-The source lives in `src/`; `scripts/build.mjs` embeds modules and CSS into two **identical** files: `index.html` (Pages entrypoint) and `dist/mappo-<version>.html` (versioned standalone download).
-
-```bash
-npm run check
-npm run test:browser  # requires test-only Playwright browsers
-```
-
-Node 20.11+ is needed for development, **not to run** the distributed HTML. CI runs Node regression tests plus Chromium and Firefox QA before a production release. Historical `dist/` snapshots remain available.
-
-## Current limitations and compatibility policy
-
-Connected dead-end roads remain limited ([issue #79](https://github.com/xbwtyz/Mappo/issues/79)). Full 3D editing and high-resolution full-city tiled PNG export are not included; PNG export captures the current canvas. Undo histories and unfinished previews are generally session-scoped.
-
-v0.2.0 **currently supports** migrations from old schemas 1–8. **Future releases are not required to support every older save**, but a breaking format, migration policy or CI change requires separate approval. See [AGENTS.md](AGENTS.md) and [Development Rules](docs/contributing/development-rules.md).
-
-**Next:** separately plan future milestones; this policy PR does not authorize code changes, merges, releases or Pages deployment. The [0.2 acceptance history](docs/history/0.2/release/h5-release-candidate-report.md) remains preserved.
-
-[Development guide](docs/contributing/developer-guide.md) · [Project format](docs/reference/PROJECT_FORMAT.md) · [0.2.0 release notes](docs/releases/v0.2.0.md) · [0.1.0 release notes](docs/releases/v0.1.0.md) · [Docs index](docs/README.md)
+RCV-09C1 adds tracked procedural appearance presets. Open Palette → Appearance for Install tracked preset, Update tracked preset, Manage tracked preset and Export updateable preset. Updates show installed/current/incoming values and preserve local pins by default; Review and Apply accept one reversible change. Manage can reset selected owned fields or untrack while keeping appearance. Save retains the installed base/pins in envelope7; earlier builds safely refuse these saves. Ordinary v1 presets remain available and untracked. See the [tracked preset guide](docs/guides/tracked-appearance-presets.md).

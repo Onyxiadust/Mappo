@@ -1,0 +1,142 @@
+import selector from '../scripts/development/current-preview.cjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nwCreateStructureMeter} from '../src/native/engine/world-structure.js';
+import {nwGeometryPointLocation,nwGeometryWorldPolygons} from '../src/native/engine/world-geometry.js';
+import {verifyRp10Intent,rp10EquivalentRing} from '../scripts/development/royal-palette-rp10-intent.mjs';
+import {rp10Fixture,rp10Pack,rp10Bytes,rp10PressurePack,rp10PressureDocument,RP10_SCENES,RP10_SLOTS} from '../scripts/development/royal-palette-rp10-fixture.mjs';
+import {rp10MeasurePressureEdit,rp10FirstTransactionPreflight} from '../scripts/development/royal-palette-rp10-preflight.mjs';
+import {createRp10MeasuredMirror} from '../scripts/development/royal-palette-rp10-meter.mjs';
+import {verifyRp10Primary,RP10_ACTIONS} from '../scripts/development/royal-palette-rp10-browser.mjs';
+import {verifyRp10Supplement,RP10_PRESSURE,RP10_NEGATIVES} from '../scripts/development/royal-palette-rp10-supplement.mjs';
+import {nwValidatePalettePack,nwValidatePaletteState,nwPaletteInstall} from '../src/native/engine/world-palette.js';
+import {nwCreateEditorHost} from '../src/native/engine/preview-host.js';
+import {admitRoyalAssets} from '../scripts/development/royal-assets-fixture.mjs';
+
+const resource=e=>e.diagnostic?.code==='RESOURCE_EXHAUSTED';
+test('RP-10 fixtures independently admit exact13 and2048 counts with shared illustrated ownership',()=>{
+ for(const scene of RP10_SCENES){const f=rp10Fixture(scene),w=f.document.project.world;assert.equal(f.counts.buildings,scene==='village'?13:2048);const lake=w.entities.find(e=>e.id===f.targets.lake);assert.equal(nwGeometryPointLocation({x:85+f.offset.x,y:248+f.offset.y},nwGeometryWorldPolygons(lake),nwCreateStructureMeter()),'inside','Map selection probe must be strictly inside the declared lake');assert(f.admission.spent<=6000000);assert(f.counts.entities<=9216);assert(f.counts.relations<=10240);assert.equal(w.entities.filter(e=>e.kind==='imageResource').length,1);assert.equal(new Set(w.entities.filter(e=>e.payload.imageResourceId).map(e=>e.payload.imageResourceId)).size,1);
+  const js=w.entities.filter(e=>e.kind==='junction'),adj=new Map(js.map(j=>[j.id,[]]));for(const road of w.entities.filter(e=>e.kind==='road')){adj.get(road.payload.startId).push(road.payload.endId);adj.get(road.payload.endId).push(road.payload.startId);}const seen=new Set([js[0].id]),queue=[js[0].id];for(let i=0;i<queue.length;i++)for(const id of adj.get(queue[i]))if(!seen.has(id)){seen.add(id);queue.push(id);}assert.equal(seen.size,js.length,'Material gallery must join the main road graph');
+ }
+});
+test('RP-10 diagnostic packs preserve16 slots exact source pixels and distinct same-name lineages',()=>{
+ const a=rp10Pack(),b=rp10Pack('B');assert.equal(a.name,b.name);assert.notEqual(a.lineage,b.lineage);assert.equal(a.recipes.length,18);assert.equal(b.recipes.length,4);assert.deepEqual([...new Set(a.recipes.map(r=>r.slot))],RP10_SLOTS);assert.equal(nwValidatePalettePack(a).summary.decodedPixels,8192);assert.equal(nwValidatePalettePack(b).summary.decodedPixels,2048);for(const n of [2,3,4])assert.equal(rp10Pack('A',n).revision,n);
+});
+test('RP-10 exact-scene first installed pack preserves physical state history and save admission',()=>{
+ const rows=rp10FirstTransactionPreflight();assert.deepEqual(rows.map(r=>r.scene),RP10_SCENES);for(const r of rows){assert.equal(r.packInstall,true);assert.equal(r.physicalExact,true);assert.equal(r.undoRedo,true);assert.equal(r.saveAdmission.success,true);}
+});
+test('RP-10 approved pressure distinction retains editable success and unchanged higher-load refusals',()=>{
+ const low=rp10MeasurePressureEdit(1500000),history=rp10MeasurePressureEdit(1600000),work=rp10MeasurePressureEdit(3407360);assert.equal(low.outcome,'applied');assert.equal(low.historyReplay,true);assert.equal(low.saveAdmission,true);assert.equal(history.outcome,'refused');assert.equal(history.stage,'apply');assert(history.historyRequiredBytes>16777216);assert.equal(work.stage,'review');assert.equal(work.totalDecodedPixels,3407872);for(const r of [history,work]){assert.equal(r.acceptedStateExact,true);assert.equal(r.historyExact,true);assert.equal(r.diagnostic.code,'RESOURCE_EXHAUSTED');}
+});
+test('RP-10 archive and combined record near-limit fixtures admit while independent overflows refuse',()=>{
+ const archive=rp10PressureDocument({pixels:3650000}),size=rp10Bytes(archive).length;assert(size>=.9*20971520&&size<=.95*20971520);admitRoyalAssets(rp10Bytes(archive));const records=rp10PressureDocument({pixels:1,records:8400}),r=nwValidatePaletteState(records.palette,records.project).summary,total=r.plannedRecords+records.project.world.entities.length;assert(total>=.9*9216&&total<=.95*9216);admitRoyalAssets(rp10Bytes(records));assert.throws(()=>admitRoyalAssets(rp10Bytes(rp10PressureDocument({pixels:4000000}))),e=>e.diagnostic?.code==='INVALID_INPUT'&&e.message==='Native archive: file byte limit');const over=rp10PressureDocument({pixels:1,records:9200});assert.throws(()=>nwValidatePaletteState(over.palette,over.project),resource);
+});
+test('RP-10 decoded pixel boundary is tested before archive limits can mask its result',()=>{
+ const exact=rp10PressurePack(4194304);assert.equal(nwValidatePalettePack(exact).summary.decodedPixels,4194304);assert.throws(()=>nwValidatePalettePack(rp10PressurePack(4194305)),resource);
+});
+test('RP-10 observed Node stage meters preserve original host result and original fixed caps',async()=>{
+ const observed=await createRp10MeasuredMirror(),plain=nwCreateEditorHost(),f=rp10Fixture();for(const h of [observed.h,plain])h.open(rp10Bytes(f.document));const state=nwPaletteInstall(null,[rp10Pack()],['a'],f.document.project),r=observed.measure(()=>observed.h.previewPalette(JSON.stringify(state),observed.h.view()),2000000),a=observed.measure(()=>observed.h.applyPalette(r.value),4000000),p=plain.previewPalette(JSON.stringify(state),plain.view());plain.applyPalette(p);assert.deepEqual(observed.h.view().document.palette,plain.view().document.palette);assert.deepEqual(observed.h.view().document.project,plain.view().document.project);assert.equal(r.work.limit,2000000);assert.equal(a.work.limit,4000000);assert(r.work.spent>0&&r.work.spent<2000000);assert(a.work.spent>0&&a.work.spent<4000000);assert.equal(observed.inventorySha256.length,64);
+});
+test('RP-10 history boundary evicts only according to retained32-entry policy without inventing infinite Undo',()=>{
+ const d=rp10PressureDocument({pixels:1}),h=nwCreateEditorHost();h.open(rp10Bytes(d));const states=[h.view().document.palette];for(let i=0;i<34;i++){const s=structuredClone(h.view().document.palette);s.libraries[0].pack.recipes[0].opacity=(i+1)/100;const r=h.previewPalette(JSON.stringify(s),h.view());h.applyPalette(r);states.push(h.view().document.palette);}assert.equal(h.history().undo,32);for(let i=0;i<32;i++)h.undo();assert.deepEqual(h.view().document.palette,states[2]);for(let i=0;i<32;i++)h.redo();assert.deepEqual(h.view().document.palette,states[34]);
+});
+const expected={source:'a'.repeat(40),sha256:'b'.repeat(64),engine:'chromium',runId:'42',attempt:'1',scene:'village',inputSha256:'c'.repeat(64),producerSha256:'f'.repeat(64)};
+const proof=action=>({action,resources:{totalDecodedPixels:1,combinedRecords:1,relationships:1,paintOperations:1,effectiveRecipes:1},workScope:'independent-node-mirror',physicalExact:true,nodeMirrorExact:true,intentExact:true,archiveBytes:1,historyBytes:1,contentSha256:'d'.repeat(64),review:{success:true,limit:2000000,spent:1},apply:{success:true,limit:4000000,spent:1},independent:{success:true,limit:6000000,spent:1},nodeReviewMs:1,nodeApplyMs:1,independentMs:1,hostMs:1});
+function receipt(){return {version:1,kind:'royal-palette-rp10-primary',...expected,initialCamera:{x:30,y:0,zoom:3},environment:{headless:true,browserVersion:'synthetic-contract-test'},panRoutes:Array.from({length:4},(_,i)=>({cold:i===0,elapsedMs:1,registrationExact:true})),offline:true,errors:[],network:[],proofs:RP10_ACTIONS.map(proof),destinationProofs:['D01','D02','D03','D04'].map(proof),startBuildings:13,finalBuildings:13,fullHistory:true,saveOpen:true,midpointAdmission:true,exportClosure:true,destinationHistory:true,destinationSaveOpen:true,cancel:true,referencedRemovalRefusal:true,liveLibraryRefusal:true,undoActions:30,redoActions:30,destinationActions:['D01','D02','D03','D04'],destinationUndo:4,destinationRedo:4,interruptions:['Escape','lostpointercapture','pointercancel','blur'],brushSamples:Array.from({length:5},()=>({trusted:true,eventToCanvasMs:1,eventToFrameOpportunityMs:2})),cameraSamples:Array.from({length:5},()=>({trusted:true,eventToCanvasMs:1,eventToFrameOpportunityMs:2})),elapsedMs:1};}
+test('RP-10 receipts fail closed on missing reordered duplicated foreign stale and falsely successful evidence',()=>{
+ const project=rp10Fixture().document.project,a=nwPaletteInstall(null,[rp10Pack()],['A'],project),context={keys:{A:'A'},project};verifyRp10Intent('A01',null,JSON.parse(JSON.stringify(a)),context);const altered=JSON.parse(JSON.stringify(a));altered.libraries[0].pack.recipes[0].opacity=.25;assert.throws(()=>verifyRp10Intent('A01',null,altered,context));const ring=[{x:0,y:0},{x:1,y:0},{x:0,y:1}];rp10EquivalentRing([...ring].reverse(),ring);assert.throws(()=>rp10EquivalentRing(ring,[{x:0,y:0},{x:2,y:0},{x:0,y:1}]));
+ verifyRp10Primary(receipt(),expected);for(const mutate of [r=>r.proofs.pop(),r=>r.proofs.reverse(),r=>r.proofs[1]=r.proofs[0],r=>r.source='e'.repeat(40),r=>r.sha256='e'.repeat(64),r=>r.inputSha256='e'.repeat(64),r=>r.runId='43',r=>r.attempt='2',r=>r.scene='connected',r=>r.finalBuildings=2048,r=>r.proofs[0].apply.limit=8000000,r=>r.proofs[0].independent.success=false,r=>r.proofs[0].nodeMirrorExact=false,r=>r.proofs[0].intentExact=false,r=>r.proofs[0].archiveBytes=20971521,r=>r.proofs[0].historyBytes=16777217,r=>r.elapsedMs=900001,r=>r.panRoutes.pop(),r=>r.initialCamera.zoom=1,r=>r.proofs[0].resources.combinedRecords=9217,r=>r.destinationProofs.pop(),r=>r.fullHistory=false,r=>r.brushSamples[0].trusted=false,r=>r.errors.push('page error')]){const r=receipt();mutate(r);assert.throws(()=>verifyRp10Primary(r,expected));}
+});
+test('RP-10 supplement receipts cannot turn an omitted visual pressure or refusal case into acceptance',()=>{
+ const renderParity={...expected,reference:{rendererSource:'2493d16126f29530fa44fead640d2d33c9b80fc4',rendererSha256:'8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b',htmlSha256:'a'.repeat(64)},rows:[1,2].flatMap(dpr=>['built-in','styled','concave-holed-rotated','wide-city-edge','wide-region-edge','wide-object-edge','warped-overhang','selected-hovered'].map(id=>({dpr,id,inputSha256:'b'.repeat(64),referencePngSha256:'c'.repeat(64),candidatePngSha256:'c'.repeat(64),pixelsExact:true,physicalExact:true,pickingExact:true}))),errors:[],network:[]};const r={version:1,kind:'royal-palette-rp10-supplement',renderParity,...expected,offline:true,errors:[],network:[],pressure:RP10_PRESSURE.map(id=>({id,open:true,saveOpen:true,sharedOwnership:true,edit:id==='editable-1.5m'||id==='records-92-percent'?'applied':'refused',atomic:true,archiveBytes:100,decodedPixels:1})),negatives:RP10_NEGATIVES.map(id=>({id,atomic:true,expectedRefusal:true})),visual:[1,2].flatMap(dpr=>[1,4,8].map(zoom=>({dpr,zoom,slots:[...RP10_SLOTS],physicalExact:true,repeatExact:true,changedProbes:16}))),viewports:[[2560,1080],[1280,800]],physical:['styled-road-translate','styled-lake-bank'].map(id=>({id,paletteExact:true,nodeMirrorExact:true,independent:{success:true,limit:6000000,spent:1}})),physicalHistory:true,physicalSaveOpen:true,elapsedMs:1};verifyRp10Supplement(r,expected);for(const mutate of [r=>r.pressure.pop(),r=>r.pressure[1].edit='applied',r=>r.negatives.pop(),r=>r.visual[0].slots.pop(),r=>r.visual[0].changedProbes=15,r=>r.visual[0].repeatExact=false,r=>r.viewports.pop()]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRp10Supplement(bad,expected));}
+});
+test('RE-14 preserves the 13 original and 10 RP-10 lanes within 100 workers',async()=>{
+ const {currentBrowserLanes,verifyCurrentWorkerLanes}=await import('../scripts/development/native-current-evidence.mjs'),{RP10_LANES}=await import('../scripts/development/royal-palette-rp10-browser.mjs'),{readFile}=await import('node:fs/promises');
+ const lanes=currentBrowserLanes(),extra=[...RP10_LANES.map(r=>r.lane),'palette-rp10-chromium-supplement','palette-rp10-firefox-supplement'];assert.equal(lanes.length,172);assert.equal(new Set(lanes).size,172);assert.deepEqual(lanes.slice(13,23),extra);assert.equal(33+1+lanes.length,206);assert(verifyCurrentWorkerLanes(lanes));for(const lane of extra)assert.throws(()=>verifyCurrentWorkerLanes(lanes.filter(x=>x!==lane)));assert.throws(()=>verifyCurrentWorkerLanes([...lanes,extra[0]]));
+ const workflow=await readFile(new URL('../.github/workflows/native-successor.yml',import.meta.url),'utf8');assert(workflow.includes('max-parallel: 82'));assert(workflow.includes('max-parallel: 33'));assert(workflow.includes("timeout-minutes: 30"));assert(workflow.includes('current-*|palette-rp10-*)'));assert.deepEqual(currentBrowserLanes('grand'),['chromium-core','firefox-core','chromium-large','firefox-large']);
+});
+test('RP-10 report counts272 actual transactions separately from pressure physics and refusals',async()=>{
+ const {summarizeRp10}=await import('../scripts/development/royal-palette-rp10-report.mjs'),primary=['chromium','firefox'].flatMap(engine=>RP10_SCENES.map(scene=>({...receipt(),engine,scene,startBuildings:scene==='village'?13:2048}))),supplements=['chromium','firefox'].map(engine=>({...expected,engine,pressure:[],negatives:[],visual:[],physical:[],elapsedMs:1})),r=summarizeRp10(primary,supplements,expected);assert.equal(r.primaryTransactions,272);assert.equal(r.sourceTransactions,240);assert.equal(r.destinationTransactions,32);assert.equal(r.undoTraversals,272);assert.equal(r.redoTraversals,272);assert.equal(r.campaignAccepted,false);assert.equal(r.sessions.length,8);assert.throws(()=>summarizeRp10(primary.slice(1),supplements,expected));const foreign=structuredClone(primary);foreign[0].attempt='2';assert.throws(()=>summarizeRp10(foreign,supplements,expected));
+});
+test('RP-10 renderer omits only offscreen ordinary work while wide edges junctions and overlays remain drawable',async()=>{
+ const {readFile}=await import('node:fs/promises'),{execFileSync}=await import('node:child_process'),{nwDrawNative}=await import('../src/native/engine/preview-renderer.js'),{nwPaletteLibraryRecipes,nwPaletteResource}=await import('../src/native/engine/world-palette.js'),{nwCreateStructureMeter}=await import('../src/native/engine/world-structure.js'),{nwGeometryPointLocation}=await import('../src/native/engine/world-geometry.js'),{RP10_RENDER_BASE,RP10_RENDER_BASE_SHA}=await import('../scripts/development/royal-palette-rp10-render-parity.mjs'),{rp10Hash}=await import('../scripts/development/royal-palette-rp10-fixture.mjs');
+ const old=execFileSync('git',['show',RP10_RENDER_BASE+':src/native/engine/preview-renderer.js'],{encoding:'utf8'});assert.equal(rp10Hash(old),RP10_RENDER_BASE_SHA);
+ const reference=new Function('nwPaletteLibraryRecipes','nwPaletteResource','nwCreateStructureMeter','nwGeometryPointLocation',old.replace(/^import .*;\n/gm,'').replace(/^export /gm,'')+'\nreturn nwDrawNative;')(nwPaletteLibraryRecipes,nwPaletteResource,nwCreateStructureMeter,nwGeometryPointLocation);
+ function run(draw,plan,selected=null,palette=null,entities=[]){const calls={stroke:0,fill:0,arc:0};function canvas(){const c={width:100,height:100,ownerDocument:{createElement:()=>canvas()}};const ctx=new Proxy({canvas:c,miterLimit:10,stroke(){calls.stroke++;},fill(){calls.fill++;},arc(){calls.arc++;},getTransform(){return {a:1,b:0,c:0,d:1,e:0,f:0};}},{get:(t,k)=>k in t?t[k]:()=>{},set:(t,k,v)=>(t[k]=v,true)});c.getContext=()=>ctx;return c;}draw(canvas().getContext('2d'),plan,{x:0,y:0,zoom:1},100,100,selected,null,null,null,palette,entities);return calls;}
+ const area={id:'a',kind:'building',polygons:[{outer:[{x:1000,y:1000},{x:1010,y:1000},{x:1010,y:1010},{x:1000,y:1010}],holes:[]}]},road={id:'r',points:[{x:1000,y:1000},{x:1010,y:1000}],width:4},junction={id:'j',position:{x:1000,y:1000}},plan={areas:[area],roads:[road],paths:[],junctions:[junction],images:[]},saved=structuredClone(plan);
+ assert(run(reference,plan).stroke>0);assert.deepEqual(run(nwDrawNative,plan),{stroke:0,fill:0,arc:0});assert.deepEqual(plan,saved);assert(run(nwDrawNative,plan,'a').stroke>0,'Offscreen selected overlay still follows original path');
+ const edge={key:'edge',name:'Wide',slot:'road.edge',opacity:.4,material:{kind:'solid',color:'#aa5533ff'},edge:{width:200,side:'outside'}},palette={libraries:[{key:'l',pack:{recipes:[edge],resources:[]}}],city:[{slot:'road.edge',libraryKey:'l',recipeKey:'edge'}],objects:[],regions:[],paintLayers:[]},near={areas:[],roads:[{id:'r',points:[{x:-10,y:100},{x:10,y:100}],width:4}],paths:[],junctions:[],images:[]};
+ assert(run(nwDrawNative,near,null,palette).stroke>0,'Physically offscreen road keeps its visible material edge');
+ near.junctions=[{id:'j',position:{x:60,y:0}}];near.roads=[{id:'r',points:[{x:60,y:0},{x:60,y:20}],width:40}];assert(run(nwDrawNative,near,null,palette,[{id:'r',kind:'road',payload:{startId:'j',endId:'k'}}]).arc>0,'Incident road width expands visible junction radius');
+ const crossing={...plan,areas:[],junctions:[],roads:[{id:'r',points:[{x:-100,y:0},{x:100,y:0}],width:4}]};assert(run(nwDrawNative,crossing).stroke>0,'Crossing line stays visible even with offscreen endpoints');
+ const touching={...plan,areas:[],junctions:[],roads:[{id:'r',points:[{x:-10,y:52},{x:10,y:52}],width:4}]};assert(run(nwDrawNative,touching).stroke>0,'Boundary touching cap is conservative');
+});
+test('RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence',async()=>{
+ const {spawnSync}=await import('node:child_process'),{mkdtemp,rm,readFile}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{resolve,join}=await import('node:path'),{fileURLToPath,pathToFileURL}=await import('node:url'),root=fileURLToPath(new URL('../',import.meta.url)),dir=await mkdtemp(join(tmpdir(),'rp10-container-owner-'));
+ const {buildRoyalPaletteReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs'),{createHash}=await import('node:crypto'),canvas=JSON.parse(await readFile(new URL('../docs/development/metrics/royal-reflex-rrf06-candidate.json',import.meta.url)));
+ const {buildRoyalCanvas09B1ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09B1ReferenceBaseline()).digest('hex'),'dc8c08ff802306ddb44a2e66265024addac3351fba30c168b019fe1548ab0424','Frozen09B1 reference remains unchanged');
+ const {buildRoyalCanvas09C1ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09C1ReferenceBaseline()).digest('hex'),'f70548bb6ff99a3b0313eac43f827e6b6810a3e0ce2fe34502bcc17cd43fc433','Frozen09C1 reference remains unchanged');
+ const {buildRoyalCanvas09C2ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09C2ReferenceBaseline()).digest('hex'),'6d0f6f97b7d71622a4c10a38ec8589e03d94b4add8648bfdb28a6a388df39f1d','Frozen09C2 reference remains unchanged');
+ const {buildRoyalCanvas09B2ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09B2ReferenceBaseline()).digest('hex'),'1df6ce538697ee6ea56906d7749831f861c4c62d45e6e2d97fec176810241531','Frozen09B2 reference remains unchanged');
+ const {buildRoyalCanvas09B3ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09B3ReferenceBaseline()).digest('hex'),'23ef7137cde6ee2f6aa1406b89cbb02d09a98908aadf1b3e0a5f7fcab0993afe','Frozen09B3 reference remains unchanged');
+ const {buildRoyalCanvas09B4ReferenceBaseline}=await import('../scripts/development/royal-hands-on.mjs');assert.equal(createHash('sha256').update(await buildRoyalCanvas09B4ReferenceBaseline()).digest('hex'),'7cd91a3432db7881e349f571d5940a2363e5cafab441e500c4f0bf31880bbe9c','Frozen09B4 reference remains unchanged');
+ assert.equal(createHash('sha256').update(await buildRoyalPaletteReferenceBaseline()).digest('hex'),'a5c6fbd89204f581c2b24b4f04b45a673b0731b632bdd10b8f2a3a6032124bf2','Immutable pre-Canvas HTML remains recoverable');
+ try{
+  const env={...process.env,GIT_TEST_ASSUME_DIFFERENT_OWNER:'1',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'},denied=spawnSync('git',['-C',root,'show','2493d16126f29530fa44fead640d2d33c9b80fc4:src/native/engine/preview-renderer.js'],{env,encoding:'utf8'});assert.notEqual(denied.status,0);assert.match(denied.stderr,/dubious ownership/);
+  const script='import {rp10ReferenceBuild} from '+JSON.stringify(pathToFileURL(resolve(root,'scripts/development/royal-palette-rp10-render-parity.mjs')).href)+';console.log(JSON.stringify(await rp10ReferenceBuild('+JSON.stringify(dir)+')));',allowed=spawnSync(process.execPath,['--input-type=module','-e',script],{env,encoding:'utf8',cwd:tmpdir()});assert.equal(allowed.status,0,allowed.stderr);const baseline=JSON.parse(allowed.stdout);assert.equal(baseline.rendererSha256,'8676e13df387c7a1c9914d587338f2fe095f88149064c1e2ed0abbfe3285691b');
+  const {rp10HistoricalReferenceHash}=await import('../scripts/development/royal-palette-rp10-render-parity.mjs');
+  assert.equal(await rp10HistoricalReferenceHash(),canvas.currentUiReference.htmlSha256,'Historical UI and renderer match their sealed build');
+  const {native:pin}=selector.currentPreview();
+  assert.equal(baseline.htmlSha256,pin.referenceSha256,'Current UI with immutable old renderer matches its own sealed build');
+  const frozenScript='import {buildRoyalCanvas06Baseline,buildRoyalCanvas06ReferenceBaseline} from '+JSON.stringify(pathToFileURL(resolve(root,'scripts/development/royal-hands-on.mjs')).href)+';import {createHash} from "node:crypto";const hash=x=>createHash("sha256").update(x).digest("hex");console.log(JSON.stringify({candidate:hash(await buildRoyalCanvas06Baseline()),reference:hash(await buildRoyalCanvas06ReferenceBaseline())}));',frozen=spawnSync(process.execPath,['--input-type=module','-e',frozenScript],{env,encoding:'utf8',cwd:tmpdir()});assert.equal(frozen.status,0,frozen.stderr);assert.deepEqual(JSON.parse(frozen.stdout),{candidate:'d0582057c873e3ad072adaf2470bc279a62e05fce739e6c674ec4734c23b3bc4',reference:'cb705371827c4939a5b1579048c8c5c8fa8ce50e7807a1b89c13e16d3fa84ab4'});const stillDenied=spawnSync('git',['-C',root,'show','e29a436bbc17f7e9bb907a805da6d4eb69136a1a:src/native/engine/manifest.json'],{env,encoding:'utf8'});assert.notEqual(stillDenied.status,0);assert.match(stillDenied.stderr,/dubious ownership/,'Helper must not change global Git trust');
+
+ }finally{await rm(dir,{recursive:true,force:true});}
+ const {verifyRp10RenderParity,RP10_RENDER_BASE,RP10_RENDER_BASE_SHA,RP10_RENDER_CASES,rp10RenderFixture}=await import('../scripts/development/royal-palette-rp10-render-parity.mjs');
+ for(const id of RP10_RENDER_CASES){const f=rp10RenderFixture(id);assert.equal(f.counts.buildings,13);admitRoyalAssets(rp10Bytes(f.document));}
+ const r={reference:{rendererSource:RP10_RENDER_BASE,rendererSha256:RP10_RENDER_BASE_SHA,htmlSha256:'a'.repeat(64)},rows:[1,2].flatMap(dpr=>RP10_RENDER_CASES.map(id=>({id,dpr,inputSha256:'b'.repeat(64),referencePngSha256:'c'.repeat(64),candidatePngSha256:'c'.repeat(64),pixelsExact:true,physicalExact:true,pickingExact:true}))),errors:[],network:[]};verifyRp10RenderParity(r);
+ for(const mutate of [r=>r.rows.pop(),r=>r.reference.rendererSha256='d'.repeat(64),r=>r.rows[0].candidatePngSha256='d'.repeat(64),r=>r.rows[0].pickingExact=false,r=>r.errors.push('error')]){const bad=structuredClone(r);mutate(bad);assert.throws(()=>verifyRp10RenderParity(bad));}
+});
+
+test('RCV-12A composites small edge rectangles through one tile at editing zoom and draws roads in archive order',async()=>{
+ const {nwDrawNative}=await import('../src/native/engine/preview-renderer.js');
+ const copies=[];
+ function canvas(){
+  const c={width:640,height:480,ownerDocument:{createElement:canvas}};
+  const ctx=new Proxy({canvas:c,getTransform:()=>({a:2,b:0,c:0,d:2,e:0,f:0}),
+   drawImage(source,...rect){if(c===map)copies.push({source,rect});}
+  },{get:(target,key)=>key in target?target[key]:()=>{}});
+  c.getContext=()=>ctx;
+  return c;
+ }
+ const map=canvas();
+ const edge={key:'edge',name:'Border',slot:'road.edge',opacity:.4,material:{kind:'solid',color:'#aa5533ff'},edge:{width:1,side:'outside'}};
+ const palette={libraries:[{key:'l',pack:{recipes:[edge],resources:[]}}],city:[{slot:'road.edge',libraryKey:'l',recipeKey:'edge'}],objects:[],regions:[],paintLayers:[]};
+ const road=(id,x,length)=>({id,points:[{x,y:0},{x:x+length,y:0}],width:4});
+ const roads=Object.freeze([road('r:2',10,8),road('r:3',-40,80),road('r:10',-10,8)]);
+ const plan={areas:[],roads,paths:[],junctions:[],images:[]};
+ const draw=rows=>nwDrawNative(map.getContext('2d'),{...plan,roads:rows},{x:0,y:0,zoom:2},320,240,null,null,null,null,palette);
+ draw(roads);
+ assert.equal(copies.length,3);
+ const [a,b,wide]=copies;
+ assert.equal(a.source.width,128);
+ assert.equal(a.source.height,128);
+ assert.equal(a.source,b.source);
+ assert(a.rect[4]<b.rect[4],'r:10 precedes r:2');
+ assert.equal(wide.source.width,map.width);
+ assert(wide.rect[2]>128);
+ draw([...roads].reverse());
+ assert.deepEqual(copies.slice(3),copies.slice(0,3));
+ assert.equal(copies[3].source,a.source);
+});
+
+test('RCV-12A reuses archive order for shadows and roofs without reordering the source areas',async()=>{
+ const {nwDrawNative}=await import('../src/native/engine/preview-renderer.js');
+ const building=id=>({id,kind:'building',polygons:[{outer:[{x:0,y:0},{x:1,y:0},{x:1,y:1}],holes:[]}]});
+ const areas=Object.freeze([building('b:2'),building('b:10')]);
+ const ctx=new Proxy({miterLimit:10},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const passes=[];
+ const architecture=(_ctx,rows,phase)=>{passes.push([phase,...rows.map(row=>row.id)]);return false;};
+ nwDrawNative(ctx,{areas,roads:[],paths:[],junctions:[],images:[]},{x:0,y:0,zoom:1},320,240,null,null,null,null,null,[],null,null,architecture);
+ assert.deepEqual(passes,[['shadows','b:10','b:2'],['roof','b:10'],['roof','b:2']]);
+ assert.equal(areas[0].id,'b:2');
+});

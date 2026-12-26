@@ -1,0 +1,7 @@
+import {NW_SHARED_ARTWORK_PACK_SCHEMA,nwSharedValidateArtworkPack,nwSharedReadArtworkPack,nwSharedWriteArtworkPack,nwSharedExportArtworkPack,nwSharedPrepareArtworkPack} from './engine/world-artwork-pack.js';
+export const NW_ARTWORK_PACK_SCHEMA=NW_SHARED_ARTWORK_PACK_SCHEMA;
+export const nwValidateArtworkPack=nwSharedValidateArtworkPack;
+export const nwReadArtworkPack=nwSharedReadArtworkPack;
+export const nwWriteArtworkPack=nwSharedWriteArtworkPack;
+export const nwExportArtworkPack=nwSharedExportArtworkPack;
+export const nwPrepareArtworkPack=nwSharedPrepareArtworkPack;

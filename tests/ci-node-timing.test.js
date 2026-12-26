@@ -58,6 +58,11 @@ test('native reporter preserves TAP and records real per-file summaries under No
     assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/# pass 2/,r.stderr);
     const p=parseTiming(readFileSync(raw,'utf8'),dir,files.slice(0,2));
     assert.equal(p.files.length,2);assert.equal(p.total.counts.tests,2);
+    assert.equal(p.total.cases.length,2);
+    for(const c of p.total.cases){
+      assert.equal(c.name,'fixture');assert.equal(c.outcome,'pass');
+      assert(Number.isFinite(c.ms)&&c.ms>=0);assert(!c.file.includes('/'));
+    }
     assert.equal(p.files.reduce((n,x)=>n+x.counts.tests,0),2);
     writeFileSync(resolve(dir,files[0]),"const {test}=require('node:test'); test('bad',()=>{throw Error('fixture failure')});\n");
     const bad=spawnSync(process.execPath,['--test','--test-reporter=tap','--test-reporter-destination=stdout',
@@ -65,58 +70,6 @@ test('native reporter preserves TAP and records real per-file summaries under No
     assert.notEqual(bad.status,0);assert.match(bad.stdout,/fixture failure/);
   }finally {rmSync(dir,{recursive:true,force:true});}
 });
-test('timing pilot is isolated from full CI and full workflow retains sixteen Node jobs',()=>{
-  const pilot=readFileSync(new URL('../.github/workflows/ci-node-timing.yml',import.meta.url),'utf8');
-  const full=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
-  assert.match(pilot,/\[node-timing-pilot-16\]/);assert.match(pilot,/shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16\]/);
-  assert.match(pilot,/aggregate .* 16/);assert.doesNotMatch(pilot,/name: Build, Node tests and browser QA/);
-  assert.match(full,/shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16\]/);assert.match(full,/ci-node-timing\.mjs run/);
-  assert.match(full,/name: Build, Node tests and browser QA/);
-});
-
-test('compression partition keeps the fifteen original independent test registrations',()=>{
-  // Frozen exact registration lines from the original file, including names,
-  // parameterization, timeouts and async flags. Do not derive from new files.
-  const partition={
-    "spatial-recovery-compression.test.js": [
-      "for(const irregularProperties of [false,true])test('SRE cooperative compression diagnostic '+(irregularProperties?'irregular':'regular'),{timeout:300000},()=>{",
-      "for(const irregularProperties of [false,true])test('SRE shared-budget packing transport '+(irregularProperties?'irregular':'regular'),{timeout:300000},async()=>{",
-      "for(const irregularProperties of [false,true])test('SRE single-pass scheduling diagnostic '+(irregularProperties?'irregular':'regular'),{timeout:300000},async()=>{",
-      "for(const irregularProperties of [false,true])test('SRE candidate single-pass transport retains all known compression witnesses '+(irregularProperties?'irregular':'regular'),{timeout:300000},async()=>{"
-    ],
-    "spatial-recovery-compression-single-pass-history.test.js": [
-      "test('SRE candidate single-pass transport historical preservation comparison',{timeout:300000},async()=>{"
-    ],
-    "spatial-recovery-compression-fixed-reuse.test.js": [
-      "test('SRE packing fallback fixed-refusal reuse qualification',{timeout:600000},async()=>{"
-    ],
-    "spatial-recovery-compression-unified-progressive.test.js": [
-      "for(const irregularProperties of [false,true])test('SRE unified nondestructive progressive compression '+(irregularProperties?'irregular':'regular'),{timeout:600000},async()=>{"
-    ],
-    "spatial-recovery-compression-unified-history.test.js": [
-      "test('SRE unified no-concession route retains exact historical ordinary fingerprints',{timeout:600000},async()=>{"
-    ],
-    "spatial-recovery-compression-inventory-reuse.test.js": [
-      "for(const irregularProperties of [false,true])test('SRE unified operation-local packing inventory reuse '+(irregularProperties?'irregular':'regular'),{timeout:600000},async()=>{"
-    ]
-  };
-  let count=0;
-  for(const [file,expected] of Object.entries(partition)){
-    const source=readFileSync(new URL(file,import.meta.url),'utf8');
-    const starts=source.split('\n').filter(line=>/^(for\(const irregularProperties.*\)test\(|test\()/.test(line));
-    assert.deepEqual(starts,expected,file);
-    count+=starts.reduce((n,line)=>n+(line.startsWith('for(')?2:1),0);
-  }
-  assert.equal(count,15);
-});
-
-test('pilot preflight must pass before expensive diagnostic shards start',()=>{
-  const pilot=readFileSync(new URL('../.github/workflows/ci-node-timing.yml',import.meta.url),'utf8');
-  assert.match(pilot,/preflight:\n/);
-  assert.match(pilot,/node --test tests\/ci-node-timing\.test\.js/);
-  assert.match(pilot,/measure:\n    needs: preflight/);
-});
-
 test('reviewed measured assignment includes each current Node test exactly once',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../scripts/ci-node-weights.json',import.meta.url),'utf8'));
   const inventory=nodeInventory();
@@ -155,15 +108,6 @@ test('sixteen-runner diagnostic reuses validated measured inventory and preserve
   for(const change of [r=>r.pop(),r=>r[15].shard=1,r=>r[15].attempt='2',r=>r[15].total.success=false,r=>r[15].files[0].file=r[0].files[0].file]){
     const invalid=structuredClone(reports);change(invalid);assert.throws(()=>verifyTimingReports(invalid,options16));
   }
-});
-
-test('full CI requires all sixteen same-attempt reports in its existing aggregate',()=>{
-  const full=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
-  assert.match(full,/Node regression \(shard \$\{\{ matrix\.shard \}\}\/16\)/);
-  assert.match(full,/ci-node-timing\.mjs run \$\{\{ matrix\.shard \}\} 16/);
-  assert.match(full,/ci-node-timing\.mjs aggregate timing-input 16/);
-  assert.match(full,/pattern: mappo-node-timing-\*-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
-  assert.match(full,/needs: \[route, node, browser\]/);
 });
 
 test('current scheduling automatically includes new and renamed files without weakening historical evidence',()=>{

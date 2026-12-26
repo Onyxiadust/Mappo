@@ -1,0 +1,1849 @@
+{
+ "build": {
+  "baseline": "dfef24572d501cf54423c2aa3e8b43ad8802038e",
+  "baselineSha256": "13d7c8b416697cd1108404d1ee59a6053167f6059be23634a373dd448de5bab7",
+  "candidate": {
+   "sha256": "4747dbef94b5276f748f6ad6930071d84cd10ce9aec612a013782f78a9bd0536",
+   "bytes": 2154767
+  },
+  "reference": {
+   "htmlSha256": "67398804afde732746e4dc5065efcd706f8cc6d4feeb513c42698b34b96aabb9"
+  }
+ },
+ "graph": {
+  "entry": {
+   "graphSha256": "2694aacbf0f35ee8018dfac9704530444a6143346d2f52a5ed66e8295965ab65",
+   "htmlSha256": "13d7c8b416697cd1108404d1ee59a6053167f6059be23634a373dd448de5bab7",
+   "cycles": [
+    [
+     "engine/preview-renderer.js",
+     "engine/world-access-inventory.js",
+     "engine/world-access-policy.js",
+     "engine/world-access-recovery.js",
+     "engine/world-access-service.js",
+     "engine/world-access.js",
+     "engine/world-archive.js",
+     "engine/world-artwork-updates.js",
+     "engine/world-artwork.js",
+     "engine/world-authority.js",
+     "engine/world-canvas.js",
+     "engine/world-connectivity-policy.js",
+     "engine/world-crossroads.js",
+     "engine/world-geometry.js",
+     "engine/world-land.js",
+     "engine/world-matching.js",
+     "engine/world-palette.js",
+     "engine/world-preset-updates.js",
+     "engine/world-relationships.js",
+     "engine/world-road-edit.js",
+     "engine/world-scatter.js",
+     "engine/world-transformation.js",
+     "engine/world-water.js"
+    ]
+   ],
+   "domainToPreview": [
+    [
+     "engine/world-scatter.js",
+     "engine/preview-renderer.js"
+    ]
+   ],
+   "scatterViews": [
+    "engine/preview-renderer.js"
+   ],
+   "modules": 112,
+   "directedPairs": 630
+  },
+  "mesh": {
+   "graphSha256": "17fe2bd7f301925be26ea908d1e3b328a576dd28e3a43cbc6dcde41804cb40e5",
+   "htmlSha256": "279ada49e345b7cffd57468188d65ced1c973a800152904d17dbaee990950056",
+   "cycles": [
+    [
+     "engine/world-access-inventory.js",
+     "engine/world-access-policy.js",
+     "engine/world-access-recovery.js",
+     "engine/world-access-service.js",
+     "engine/world-access.js",
+     "engine/world-archive.js",
+     "engine/world-artwork-updates.js",
+     "engine/world-artwork.js",
+     "engine/world-authority.js",
+     "engine/world-canvas.js",
+     "engine/world-connectivity-policy.js",
+     "engine/world-crossroads.js",
+     "engine/world-geometry.js",
+     "engine/world-land.js",
+     "engine/world-matching.js",
+     "engine/world-palette.js",
+     "engine/world-preset-updates.js",
+     "engine/world-relationships.js",
+     "engine/world-road-edit.js",
+     "engine/world-scatter.js",
+     "engine/world-transformation.js",
+     "engine/world-water.js"
+    ]
+   ],
+   "domainToPreview": [],
+   "scatterViews": [],
+   "modules": 112,
+   "directedPairs": 628
+  },
+  "candidate": {
+   "graphSha256": "69882b511e47b7f44914d8450fd71ec95d95db30440d8006ad0f757d21cd563b",
+   "htmlSha256": "4747dbef94b5276f748f6ad6930071d84cd10ce9aec612a013782f78a9bd0536",
+   "cycles": [
+    [
+     "engine/world-access-inventory.js",
+     "engine/world-access-policy.js",
+     "engine/world-access-recovery.js",
+     "engine/world-access-service.js",
+     "engine/world-access.js",
+     "engine/world-archive.js",
+     "engine/world-artwork-updates.js",
+     "engine/world-artwork.js",
+     "engine/world-authority.js",
+     "engine/world-canvas.js",
+     "engine/world-connectivity-policy.js",
+     "engine/world-crossroads.js",
+     "engine/world-geometry.js",
+     "engine/world-land.js",
+     "engine/world-matching.js",
+     "engine/world-palette.js",
+     "engine/world-preset-updates.js",
+     "engine/world-relationships.js",
+     "engine/world-road-edit.js",
+     "engine/world-scatter.js",
+     "engine/world-transformation.js",
+     "engine/world-water.js"
+    ]
+   ],
+   "domainToPreview": [],
+   "scatterViews": [],
+   "modules": 112,
+   "directedPairs": 628
+  },
+  "entryToMesh": {
+   "remove": [
+    [
+     "engine/preview-renderer.js",
+     "engine/world-diagnostic.js"
+    ],
+    [
+     "engine/world-scatter.js",
+     "engine/preview-renderer.js"
+    ]
+   ],
+   "add": []
+  },
+  "meshToCandidate": {
+   "remove": [
+    [
+     "engine/world-water.js",
+     "engine/world-archive.js"
+    ]
+   ],
+   "add": [
+    [
+     "engine/world-archive.js",
+     "engine/world-primitives.js"
+    ]
+   ]
+  },
+  "candidateImports": {
+   "engine/acceleration-clock.js": [],
+   "engine/preview-host.js": [
+    "engine/acceleration-clock.js",
+    "engine/preview-renderer.js",
+    "engine/town-generator.js",
+    "engine/world-access-service.js",
+    "engine/world-access.js",
+    "engine/world-archive.js",
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-authority.js",
+    "engine/world-canvas.js",
+    "engine/world-clearance.js",
+    "engine/world-connectivity-policy.js",
+    "engine/world-coordinator.js",
+    "engine/world-diagnostic.js",
+    "engine/world-facts.js",
+    "engine/world-formation.js",
+    "engine/world-frontage.js",
+    "engine/world-geometry.js",
+    "engine/world-group-delta.js",
+    "engine/world-group-intent.js",
+    "engine/world-history-bytes.js",
+    "engine/world-land.js",
+    "engine/world-ledger.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-relationships.js",
+    "engine/world-replication.js",
+    "engine/world-road-edit.js",
+    "engine/world-rotation-edit.js",
+    "engine/world-rotation.js",
+    "engine/world-scale-edit.js",
+    "engine/world-scale.js",
+    "engine/world-scatter-preset.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js",
+    "engine/world-theme-updates.js",
+    "engine/world-theme.js",
+    "engine/world-transaction-delta.js",
+    "engine/world-transformation.js",
+    "engine/world-vertex-edit.js"
+   ],
+   "engine/preview-renderer.js": [
+    "engine/world-geometry.js",
+    "engine/world-ledger.js",
+    "engine/world-palette.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/town-generator.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-access-inventory.js": [
+    "engine/world-geometry.js"
+   ],
+   "engine/world-access-policy.js": [
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-access-recovery.js": [
+    "engine/world-access-inventory.js",
+    "engine/world-access-policy.js",
+    "engine/world-access-service.js",
+    "engine/world-access-treasury.js",
+    "engine/world-access.js",
+    "engine/world-archive.js",
+    "engine/world-authority.js",
+    "engine/world-connectivity-policy.js",
+    "engine/world-diagnostic.js",
+    "engine/world-relationships.js"
+   ],
+   "engine/world-access-service.js": [
+    "engine/world-access-policy.js",
+    "engine/world-access-treasury.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-access-treasury.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-facts.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-access.js": [
+    "engine/world-access-policy.js",
+    "engine/world-access-treasury.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-ledger.js",
+    "engine/world-pose.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-archive.js": [
+    "engine/acceleration-clock.js",
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-ledger.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-artwork-pack.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-artwork-updates.js": [
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-artwork.js": [
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-palette.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-authority.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-canvas-preset.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork.js",
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-canvas.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-palette.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-clearance.js": [
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-translation.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-transaction-delta.js",
+    "engine/world-transformation.js"
+   ],
+   "engine/world-connectivity-policy.js": [
+    "engine/world-access-inventory.js",
+    "engine/world-access-service.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-coordinator.js": [
+    "engine/world-access-recovery.js",
+    "engine/world-access-treasury.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-clearance.js",
+    "engine/world-crossroads.js",
+    "engine/world-diagnostic.js",
+    "engine/world-facts.js",
+    "engine/world-geometry.js",
+    "engine/world-group-delta.js",
+    "engine/world-group-intent.js",
+    "engine/world-group-translation.js",
+    "engine/world-ledger.js",
+    "engine/world-primitives.js",
+    "engine/world-reconstruction.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-transaction-delta.js",
+    "engine/world-transformation.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-crossroads.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-transformation.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-diagnostic.js": [
+    "engine/world-primitives.js"
+   ],
+   "engine/world-facts.js": [
+    "engine/world-diagnostic.js"
+   ],
+   "engine/world-formation.js": [
+    "engine/world-coordinator.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-primitives.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-frontage.js": [
+    "engine/world-access-recovery.js",
+    "engine/world-access-service.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-geometry.js": [
+    "engine/acceleration-clock.js",
+    "engine/world-diagnostic.js",
+    "engine/world-facts.js",
+    "engine/world-ledger.js",
+    "engine/world-pose.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-group-delta.js": [
+    "engine/world-access-recovery.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-clearance.js",
+    "engine/world-crossroads.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-group-translation.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-transaction-delta.js",
+    "engine/world-transformation.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-group-intent.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-primitives.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-group-translation.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-group-intent.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-transformation.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-history-bytes.js": [
+    "engine/world-archive.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-land.js": [
+    "engine/world-access-service.js",
+    "engine/world-access.js",
+    "engine/world-archive.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-ledger.js": [
+    "engine/acceleration-clock.js"
+   ],
+   "engine/world-matching.js": [
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-palette.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-path-vertices.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-pose.js": [],
+   "engine/world-preset-updates.js": [
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-primitives.js": [],
+   "engine/world-reconstruction.js": [
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-relationships.js": [
+    "engine/acceleration-clock.js",
+    "engine/world-diagnostic.js",
+    "engine/world-facts.js",
+    "engine/world-geometry.js",
+    "engine/world-ledger.js",
+    "engine/world-pose.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-replication.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-ledger.js",
+    "engine/world-pose.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-road-edit.js": [
+    "engine/world-access-inventory.js",
+    "engine/world-access-policy.js",
+    "engine/world-access-recovery.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-crossroads.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-rotation-edit.js": [
+    "engine/world-access-recovery.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-clearance.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-rotation.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-rotation.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-scale-edit.js": [
+    "engine/world-access-recovery.js",
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-scale.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-scale.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-pose.js",
+    "engine/world-rotation.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-scatter-preset.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-preset-updates.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-scatter.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-palette.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-structure.js": [
+    "engine/acceleration-clock.js",
+    "engine/world-diagnostic.js",
+    "engine/world-primitives.js"
+   ],
+   "engine/world-theme-updates.js": [
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-theme.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork-pack.js",
+    "engine/world-artwork.js",
+    "engine/world-canvas-preset.js",
+    "engine/world-canvas.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-scatter-preset.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-transaction-delta.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-transformation.js": [
+    "engine/world-access.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-water.js"
+   ],
+   "engine/world-vertex-edit.js": [
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-path-vertices.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js",
+    "engine/world-vertices.js"
+   ],
+   "engine/world-vertices.js": [
+    "engine/world-access-inventory.js",
+    "engine/world-access-recovery.js",
+    "engine/world-access-service.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-frontage.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-relationships.js",
+    "engine/world-structure.js"
+   ],
+   "engine/world-water.js": [
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-land.js",
+    "engine/world-primitives.js",
+    "engine/world-relationships.js",
+    "engine/world-road-edit.js",
+    "engine/world-structure.js"
+   ],
+   "preview-administration.js": [
+    "engine/preview-renderer.js",
+    "engine/world-diagnostic.js",
+    "preview-inspection.js"
+   ],
+   "preview-api-playground.js": [
+    "engine/preview-host.js",
+    "engine/preview-renderer.js",
+    "engine/world-diagnostic.js",
+    "engine/world-vertex-edit.js",
+    "public-api.js"
+   ],
+   "preview-app.js": [
+    "engine/preview-host.js",
+    "engine/preview-renderer.js",
+    "engine/world-archive.js",
+    "engine/world-authority.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-primitives.js",
+    "engine/world-structure.js",
+    "engine/world-vertex-edit.js",
+    "engine/world-water.js",
+    "preview-administration.js",
+    "preview-api-playground.js",
+    "preview-appearance-editor.js",
+    "preview-artwork-editor.js",
+    "preview-artwork-importer.js",
+    "preview-artwork-pack-editor.js",
+    "preview-artwork-updates-editor.js",
+    "preview-assets.js",
+    "preview-bridge-handles.js",
+    "preview-canvas-preset-editor.js",
+    "preview-diagnostics.js",
+    "preview-editor-commands.js",
+    "preview-failure.js",
+    "preview-frontage.js",
+    "preview-ground-paint.js",
+    "preview-handles.js",
+    "preview-imagery.js",
+    "preview-inspection.js",
+    "preview-intelligence.js",
+    "preview-live.js",
+    "preview-matching-editor.js",
+    "preview-matching.js",
+    "preview-palette.js",
+    "preview-preferences.js",
+    "preview-preset-updates-editor.js",
+    "preview-scatter-editor.js",
+    "preview-scene.js",
+    "preview-snap.js",
+    "preview-style-exchange.js",
+    "preview-survey.js",
+    "preview-theme-editor.js",
+    "preview-vertices.js",
+    "preview-workbench.js",
+    "public-api.js"
+   ],
+   "preview-appearance-editor.js": [
+    "engine/world-canvas.js",
+    "engine/world-geometry.js",
+    "engine/world-structure.js"
+   ],
+   "preview-appearance-paint.js": [
+    "engine/world-canvas.js"
+   ],
+   "preview-architecture.js": [
+    "preview-appearance-paint.js",
+    "preview-ground.js"
+   ],
+   "preview-artwork-editor.js": [
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js",
+    "preview-imagery.js"
+   ],
+   "preview-artwork-import.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork.js",
+    "engine/world-diagnostic.js",
+    "engine/world-matching.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js",
+    "preview-imagery.js"
+   ],
+   "preview-artwork-importer.js": [
+    "engine/world-artwork.js",
+    "engine/world-structure.js",
+    "preview-artwork-import.js"
+   ],
+   "preview-artwork-pack-editor.js": [
+    "engine/world-archive.js",
+    "engine/world-structure.js",
+    "preview-artwork-pack.js"
+   ],
+   "preview-artwork-pack.js": [
+    "engine/world-artwork-pack.js"
+   ],
+   "preview-artwork-updates-editor.js": [
+    "engine/preview-host.js",
+    "engine/world-archive.js",
+    "engine/world-artwork-updates.js",
+    "engine/world-structure.js",
+    "preview-artwork-updates.js"
+   ],
+   "preview-artwork-updates.js": [
+    "engine/world-archive.js",
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js",
+    "preview-artwork-pack.js"
+   ],
+   "preview-artwork.js": [
+    "engine/world-artwork.js",
+    "engine/world-matching.js",
+    "engine/world-structure.js"
+   ],
+   "preview-assets.js": [
+    "engine/preview-renderer.js",
+    "engine/world-archive.js",
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "preview-bridge-handles.js": [
+    "engine/preview-renderer.js"
+   ],
+   "preview-canvas-preset-editor.js": [
+    "engine/world-archive.js",
+    "engine/world-structure.js",
+    "preview-canvas-preset.js"
+   ],
+   "preview-canvas-preset.js": [
+    "engine/world-canvas-preset.js"
+   ],
+   "preview-carriers.js": [
+    "preview-appearance-paint.js",
+    "preview-ground.js"
+   ],
+   "preview-contextual-inspector.js": [
+    "preview-editor-commands.js"
+   ],
+   "preview-creator-handbook.js": [
+    "engine/world-canvas.js",
+    "engine/world-structure.js",
+    "version.js"
+   ],
+   "preview-diagnostics.js": [
+    "engine/preview-renderer.js",
+    "engine/world-diagnostic.js"
+   ],
+   "preview-editor-commands.js": [],
+   "preview-failure.js": [
+    "engine/world-diagnostic.js"
+   ],
+   "preview-frontage.js": [
+    "engine/preview-renderer.js",
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-structure.js"
+   ],
+   "preview-ground-paint.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-palette.js",
+    "engine/world-structure.js"
+   ],
+   "preview-ground.js": [
+    "preview-appearance-paint.js"
+   ],
+   "preview-group-controls.js": [],
+   "preview-handles.js": [
+    "engine/preview-renderer.js",
+    "engine/world-pose.js"
+   ],
+   "preview-imagery.js": [
+    "engine/world-diagnostic.js",
+    "engine/world-structure.js"
+   ],
+   "preview-inspection.js": [
+    "engine/preview-renderer.js",
+    "engine/world-archive.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-structure.js"
+   ],
+   "preview-intelligence.js": [
+    "engine/world-archive.js",
+    "engine/world-diagnostic.js"
+   ],
+   "preview-live.js": [
+    "engine/world-geometry.js",
+    "engine/world-pose.js",
+    "engine/world-structure.js",
+    "preview-artwork.js",
+    "preview-vertices.js"
+   ],
+   "preview-matching-editor.js": [
+    "engine/world-matching.js",
+    "engine/world-structure.js"
+   ],
+   "preview-matching.js": [
+    "engine/world-matching.js",
+    "engine/world-structure.js",
+    "preview-artwork.js"
+   ],
+   "preview-palette.js": [
+    "engine/preview-renderer.js",
+    "engine/world-diagnostic.js",
+    "engine/world-palette.js",
+    "engine/world-structure.js",
+    "preview-imagery.js"
+   ],
+   "preview-preferences.js": [],
+   "preview-preset-updates-editor.js": [
+    "engine/preview-host.js",
+    "engine/world-archive.js",
+    "engine/world-preset-updates.js",
+    "engine/world-structure.js"
+   ],
+   "preview-road-controls.js": [],
+   "preview-scatter-editor.js": [
+    "engine/world-palette.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js",
+    "preview-scatter-preset-editor.js",
+    "preview-scatter.js"
+   ],
+   "preview-scatter-preset-editor.js": [
+    "engine/world-scatter-preset.js",
+    "engine/world-structure.js",
+    "preview-scatter.js"
+   ],
+   "preview-scatter.js": [
+    "engine/preview-renderer.js",
+    "engine/world-geometry.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js"
+   ],
+   "preview-scene.js": [
+    "engine/preview-renderer.js",
+    "engine/world-canvas.js",
+    "preview-appearance-paint.js",
+    "preview-architecture.js",
+    "preview-carriers.js",
+    "preview-ground.js",
+    "preview-matching.js",
+    "preview-scatter.js",
+    "preview-water.js"
+   ],
+   "preview-snap.js": [
+    "engine/preview-renderer.js"
+   ],
+   "preview-style-exchange.js": [
+    "engine/preview-renderer.js",
+    "engine/world-archive.js",
+    "engine/world-diagnostic.js",
+    "engine/world-palette.js",
+    "preview-creator-handbook.js"
+   ],
+   "preview-survey.js": [
+    "engine/preview-renderer.js",
+    "engine/world-diagnostic.js",
+    "engine/world-geometry.js",
+    "engine/world-structure.js"
+   ],
+   "preview-theme-editor.js": [
+    "engine/preview-host.js",
+    "engine/world-archive.js",
+    "engine/world-scatter-preset.js",
+    "engine/world-structure.js",
+    "engine/world-theme.js",
+    "preview-scatter.js",
+    "preview-theme-update-editor.js"
+   ],
+   "preview-theme-update-editor.js": [
+    "engine/preview-host.js",
+    "engine/world-archive.js",
+    "engine/world-structure.js",
+    "engine/world-theme-updates.js",
+    "engine/world-theme.js"
+   ],
+   "preview-tools.js": [],
+   "preview-transform-controls.js": [],
+   "preview-vertices.js": [
+    "engine/preview-renderer.js",
+    "engine/world-structure.js"
+   ],
+   "preview-water.js": [
+    "preview-appearance-paint.js",
+    "preview-ground.js"
+   ],
+   "preview-workbench.js": [
+    "engine/world-structure.js",
+    "preview-contextual-inspector.js",
+    "preview-editor-commands.js",
+    "preview-group-controls.js",
+    "preview-road-controls.js",
+    "preview-tools.js",
+    "preview-transform-controls.js",
+    "preview-workspace-controls.js"
+   ],
+   "preview-workspace-controls.js": [
+    "preview-scene.js"
+   ],
+   "public-api.js": [
+    "engine/preview-host.js",
+    "engine/world-access-service.js",
+    "engine/world-archive.js",
+    "engine/world-artwork-updates.js",
+    "engine/world-artwork.js",
+    "engine/world-authority.js",
+    "engine/world-canvas.js",
+    "engine/world-clearance.js",
+    "engine/world-connectivity-policy.js",
+    "engine/world-diagnostic.js",
+    "engine/world-formation.js",
+    "engine/world-frontage.js",
+    "engine/world-geometry.js",
+    "engine/world-group-intent.js",
+    "engine/world-land.js",
+    "engine/world-matching.js",
+    "engine/world-palette.js",
+    "engine/world-preset-updates.js",
+    "engine/world-primitives.js",
+    "engine/world-replication.js",
+    "engine/world-road-edit.js",
+    "engine/world-rotation.js",
+    "engine/world-scale.js",
+    "engine/world-scatter-preset.js",
+    "engine/world-scatter.js",
+    "engine/world-structure.js",
+    "engine/world-theme-updates.js",
+    "engine/world-theme.js",
+    "engine/world-vertex-edit.js",
+    "engine/world-water.js",
+    "preview-failure.js",
+    "preview-intelligence.js",
+    "version.js"
+   ],
+   "version.js": []
+  }
+ },
+ "scatter": {
+  "mesh": "2757e07489db7ecc98691c38b7bb829ff8f90e991fa0a40cab7880e43c4edcc0",
+  "radius": 12.971121771072848,
+  "legacy": 8.845903006477066,
+  "boundsWork": 1605,
+  "variants": [
+   {
+    "algorithm": "grid-jitter-1",
+    "count": 12,
+    "digest": "44cc413abd9d24aaffaf6c01ea270f8e07e7a3d8ee50f56db66415eccfd723c5",
+    "work": 13971
+   },
+   {
+    "algorithm": "grid-jitter-2",
+    "count": 4,
+    "digest": "274fa3da6b2056f97842a59d7eccfb616981320ce0ef4af1258bdce48b9f0081",
+    "work": 14574
+   }
+  ]
+ },
+ "exchange": {
+  "envelope1": {
+   "input": "88faf1a5d7f9f4f98a2d815ba53b9c754d876e6b57935d6bbb317a18f1b52dff",
+   "output": "79c0a207cda139b7c934e84d67acb79c0d4ffc1450b8f3abd4b48b82d38a5bf0",
+   "read": 10265,
+   "write": 12881
+  },
+  "envelope2": {
+   "input": "b38e8271130b41835d26ca12e180acc020fa16ca8fedb83c35fa794c92ae7b08",
+   "output": "060f0cb94e5629f48351a7e0c472238541346b51469cde82058bc1d396d2a1a4",
+   "read": 20430,
+   "write": 23749
+  },
+  "envelope3": {
+   "input": "ecf47277f58eaa7fed870ea2c91d6735b82c18ed1157d0eacbb6bb0e49d73152",
+   "output": "6bb62bcc868ab561975380cadeae0f5a5da64ec69fd10244f956b28d47d4724d",
+   "read": 44795,
+   "write": 48238
+  },
+  "envelope4": {
+   "input": "7d2ada51d6f37b52edb7b30459b386c0ad997ab6c6b7da5596dd0efa24c3009c",
+   "output": "f314b0c8a116336f3e82e945d9a6834151bfce6ee9173b14b30486f5f5815335",
+   "read": 20614,
+   "write": 23960
+  },
+  "envelope5": {
+   "input": "14e3f49e4a16f5ad6aada529f84e3d99732d068efb43d33880080c4a34308d88",
+   "output": "5165a396dc7fecec9873af12a127ee6fae83cb865a93235160c722bb247b1012",
+   "read": 21225,
+   "write": 24627
+  },
+  "envelope6": {
+   "input": "8d7c28a7f42315e7e72ab935bc04357972de1999288b9f7b0611cc2c2697b3f5",
+   "output": "bff024f73fbf69c3762a088a1e7e91a4cecb917fbce5de671377d9b2bdbf2c4f",
+   "read": 21675,
+   "write": 25112
+  },
+  "envelope7": {
+   "input": "bf9fe4113d691d7b18ef59d547a65056810c32339e9b024d02bb1855fc339256",
+   "output": "0c8c88f0fed3e5ecdac0d99a4eeaef13b3ab26ab4e01e5a3b7c5624d9677d2df",
+   "read": 21456,
+   "write": 24891
+  },
+  "envelope8": {
+   "input": "029f245ec633ce093f7060cae0d71ec7332868b56579e364bd093d69b7de15fc",
+   "output": "119ec19b2767460eab3883248ebe832e1129e1dd374b3af95d1d0eeabc366344",
+   "read": 23663,
+   "write": 27368
+  },
+  "A": {
+   "input": "d5df7f784421d60e4c3d0fc7f751e22e3783a2e2ceed16763a89945fab0fd483",
+   "output": "7232b8861ad2ec895dc9df4ee5fb3112d160d88f408e079b9432f0b737e8e22d",
+   "read": 515992,
+   "write": 543890
+  },
+  "B": {
+   "input": "fa13e1138e1487d2549e0aaa20f65140b502c6917c30dd18b30fb1dd1b1dcf00",
+   "output": "7232b8861ad2ec895dc9df4ee5fb3112d160d88f408e079b9432f0b737e8e22d",
+   "read": 515993,
+   "write": 543890
+  },
+  "C": {
+   "input": "c14a9155bfbee5d602effa01f205a3dc94124f4fef4323131be5bb9a4dbf3ffc",
+   "code": "UNSUPPORTED_CAPABILITY",
+   "message": "Native archive: unsupported portable format: required domain missing or unsupported",
+   "read": 35619
+  },
+  "original": {
+   "input": "577cba0e169357a1ff8eff40f7eb602f5abd3945b609d64a4e6cf85552d90c3f",
+   "output": "577cba0e169357a1ff8eff40f7eb602f5abd3945b609d64a4e6cf85552d90c3f",
+   "read": 16153,
+   "write": 16875
+  },
+  "masked": {
+   "input": "b486b5034c637dbadbbab8e5315f38754144061339b509ebe039b729f7dde752",
+   "output": "b486b5034c637dbadbbab8e5315f38754144061339b509ebe039b729f7dde752",
+   "read": 16214,
+   "write": 16952
+  },
+  "preset-legacy": {
+   "input": "eaf02300c2ec3054d4c3c645c4d42b4c27305f2c761fa98c32e330ce9103594a",
+   "output": "eaf02300c2ec3054d4c3c645c4d42b4c27305f2c761fa98c32e330ce9103594a",
+   "read": 11499,
+   "write": 12552
+  },
+  "theme-legacy": {
+   "input": "972fdb76a5f8aa4de3346af91b0bd8a2b4cf0fd61fd6d61ed0422e176412eb21",
+   "output": "972fdb76a5f8aa4de3346af91b0bd8a2b4cf0fd61fd6d61ed0422e176412eb21",
+   "read": 27430,
+   "write": 31465
+  },
+  "illustrated": {
+   "input": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+   "code": "RESOURCE_EXHAUSTED",
+   "read": 6000000,
+   "write": 0
+  },
+  "flat": {
+   "input": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515",
+   "code": "RESOURCE_EXHAUSTED",
+   "read": 6000000,
+   "write": 0
+  },
+  "citywide": {
+   "input": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c",
+   "code": "RESOURCE_EXHAUSTED",
+   "read": 6000000,
+   "write": 0
+  },
+  "illustratedHost": {
+   "input": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+   "output": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649"
+  },
+  "flatHost": {
+   "input": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515",
+   "output": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515"
+  },
+  "citywideHost": {
+   "input": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c",
+   "output": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c"
+  },
+  "text4094": [
+   4094,
+   65
+  ],
+  "text4095": [
+   "RESOURCE_EXHAUSTED",
+   1
+  ]
+ },
+ "host": [
+  {
+   "label": "1-tiles-previewMove",
+   "input": "d562fbfbeabf491684e123b1716378fca36cfa9018d625cb045e19f60a99ee8a",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 5624,
+   "apply": 15364
+  },
+  {
+   "label": "1-tiles-previewCoordinated",
+   "input": "d562fbfbeabf491684e123b1716378fca36cfa9018d625cb045e19f60a99ee8a",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 5976,
+   "apply": 15364
+  },
+  {
+   "label": "16-tiles-previewMove",
+   "input": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 73839,
+   "apply": 202373
+  },
+  {
+   "label": "16-tiles-previewCoordinated",
+   "input": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 69563,
+   "apply": 202373
+  },
+  {
+   "label": "64-tiles-previewMove",
+   "input": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 293789,
+   "apply": 809327
+  },
+  {
+   "label": "64-tiles-previewCoordinated",
+   "input": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 273003,
+   "apply": 809327
+  },
+  {
+   "label": "128-tiles-previewMove",
+   "input": "903e1ae773734c9855d8f40abe08a5f358a8a3cd2f489761e9e6ab15069320d8",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 587055,
+   "apply": 1619014
+  },
+  {
+   "label": "128-tiles-previewCoordinated",
+   "input": "903e1ae773734c9855d8f40abe08a5f358a8a3cd2f489761e9e6ab15069320d8",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 544099,
+   "apply": 1619014
+  },
+  {
+   "label": "256-tiles-previewMove",
+   "input": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 1173587,
+   "apply": 3238469
+  },
+  {
+   "label": "256-tiles-previewCoordinated",
+   "input": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 1085857,
+   "apply": 3238469
+  },
+  {
+   "label": "288-tiles-previewMove",
+   "input": "47dfec7ed97cc8a8a51cb257f0f67700f2f4a56f1b513f32cac1b9a28f975227",
+   "action": "b72c9241a850fc24980e46dc5c63a85da79ca08e30a195e95eb4584497757a23",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 1320220,
+   "apply": 3643323
+  },
+  {
+   "label": "288-tiles-previewCoordinated",
+   "input": "47dfec7ed97cc8a8a51cb257f0f67700f2f4a56f1b513f32cac1b9a28f975227",
+   "action": "698e5a372eae419fb69985fc43ccd2a432c613be7e725e9a08c5e0d51867e35e",
+   "effects": [
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 1221254,
+   "apply": 3643323
+  },
+  {
+   "label": "sparse-previewCoordinated",
+   "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+   "action": "633701b416b34751b0dc21da6e8b753d88045acb41f33b1da45ab888f8559be2",
+   "effects": [
+    "e:00000000000000000000000000000002:100",
+    "e:00000000000000000000000000000002:72",
+    "e:00000000000000000000000000000002:73"
+   ],
+   "roundTrip": true,
+   "review": 1292484,
+   "apply": 3515927
+  },
+  {
+   "label": "sparse-previewReplication",
+   "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+   "action": "5213617dd5c94d34a04d3ba1717aa94fac8d6a63fe8d7e76e98d776a354ca239",
+   "effects": [
+    "e:00000000000000000000000000000002:16704",
+    "e:00000000000000000000000000000002:16705",
+    "e:00000000000000000000000000000002:16706",
+    "e:00000000000000000000000000000002:16707",
+    "e:00000000000000000000000000000002:16708"
+   ],
+   "roundTrip": true,
+   "review": 936517,
+   "apply": 3823004
+  },
+  {
+   "label": "sparse-previewRoad",
+   "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+   "action": "449ae0e82cacdb0cb643cbe2fea4f00e85aa844a76305602c9b56b9c7eab514a",
+   "effects": [
+    "e:00000000000000000000000000000002:70",
+    "e:00000000000000000000000000000002:16704",
+    "e:00000000000000000000000000000002:16705",
+    "e:00000000000000000000000000000002:104",
+    "e:00000000000000000000000000000002:112"
+   ],
+   "roundTrip": true,
+   "review": 1456793,
+   "apply": 3555711
+  },
+  {
+   "label": "sparse-previewRotation",
+   "input": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+   "action": "a8249ddc2863d08df549a8f78296a2bd372d39138dc105336edfcef9bdd8f34f",
+   "effects": [
+    "e:00000000000000000000000000000002:71"
+   ],
+   "roundTrip": true,
+   "review": 1452539,
+   "apply": 3593811
+  },
+  {
+   "label": "external-0-access",
+   "input": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+   "action": "ee88b557343bf3825a181bd35debba6f456ed6035767961ef978437d5168721f",
+   "effects": [
+    "e:00000000000000000000000000000002:120",
+    "e:00000000000000000000000000000002:88",
+    "e:00000000000000000000000000000002:89"
+   ],
+   "review": 1323597
+  },
+  {
+   "label": "external-0-building",
+   "input": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+   "action": "b243009c8534f1efe298c5bcc5cdab824d4877141ba6a3e7e2b2de8f67af8420",
+   "effects": [
+    "e:00000000000000000000000000000002:16704"
+   ],
+   "review": 1224069
+  },
+  {
+   "label": "external-3-access",
+   "input": "45d2f4e4c09a29179b6db36a284f5c474fd90562c0883e96dd855a2938e1ee0c",
+   "action": "ee88b557343bf3825a181bd35debba6f456ed6035767961ef978437d5168721f",
+   "effects": [
+    "e:00000000000000000000000000000002:120",
+    "e:00000000000000000000000000000002:88",
+    "e:00000000000000000000000000000002:89"
+   ],
+   "review": 1323888
+  },
+  {
+   "label": "external-3-building",
+   "input": "45d2f4e4c09a29179b6db36a284f5c474fd90562c0883e96dd855a2938e1ee0c",
+   "action": "b243009c8534f1efe298c5bcc5cdab824d4877141ba6a3e7e2b2de8f67af8420",
+   "effects": [
+    "e:00000000000000000000000000000002:16707"
+   ],
+   "review": 1246112
+  },
+  {
+   "label": "external-3-retire",
+   "input": "45d2f4e4c09a29179b6db36a284f5c474fd90562c0883e96dd855a2938e1ee0c",
+   "action": "e76afecf59d236105647d2dddbff0eeb6b0d46613fea8a600e67d4a07169a319",
+   "effects": [
+    "e:00000000000000000000000000000002:16706"
+   ],
+   "review": 1705256
+  },
+  {
+   "label": "external-4-access",
+   "input": "2023d0dced2ff0480f64221ae2be5cc3fd781ab0d4075afee7491c9d3deb2d66",
+   "action": "ee88b557343bf3825a181bd35debba6f456ed6035767961ef978437d5168721f",
+   "effects": [
+    "e:00000000000000000000000000000002:120",
+    "e:00000000000000000000000000000002:88",
+    "e:00000000000000000000000000000002:89"
+   ],
+   "review": 1323982
+  },
+  {
+   "label": "external-4-building",
+   "input": "2023d0dced2ff0480f64221ae2be5cc3fd781ab0d4075afee7491c9d3deb2d66",
+   "action": "b243009c8534f1efe298c5bcc5cdab824d4877141ba6a3e7e2b2de8f67af8420",
+   "effects": [
+    "e:00000000000000000000000000000002:16708"
+   ],
+   "review": 1246209
+  },
+  {
+   "label": "external-4-retire",
+   "input": "2023d0dced2ff0480f64221ae2be5cc3fd781ab0d4075afee7491c9d3deb2d66",
+   "action": "672689f59a0da093cb8509c19507c61b058aa329499714fd03a51d8b9b1f4fb4",
+   "effects": [
+    "e:00000000000000000000000000000002:16707"
+   ],
+   "review": 1705408
+  },
+  {
+   "label": "external-5-access",
+   "input": "269e6249ec5768a3c8b6d4dc18d7d14d6bbef1cab831d2c928f68585b23fb77f",
+   "action": "ee88b557343bf3825a181bd35debba6f456ed6035767961ef978437d5168721f",
+   "effects": [
+    "e:00000000000000000000000000000002:120",
+    "e:00000000000000000000000000000002:88",
+    "e:00000000000000000000000000000002:89"
+   ],
+   "review": 1324076
+  },
+  {
+   "label": "external-5-building",
+   "input": "269e6249ec5768a3c8b6d4dc18d7d14d6bbef1cab831d2c928f68585b23fb77f",
+   "action": "b243009c8534f1efe298c5bcc5cdab824d4877141ba6a3e7e2b2de8f67af8420",
+   "effects": [
+    "e:00000000000000000000000000000002:16709"
+   ],
+   "review": 1246306
+  },
+  {
+   "label": "external-5-retire",
+   "input": "269e6249ec5768a3c8b6d4dc18d7d14d6bbef1cab831d2c928f68585b23fb77f",
+   "action": "e8231d197b154e26062dd43ac1d9cea97d710bc2d99248fd29f7010d580ab373",
+   "effects": [
+    "e:00000000000000000000000000000002:16708"
+   ],
+   "review": 1705561
+  },
+  {
+   "label": "sequential-lake-1",
+   "input": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+   "action": "2ef561bd652bb099bca5cc494860b9b707e59cb6fda5aa6d8e0c0681cf1d7783",
+   "effects": [
+    "e:00000000000000000000000000000002:16704"
+   ],
+   "review": 1574595,
+   "apply": 3520629
+  },
+  {
+   "label": "sequential-lake-2",
+   "input": "6ab1da040e826861d7dd46c83147c2196b74055e3bd8622e1aef80b450243ce6",
+   "action": "4252de59c4013f529adbf8e7c31a543ba6eb6cdb39319ad0da007eea4a3bb0e0",
+   "effects": [
+    "e:00000000000000000000000000000002:16705"
+   ],
+   "review": 1562462,
+   "apply": 3489608
+  },
+  {
+   "label": "sequential-lake-3",
+   "input": "86018e69e7bd4697f19a5bc0c619586a1ca95a11f41eccd0e4804a3ffc61197b",
+   "action": "18f310e2058ac4590a545984f04100bedb484cd7c8d42b97aa9951c0396cea7f",
+   "effects": [
+    "e:00000000000000000000000000000002:16706"
+   ],
+   "review": 1562613,
+   "apply": 3489902
+  },
+  {
+   "label": "sequential-lake-4",
+   "input": "45d2f4e4c09a29179b6db36a284f5c474fd90562c0883e96dd855a2938e1ee0c",
+   "action": "28126bc4c93cbb4e8c02863a51a3e4621ece377b3962892f721a8c8d2b30254a",
+   "effects": [
+    "e:00000000000000000000000000000002:16707"
+   ],
+   "review": 1562764,
+   "apply": 3490191
+  }
+ ],
+ "browser": {
+  "chromium": {
+   "version": "141.0.7390.37",
+   "comparisons": [
+    {
+     "scene": "illustrated",
+     "view": "local",
+     "dpr": 1,
+     "rgba": "fc2852fe2d6bf554ded0e554019b672e059bcff8ca2db252a010a1b195730afd",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "fit",
+     "dpr": 1,
+     "rgba": "b0acc3bb76048359827328438cc5e6e292a18df9acff0fd7a5e80ea5e02569a1",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "physical",
+     "dpr": 1,
+     "rgba": "4a5c015a830d07f61f541dadf2d64ea0ea5a1872efc7cc51d8c65a3c46e3cd44",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "reduced",
+     "dpr": 1,
+     "rgba": "0473bb20bb05363e4c0ad8a290a81ac23e3d0b2901f7d220703cd3e7dc677d14",
+     "paints": 2
+    },
+    {
+     "scene": "flat",
+     "view": "local",
+     "dpr": 1,
+     "rgba": "5f7a0e50c606e59a8e8c18a9685b90246384bd7aaf72932d1eb107d07fece506",
+     "paints": 1
+    },
+    {
+     "scene": "flat",
+     "view": "fit",
+     "dpr": 1,
+     "rgba": "59d15ca0ca36b284c00a09d1bf1995f68491c42477b4d727d0f9ec29d3f6a166",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "local",
+     "dpr": 2,
+     "rgba": "6f855c60a0b6b864e3d9efce81097f7c5d08389c854c260b6825f482739e4479",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "fit",
+     "dpr": 2,
+     "rgba": "38d5d61cf9f7b3a89ffef9a96085fb622f6975e0c3d1221a4cdc9662438df0da",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "physical",
+     "dpr": 2,
+     "rgba": "097ee3bc128a901400b767cd61130b584b64288127aff2d9a53b629d9f0b7331",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "reduced",
+     "dpr": 2,
+     "rgba": "f3c49b7e065047faf94e53b19b62b51c05a65781e303e10a37857a1a86e63d6f",
+     "paints": 2
+    }
+   ],
+   "citywideRGBA": "524627a9a8b42e37111141d77b31c5df97b4f217c33e6866a2ea4e5cbddfb940",
+   "backings": [
+    [
+     "nw-map",
+     4509,
+     1860
+    ],
+    [
+     "nw-map",
+     3200,
+     1320
+    ],
+    [
+     "nw-map",
+     1600,
+     660
+    ]
+   ],
+   "waterfront": {
+    "comparedToHtmlSha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "inputSha256": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+    "refusal": "GEOMETRIC_CONFLICT",
+    "actions": [
+     {
+      "label": "water-under-road",
+      "projectSha256": "7d76a7a723050a7c0a86f2a0059d68e08918f5a41bb6308a16a27ea0eb8752ee",
+      "review": 1714387,
+      "apply": 3617536,
+      "independent": 2348358
+     },
+     {
+      "label": "road-over-water",
+      "projectSha256": "a2712753afa8ef347e8956e5dcdb6b17eae91f05e7f939a0cb10fb0526c15f4c",
+      "review": 1838331,
+      "apply": 3672635,
+      "independent": 2354457
+     },
+     {
+      "label": "path-over-water",
+      "projectSha256": "1673a0258c7b09be67024918ac358d7bdb7291d88940bfc9e22f87aa40a35a8b",
+      "review": 1454781,
+      "apply": 3424970,
+      "independent": 2360432
+     },
+     {
+      "label": "appearance",
+      "projectSha256": "3304a8933eb369cd6ea91185b61bcc4f8db240757ef6628cc84bf54e632437c1",
+      "review": 1279282,
+      "apply": 3313683,
+      "independent": 2360439
+     },
+     {
+      "label": "width",
+      "projectSha256": "8411f5b78457ce2a54d10acb24cd31aebcc3af23ef9dcc3c0a1ac01aacf3cce1",
+      "review": 1279279,
+      "apply": 3298347,
+      "independent": 2360439
+     },
+     {
+      "label": "length",
+      "projectSha256": "6707577682bf7fcfb6c002998966c47ec9025055aa4c03c55686024870677a51",
+      "review": 1279237,
+      "apply": 3298321,
+      "independent": 2360439
+     },
+     {
+      "label": "island",
+      "projectSha256": "c8fc1f998d3c4e04099f2c5d9d8716127ff86876580ca4991fc8b893d4bb5072",
+      "review": 1627986,
+      "apply": 3560409,
+      "independent": 2360584
+     },
+     {
+      "label": "banks",
+      "projectSha256": "efdd63c3f0c479f7e1052e4c986a08b0b4b7d37c6edc27c917a04248a8baeee2",
+      "review": 1729050,
+      "apply": 3628023,
+      "independent": 2360584
+     },
+     {
+      "label": "carrier-bend",
+      "projectSha256": "2ceec820b7b48a453c38076b5764fdbd44028af6a4426a5ff7ad1441aa047d44",
+      "review": 1648527,
+      "apply": 3597507,
+      "independent": 2360671
+     },
+     {
+      "label": "wet-split",
+      "projectSha256": "6fa648350fa39291d9b7f69f8cbdd9eb417eaaa857f8871aa12cd321d2e3d056",
+      "review": 1617377,
+      "apply": 3612832,
+      "independent": 2366567
+     },
+     {
+      "label": "water-away",
+      "projectSha256": "9a4081c684403b4885666d99fc6300e73eb207155ed0cfa93eff2a98c4843e44",
+      "review": 1821278,
+      "apply": 3739651,
+      "independent": 2333571
+     }
+    ]
+   }
+  },
+  "firefox": {
+   "version": "153.0",
+   "comparisons": [
+    {
+     "scene": "illustrated",
+     "view": "local",
+     "dpr": 1,
+     "rgba": "45437440ad7163fb26ce6aff960d27caa3a9a69dba591253cddaa513f3ac78ac",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "fit",
+     "dpr": 1,
+     "rgba": "c945eb4a789b437d1a8fb6e2a26b479587dc325db67cf30710626b971ba34976",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "physical",
+     "dpr": 1,
+     "rgba": "c47114cd7ed35986a8e5632406e11e4850dcaa75d643b9d72eb8568cbe753d4b",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "reduced",
+     "dpr": 1,
+     "rgba": "facef5ba513987aae44a44ff25c0aa45742ea51d93f6c4484c059619a95715cf",
+     "paints": 2
+    },
+    {
+     "scene": "flat",
+     "view": "local",
+     "dpr": 1,
+     "rgba": "03a2dd918b3e19630ab4faefbb723db9d5a411b8ec18c6ece17ae948f7610f09",
+     "paints": 1
+    },
+    {
+     "scene": "flat",
+     "view": "fit",
+     "dpr": 1,
+     "rgba": "ca0feb1750ed6189f29d9a6b672b7e7997a6b3f2c18537c89a50b72fc572e37e",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "local",
+     "dpr": 2,
+     "rgba": "1e2b1974d834c0f2aa001797d4aca7471454d7e66f4757d0eaa2db0f1e57c948",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "fit",
+     "dpr": 2,
+     "rgba": "88a4810cbe906995526d26490bea4eb705065248cb280700c34a4abc3001f968",
+     "paints": 2
+    },
+    {
+     "scene": "illustrated",
+     "view": "physical",
+     "dpr": 2,
+     "rgba": "78622fdb250823f072f5a5295c2a738b7b69645a4bd929621950d05033b66976",
+     "paints": 1
+    },
+    {
+     "scene": "illustrated",
+     "view": "reduced",
+     "dpr": 2,
+     "rgba": "337b60e0ed5f1f3a9b1068ba70440b37dd284d8970d0e3dcbfbdb4ccba05ffbe",
+     "paints": 2
+    }
+   ],
+   "citywideRGBA": "7573b73049555191a4ab7b30ab402dcf9e5bab61c21db2831c5e148ba67cd9c4",
+   "backings": [
+    [
+     "nw-map",
+     4472,
+     1875
+    ],
+    [
+     "nw-map",
+     3200,
+     1342
+    ],
+    [
+     "nw-map",
+     1600,
+     671
+    ]
+   ],
+   "waterfront": {
+    "comparedToHtmlSha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "inputSha256": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+    "refusal": "GEOMETRIC_CONFLICT",
+    "actions": [
+     {
+      "label": "water-under-road",
+      "projectSha256": "598ea19cfea7166ff90a2300d3ca9d1e83a76c05831631318d48264a4d9d3822",
+      "review": 1713861,
+      "apply": 3616499,
+      "independent": 2348354
+     },
+     {
+      "label": "road-over-water",
+      "projectSha256": "a982f4dd29aab3b81d92722f4c87379797fabd312c8bed95fbfbdafd6bae56e8",
+      "review": 1837826,
+      "apply": 3671606,
+      "independent": 2354453
+     },
+     {
+      "label": "path-over-water",
+      "projectSha256": "26fc911b5103222f9617acac8f075acadc1fb4f8748fb6523bbf2e5d192670f5",
+      "review": 1454272,
+      "apply": 3424150,
+      "independent": 2360425
+     },
+     {
+      "label": "appearance",
+      "projectSha256": "cb994969c51df0a56d7e004f157a10f980d5aa0a278d129b49d3f5cd5438b41d",
+      "review": 1278785,
+      "apply": 3312663,
+      "independent": 2360432
+     },
+     {
+      "label": "width",
+      "projectSha256": "8f17a6a2288ee38d5c49e20dac1e61af317d3a1bc9cafbcc16c86a1eaf10c868",
+      "review": 1278776,
+      "apply": 3297323,
+      "independent": 2360432
+     },
+     {
+      "label": "length",
+      "projectSha256": "607aff9d39686b0e9da1ada692b1047e5c6b7c14cdf332bb76d2c6f64f9f11f0",
+      "review": 1278734,
+      "apply": 3297297,
+      "independent": 2360432
+     },
+     {
+      "label": "island",
+      "projectSha256": "e6eab19d45e28f3102eb753b4bb18e91fc1b1bd481219d14d6def0cedd271c55",
+      "review": 1627465,
+      "apply": 3559376,
+      "independent": 2360577
+     },
+     {
+      "label": "banks",
+      "projectSha256": "0cbcd8599eb091253072564e27c845ab1dec498e7da670ae0277743333eb65a4",
+      "review": 1627481,
+      "apply": 3559483,
+      "independent": 2360581
+     },
+     {
+      "label": "carrier-bend",
+      "projectSha256": "584c08d71bcf2872f6543f472dc6b50e79d6981eaab63dbced1e51601136f447",
+      "review": 1648024,
+      "apply": 3596496,
+      "independent": 2360668
+     },
+     {
+      "label": "wet-split",
+      "projectSha256": "797f4c828a4280f22041fd6018c973572d452eb81651d947930d0cf8464e99cc",
+      "review": 1616879,
+      "apply": 3611859,
+      "independent": 2366564
+     },
+     {
+      "label": "water-away",
+      "projectSha256": "4e1d0b35661c8eb85ec7768cb5a09a8657fb33d59fb5fe417ee1da2cd93da847",
+      "review": 1820767,
+      "apply": 3738563,
+      "independent": 2333568
+     }
+    ]
+   }
+  }
+ }
+}

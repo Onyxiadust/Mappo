@@ -1,0 +1,278 @@
+{
+  "milestone": "RDG-11",
+  "date": "2026-12-25",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "base": "9cfb8dfb793d4870f07f66d703643d88785824d6",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Restore headroom for Crownreach Max appearance edits and replay, centralize the reviewed current milestone and share lightweight planner checks. Local development only.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "b9a693133b5114e72ec5aacc4239d24aedd768cf40b297b68a8119308423249c",
+    "AGENTS.md": "df848b4045a49bd084b0d640d7e6f97070c11b44654d145cb76008473121dc20",
+    "README.md": "15844ed081bcfb509d41e8e929a28e6a8651165c16a92fb7347fac78752f1628",
+    "scripts/development/consolidation/build.mjs": "980b02de62e108226f1d48d826b169d21036a38ee32386723149de7d4d13d9e5",
+    "scripts/development/consolidation/compile.mjs": "ffa14fa44e814a4550b3c5222336a3f462ab0cd40a472713174abfba6d02e397",
+    "scripts/development/consolidation/package.mjs": "e019ed0e648e203462533acf8e1f36b2de0bdd84e147ec54101db85923bd1ab3",
+    "scripts/development/current-preview.cjs": "1161750027e1d34a5a72c1f9b8ea506dad9db885434512def65fe9d5d80ffded",
+    "scripts/development/preview-evidence.mjs": "5ea514c64a12f9b2fdd8834041d45b752c440ed72d04bb4b9ceb8bab5457e6ea",
+    "scripts/development/preview-push-routing.mjs": "8b8e872d0b63c12b4e81d797e0ad79a2ac798700d0e6e69550d6588b6fa49407",
+    "src/native/engine/manifest.json": "838c47dffa7f15dd10f08a617d7253d98fa74ca00fedba67320782b2fad900b3",
+    "src/native/engine/preview-host.js": "d5ad9d3973e2bea5cc4d9f4a306f44bbd2e7bf59212f21ff40f7eb2b199e3de9",
+    "src/native/engine/world-archive.js": "d114a262bbb7926680a41ea3538a083965584e6cfc39134b3a97ce8ff83cb247",
+    "tests/current-preview.json": "7539822feeda2d0b7f340e919014e5b9dff58ab4d319a8a184a159b9c8a7e43d",
+    "tests/current_preview.py": "917a13414018dcdbe3508f62a3fa8071b1a9d125d5713c6b245b017ef7cc2bff",
+    "tests/native-current-engine.test.js": "6ede5617447260aa19a5e3820bb02ce8b3611f780d80a4462f4006df6bb71da0",
+    "tests/native-palette-rp10.test.js": "5e680e222127a8e37041ecfedd6fbc19d50dcd6cf360065918efc0fa1d4ef639",
+    "tests/rco02/controls.py": "1c9c38cdf3f9c48f72514225ee58ab0f823aedc6dffdc4da520b9f6e769679c7",
+    "tests/rco04/compare-cache.cjs": "918d00d6447fc11a22695020db2b3611f9aeb6a1475021be0924e19b0676afc8",
+    "tests/rco05/maps-appearance.cjs": "2663946d01769d065af172891ee2ed8e8754e680b7f0d565aa85504666cabb29",
+    "tests/rco05/shoreline.cjs": "f35b93eeb6a3c8a351f7eb69ae2e09ecf6b6af7e2a07a4cc114cde70243179d9",
+    "tests/rco07/browser.py": "32fa6ddec23cacdc147bd8498a36514c664f4d2676cc46e77647d5d598254a26",
+    "tests/rco07/picking.cjs": "ef0e251a0b03dc5bbb1f6a31b41caf4b148f9220343bf5e4b661b900d304ba79",
+    "tests/rco07/redraw.cjs": "4c5fad4fed5f39f00c1bf7b3703dc1029be119144e73b4f2fb2c617512f85760",
+    "tests/rco07/redraw.py": "aaa89ddb3cc0a35e6beb10a3e5675f9bb4f40ba42667e596b60071f482930109",
+    "tests/rco08/README.md": "dccfca090aed73e1b0cdccaf9bb96c79a2f180480a50c5339d9d4c10e15ad252",
+    "tests/rco08/build_resources.py": "ac71404f484bfafb09b4f05745e5d72c013c437abd8be9844a2e5c458903bc4e",
+    "tests/rco08/ci.sh": "a246053887bd0d1c83b0f3679e03d25005dce71aae1987b4ff7906e8559795b0",
+    "tests/rco08/coverage.cjs": "1c523c673874538bf17ebaf7239ea73c50462430248022d6dd38180ef06eba51",
+    "tests/rco08/isolation.py": "2f2ea7795dc889eaeb8861e705056eeebdbb43ed550c9361fc9575af2b6513b3",
+    "tests/rco08/maps-extra.cjs": "142fc1f57df03d06af3fcef9a5002fe647a1b1a3d899fc51ffe5614c450d4020",
+    "tests/rco08/maps.md": "25bdc89ee67853f354fac845e2432536921f6f9f7b91d280944c40554b9d30cc",
+    "tests/rco08/structure.cjs": "94a1fb5a14f020130aaf8a9618c0fa989bb457d60e725cf99a24853ffa1e5e40",
+    "tests/rdg04/README.md": "0178299836429fcc6ef7382def4d1173c6e1df43a12f1d88263533244c219cae",
+    "tests/rdg04/routing.test.mjs": "39bb7f671ea1a749e29193725f2d721f362005a9f7072208dd5fe9a93b772bd5",
+    "tests/rdg05/README.md": "696c475c82f45008b26c3ad75ad74e014e4dd4ef4d1af7a353ef1f81829d1e7e",
+    "tests/rdg05/evidence.test.mjs": "fee2145581f78422e90f872a1cd28e539db3a682d83ec4afe29e7025d4d26513",
+    "tests/rdg06/README.md": "25b3015a228bfa3ab73b1ab956b3aff9d7d07be12f1ab652f41f492055558cdc",
+    "tests/rdg06/depth.mjs": "4ece4768c2ce8c6f0f7c8eaebae6cf0d552c3d614db76a0eb0c1489c88fd54a4",
+    "tests/rdg11/README.md": "7fdfb051793d254a15745c6f8181c7fca76f7ca2d9593be55b0f519d5574b0c6",
+    "tests/rdg11/bounds.test.mjs": "505abc606a58d9e4eb83d0aca0e1815ce2b0cc11ab00ba52bcf66eb7994c9d08",
+    "tests/rdg11/crown.cjs": "5b75d3d787091457decf549e4ab745e91d50d9a6764597ae5b8069b26e43d31c",
+    "tests/rdg11/locator.test.mjs": "77bdb9611e20755e53f9a0aff92c8e3f2ba631c5ce9a2438bb4215a81d2648a7",
+    "tests/rdg11/native.json": "35712dbec5877a20275de3a20fefec474934b802ae857c6723311be3efb50219",
+    "tests/rdg11/reference.json": "2d541145cd5ccfc3ab0a72de7c7d6ebf9e1385be4e43b7f09bbbf5b66f5433bd",
+    "tests/rw02/idle.py": "f9088c24288b62337cbfb2b004884900bd298ee683b37b6275d85c51e22844bc",
+    "tests/rw03/rivers.py": "3d50c7b669b395c31e484f0857c8f3baeb54619c4f343fe4f9b73e2fb131d940",
+    "tests/rw04/startup.py": "f7259fb249ad77d0d1964e284f01a5f733f0ef1acfc9db9619f762229357d2bb",
+    "tests/rw05/layers.py": "cca3457477d1f4803b9060703c6c6b421ffbaa678beea35787550b5f3b43f598",
+    "tests/rw05/pan.py": "2fb0b793bcb2886be8e828d51d36e47f02a9fd5c0853a84d4ca5ed966b674d7d",
+    "tests/rw06/geometry.cjs": "df331ac53b18412d9f9f799b273f1bf45f97b14a17b8ae8c889089b3c2022087",
+    "tests/rw06/loaded.py": "26e72606ec72185fceba1b242dd2680dc5507abe5c137b983fb1fe7c9458918f",
+    "tests/rw06/open.py": "9f66efb36febf134792431b69892a345526cfdf7f609c6d714e5ef48cff30c4f",
+    "tests/rw06/reference_view.py": "0648507a0cbd1adf33ae0499bad87020b0fe23f747048fcc2d2569280415c295",
+    "tests/rw07/valleys.py": "24d7e7de790a51d5e1837d6c869f4544665aaccf87ac2a20e48eeb1902314a47",
+    "tests/rw08/browser.py": "110ccdb5530c126e00e51976871c4d4700b0315a140a2ba30feb6ce526f98f20",
+    "tests/rw08/catalog.cjs": "14abf4430b005079b72270282c336e457380ddd3a85c8e4b315fded1ffc75da8",
+    "tests/rw08/preferences.cjs": "80680987371eaec7c5020f0ed3760bfad46c45ec227eeb8728f158368ad4cf7c",
+    "tests/rw09/cache.cjs": "0ecea9b80c166b751827f187ee649d116394276c22499be3453004a79fbbc021",
+    "tests/rw09/first-motion.py": "37a7c3026aaeb4e5f1100a9e4f6a7e71abbcbe08ed7c388b8366214e5790136b",
+    "tests/rw10/restore.cjs": "5ab5069ca6ac6ec6ad17eabec710001ae1d1d91041a8951a0df050845f9d9c18",
+    "tests/rw10/settle.py": "50f3571d35b96d01149b5b615836aefc7c202b2d231b41b952993690396e0bfd",
+    "tests/rw12/artwork.py": "75d67bb627406bd83079fa59bfcd282e3e0b530e1586ca9d3fcba26326aa942d",
+    "tests/rw12/ground.cjs": "2ab14bf6d91330158904fea71eeab3b8f9a02aa3f13d79d94c8b607947e3828c",
+    "tests/rw12/shadows.cjs": "034ecfd773425343212b9fdc6a2cc6f0da91d07d52ee03881f5987db53c19a57",
+    "tests/rw13/water.cjs": "799a5eabd62e6e10d677c5612a7fdc4544f629dcadf077c410e4408b399caa2b",
+    "tests/rw15/README.md": "cafdebde1bd533975b0c825a04b9323517e3d0443a08346ab92f28c3cb3ceea9",
+    "tests/rw15/brush.py": "3e627a6986c4d5276c77ea7a4e0b6427ac075a2f194dbdf68a4c4e04fadf7ddb",
+    "tests/rw15/camera.py": "c822157faed2c4dba05df4060dd1ce0d590be564dbd6a5358f84076a936af444",
+    "tests/rw15/generation.cjs": "5e125fa0197253e5751c4f5f05de79af18b45ae8abd2d846f6d1c4c1dcea0524",
+    "tests/rw15/high.py": "0a7c24e208a5c4dd0ba6b53313f5e4d6b38ca682b618fa094e9e49ed65ba0349",
+    "tests/rw15/studio.cjs": "9fae43786ddc86dae8bc29713de1a6e01e149fc66b6ae868226748a758e85447",
+    "tests/rw15/trees.py": "f6a582ecf9edd0a20b3e7af36f781ceb18cdd5dd4db88722fd26129a8e077f36",
+    "tests/rw15/wildmere.py": "6256ad8da544607729e45a892f632a0a0ba729ed5e2cb4de4c0dd807f2cb6900"
+  },
+  "artifacts": {
+    "MappoStudio-RDG-11.html": {
+      "bytes": 4630930,
+      "sha256": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d"
+    },
+    "MappoStudio-RDG-11-source-and-tests.zip": {
+      "bytes": 3436373,
+      "sha256": "e0da063e5cee20dc3ad8662b5dd3f9e2111f8b9307e1c6f7521bce77b063f173"
+    }
+  },
+  "receipt": "6722df7e8744bfc179d31c220ff2bc86152645d1e74b8b25bc655b6c4f74356d",
+  "protection": "No change to Schema 12, save format, record capacity, 32-entry history, 16 MiB storage, review, Apply or replay budgets. Full relationship checks on each edit. Immutable project measurements are private to a host. Full save codec retained.",
+  "tools": "Linux, Node 24.24.0, automated offline Firefox and Chromium. Reviewed executable pins in tests/rdg11, selection in tests/current-preview.json.",
+  "commands": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- NEW_DIRECTORY",
+    "node --test tests/rdg11/*.test.mjs tests/native-world-archive.test.js",
+    "node --expose-internals tests/rdg10/crown.cjs HTML SHA256",
+    "node --expose-internals tests/rdg11/crown.cjs HTML SHA256",
+    "node --test tests/rdg04/*.test.mjs tests/rdg05/*.test.mjs tests/rdg06/accounting.mjs",
+    "python3 -B tests/rdg03/test_assess.py",
+    "See tests/rdg11/README.md and tests/rco08/README.md for reproduction and hosted qualification."
+  ],
+  "comparison": [
+    {
+      "sha256": "50460c198cc6bb8e5ee223feebd00c64aeecec52755275d7c9966d6bb2a731cb",
+      "world": "Crownreach Max",
+      "records": 9153,
+      "history": 1624877,
+      "spent": {
+        "review": 765925,
+        "apply": 3862261,
+        "undo": 3703372,
+        "redo": 3989391
+      },
+      "initial": "ac209d8d7b117ea9ff9a7150c832cfd1170c69c5cf940527a8db7ff205c0483e",
+      "applied": "0e0fd18aa643c1820565767c058fa3821209e3f2ce1428d2d413a0f4c8dc4efe",
+      "growth": 119
+    },
+    {
+      "sha256": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d",
+      "world": "Crownreach Max",
+      "records": 9153,
+      "history": 1003528,
+      "spent": {
+        "review": 765925,
+        "apply": 3142030,
+        "undo": 2233665,
+        "redo": 2233742
+      },
+      "initial": "ac209d8d7b117ea9ff9a7150c832cfd1170c69c5cf940527a8db7ff205c0483e",
+      "applied": "0e0fd18aa643c1820565767c058fa3821209e3f2ce1428d2d413a0f4c8dc4efe",
+      "growth": 119
+    }
+  ],
+  "longRun": {
+    "sha256": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d",
+    "world": "Crownreach Max",
+    "records": 9252,
+    "checkpoints": [
+      {
+        "n": 1,
+        "review": 765925,
+        "apply": 3142030,
+        "retained": 1003528,
+        "growth": 119
+      },
+      {
+        "n": 32,
+        "review": 770639,
+        "apply": 2264955,
+        "retained": 2027021,
+        "growth": 104
+      },
+      {
+        "n": 33,
+        "review": 770792,
+        "apply": 2265031,
+        "retained": 2028442,
+        "growth": 105
+      },
+      {
+        "n": 63,
+        "review": 775346,
+        "apply": 2267290,
+        "retained": 2036204,
+        "growth": 105
+      },
+      {
+        "n": 64,
+        "review": 775499,
+        "apply": 2267370,
+        "retained": 2035582,
+        "growth": 105
+      },
+      {
+        "n": 65,
+        "review": 784800,
+        "apply": 2276596,
+        "retained": 2034961,
+        "growth": 105
+      },
+      {
+        "n": 68,
+        "review": 785256,
+        "apply": 2276825,
+        "retained": 2033098,
+        "growth": 105
+      },
+      {
+        "n": 100,
+        "review": 790116,
+        "apply": 2279242,
+        "retained": 2041848,
+        "growth": 105
+      }
+    ],
+    "peaks": {
+      "review": 790116,
+      "apply": 3156122,
+      "undo": 2250272,
+      "redo": 2250342
+    },
+    "samples": {
+      "review": 103,
+      "apply": 102,
+      "undo": 37,
+      "redo": 36
+    },
+    "history": 2041848,
+    "branch": {
+      "n": 100,
+      "review": 790116,
+      "apply": 2279242,
+      "retained": 2041850,
+      "growth": 107
+    },
+    "fresh": {
+      "n": 65,
+      "review": 784795,
+      "apply": 3156122,
+      "retained": 1010918,
+      "growth": 105,
+      "undo": 2238488,
+      "redo": 2247705
+    },
+    "initial": "41dd7af3074a4f4bbda7ad96a69767c94feb474e9731b844f9af111ca1b31f78",
+    "after": "2e37620cdf0ddfd3a1d3917cc8e188835358ca9c03ff5102fb6e7cfdc7289ed4",
+    "growth": 10476
+  },
+  "offlineBoundary": [
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "sha256": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d",
+      "before": 64,
+      "after": 65,
+      "applyWork": 3155735,
+      "undo": true,
+      "redo": true,
+      "reopen": true
+    },
+    {
+      "engine": "chromium",
+      "version": "158.0.8127.0",
+      "sha256": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d",
+      "before": 64,
+      "after": 65,
+      "applyWork": 3155946,
+      "undo": true,
+      "redo": true,
+      "reopen": true
+    }
+  ],
+  "rollover": {
+    "priorPureReplacements": 45,
+    "syntheticExistingChanges": [
+      "tests/current-preview.json"
+    ],
+    "newPins": 2,
+    "unchangedHtml": true
+  },
+  "evidence": [
+    "Exact comparison on shared input including Apply, Undo, Redo, archive and reopen. All 100 edits, 32 retained replays both ways, fork, cancel and 64-to-65 fresh session passed.",
+    "Two clean exports matched. Fresh build and extracted ZIP reproduced HTML and receipt. Missing history dependency rejected. Isolation audit found no HTML source reads. Inventory reconciled 2,603 statements and 64 providers on both builds.",
+    "Archive, bounds and locator 21 tests, 7 focused native checks, 42 routing, evidence and accounting checks, 12 performance policy checks. Regression logs and exact local output are in the evidence package.",
+    "Offline automated runs on both browsers covered the record boundary, brush history, scenery, scatter, decoration history and physical history. Generation, movement, capacity, retained depth, storage and rendering checks passed.",
+    "Catalog comparator reproduced a stale RDG-10 surveyIndex expectation on the unmodified parent. Independently derived the added index for generated free items on the reference side. All 14 cache checks passed.",
+    "Preflight from 1d39e3d6 to the staged candidate selected 44 current, 3 comparisons, 7 historical, and unchanged full native matrices of 33 Node and 172 browser assignments. Timings sampled from 30 hosted RW-15 job logs, run 51825229897. No existing jobs retired."
+  ],
+  "remaining": "GitHub unchanged. Full hosted qualification, protection status and draft PR mergeability require a separately authorized submission. No comparative timing claim.",
+  "rollback": "Restore the matching source, locator, tooling and tests from 9cfb8dfb793d4870f07f66d703643d88785824d6 through a reviewed change. No save migration needed."
+}

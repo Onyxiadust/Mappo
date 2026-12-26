@@ -1,0 +1,46 @@
+{
+  "format": "mappo-generation-pack",
+  "formatVersion": 1,
+  "name": "The Weavers’ Guild",
+  "forms": [
+    {
+      "id": "loom", "title": "Loom house", "hint": "Five sides with a tapered rear workshop.",
+      "fit": "outline", "outline": [[0,0],[1,0],[1,0.63],[0.5,1],[0,0.63]]
+    },
+    {
+      "id": "shuttle", "title": "Shuttle house", "hint": "A long workshop with clipped corners.",
+      "fit": "outline", "outline": [[0.2,0],[0.8,0],[1,0.22],[1,0.78],[0.8,1],[0.2,1],[0,0.78],[0,0.22]]
+    }
+  ],
+  "districts": [
+    {
+      "id": "weavers", "title": "Weavers", "hint": "Dense rows of loom houses and textile workshops.",
+      "tone": "#177d76", "anchor": "workshop", "scatter": 1, "width": 0.68,
+      "depth": 0.85, "spacing": 4, "height": 6, "forms": ["loom","shuttle","loom"]
+    }
+  ],
+  "places": [
+    {
+      "id": "guildhall", "title": "Weavers’ Hall", "hint": "The meeting house of the guild.",
+      "district": "weavers", "height": 16, "color": "#217a77ff", "approach": 8, "density": "core",
+      "outline": [[0.2,0],[0.8,0],[1,0.3],[1,1],[0.65,1],[0.65,0.62],[0.35,0.62],[0.35,1],[0,1],[0,0.3]]
+    },
+    {
+      "id": "clothfair", "title": "Cloth Fair", "hint": "Stalls clustered near the guild hall.",
+      "district": "weavers", "height": 0, "color": "#dbb477ff", "approach": 0,
+      "density": "core", "near": "guildhall", "decoration": "stalls"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Spindlewick", "seed": 42, "labels": true,
+      "settings": {"pattern":"organic","mode":"weavers","target":72},
+      "places": ["guildhall","clothfair","park"]
+    },
+    {
+      "name": "Shuttle Court", "seed": 17, "labels": true,
+      "settings": {"pattern":"concentric","mode":"weavers","form":"shuttle","target":36},
+      "places": ["guildhall","plaza"]
+    }
+  ]
+}

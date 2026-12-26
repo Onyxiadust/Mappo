@@ -1,0 +1,417 @@
+[
+  {
+    "native": "src/native/engine/world-canvas.js",
+    "modules": [
+      "art/garden.js",
+      "art/lamps.js",
+      "catalog/civic.js",
+      "art/festival.js",
+      "catalog/farms.js",
+      "art/planting.js",
+      "catalog/trade.js",
+      "geometry/cargo.js",
+      "catalog/estates.js",
+      "catalog/fortifications.js",
+      "geometry/fortifications.js",
+      "art/fortifications.js",
+      "catalog/wilderness.js",
+      "geometry/strips.js",
+      "catalog/daily.js",
+      "catalog/street.js",
+      "art/wild.js",
+      "art/fort.js",
+      "art/royal.js",
+      "art/trade.js",
+      "art/farm.js",
+      "art/civic.js",
+      "art/daily.js",
+      "art/street.js",
+      "geometry/lanterns.js",
+      "catalog/sizes.js",
+      "placement/legacy-detail.js",
+      "art/objects.js",
+      "geometry/gates.js",
+      "art/gates.js",
+      "editing/join.js",
+      "geometry/lines.js",
+      "editing/handles.js",
+      "art/borders.js",
+      "persistence/yard-schema.js",
+      "persistence/validation.js",
+      "persistence/ownership.js",
+      "persistence/canvas.js"
+    ],
+    "provide": [
+      "nwCanvasEmpty",
+      "nwCanvasTarget",
+      "nwValidateCanvas",
+      "nwCanvasChanges"
+    ],
+    "declare": [
+      {
+        "before": "@nwCanvasFreeze",
+        "add": [
+          "gardenSizes",
+          "blooms",
+          "gardenCache",
+          "gardenSprite",
+          "gardenPaint",
+          "gardenObject",
+          "lampStyles",
+          "lampHeads",
+          "lampBounds",
+          "lampHit",
+          "paintLamp",
+          "dailyWood",
+          "civicMetals",
+          "civicDefs",
+          "flagKind",
+          "festivalKind",
+          "festivalColors",
+          "drawBanner",
+          "drawGarland",
+          "farmDefs",
+          "farmLine",
+          "royalPlants",
+          "farmPlants",
+          "farmDepth",
+          "farmRow",
+          "tradeDefs",
+          "cargoLine",
+          "threadColors",
+          "tradeTint",
+          "cargoSteps",
+          "royalDefs",
+          "royalCloth",
+          "royalRow",
+          "adjustableBed",
+          "royalBase",
+          "fortDefs",
+          "defenses",
+          "fortWall",
+          "fortTower",
+          "fortRow",
+          "heraldic",
+          "stoneTones",
+          "fortGate",
+          "fortSites",
+          "fortFit",
+          "fortSnap",
+          "paintFort",
+          "wildDefs",
+          "wildLines",
+          "wildLine",
+          "wildControl",
+          "wildStrip",
+          "dailyDefs",
+          "dailyField",
+          "streetSizes",
+          "streetNames",
+          "paintWildDecoration",
+          "paintFortDecoration",
+          "paintRoyalDecoration",
+          "paintTradeDecoration",
+          "paintFarmDecoration",
+          "paintCivicDecoration",
+          "paintDailyDecoration",
+          "streetPaint",
+          "walkLanterns",
+          "lifeSizes",
+          "fitLife",
+          "drawLife",
+          "lifeTiles",
+          "edgeFoot",
+          "closestEdge",
+          "gateBlocks",
+          "lineSnap",
+          "gateOK",
+          "gateSpan",
+          "paintGate",
+          "joinedRows",
+          "linearDecor",
+          "isBorder",
+          "lineDistance",
+          "lineLerp",
+          "lineEdges",
+          "lineControls",
+          "decorHandles",
+          "paintDecorHandles",
+          "borderStrips",
+          "paintDecorLine",
+          "lineParcel",
+          "lineLimit",
+          "validLine",
+          "makeLine",
+          "yardNames",
+          "yardNumber",
+          "yardPoint",
+          "@yard",
+          "validateYard",
+          "validateDecorations",
+          "@decorationDensity",
+          "@landscapeEdited",
+          "@decorations",
+          "@decorationEdits",
+          "freeYard",
+          "yardScope"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/engine/preview-renderer.js",
+    "modules": [
+      "render/layers.js"
+    ],
+    "provide": [
+      "nwDrawNative"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/world-buildings.js",
+    "modules": [
+      "generation/building-labels.js"
+    ],
+    "provide": [
+      "nwWorldBuildings"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/studio-regenerate.js",
+    "modules": [
+      "generation/regeneration.js"
+    ],
+    "provide": [
+      "nwOccupiedDraft",
+      "trim"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/studio-help.js",
+    "modules": [
+      "studio/help.js"
+    ],
+    "provide": [
+      "nwStudioHints"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/preview-scatter.js",
+    "modules": [
+      "model/frame.js",
+      "placement/gardens.js",
+      "art/garden-beds.js",
+      "placement/fences.js",
+      "art/fences.js",
+      "model/records.js",
+      "model/survey-cache.js",
+      "render/yard.js",
+      "editing/commit.js",
+      "placement/clearance.js",
+      "placement/space.js",
+      "placement/households.js",
+      "placement/streets.js",
+      "placement/fields.js",
+      "placement/woodland.js",
+      "placement/public-areas.js",
+      "placement/wilderness.js",
+      "placement/public-space.js",
+      "placement/authored.js",
+      "placement/parcels.js",
+      "placement/survey.js",
+      "art/crowns.js",
+      "render/scatter.js"
+    ],
+    "provide": [
+      "nwDrawScatterInstances"
+    ],
+    "declare": [
+      {
+        "before": "nwDrawScatterInstances",
+        "add": [
+          "parcelYardCache",
+          "fitParcelGarden",
+          "gardenTiles",
+          "drawParcelGarden",
+          "paintParcelGarden",
+          "fitParcelFences",
+          "drawParcelFences",
+          "yardAnchor",
+          "yardRecord",
+          "yardObject",
+          "lastYardSurvey",
+          "yardSurveyKey",
+          "yardModel",
+          "drawParcelYards",
+          "yardUpdate",
+          "yardTransaction",
+          "yardClearance",
+          "createPlacementSpace",
+          "placeHousehold",
+          "placeStreetFurniture",
+          "placeFarmPlots",
+          "placeWoodlandEdges",
+          "placePublicAreas",
+          "placeWilderness",
+          "placeFreeDecorations",
+          "reserveSavedRows",
+          "placeYards",
+          "surveyParcelYards",
+          "crownCache",
+          "drawLitCrown",
+          "leafAtlas",
+          "leafSprite"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-scene.js",
+    "modules": [
+      "render/presentation.js"
+    ],
+    "provide": [
+      "nwRenderPresentation"
+    ],
+    "declare": []
+  },
+  {
+    "native": "src/native/mountains.js",
+    "modules": [
+      "studio/preview.js",
+      "studio/density.js"
+    ],
+    "provide": [
+      "nwDrawStudioScene",
+      "nwStudioOverview",
+      "nwMountEarth/viewport",
+      "nwMountEarth/runner",
+      "nwMountEarth/use",
+      "nwMountEarth/overviewFor",
+      "nwMountEarth/artwork"
+    ],
+    "declare": [
+      {
+        "before": "nwDrawStudioScene",
+        "add": [
+          "decoratedWorld",
+          "decorationPreview"
+        ]
+      },
+      {
+        "before": "nwMountEarth/draft",
+        "add": [
+          "nwMountEarth/decorationDensity"
+        ]
+      },
+      {
+        "before": "nwMountEarth/wildOn",
+        "add": [
+          "nwMountEarth/decorationControls"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-add-menu.js",
+    "modules": [
+      "catalog/menu.js",
+      "catalog/tags.js",
+      "placement/context.js",
+      "placement/sacred.js",
+      "placement/garrison.js",
+      "placement/estate.js",
+      "placement/workshops.js",
+      "placement/markets.js",
+      "placement/preferences.js",
+      "catalog/choices.js",
+      "model/styles.js",
+      "art/thumbnail.js",
+      "editing/parcel.js",
+      "editor/library.js"
+    ],
+    "provide": [
+      "nwMountAddMenu"
+    ],
+    "declare": [
+      {
+        "before": "nwMountAddMenu",
+        "add": [
+          "decorTabs",
+          "decorationCatalog",
+          "residentialKinds",
+          "placementTags",
+          "checkPlacementTags",
+          "@checkPlacementTags",
+          "decorProfiles",
+          "decorPurpose",
+          "decorationContext",
+          "placementWeight",
+          "fitSacred",
+          "fitMilitary",
+          "fitRampart",
+          "estateRole",
+          "groundSpacing",
+          "fitEstate",
+          "fitGroundLayouts",
+          "craftPlans",
+          "fitCraft",
+          "commercialRoles",
+          "tradeChoices",
+          "householdThemes",
+          "yardTrees",
+          "householdChoices",
+          "householdRank",
+          "parcelKinds",
+          "chooseDetail",
+          "decorationSiteScore",
+          "decorCategoryLabels",
+          "decorCategoryHelp",
+          "previousGardenTabs",
+          "decorStyles",
+          "decorAliases",
+          "decorBooks",
+          "decorBook",
+          "decorPick",
+          "styledDecoration",
+          "decorRecord",
+          "decorDraw",
+          "decorThumb",
+          "decorPlots",
+          "decorParcel"
+        ]
+      }
+    ]
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": [
+      "editor/inspector.js",
+      "editor/placement.js",
+      "editor/repaint.js",
+      "editor/pointer.js",
+      "editor/tooltip.js",
+      "editor/launch.js"
+    ],
+    "provide": [
+      "nwMountPreview/paintScene",
+      "nwMountPreview/@canvas.addEventListener:pointerdown",
+      "nwMountPreview/@hideCursorTip",
+      "nwMountPreview/@nwMountAddMenu"
+    ],
+    "declare": [
+      {
+        "before": "nwMountPreview/placement",
+        "add": [
+          "nwMountPreview/yardUI",
+          "nwMountPreview/mountDecorPlacement",
+          "nwMountPreview/decorations"
+        ]
+      }
+    ]
+  }
+]
