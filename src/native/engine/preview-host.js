@@ -909,6 +909,9 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    return stage(document,ex);
   },
   checkArchive(bytes){decodeForOpen(bytes);},
+  // File Open can offer a detached alternative without adopting a session.
+  // Any prepared bytes still go through normal independent Open validation.
+  prepareGroveCopy(bytes){return decodeForOpen(bytes,true).prepareCopy??null;},
   matchesProject(prior){
    if(!accepted)return false;
    const current=accepted.document.project;

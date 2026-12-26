@@ -353,7 +353,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  }
  function finishAccepted(result,reason,presentation){
   if(reason==='open'||reason==='generate')resetMapConsent();
-  replacement.accepted(result,reason,starting,restoringRecovery);
+  replacement.accepted(result,reason,starting,restoringRecovery||openingGroveCopy);
   placement.clear();insertionDraft=null;stampDraft=null;review=null;nudge=null;vertexKeys=[];vertexBase=null;
   presenting=true;
   try{return nwFinishAccepted(result,{present:presentation,repair:v=>{clearReview();show(v,true);},notify:()=>{integration.publish(reason);scheduleRecovery();},report:(e,c)=>integration.reportFault(e,c)});}
@@ -1871,7 +1871,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>NW_ARCHIVE_LIMITS.bytes)throw new NwDiagnosticError('INVALID_INPUT','Native archive: file byte limit',{},'archive');
   try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}catch{throw new NwDiagnosticError('INVALID_INPUT','Native archive: invalid UTF-8',{},'archive');}
  }
- let starting=true,decision=null;
+ let starting=true,decision=null,openingGroveCopy=false;
  const prompt=doc.createElement('dialog'),question=doc.createElement('h2'),warning=doc.createElement('p');
  prompt.id='nw-replace';question.id='nw-replace-title';prompt.setAttribute('aria-labelledby',question.id);
  warning.textContent='Continuing discards this city’s history and pending work. Save a copy downloads the accepted revision and keeps this city open.';
@@ -1881,7 +1881,34 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  }
  const stay=choice('cancel','Cancel'),copy=choice('save','Save a copy'),discard=choice('discard','Discard and continue');
  stay.autofocus=true;doc.body.append(prompt);
- function dismiss(){decision=null;if(prompt.open)prompt.close();}
+ // Only file selection can opt in to a different historical layout.
+ // A prompt owns one validated input and expires with its replacement ticket.
+ const grove=doc.createElement('dialog'),groveTitle=doc.createElement('h2'),groveHelp=doc.createElement('p');
+ grove.id='nw-grove-layout';groveTitle.id='nw-grove-title';grove.setAttribute('aria-labelledby',groveTitle.id);
+ grove.style.cssText='max-width:min(30rem,84vw);padding:1.4rem;border:1px solid #a9b5a3;border-radius:12px;color:#243d35;background:#faf8f0';
+ groveTitle.textContent='How should this older forest open?';
+ groveHelp.id='nw-grove-help';grove.setAttribute('aria-describedby',groveHelp.id);
+ groveHelp.textContent='This map stores plants and props together. Preserve the original sites to keep rocks and other props in place. The previous layout recalculates their positions. Your original file stays unchanged.';
+ grove.append(groveTitle,groveHelp);
+ function groveButton(id,label){
+  const button=doc.createElement('button');
+  button.type='button';button.id='nw-grove-'+id;button.textContent=label;
+  button.style.margin='0.25rem 0.4rem 0 0';grove.append(button);return button;
+ }
+ const preserve=groveButton('preserve','Keep original sites on a copy');
+ const previous=groveButton('previous','Use previous layout'),cancelGrove=groveButton('cancel','Cancel');
+ preserve.style.cssText+=';background:#21493d;color:white';doc.body.append(grove);
+ let chooseLayout=null;
+ function closeGrove(){chooseLayout=null;if(grove.open)grove.close();}
+ function dismiss(){closeGrove();decision=null;if(prompt.open)prompt.close();}
+ grove.addEventListener('cancel',closeGrove);
+ grove.addEventListener('close',()=>{if(!grove.open)chooseLayout=null;});
+ win.addEventListener('click',event=>{
+  if(!grove.open||![preserve,previous,cancelGrove].includes(event.target))return;
+  event.stopPropagation();
+  const choose=chooseLayout;closeGrove();
+  if(event.target!==cancelGrove)choose?.(event.target===preserve);
+ },true);
  function decide(choice){
   const choose=decision;dismiss();choose?.(choice);
  }
@@ -1934,7 +1961,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   doc.addEventListener(type,updateAfterInput,true);
  }
  // Invalidate a read even if a draft is edited and then cancelled.
- function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target))replacement.invalidate();}
+ function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target)&&!grove.contains(e.target))replacement.invalidate();}
  for(const type of ['input','change','pointerdown','keydown'])doc.addEventListener(type,invalidate,true);
  // API clients must respect the same unfinished terrain drawing as the UI.
  function requireSettledTerrainDraft(){
@@ -3554,7 +3581,24 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    const bytes=new Uint8Array(await file.arrayBuffer());
    if(!request.current())return;
    const text=archiveText(bytes);
-   request.offer('Open '+file.name,()=>integration.api.world.importArchive({text,replace:true}),bytes);
+   // A canonical plain map needs no extra read. Escaped keys are legal,
+   // so leave the decision for those files to the validated archive reader.
+   const prepare=text.includes('"scatter"')||text.includes('\\u')?host.prepareGroveCopy(bytes):null;
+   function offer(keepSites){
+    if(!request.current()){status('City or request changed. Try again.');return;}
+    try{
+     const selected=keepSites?prepare():bytes;
+     const archive=keepSites?archiveText(selected):text;
+     request.offer('Open '+file.name,()=>{
+      openingGroveCopy=keepSites;
+      try{integration.api.world.importArchive({text:archive,replace:true});}
+      finally{openingGroveCopy=false;}
+      if(keepSites)status('Original forest sites preserved. Save a copy to keep this layout.',false,'success','Forest copy opened');
+     },selected);
+    }catch(error){reportError(error);}
+   }
+   if(!prepare)offer(false);
+   else{chooseLayout=offer;grove.showModal();preserve.focus();}
   }catch(e){if(request.current())reportError(e);}
   finally{if(read===latestRead)picker.removeAttribute('aria-busy');}
  });

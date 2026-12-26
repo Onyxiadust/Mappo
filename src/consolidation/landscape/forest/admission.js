@@ -6,11 +6,36 @@ import {
   nwPhysicalEditMeter, nwCanonicalWorldBytes, nwEncodeCityPaletteValue, nwHostWaterDocument, nwHostFreeze,
 } from "mappo:native";
 import {nwPlantTrees} from "./trees.js";
+import {nwEvaluateScatter} from "./scatter.js";
 
-export function decodeForOpen(bytes){
+export function decodeForOpen(bytes,inspectGroves=false){
   const m=editorQualifiedProfile&&bytes?.byteLength>NW_ARCHIVE_LIMITS.bytes/4?nwPhysicalEditMeter(12000000):nwCreateStructureMeter();
   const original=admissionProof(m,()=>nwDecodeNativeDocument(bytes,m));
   if(!editorQualifiedProfile)return original;
+  if(inspectGroves){
+   // The scatter evaluator records only mixed brushes here. A consumed
+   // brush already reserves every planted cell, even after a user clears
+   // the tree. Prop-only archives contain no evidence of an earlier mix.
+   const {scatter,project,palette}=original.document;
+   if(!scatter)return original;
+   const plantCells=new Map(),meter=nwCreateStructureMeter();
+   const {instances}=nwEvaluateScatter(scatter,project,meter,palette,plantCells);
+   const mixed=scatter.sources.some(source=>{
+    const cells=plantCells.get(source.key);
+    if(!cells?.size)return false;
+    const hidden=new Set(source.suppressed);
+    for(const id of cells){meter.spend();if(!hidden.has(id))return true;}
+    return false;
+   });
+   if(!mixed)return original;
+   // Defer planting until the user chooses it. Use the very same cells,
+   // variants, transforms and reservations as a newly painted grove.
+   return {prepareCopy(){
+    const document=nwPlantTrees(original.document,instances,false,{meter,plantCells});
+    const writer=nwPhysicalEditMeter(12000000);
+    return admissionProof(writer,()=>nwEncodeNativeDocument(document,writer));
+   }};
+  }
   const document=nwPlantTrees(original.document,null,false,{opening:true});
   if(document===original.document)return original;
   const meter=nwPhysicalEditMeter(12000000);

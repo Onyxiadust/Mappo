@@ -101,6 +101,14 @@ case "$suite" in
     node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"
     node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"
     exit 0 ;;
+  batch03-history)
+    node --expose-internals tests/batch03/history.cjs "$app" "$pin"
+    node --expose-internals tests/batch03/groves.cjs "$app" "$pin"
+    exit 0 ;;
+  batch03-groves-firefox|batch03-groves-chromium)
+    node --expose-internals tests/batch03/browser.cjs "$app" "$pin" "${suite#batch03-groves-}"
+    node --expose-internals tests/batch03/birch.cjs "$app" "$pin" "${suite#batch03-groves-}"
+    exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"
     exit 0 ;;

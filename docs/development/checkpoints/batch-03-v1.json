@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "940119cfa97753a5ff23052c21b11ae06c963688",
+  "build": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+  "baseline": "bd6259aa4b709e4421b26400c7bfa2d15041090288d5963986b5abaa6bfe2503",
+  "browsers": {
+    "firefox": {
+      "default": {
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "Seed 42",
+        "source": "f0fa3d0d32be33ba312a51ff5e36f15f6f9e71bf4990e340687017f482175500",
+        "previous": {
+          "count": 13,
+          "removed": 8,
+          "added": 10,
+          "overlaps": 7
+        },
+        "preserved": {
+          "rocks": 11,
+          "stamps": 0,
+          "overlaps": 0,
+          "secondOpen": true,
+          "exactTransforms": true,
+          "cancel": true,
+          "guarded": true
+        }
+      },
+      "aurelis": {
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "Aurelis",
+        "source": "06c2a80bccc80a5d4a625f6b16f37fbc8deffb0f4e9ac665154782f1579714c9",
+        "previous": {
+          "count": 180,
+          "removed": 103,
+          "added": 77,
+          "overlaps": 61
+        },
+        "preserved": {
+          "rocks": 206,
+          "stamps": 13,
+          "overlaps": 0,
+          "secondOpen": true,
+          "exactTransforms": true,
+          "cancel": true,
+          "guarded": true
+        }
+      },
+      "birch": {
+        "id": "UI-17",
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "06c2a80bccc80a5d4a625f6b16f37fbc8deffb0f4e9ac665154782f1579714c9",
+        "originalRows": 572,
+        "baseline": 3649,
+        "placed": 3650,
+        "deleted": 3649,
+        "baselineBytes": 1241395,
+        "deletedBytes": 1241395,
+        "oak": true,
+        "copy": true,
+        "undo": true,
+        "redo": true,
+        "reopen": true,
+        "sparseEdits": 1,
+        "tombstone": true,
+        "storedLandscape": true,
+        "passed": true
+      }
+    },
+    "chromium": {
+      "default": {
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "Seed 42",
+        "source": "1a6095cab7dc55add3eaebd036db4997c8938d508a0b41f37441ed1b5aef48c8",
+        "previous": {
+          "count": 13,
+          "removed": 8,
+          "added": 10,
+          "overlaps": 7
+        },
+        "preserved": {
+          "rocks": 11,
+          "stamps": 0,
+          "overlaps": 0,
+          "secondOpen": true,
+          "exactTransforms": true,
+          "cancel": true,
+          "guarded": true
+        }
+      },
+      "aurelis": {
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "Aurelis",
+        "source": "06c2a80bccc80a5d4a625f6b16f37fbc8deffb0f4e9ac665154782f1579714c9",
+        "previous": {
+          "count": 180,
+          "removed": 103,
+          "added": 77,
+          "overlaps": 61
+        },
+        "preserved": {
+          "rocks": 206,
+          "stamps": 13,
+          "overlaps": 0,
+          "secondOpen": true,
+          "exactTransforms": true,
+          "cancel": true,
+          "guarded": true
+        }
+      },
+      "birch": {
+        "id": "UI-17",
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+        "fixture": "06c2a80bccc80a5d4a625f6b16f37fbc8deffb0f4e9ac665154782f1579714c9",
+        "originalRows": 572,
+        "baseline": 3649,
+        "placed": 3650,
+        "deleted": 3649,
+        "baselineBytes": 1241398,
+        "deletedBytes": 1241398,
+        "oak": true,
+        "copy": true,
+        "undo": true,
+        "redo": true,
+        "reopen": true,
+        "sparseEdits": 1,
+        "tombstone": true,
+        "storedLandscape": true,
+        "passed": true
+      }
+    }
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "11e27c5366a32446073851939b783be70711dbe257c35f0d37d4848c6c723241",
+    "scripts/development/consolidation/compile.mjs": "b95aded3e1d60b7d081119edaa4c482cb5e424615e79a076f4d51c540478148f",
+    "scripts/development/preview-push-routing.mjs": "4fad73cc3ff476dad7e571922b08073408d6434a57409f4bcc2227b11eddac57",
+    "src/consolidation/elevation/editor/mount.js": "bb7ef1bd05639af825dc315a0ed04b15ca5e19142d96ecf3b5c2a2e4d3f1eb56",
+    "src/consolidation/landscape/forest/admission.js": "47ee02184c5c717c29e6dd40a4b858e75cae781ce87d52302f3c5890b08d7863",
+    "src/native/engine/manifest.json": "68f7b2071853bed405bf61aa340059e09ea1faeafb38e6caf9cbf6626e52af0a",
+    "src/native/engine/preview-host.js": "60d870c931d4748a3b0eae7a965b08452f047af15f1eebcf754f25071db2d4c9",
+    "src/native/public-api.js": "5ace2e75c7a5b1d359d8082ab7877d8ceb6ac1a2e14e9ba939dc97e46b062658",
+    "tests/batch03/README.md": "4222b11751e1742ee734246f0a50d1992119b62a3a4b29c0f74d4295a2bd2024",
+    "tests/batch03/birch.cjs": "27a7c470dcc2b3c5e5d716dd72af284dbd9e9602e60d8a7faaa659e39f642705",
+    "tests/batch03/browser.cjs": "1c2375b2f3cbcb79ab8b6409cee982f6f49effe8a86fbb7874194c38b3be8403",
+    "tests/batch03/groves.cjs": "d6e8b2a58783caa24d7a46bf9a768eda82b336d3901cc4a3e6dd883f28ed0bdc",
+    "tests/batch03/history.cjs": "608af7945e967c4891f01b8904573957f2d2c3ed810014af31f0ad48a4db911d",
+    "tests/batch03/native.json": "25cf6fb45e7ba594cbe48a1375636d3886055429bd80b9318e0b8284b814524e",
+    "tests/batch03/reference.json": "0aa38ef70b7c5bd9e0b8ec01c2b951e7a7dadc537c76d013e1c2e5ed689931a4",
+    "tests/current-preview.json": "732431174dc2854d0f1945aff0f38e13e4733b01660e01198d4172aec08b92bd",
+    "tests/rco08/README.md": "4cb777c73a7f8e6fa8757d18b2d23c899819016810eb0c8d663efa013f5c4950",
+    "tests/rco08/ci.sh": "4f0371a1db24ae8eb99ee68ddd249f4431b0d5da5c6b7dd93f00d6b544938d58",
+    "tests/rdg04/README.md": "99afd2f7c8fb9932e0216dbae8432f95a8325fd8134057addd53fe600753814a",
+    "tests/rdg04/routing.test.mjs": "4a3b72b7820b9d34ac56ed88a7760347c6590a841cb3e4c98a214b50e144386b",
+    "tests/rdg05/README.md": "6a3520d572a3806bdc44d147c72d97eb2f9fec97a427d26951a33fe4176d67e1",
+    "tests/rdg05/evidence.test.mjs": "684eed00a45c6e2c259e0bd2f3039f21a1eac3cf7a1344bda4417e95e77a2f2f"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "be1ee158d5e79db1576907f963b1893a4a89935c16d781ddc76e3f9e5357a064",
+    "sourceAndTests": 620,
+    "cases": [
+      "UI-01",
+      "UI-02",
+      "UI-03",
+      "UI-17"
+    ],
+    "bytes": 4643177,
+    "node": "v24.24.0",
+    "playwright": "1.62.1"
+  },
+  "milestone": "BATCH-03",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 03 · Preserve mixed groves when a map opens",
+  "persistenceChanged": false,
+  "scope": [
+    "Keep the original mixed distribution on an explicitly chosen working copy",
+    "Keep the previous conversion available for compatibility",
+    "Allow inspection of an unpainted forest preset",
+    "Check complete Undo charges, retained Redo and sparse decoration behavior"
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch03/history.cjs HTML SHA256",
+    "node --expose-internals tests/batch03/groves.cjs HTML SHA256",
+    "node --expose-internals tests/batch03/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch03/browser.cjs HTML SHA256 chromium",
+    "node --expose-internals tests/batch03/birch.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch03/birch.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "The original 206 rock sites and 13 stamp transforms survived both opens without new overlaps. The old layout had 180 rocks with 61 plant overlaps.",
+    "A 4,096-cell reservation fit. One extra reservation failed without losing the previous city or Redo.",
+    "The 16-plant and 23-plant plus 11-rock reviews charged 2012 and 4077 bytes respectively. A full history evicted 710 bytes in each case.",
+    "One birch took one manual row. Deleting restored all 3649 rows and the original size on the prior layout. Sparse edits, authored landscapes, duplicate, Undo, Redo and reopen passed.",
+    "Independent source and extracted ZIP builds matched the editor and receipt. Missing required source stopped the compiler.",
+    "Historical build and verification, source coverage, 7 native checks, 38 routing checks and 12 assessment checks passed locally."
+  ],
+  "limits": [
+    "The copy requires the original mixture. Previously flattened layouts remain untouched. Recovery and programmatic import retain the previous behavior.",
+    "Layout choice is per file and never raises archive, work or suppression limits.",
+    "Previous layout companion decorations compare exactly against the same browser. Last decimal places of generated companion coordinates can differ across runtimes.",
+    "No GitHub push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-03-source-and-tests.zip": {
+      "sha256": "1d0cbea4bd1fcbbedfeef2c190a7b60d6b4341f387f5818f6e3a802396f4cbba",
+      "bytes": 3083475
+    },
+    "MappoStudio-BATCH-03.html": {
+      "sha256": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+      "bytes": 4643177
+    }
+  }
+}
