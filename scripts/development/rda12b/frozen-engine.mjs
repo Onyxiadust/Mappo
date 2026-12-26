@@ -18,6 +18,7 @@ const original=new Set(['world-matching.js','world-palette.js','world-transforma
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['preview-export.js','e22c4c99fb7cfc69f849fe5c0d15bc4dcad5e273e2dbf4f83a80423c62cab81a'],
  ['preview-building-placement.js','28e5dd5a7d1fe3552c1bcccfc9232d89178412d2c02c14c037a3bcc3ec8668cb'],
  ['preview-style-exchange.js','6ac2d10f11c007026616e0e681ecd3f5aca5b7e0a9091647dd6c1b77374780b3'],
  ['preview-appearance-editor.js','5c03f49280c0a01653b4c4e3eb3e6c0476b9257d0dbf319a05c4f6cff0a1d375'],

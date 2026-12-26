@@ -15,7 +15,7 @@ import {
   nwDiagnosticRecordLabel, nwDrawAreaHandles, nwDrawBuildingGuides, nwDrawDiagnosticOverlay, nwDrawFrontageGuide,
   nwDrawPaintStroke, nwDrawPlacementRoof, nwDrawSettlementBorders, nwDrawSnap, nwDrawSurvey, nwDrawTradeSigns,
   nwDrawVertexGuide, nwEditorConnectivityRequest, nwEditorHostWork, nwEditorRoutineGesture, nwEmptyCanvas,
-  nwExteriorGripLayout, nwFinishAccepted, nwFitCamera, nwFrontageGuide, nwGeometryPointLocation,
+  nwExteriorGripLayout, nwFinishAccepted, nwFitCamera, nwPngBounds, nwFrontageGuide, nwGeometryPointLocation,
   nwGetDiagnostic, nwHandleCursor, nwInsertionRectangle, nwInsertionRequest, nwInspectEntity, nwInteriorSplitPoint,
   nwIsBridgeIntent, nwLandRingAddition, nwLayerState, nwLiveBackground, nwLiveDisplacement, nwLiveFeedback,
   nwLiveFeedbackInventory, nwLiveGridStepValid, nwLiveGroupTranslation, nwLivePlacement, nwLiveSnapDisplacement,
@@ -132,7 +132,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  let completingTerrain=false,terrainInfo=null,landDraft=null,insertionDraft=null,stampDraft=null,waterControlTarget=null;
  const ruler=doc.createElement('output');
  ruler.id='nw-distance';ruler.hidden=true;
- ruler.style.cssText='position:absolute;top:15px;right:16px;z-index:6;pointer-events:none;border-radius:10px;padding:9px 14px;background:#123b39;color:white;box-shadow:0 3px 12px #142b2926;font:600 13px system-ui;font-variant-numeric:tabular-nums';
+ ruler.style.cssText='max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;pointer-events:none;border-radius:10px;padding:9px 14px;background:#123b39;color:white;box-shadow:0 3px 12px #142b2926;font:600 13px system-ui;font-variant-numeric:tabular-nums';
  canvas.parentElement.append(ruler);
  let roadSizing=null,cardDraft=null;
  let surveyCursor=null;
@@ -770,7 +770,14 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  function alignCamera(view,rect){
   if(!rect.width||!rect.height)return;
   const center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  if(!camera||layoutFitPending){camera=workbench.fit(view.plan.bounds,nwFitCamera);layoutFitPending=false;}
+  if(!camera||layoutFitPending){
+   const plan=layerPlan(view.plan),d=view.document;
+   const detail=el('nw-display-mode').value!=='physical'&&
+    (layers.solo==='decor'||!layers.solo&&el('nw-scatter-detail').checked);
+   const bounds=nwPngBounds({plan,project:d.project,appearance:d.canvas,palette:d.palette,scatter:d.scatter},
+    {filtered:plan!==view.plan,detail});
+   camera=workbench.fit(bounds,nwFitCamera);layoutFitPending=false;
+  }
   else if(canvasCenter&&(center.x!==canvasCenter.x||center.y!==canvasCenter.y))camera=nwPanCamera(camera,canvasCenter.x-center.x,canvasCenter.y-center.y);
   canvasCenter=center;
  }

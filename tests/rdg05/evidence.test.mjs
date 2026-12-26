@@ -66,9 +66,9 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
   }
   const {live,comparisons}=splitPreviewSuites(directSuites);
   assert.deepEqual(comparisons,['inventory','maps','input']);
-  assert.equal(directSuites.length,98);
-  assert.equal(live.length,95);
-  assert.deepEqual(live.slice(-74),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
+  assert.equal(directSuites.length,101);
+  assert.equal(live.length,98);
+  assert.deepEqual(live.slice(-77),['undo-accounting','undo-depth','undo-firefox','undo-chromium',
     'scatter','scatter-firefox','scatter-chromium','props','props-firefox','props-chromium',
     'history-dense','history-legacy','history-mixed','history-firefox','history-chromium',
     'rdg10-brush-wild','rdg10-brush-harvest','rdg10-brush-firefox','rdg10-brush-chromium',
@@ -86,7 +86,8 @@ test('every preview job belongs to exactly one matrix, even with partial coverag
     'batch12-history','batch12-images-firefox','batch12-images-chromium',
     'batch13-appearance','batch13-themes-firefox','batch13-themes-chromium',
     'batch14-routing','batch14-controls-firefox','batch14-controls-chromium',
-    'batch15-placement','batch15-cards-firefox','batch15-cards-chromium']);
+    'batch15-placement','batch15-cards-firefox','batch15-cards-chromium',
+    'batch16-bounds','batch16-export-firefox','batch16-export-chromium']);
   assert.throws(()=>splitPreviewSuites(['maps','maps']));
   assert.throws(()=>splitPreviewSuites(['unregistered']));
 });
@@ -146,6 +147,8 @@ test('history is independently replayed once per toolchain and shared only with 
   assert(live.includes('  rw17-save-firefox|rw17-save-chromium)\n'+
     '    node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"\n'+
     '    node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"\n    exit 0 ;;'));
+  assert(live.includes('  batch16-bounds)\n    node --expose-internals tests/batch16/world.cjs "$app" "$pin"\n    exit 0 ;;'));
+  assert(live.includes('  batch16-export-firefox|batch16-export-chromium)\n    node --expose-internals tests/batch16/browser.cjs "$app" "$pin" "${suite#batch16-export-}"\n    exit 0 ;;'));
   assert(live.includes('  batch15-placement)\n    node --expose-internals tests/batch15/world.cjs "$app" "$pin"\n    exit 0 ;;'));
   assert(live.includes('  batch15-cards-firefox|batch15-cards-chromium)\n    node --expose-internals tests/batch15/browser.cjs "$app" "$pin" "${suite#batch15-cards-}"\n    exit 0 ;;'));
   assert(live.includes('  batch14-routing)\n    node --expose-internals tests/batch14/world.cjs "$app" "$pin"\n    exit 0 ;;'));

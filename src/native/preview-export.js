@@ -104,7 +104,7 @@ export function nwMountPngExport(doc,win,getView,viewport){
    preview.width=view.width;preview.height=view.height;
    const ctx=preview.getContext('2d');
    if(!ctx||ctx.isContextLost?.())throw Error('Canvas unavailable. Try a smaller size.');
-   nwRenderPresentation(ctx,nwComposePresentation(scene,{...view,quality:'maximum'}));
+   nwRenderPresentation(ctx,nwComposePresentation(scene,{...view,quality:'maximum'}),{contours:true});
    if(ctx.isContextLost?.())throw Error('Canvas interrupted. Try a smaller size.');
    const serial=ticket;
    busy=render.disabled=launch.disabled=true;status.textContent='Encoding PNG…';

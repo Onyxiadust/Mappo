@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "8597681578cf9fdb47b97d9005bec65eb2b59a75",
+  "build": "47576e13bd2033a394e3c50cc45ea4a80e72220ea05a60988639d2070266226e",
+  "baseline": "a775d13808d5ba9f495d4ee15e9c5d63bd8d5efb735792235e19d87e364802af",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "1b504e37982df3d3cfed9f946bad78b6a62cf370596eb9d1c0ebb6c1a8109f84",
+    "scripts/development/consolidation/compile.mjs": "f82db69472856393e21ef1341b56172951f6d8bc985ac5308fecd9376ed23ba8",
+    "scripts/development/preview-push-routing.mjs": "a711183c772ce25e59f45f7e2eb2f08618d3e572ef3944d0387f3ba45f926734",
+    "scripts/development/rda12b/frozen-engine.mjs": "218bf951203c8b971fd1ee6803f27ad5ba66df6e080e5e16345f6c26a685801b",
+    "scripts/development/rda12b/frozen/preview-export.js.txt": "e22c4c99fb7cfc69f849fe5c0d15bc4dcad5e273e2dbf4f83a80423c62cab81a",
+    "src/consolidation/camera/editor/navigator.js": "e8fe60028f1509ea5abbee8926ef4f436c3d82355d161bdef056b272c0740d37",
+    "src/consolidation/camera/labels/contours.js": "c81c4d08c4e722d671b5874f6150c6030deb3fced9be52a24b60e164d6eba16d",
+    "src/consolidation/editor/render/feedback.js": "651d3eef4ebc13e3065eaf90323d3c7646dbc5f146e34ca4f525afbe613294ff",
+    "src/consolidation/editor/render/presentation.js": "43778f78a54d3f25ced6bd77ecce0e39675c0df76e7288864b291fbf433438c0",
+    "src/consolidation/elevation/editor/mount.js": "a986f8edc9ff20ad52bd3872d0baa7ae5bb5f98333efb26058bac5b83c81d4b8",
+    "src/consolidation/landscape/render/export.js": "5b8899cedfa8c3ce99d2125220c471737b77871d048997c49097406a678de5f1",
+    "src/native/preview-export.js": "1e80a20efc24c02b0e874c82515999cac83851145e58ce42069eeb8919325378",
+    "tests/batch16/README.md": "ca88eae4bc8c6c296cee3b41aa76345ac6ab96487c64bd2b51e0ea551da5463a",
+    "tests/batch16/browser.cjs": "4725b9edd6264feb471813c4fa713ce683d8af61e23c17df36dcba39d73231ce",
+    "tests/batch16/native.json": "e945374e19aebeda17a69f74498cea562e3cc7b42e350c8e1b16053acb29f990",
+    "tests/batch16/reference.json": "f7521c76a010bdfa6b570529a518c199ba4e2808e51f0e01354dcbc89d030818",
+    "tests/batch16/world.cjs": "c5e8d59b66914b91a5ec2292a764821565d68d68ca5926f1e4b5bc740a3a0b96",
+    "tests/current-preview.json": "95920e9ff8a58f521fcb79d0ee6a50b7b6c0d2e0bb7d9388f1b31270e36a9b83",
+    "tests/rco08/README.md": "71ea1b18865122191e22b92a608fc9cd9bfb1bad3e896d07f0c4e3ae957e3a4e",
+    "tests/rco08/ci.sh": "9a1d61d052bd7ecee2d0cbd1fe1a4967352f0e43fae0b5b444985463e94810c5",
+    "tests/rco08/coverage.cjs": "a4d3f6d5e6bece09b635f1c62032a8a020d418af61da17d6a60e04e25e3a1194",
+    "tests/rdg04/README.md": "4d8dcbd7d6554238b41e1f7b828600ff06375baf43c3a93afe4dccb795d9f3a9",
+    "tests/rdg04/routing.test.mjs": "4e7eafc0c1c99a3202aedded17da940558b95f4951157596ea9afd175b3defa4",
+    "tests/rdg05/README.md": "64bc3deb874e681bc64bf4b37ef091286cdfa590a00615e60fe70d5a506e26eb",
+    "tests/rdg05/evidence.test.mjs": "22d4f98f8c45ffe8be52d6634994e8b957907325fb4d4e29e25d72ebdbdab555"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "bcabce86ca1648af99d74d2a2a8b156cbda39d94a25c1b87055a9599eb3ea3c8",
+    "sourceAndTests": 614,
+    "cases": [
+      "UI-11",
+      "UI-12",
+      "UI-13",
+      "UI-16"
+    ],
+    "tests": {
+      "controls": 38,
+      "native": 7,
+      "unit": 242
+    }
+  },
+  "milestone": "BATCH-16",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 16 · Make the entire map visible in editor and export",
+  "persistenceChanged": false,
+  "scope": [
+    "Measure visible geometry and resolved decorations for Fit world and all accepted content for city PNGs. Preserve current-view crops.",
+    "Supply explicit elevation visibility for PNG rendering.",
+    "Arrange the minimap and measurement together in a responsive column."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch16/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch16/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch16/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced UI-11, UI-12, UI-13 and UI-16 on Batch 15. Both browsers passed Batch 16 and the Batch 15 placement regression on the new editor.",
+    "Checked preview and downloaded PNG pixels, camera coordinates, isolation, hidden Decor, reopened oak and measurements at four viewport sizes.",
+    "Passed 242 workbench tests, seven native tests, historical verification, source comparison, clean and extracted rebuilds, 38 routing controls and 12 assessment checks."
+  ],
+  "limits": [
+    "Desktop browser automation with resized viewports. No physical phone tests.",
+    "Local verification. Hosted qualification awaits authorized submission."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-16-source-and-tests.zip": {
+      "sha256": "e2dfec9670eab6120778f823d5aac401b88fdd35aaa448dbd04391de0db3949b",
+      "bytes": 2998094
+    },
+    "MappoStudio-BATCH-16.html": {
+      "sha256": "47576e13bd2033a394e3c50cc45ea4a80e72220ea05a60988639d2070266226e",
+      "bytes": 4686574
+    }
+  }
+}

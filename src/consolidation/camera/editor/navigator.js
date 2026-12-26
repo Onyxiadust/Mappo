@@ -12,12 +12,13 @@ export function nwMountNavigator(doc,win,canvas,api){
  .ri .ri-camera .nav-icon:disabled{opacity:.34;cursor:default;background:none}
  .ri .ri-camera .nav-icon[aria-expanded=true]{background:#126b58;color:white}
  .ri .nav-separator{height:18px;width:1px;background:#cedbd2;margin:0 2px}
- .ri .nav-overview{position:absolute;top:14px;right:14px;z-index:10;width:min(204px,36%);background:var(--paper);padding:5px;border-radius:11px;box-shadow:0 4px 14px #16352830;border:1px solid #21493b2b}
+ .ri .nav-readouts{position:absolute;top:14px;right:14px;z-index:10;width:calc(100% - 28px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+ .ri .nav-overview{pointer-events:auto;width:min(204px,36%);background:var(--paper);padding:5px;border-radius:11px;box-shadow:0 4px 14px #16352830;border:1px solid #21493b2b}
  .ri .nav-overview canvas{display:block;width:100%;height:auto;position:static;border-radius:7px;cursor:crosshair;touch-action:none}
  .ri .nav-overview small{display:block;font-size:11px;color:#486357;padding:6px 4px 2px;text-align:center}
  .ri #nw-map.nav-space{cursor:grab!important}
  .ri #nw-map.nav-drag{cursor:grabbing!important}
- @media(max-width:860px){.ri .nav-overview{top:64px;right:8px}.ri .nav-overview small{display:none}}
+ @media(max-width:860px){.ri .nav-readouts{top:72px;right:8px;width:calc(100% - 16px)}.ri .nav-overview small{display:none}}
  @media(max-width:600px){.ri .ri-camera{gap:0;padding:3px}.ri .ri-camera .nav-icon{width:26px}.ri .ri-camera #nw-zoom{min-width:48px;font-size:10px}}
  `;
  doc.head.append(style);
@@ -37,7 +38,9 @@ export function nwMountNavigator(doc,win,canvas,api){
  panel.hidden=true;panel.id='nw-overview';panel.className='nav-overview';
  toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
  mini.width=408;mini.height=244;mini.setAttribute('aria-label','World overview. Click or drag to pan.');
- hint.textContent='Click or drag to move the view';panel.append(mini,hint);canvas.parentElement.append(panel);
+ hint.textContent='Click or drag to move the view';panel.append(mini,hint);
+ const readouts=doc.createElement('div');readouts.className='nav-readouts';
+ readouts.append(panel,doc.getElementById('nw-distance'));canvas.parentElement.append(readouts);
  const fit=doc.getElementById('nw-fit');
  fit.textContent='Fit world';fit.title='Fit world  0';
  doc.getElementById('nw-zoom').title='WASD to pan · Space or middle button to drag · Double-click to focus · Arrow keys to nudge';

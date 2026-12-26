@@ -31,6 +31,7 @@ changed.splice(changed.indexOf('nwKeepSettlementHomes'),0,'crossingLevels','terr
 extraNames.splice(extraNames.indexOf('nwCheckJunctionSites')+1,0,'crossingGroundMm');
 changed.splice(changed.indexOf('nwForgePlan'),0,'nwBuildTranslation');
 changed.splice(changed.indexOf('nwMountDisplay'),0,'nwCompactSelection','nwEditorCard');
+changed.splice(changed.indexOf('nwCreateScatterDraft'),0,'nwMountNavigator');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -218,6 +219,7 @@ for(const [name,module,pin] of [
   const file='landscape/placement/'+unit+'.js';
   return [fn,file,current.sceneryOwners['src/consolidation/'+file]];
  }),
+ ['nwMountNavigator','camera/editor/navigator.js',current.nativeOwners['src/consolidation/camera/editor/navigator.js']],
  ['nwPngBounds','landscape/render/export.js',current.pngBounds],
  ['nwStudioDialog','landscape/studio/dialog.js',current.nativeOwners['src/consolidation/landscape/studio/dialog.js']],
  ...[['nwRegenerateSettlementSteps','elevation/generation/regenerate.js'],

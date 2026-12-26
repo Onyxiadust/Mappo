@@ -47,7 +47,7 @@ import {
   yardModel,
 } from "../../landscape/placement/survey-cache.js";
 
-export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,motionSpan=0,detailSpan=0,insetX=0,insetY=0,contourOverlay=null,terrainOnly=false,motion=false,yardUI=null,selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false,roofDraft=null,lighting=null,roadFinishDraft=null,mountainDraft=null,contrastOutlines=false,feedbackOnly=false,checkInput=null,backgroundTile=false}={}){
+export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,motionSpan=0,detailSpan=0,insetX=0,insetY=0,contourOverlay=null,terrainOnly=false,motion=false,yardUI=null,selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false,roofDraft=null,lighting=null,roadFinishDraft=null,mountainDraft=null,contrastOutlines=false,feedbackOnly=false,checkInput=null,backgroundTile=false,contours}={}){
  const {camera,width,height,mode}=view,physical=mode==='physical',plan=nwParcelPresentation(physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
  const decorate=!physical&&!overview;
@@ -81,7 +81,7 @@ export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,motionSpan
   const data=scatterData;
   if(showScatter&&data.instances.length)nwDrawScatterInstances(target,data.instances,scene.project,view,terrainMode==='relief'&&view.groundDetail?countryCoverage:0);
   if(showDecor)drawParcelYards(target,scene.plan,scene.project,scene.scatter,data.instances,view,scene.appearance,yardUI,motion&&!live,village);
- }):null,decorate&&view.roadDetail?carrier:null,overview,terrainMode,contrastOutlines,mountainView(scene,physical,appearance,mountainDraft),mountainDraft,!physical&&view.groundDetail?countryCoverage:0,terrainFrame,terrainOnly,motion&&!terrainFrame,motionSpan,detailSpan,insetX,insetY,contourOverlay,base?.capture,woods,feedbackOnly,village,checkInput,backgroundTile);
+ }):null,decorate&&view.roadDetail?carrier:null,overview,terrainMode,contrastOutlines,mountainView(scene,physical,appearance,mountainDraft),mountainDraft,!physical&&view.groundDetail?countryCoverage:0,terrainFrame,terrainOnly,motion&&!terrainFrame,motionSpan,detailSpan,insetX,insetY,contourOverlay,base?.capture,woods,feedbackOnly,village,checkInput,backgroundTile,contours);
  if(terrainOnly)return depths;
  if(mode==='hybrid')nwCanvasPhysicalOutlines(ctx,nwParcelPresentation(scene.plan),camera,width,height,selected,hover,live);
  return architecture?.stats??null;

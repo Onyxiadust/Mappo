@@ -66,7 +66,7 @@ export function rel10dLabels(data,overlay,ctx,insetX,insetY,width,height){
  }else draw(ctx,place(insetX,insetY,width-2*insetX,height-2*insetY));
 }
 
-export function rel10dDraw(field,out,xy,camera,width,height,plan,gold,insetX=0,insetY=0,overlay=null){
+export function rel10dDraw(field,out,xy,camera,width,height,plan,gold,insetX=0,insetY=0,overlay=null,enabled=rel10dContours){
  // The renderer projects a vertical cliff face into screen space. Mask
  // the full face and lip so different levels never look like one line.
  const {ink,terraces}=field;
@@ -143,7 +143,7 @@ export function rel10dDraw(field,out,xy,camera,width,height,plan,gold,insetX=0,i
  const corner=xy({x:-layout10d.width/2,y:layout10d.height/2});
  ctx.save();
  if(!gold&&!terraces)ctx.drawImage(img,corner.x,corner.y,layout10d.width*camera.zoom,layout10d.height*camera.zoom);
- if(!rel10dContours){finish();return}
+ if(!enabled){finish();return}
  const channels=plan.areas.filter(a=>a.kind==='waterBody'&&a.waterKind==='river')
   .flatMap(a=>a.polygons.map(p=>p.outer.map(xy)));
  if(channels.length&&!gold&&!terraces){

@@ -44,7 +44,7 @@ import {
   rel10dContours, rel10dPrefix,
 } from "../../elevation/terrain/contours.js";
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null,checkInput=null,backgroundTile=false){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null,checkInput=null,backgroundTile=false,contours=rel10dContours){
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -171,7 +171,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
  }
  function paintTags(terraceLabels){
- if(!rel10dContours)return;
+ if(!contours)return;
  const occupiedLabels=new Set();
  for(const {anchor,stroke,label} of terraceLabels){
   ctx.save();ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';
@@ -486,7 +486,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  checkInput?.();
  rel10dField=rel10dSurface(terraces);
  if(rel10dField){
-  riverContours=rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay);
+  riverContours=rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay,contours);
   prepareDrape();
  }
  paintTags(terraceLabels);

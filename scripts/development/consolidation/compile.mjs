@@ -135,7 +135,7 @@ const nativeReceipt = {modules:rows.size, enginePins:pins.size,
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    '07271bc0aa5f3dce72977386efc61f59d8c3a33a03af7c12a8f533dd0c04656d','Native body changed');
+    'fb8ebd0089cc56aabcdd3867e3b39bfd3e32587e9a072c596c5a346e999009c7','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
