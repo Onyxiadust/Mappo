@@ -42,7 +42,8 @@ function apply(h,...sources){
 // Keep the same seed and fixed save time throughout so a full archive
 // comparison detects any change to a saved field, including the preset.
 const brushes=[
- {name:'plants',brush:source(24,'pine',40,35),plants:16,rocks:0,bytes:2012},
+ // Batch 09 stores zero turns for new spruces. This fixture saves 34 bytes.
+ {name:'plants',brush:source(24,'pine',40,35),plants:16,rocks:0,bytes:1978},
  {name:'mixed',brush:source(35,'rock'),plants:23,rocks:11,bytes:4077}
 ];
 const unchanged=/leave the map unchanged/;

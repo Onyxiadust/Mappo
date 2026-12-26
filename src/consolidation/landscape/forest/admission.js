@@ -1,9 +1,9 @@
 // The original archive must pass the native reader before tree placement.
 // Verify the converted copy with the same admission checks before publication.
-import {accepted, admissionProof, brushHistory, canvasHistoryBytes, editorQualifiedProfile, saveCandidate} from "mappo:context";
+import {accepted, admissionProof, brushHistory, canvasHistoryBytes, editorQualifiedProfile, historyExact, saveCandidate} from "mappo:context";
 import {
   NW_ARCHIVE_LIMITS, nwCreateStructureMeter, nwDecodeNativeDocument, nwEncodeNativeDocument,
-  nwPhysicalEditMeter, nwCanonicalWorldBytes, nwEncodeCityPaletteValue, nwHostWaterDocument, nwHostFreeze,
+  nwScatterFail, nwPhysicalEditMeter, nwCanonicalWorldBytes, nwEncodeCityPaletteValue, nwHostWaterDocument, nwHostFreeze,
 } from "mappo:native";
 import {nwPlantTrees} from "./trees.js";
 import {nwEvaluateScatter} from "./scatter.js";
@@ -49,6 +49,17 @@ export function decodeForOpen(bytes,inspectGroves=false,studioDraft=false){
 // Validate the request before deriving any rows. Never publish a partial grove.
 export function scatterDocument(base,state,project,m,distribution=null){
   const {scatter:prior,...rest}=base;
+  // A blue spruce is 3.6 m across at Decor scale 1. Its largest saved
+  // radius is 3.6 * 3 / 2 = 5.4 m, or 2.7 times the 2 m brush radius.
+  // Leave historical sources readable, including their consumed cells.
+  if(editorQualifiedProfile&&distribution){
+   for(const s of state.sources){
+    if(!s.variants.some(v=>v.appearance.kind==='builtin'&&v.appearance.key==='pine'&&v.scale.max>2.7))continue;
+    const old=prior?.sources.find(o=>o.key===s.key);
+    if(!old||!historyExact(old,s,m))
+     nwScatterFail('Blue spruce scale cannot exceed 2.7× (5.4 m radius). Reduce the scale before reviewing.');
+   }
+  }
   const original=nwHostWaterDocument(state?.sources.length?{...rest,scatter:state}:rest,project,m);
   // The request has already passed nwEvaluateScatter in this phase. The
   // temporary source is never published or written to the portable file.

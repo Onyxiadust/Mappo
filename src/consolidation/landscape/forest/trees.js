@@ -25,7 +25,7 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
  if(!fresh&&!firstDensity)return document;
  // Evaluate the original mix just once. Resampling shrubs after pulling out
  // the trees can populate precisely the same grid cells a second time.
- const all=placements??(fresh?nwEvaluateScatter(scatter,project,meter,palette,plantCells).instances:[]);
+ const all=placements??(fresh?nwEvaluateScatter(scatter,project,meter,palette,plantCells,opening).instances:[]);
  const plantedSources=new Set();
  for(const row of all)if(plant(row)){
   plantedSources.add(row.sourceKey);
@@ -116,11 +116,16 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
    const model=yardModel(nwRenderPlan(project),project,result.scatter,survey,result.canvas);
    const rows=model.lots.get(freeYard).rows;
    const planted=decorations.slice();
+   const stable=v=>Math.round(v*1e8)/1e8||0;
    for(let i=decorations.length;i<rows.length;i++){
     const r=rows[i];
-    if((r.kind==='oak'||r.kind==='shrub')&&!taken.has(site(r))){
-     taken.add(site(r));planted.push(r);
-    }
+    if(r.kind!=='oak'&&r.kind!=='shrub')continue;
+    // A companion becomes a parent on the next survey. Its coordinates
+    // feed the woodland seed verbatim. Discard browser trig noise once,
+    // before the first save, never when reading an existing parent or key.
+    const row={...r,x:stable(r.x),y:stable(r.y),turn:stable(r.turn)};
+    if(taken.has(site(row)))continue;
+    taken.add(site(row));planted.push(row);
    }
    result.canvas={...result.canvas,decorations:planted};
   }

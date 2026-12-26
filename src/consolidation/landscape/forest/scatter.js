@@ -8,7 +8,7 @@ import {
   nwForestRims,
 } from "./clearance.js";
 
-export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palette=null,plantCells=null){
+export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palette=null,plantCells=null,opening=false){
  const summary=nwValidateScatterState(state,project,m,palette),entities=new Map(project.world.entities.map(e=>[e.id,e])),obstacles=[],grid=new Map(),wide=[],CELL=64;let candidates=0;const instances=[];
  const protectedIds=new Set();for(const l of project.world.policies.locks){m.spend();protectedIds.add(l.targetId);}for(const r of project.world.policies.rules){m.spend();if(r.decision==='deny')protectedIds.add(r.targetId);}
  for(const r of project.world.relations){m.spend();if(protectedIds.has(r.id)){protectedIds.add(r.sourceId);protectedIds.add(r.targetId);}}
@@ -47,7 +47,11 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
   }
   function candidate(ix,iy){const k=ix+':'+iy;if(cache.has(k))return cache.get(k);if(++candidates>131072)nwScatterFail('combined candidate allowance','RESOURCE_EXHAUSTED');m.spend(12+7*s.key.length);let row=null;cache.set(k,null);if(ix<x0||ix>x1||iy<y0||iy>y1)return null;const random=i=>nwScatterStream(s.key,s.seed,ix,iy,NW_SCATTER_SALTS[i])/4294967296;if(random(0)>=s.density)return null;let weight=random(3)*totalWeight,index=0;for(;index<variants.length-1;index++){m.spend();if(weight<variants[index].weight)break;weight-=variants[index].weight;}const v=variants[index],scale=round(v.scale.min+(v.scale.max-v.scale.min)*random(4)),r=Math.ceil(radii[index]*scale*1000)/1000,p={x:round((ix+.2+.6*random(1))*s.cellMetres),y:round((iy+.2+.6*random(2))*s.cellMetres)};const id=s.key+':'+s.seed+':'+ix+':'+iy;
    if(!allowed(p,r,cells&&isPlant(v)?id:null))return null;
-   row={id,sourceKey:s.key,x:p.x,y:p.y,radius:r,scale,rotationDegrees:round(v.rotationDegrees.min+(v.rotationDegrees.max-v.rotationDegrees.min)*random(5)),variantKey:v.key,appearance:v.appearance.kind==='builtin'?{kind:'builtin',key:v.appearance.key}:{kind:'stamp',definitionId:v.appearance.definitionId},priority:nwScatterStream(s.key,s.seed,ix,iy,NW_SCATTER_SALTS[6]),cellX:ix,cellY:iy};cache.set(k,row);return row;
+   // Review and Apply use the same turn. Do not change the stored
+   // rotation range if the user later switches back to a freely rotating tree.
+   const north=!opening&&v.appearance.kind==='builtin'&&v.appearance.key==='pine';
+   const rotationDegrees=north?0:round(v.rotationDegrees.min+(v.rotationDegrees.max-v.rotationDegrees.min)*random(5));
+   row={id,sourceKey:s.key,x:p.x,y:p.y,radius:r,scale,rotationDegrees,variantKey:v.key,appearance:v.appearance.kind==='builtin'?{kind:'builtin',key:v.appearance.key}:{kind:'stamp',definitionId:v.appearance.definitionId},priority:nwScatterStream(s.key,s.seed,ix,iy,NW_SCATTER_SALTS[6]),cellX:ix,cellY:iy};cache.set(k,row);return row;
   }
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const c=candidate(x,y);if(!c)continue;let keep=true;for(let dx=-range;dx<=range&&keep;dx++)for(let dy=-range;dy<=range;dy++){m.spend();if(dx===0&&dy===0)continue;const n=candidate(x+dx,y+dy);if(!n)continue;if(Math.hypot(c.x-n.x,c.y-n.y)<c.radius+n.radius+s.minSpacingMetres&&(n.priority<c.priority||n.priority===c.priority&&(n.cellX<c.cellX||n.cellX===c.cellX&&n.cellY<c.cellY))){keep=false;break;}}if(!keep||suppressed.has(c.id))continue;
    // Apply after priority resolution, so removing a tree at the rim
