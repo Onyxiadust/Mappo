@@ -880,8 +880,8 @@ function* nwWaterEditSteps(source,id,polygons,updates){
  const {bytes,view,planning}=nwStartGeneration('landscape',source.recipe).admit(doc);
  const next={...source,bytes,plan:view.plan,planning,...updates};
  if(source.wilderness){
-  const {instances}=nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette);
-  next.wilderness={...source.wilderness,project:doc.project,instances};
+  const instances=doc.scatter?nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette).instances:[];
+  next.wilderness={...source.wilderness,project:doc.project,palette:doc.palette,sources:doc.scatter?.sources??[],instances};
   next.summary={...source.summary,wild:{...source.summary.wild,instances:instances.length}};
  }
  return next;

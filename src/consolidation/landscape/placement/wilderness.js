@@ -2,6 +2,7 @@
 import {
   makeLine,
 } from "../editing/lines.js";
+import {nwWoodSets} from "../forest/stands.js";
 import {markAutoDecoration} from "./identity.js";
 import {
   nwDiversityWord,
@@ -28,7 +29,7 @@ export function placeWilderness({existing, limit, occupy, openGround, plan, proj
   // Keep the survey sparse on very large maps and stable between edits.
   const step=Math.max(80,(b.maxX-b.minX)/80,(b.maxY-b.minY)/80);
   const source=project?.world?.id;
-  const world=parseInt(source?.split(':').at(-1).slice(0,8),16)>>>0;
+  const world=nwWoodSets.get(existing)?.plantingSeed??(parseInt(source?.split(':').at(-1).slice(0,8),16)>>>0);
   for(let x=Math.floor(b.minX/step);x*step<b.maxX&&rows.length<limit;x++)
    for(let y=Math.floor(b.minY/step);y*step<b.maxY&&rows.length<limit;y++){
     const roll=k=>nwDiversityWord(world,'parcels','remnant:'+x+':'+y,k)/4294967296;

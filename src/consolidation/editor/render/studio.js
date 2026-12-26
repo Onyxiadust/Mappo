@@ -50,7 +50,7 @@ export function nwDrawStudioScene(scene,ctx,camera,w,h,mode,density=70){
   const doc=scene.bytes&&!wild?.project?JSON.parse(new TextDecoder().decode(scene.bytes)):null;
   const project=wild?.project??doc?.project,canvas={...(styled??doc?.canvas),decorationDensity:density};
   const scatter=wild?.sources?.length?{format:'mappo-scatter-state',formatVersion:1,requiredDomains:[NW_SCATTER_DOMAIN],sources:wild.sources}:null;
-  const planted=nwPlantTrees({scatter,canvas,project,palette:wild?.palette},wild?.instances);
+  const planted=nwPlantTrees({scatter,canvas,project,palette:wild?.palette},null,false,{studio:true,preview:true});
   const appearance=planted.canvas;
   const {instances}=nwScatterPresentation(planted.scatter,project,wild?.palette,appearance.decorations);
   entry={density,source,project,appearance,instances};

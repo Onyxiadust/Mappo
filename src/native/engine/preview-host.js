@@ -917,8 +917,8 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    const current=accepted.document.project;
    return current===prior||sameBytes(projectBytes(current),projectBytes(prior),nwCreateStructureMeter());
   },
-  open(bytes){
-   const {document,evidence}=decodeForOpen(bytes);
+  open(bytes,{studioDraft=false}={}){
+   const {document,evidence}=decodeForOpen(bytes,false,studioDraft);
    return stage(document,[],true,evidence.addedDomains);
   },
   previewScatterConversion(request){

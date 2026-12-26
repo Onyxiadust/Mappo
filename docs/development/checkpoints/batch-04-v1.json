@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "c1dfa866d0c08da0e947978308b872a9cb0e04fc",
+  "build": "dbd5a02c4aef74253d032742f4f1cf08bd5ff4d35abf0a88b3cd20cf9a27eecc",
+  "baseline": "2dd0cd2d580a8294bc50177095e0a8d1ba31d053c53345b0ab6f3349d364da98",
+  "browsers": {
+    "firefox": "153.0",
+    "chromium": "158.0.8127.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "60484910c4e4adb4acd488a8ae7d1bbc57e66914c9aa18828e1070166c51ccb6",
+    "scripts/development/consolidation/compile.mjs": "5b3b8ee9b5e5e2767f2e8e192b4c48830952608d53eb48fb2d33f4f61e7a7df5",
+    "scripts/development/preview-push-routing.mjs": "05ac67862a5a591c52d3d97345d6446c74654b22249dd7c55649b1a2402c4bb1",
+    "scripts/development/rda12b/frozen-engine.mjs": "918b2688a3608cebc17f3b2560d105061a858ccbb12deaff88a3e9340fb3067e",
+    "scripts/development/rda12b/frozen/generation-foundation.js.txt": "6eb86fe2efad8ce50b31ad6c8d74ed2152a3547e516b232b844282a4a2a2305d",
+    "scripts/development/rda12b/frozen/wild-country.js.txt": "366b02df817d7b2740303a33248ab08309528606dfcb6e6b709e29dc84982c01",
+    "src/consolidation/editor/render/studio.js": "62d36c0556601ae39c5d1ee33eb363d25b101812c5e4aed7dd910a1020dd5f9d",
+    "src/consolidation/landscape/forest/admission.js": "7cd51e89a7052e9bb6b16914680fd4a1258137fdc8a8f76b072407ddb09784c1",
+    "src/consolidation/landscape/forest/trees.js": "a9830e511d9f48762c97b97254b43266888d8b1281f6821d5d11b03b1ead182a",
+    "src/consolidation/landscape/placement/wilderness.js": "7ed1282c3482ef05cd50febd2acf075edd80e14f588576c703c70ed621a86f0c",
+    "src/consolidation/landscape/studio/roads.js": "72d3a0fc64bbce93a5658d03c7ebcf6fa9814e355515ded12880ee1c4b69744e",
+    "src/consolidation/landscape/studio/world.js": "173bdc0ecc02bc539d8755dc8aeca86e1dea906cf51bdc5fc50eaec918acd089",
+    "src/native/engine/manifest.json": "a803eba561099933503e9446b9a9d9352848436c2a8489807ebf07d37412d431",
+    "src/native/engine/preview-host.js": "75ce5e0c7a72868d4d0728ddcbbc2b8d21b62db96d8bafa781d81670c13bf1aa",
+    "src/native/generation-foundation.js": "791b15d18fedd0eb3250aed3bae88147d12154981812b72d32d100a63a176a92",
+    "src/native/mountains.js": "6a4f94d322f44f9fcd941bb0a319a9330821583565d70386811a5c6abb6d9be6",
+    "src/native/public-api.js": "10bda28ea339a2fd249cd7ca7490dbfadb3965c94c4a0ef3b5d0a251f5cde5f1",
+    "src/native/wild-country.js": "9bb6ef5622dc5b4d0874b7cb9abde8251cdca36c632f065cbdb9a3e7e49aaaca",
+    "tests/batch04/README.md": "683226c663d81ba7be38b58ecdbdd66837300891c1ecf373997fb00c811f3120",
+    "tests/batch04/browser.cjs": "8a2af5dcd039323281431940560ed7b99e095229ef62ef30a2b2e171e478c5f1",
+    "tests/batch04/native.json": "f173e223d20722cf9b8c5d4a552636b737fa7bfcff17468524c5b111d36198d2",
+    "tests/batch04/plateaus.json": "a702f16c9090271529c2fd0f566629d57122c46531995040280c1747f8464b8b",
+    "tests/batch04/reference.json": "c6cb8e31bdf7222cb335a70249f6c9d17da9f84a634ad403f69156053750a7b4",
+    "tests/batch04/world.cjs": "ff3ad43b18c3629f75f7dc32d1f339abd6f7e03db13c4c139cc2ba8831001a2c",
+    "tests/current-preview.json": "52317fb8a06c533814bb57b3766e7c594a4c727438cc72034d0d27583a7f0fce",
+    "tests/rco01/inventory/join.py": "33c6fa0c7f941be8ed594a2eaf6e5f5a15f170fbf5f2bfe6dc7e7d88cc846975",
+    "tests/rco08/README.md": "155ce7965c9577d037edc061c011da6ee4636ee15ddf2df035d6f0abb22cbe93",
+    "tests/rco08/ci.sh": "69cc2d5cb88757ab2593abb2744315f03628e1114f19f5fb02a3c654e5703faa",
+    "tests/rco08/coverage.cjs": "a5b08963cb52cd60220cd1732d92acc4e4a721e61bbb4263de9a70adc26808a2",
+    "tests/rdg04/README.md": "ca3160e003b93849277534a48fb8413093b430e9a15472c54b81e6fe28ace5ae",
+    "tests/rdg04/routing.test.mjs": "90f0fb1c879182d71196e2e44323ca32fd62e8ec20c47a3da44e6b7f4d905b85",
+    "tests/rdg05/README.md": "9fe9e4532a9fe85b84a59e4d55c8514179e644eb135043f19588f3313674bc22",
+    "tests/rdg05/evidence.test.mjs": "ce01687e296ae47232b9311b42ddd00759e80cbb8dc5338f2ee9a7588841f5fa"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "5dbaee588d26af84169d48d5d11e15ae2b611466cd19fbadad398d45707bbd75",
+    "sourceAndTests": 620,
+    "cases": [
+      "GEN-01",
+      "GEN-02",
+      "GEN-03",
+      "GEN-04",
+      "GEN-07",
+      "GEN-21"
+    ]
+  },
+  "milestone": "BATCH-04",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 04 · Keep forests editable through Studio handoff",
+  "persistenceChanged": false,
+  "scope": [
+    "Retain verified forest sources in Studio drafts",
+    "Synchronize local edits and preview the complete accepted grove",
+    "Publish editable plants and use the same defaults and deterministic companion sites for public reset"
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch04/world.cjs HTML SHA256 water",
+    "node --expose-internals tests/batch04/world.cjs HTML SHA256 sequence",
+    "node --expose-internals tests/batch04/world.cjs HTML SHA256 plateaus",
+    "node --expose-internals tests/batch04/browser.cjs HTML SHA256 firefox edits",
+    "node --expose-internals tests/batch04/browser.cjs HTML SHA256 chromium edits",
+    "node --expose-internals tests/batch04/browser.cjs HTML SHA256 firefox reset",
+    "node --expose-internals tests/batch04/browser.cjs HTML SHA256 chromium reset"
+  ],
+  "results": [
+    "Five lakes, two rivers and 0%, 1%, 75% cover passed. Sand, settlement and combined edit sequences retained editable groves.",
+    "All 125 w2nd plants appeared in the preview after expansion. Installation and reopen matched.",
+    "Zero wet centers remained from six sites on the expanded shoreline. The neighboring oak survived. Invalid expansion was refused.",
+    "Firefox and Chromium retained 988 plants on default reset and 761 at 35% decoration density, 60% ground coverage and 65% ground detail.",
+    "Independent source and extracted ZIP builds matched the HTML and receipt. Missing public-api.js stopped the compiler.",
+    "Historical build and verification, source coverage, 7 native checks, 38 routing checks, 12 assessment checks, 9 Batch 03 cases and both Wildmere regressions passed locally."
+  ],
+  "limits": [
+    "Scenery overrides are session settings. Recheck recipe persistence during Batch 09.",
+    "Firefox crashed twice on immediate navigation after reset. Waiting for camera completion before reloading passed. Immediate reload remains unaddressed.",
+    "No GitHub push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-04-source-and-tests.zip": {
+      "sha256": "beafe14e2ff3cc9ddfdc585feff151b095069138bfcebbc458d687820a8d10d9",
+      "bytes": 3034289
+    },
+    "MappoStudio-BATCH-04.html": {
+      "sha256": "dbd5a02c4aef74253d032742f4f1cf08bd5ff4d35abf0a88b3cd20cf9a27eecc",
+      "bytes": 4643633
+    }
+  }
+}

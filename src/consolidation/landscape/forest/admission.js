@@ -8,10 +8,12 @@ import {
 import {nwPlantTrees} from "./trees.js";
 import {nwEvaluateScatter} from "./scatter.js";
 
-export function decodeForOpen(bytes,inspectGroves=false){
+export function decodeForOpen(bytes,inspectGroves=false,studioDraft=false){
   const m=editorQualifiedProfile&&bytes?.byteLength>NW_ARCHIVE_LIMITS.bytes/4?nwPhysicalEditMeter(12000000):nwCreateStructureMeter();
   const original=admissionProof(m,()=>nwDecodeNativeDocument(bytes,m));
-  if(!editorQualifiedProfile)return original;
+  // A private Studio transaction needs the original validated recipe.
+  // Only the editor handoff converts the generated plants into decorations.
+  if(!editorQualifiedProfile||studioDraft)return original;
   if(inspectGroves){
    // The scatter evaluator records only mixed brushes here. A consumed
    // brush already reserves every planted cell, even after a user clears

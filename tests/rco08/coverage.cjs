@@ -17,6 +17,7 @@ extraNames.splice(extraNames.indexOf('nwForestInputs'),0,'autoDecorationSources'
 extraNames.splice(extraNames.indexOf('nwForestInputs')+1,0,'yardTransaction');
 changed.splice(changed.indexOf('decorTabs'),0,'nwPlacementReason');
 changed.splice(changed.indexOf('nwMountainWorld'),0,'nwStudioDialog');
+changed.splice(changed.indexOf('decoratedWorld'),0,'nwStudioRoadSteps');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');

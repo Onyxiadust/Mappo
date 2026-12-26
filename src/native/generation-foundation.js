@@ -27,7 +27,7 @@ export function nwOpenStudioDraft(bytes){
    return saved.host;
  }
  const host=nwCreateEditorHost();
- host.open(bytes);
+ host.open(bytes,{studioDraft:true});
  return host;
 }
 
@@ -82,7 +82,7 @@ export function nwStartGeneration(mode,p,source=null){
   }
   const m=nwAdmissionMeter(after),encode=()=>nwEncodeNativeDocument(doc,m);
   const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();
-  host.open(bytes);
+  host.open(bytes,{studioDraft:mode==='landscape'});
   if(checkEditor)checkEditor(host);
   const view=host.view(),counts={bands:0,waters:0,buildings:0,auxiliary:0,roads:0,parcels:0};
   for(const e of view.document.project.world.entities){
@@ -109,7 +109,7 @@ const nwSurveyViews=new WeakMap();
 export function nwRestoreStudioSurvey(terrain){
  if(!nwSurveyViews.has(terrain.planning))nwSurveyViews.set(terrain.planning,()=>{
   const host=nwCreateEditorHost();
-  host.open(terrain.bytes);
+  host.open(terrain.bytes,{studioDraft:true});
   return host.view();
  });
  return terrain;

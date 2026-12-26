@@ -64,7 +64,7 @@ export function* nwStudioRoadSteps(source,id,settings){
  const result={...source,roadSettings,bytes,plan:view.plan,planning,propertyCanvas:doc.canvas};
  if(source.wilderness){
   const instances=doc.scatter?nwEvaluateScatter(doc.scatter,doc.project,nwCreateStructureMeter(),doc.palette).instances:[];
-  result.wilderness={...source.wilderness,project:doc.project,palette:doc.palette,instances};
+  result.wilderness={...source.wilderness,project:doc.project,palette:doc.palette,sources:doc.scatter?.sources??[],instances};
   result.summary={...source.summary,wild:{...source.summary.wild,instances:instances.length}};
  }else result.roadPalette=doc.palette;
  return result;

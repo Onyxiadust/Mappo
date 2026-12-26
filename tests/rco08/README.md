@@ -1,6 +1,6 @@
 # MappoStudio · Current local preview
 
-See [Batch 03](../batch03/README.md) for mixed grove compatibility, [RW-17](../rw17/README.md) for safe saves and reloads, [RW-16](../rw16/README.md) for Generation Studio draft recovery, [RDG-11](../rdg11/README.md) for Crownreach Max history and preview identification, [RDG-10](../rdg10/README.md) for decoration and capacity regressions, [RDG-08](../rdg08/README.md) for decoration Undo and Redo, [RDG-07](../rdg07/README.md) for automatic decoration edits, [RDG-06B](../rdg06b/README.md) for mixed forest placement and Review, [RDG-06](../rdg06/README.md) for the direct movement and history checks and [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
+See [Batch 04](../batch04/README.md) for editable Studio forests and handoff, [Batch 03](../batch03/README.md) for mixed grove compatibility, [RW-17](../rw17/README.md) for safe saves and reloads, [RW-16](../rw16/README.md) for Generation Studio draft recovery, [RDG-11](../rdg11/README.md) for Crownreach Max history and preview identification, [RDG-10](../rdg10/README.md) for decoration and capacity regressions, [RDG-08](../rdg08/README.md) for decoration Undo and Redo, [RDG-07](../rdg07/README.md) for automatic decoration edits, [RDG-06B](../rdg06b/README.md) for mixed forest placement and Review, [RDG-06](../rdg06/README.md) for the direct movement and history checks and [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
 
 ## Build the offline editor
 
@@ -39,6 +39,7 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 
 Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. Local runs create a fresh source export and remove their temporary directory on exit. Hosted runs use the [RDG-05 verified builds](../rdg05/README.md). The current browser checks test observable behavior. The historical paired comparison scripts remain available for investigation.
 
+- batch04-water, batch04-sequence and batch04-plateaus check local edits, shore exclusion, handoff and reopen. batch04-studio-firefox and batch04-studio-chromium check Undo and public reset.
 - batch03-history checks mixed grove placement, prop identities, suppression limits and the exact Undo cost.
 - batch03-groves-firefox and batch03-groves-chromium check layout choices on Open and verify that a single birch edit preserves automatic scenery.
 - rw17-capacity checks generated names and complete save sizes at the archive limit, including the camera and workspace.

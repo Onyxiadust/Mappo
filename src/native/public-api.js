@@ -161,7 +161,10 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
  }
  function acceptTown(bytes,text,landscape=false){
   const base=view(),result=requestOpen(bytes,'generate');
-  active=null;lastAttempt=null;stagedTown=null;generation=Object.freeze({text,landscape});
+  // These are session settings, independent of the portable recipe.
+  const canvas=landscape?result.document?.canvas:null;
+  const scenery=canvas?{decorationDensity:canvas.decorationDensity,groundCoverage:canvas.groundCoverage,groundDetail:canvas.groundDetail??100}:undefined;
+  active=null;lastAttempt=null;stagedTown=null;generation=Object.freeze({text,landscape,scenery});
   return receipt(result,base?.revision??0,'generate');
  }
  function previewTown(q){
@@ -198,7 +201,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    return acceptTown(buildTown(p).bytes,JSON.stringify(p));
   }
   const spec=generationInput(q,reset);
-  if(reset&&spec.landscape)return acceptTown(landscapeRequest(spec.text,nwMountainWorld).bytes,spec.text,true);
+  if(reset&&spec.landscape)return acceptTown(landscapeRequest(spec.text,p=>nwMountainWorld(p,spec.scenery)).bytes,spec.text,true);
   if(reset&&spec.text)return acceptTown(buildTown(readPreset(spec.text)).bytes,spec.text);
   const base=view(),result=requestGenerate(spec);
   active=null;lastAttempt=null;generation=Object.freeze({...spec});

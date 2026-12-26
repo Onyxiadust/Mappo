@@ -108,7 +108,10 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
    // Use a private survey input so the placement pass cannot be reused by
    // the editor or worker after the document is committed.
    const survey=instances.slice();
-   nwWoodSets.set(survey,{...woods,planting:true,key:'plant:'+woods.key});
+   // Persistent Studio companions must not depend on a newly allocated
+   // world ID. Existing saves and manual brushes keep their own layout.
+   const plantingSeed=options.studio?scatter?.sources[0]?.seed:undefined;
+   nwWoodSets.set(survey,{...woods,planting:true,plantingSeed,key:'plant:'+woods.key});
    nwForestInputs.set(survey,{palette,scatter:result.scatter});
    const model=yardModel(nwRenderPlan(project),project,result.scatter,survey,result.canvas);
    const rows=model.lots.get(freeYard).rows;
@@ -122,5 +125,5 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
    result.canvas={...result.canvas,decorations:planted};
   }
  }
- return placements&&!options.plantCells?result:nwAppearanceDocumentCapabilities(result,meter);
+ return options.preview||placements&&!options.plantCells?result:nwAppearanceDocumentCapabilities(result,meter);
 }

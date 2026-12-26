@@ -255,9 +255,8 @@ export function nwWildCountry(city,p,tune={},cache=null){
 }
 
 
-// Forest edits stay separate from the accepted map and preset. Moving a
-// handle only changes the ground preview. Keep the original scattered trees
-// for undo and defer a fresh distribution until a deliberate reroll.
+// Commit the new mask on a private draft before displaying it. The parent
+// city stays available for Undo. Use world consumes this exact distribution.
 export function nwForestOutline(city,key,polygons){
  const wild=city.wilderness,layer=wild?.forestLayers.get(key);
  if(!layer)throw Error('Choose a forest.');
@@ -265,7 +264,7 @@ export function nwForestOutline(city,key,polygons){
  nwValidatePaletteShape(shape,nwCreateStructureMeter());
  const drafts=new Map(city.forestDrafts);
  drafts.set(key,shape);
- return {...city,forestDrafts:drafts};
+ return nwCommitForests({...city,forestDrafts:drafts});
 }
 
 function forestPaint(palette,changes){
@@ -275,15 +274,7 @@ function forestPaint(palette,changes){
 }
 
 export function nwForestPreview(city){
- const wild=city.wilderness;
- if(!city.forestDrafts?.size)return wild;
- const paint=new Map();
- for(const [key,shape] of city.forestDrafts)paint.set(wild.forestLayers.get(key),shape);
- const instances=wild.instances.filter(tree=>{
-  const shape=city.forestDrafts.get(tree.sourceKey);
-  return !shape||nwGeometryPointLocation({x:tree.x,y:tree.y},shape.polygons,nwCreateStructureMeter())==='inside';
- });
- return {...wild,palette:forestPaint(wild.palette,paint),instances};
+ return city.wilderness;
 }
 
 // Preserve the generated recipe for a true reset and absolute (not
@@ -331,7 +322,7 @@ function* nwForestSteps(city,key,seed,settings){
  const wild=city.wilderness,doc=JSON.parse(new TextDecoder().decode(city.bytes));
  const drafts=new Map(city.forestDrafts),paint=new Map(),forestSettings=new Map(city.forestSettings);
  for(const k of key===null?[...drafts.keys()]:[key]){
-  const layer=wild.forestLayers.get(k),source=doc.scatter.sources.find(s=>s.key===k);
+  const layer=wild.forestLayers.get(k),source=doc.scatter?.sources.find(s=>s.key===k);
   const ground=doc.palette.paintLayers.find(l=>l.key==='wild')?.operations.find(o=>o.key===layer);
   if(!source||!ground||source.operations[0]?.key!=='grove')throw Error('Forest is no longer available.');
   if(drafts.has(k)){
