@@ -1345,7 +1345,9 @@ export function twoThousandOperationCases(input){
 
 // Portable Node/compiled-browser engine witness. Complete worlds stay within
 // the current process; only scalar outcomes and bounded effects leave it.
-export function runTwoThousandOperation(create,input,spec){
+// Archived hosts retain their fixed budgets. The maintained editor alone
+// opts into the Batch 07 profile for the two full land cases.
+export function runTwoThousandOperation(create,input,spec,{flatLand=false}={}){
  const check=(v,s)=>{if(!v)throw Error('Two Thousand qualification: '+s);},stable=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x),equal=(a,b)=>stable(a)===stable(b),times={},clock=(k,f)=>{const t=performance.now(),before=k==='open'?null:h.view(),history=k==='open'?null:h.history();try{return f();}catch(e){if(before)check(h.view()===before&&equal(h.history(),history),'Refusal changed accepted city/history at '+k);throw e;}finally{times[k]=performance.now()-t;}};
  let n=600000;const h=create({entropy:()=>String(++n).padStart(32,'0'),now:()=> '2026-12-06T00:00:00.000Z'}),bytes=new TextEncoder().encode(JSON.stringify(input.document));clock('open',()=>h.open(bytes));
  const before=h.view(),history=h.history();let stage='review',r,accepted,undoWork;const preview=()=>h[spec.method](spec.request,...spec.args);
@@ -1353,7 +1355,7 @@ export function runTwoThousandOperation(create,input,spec){
  try{
   r=clock('firstReview',preview);check(h.view()===before&&equal(h.history(),history),'Review mutated accepted state');h.cancelMove();check(h.view()===before&&equal(h.history(),history),'Cancel mutated accepted state');
   r=clock('repeatReview',preview);stage='apply';accepted=clock('apply',()=>h.applyMove(r,r.effects.map(e=>e.id)));row.work=h.attemptWork();check(row.work.review.success&&row.work.apply.success,'Missing successful charged work');const w=before.document.project.world;
-  const limit=spec.method==='previewLand'?Math.max(2000000,160*(w.entities.length+w.relations.length)):2000000;
+  const limit=flatLand&&spec.method==='previewLand'?Math.max(2000000,160*(w.entities.length+w.relations.length)):2000000;
   check(row.work.review.limit===limit&&row.work.apply.limit===2*limit&&row.work.review.spent<=2000000&&row.work.apply.spent<=4000000,'Changed edit budget');
   stage='undo';clock('undo',()=>h.undo());undoWork=h.historyWork();row.undoWork=undoWork;const expected=structuredClone(before.document.project);expected.world.allocation=accepted.document.project.world.allocation;check(equal(h.view().document.project,expected),'Undo changed original world or consumed allocation');
   stage='redo';clock('redo',()=>h.redo());row.redoWork=h.historyWork();check(equal(h.view().document.project,accepted.document.project),'Redo differs from accepted product');check(undoWork.success&&row.redoWork.success,'Replay incomplete');
