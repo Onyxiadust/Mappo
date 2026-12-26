@@ -175,10 +175,17 @@ export function nwStudioDialog(doc,view,busy,install){
   // and the idle worker until close so the preview can remain interactive.
   studio.activate();earth.open(next);
  }
+ // Studio owns its draft separately from the accepted map. Check the
+ // live state so asynchronous previews, cancellations and Undo are covered.
+ function warnOnLeave(event){
+  if(!dialog.open||!earth.hasDraft())return;
+  event.preventDefault();event.returnValue=true;
+ }
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  dialog.addEventListener('close',()=>{
   if(dialog.open)return;
+  doc.defaultView.removeEventListener('beforeunload',warnOnLeave);
   studio.reset();earth.stop();
   countryCoverage=view()?.document?.canvas?.groundCoverage??countryDefault;syncCountry();
   const coverageControl=doc.getElementById('nw-display-coverage');
@@ -188,6 +195,10 @@ export function nwStudioDialog(doc,view,busy,install){
   if(slider){slider.value=vergeDensity;slider.oninput()}
  });
  return {
-  open(){current=view();earth.beginSession();dialog.showModal();studio.activate();earth.open();}
+  open(){
+   current=view();earth.beginSession();dialog.showModal();
+   doc.defaultView.addEventListener('beforeunload',warnOnLeave);
+   studio.activate();earth.open();
+  }
  };
 }

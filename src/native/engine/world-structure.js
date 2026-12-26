@@ -86,6 +86,9 @@ function nwArray(v,max,label,m,min=0){
 }
 function nwChoice(v,choices,label){if(!choices.includes(v))nwFail(label);return v;}
 function nwText(v,max,label){if(typeof v!=='string'||!v.trim()||v.length>max)nwFail(label);return v;}
+export function nwValidWorldName(name){
+ return typeof name==='string'&&name.length<=256&&name.isWellFormed()&&!!name.trim();
+}
 function nwSafe(v,min,label){if(!Number.isSafeInteger(v)||v<min)nwFail(label);return v;}
 function nwNumber(v,min,max,label){if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||Object.is(v,-0))nwFail(label,typeof v==='number'&&Number.isFinite(v)&&['x','y'].includes(label)&&(v<min||v>max)?'GEOMETRIC_CONFLICT':'INVALID_INPUT');return v;}
 function nwPositive(v,max,label){nwNumber(v,0,max,label);if(v===0)nwFail(label);return v;}
@@ -272,7 +275,8 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  nwRecord(project,['schemaVersion','world'],'project',m);if(project.schemaVersion!==12)nwFail('schema version');
  const w=nwRecord(project.world,['id','name','units','coordinateSystem','allocation','entities','relations','policies'],'world',m);
  if(typeof w.id!=='string'||!/^w:[a-f0-9]{32}$/.test(w.id))nwFail('world identity');
- nwText(w.name,256,'world name');nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
+ if(!nwValidWorldName(w.name))nwFail('world name');
+ nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
  allocation.admitted=ids;
  let lots=0,wings=0;
@@ -326,7 +330,7 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
 export function nwEmptyProject(worldNamespace,allocationNamespace,name){
  nwNamespace(worldNamespace);nwNamespace(allocationNamespace);
  if(worldNamespace===allocationNamespace)nwFail('distinct world and allocator identity required');
- nwText(name,256,'world name');
+ if(!nwValidWorldName(name))nwFail('world name');
  return {schemaVersion:12,world:{id:'w:'+worldNamespace,name,units:'m',coordinateSystem:'cartesian-xyz',allocation:{version:1,namespaces:[{namespace:allocationNamespace,highWater:0}]},entities:[],relations:[],policies:{profile:'adaptive-clearance',rules:[],locks:[]}}};
 }
 

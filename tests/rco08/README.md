@@ -1,6 +1,6 @@
 # MappoStudio · Current local preview
 
-See [RW-16](../rw16/README.md) for Generation Studio draft recovery, [RDG-11](../rdg11/README.md) for Crownreach Max history and preview identification, [RDG-10](../rdg10/README.md) for decoration and capacity regressions, [RDG-08](../rdg08/README.md) for decoration Undo and Redo, [RDG-07](../rdg07/README.md) for automatic decoration edits, [RDG-06B](../rdg06b/README.md) for mixed forest placement and Review, [RDG-06](../rdg06/README.md) for the direct movement and history checks and [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
+See [RW-17](../rw17/README.md) for safe saves and reloads, [RW-16](../rw16/README.md) for Generation Studio draft recovery, [RDG-11](../rdg11/README.md) for Crownreach Max history and preview identification, [RDG-10](../rdg10/README.md) for decoration and capacity regressions, [RDG-08](../rdg08/README.md) for decoration Undo and Redo, [RDG-07](../rdg07/README.md) for automatic decoration edits, [RDG-06B](../rdg06b/README.md) for mixed forest placement and Review, [RDG-06](../rdg06/README.md) for the direct movement and history checks and [RW-15](../rw15/README.md) for forest generation, brush and editing checks.
 
 ## Build the offline editor
 
@@ -39,6 +39,8 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 
 Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. Local runs create a fresh source export and remove their temporary directory on exit. Hosted runs use the [RDG-05 verified builds](../rdg05/README.md). The current browser checks test observable behavior. The historical paired comparison scripts remain available for investigation.
 
+- rw17-capacity checks generated names and complete save sizes at the archive limit, including the camera and workspace.
+- rw17-save-firefox and rw17-save-chromium check reload warnings, pending artwork, recovery and report consent.
 - rw16-studio-firefox and rw16-studio-chromium check draft recovery, replacement consent, terrain-only installation, seed validation and startup rerolls.
 - rdg11-crown checks 100 consecutive Crownreach Max additions and exact history replay. The planner also runs the lightweight selector and archive bounds checks.
 - rdg10-brush-wild, rdg10-brush-harvest, rdg10-brush-firefox, rdg10-brush-chromium, rdg10-capacity, rdg10-scenery and rdg10-crown exercise brush retention, copy admission, scenery and large map edits.

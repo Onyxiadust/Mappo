@@ -126,7 +126,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  diagnosticHeadline.id='nw-diagnostic-headline';diagnosticObjects.id='nw-diagnostic-objects';el('nw-diagnostic-evidence-empty').after(diagnosticObjects);diagnosticIssues.id='nw-diagnostic-issues';diagnosticIssues.setAttribute('aria-label','Why the edit stopped and what to try');diagnosticTechnical.id='nw-diagnostic-technical';diagnosticTechnicalTitle.textContent='Technical details and rejected attempts';diagnosticTechnical.append(diagnosticTechnicalTitle);
  for(const id of ['nw-diagnostic-code','nw-diagnostic-message','nw-diagnostic-precision','nw-diagnostic-causes','nw-diagnostic-evidence'])diagnosticTechnical.append(el(id));
  diagnosticPanel.prepend(diagnosticHeadline,diagnosticIssues);diagnosticPanel.append(diagnosticTechnical);diagnosticPanel.setAttribute('aria-live','polite');
- let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost(),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,selectedId=null,gesture=null,review=null,nudge=null;
+ let collection=null,imagery=null,paletteDesk=null,groundPaint=null,styleExchange=null;const host=nwCreateEditorHost({saveWorkspace}),presentation=nwCreatePresentation();let camera=null,canvasCenter=null,layoutFitPending=false,selectedId=null,gesture=null,review=null,nudge=null;
  let bridgeWidgetCache=null;let diagnosticError=null,diagnosticCache=null,replicationClipboard=null,clipboardCache=null,weldPick=null,bridgePick=null,roadDraft=null,roadContextPoint=null,roadSplitContext=null,insertContextPoint=null,vertexContextPoint=null,ringContextPoint=null;
  const placement=nwLivePlacement(doc,canvas,queuePaint);
  let completingTerrain=false,terrainInfo=null,landDraft=null,insertionDraft=null,stampDraft=null,waterControlTarget=null;
@@ -255,6 +255,17 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   backupWarning.hidden=!warning||!!protectedNow;
   backupText.textContent=backupWarning.hidden?'':warning+' '+(storageIssue?'Recovery cannot be verified.':latest?'Last recoverable city is “'+latest.name+'”.':'No recoverable city.')+' Pending edits are excluded.';
  }
+ // Approval belongs to the city and the actual checkpoint contents.
+ // Keep the session's checkpoint preference separate from both permissions.
+ const consent=el('nw-recovery-consent'),includeWorld=el('nw-report-world');
+ let approvedRecovery=null;
+ function clearRecoveryConsent(){
+  consent.checked=false;approvedRecovery=null;
+ }
+ function resetMapConsent(){
+  clearRecoveryConsent();includeWorld.checked=false;
+  el('nw-report-preview').textContent='';
+ }
  function syncRecovery(){
   try{
    const state=recovery.checkpoints();
@@ -264,6 +275,9 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    inventory=null;
    storageIssue=error.message==='Ambiguous recovery generations'?'Conflicting checkpoint generations.':'Local storage unavailable.';
   }
+  if(approvedRecovery&&(!inventory||inventory.damaged!==approvedRecovery.damaged||
+     inventory.rows.length!==approvedRecovery.rows.length||
+     inventory.rows.some((row,i)=>row!==approvedRecovery.rows[i])))clearRecoveryConsent();
   if(!inventory?.rows.includes(protectedRow))protectedRow=null;
   el('nw-recovery-restore').disabled=!inventory?.present;
   el('nw-recovery-previous').disabled=!inventory||inventory.rows.length<2;
@@ -338,11 +352,12 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   },error,{stage:'command'});
  }
  function finishAccepted(result,reason,presentation){
+  if(reason==='open'||reason==='generate')resetMapConsent();
   replacement.accepted(result,reason,starting,restoringRecovery);
   placement.clear();insertionDraft=null;stampDraft=null;review=null;nudge=null;vertexKeys=[];vertexBase=null;
   presenting=true;
   try{return nwFinishAccepted(result,{present:presentation,repair:v=>{clearReview();show(v,true);},notify:()=>{integration.publish(reason);scheduleRecovery();},report:(e,c)=>integration.reportFault(e,c)});}
-  finally{presenting=false;}
+  finally{presenting=false;syncLeaveGuard();}
  }
  function diagnosticOverlay(view){
   if(diagnosticCache?.view===view&&diagnosticCache.error===diagnosticError&&diagnosticCache.review===review)return diagnosticCache.overlay;
@@ -1881,7 +1896,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   decide(button===copy?'save':button===discard?'discard':'cancel');
  },true);
  function pendingWork(){
-  return !!(review||gesture||roadDraft||landDraft||insertionDraft||stampDraft||bridgePick||weldPick||
+  const pack=artworkPacks?.open&&artworkPacks.ownership();
+  return !!(pack?.reading||pack?.retained||review||gesture||roadDraft||landDraft||insertionDraft||stampDraft||bridgePick||weldPick||
    imagery?.drawing||collection?.placing||scatterEditor?.pending||matchingEditor?.dirty||appearanceEditor?.draftActive||
    artworkEditor?.draftActive||themeEditor?.draftActive||artworkImporter?.draftActive||
    presetEditor?.draftActive||presetUpdatesEditor?.draftActive||artworkUpdatesEditor?.draftActive||
@@ -1893,6 +1909,30 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   present(title,choose){question.textContent=title;decision=choose;prompt.showModal();stay.focus();},
   dismiss,saveCopy,stale:()=>status('City or request changed. Try again.'),reportError
  });
+ // Browser prompts are best effort. The callback reads live state, even
+ // if a draft was cancelled or an Undo reached the saved map this turn.
+ let guarding=false;
+ function warnOnLeave(event){
+  if(!replacement.needsProtection())return;
+  event.preventDefault();event.returnValue=true;
+ }
+ function syncLeaveGuard(){
+  const required=replacement.needsProtection(true);
+  if(guarding===required)return;
+  guarding=required;
+  if(required)win.addEventListener('beforeunload',warnOnLeave);
+  else win.removeEventListener('beforeunload',warnOnLeave);
+ }
+ // Some tools consume the event before it bubbles. Check again after
+ // their handler has staged or discarded its draft. Never poll on a frame.
+ let guardTimer=null;
+ function updateAfterInput(){
+  if(guardTimer!==null)return;
+  guardTimer=win.setTimeout(()=>{guardTimer=null;syncLeaveGuard();},0);
+ }
+ for(const type of ['input','change','click','pointerdown','pointerup','pointercancel','keydown','drop']){
+  doc.addEventListener(type,updateAfterInput,true);
+ }
  // Invalidate a read even if a draft is edited and then cancelled.
  function invalidate(e){if(e.target!==picker&&!prompt.contains(e.target))replacement.invalidate();}
  for(const type of ['input','change','pointerdown','keydown'])doc.addEventListener(type,invalidate,true);
@@ -2632,7 +2672,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
     el('nw-failed-request-panel').hidden=false;
    }
    reportError(e);throw e;
-  }
+  }finally{syncLeaveGuard();}
  }
  function preview(){
   clearReview();
@@ -3233,7 +3273,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  }
  function requestPublicCancel(expected){
   if(gesture||review!==expected||!host.isReviewCurrent(expected))throw new NwDiagnosticError('STALE_REVIEW','Mappo API: stale review or active pointer gesture',{},'editor');
-  clearReview();paint();success('Move canceled','Edit canceled');
+  clearReview();syncLeaveGuard();paint();success('Move canceled','Edit canceled');
  }
  function requestPublicHistory(direction){
   requireSettledTerrainDraft();
@@ -3416,21 +3456,30 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(state.present)recoveryStatus('Existing checkpoints retained until next accepted edit');
   else scheduleRecovery();
  });
+ consent.addEventListener('change',()=>{
+  approvedRecovery=null;
+  if(consent.checked)approvedRecovery=syncRecovery();
+ });
  function restoreRecovery(previous){
-  if(!el('nw-recovery-consent').checked){recoveryStatus('Confirm replacing the current world first');return;}
+  if(!consent.checked||!approvedRecovery){recoveryStatus('Confirm replacing the current world first');return;}
   if(review||gesture||roadDraft||landDraft||insertionDraft||stampDraft){blocked();return;}
   const request=replacement.begin();
   const refuse=error=>{syncRecovery();recoveryStatus('Recovery refused; current city retained');reportError(error);};
   try{
    const chosen=recovery.readInfo(previous);if(!chosen)throw Error('No recovery checkpoint');
    const text=archiveText(chosen.bytes);
+   const approved=approvedRecovery.rows[previous?1:0];
+   if(!approved||approved.generation!==chosen.generation||approved.text!==text||
+      approvedRecovery.damaged!==chosen.damaged){
+    clearRecoveryConsent();throw Error('Checkpoint changed. Choose it again.');
+   }
    request.offer(previous?'Restore previous checkpoint':'Restore latest checkpoint',()=>{
     const latest=recovery.readInfo(previous);
-    if(!el('nw-recovery-consent').checked||!latest||latest.generation!==chosen.generation||
+    if(!consent.checked||!approvedRecovery||!latest||latest.generation!==chosen.generation||
        latest.source!==chosen.source||archiveText(latest.bytes)!==text)throw Error('Checkpoint changed. Choose it again.');
     restoringRecovery=true;try{integration.api.world.importArchive({text,replace:true});}finally{restoringRecovery=false;}
     cancelRecovery();
-    el('nw-recovery-consent').checked=false;
+    clearRecoveryConsent();
     protectedRow=syncRecovery()?.rows.find(row=>row.generation===chosen.generation&&row.text===text)??null;
     if(el('nw-status').textContent==='Native archive opened')success('Local recovery checkpoint restored','Map restored from local backup');
     recoveryStatus(chosen.source==='fallback'?'Recovered surviving checkpoint · other generation unreadable':chosen.source==='previous'?'Previous checkpoint restored':'Latest checkpoint restored');
@@ -3448,7 +3497,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  el('nw-recovery-restore').addEventListener('click',()=>restoreRecovery(false));
  el('nw-recovery-previous').addEventListener('click',()=>restoreRecovery(true));
  el('nw-recovery-clear').addEventListener('click',()=>{
-  cancelRecovery();recoveryEnabled=false;el('nw-recovery-enable').checked=false;el('nw-recovery-consent').checked=false;
+  cancelRecovery();recoveryEnabled=false;el('nw-recovery-enable').checked=false;clearRecoveryConsent();
   try{
    recovery.clear();lastFailure='';syncRecovery();recoveryStatus('Local checkpoints cleared');
   }catch(error){syncRecovery();recoveryStatus('Checkpoint clear incomplete');reportError(error);}
@@ -3456,14 +3505,14 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  win.addEventListener('pagehide',()=>flushRecovery(queued));
  // Firefox can restore checkbox state across reloads. A new page must
  // never inherit opt-in or replacement consent from a previous session.
- for(const id of ['nw-recovery-enable','nw-recovery-consent'])el(id).setAttribute('autocomplete','off');
+ for(const id of ['nw-recovery-enable','nw-recovery-consent','nw-report-world'])el(id).setAttribute('autocomplete','off');
  win.addEventListener('pageshow',event=>{
-  el('nw-recovery-enable').checked=recoveryEnabled;el('nw-recovery-consent').checked=false;
+  el('nw-recovery-enable').checked=recoveryEnabled;resetMapConsent();syncLeaveGuard();
   if(event.persisted){notice='';syncRecovery();}
  });
  win.addEventListener('storage',event=>{
   if(event.key===null||event.key===NW_CHECKPOINT_KEY||event.key===NW_CHECKPOINT_ALTERNATE_KEY){
-   notice='';syncRecovery();
+   clearRecoveryConsent();notice='';syncRecovery();
   }
  });
  syncRecovery();
@@ -3472,12 +3521,16 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(layoutFitPending||!camera)paint();
   return {...dimensions(),camera:{...camera}};
  });
+ // Use the very same workspace for edit admission and Save map.
+ function saveWorkspace(){
+  return {schemaVersion:2,view:{camera:{...(camera??nwFitCamera(host.view().plan.bounds,1,1))},fitOnLoad:!camera}};
+ }
  function saveCopy(){
   const revision=host.view().revision,pending=pendingWork();
   try{
    // Layout callbacks queue a refit; an immediate save must never serialize an empty camera.
    if(layoutFitPending||!camera)paint();
-   const bytes=integration.api.world.exportArchive({schemaVersion:2,view:{camera:{...(camera??nwFitCamera(host.view().plan.bounds,1,1))},fitOnLoad:!camera}});
+   const bytes=integration.api.world.exportArchive(saveWorkspace());
    const url=URL.createObjectURL(new Blob([bytes],{type:'application/json'})),a=doc.createElement('a');
    a.href=url;a.download='new-world.mappo.json';a.click();win.setTimeout(()=>URL.revokeObjectURL(url),1000);status('Download prepared for revision '+revision+'.'+(pending?' Pending edits were excluded.':''),
     false,pending?'warning':'success',pending?'Map download prepared without pending edits':'Map download prepared');

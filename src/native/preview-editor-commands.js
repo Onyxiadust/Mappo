@@ -114,11 +114,14 @@ export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProj
   }
   supersede();
  }
- function protectedWork(owner,hasDraft){
+ function protectedWork(owner,hasDraft,quick=false){
   if(!owner)return false;
   if(hasDraft||!original||original.session!==owner.session)return true;
   const current=owner.document,prior=original.document;
   if(current===prior)return false;
+  // Arming a navigation guard should never serialize the project. Only a
+  // real attempt to leave needs to distinguish an exact Undo from an edit.
+  if(quick)return true;
   // Replay can reorder records. Use the same indexed validation as Open.
   if(!matchesProject(prior.project))return true;
   return [...new Set([...Object.keys(current),...Object.keys(prior)])].some(key=>
@@ -148,5 +151,8 @@ export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProj
   }
   return Object.freeze({current,offer});
  }
- return Object.freeze({begin,accepted,supersede,invalidate});
+ // Opening a file establishes a clean reference. A requested download
+ // and automatic checkpoints cannot confirm persistence to the user's disk.
+ function needsProtection(quick=false){return protectedWork(view(),pending(),quick);}
+ return Object.freeze({begin,accepted,supersede,invalidate,needsProtection});
 }

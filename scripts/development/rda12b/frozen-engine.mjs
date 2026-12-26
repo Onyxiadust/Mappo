@@ -14,10 +14,12 @@ const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
 const original=new Set(['preview-host.js','world-archive.js','world-history-bytes.js',
- 'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js']);
+ 'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['public-api.js','cbf76fd73990965025282709b77b347dbfcf6c18e0e6023f2b2e94613b9b9987'],
+ ['preview-editor-commands.js','15d7ac2274ec63b57e160bddcc884e3a9407d4e16940375bf67aa476a886eed9'],
  ['mountains.js','be2e9ea5eaf909be854231ddff9a0b3e6a37dfce3e5b328c018d36d08e7bff1d'],
  ['settlement-plan.js','88b4eced3384f079564db23863df800748a811a06381a3bdf67cd83a8281be00'],
  ['preview-creator-handbook.js','94cd3dee7bbd4da86f8d6bb6c4bf78f20ee74894b2244d8ba30b02f1851ef3ac'],

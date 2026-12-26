@@ -111,6 +111,9 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'tests/rdg08/accounting.mjs','tests/rdg08/depth.cjs','tests/rdg08/mixed.cjs','tests/rdg08/browser.cjs',
   'tests/rdg10/brush.cjs','tests/rdg10/brush-browser.cjs','tests/rdg10/capacity.cjs','tests/rdg10/survey.cjs',
   'tests/rdg10/crown.cjs','tests/rdg10/dense.mappo.json','tests/rdg08/reference.json',
+  'tests/rw16/reference.json','tests/rw16/native.json','tests/rw17/name.cjs','tests/rw17/capacity.cjs','tests/rw17/browser.cjs',
+  'src/native/engine/world-structure.js','src/native/engine/world-archive.js','src/native/public-api.js',
+  'src/native/preview-editor-commands.js','src/consolidation/landscape/forest/admission.js',
   'tests/rdg11/reference.json','tests/rw16/studio.cjs','src/native/mountains.js','src/native/settlement-plan.js',
   'src/consolidation/landscape/studio/dialog.js','src/consolidation/elevation/editor/mount.js',
   'tests/rdg11/crown.cjs','tests/rdg11/locator.test.mjs','tests/rdg11/bounds.test.mjs',
@@ -133,10 +136,12 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
 test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
  const plan=native([camera]);
  const history=directSuites.filter(s=>s.startsWith('history-'));
+ const save=directSuites.filter(s=>s.startsWith('rw17-'));
  const capacity=directSuites.filter(s=>s.startsWith('rdg10-')||s==='rdg11-crown');
  for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
      [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
      ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
+     ...save.map(omitted=>[...plan.preview,...save.filter(s=>s!==omitted)]),
      ...capacity.map(omitted=>[...plan.preview,...capacity.filter(s=>s!==omitted)]),
      ...['scatter','props'].flatMap(name=>[
        [...plan.preview,name],[...plan.preview,name,name+'-firefox'],[...plan.preview,name,name+'-chromium'],
@@ -184,9 +189,9 @@ test('the required planner owns both matrices and retains all historical and dir
   'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium '+
   'props props-firefox props-chromium history-dense history-legacy history-mixed history-firefox history-chromium '+
   'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-firefox rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown '+
-  'rdg11-crown rw16-studio-firefox rw16-studio-chromium';
+  'rdg11-crown rw16-studio-firefox rw16-studio-chromium rw17-capacity rw17-save-firefox rw17-save-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium)'));
+ assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium)'));
  assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
 });

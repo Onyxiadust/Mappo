@@ -388,6 +388,7 @@ export function nwCheckCombinedPaletteArchive(document,physicalBytes,m){
   }
   nwArchiveTerrainMatch(document,terrain,ramps,labels);
  }
+ if(Object.hasOwn(document,'workspace'))nwArchiveWorkspace(document.workspace,m);
  const envelope=nwArchiveWrite({...document,project:null},m,null,true);
  let byteLength=physicalBytes.length+envelope.bytes.length-4,nodes=bounds.nodes+envelope.nodes-1;
  let depth=Math.max(bounds.maxDepth+1,envelope.maxDepth);

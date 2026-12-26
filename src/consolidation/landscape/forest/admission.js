@@ -1,6 +1,6 @@
 // The original archive must pass the native reader before tree placement.
 // Verify the converted copy with the same admission checks before publication.
-import {accepted, admissionProof, brushHistory, canvasHistoryBytes, editorQualifiedProfile} from "mappo:context";
+import {accepted, admissionProof, brushHistory, canvasHistoryBytes, editorQualifiedProfile, saveCandidate} from "mappo:context";
 import {
   NW_ARCHIVE_LIMITS, nwCreateStructureMeter, nwDecodeNativeDocument, nwEncodeNativeDocument,
   nwPhysicalEditMeter, nwCanonicalWorldBytes, nwEncodeCityPaletteValue, nwHostWaterDocument, nwHostFreeze,
@@ -29,7 +29,7 @@ export function scatterDocument(base,state,project,m,distribution=null){
   // from its own distribution, separately derived for Review and Apply.
   const candidate=editorQualifiedProfile&&distribution?
    nwPlantTrees(original,distribution.instances,false,{meter:m,plantCells:distribution.plantCells}):original;
-  const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(candidate,m,true));
+  const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(candidate),m,true));
   if(distribution)distribution.canvasSummary=checkedCanvas?.summary;
   if(candidate!==original){
    if(candidate.canvas!==base.canvas){

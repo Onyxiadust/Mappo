@@ -92,6 +92,15 @@ case "$suite" in
     node --test tests/rw16/recipe.test.mjs
     node --expose-internals tests/rw16/studio.cjs "$app" "$pin" "${suite#rw16-studio-}"
     exit 0 ;;
+  rw17-capacity)
+    node --test tests/rw17/guard.test.mjs
+    node --expose-internals tests/rw17/name.cjs "$app" "$pin"
+    node --expose-internals tests/rw17/capacity.cjs "$app" "$pin"
+    exit 0 ;;
+  rw17-save-firefox|rw17-save-chromium)
+    node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"
+    node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"
+    exit 0 ;;
   decor-firefox|decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"
     exit 0 ;;

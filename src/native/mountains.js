@@ -2609,7 +2609,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    }catch(e){if(ticket!==epoch)return;candidate=null;roadInfo.textContent='';fail(e);}
   },delay);
  }
- let opened;
+ let opened,initialRecipe=null;
  const resume=button(bottom,'earth-resume','Restore last preview',()=>{
   if(rejected&&completed)load(completed.recipe,completed);
  });
@@ -2925,7 +2925,10 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   if(refining&&(!candidate||rebuilding))return;
   if(!candidate||rebuilding&&candidate===completed?.city)return paintPending(completed?.city??base);
   pendingImage=null;
-  if(completed?.city!==candidate)completed={city:candidate,base,recipe:currentRecipe(),history:boundaryHistory.slice()};
+  if(completed?.city!==candidate){
+   completed={city:candidate,base,recipe:currentRecipe(),history:boundaryHistory.slice()};
+   initialRecipe??=JSON.stringify(completed.recipe);
+  }
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2,ctx=canvas.getContext('2d');
   const x=draft.width/2,y=draft.height/2,camera=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
   const prior=inspection?.source===candidate?chosen:null;
@@ -3129,7 +3132,13 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
 
  return {
   stop,snapshot:()=>candidate?currentRecipe():null,
-  beginSession(){opened=completed=null;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);},
+  // Local changes live in the preview until Use world. Consult them on
+  // exit without marking the underlying editor busy or retaining a city.
+  hasDraft(){
+   return !!(boundaryHistory.length||proposal||dragPoint||rebuilding||rejected||
+    (completed&&(!candidate||JSON.stringify(completed.recipe)!==initialRecipe)));
+  },
+  beginSession(){initialRecipe=opened=completed=null;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);},
   open(next){
    const p=next??last;
    if(next||!opened)opened=structuredClone(p);

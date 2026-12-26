@@ -117,8 +117,15 @@ function nwHostQualifiedScope(project,kind,intent,allowGroupClearance,m){
  }
  return false;
 }
-export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date().toISOString(),factMode='warm',qualifiedOnly=false,editorProfile=null,geometryMode='scan',researchHistoryLocality=false,researchLocality=false,researchLiving=false,researchImmortal=false,researchThousand=false,researchCanonicalHistory=false,researchHistoryIndex=false,researchReplicationIndex=false,researchAccessRadius=null,researchRelationshipGrid=false,researchHighwayProofGrid=false,researchDoubleWork=false,researchConnectedLocality=false,researchGridSize=null,researchJurisdiction=false,researchJurisdictionProof=false,researchJurisdictionScribe=false,researchJurisdictionLifecycle=false,researchHistoryScribe=false,researchHistoryProofReuse=false,researchMovementAgenda=false,researchApplyProofReuse=false,researchMovementPreflight=false,researchHistoryGrid=false,researchGridSeal=false,researchMovementDiscovery=null,researchMovementProofGrid=false,researchMovementBounds=false,researchMovementGrid=false,researchAdmissionGrid=false}={}){
+export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespace,now=()=>new Date().toISOString(),factMode='warm',qualifiedOnly=false,editorProfile=null,geometryMode='scan',researchHistoryLocality=false,researchLocality=false,researchLiving=false,researchImmortal=false,researchThousand=false,researchCanonicalHistory=false,researchHistoryIndex=false,researchReplicationIndex=false,researchAccessRadius=null,researchRelationshipGrid=false,researchHighwayProofGrid=false,researchDoubleWork=false,researchConnectedLocality=false,researchGridSize=null,researchJurisdiction=false,researchJurisdictionProof=false,researchJurisdictionScribe=false,researchJurisdictionLifecycle=false,researchHistoryScribe=false,researchHistoryProofReuse=false,researchMovementAgenda=false,researchApplyProofReuse=false,researchMovementPreflight=false,researchHistoryGrid=false,researchGridSeal=false,researchMovementDiscovery=null,researchMovementProofGrid=false,researchMovementBounds=false,researchMovementGrid=false,researchAdmissionGrid=false}={}){
  const editorQualifiedProfile=editorProfile===NW_EDITOR_PROFILE;
+ if(saveWorkspace!==null&&typeof saveWorkspace!=='function')throw new NwDiagnosticError('INVALID_INPUT','Invalid save workspace provider');
+ // Save Copy supplies the live workspace when writing the accepted map.
+ // Check those same fields at admission, including replay, without storing
+ // a camera snapshot in the editor document, the review or the Undo entry.
+ function saveCandidate(document){
+  return saveWorkspace?{...document,workspace:saveWorkspace()}:document;
+ }
  if(editorProfile!==null&&!editorQualifiedProfile)throw new NwDiagnosticError('INVALID_INPUT','Invalid editor profile authority');
  if(typeof researchApplyProofReuse!=='boolean'||researchApplyProofReuse&&(!researchMovementAgenda||!researchJurisdictionScribe))throw new NwDiagnosticError('INVALID_INPUT','Apply proof reuse requires research movement agenda and Scribe');
  if(typeof researchMovementAgenda!=='boolean'||researchMovementAgenda&&(!researchJurisdictionLifecycle||researchMovementDiscovery!=='grid'))throw new NwDiagnosticError('INVALID_INPUT','Movement agenda requires research lifecycle and grid discovery');
@@ -271,14 +278,14 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   return nwOwnedRetainAllocation(project,allocation,m)??(project.world.allocation===allocation?project:{...project,world:{...project.world,allocation}});
  }
  function matchingDocument(base,state,m){
-  const {matching:prior,...rest}=base,checked=state?nwValidateMatching(state,base.project,m,base.artwork??null,base.palette??null,base.scatter??null,base.canvas??null):null,candidate=nwHostWaterDocument({...rest,...(checked&&!checked.summary.empty?{matching:checked.state}:{})},base.project,m);admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));return nwHostFreeze(candidate,base.project);
+  const {matching:prior,...rest}=base,checked=state?nwValidateMatching(state,base.project,m,base.artwork??null,base.palette??null,base.scatter??null,base.canvas??null):null,candidate=nwHostWaterDocument({...rest,...(checked&&!checked.summary.empty?{matching:checked.state}:{})},base.project,m);admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(candidate),m));return nwHostFreeze(candidate,base.project);
  }
  function applyMatchingReview(review,approvedIds){
   const p=pending;pending=null;if(!p?.matchingEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Matching review changed');if(!Array.isArray(approvedIds)||approvedIds.length)throw new NwDiagnosticError('CONSENT_REQUIRED','Matching requires exact empty physical consent');const m=editMeter(APPLY_WORK);let success=false;
   try{const document=matchingDocument(p.base.document,nwPaletteParseText(p.text,m),m);if(!sameBytes(nwEncodeCityPaletteValue(document.matching??null,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed catalogue changed');const entry={matchingEdit:true,beforeMatching:p.base.document.matching,afterMatching:document.matching,session:p.base.session,appearancePairs:[[p.base.document.matching,document.matching,p.beforeBytes.length,p.bytes.length]],bytes:(editorQualifiedProfile?0:p.beforeBytes.length+p.bytes.length)},h=appendHistory(entry,m),next=Object.freeze({...p.base,document,revision:revision+1});undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot()});}
  }
  function artworkDocument(base,state,m,tracking=undefined,restore=false){
-  const {artwork:prior,artworkUpdates:oldTracking,...rest}=base,artworkUpdates=restore?tracking:nwPinArtworkChanges(base.artworkUpdates,base.artwork,state,m),checked=state?nwValidateArtwork(state,base.project,m,base.palette??null,base.scatter??null,base.canvas??null):null,candidate=nwHostWaterDocument({...rest,...(artworkUpdates?{artworkUpdates}:{}),...(checked&&!checked.summary.empty?{artwork:checked.state}:{})},base.project,m);admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));return nwHostFreeze(candidate,base.project);
+  const {artwork:prior,artworkUpdates:oldTracking,...rest}=base,artworkUpdates=restore?tracking:nwPinArtworkChanges(base.artworkUpdates,base.artwork,state,m),checked=state?nwValidateArtwork(state,base.project,m,base.palette??null,base.scatter??null,base.canvas??null):null,candidate=nwHostWaterDocument({...rest,...(artworkUpdates?{artworkUpdates}:{}),...(checked&&!checked.summary.empty?{artwork:checked.state}:{})},base.project,m);admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(candidate),m));return nwHostFreeze(candidate,base.project);
  }
  function applyArtworkReview(review,approvedIds){
   const p=pending;pending=null;if(!p?.artworkEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Catalogue review changed');if(!Array.isArray(approvedIds)||approvedIds.length)throw new NwDiagnosticError('CONSENT_REQUIRED','Catalogue requires exact empty physical consent');const m=editMeter(APPLY_WORK);let success=false;
@@ -294,7 +301,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   // states are checked and canonicalized by the full envelope below.
   if(state&&nwCanvasEmpty(state)&&nwValidateCanvas(state,base.project,m,palette??null,base.scatter??null).summary.empty)state=null;
   const candidate=nwHostWaterDocument({...rest,...(presetUpdates?{presetUpdates}:{}),...(palette?{palette}:{}),...(state?{canvas:state}:{})},base.project,m);
-  const {checkedCanvas}=admissionProof(m,()=>admitCanvas?admitCanvas(candidate,m):nwEncodeNativeDocument(candidate,m,true));
+  const {checkedCanvas}=admissionProof(m,()=>admitCanvas?admitCanvas(saveCandidate(candidate),m):nwEncodeNativeDocument(saveCandidate(candidate),m,true));
   if(checkedCanvas){
    // Ordinary history already owns the original immutable endpoint. Keep
    // its identity only after independent admission and an exact comparison.
@@ -386,7 +393,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
  }
  function themePayload(request,m){return nwArtworkStructural(request,{type:'object',properties:{text:{type:'string',minLength:1,maxLength:NW_ARCHIVE_LIMITS.bytes},selection:{},expectedRevision:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}},required:['text','selection','expectedRevision'],additionalProperties:false},m);}
  function previewThemeImport(request,themeUpdate=false){pending=null;const m=editMeter(REVIEW_WORK);let success=false;try{const q=themePayload(request,m);if(!accepted||q.expectedRevision!==accepted.revision)throw new NwDiagnosticError('STALE_REVIEW','Theme revision changed');const base=accepted,planned=(themeUpdate?nwPlanThemeUpdate:nwPlanTheme)(base.document,nwPaletteParseText(q.text,m),q.selection,m),candidate=nwHostWaterDocument(planned.candidate,base.document.project,m),delta=nwThemeDelta(base.document,candidate,m);if(!delta.changed)throw new NwDiagnosticError('INVALID_INPUT','Theme selection makes no change');const archiveBytes=nwMeasureThemeArchive(candidate,m),historyBytes=delta.beforeBytes.length+delta.bytes.length;if(historyBytes>HISTORY_BYTES)throw new NwDiagnosticError('RESOURCE_EXHAUSTED','Theme history capacity exceeded');const review=nwHostFreeze({intent:{operation:themeUpdate?'theme-update-bundle':'theme-import'},effects:[],themeState:candidate,[themeUpdate?'themeUpdateImpact':'themeImpact']:{...planned.impact,archiveBytes,historyBytes,changedSections:Object.keys(delta.before)},matchingImpact:planned.matchingImpact,baseRevision:base.revision,plan:base.plan,work:m.snapshot().spent});pending={base,review,themeEdit:true,themeUpdate,request:{...q,selection:planned.selection},...delta};success=true;return review;}finally{lastReviewWork=Object.freeze({success,limit:REVIEW_WORK,...m.snapshot()});lastApplyWork=null;}}
- function applyThemeReview(review,ids){const p=pending;pending=null;if(!p?.themeEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Theme review changed');if(!Array.isArray(ids)||ids.length)throw new NwDiagnosticError('CONSENT_REQUIRED','Theme requires exact empty physical consent');const m=editMeter(APPLY_WORK);let success=false;try{const q=themePayload(p.request,m),planned=(p.themeUpdate?nwPlanThemeUpdate:nwPlanTheme)(p.base.document,nwPaletteParseText(q.text,m),q.selection,m),document=nwHostFreeze(nwHostWaterDocument(planned.candidate,p.base.document.project,m),p.base.document.project),delta=nwThemeDelta(p.base.document,document,m);if(!sameBytes(delta.bytes,p.bytes,m)||!sameBytes(delta.beforeBytes,p.beforeBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed theme differs');admissionProof(m,()=>nwEncodeNativeDocument(document,m));const entry={themeEdit:true,before:delta.before,after:delta.after,session:p.base.session,bytes:delta.beforeBytes.length+delta.bytes.length},h=appendHistory(entry,m),next=Object.freeze({...p.base,document,revision:revision+1});undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot()});}}
+ function applyThemeReview(review,ids){const p=pending;pending=null;if(!p?.themeEdit||p.review!==review||p.base!==accepted)throw new NwDiagnosticError('STALE_REVIEW','Theme review changed');if(!Array.isArray(ids)||ids.length)throw new NwDiagnosticError('CONSENT_REQUIRED','Theme requires exact empty physical consent');const m=editMeter(APPLY_WORK);let success=false;try{const q=themePayload(p.request,m),planned=(p.themeUpdate?nwPlanThemeUpdate:nwPlanTheme)(p.base.document,nwPaletteParseText(q.text,m),q.selection,m),document=nwHostFreeze(nwHostWaterDocument(planned.candidate,p.base.document.project,m),p.base.document.project),delta=nwThemeDelta(p.base.document,document,m);if(!sameBytes(delta.bytes,p.bytes,m)||!sameBytes(delta.beforeBytes,p.beforeBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed theme differs');admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(document),m));const entry={themeEdit:true,before:delta.before,after:delta.after,session:p.base.session,bytes:delta.beforeBytes.length+delta.bytes.length},h=appendHistory(entry,m),next=Object.freeze({...p.base,document,revision:revision+1});undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;}finally{lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot()});}}
  function artworkUpdatePayload(request,m){
   const action=Object.getOwnPropertyDescriptor(request??{},'action')?.value,update=['install','update'].includes(action),key={type:'string',minLength:1,maxLength:128,pattern:'^[A-Za-z0-9:._-]+$'},schema={type:'object',properties:{action:{enum:update?['install','update']:['untrack']},expectedRevision:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER},...(update?{text:{type:'string',minLength:1,maxLength:NW_ARCHIVE_LIMITS.bytes},choices:{type:'array',maxItems:64,items:{type:'object',properties:{sourceEntryKey:key,decision:{enum:['keep-local','use-incoming']}},required:['sourceEntryKey','decision'],additionalProperties:false}},cleanupResourceKeys:{type:'array',maxItems:32,uniqueItems:true,items:key}}:{})},required:update?['action','expectedRevision','text','choices','cleanupResourceKeys']:['action','expectedRevision'],additionalProperties:false};return nwArtworkStructural(request,schema,m);
  }
@@ -406,7 +413,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const {palette:prior,canvas:oldCanvas,...rest}=base;
   const synced=canvas?nwValidateCanvas(nwCanvasSyncOrder(canvas,palette),base.project,m,palette??null,base.scatter??null).state:null;if(synced)rest.canvas=synced;
   const candidate=nwHostWaterDocument(palette===undefined?rest:{...rest,palette},base.project,m);
-  admissionProof(m,()=>nwEncodeNativeDocument(candidate,m));
+  admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(candidate),m));
   if(palette!==undefined)nwHostFreeze(palette);
   return Object.freeze(candidate);
  }
@@ -417,7 +424,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const {scatter:prior,...rest}=base,candidate=nwHostWaterDocument(state?.sources.length?{...rest,scatter:state}:rest,project,m);
   // Native scatter changes an appearance section. Validate every phase
   // and measure the full envelope without serializing the unchanged world.
-  admissionProof(m,()=>admitCanvas?admitCanvas(candidate,m):nwEncodeNativeDocument(candidate,m));
+  admissionProof(m,()=>admitCanvas?admitCanvas(saveCandidate(candidate),m):nwEncodeNativeDocument(saveCandidate(candidate),m));
   return nwHostFreeze(candidate,project);
  }
  // One private byte pair covers the exact changed sections. Share only
@@ -541,7 +548,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
      if(target[k]===null)delete d[k];else d[k]=target[k];
     }
     const candidate=nwHostWaterDocument(d,base.document.project,m);
-    const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(candidate,m,true));
+    const {checkedCanvas}=admissionProof(m,()=>nwEncodeNativeDocument(saveCandidate(candidate),m,true));
     if(entry.packedBrush&&checkedCanvas)candidate.canvas=checkedCanvas.state;
     const document=nwHostFreeze(candidate,base.document.project);
     if(entry.packedBrush)brushEndpoint(document,entry,undo?0:1,m);
@@ -617,7 +624,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   const historyScribe=researchHistoryScribe?entry.scribe:null;
   const scribeStats={calls:0,reused:0,bytes:0};
   const canonical=(kind,project)=>historyProof(kind,()=>{
-   const run=()=>nwCanonicalWorldBytes(project,m,!!(base.document.palette||base.document.canvas||base.document.artwork||base.document.matching||base.document.scatter||entry.matchingBeforeAfter||entry.canvasBeforeAfter||entry.artworkBeforeAfter)&&kind==='stored-target');
+   const run=()=>nwCanonicalWorldBytes(project,m,!!(saveWorkspace||base.document.palette||base.document.canvas||base.document.artwork||base.document.matching||base.document.scatter||entry.matchingBeforeAfter||entry.canvasBeforeAfter||entry.artworkBeforeAfter)&&kind==='stored-target');
    const bytes=historyScribe?nwWithResearchCanonicalScribe(m,historyScribe,scribeStats,run):run();
    if(researchHistoryProofReuse&&(kind==='stored-expected'||kind==='stored-target')){
     m.spend();freshHistoryProofs.push({project,bytes});proofReuseStats.fresh++;
@@ -683,7 +690,7 @@ export function nwCreatePreviewHost({entropy=nwSecureNamespace,now=()=>new Date(
   if(entry.artworkBeforeAfter){const expected=direction==='undo'?entry.afterArtwork:entry.beforeArtwork;if(!historyExact(base.document.artwork,expected,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical catalogue history base differs');const {artwork,...rest}=replayBase,target=direction==='undo'?entry.beforeArtwork:entry.afterArtwork;replayBase={...rest,...(target?{artwork:target}:{})};}
   if(entry.matchingBeforeAfter){const expected=direction==='undo'?entry.afterMatching:entry.beforeMatching;if(!historyExact(base.document.matching,expected,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical matching history base differs');const {matching,...rest}=replayBase,target=direction==='undo'?entry.beforeMatching:entry.afterMatching;replayBase={...rest,...(target?{matching:target}:{})};}
   const document=nwHostWaterDocument(replayBase,targetLive,m);
-  if(document.palette||document.canvas||document.artwork||document.matching||document.scatter)nwCheckCombinedPaletteArchive(document,targetCanonical,m);
+  if(saveWorkspace||document.palette||document.canvas||document.artwork||document.matching||document.scatter)nwCheckCombinedPaletteArchive(saveCandidate(document),targetCanonical,m);
 
   return {document:nwHostFreeze(document,nwOwnedStructureKnown(targetLive,m)?targetLive:null),plan:nwHostFreeze(nwRenderPlan(targetLive,m))};
   });
@@ -1091,7 +1098,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    else nwVerifyTranslationDelta(project,next.project,review.intent,next.effects,m);
    nwAssertMonotoneAllocation(project.world.allocation,next.project.world.allocation,m);
    })));
-   const encodeApply=()=>nwRequireIndependentVerification(()=>canonicalApply(next.project,!!(p.placementRoof||p.base.document.palette||p.base.document.canvas||p.base.document.artwork||p.base.document.matching||p.base.document.scatter)));
+   const encodeApply=()=>nwRequireIndependentVerification(()=>canonicalApply(next.project,!!(saveWorkspace||p.placementRoof||p.base.document.palette||p.base.document.canvas||p.base.document.artwork||p.base.document.matching||p.base.document.scatter)));
    const sealEligible=(!highwayProof||p.gridSeal)&&eligible&&next.project.world.entities.length>=64&&(p.gridSeal||sealMode&&(p.road||p.group||p.coordinated&&p.reservation.strategy==='access')||researchThousand&&p.replication&&review.intent.mode==='copy');
    const sealed=sealEligible?nwWithCanonicalSeal(nwHostFreeze(next.project,nwOwnedStructureKnown(next.project,m)?next.project:null),m,verifyApply,encodeApply,{researchGrid:p.gridSeal}):{proof:verifyApply(),encoded:encodeApply(),used:false};
    if(researchThousand)lastSealApply=sealed.used;
@@ -1123,7 +1130,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    if(p.base.document.matching){const state=nwCanonicalMatching(nwMatchingAfterPhysical(p.base.document.matching,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),m),target=nwMatchingEmpty(state)?null:state;if(!sameBytes(nwEncodeCityPaletteValue(target,m),nwEncodeCityPaletteValue(review.matchingState,m),m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical matching result differs');const {matching,...rest}=scatterBase;scatterBase={...rest,...(target?{matching:target}:{})};}
    const document=nwHostFreeze(nwHostWaterDocument(scatterBase,next.project,m),nwOwnedStructureKnown(next.project,m)||sealEligible?next.project:null),plan=nwRequireIndependentVerification(()=>nwHostFreeze(nwRenderPlan(document.project,m)));
    // Physical bytes were independently validated in this Apply; validate all visual state and exact combined bounds freshly on the same meter.
-   const admittedCanvasBytes=(document.palette||document.canvas||document.artwork||document.matching||document.scatter)?nwCheckCombinedPaletteArchive(document,bytes,m):0;
+   const admittedCanvasBytes=(saveWorkspace||document.palette||document.canvas||document.artwork||document.matching||document.scatter)?nwCheckCombinedPaletteArchive(saveCandidate(document),bytes,m):0;
 
    const staged=Object.freeze({document,plan,session:p.base.session,revision:revision+1});
    // Private immutable snapshots and exact bytes; discard redo only after

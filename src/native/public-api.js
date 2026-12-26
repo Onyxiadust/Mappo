@@ -3,7 +3,7 @@ import {NW_LANDSCAPE_BYTES} from './architecture-rules.js';
 import {nwWorldPreset,nwMountainWorld,nwLandscapeSeeds,nwRollLandscape,NW_LANDSCAPE_LAYERS} from './mountains.js';
 import {nwPropertySurvey} from './property-survey.js';
 import {nwCurrentTownContract,nwStudioLayers,nwCurrentTownPreset,nwStudioTown,nwRandomizeStudio} from './preview-generation.js';
-import {NW_TERRAIN_ADMISSION} from './engine/world-structure.js';
+import {NW_TERRAIN_ADMISSION,nwValidWorldName} from './engine/world-structure.js';
 import {NW_THEME_UPDATE_CONTRACT,nwValidateThemeUpdate,nwThemeUpdateRows,nwThemeUpdateDefaultSelection} from './engine/world-theme-updates.js';
 import {NW_SCATTER_PRESET_CONTRACT,nwReadScatterPreset,nwScatterPresetEligible} from './engine/world-scatter-preset.js';
 import {NW_THEME_CONTRACT,nwValidateTheme,nwThemeRows,nwThemeDefaultSelection} from './engine/world-theme.js';
@@ -186,7 +186,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
   for(const k of keys){const d=Object.getOwnPropertyDescriptor(q,k);if(!d||!d.enumerable||!Object.hasOwn(d,'value'))nwPublicFail('invalid generation field '+k);}
   if(q.replace!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');
   if(reset){if(!generation)nwPublicFail('no API generation to reset','INVALID_INPUT');return generation;}
-  if(!['small','medium','large'].includes(q.preset)||!Number.isSafeInteger(q.seed)||q.seed<0||q.seed>0xffffffff||Object.is(q.seed,-0)||typeof q.name!=='string'||!q.name.trim()||q.name.length>256)nwPublicFail('invalid generation input');
+  if(!['small','medium','large'].includes(q.preset)||!Number.isSafeInteger(q.seed)||q.seed<0||q.seed>0xffffffff||Object.is(q.seed,-0)||!nwValidWorldName(q.name))nwPublicFail('invalid generation input');
   if(Object.hasOwn(q,'mode')&&!['city','roads-only'].includes(q.mode))nwPublicFail('unsupported generation mode','UNSUPPORTED_CAPABILITY');
   return {preset:q.preset,seed:q.seed,name:q.name,...(Object.hasOwn(q,'mode')?{mode:q.mode}:{})};
  }
