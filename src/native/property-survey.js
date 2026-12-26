@@ -1,6 +1,7 @@
 // IX-A. Derive property membership from accepted world geometry only.
 // The parcel ID survives archive round trips. Never infer ownership by ID order.
 import {nwClassifyOccupiedArea,nwGeometryWorldPolygons,nwGeometryPointLocation,nwRoadCentreline} from './world-geometry.js';
+import {nwBridgeDecks} from './world-water.js';
 import {nwCreateStructureMeter} from './world-structure.js';
 import {NwDiagnosticError} from './world-diagnostic.js';
 
@@ -106,14 +107,31 @@ export function nwPropertySurvey(project,id,revision){
    const polys=e.geometry.polygons;
    if(nwEstateNear(nwEstateBounds(polys.flatMap(p=>p.outer),m),lot.box,r+.5))obstacles.push(polys);
   }
+  // Use the same sliced, full-width intervals as physical placement.
+  // Cell exclusion below tests the union, including shared carrier space.
+  if(e.kind==='bridgeSpan'){
+   for(const {points,width} of nwBridgeDecks(e,byId,m)){
+    const radius=width/2;
+    if(nwEstateNear(nwEstateBounds(points,m),lot.box,radius+r))corridors.push({id:e.id,points,radius});
+   }
+   continue;
+  }
   const points=e.kind==='road'?nwRoadCentreline(e,byId):e.kind==='accessPath'?e.geometry.points:null;
   if(!points)continue;
   const radius=e.payload.width/2;
   if(nwEstateNear(nwEstateBounds(points,m),lot.box,radius+r))corridors.push({id:e.id,points,radius});
  }
- // Face the road from the entrance. Use the last leg for bent paths.
+ // Follow the final leg toward the road, regardless of array order.
+ // A bound drive without a road still points away from its entrance.
  const path=corridors.find(c=>c.id===main?.pathId)?.points;
- const a=path?.at(-2),b=path?.at(-1),len=a&&b?Math.hypot(b.x-a.x,b.y-a.y):0;
+ let doorEnd,roadEnd;
+ if(path)for(const link of project.world.relations){
+  m.spend();
+  if(link.kind==='access-binding'&&link.sourceId===main.id&&link.targetId===main.pathId)doorEnd=link.payload.providerPort.end;
+  if(link.kind==='connection'&&link.sourceId===main.pathId&&link.targetId===main.roadId)roadEnd=link.payload.sourcePort.end;
+ }
+ const reversed=roadEnd?roadEnd==='start':doorEnd==='end';
+ const a=path?.at(reversed?1:-2),b=path?.at(reversed?0:-1),len=a&&b?Math.hypot(b.x-a.x,b.y-a.y):0;
  const front=len?{x:(b.x-a.x)/len,y:(b.y-a.y)/len}:null;
  const projectOn=p=>p.x*front.x+p.y*front.y;
  let lo=Infinity,hi=-Infinity;

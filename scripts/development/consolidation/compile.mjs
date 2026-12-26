@@ -33,7 +33,7 @@ const manifest = JSON.parse(source(join(native,'engine/manifest.json')));
 if (elevation) {
   // The private profile must retain the independently qualified native graph.
   assert.equal(inputs['src/native/engine/manifest.json'],
-    'f806139357e9c409eb82a1f7e48c7e48e4322005f9a177805e58650e42b10f1b','Engine F manifest changed');
+    '22ba3741eff49b1b8f5a86061d92c1f4b1b6814092dc94815d2c4f667eaa2416','Engine F manifest changed');
 }
 const pins = new Map(manifest.modules.map(row => [row.name, row.sha256]));
 assert.equal(pins.size,57);
@@ -135,11 +135,11 @@ const nativeReceipt = {modules:rows.size, enginePins:pins.size,
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    'a10bbcc7a81f4506b4a4f3abd8ae24ccc0021cd7151770fb3ef44e900c2946c0','Native body changed');
+    '6b296464f1ab7c1f039b7a63771408cfb382a2afbf3f604650dff96cda96690a','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
-    '4d83f1fab97426eae187e02a264b1e342a84674f3203f1cfad6e32c83070d5dc','Incomplete or changed source profile');
+    '1182d3c1ccb5a863e991374b84d8b637017e74eea183c633cdfe9efbdbfbf6b1','Incomplete or changed source profile');
 }
 if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json'))),
   '6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501','Incomplete decoration profile');
@@ -156,7 +156,7 @@ const profile = elevation ? linker.linkProfile({
 if (profile) {
   assert.equal(profile.report.owners,45);
   assert.equal(Object.keys(profile.report.modules).length,73);
-  assert.equal(profile.report.providers,223);
+  assert.equal(profile.report.providers,224);
   nativeReceipt.profile=profile.report;
   if (decorations) {
     assert.equal(profile.extension.owners,10);

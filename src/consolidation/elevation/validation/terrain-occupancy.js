@@ -124,26 +124,30 @@ export function verifyClimb(points,radius,child,bands,rise,limit,fail,m){
  if(rise>length*limit)fail('grade '+(100*rise/length).toFixed(1)+'% exceeds '+limit*100+'%. Use at least '+(rise/limit).toFixed(3)+' m of run');
 }
 
+// Shared by bridge admission and the public bank-height query. Include the
+// full band at its rim and the graded shoulder only outside continuous bands.
+export function crossingGroundMm(p,bands,m){
+ let h=0;
+ for(const band of bands){
+  m.spend();
+  const polygons=band.geometry.polygons,delta=band.payload.deltaMm;
+  const where=nwGeometryPointLocation(p,polygons,m);
+  if(where!=='outside')h+=delta;
+  else if(continuousRoadBand(band)){
+   m.spend(polygons[0].outer.length);
+   h+=1000*worldShoulder({id:band.id,riseMm:delta,slopePercent:band.payload.slopePercent,polygons}).at(p.x,p.y);
+  }
+ }
+ return h;
+}
+
 export function crossingLevels(road,span,deck,entities,bands,m){
  const route=nwRoadCentreline(road,entities),length=nwWaterLength(route,m);
  const station=d=>nwWaterTerminal(route,d,m)?length:d;
  const a=station(span.fromDistance),b=station(span.toDistance);
  const runA=Math.min(a,b),runB=length-Math.max(a,b),run=Math.abs(b-a);
  if(!run||!length)return null;
- function ground(p){
-  let h=0;
-  for(const band of bands){
-   m.spend();
-   const polygons=band.geometry.polygons,delta=band.payload.deltaMm;
-   const where=nwGeometryPointLocation(p,polygons,m);
-   if(where!=='outside')h+=delta;
-   else if(continuousRoadBand(band)){
-    m.spend(polygons[0].outer.length);
-    h+=1000*worldShoulder({id:band.id,riseMm:delta,slopePercent:band.payload.slopePercent,polygons}).at(p.x,p.y);
-   }
-  }
-  return h/1000;
- }
+ const ground=p=>crossingGroundMm(p,bands,m)/1000;
  const bankA=ground(deck.points[0]),bankB=ground(deck.points.at(-1));
  if(road.payload.class!=='ramp'&&Math.abs(bankA-bankB)<.001)return null;
  const start=ground(route[0]),end=ground(route.at(-1));

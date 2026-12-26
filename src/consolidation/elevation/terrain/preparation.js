@@ -1,4 +1,5 @@
 // preparation · world-terrain.js
+import {crossingGroundMm} from "../validation/terrain-occupancy.js";
 import {
   NW_NATIVE_ADDRESS_PATTERN, NW_NATIVE_LIMITS, NwDiagnosticError, nwCreateStructureMeter, nwIsNativeWorkMeter,
 } from "mappo:native";
@@ -137,13 +138,15 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false
  }
  rows.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
  const locate=scanRows&&nwTerrainRowLocator?nwTerrainRowLocator():nwGeometryPointLocation;
- return Object.freeze({bands:Object.freeze(rows),surface(value,queryMeter=nwCreateStructureMeter()){
+ return Object.freeze({bands:Object.freeze(rows),surface(value,queryMeter=nwCreateStructureMeter(),withCrossing=false){
   const p=point(value,queryMeter);let deepest=null;
+  // Internal contour consumers retain their exact raw records and cost.
+  const result=raw=>Object.freeze(withCrossing?{...raw,effectiveHeightMm:crossingGroundMm(p,rows,queryMeter)}:raw);
   for(const row of rows){queryMeter.spend();const loc=locate(p,row.geometry.polygons,queryMeter),i=info.get(row.id);
-   if(loc==='boundary'){const parent=row.payload.parentId;return Object.freeze({kind:'cliff',bandId:row.id,parentId:parent,parentHeightMm:parent===null?0:info.get(parent).absolute,bandHeightMm:i.absolute});}
+   if(loc==='boundary'){const parent=row.payload.parentId;return result({kind:'cliff',bandId:row.id,parentId:parent,parentHeightMm:parent===null?0:info.get(parent).absolute,bandHeightMm:i.absolute});}
    if(loc==='inside'&&(!deepest||i.depth>info.get(deepest.id).depth))deepest=row;
   }
-  return Object.freeze({kind:'surface',bandId:deepest?.id??null,heightMm:deepest?info.get(deepest.id).absolute:0});
+  return result({kind:'surface',bandId:deepest?.id??null,heightMm:deepest?info.get(deepest.id).absolute:0});
  }});
 }
  return nwPrepareTerrainBands;

@@ -1207,5 +1207,11 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
 // roster is unchanged. Recheck the roster at Apply before archive admission.
 function stableCanvasTargets({project,canvas},next,m){
  if(!canvas||!Object.isFrozen(canvas)||project.world.entities.length!==next.world.entities.length)return false;
- return project.world.entities.every(({id,kind},i)=>{m.spend();const e=next.world.entities[i];return e.id===id&&e.kind===kind;});
+ // Raised root bands alone support a mountain finish. Changing eligibility
+ // requires normal appearance validation even when the entire roster survives.
+ const raised=e=>e.payload.parentId==null&&e.payload.deltaMm>0;
+ return project.world.entities.every((old,i)=>{
+  m.spend();const e=next.world.entities[i];
+  return e.id===old.id&&e.kind===old.kind&&(e.kind!=='terrainBand'||raised(old)===raised(e));
+ });
 }

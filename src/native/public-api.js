@@ -357,7 +357,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    ...(NW_TERRAIN_ADMISSION?{surface(point){
     const m=nwCreateStructureMeter(2000000),bands=[];
     for(const e of current().document.project.world.entities){m.spend();if(e.kind==='terrainBand')bands.push(e);}
-    return nwPrepareTerrainBands(bands,m).surface(point,m);
+    return nwPrepareTerrainBands(bands,m).surface(point,m,true);
    }}:{}),
    getPropertySurvey(id){if(typeof id!=='string'||!id)nwPublicFail('parcel or building ID required');const v=current();return nwPublicCopy(nwPropertySurvey(v.document.project,id,v.revision));},
    getLandCensus(id){if(typeof id!=='string'||!id)nwPublicFail('land container ID required');const v=current();return nwPublicCopy(nwLandCensus(v.document.project,id,v.revision));},

@@ -73,7 +73,8 @@ export function terraceRule(before,after){
   if(e.kind!=='terrainBand')continue;
   bands.push(e);
   const was=old.get(e.id);
-  if(!was||was.payload.deltaMm<=0&&e.payload.deltaMm>0||
+  // A previously walkable depression can regain a cliff with no ring edit.
+  if(!was||was.payload.deltaMm<=0&&(e.payload.deltaMm>0||continuousRoadBand(was)&&!continuousRoadBand(e))||
     was.geometry!==e.geometry&&JSON.stringify(was.geometry)!==JSON.stringify(e.geometry))changed.add(e.id);
  }
  if(!bands.length||!homes.length)return;
