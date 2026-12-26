@@ -903,7 +903,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   if(surveyMode==='off'&&vertexMode()==='off'&&!gesture&&frontageGuide&&(!review||review.intent.operation==='frontage'))nwDrawFrontageGuide(ctx,frontageGuide,review?.intent.operation==='frontage'||el('nw-frontage-pick').checked?selectedFrontageEdge():null,camera,width,height,el('nw-frontage-pick').checked);
   vertexControls();const appearanceAcknowledged=appearanceEditor?.reviewAcknowledged(review)??true;el('nw-apply').disabled=!review||!!gesture||!appearanceAcknowledged;collection?.sync();imagery?.sync();
   weldButton.textContent=weldPick?'Cancel weld':'Weld to junction';weldButton.setAttribute('aria-pressed',String(!!weldPick));
-  el('nw-weld-hint').textContent=weldPick?'Source junction '+weldPick.sourceId.split(':').at(-1)+' · choose a distinct destination on map · Esc cancels':review?.intent.operation==='junction-weld'?'Review weld · E applies · Esc cancels':'';
+  el('nw-weld-hint').textContent=weldPick?'Source junction '+weldPick.sourceId.split(':').at(-1)+' · choose a distinct destination on map · Esc cancels':review?.intent.operation==='junction-weld'?'Review weld · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies · Esc cancels':'';
   const busy=!!review||!!gesture||(!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft),groupChosen=!!el('nw-saved-groups').value;
   el('nw-next-disconnected').disabled=busy||vertexMode()!=='off'||!disconnectedIds.length;
   for(const button of el('nw-details').querySelectorAll('[data-nw-access-service]'))button.disabled=busy;
@@ -944,15 +944,24 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   }
   const point={x:p.x||0,y:p.y||0};return {node:point,point};
  }
+ function creationBlock(kind){
+  const layer=kind==='building-functional'?'building':kind;
+  const title=layer==='decor'?'Decor':layer==='building'?'Buildings':layer;
+  if(layers.solo&&layers.solo!==layer)return 'Leave layer isolation to place items on '+title+'.';
+  if(layers.locked.has(layer))return 'Unlock '+title+' in Layers first.';
+  if(layers.hidden.has(layer))return 'Show '+title+' in Layers first.';
+  return '';
+ }
  function insertAtContext(kind,start=insertContextPoint,live=false){
   if(!start||start.base!==host.view()||review||gesture||landDraft||roadDraft||insertionDraft||stampDraft)return;
   if(!nwInsertionRequest(kind,start.point))return;
+  const denial=creationBlock(kind);if(denial)return warn(denial);
   const initial=nwInsertionRequest(kind,start.point);
   clearReview();insertionDraft={base:start.base,kind,point:start.point,live};
   placement.configure(kind,live);
   el('nw-insert-width').value=String(initial.maxX-initial.minX);el('nw-insert-depth').value=String(initial.maxY-initial.minY);
   el('nw-insert-height').value='3';el('nw-insert-angle').value='0';el('nw-insert-frontage').value='auto';
-  canvas.focus({preventScroll:true});status(live?'Click to place · Shift-drag draws a rectangle · Esc cancels':'Position footprint · click or E reviews · Shift-drag draws rectangle · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status(live?'Click to place · Shift-drag draws a rectangle · Esc cancels':'Position footprint · click or '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Shift-drag draws rectangle · Esc cancels');paint();
  }
  function insertionPoint(screen){
   const {width,height}=dimensions();return nwScreenToWorld(screen,camera,width,height);
@@ -976,6 +985,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  let insertionRoof=null;
  function finishInsertion(screen=null){
   const d=insertionDraft;if(!d||gesture||d.base!==host.view())return;
+  const denial=creationBlock(d.kind);if(denial)return warn(denial);
   if(screen)d.point=insertionPoint(screen);
   const repeat=repeatingPlacement();
   const q=nwPlacementFootprint(d.kind,d.point,insertionOptions())?.request;if(!q){warn('Invalid footprint dimensions or position','Check the size and position before placing this object');paint();return;}
@@ -988,7 +998,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
     if(repeat&&host.view()!==d.base)resumePlacement(d);
     return;
    }
-   el('nw-preview-label').textContent='REVIEW — insert '+d.kind+' · E applies';paint();
+   el('nw-preview-label').textContent='REVIEW — insert '+d.kind+' · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();
   }catch(error){
    if(d.base===host.view()&&!review){
     insertionDraft=d;
@@ -1004,7 +1014,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   const d=insertionDraft,active=!!d&&d.base===host.view();
   el('nw-insert-panel').hidden=!active;if(!active)return;
   el('nw-insert-height-row').hidden=!d.kind.startsWith('building');el('nw-insert-angle-row').hidden=!d.live&&!d.kind.startsWith('building');el('nw-insert-frontage-row').hidden=d.kind!=='building-functional';
-  el('nw-preview-label').textContent='LIVE — insert '+(d.live&&d.kind==='building-functional'?'functional building':d.kind)+(d.live?' · click to place':' · click or E reviews');
+  el('nw-preview-label').textContent='LIVE — insert '+(d.live&&d.kind==='building-functional'?'functional building':d.kind)+(d.live?' · click to place':' · click or '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews');
   const footprint=nwPlacementFootprint(d.kind,d.point,insertionOptions()),q=footprint?.request;
   const building=d.live&&d.kind.startsWith('building');
   const clearance=building&&footprint?Math.max(...footprint.outer.map(p=>Math.abs(p.y-d.point.y)))*camera.zoom:0;
@@ -1028,14 +1038,14 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   const width=Number(el('nw-road-width').value);
   if(!Number.isFinite(width)||width<.01||width>NW_LIMITS.coordinate){warn('Choose a positive road width in Create road tools');return;}
   clearReview();roadDraft={base:start.base,width,nodes:[start.hit.node],points:[start.hit.point],hover:null};
-  canvas.focus({preventScroll:true});status('Road drawing: click to add junctions · E reviews · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status('Road drawing: click to add junctions · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();
  }
  function finishRoadDraft(){
   const draft=roadDraft;if(!draft||draft.base!==host.view())return;
   let q={operation:'road-draw',nodes:draft.nodes,width:draft.width};
   if(draft.automaticPath)q={operation:'automatic-crossing',edit:{operation:'path-create',points:draft.points,width:draft.width}};
   else if(draft.crossing||el('nw-road-with-bridge')?.checked){const kind=draft.crossing??'road';q={operation:'crossing-create',carrier:{kind,[kind==='road'?'nodes':'points']:kind==='road'?draft.nodes:draft.points,width:draft.width},spans:[bridgeSpanFields()]};}
-  try{previewEditorRequest(q);el('nw-preview-label').textContent='REVIEW — road drawing · E applies';paint();}
+  try{previewEditorRequest(q);el('nw-preview-label').textContent='REVIEW — road drawing · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();}
   catch(error){
    // Public review cleared transient state before attempting verification.
    // Restore only the still-current visual draft, never an approval token.
@@ -1046,12 +1056,12 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  function roadDrawClick(point){
   if(!roadDraft||roadDraft.base!==host.view()){clearReview();paint();return;}
   try{
-   if(roadDraft.nodes.length>=12){warn('Drawing has twelve nodes · E reviews · Backspace removes last');return;}
+   if(roadDraft.nodes.length>=12){warn('Drawing has twelve nodes · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Backspace removes last');return;}
    const hit=roadDrawPoint(point);
    if(roadDraft.points.some(p=>p.x===hit.point.x&&p.y===hit.point.y)){warn('Choose a distinct junction position');return;}
    roadDraft.nodes.push(hit.node);roadDraft.points.push(hit.point);roadDraft.hover=null;
    if(roadDraft.crossing==='road'&&roadDraft.nodes.length===2||!roadDraft.crossing&&(hit.node.junctionId&&roadDraft.nodes.length>1||roadDraft.nodes.length===12)){finishRoadDraft();return;}
-   status('Road drawing: '+roadDraft.nodes.length+' nodes · click to extend · E reviews · Esc cancels');paint();
+   status('Road drawing: '+roadDraft.nodes.length+' nodes · click to extend · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();
   }catch(error){reportError(error);}
  }
  // Living Canvas uses a detached draft and the existing public land commands.
@@ -1079,7 +1089,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   if(paletteBusy()||spec.before!==host.view())throw new NwDiagnosticError('STALE_REVIEW','Finish the current edit before drawing ground paint');
   clearReview();moveKey=false;
   landDraft={base:spec.before,kind:'ground paint',groundPaint:spec.finish,polygons:spec.polygons,append:spec.append,ring:spec.ring,holePolygonIndex:spec.holePolygonIndex,points:[],hover:null};
-  canvas.focus({preventScroll:true});status('Ground paint: click vertices · E reviews · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status('Ground paint: click vertices · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();
  }
  function startGroundBrush(spec){
   if(paletteBusy()||spec.before!==host.view())throw new NwDiagnosticError('STALE_REVIEW','Finish the current edit before painting');
@@ -1143,7 +1153,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    paint();return;
   }
   landDraft={base:view,waterRing,waterReshape:target?.kind==='waterBody'&&mode==='reshape',originalWaterPolygons:target?.kind==='waterBody'?target.geometry.polygons:null,bridgeChanges:el('nw-water-with-bridge')?.checked?[bridgeDeclaration(el('nw-water-bridge-mode').value==='adjust')]:null,kind:target?.kind||(mode==='river-route'?'waterBody':mode),river:mode==='river-route',waterKind:el('nw-water-kind').value,waterName:el('nw-water-name').value,width:Number(el('nw-water-width').value),targetId:target?.id||null,polygons,ring:hole?'hole':'outer',append,holePolygonIndex:index,pose:building?target.geometry.transform:null,points:[],hover:null};
-  canvas.focus({preventScroll:true});status(landDraft.river?'Draw one river route · E reviews · Esc cancels':append?'Draw one new '+(hole?'hole in polygon '+(index+1):'separate polygon part')+' · E reviews · Esc cancels':'Land drawing: click vertices · E reviews · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status(landDraft.river?'Draw one river route · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels':append?'Draw one new '+(hole?'hole in polygon '+(index+1):'separate polygon part')+' · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels':'Land drawing: click vertices · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();
  }
  function landDraftRing(d){
   if(d.river)return nwConstructRiverBanks(d.points,d.width).polygons;
@@ -1167,7 +1177,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   const d=landDraft;
   if(!d.points.length&&d.finished?.length){
    Object.assign(d,d.finished.pop());
-   status('Previous ring reopened · Backspace removes a point · E reviews');
+   status('Previous ring reopened · Backspace removes a point · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews');
   }else d.points.pop();
   d.hover=null;clearDiagnostic();canvas.focus({preventScroll:true});paint();
  }
@@ -1210,7 +1220,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
      return;
     }
    }
-   el('nw-preview-label').textContent='REVIEW — land drawing · E applies';paint();
+   el('nw-preview-label').textContent='REVIEW — land drawing · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();
   }catch(error){if(d.base===host.view()&&!review){landDraft=d;d.hover=null;}reportError(error);paint();}
  }
  function startSharedEdgePick(targetId,otherId){
@@ -1232,7 +1242,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  }
  function finishSharedEdge(d,point){
   if(!d||!point||d.base!==host.view())return;
-  try{previewEditorRequest({operation:'land-shared-edge',targetId:d.targetId,otherId:d.otherId,cut:point[d.axis]});el('nw-preview-label').textContent='REVIEW — shared edge · E applies';paint();}
+  try{previewEditorRequest({operation:'land-shared-edge',targetId:d.targetId,otherId:d.otherId,cut:point[d.axis]});el('nw-preview-label').textContent='REVIEW — shared edge · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();}
   catch(error){if(d.base===host.view()&&!review){landDraft=d;d.hover=null;}reportError(error);paint();}
  }
  function landDrawClick(screen){
@@ -1298,7 +1308,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    return;
   }
   ctx.restore();if(d.hover?.hit)nwDrawSnap(ctx,d.hover.hit,camera,width,height);
-  el('nw-preview-label').textContent=d.groundPaint?'LIVE — ground paint · E reviews':'LIVE — land drawing · E reviews';
+  el('nw-preview-label').textContent=d.groundPaint?'LIVE — ground paint · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews':'LIVE — land drawing · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews';
   el('nw-live-feedback').textContent=d.kind+' · '+(d.append?(d.ring==='hole'?'adding hole to polygon '+(d.holePolygonIndex+1):'adding separate part'):d.ring+' ring')+' · '+d.points.length+' vertices · '+d.polygons.length+' existing/finished parts · unvalidated';
  }
  let profileCache=null;
@@ -1474,8 +1484,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   ctx.restore();
   if(hover?.node.junctionId)nwDrawSnap(ctx,{kind:'connect junction',target:hover.point},camera,width,height);
   else if(hover?.roadId)nwDrawSnap(ctx,{kind:'connect road',target:hover.point},camera,width,height);
-  el('nw-live-feedback').textContent='Road draft · '+points.length+' nodes · '+roadDraft.width+' m width · unvalidated'+(hover?.node.junctionId?' · connect junction':hover?.roadId?' · connect road':'')+' · E reviews · Backspace removes last';
-  el('nw-preview-label').textContent='LIVE — road drawing · E reviews';
+  el('nw-live-feedback').textContent='Road draft · '+points.length+' nodes · '+roadDraft.width+' m width · unvalidated'+(hover?.node.junctionId?' · connect junction':hover?.roadId?' · connect road':'')+' · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Backspace removes last';
+  el('nw-preview-label').textContent='LIVE — road drawing · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews';
  }
  function settlementPicking(){
   return workbench.active()==='select'&&['auto','settlement'].includes(el('nw-kind').value)&&!moveKey&&!landDraft&&!roadDraft&&!stampDraft&&!insertionDraft&&!weldPick&&!el('nw-frontage-pick').checked;
@@ -2500,7 +2510,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   const p=currentRoadSplitContext();if(!p||p.reason)return;
   try{
    previewEditorRequest({operation:'road-split',targetId:p.id,distance:p.distance});
-   el('nw-preview-label').textContent='REVIEW — road split · E applies';canvas.focus({preventScroll:true});
+   el('nw-preview-label').textContent='REVIEW — road split · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';canvas.focus({preventScroll:true});
   }catch(error){reportError(error);paint();}
  }
  function currentRingContext(){
@@ -2607,7 +2617,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    }
    if(NW_TERRAIN_ADMISSION&&request.operation?.startsWith('terrain-')){
     review=host.previewLand(request);displayRoadReview(true);
-    el('nw-preview-label').textContent='REVIEW — terrain · '+review.effects.length+' affected · E applies';return review;
+    el('nw-preview-label').textContent='REVIEW — terrain · '+review.effects.length+' affected · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';return review;
    }
    if(['asset-import','asset-capture','asset-functionalize','asset-instantiate','asset-detach','asset-retire-definition','asset-remove-preserve','asset-rename','building-label','building-height','building-image-attach','building-image-remove','building-image-create','building-image-align','image-resource-retire'].includes(request.operation)||nwIsBridgeIntent(request)||['create','reshape','split','building-create','land-merge','land-shared-edge','container-create','container-reshape','container-retire','admin-attach','admin-detach','admin-reassign','retire','policy'].includes(request.operation)){
     if(request.operation.startsWith('admin-')){const source=request.sourceId||host.view().document.project.world.relations.find(r=>r.id===request.relationId)?.sourceId;if(source&&selectedId!==source)inspect(source);}
@@ -2625,7 +2635,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
      const warning=removed?' · remove '+removed+' bridge span'+(removed===1?'':'s'):'';
      el('nw-preview-label').textContent='REVIEW — delete water'+warning;
      status(removed?'Deletion removes the listed bridge spans, including any customizations. Check affected records before applying.':'Check affected records before deleting this water body.');
-    }else if(request.operation==='bridge-end-adjust'&&review.effects.some(e=>e.kind==='bridgeSpan'&&e.action==='create')){el('nw-preview-label').textContent='REVIEW — separate bridge sections · E applies · Esc cancels';status('Review separation into two independently editable bridge sections');}return review;
+    }else if(request.operation==='bridge-end-adjust'&&review.effects.some(e=>e.kind==='bridgeSpan'&&e.action==='create')){el('nw-preview-label').textContent='REVIEW — separate bridge sections · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies · Esc cancels';status('Review separation into two independently editable bridge sections');}return review;
    }
    if(['access-disconnect','access-reconnect','access-regenerate'].includes(request.operation)){
     if(selectedId!==request.targetId)inspect(request.targetId);
@@ -2813,7 +2823,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(!source){warn('No eligible clipboard geometry','Copy a building, parcel, region or settlement first');return;}
   const destination=point??(hoverPoint?insertionPoint(hoverPoint):source.anchor);
   clearReview();moveKey=false;stampDraft={base,source,point:destination};
-  canvas.focus({preventScroll:true});status('Position copied footprints · click or E reviews · Esc cancels');paint();
+  canvas.focus({preventScroll:true});status('Position copied footprints · click or '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();
  }
  function finishStamp(screen=null){
   const d=stampDraft;if(!d||gesture||d.base!==host.view())return;
@@ -2852,7 +2862,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(!sample?.valid){warn('Paste needs a nonzero translation or reflection within the native coordinate envelope','Move the copy to a different position within the map');paint();return;}
   try{
    previewEditorRequest(copyRequest(d,sample));
-   el('nw-preview-label').textContent='REVIEW — paste · E applies';paint();
+   el('nw-preview-label').textContent='REVIEW — paste · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();
   }catch(error){if(d.base===host.view()&&!review)stampDraft=d;reportError(error);paint();}
  }
  function paintStampDraft(width,height){
@@ -2876,7 +2886,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
     const points=ring.map(v=>nwWorldToScreen(v,camera,width,height));ctx.moveTo(points[0].x,points[0].y);for(const v of points.slice(1))ctx.lineTo(v.x,v.y);ctx.closePath();
    }ctx.fill('evenodd');ctx.stroke();
   }ctx.restore();
-  el('nw-preview-label').textContent='LIVE — paste · click or E reviews';
+  el('nw-preview-label').textContent='LIVE — paste · click or '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews';
   el('nw-live-feedback').textContent=sample.dx.toFixed(2)+' m X · '+sample.dy.toFixed(2)+' m Y · '+(sample.valid?'unvalidated':'outside placement envelope or zero offset')+' · Esc cancels';
  }
  el('nw-paste-map').addEventListener('click',()=>editorCommands.run('stamp'));
@@ -2983,7 +2993,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  waterButton('nw-water-outline','Draw shoreline',()=>startLandDraft('waterBody'));
  waterField('nw-water-ring','Redraw ring or choose part for new island','select');
  waterButton('nw-water-reshape','Redraw selected shoreline',()=>startLandDraft('reshape'));
- waterButton('nw-water-edit-banks','Edit banks — points and edges',()=>{if(inspectorInfo?.kind!=='waterBody'||selectedIds.length!==1)return;toggleVertexMode();canvas.focus({preventScroll:true});if(vertexMode()!=='off')status('Edit banks: drag points to bend, choose Edges to widen a stretch, or Insert to add detail. E reviews/applies; Esc cancels.');});
+ waterButton('nw-water-edit-banks','Edit banks — points and edges',()=>{if(inspectorInfo?.kind!=='waterBody'||selectedIds.length!==1)return;toggleVertexMode();canvas.focus({preventScroll:true});if(vertexMode()!=='off')status('Edit banks: drag points to bend, choose Edges to widen a stretch, or Insert to add detail. '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews/applies; Esc cancels.');});
  waterButton('nw-water-island','Add island to selected part',()=>startLandDraft('append-hole',Number(el('nw-water-ring').value.split(':')[0])));
  waterButton('nw-water-delete','Review water deletion',()=>{try{previewEditorRequest({operation:'container-retire',targetId:selectedId});}catch(error){reportError(error);}});
  function syncWaterControls(){
@@ -3013,7 +3023,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  bridgeButton('nw-bridge-reshape','Review bridge dimensions',()=>bridgeEdit());
  bridgeButton('nw-bridge-move','Review move along carrier',()=>bridgeEdit(Number(bridgeShift.value)));
  bridgeButton('nw-bridge-retire','Review bridge deletion',()=>previewEditorRequest({operation:'bridge-retire',targetId:bridgeSelected().id}));
- function startBridgeDrawing(kind){if(review||gesture||roadDraft||landDraft){blocked();return;}clearReview();roadDraft={base:host.view(),width:Number(bridgeRoadWidth.value),nodes:[],points:[],hover:null,crossing:kind};canvas.focus({preventScroll:true});status('Explicit '+(kind==='road'?'road':'pedestrian')+' + bridge · click road or path endpoints · E reviews · Esc cancels');paint();}
+ function startBridgeDrawing(kind){if(review||gesture||roadDraft||landDraft){blocked();return;}clearReview();roadDraft={base:host.view(),width:Number(bridgeRoadWidth.value),nodes:[],points:[],hover:null,crossing:kind};canvas.focus({preventScroll:true});status('Explicit '+(kind==='road'?'road':'pedestrian')+' + bridge · click road or path endpoints · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews · Esc cancels');paint();}
  bridgeButton('nw-bridge-draw-road','Draw road + declared bridge',()=>startBridgeDrawing('road'));
  bridgeButton('nw-bridge-draw-path','Draw pedestrian path + declared bridge',()=>startBridgeDrawing('accessPath'));
  const roadBridge=bridgeField('nw-road-with-bridge','Include declared bridge with ordinary Draw road');roadBridge.type='checkbox';
@@ -3066,8 +3076,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  const compactStyle=compactField('nw-bridge-appearance','Appearance','select');for(const style of ['wood','stone','iron']){const o=doc.createElement('option');o.value=style;o.textContent=style[0].toUpperCase()+style.slice(1);compactStyle.append(o);}
  const compactWidth=compactField('nw-bridge-simple-width','Width (m)'),compactLength=compactField('nw-bridge-length','Length (m)');for(const f of [compactWidth,compactLength]){f.type='number';f.min='.01';f.step='any';}
  const compactHelp=doc.createElement('p');compactHelp.id='nw-bridge-bounds';compactBridge.append(compactHelp);const compactReview=doc.createElement('button');compactReview.id='nw-bridge-customize';compactReview.type='button';compactReview.textContent='Review changes';compactReview.addEventListener('click',()=>{try{const e=bridgeSelected(),q={operation:'bridge-customize',targetId:e.id},width=Number(compactWidth.value),length=Number(compactLength.value);if(compactStyle.value!==(e.payload.appearance??'wood'))q.appearance=compactStyle.value;if(width!==e.payload.deckWidth)q.deckWidth=width;if(!compactLength.disabled&&length!==Math.abs(e.geometry.intervals[0].toDistance-e.geometry.intervals[0].fromDistance))q.length=length;previewEditorRequest(q);}catch(error){reportError(error);}});compactBridge.append(compactReview);
- function syncCompactBridge(info){const panel=el('nw-bridge-inspector');if(!panel)return;const yes=info?.kind==='bridgeSpan';panel.hidden=!yes;if(!yes)return;const e=info,view=host.view(),i=e.geometry.intervals[0],carrier=view.document.project.world.entities.find(e=>e.id===i.carrierId),line=[...view.plan.roads,...view.plan.paths].find(e=>e.id===i.carrierId),length=line?.points.slice(1).reduce((n,p,k)=>n+Math.hypot(p.x-line.points[k].x,p.y-line.points[k].y),0)??0;el('nw-bridge-appearance').value=e.payload.appearance??'wood';el('nw-bridge-simple-width').value=String(e.payload.deckWidth);const es=new Map(view.document.project.world.entities.map(e=>[e.id,e]));el('nw-bridge-simple-width').min=String(Math.max(.01,...e.geometry.intervals.map(a=>es.get(a.carrierId)?.payload.width??.01)));el('nw-bridge-simple-width').max=String(NW_LIMITS.coordinate);el('nw-bridge-length').value=String(e.geometry.intervals.reduce((n,a)=>n+Math.abs(a.toDistance-a.fromDistance),0));el('nw-bridge-length').max=String(i.toDistance>i.fromDistance?length-i.fromDistance:i.fromDistance);el('nw-bridge-length').disabled=e.geometry.intervals.length!==1;el('nw-bridge-bounds').textContent='Drag round end handles for length or square side handles for width. Release to Review; E applies, Esc cancels. Paired middle handles separate sections when shortened. Width must cover every carrier; banks must stay dry.';panel.open=true;}
- function startAutomaticDrawing(path=false){if(review||gesture||roadDraft||landDraft){blocked();return;}clearReview();roadDraft={base:host.view(),width:path?2:Number(el('nw-road-width').value),nodes:[],points:[],hover:null,automaticPath:path};canvas.focus({preventScroll:true});status('Draw '+(path?'path':'road')+' · bridges appear automatically across water · wet endpoints and connected junctions are supported · E reviews');paint();}
+ function syncCompactBridge(info){const panel=el('nw-bridge-inspector');if(!panel)return;const yes=info?.kind==='bridgeSpan';panel.hidden=!yes;if(!yes)return;const e=info,view=host.view(),i=e.geometry.intervals[0],carrier=view.document.project.world.entities.find(e=>e.id===i.carrierId),line=[...view.plan.roads,...view.plan.paths].find(e=>e.id===i.carrierId),length=line?.points.slice(1).reduce((n,p,k)=>n+Math.hypot(p.x-line.points[k].x,p.y-line.points[k].y),0)??0;el('nw-bridge-appearance').value=e.payload.appearance??'wood';el('nw-bridge-simple-width').value=String(e.payload.deckWidth);const es=new Map(view.document.project.world.entities.map(e=>[e.id,e]));el('nw-bridge-simple-width').min=String(Math.max(.01,...e.geometry.intervals.map(a=>es.get(a.carrierId)?.payload.width??.01)));el('nw-bridge-simple-width').max=String(NW_LIMITS.coordinate);el('nw-bridge-length').value=String(e.geometry.intervals.reduce((n,a)=>n+Math.abs(a.toDistance-a.fromDistance),0));el('nw-bridge-length').max=String(i.toDistance>i.fromDistance?length-i.fromDistance:i.fromDistance);el('nw-bridge-length').disabled=e.geometry.intervals.length!==1;el('nw-bridge-bounds').textContent='Drag round end handles for length or square side handles for width. Release to Review; '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies, Esc cancels. Paired middle handles separate sections when shortened. Width must cover every carrier; banks must stay dry.';panel.open=true;}
+ function startAutomaticDrawing(path=false){if(review||gesture||roadDraft||landDraft){blocked();return;}clearReview();roadDraft={base:host.view(),width:path?2:Number(el('nw-road-width').value),nodes:[],points:[],hover:null,automaticPath:path};canvas.focus({preventScroll:true});status('Draw '+(path?'path':'road')+' · bridges appear automatically across water · wet endpoints and connected junctions are supported · '+nwPreferenceLabel(editorPreferences.keys.apply)+' reviews');paint();}
  for(const [id,title,path] of [['nw-draw-road','Draw road',false],['nw-draw-path','Draw path',true]]){const b=doc.createElement('button');b.id=id;b.type='button';b.textContent=title;b.addEventListener('click',()=>startAutomaticDrawing(path));doc.querySelector('header').append(b);}
  el('nw-land-draw-start').addEventListener('click',()=>startLandDraft());
  el('nw-land-draw-hole').addEventListener('click',()=>nextLandRing('hole'));
@@ -3223,6 +3233,15 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    const weldedTarget=review.intent.operation==='junction-weld'?review.intent.targetId:null;
    const replicationCopies=replication?review.effects.filter(e=>e.action==='create'&&['parcel','building','region','settlement'].includes(e.kind)).map(e=>e.id):[];
    const automaticCreated=review.intent.operation==='automatic-crossing'?review.effects.find(e=>e.action==='create'&&['waterBody','road','accessPath'].includes(e.kind))?.id:null;
+   // New IDs are absent from the accepted world. Check their effect
+   // kinds directly, including creations reached through other tools.
+   const createdLayers=new Set(review.effects.filter(e=>e.action==='create').map(e=>e.kind));
+   if(review.intent.operation==='scatter-edit')createdLayers.add('decor');
+   for(const kind of createdLayers){
+    const reason=kind==='building'||kind==='decor'?creationBlock(kind):
+     layers.locked.has(kind)?'Unlock the affected layer before creating items.':'';
+    if(reason)throw new NwDiagnosticError('INVALID_INPUT',reason,{},'editor');
+   }
    if(layers.locked.size){
     const affected=new Set(review.effects.filter(e=>e.action!=='create').map(e=>e.id));
     const locked=host.view().document.project.world.entities.find(e=>affected.has(e.id)&&layers.locked.has(e.kind));
@@ -3324,7 +3343,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  el('nw-redo').addEventListener('click',()=>replayFromUI('redo'));
  win.addEventListener('keydown',e=>{
 
-  if(prompt.open||pngDialog.open)return;
+  if(e.defaultPrevented||e.isComposing||prompt.open||pngDialog.open||doc.querySelector('dialog:modal'))return;
   if(el('nw-api-playground')?.open||paletteDesk?.open||groundPaint?.open||styleExchange?.open||scatterEditor?.open||appearanceEditor?.open||artworkEditor?.open||matchingEditor?.open||artworkImporter?.open||artworkPacks?.open||presetEditor?.open||presetUpdatesEditor?.open||artworkUpdatesEditor?.open||themeEditor?.open)return;
   if(!el('nw-context-menu').hidden){if(e.key==='Escape'){e.preventDefault();adminCloseMenu();canvas.focus({preventScroll:true});}return;}
   // Image footprints and stamp placements own the canvas until completed.
@@ -3389,7 +3408,13 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    if(!e.repeat&&!startDuplicate(selectedId))warn('Select terrain, a building, parcel, settlement or region to duplicate');
    return;
   }
-  if(navigatorUI&&!doc.querySelector('dialog[open]')&&navigatorUI.keydown(e))return;
+  // Editor shortcuts own their active contexts. Unclaimed keys still
+  // reach navigation, e.g. WASD on an empty selection or M without Review.
+  const keys=editorPreferences.keys;
+  const command=key===keys.apply&&review||
+   nwPreferenceDirection(keys,key)&&(selectedIds.length||vertexMode()!=='off')||
+   key===keys.cycle&&hoverPoint||[keys.vertices,keys.move,keys.pivot,keys.axisX,keys.axisY].includes(key);
+  if(!command&&navigatorUI&&!doc.querySelector('dialog[open]')&&navigatorUI.keydown(e))return;
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&key==='z'){
    e.preventDefault();if(review){blocked();return;}if(e.shiftKey?!el('nw-redo').disabled:!el('nw-undo').disabled)replayFromUI(e.shiftKey?'redo':'undo');return;
   }

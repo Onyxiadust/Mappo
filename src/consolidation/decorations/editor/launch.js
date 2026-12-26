@@ -1,6 +1,6 @@
 // editor · launch · nwMountPreview
 import {
-  blocked, camera, changeLayer, clearHover, decorations, doc, el, exitVertexMode, host, insertAtContext,
+  blocked, camera, changeLayer, clearHover, creationBlock, decorations, doc, el, exitVertexMode, host, insertAtContext,
   layers, pendingWork, startAutomaticDrawing, startLandDraft, surveyMode, surveyReset, vertexMode,
   warn, waterKind, workbench,
 } from "mappo:context";
@@ -22,6 +22,7 @@ nwMountAddMenu(doc,(kind,choice,draw)=>{
     startLandDraft('mountain');return;
    }
    if(kind==='forest'){
+    const denial=creationBlock('decor');if(denial)return warn(denial);
     if(el('nw-scatter-panel').hidden)el('nw-scatter-toggle').click();
     el('nw-scatter-new').focus();return;
    }
@@ -32,6 +33,8 @@ nwMountAddMenu(doc,(kind,choice,draw)=>{
    if(kind==='road'){startAutomaticDrawing(false);return;}
    insertAtContext(kind,{base:host.view(),point:{x:camera.x,y:camera.y}},true);
   },()=>{
+   const resume=el('nw-scatter-resume');
+   if(resume&&!resume.parentElement.hidden){resume.click();return false;}
    if(!camera||pendingWork()){blocked();return false;}
    return true;
   });

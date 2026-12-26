@@ -14,11 +14,11 @@ import {
   r20CrownRadius,
 } from "../forest/crowns.js";
 
-export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentReview,cancel,repaint,status,onError,crownAmount=()=>countryCoverage}){
+export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentReview,cancel,repaint,status,onError,decorBlock,crownAmount=()=>countryCoverage}){
  const make=(tag,id,text)=>{const e=doc.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e;},button=(id,text,fn,parent=panel)=>{const b=make('button',id,text);b.type='button';b.addEventListener('click',()=>{try{fn();}catch(e){onError(e);}});parent.append(b);return b;};
  const style=make('style');style.textContent='#nw-scatter-panel{position:fixed;right:12px;top:64px;bottom:42px;width:330px;overflow:auto;z-index:35;background:#f6f3e8;color:#283b36;border:1px solid #7b9187;border-radius:8px;padding:14px;box-sizing:border-box;box-shadow:0 6px 24px #0003}#nw-scatter-panel[hidden]{display:none}#nw-scatter-panel label{display:block;margin:8px 0}#nw-scatter-panel input:not([type=checkbox]),#nw-scatter-panel select{box-sizing:border-box;width:100%}#nw-scatter-panel fieldset{min-width:0}#nw-scatter-panel h2{margin:0;font-size:18px}#nw-scatter-panel .nw-scatter-variant{border-top:1px solid #bbc5b6;padding-top:8px;margin-top:8px}';doc.head.append(style);
  const toggle=make('button','nw-scatter-toggle','Visual detail');toggle.type='button';toggle.setAttribute('aria-controls','nw-scatter-panel');toggle.setAttribute('aria-expanded','false');doc.getElementById('nw-save').after(toggle);
- const panel=make('section','nw-scatter-panel');panel.hidden=true;panel.setAttribute('aria-label','Vegetation and props');doc.body.append(panel);panel.append(make('h2',null,'Vegetation and props'));button('nw-scatter-close','Close',()=>{pauseDrawing();panel.hidden=true;toggle.setAttribute('aria-expanded','false');repaint();});panel.append(make('p',null,'Paint a forest, review it and apply. Trees and shrubs become individual decorations. Click one on the map to move, resize or remove it. Rocks and stamps stay in their distribution.'));
+ const panel=make('section','nw-scatter-panel');panel.hidden=true;panel.setAttribute('aria-label','Vegetation and props');doc.body.append(panel);panel.append(make('h2',null,'Vegetation and props'));button('nw-scatter-close','Close',()=>{pauseDrawing();panel.hidden=true;toggle.setAttribute('aria-expanded','false');repaint();if(hasDraft())resume.focus({preventScroll:true});});panel.append(make('p',null,'Paint a forest, review it and apply. Trees and shrubs become individual decorations. Click one on the map to move, resize or remove it. Rocks and stamps stay in their distribution.'));
  const message=make('p','nw-scatter-message'),form=make('fieldset','nw-scatter-fields');
  message.setAttribute('role','status');panel.append(message,form);
  const sourceSelect=make('select','nw-scatter-source');form.append(sourceSelect);
@@ -63,7 +63,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   message.textContent='Finish the shape or stop drawing before changing source.';
   canvas.focus({preventScroll:true});return true;
  }
- button('nw-scatter-new','New source',()=>{if(keepStroke()||busy())return;let n=1;while(draft.state.sources.some(s=>s.key==='grove-'+n)||draft.base.document.scatter?.sources.some(s=>s.key==='grove-'+n))n++;const s=nwCreateScatterSource('grove-'+n,'Grove '+n);draft.state.sources.push(s);selected=s.key;mark();render();},form);
+ button('nw-scatter-new','New source',()=>{if(keepStroke()||busy()||denied())return;let n=1;while(draft.state.sources.some(s=>s.key==='grove-'+n)||draft.base.document.scatter?.sources.some(s=>s.key==='grove-'+n))n++;const s=nwCreateScatterSource('grove-'+n,'Grove '+n);draft.state.sources.push(s);selected=s.key;mark();render();},form);
  button('nw-scatter-remove','Remove source',()=>{if(keepStroke()||busy()||!current())return;draft.remove(selected);selected=draft.state.sources[0]?.key??null;mark();render();},form);form.append(props);
  const tools=make('section','nw-scatter-tools');form.append(tools);
  const shapeLabel=make('label',null,'Paint shape'),shapeSelect=make('select','nw-scatter-shape');for(const [value,title] of [['brush','Brush'],['polygon','Polygon']]){const o=make('option',null,title);o.value=value;shapeSelect.append(o);}shapeLabel.append(shapeSelect);tools.append(shapeLabel);shapeSelect.addEventListener('change',()=>{shape=shapeSelect.value;stroke=null;repaint();});
@@ -74,7 +74,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   message.textContent='Enter a brush radius from 0.1 to 100 m. Previous marks are retained.';
   return null;
  }
- function arm(next){if(busy()||!current())return;mode=next;stroke=null;cursor=null;picked=null;message.textContent=next==='inspect'?'Click a visible instance to inspect it':shape==='polygon'?'Click polygon corners; E, Enter or Finish shape completes it':'Drag on the map; release to add a draft shape';canvas.focus({preventScroll:true});repaint();}
+ function arm(next){if(busy()||!current()||next!=='inspect'&&denied())return;mode=next;stroke=null;cursor=null;picked=null;message.textContent=next==='inspect'?'Click a visible instance to inspect it':shape==='polygon'?'Click polygon corners; E, Enter or Finish shape completes it':'Drag on the map; release to add a draft shape';canvas.focus({preventScroll:true});repaint();}
  for(const [key,title] of [['paint','Paint'],['erase','Erase'],['exclude','Exclude'],['inspect','Inspect instances']])button('nw-scatter-'+key,title,()=>arm(key),tools);
  function addShape(){const s=current();if(!s||!stroke||stroke.aborted)return;if(stroke.source!==s.key)throw Error('The drawing belongs to a different source.');let mask;if(shape==='polygon'){if(stroke.points.length<3){message.textContent='A polygon needs at least three corners';return;}mask=nwScatterPolygonShape(stroke.points);}else mask={kind:'stroke',points:stroke.points,radius:stroke.radius};
   draft.addShape(s,mode,mask);stroke=null;cursor=null;mark();message.textContent='Shape added to draft — Review to preview the distribution';repaint();}
@@ -86,6 +86,24 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   s.suppressed=s.suppressed.filter(id=>cells?.has(id));mark();},instance);
  const stampLabel=make('label',null,'Physical conversion stamp'),stampSelect=make('select','nw-scatter-conversion-stamp');stampLabel.append(stampSelect);instance.append(stampLabel);
  const hasDraft=()=>draft.dirty||!!stroke;
+ const paused=make('section','nw-scatter-paused');
+ paused.hidden=true;paused.setAttribute('aria-label','Unfinished forest');
+ paused.style.cssText='position:fixed;right:12px;top:68px;z-index:35;background:#faf9f3;color:#283b36;border:1px solid #7b9187;border-radius:8px;padding:10px;max-width:calc(100vw - 48px)';
+ doc.body.append(paused);
+ const resume=button('nw-scatter-resume','Resume forest',()=>{
+  panel.hidden=false;paused.hidden=true;toggle.setAttribute('aria-expanded','true');
+  repaint();(ownsReview()?applyButton:stroke?canvas:reloadButton).focus({preventScroll:true});
+ },paused);
+ const discard=button('nw-scatter-discard','Discard draft',()=>{
+  if(busy()&&!ownsReview())return;
+  if(ownsReview())cancel();
+  load();paused.hidden=true;repaint();doc.getElementById('nw-add').focus({preventScroll:true});
+ },paused);
+ function denied(){
+  const reason=decorBlock();
+  if(!reason)return false;
+  message.textContent=reason;status(reason,true);return true;
+ }
  const ownsReview=()=>!!draft.receipt();
  function accepted(review,result){
   if(draft.matchesAcceptance(review,result))load();
@@ -99,7 +117,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   repaint();
  },instance);
  function preview(revalidate){
-  if(!draft.dirty||busy()||presets.open)return;
+  if(!draft.dirty||busy()||presets.open||denied())return;
   if(stroke){message.textContent='Finish the current shape before reviewing.';return;}
   mode=null;cursor=null;
   try{
@@ -128,7 +146,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  applyButton.disabled=cancelButton.disabled=true;
  const reloadButton=button('nw-scatter-reload','Reload saved sources',()=>{if(busy()||presets.open)return;load();repaint();});
  doc.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!panel.hidden&&ownsReview()&&!presets.open){
+  if(e.key==='Escape'&&!e.defaultPrevented&&!doc.querySelector('dialog:modal')&&!panel.hidden&&ownsReview()&&!presets.open){
    e.preventDefault();e.stopPropagation();cancel();
   }
  });
@@ -164,7 +182,7 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
  }
  function point(e){const rect=canvas.getBoundingClientRect(),c=camera();return{x:Math.round((c.x+(e.clientX-rect.left-rect.width/2)/c.zoom)*1000)/1000||0,y:Math.round((c.y-(e.clientY-rect.top-rect.height/2)/c.zoom)*1000)/1000||0};}
  const intercept=e=>{e.preventDefault();e.stopImmediatePropagation();};
- canvas.addEventListener('pointerdown',e=>{if(panel.hidden||!mode||busy()||e.button!==0)return;intercept(e);const p=point(e);cursor=p;if(mode==='inspect'){if(draft.dirty){message.textContent='Apply or reload draft changes before inspecting accepted instances';return;}const data=nwScatterPresentation(draft.base.document.scatter,draft.base.document.project,draft.base.document.palette??null);picked=nwScatterPick(data.instances,draft.base.document.project,selected,p,crownAmount());render();repaint();return;}if(shape==='polygon'){stroke??={source:selected,points:[]};stroke.points.push(p);}else{const radius=validRadius();if(radius===null)return;stroke={source:selected,points:[p],pointerId:e.pointerId,radius};canvas.setPointerCapture(e.pointerId);}canvas.focus({preventScroll:true});repaint();},true);
+ canvas.addEventListener('pointerdown',e=>{if(panel.hidden||!mode||busy()||e.button!==0)return;intercept(e);if(mode!=='inspect'&&denied())return;const p=point(e);cursor=p;if(mode==='inspect'){if(draft.dirty){message.textContent='Apply or reload draft changes before inspecting accepted instances';return;}const data=nwScatterPresentation(draft.base.document.scatter,draft.base.document.project,draft.base.document.palette??null);picked=nwScatterPick(data.instances,draft.base.document.project,selected,p,crownAmount());render();repaint();return;}if(shape==='polygon'){stroke??={source:selected,points:[]};stroke.points.push(p);}else{const radius=validRadius();if(radius===null)return;stroke={source:selected,points:[p],pointerId:e.pointerId,radius};canvas.setPointerCapture(e.pointerId);}canvas.focus({preventScroll:true});repaint();},true);
  canvas.addEventListener('pointermove',e=>{if(!panel.hidden&&mode&&mode!=='inspect'&&shape==='polygon'&&!busy()){cursor=point(e);repaint();return;}if(!stroke||shape!=='brush'||stroke.pointerId!==e.pointerId||stroke.aborted)return;intercept(e);const p=point(e),last=stroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)<Math.max(.25,stroke.radius/6))return;if(stroke.points.length>=128){stroke.aborted=true;message.textContent='Stroke exceeds 128 points; it was discarded. Draw a shorter stroke.';repaint();return;}stroke.points.push(p);repaint();},true);
  canvas.addEventListener('pointerup',e=>{if(!stroke||shape!=='brush'||stroke.pointerId!==e.pointerId)return;intercept(e);if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(stroke.aborted){stroke=null;repaint();return;}addShape();},true);
  function interruptBrush(e){
@@ -185,6 +203,8 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   else if(transition==='replace'){selected=null;load();}
   else if(transition==='reload')load();
   else if(transition==='ended')message.textContent=draft.dirty?'Review ended. Drawing retained. Review again or discard the draft.':'Review ended.';
+  paused.hidden=!panel.hidden||!hasDraft();
+  discard.disabled=busy()&&!ownsReview();
   applyButton.disabled=cancelButton.disabled=!ownsReview();
   if(panel.hidden)return;
   if(busy()&&mode&&!stroke)mode=null;

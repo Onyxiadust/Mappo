@@ -162,6 +162,7 @@ const edits={
   nwRenderPresentation:candidate.presentation,
   nwDrawStudioScene:candidate.studioRenderer,
   nwCreateWorkbench:candidate.parcelReview,
+  nwCompactSelection:candidate.compactSelection,
   NW_ADMIN_LAYERS:candidate.layerKinds,
   names:candidate.layerLabels,
   'nwMountPreview/yardUI':candidate.yardEditor,
@@ -175,7 +176,7 @@ const yard=find(scope(current,'nwMountPreview'),'yardUI');
 const yardSource=after.source.slice(yard.start,yard.end);
 assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
-assert.equal(promoted.length,52);
+assert.equal(promoted.length,51);
 const mount=scope(current,'nwMountPreview');
 const replay=find(mount,'replay');
 const mountFile='src/consolidation/elevation/editor/mount.js';

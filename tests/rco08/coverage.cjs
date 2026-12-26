@@ -30,6 +30,7 @@ changed.unshift('nwTerrainModel');
 changed.splice(changed.indexOf('nwKeepSettlementHomes'),0,'crossingLevels','terraceRule');
 extraNames.splice(extraNames.indexOf('nwCheckJunctionSites')+1,0,'crossingGroundMm');
 changed.splice(changed.indexOf('nwForgePlan'),0,'nwBuildTranslation');
+changed.splice(changed.indexOf('nwMountDisplay'),0,'nwCompactSelection');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');

@@ -1,6 +1,6 @@
 // editor · controls · nwMountPreview
 import {
-  adminIdle, appearanceEditor, camera, cancelReviewedFromUI, canvas, commitReview,
+  adminIdle, appearanceEditor, camera, cancelReviewedFromUI, canvas, commitReview, creationBlock,
   displayLighting, displayUI, doc, el, host, integration, layers, paint, paletteBusy, previewEditorRequest,
   queuePaint, reportError, review, roadDraft, scatterEditor, status,
 } from "mappo:context";
@@ -20,7 +20,7 @@ import {
   syncStudioVerge, vergeDensity,
 } from "../ground/settings.js";
 
-scatterEditor=nwMountScatterEditor({doc,canvas,crownAmount:()=>el('nw-ground-detail').checked&&(displayUI?.terrainMode??'relief')==='relief'?countryCoverage:0,view:()=>host.view(),camera:()=>camera,busy:paletteBusy,api:integration.api,currentReview:()=>review,cancel:cancelReviewedFromUI,repaint:paint,status,onError:reportError});
+scatterEditor=nwMountScatterEditor({doc,canvas,decorBlock:()=>creationBlock('decor'),crownAmount:()=>el('nw-ground-detail').checked&&(displayUI?.terrainMode??'relief')==='relief'?countryCoverage:0,view:()=>host.view(),camera:()=>camera,busy:paletteBusy,api:integration.api,currentReview:()=>review,cancel:cancelReviewedFromUI,repaint:paint,status,onError:reportError});
 
 displayUI=nwMountDisplay(doc,canvas,layers,displayLighting,queuePaint,(value,coverage=countryCoverage)=>{
    const before=host.view(),old=before.document.canvas?.groundDetail??100,prior=before.document.canvas?.groundCoverage??countryDefault;

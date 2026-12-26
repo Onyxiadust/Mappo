@@ -16,7 +16,7 @@ export function nwCompactSelection(doc,aside,api,close){
  const primary=node('div','q-actions'),foot=node('div','q-foot'),extra=node('div','q-actions q-extra'),message=node('div','q-note');
  message.setAttribute('role','status');box.append(metrics,body,primary,message,foot,extra);
  aside.querySelector('h2').after(box);
- let last=null,blocked=false,heading='',details=false;
+ let last=null,blocked=false,heading='',details=false,editingLabel=null;
  const numberFormat=new Intl.NumberFormat('en-US');
  function button(parent,text,fn,cls=''){
   const b=node('button',cls,text);b.type='button';b.onclick=fn;parent.append(b);return b;
@@ -52,7 +52,16 @@ export function nwCompactSelection(doc,aside,api,close){
   const row=node('label','q-field');row.append(node('span','',label),control);parent.append(row);
  }
  function edit(request){
+  const active=doc.activeElement;
+  const restore=box.contains(active)&&active.matches('input[type=range], input[type=number]');
   const error=api.apply(request);
+  // Applying a card edit rebuilds its fields. Keep subsequent arrows on
+  // the same control, including anonymous ranges such as Slope.
+  if(restore&&!active.isConnected&&(!doc.activeElement||doc.activeElement===doc.body)){
+   const next=[...box.querySelectorAll('input')].find(n=>n.type===active.type&&
+    (active.id?n.id===active.id:n.getAttribute('aria-label')===active.getAttribute('aria-label')));
+   next?.focus({preventScroll:true});
+  }
   if(error){
    // The action bar owns review instructions and reported failures.
    if(blocked||!get('blocked-banner').hidden)note('');
@@ -524,6 +533,12 @@ export function nwCompactSelection(doc,aside,api,close){
   aside.classList.toggle('ri-simple',active);
   if(!active){leaveCharacter();box.hidden=true;last=null;return '';}
   box.hidden=details;
+  // Label change fires during focus transfer, before the next click.
+  // Leave the controls mounted while this same-building edit commits.
+  if(editingLabel&&info?.id===editingLabel&&!group){
+   if(!review){last=roots;heading=nwElementLabel(kind,info.payload);}
+   return heading;
+  }
   if(last===roots&&blocked===!!review)return heading;
   last=roots;blocked=!!review;
   for(const item of [metrics,body,primary,extra])item.replaceChildren();
@@ -562,8 +577,17 @@ export function nwCompactSelection(doc,aside,api,close){
    shape('Edit path');hint='In vertex mode, click + along the path to add a bend.';
   }else if(kind==='building'){
    const name=node('input');name.type='text';name.maxLength=80;name.placeholder='Add a map label';name.value=p.label||'';name.disabled=blocked;
-   name.onchange=()=>{if(name.value.trim()!==(p.label||'')&&!edit({operation:'building-label',targetId:id,label:name.value.trim()}))name.value=p.label||'';};
-   name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();name.blur();}if(e.key==='Escape'){e.stopPropagation();name.value=p.label||'';}};
+   let savedLabel=name.value;
+   name.onchange=()=>{
+    const label=name.value.trim();
+    if(label!==savedLabel){
+     editingLabel=id;
+     try{if(edit({operation:'building-label',targetId:id,label}))savedLabel=label;}
+     finally{editingLabel=null;}
+    }
+    name.value=savedLabel;
+   };
+   name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();name.blur();}if(e.key==='Escape'){e.stopPropagation();name.value=savedLabel;}};
    field('Label',name);
    const snap=node('input');snap.type='checkbox';snap.id='nw-smart-snap';snap.checked=api.smartSnap();
    snap.onchange=()=>api.setSmartSnap(snap.checked);
