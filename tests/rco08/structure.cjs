@@ -163,12 +163,15 @@ const edits={
   nwDrawStudioScene:candidate.studioRenderer,
   nwCreateWorkbench:candidate.parcelReview,
   nwCompactSelection:candidate.compactSelection,
+  nwEditorCard:candidate.editorCard,
   NW_ADMIN_LAYERS:candidate.layerKinds,
   names:candidate.layerLabels,
   'nwMountPreview/yardUI':candidate.yardEditor,
   'nwMountPreview/@canvas.addEventListener:contextlost#stillArt':candidate.present,
   'nwMountPreview/presentEditor':candidate.present,
-  'nwMountPreview/paintScene':candidate.scene
+  'nwMountPreview/paintScene':candidate.scene,
+  'nwMountPreview/inspectSelection':candidate.nativeOwners['src/consolidation/editor/cards/inspect.js'],
+  'nwMountPreview/permissionReason':candidate.nativeOwners['src/consolidation/editor/selection/permissions.js']
 };
 assert.deepEqual(other.map(r=>r.id),Object.keys(edits));
 for(const r of other)assert.equal(r.source,edits[r.id],r.id+' maintained editor source');
@@ -176,7 +179,7 @@ const yard=find(scope(current,'nwMountPreview'),'yardUI');
 const yardSource=after.source.slice(yard.start,yard.end);
 assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
-assert.equal(promoted.length,51);
+assert.equal(promoted.length,48);
 const mount=scope(current,'nwMountPreview');
 const replay=find(mount,'replay');
 const mountFile='src/consolidation/elevation/editor/mount.js';

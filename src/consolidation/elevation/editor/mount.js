@@ -983,6 +983,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   canvas.focus({preventScroll:true});status('Keep placing · Esc finishes');paint();
  }
  let insertionRoof=null;
+ const repeatedPlacements=new WeakMap();
  function finishInsertion(screen=null){
   const d=insertionDraft;if(!d||gesture||d.base!==host.view())return;
   const denial=creationBlock(d.kind);if(denial)return warn(denial);
@@ -993,9 +994,9 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    insertionRoof=d.live&&q.operation==='building-create'?placement.building.settings():null;
    try{previewEditorRequest(q,{session:d.base.session,revision:d.base.revision});}
    finally{insertionRoof=null;}
+   if(repeat&&review)repeatedPlacements.set(review,d);
    if(d.live&&review?.effects.length&&review.effects.every(effect=>effect.action==='create')&&host.isReviewCurrent(review)){
     integration.api.edit.apply(integration.reviewIdFor(review),review.effects.map(effect=>effect.id));
-    if(repeat&&host.view()!==d.base)resumePlacement(d);
     return;
    }
    el('nw-preview-label').textContent='REVIEW — insert '+d.kind+' · '+nwPreferenceLabel(editorPreferences.keys.apply)+' applies';paint();
@@ -3141,6 +3142,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    return n>1?'Width applies to all '+n+' sections.':'In vertex mode, click + on the road to add a vertex.';
   },
   active:()=>!!roadSizing,
+  pending:()=>review?.intent.operation==='road-width'&&review.intent.targetId===selectedId?review.intent.width:null,
   preview(width){
    if(review||gesture||inspectorInfo?.kind!=='road')return;
    const valid=Number.isFinite(width)&&width>=.5&&width<=Math.max(24,Math.ceil(inspectorInfo.payload.width));
@@ -3163,7 +3165,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
       !review.connectivity?.authorizedLossIds?.length&&!review.policyTransfers?.length&&!review.allowClearance&&
       review.effects.some(e=>draft.ids.has(e.id)&&e.kind==='road')&&
       review.effects.every(e=>e.action==='reshape'&&(e.kind==='road'&&draft.ids.has(e.id)||e.kind==='accessPath'&&e.actor==='automated'));
-     if(!safe||!host.isReviewCurrent(review))return 'Check the affected objects below.';
+     if(!safe||!host.isReviewCurrent(review))return;
      commitReview(review.effects.map(e=>e.id));
     }
    }catch(error){reportError(error);}
@@ -3249,6 +3251,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    }
    const terrainMove=review===vertexMoveReview&&review.intent.operation==='terrain-reshape'&&vertexMode()!=='off'
     ?{mode:vertexMode(),keys:[...vertexKeys]}:null;
+   const repeat=repeatedPlacements.get(review);
    const applied=review,result=host.applyMove(applied,approvedIds);
    let restored=null;
    if(movingRun){
@@ -3292,6 +3295,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    }
    else if(land){show(result,true);inspect(automaticCreated|| (created&&(['asset-instantiate','building-create','building-image-create','create','container-create'].includes(reviewIntentOperation)||!id||!result.document.project.world.entities.some(e=>e.id===id))?created:id));status(reviewIntentOperation==='water-translate'?'Water moved':automaticCreated?'Edit and required crossings applied':'Native land edit applied',false,'success',reviewIntentOperation==='water-translate'?'Water moved':automaticCreated?'Map and crossings updated':created?'Object added':'Map updated');}
    else{el('nw-revision').textContent=String(result.revision);inspect(id);success('Native move applied','Object moved');}
+   if(repeat&&result!==repeat.base)resumePlacement(repeat);
    });
   }catch(e){nwObserveFailure(()=>{clearReview();paint();},e,{stage:'cleanup'});reportError(e);if(propagate)throw e;}
  }

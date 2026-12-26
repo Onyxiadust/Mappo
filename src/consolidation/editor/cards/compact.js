@@ -500,9 +500,9 @@ export function nwCompactSelection(doc,aside,api,close){
    add.disabled=choices.length>=32;
   }
  }
- function numeric(label,value,min,max,step,unit,request,id,readout=()=>{},parent=body){
+ function numeric(label,value,min,max,step,unit,request,id,readout=()=>{},parent=body,precision=step){
   const line=node('div','q-line'),slider=node('input'),number=node('input'),entry=node('span','q-number');
-  slider.type='range';slider.min=min;slider.max=max;slider.step=step;slider.value=value;
+  slider.type='range';slider.min=min;slider.max=max;slider.step=precision;slider.value=value;
   if(id)slider.id=id;
   slider.setAttribute('aria-label',label+' in '+(unit==='%'?'percent':'metres'));
   number.type='number';number.step='any';number.value=value;number.setAttribute('aria-label',label);
@@ -523,6 +523,11 @@ export function nwCompactSelection(doc,aside,api,close){
   number.onchange=slider.onchange=change;
   slider.onpointercancel=resetField;
   number.onkeydown=slider.onkeydown=e=>{
+   if(precision!==step&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&
+     (e.target===slider||['ArrowUp','ArrowDown'].includes(e.key))){
+    e.preventDefault();e.stopPropagation();
+    bump(e.key==='ArrowRight'||e.key==='ArrowUp'?1:-1);return;
+   }
    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();resetField();}
    if(e.key==='Enter'&&e.target===number){e.preventDefault();number.blur();}
   };
@@ -617,7 +622,7 @@ export function nwCompactSelection(doc,aside,api,close){
    relativeBox.append(node('small','','From base'),relative);metrics.append(relativeBox);
    const showRise=value=>{const rise=Math.round((value-base)*1000)/1000;relative.textContent=(rise>0?'+':'')+rise+' m'};
    const base=level-p.deltaMm/1000;showRise(level);
-   numeric('Elevation',level,Math.max(-100000,Math.floor(level-50)),Math.min(100000,Math.ceil(level+50)),1,'m',n=>({operation:'terrain-height',targetId:id,deltaMm:Math.round((n-base)*1000)}),null,showRise);
+   numeric('Elevation',level,Math.max(-100000,Math.floor(level-50)),Math.min(100000,Math.ceil(level+50)),1,'m',n=>({operation:'terrain-height',targetId:id,deltaMm:Math.round((n-base)*1000)}),null,showRise,body,.001);
    {
     const slider=node('input'),line=node('div'),value=node('strong'),ends=node('div');
     line.style.cssText=ends.style.cssText='display:flex;align-items:center;justify-content:space-between';

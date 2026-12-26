@@ -108,8 +108,14 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  function widthNote(message=''){
   note.textContent=message||'Drag to resize · Undo anytime';note.dataset.error=String(!!message);
  }
+ let pendingWidth=false;
  function syncWidth(){
-  const value=by('road-edit-width').value;
+  const pending=roadWidth.pending();
+  const value=String(pending??by('road-edit-width').value);
+  if(pending!==null){
+   note.textContent='Review '+value+' m · Check the affected objects below.';note.dataset.error='false';
+  }else if(pendingWidth)widthNote();
+  pendingWidth=pending!==null;
   number.max=range.max=String(Math.max(24,Math.ceil(Number(value))));
   number.value=range.value=value;maxLabel.textContent=range.max+' m';
  }
@@ -119,7 +125,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  }
  function finishWidth(){
   const message=roadWidth.finish();
-  syncWidth();widthNote(message);
+  syncWidth();if(!pendingWidth)widthNote(message);
  }
  function cancelWidth(){roadWidth.cancel();syncWidth();widthNote();}
  range.oninput=()=>{number.value=range.value;previewWidth();};
@@ -504,7 +510,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
    if(!road.hidden){
     refreshFinish(roots[0].id,review);
     const label=roadWidth.scope();if(tip.textContent!==label)tip.textContent=label;
-    if(!roadWidth.active()&&number.value!==by('road-edit-width').value)syncWidth();
+    if(!roadWidth.active()&&(pendingWidth!==(roadWidth.pending()!==null)||number.value!==String(roadWidth.pending()??by('road-edit-width').value)))syncWidth();
     range.disabled=number.disabled=down.disabled=up.disabled=!!review||by('road-width-preview').disabled;
     retireRoad.disabled=!!review||by('road-retire').disabled;
    }

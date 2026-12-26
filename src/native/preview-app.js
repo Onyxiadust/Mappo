@@ -129,6 +129,14 @@ export function nwInsertionRequest(kind,point,options={}){
  if(angle===null)return null;
  if(![w,d].every(v=>Number.isFinite(v)&&v>=.01&&v<=2*NW_LIMITS.coordinate)||building&&(!Number.isFinite(height)||height<=0||height>NW_LIMITS.coordinate)||kind==='building-functional'&&!['auto','south','east','north','west'].includes(frontage))return null;
  const {x,y}=point,bounds={minX:x-w/2,minY:y-d/2,maxX:x+w/2,maxY:y+d/2};
+ // Local dimensions passed the strict minimum above. At a translated
+ // origin the two rounded endpoints can land just inside that minimum.
+ // Expand only that axis by one rounding allowance, within world bounds.
+ for(const [lo,hi] of [['minX','maxX'],['minY','maxY']]){
+  if(bounds[hi]-bounds[lo]>=.01)continue;
+  const pad=Number.EPSILON*Math.max(1,Math.abs(bounds[lo]),Math.abs(bounds[hi]));
+  if(bounds[hi]+pad<=NW_LIMITS.coordinate)bounds[hi]+=pad;else bounds[lo]-=pad;
+ }
  if(Object.values(bounds).some(v=>!Number.isFinite(v)||Math.abs(v)>NW_LIMITS.coordinate)||bounds.maxX-bounds.minX<.01||bounds.maxY-bounds.minY<.01)return null;
  return building?{operation:'building-create',...bounds,height,...(kind==='building-functional'?{frontage}:{}),...(angle!==0?{angleDegrees:angle}:{})}:kind==='parcel'?{operation:'land-create',...bounds}:{operation:'container-create',containerKind:kind,...bounds};
 }

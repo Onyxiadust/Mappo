@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "d523edb7953cf8897568e074cc11221db19bf7f5",
+  "build": "a775d13808d5ba9f495d4ee15e9c5d63bd8d5efb735792235e19d87e364802af",
+  "baseline": "0b5477b3a7c5f4801343917498e165dbfb10b6e3302464847c2bc44b079766aa",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "37dfaefe10483446c444302d4a203e617003bb3fed59ef6d1c995b1b668f29e3",
+    "scripts/development/consolidation/compile.mjs": "87608777cde07faca161adf20295165373b6e19be620f7de2009552484629948",
+    "scripts/development/preview-push-routing.mjs": "12096449622124b542aca420742a7410a20f952aa84d245e46522875de52bb7b",
+    "scripts/development/rda12b/frozen-engine.mjs": "cc3981bae8ed11ed37278eba298bbae44861a141a4e1c444dfeba66485c5e676",
+    "scripts/development/rda12b/frozen/preview-building-placement.js.txt": "28e5dd5a7d1fe3552c1bcccfc9232d89178412d2c02c14c037a3bcc3ec8668cb",
+    "src/consolidation/editor/cards/compact.js": "42d406479693f6983dc1df8e9dd61a10a9c3695482ddb08c43e0b6cb9dcef03f",
+    "src/consolidation/editor/cards/inspect.js": "354050d70a4e8676b485fd9b9e9f62ad13b03f32262256cbd1064c52692b14f7",
+    "src/consolidation/editor/cards/inspector.js": "194d79ab53ce99b24f8ad9f73fc2d296b9db30838b3c5657e9e7a9d6dce355dc",
+    "src/consolidation/editor/selection/permissions.js": "1223769650cdd9a875aebf1e536b10357caba278274b4f789cc10b8f3af55d05",
+    "src/consolidation/elevation/editor/mount.js": "02a7d961aa820af977bab4bd34f49cc7d11dc894cb48793b2d1371076bbcbb01",
+    "src/native/preview-app.js": "8d39126ff411840256418b0d012622dda8bb13fbb28281fc6b63162c46d1e11e",
+    "src/native/preview-building-placement.js": "618cc87db6c806adb7aeb1439dfc38850326d4e42a8f59be5a6b1054520fdae2",
+    "tests/batch15/README.md": "f014221f821f85440af0df9f2f0ac2b9dffbd17592ca1d0d5002dbcae271f46a",
+    "tests/batch15/browser.cjs": "838e47d7147d7335ab73341f98c819c16c152f04d704612be50cd0fd2fd114d8",
+    "tests/batch15/native.json": "0b3ff6a707ae21e28ab8789cb266a16dd379afe4dbcbdeb32f6cca09ba42e2c8",
+    "tests/batch15/reference.json": "d078a2a687f2b049feea747e7379b8733bbc0d33abddcaad77500a86f227b625",
+    "tests/batch15/world.cjs": "a98067034221af6536462288910bb79b38aade02a1e33972a1ea73f566bdb5a6",
+    "tests/current-preview.json": "8e6547fa001143af8c8000a2fffb492e0aca938f8a64918b15a34b13d4fbfa3d",
+    "tests/rco08/README.md": "5405bf495b55e6c556865ee64c914a7901b6ec33aceb6711385c99e6697613d3",
+    "tests/rco08/ci.sh": "0d8dac1f1c82ffb0d28fdf2922d4f454bf10afa98be8e81e3b3e6f051f5354bb",
+    "tests/rco08/coverage.cjs": "60f9ca99ae4ef431d4fc695ab355a86aa60ebaa8e586d67b67b1bdaa6c2e085f",
+    "tests/rco08/structure.cjs": "bce2958a982843a19955efee0d746320100f034d2f4c5ae2bd7b15b22b99833c",
+    "tests/rdg04/README.md": "26ba6fd7a3cfe2606b5a55769790f62c051e2c213a6c05df045f4e4c589a93b7",
+    "tests/rdg04/routing.test.mjs": "a625354fee355255d48537e269096f42f966d3dcd7ffea291167e3a8c08c5b42",
+    "tests/rdg05/README.md": "aa7159254479a5886f178be055182de590b6dd9cb0d450a5091d63b0b5bcb6a0",
+    "tests/rdg05/evidence.test.mjs": "f7858069e45865525e2a7b7f22224a357c74ba2d640590b9b4ba0d4a43804a9c"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "21364f683757153ec65a3b237b1419e0140dd1cb790c400a4ebcc5cb78fdb1b3",
+    "sourceAndTests": 614,
+    "cases": [
+      "GEN-24",
+      "GEN-25",
+      "GEN-26",
+      "GEN-27",
+      "GEN-28",
+      "GEO-12",
+      "GEO-13",
+      "GEO-15"
+    ],
+    "tests": {
+      "controls": 38,
+      "native": 7,
+      "unit": 251,
+      "footprints": 4,
+      "handles": 33,
+      "bridges": 14
+    }
+  },
+  "milestone": "BATCH-15",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 15 · Align placement, numeric controls and review",
+  "persistenceChanged": false,
+  "scope": [
+    "Synchronize signed angles and fractional elevation. Keep legal minimum dimensions independent of the map coordinate.",
+    "Show the pending road width and check carrier rotation against the bridge command guard.",
+    "Resume the exact approved insertion and fold settings on narrow screens before placement."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch15/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch15/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch15/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced all eight cases on Batch 14 in Chromium. Passed the placement and review checks plus the prior command suite in both Firefox and Chromium.",
+    "Passed 251 editor and workbench checks, seven native checks, four placement checks, 33 handle tests and 14 bridge lifecycle tests.",
+    "Verified historical checkpoints and RRS-05. Clean and extracted builds matched the editor and receipt. Local routing, 38 controls and 12 assessment checks passed."
+  ],
+  "limits": [
+    "Browser touch emulation at 390 by 740, 320 by 568 and desktop size. No physical phone testing.",
+    "Local verification. Full hosted qualification awaits authorized submission."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-15-source-and-tests.zip": {
+      "sha256": "b2765ba5471a570d07ada3941fbde7b91759054654813a375d0102f27111c579",
+      "bytes": 3005060
+    },
+    "MappoStudio-BATCH-15.html": {
+      "sha256": "a775d13808d5ba9f495d4ee15e9c5d63bd8d5efb735792235e19d87e364802af",
+      "bytes": 4685051
+    }
+  }
+}

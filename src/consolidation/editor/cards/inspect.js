@@ -5,7 +5,7 @@ import {
 import {
   adminReveal, adminSync, clearReview, detailsForSelection, doc, editorInspection, el, groupClearance,
   groupMode, groupMovable, hiddenLayers, host, inspectorInfo, inspectorRoots, layers, lookupForView,
-  overlapChoice, paint, previousUnified, refreshAuthority, selectedId, selectedIds, syncClearanceOption,
+  overlapChoice, paint, permissionReason, previousUnified, refreshAuthority, selectedId, selectedIds, syncClearanceOption,
   syncClipboard, syncCompactBridge, syncFrontage, syncPivot, syncVertex, workbench,
 } from "mappo:context";
 
@@ -36,7 +36,7 @@ export function inspectSelection(ids,priorSelection=selectedIds){
   el('nw-selected-id').textContent=info?.id||'';
   detailsForSelection(info,view);syncCompactBridge(info);if(group)el('nw-details').textContent='Multiple selection · select one object to inspect its individual properties.';
   el('nw-preview').disabled=group?!groupMovable:!info||!['parcel','building','road','junction','region','settlement','waterBody','terrainBand'].includes(info.kind);
-  el('nw-rotate').disabled=!roots.length||roots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan'].includes(e.kind))||roots.length===1&&roots[0].kind==='junction';
+  el('nw-rotate').disabled=!roots.length||roots.some(e=>!['parcel','building','road','junction','region','settlement','waterBody','bridgeSpan'].includes(e.kind))||roots.length===1&&roots[0].kind==='junction'||!!permissionReason('rotate');
   el('nw-rotation-clearance').checked=false;
    const areaOnly=roots.length>0&&roots.every(e=>['parcel','building'].includes(e.kind)),scalable=roots.length>0&&roots.every(e=>['parcel','building','region','settlement'].includes(e.kind));
    el('nw-formation-preview').disabled=!areaOnly||roots.length<2||roots.length>12;

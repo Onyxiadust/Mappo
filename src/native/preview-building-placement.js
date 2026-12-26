@@ -17,12 +17,29 @@ export function nwBuildingPlacementControls(doc,panel,anchor,repaint){
  #nw-insert-panel.nw-building-placement .bp-swatches{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
  #nw-insert-panel.nw-building-placement .bp-chip{height:24px;width:24px;padding:0;border-radius:50%;margin:0;border:2px solid #fffdf7}
  #nw-insert-panel.nw-building-placement .bp-chip[aria-pressed=true]{outline:2px solid #164d46}
+ #nw-insert-panel .bp-toggle{display:none}
+ @media(max-width:760px){
+  #nw-insert-panel.nw-building-placement.live-placement{max-height:calc(100% - 180px);padding:8px!important;z-index:10!important}
+  #nw-insert-panel.nw-building-placement .bp-actions{position:sticky;bottom:-8px;background:#fffdf7;padding:4px 0}
+  #nw-insert-panel.nw-building-placement .bp-toggle{display:inline-block;background:#e2eee6;color:#165e53}
+  #nw-insert-panel.nw-building-placement.bp-folded>:not(.bp-actions){display:none!important}
+  #nw-insert-panel.nw-building-placement:not(.bp-folded) #nw-insert-review{display:none}
+  #nw-insert-panel.nw-building-placement.live-placement .bp-actions button{padding:8px;margin:0 4px 0 0}
+ }
  #nw-insert-panel.nw-building-placement .nw-repeat{border-top:1px solid #dbe3dc;padding-top:6px}
  `;
  const body=make('section',panel);anchor.before(body);body.hidden=true;
+ const actions=doc.getElementById('nw-insert-review').parentElement;
+ actions.classList.add('bp-actions');
+ const toggle=make('button',actions);toggle.type='button';toggle.className='bp-toggle';actions.prepend(toggle);
+ function fold(closed){
+  panel.classList.toggle('bp-folded',closed);panel.scrollTop=0;
+  toggle.textContent=closed?'Settings':'Preview';toggle.setAttribute('aria-expanded',String(!closed));
+ }
+ toggle.onclick=()=>fold(!panel.classList.contains('bp-folded'));
  const ranges=[],choices={},colors=[];
  let explicitHeight=false,color=null;
- for(const [key,title,min,max,step] of [['width','Width (m)',.5,60,.5],['depth','Depth (m)',.5,60,.5],['angle','Orientation (°)',0,360,1],['visual','Visual height',0,30,.5]]){
+ for(const [key,title,min,max,step] of [['width','Width (m)',.5,60,.5],['depth','Depth (m)',.5,60,.5],['angle','Orientation (°)',-360,360,1],['visual','Visual height',0,30,.5]]){
   const row=make('div',body);row.className='bp-row';
   const label=make('label',row,title),slider=make('input',row);
   slider.type='range';slider.id='nw-place-'+key;label.htmlFor=slider.id;
@@ -32,11 +49,25 @@ export function nwBuildingPlacementControls(doc,panel,anchor,repaint){
   if(source){
    field.type='number';field.step='any';field.min=source.min;if(source.max)field.max=source.max;
    field.setAttribute('aria-label',title+' value');
+   slider.min=source.min;slider.step='any';
+   // Preserve typed fractions and keep arrow increments relative to them.
+   slider.onkeydown=e=>{
+    const direction=({ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1})[e.key];
+    if(!direction)return;
+    e.preventDefault();
+    slider.value=+(slider.valueAsNumber+direction*step).toFixed(12);
+    slider.oninput();
+   };
    field.oninput=()=>{source.value=field.value;slider.value=field.value;repaint();};
-   field.onblur=()=>repaint();
+   field.onblur=()=>{
+    if(key==='angle'&&Number.isFinite(field.valueAsNumber)){
+     source.value=field.value=String(+field.valueAsNumber.toFixed(3));
+    }
+    repaint();
+   };
   }
   slider.oninput=()=>{
-   if(source)source.value=slider.value;
+   if(source)source.value=slider.value=String(+slider.valueAsNumber.toFixed(3));
    else explicitHeight=true;
    repaint();
   };
@@ -61,6 +92,7 @@ export function nwBuildingPlacementControls(doc,panel,anchor,repaint){
  }
  function configure(enabled){
   panel.classList.toggle('nw-building-placement',enabled);body.hidden=!enabled;
+  fold(enabled);
   explicitHeight=false;color=null;choices.profile.value=choices.material.value='';
  }
  function sync(inherited){
@@ -68,8 +100,8 @@ export function nwBuildingPlacementControls(doc,panel,anchor,repaint){
    if(source){
     const value=source.valueAsNumber;
     if(!Number.isFinite(value))continue;
-    slider.max=Math.max(max,value);slider.value=source.value;
-    if(doc.activeElement!==field)field.value=String(+value.toFixed(3));
+    slider.max=source.max||Math.max(max,value);slider.value=source.value;
+    if(doc.activeElement!==field)field.value=source.value;
    }else{
     if(!explicitHeight)slider.value=inherited?.visualHeightMetres??3;
     field.textContent=slider.value+' m';
