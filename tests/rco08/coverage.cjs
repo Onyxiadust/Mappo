@@ -20,6 +20,8 @@ changed.splice(changed.indexOf('nwMountainWorld'),0,'nwStudioDialog');
 changed.splice(changed.indexOf('decoratedWorld'),0,'nwStudioRoadSteps');
 changed.splice(1,0,'nwKeepSettlementHomes');
 changed.splice(changed.indexOf('nwMountainWorld'),0,'nwWildCountry');
+changed.splice(changed.indexOf('layout10d'),0,'nwCanvasAfterPhysical');
+changed.splice(changed.indexOf('nwCreateMapFrames'),0,'nwCreateWorkbench');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -166,6 +168,8 @@ for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // Verify the live owners outside the editor profile. The landscape menu
 // supplies the complete catalog, including the later roadside additions.
 for(const [name,module,pin] of [
+ ['nwCanvasAfterPhysical','elevation/persistence/mountain-style.js',current.parcelAppearance],
+ ['nwCreateWorkbench','editor/controls/workbench.js',current.parcelReview],
  ['terraceTile','elevation/render/terrace-style.js',current.terraceStyle],
  ['rel10dLabels','camera/labels/contours.js',current.terrainLabels],
  ['rel10dDraw','camera/labels/contours.js',current.terrainLabels],

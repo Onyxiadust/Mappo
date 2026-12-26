@@ -1,4 +1,5 @@
 // controls · workbench
+import {yardAnchor} from "../../decorations/model/records.js";
 import {
   nwCreateCommandMenu, nwCreateContextualInspector, nwCreateGroupControls, nwCreateRoadControls,
   nwCreateTransformControls, nwCreateWorkbenchTools, nwCreateWorkspaceControls, nwWorkbenchFit,
@@ -90,6 +91,10 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  for(const id of ['nw-cancel','nw-apply'])take(id,row);strip.append(row);
  for(const id of ['nw-preview-label','nw-live-feedback','nw-connectivity-review'])take(id,strip);
  const effects=make('details','nw-review-details');effects.append(make('summary',null,'Affected records and exact effects'));take('nw-effects',effects);strip.append(effects);take('nw-diagnostic',strip);map.append(strip);take('nw-hover',map);
+ const yardDetails=make('div','nw-yard-review');
+ yardDetails.style.whiteSpace='pre-wrap';
+ effects.append(yardDetails);
+ let yardReview=null,yardCount=0;
  const technical=make('details');technical.append(make('summary',null,'Runtime diagnostics'));for(const id of ['nw-facts','nw-pref-help','nw-pref-nudge-help','nw-pref-axis-help'])take(id,technical);legacy.prepend(technical);
  legacy.append(...weldNodes);
  const contextual=nwCreateContextualInspector(doc,{aside,details:entityDetails}),commandMenu=nwCreateCommandMenu(doc,win);
@@ -175,6 +180,28 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
     const copy=get('nw-copy-error');
     if(copy)copy.hidden=!error||!get('nw-failed-request').value;
    }
+   if(yardReview!==review){
+    yardReview=review;yardCount=0;
+    const lines=[];
+    if(review?.canvasState&&review.plan){
+     const changed=new Set(review.effects.filter(e=>e.kind==='parcel').map(e=>e.id));
+     if(changed.size){
+      const anchors=new Map(review.plan.areas.filter(a=>changed.has(a.id)).map(a=>[a.id,yardAnchor(a)]));
+      for(const row of review.canvasState.objects){
+       const anchor=anchors.get(row.targetId);
+       if(!anchor||!row.settings.yard?.length)continue;
+       lines.push('Parcel '+row.targetId.split(':').at(-1));
+       for(const item of row.settings.yard){
+        yardCount++;
+        lines.push(item.kind+' · '+(anchor.x+item.x).toFixed(2)+', '+(anchor.y+item.y).toFixed(2)+' m');
+       }
+      }
+     }
+    }
+    yardDetails.hidden=!yardCount;
+    yardDetails.textContent=lines.join('\n');
+   }
+   if(yardCount)caption+=' · '+yardCount+' yard '+(yardCount===1?'item':'items');
    if(state.textContent!==caption)state.textContent=caption;
    // Keep relevant facts visible; IDs and the API remain the authority.
    const expanded=doc.body.classList.contains('nw-show-all');

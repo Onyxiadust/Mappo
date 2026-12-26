@@ -161,6 +161,7 @@ const edits={
   nwDrawNative:candidate.riverRenderer,
   nwRenderPresentation:candidate.presentation,
   nwDrawStudioScene:candidate.studioRenderer,
+  nwCreateWorkbench:candidate.parcelReview,
   NW_ADMIN_LAYERS:candidate.layerKinds,
   names:candidate.layerLabels,
   'nwMountPreview/yardUI':candidate.yardEditor,
@@ -174,7 +175,7 @@ const yard=find(scope(current,'nwMountPreview'),'yardUI');
 const yardSource=after.source.slice(yard.start,yard.end);
 assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
-assert.equal(promoted.length,53);
+assert.equal(promoted.length,52);
 const mount=scope(current,'nwMountPreview');
 // Compare each scoped provider to the emitted declaration as well as
 // checking its enclosing function in the top-level inventory.
