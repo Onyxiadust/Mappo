@@ -8,6 +8,7 @@ import {
   rotation, scale, scatterConversion, scopedMove, sealMode, service, success, transformScopedReview,
   vertex,
 } from "mappo:context";
+import {nwCheckJunctionSites} from "../validation/junction-sites.js";
 import {
   checkSimplification,
 } from "../roads/automatic-landings.js";
@@ -60,6 +61,7 @@ export const completeReview=({chosen,reservation,proposal})=>{
    return localReview?nwWithResearchLocalCandidate(m,localReview.reviewProof,localReview.reviewStats,routed):routed();
   };
   const verifyReview=()=>nwLedgerMeasure(m,'review-proof',()=>reviewProof(()=>{
+   nwCheckJunctionSites(project.world,proposal.project.world,proposal.effects,m);
   const connectivity=nwReviewConnectivity(project,proposal.project,proposal.intent,proposal.accessLossIds??[],proposal.effects,m);
   nwRequireIndependentVerification(()=>{
   if(reservation?.cleanupKind)checkSimplification(base.document,kind,proposal.intent,proposal,m);

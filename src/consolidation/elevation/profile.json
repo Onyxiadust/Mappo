@@ -89,7 +89,8 @@
       "roads/width.js",
       "roads/climb-draft.js",
       "roads/reconstruction.js",
-      "validation/road-edit.js"
+      "validation/road-edit.js",
+      "validation/junction-sites.js"
     ],
     "provide": [
       "nwNormalizeRoadEdit",
@@ -109,6 +110,13 @@
       "nwVerifyRoadEditDelta"
     ],
     "declare": [
+      {
+        "before": "nwNormalizeRoadEdit",
+        "add": [
+          "roadSplitSources",
+          "nwCheckJunctionSites"
+        ]
+      },
       {
         "before": "nwRoadWidthPlan",
         "add": [

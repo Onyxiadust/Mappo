@@ -89,13 +89,16 @@ export function nwBroadBridgeExtent(points,width,waters,m,carrierId){
 }
 
 export function nwRiverRefit(base,intent,waters,es,m){
- if(!base||intent?.edit?.operation!=='container-reshape')return null;
- const id=intent.edit.targetId,river=es.get(id);
- if(river?.payload.waterKind!=='river')return null;
+ const retired=intent?.operation==='container-retire';
+ if(!base||!waters.length||!retired&&intent?.edit?.operation!=='container-reshape')return null;
+ const id=retired?intent.targetId:intent.edit.targetId,river=es.get(id);
+ if(!retired&&river?.payload.waterKind!=='river')return null;
  const previous=base.world.entities.find(e=>{m.spend();return e.id===id});
- if(!previous)return null;
- const oldWaters=waters.map(w=>{m.spend();return w.id===id?previous:w});
- const boxes=[previous,river].map(w=>nwWaterAreaBox(w.geometry.polygons,m));
+ if(previous?.kind!=='waterBody')return null;
+ // The removed bank is absent from the final inventory. Reconstruct the
+ // former fit in original water order before moving any automatic end.
+ const oldWaters=base.world.entities.filter(e=>{m.spend();return e.kind==='waterBody'});
+ const boxes=(retired?[previous]:[previous,river]).map(w=>nwWaterAreaBox(w.geometry.polygons,m));
  return (deck,carrier,points,length)=>{
   const width=deck.payload.deckWidth,box=nwWaterBounds(points,m);
   if(!boxes.some(b=>nwWaterBoxesMeet(box,b,width/2,m)))return null;
@@ -119,7 +122,7 @@ export function nwRiverRefit(base,intent,waters,es,m){
   if(!movedLeft&&!movedRight)return null;
   const matches=fit=>fit&&(!left||same(lo,fit.fromDistance))&&(!right||same(hi,fit.toDistance));
   if(!matches(before)){
-   if(rows.length!==1||!matches(nwBroadBridgeExtent(points,width,oldWaters,m,carrier.id)))return null;
+   if(retired||rows.length!==1||!matches(nwBroadBridgeExtent(points,width,oldWaters,m,carrier.id)))return null;
    // Upgrade both old box-based ends together to keep future fits identifiable.
    if(same(lo,after.fromDistance)&&same(hi,after.toDistance))return null;
    return after;

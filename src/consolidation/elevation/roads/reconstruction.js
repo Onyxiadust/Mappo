@@ -1,3 +1,4 @@
+import {roadSplitSources} from "./split-merge.js";
 // reconstruction · world-road-edit.js
 import {
   landingPayload, landingToken,
@@ -111,6 +112,11 @@ export function nwBuildRoadEdit(base,i,res,m=nwCreateStructureMeter(),landingSta
   const plan=nwRoadSplitPlan(base,i,m),{road,p,firstInterior,secondInterior,changed}=plan,[j,r]=res.addresses;
   const entities=w.entities.map(e=>{m.spend();return e.id===road.id?{...e,geometry:{...e.geometry,interior:firstInterior},payload:{...plan.head,endId:j.id}}:e;});
   entities.push({id:j.id,kind:'junction',origin:'authored',geometry:{kind:'point',position:p},payload:landingStage===landingToken&&!manualSplit?landingPayload():{}},{...road,id:r.id,origin:'authored',geometry:{...road.geometry,interior:secondInterior},payload:{...plan.tail,startId:j.id}});
+  roadSplitSources.set(entities.at(-1),road.id);
+  if(roadSplitSources.has(road)){
+   const head=entities.find(e=>{m.spend();return e.id===road.id;});
+   roadSplitSources.set(head,roadSplitSources.get(road));
+  }
   const relations=w.relations.map(x=>{m.spend();return changed.has(x.id)?{...x,targetId:r.id,payload:{...x.payload,targetPort:{...x.payload.targetPort,distance:changed.get(x.id)}}}:x;});
   const project={...base,world:{...w,entities,relations,allocation:res.allocation}};
   const completion=plan.waters?nwCompleteCarrierEdit(base,project,m,{kind:'split',roadId:road.id,cut:plan.cut,tailId:r.id}):{project,effects:[]},evidence=landingStage===landingToken?null:nwValidateRelationships(completion.project,m);

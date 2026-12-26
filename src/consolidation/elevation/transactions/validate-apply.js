@@ -2,6 +2,7 @@
 import {
   applyProof, editorQualifiedProfile, m, next, p, project, researchAccessRadius, review,
 } from "mappo:context";
+import {nwCheckJunctionSites} from "../validation/junction-sites.js";
 import {
   checkSimplification,
 } from "../roads/automatic-landings.js";
@@ -23,6 +24,7 @@ import {
 } from "../validation/landing.js";
 
 export const verifyApply=()=>nwLedgerMeasure(m,'apply-proof',()=>applyProof(()=>nwRequireIndependentVerification(()=>{
+   nwCheckJunctionSites(project.world,next.project.world,next.effects,m);
    nwVerifyConnectivityReview(project,next.project,review.intent,next.accessLossIds??[],next.effects,review.connectivity,m);
    if(p.reservation?.cleanupKind)checkSimplification(p.base.document,p.reservation.cleanupKind,review.intent,next,m);
    else if(p.reservation?.landingKind)verifyLanding(project,next,p.reservation,m);

@@ -139,7 +139,7 @@ if (elevation) {
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
-    'a22106c9509e2b2645286799e5ebbcfac48c75541bac23295f3326242595e6d7','Incomplete or changed source profile');
+    '4d83f1fab97426eae187e02a264b1e342a84674f3203f1cfad6e32c83070d5dc','Incomplete or changed source profile');
 }
 if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json'))),
   '6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501','Incomplete decoration profile');
@@ -155,8 +155,8 @@ const profile = elevation ? linker.linkProfile({
 }) : null;
 if (profile) {
   assert.equal(profile.report.owners,45);
-  assert.equal(Object.keys(profile.report.modules).length,72);
-  assert.equal(profile.report.providers,221);
+  assert.equal(Object.keys(profile.report.modules).length,73);
+  assert.equal(profile.report.providers,223);
   nativeReceipt.profile=profile.report;
   if (decorations) {
     assert.equal(profile.extension.owners,10);

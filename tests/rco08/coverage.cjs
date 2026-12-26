@@ -24,6 +24,8 @@ changed.splice(changed.indexOf('layout10d'),0,'nwCanvasAfterPhysical');
 changed.splice(changed.indexOf('nwCreateMapFrames'),0,'nwCreateWorkbench');
 changed.splice(changed.indexOf('nwWoodland'),0,'nwOccupiedDraft','nwRegenerateSettlementSteps');
 changed.splice(changed.indexOf('nwMountainWorld'),0,'nwRegionalSteps');
+changed.splice(1,0,'nwForgePlan','nwCrossroadsDelta','nwBuildRoadEdit','nwRiverRefit');
+extraNames.splice(extraNames.indexOf('nwPlantTrees')+1,0,'roadSplitSources','nwCheckJunctionSites');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -170,6 +172,11 @@ for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // Verify the live owners outside the editor profile. The landscape menu
 // supplies the complete catalog, including the later roadside additions.
 for(const [name,module,pin] of [
+ ...[
+  ['nwCheckJunctionSites','validation/junction-sites.js'],['roadSplitSources','roads/split-merge.js'],
+  ['nwCrossroadsDelta','roads/split-merge.js'],['nwForgePlan','roads/crossroads.js'],
+  ['nwBuildRoadEdit','roads/reconstruction.js'],['nwRiverRefit','bridges/refit.js'],
+ ].map(([name,file])=>[name,'elevation/'+file,current.nativeOwners['src/consolidation/elevation/'+file]]),
  ['nwCanvasAfterPhysical','elevation/persistence/mountain-style.js',current.parcelAppearance],
  ['nwCreateWorkbench','editor/controls/workbench.js',current.parcelReview],
  ['terraceTile','elevation/render/terrace-style.js',current.terraceStyle],

@@ -1,3 +1,4 @@
+import {roadSplitSources} from "./split-merge.js";
 // crossroads · world-crossroads.js
 import {
   landingToken,
@@ -166,6 +167,8 @@ export function nwForgePlan(base,staged,m,drawingIds=null){
   for(const cut of cuts){
    m.spend();const end=cut.segment+1,interior=points.slice(begin,end);m.spend(1+interior.length);
    const fragment={...road,id:fragmentId,origin:fragmentId===id?road.origin:'authored',geometry:{...road.geometry,interior},payload:{...road.payload,startId,endId:junctionIds[cut.index]}};
+   if(fragmentId!==id)roadSplitSources.set(fragment,id);
+   else if(roadSplitSources.has(road))roadSplitSources.set(fragment,roadSplitSources.get(road));
    splitSurface(fragment,from,cut.point,splitCliffs,m);from=cut.point;
    if(fragmentId===id){replacements.set(id,fragment);effects.push({id,kind:'road',action:'reshape',actor:'automated'});}else create(fragment);
    while(segment<cut.segment){m.spend();prefix+=Math.hypot(points[segment+1].x-points[segment].x,points[segment+1].y-points[segment].y);segment++;}
@@ -176,6 +179,7 @@ export function nwForgePlan(base,staged,m,drawingIds=null){
   const interior=points.slice(begin,-1);m.spend(1+interior.length);
   const tail={...road,id:fragmentId,origin:'authored',geometry:{...road.geometry,interior},payload:{...road.payload,startId}};
   splitSurface(tail,from,points.at(-1),splitCliffs,m);
+  roadSplitSources.set(tail,id);
   create(tail);fragments.push({road:tail,end:Infinity});
  }
  // The same original directed station selects exactly one continuation.

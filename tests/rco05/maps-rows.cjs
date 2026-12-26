@@ -141,6 +141,13 @@ function conversion(before,after,label){
   return {seeded:count,companions:companions.length,plants:digest(rows.slice(prior.length)),free:digest(after.free??rows)};
 }
 
+// Old Trails contains a raw grove. Batch 09 stabilized new companion coordinates,
+// which seed the automatic understory. Check the full resulting placement order,
+// including all ten shoreline groups. The shoreline test also reopens pre-Batch 09 parents.
+function checkConvertedTrails(rows){
+  assert.equal(rows.length,1376);
+  assert.equal(digest(rows),'cf715c888dc26a35511ce59814aa7748eb2170e0c726416391e81c0bcabef6ff');
+}
 function edit(api,other,data,initial,planted=false){
   const host=open(api,data);
   const rows=initial.values.free;
@@ -148,7 +155,7 @@ function edit(api,other,data,initial,planted=false){
   assert.equal(initial.counts.savedFree,planted?416:0);
   const groups=rows.filter(r=>r.kind==='scree');
   assert.equal(groups.length,10);
-  assert.equal(rows.length,planted?1384:1271);
+  if(planted)checkConvertedTrails(rows);else assert.equal(rows.length,1271);
   assert.equal(rows.filter(r=>r.kind==='riverstone').length,3);
   const parents=rows.filter(r=>r.kind==='outcrop');
   assert.equal(parents.length,64);
@@ -245,4 +252,4 @@ function summarize(rows){
   assert.equal(rows.find(r=>r.map===trails).edits.companions.length,10);
   return {total,signature,rows};
 }
-module.exports={open,state,processMap,summarize,conversion};
+module.exports={open,state,checkConvertedTrails,processMap,summarize,conversion};

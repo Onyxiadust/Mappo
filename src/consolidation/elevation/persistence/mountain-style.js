@@ -1,4 +1,5 @@
 // mountain style · world-canvas.js
+import {roadSplitSources} from "../roads/split-merge.js";
 import {
   NW_CANVAS_SCHEMA, nwCanvasFail, nwCharacterCheck, nwCreateRotation, nwGeometryPointLocation,
 } from "mappo:native";
@@ -39,6 +40,20 @@ export function nwCanvasAfterPhysical(state,before,after,intent,effects,m,addres
   if(row?.settings.mountain&&dst)s.objects.push({targetId:dst.id,settings:{mountain:{...row.settings.mountain}}});
  }
  if(intent.operation==='replicate'&&intent.mode.startsWith('copy'))for(let i=0;i<sourceRows.length;i++){const src=sourceRows[i],dst=es.get(addressMap.get(src.id));if(!dst||dst.kind!==src.kind)nwCanvasFail('copy metadata correspondence','INTERNAL_VERIFICATION_DEFECT');const row=state.objects.find(r=>r.targetId===src.id);if(row)s.objects.push({targetId:dst.id,settings:JSON.parse(JSON.stringify(row.settings))});const region=state.regions.find(r=>r.regionId===src.id);if(region){const pos=s.regions.findIndex(r=>r.regionId===src.id);s.regions.splice(pos+1,0,{regionId:dst.id,settings:JSON.parse(JSON.stringify(region.settings))});}}
+ // Direct splits already copy all settings below. For composite edits,
+ // only inherit a finish from the actual split carrier, never a crossing.
+ if(intent.operation!=='road-split'&&created.some(e=>e.kind==='road')){
+  const finishes=new Map();
+  for(const row of state.objects){m.spend();if(row.settings.roadFinish)finishes.set(row.targetId,row.settings.roadFinish);}
+  for(const road of created){
+   m.spend();let parent=roadSplitSources.get(road);
+   // Stop at the first pre-edit ID. A previously split road can have
+   // acquired a different finish since its own creation.
+   while(parent&&!old.has(parent)){m.spend();parent=roadSplitSources.get(es.get(parent));}
+   const finish=finishes.get(parent);
+   if(finish)s.objects.push({targetId:road.id,settings:{roadFinish:{...finish}}});
+  }
+ }
  if(['road-split','land-split','split'].includes(intent.operation)){const row=state.objects.find(r=>r.targetId===intent.targetId),region=state.regions.find(r=>r.regionId===intent.targetId),src=old.get(intent.targetId);for(const e of created.filter(e=>e.kind===src?.kind)){if(row)s.objects.push({targetId:e.id,settings:JSON.parse(JSON.stringify(row.settings))});if(region)s.regions.splice(s.regions.findIndex(r=>r.regionId===src.id)+1,0,{regionId:e.id,settings:JSON.parse(JSON.stringify(region.settings))});}}
  for(const dead of deadObjects)if(intent.operation?.includes('merge')){
   const e=old.get(dead.targetId);

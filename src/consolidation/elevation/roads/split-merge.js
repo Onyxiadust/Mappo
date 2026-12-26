@@ -18,6 +18,10 @@ import {
   splitSurface,
 } from "./climb-draft.js";
 
+// Only newly built segments are keys. A fresh reconstruction on Apply
+// records its own parents. No lineage is serialized with roads or effects.
+export const roadSplitSources=new WeakMap();
+
 export function nwNormalizeRoadEdit(q){
  if(!q||!['road-create','road-retire','junction-create','junction-retire','road-split','road-create-crossroads','road-merge','road-reshape','road-width','junction-weld','road-draw'].includes(q.operation))nwRoadEditFail('unsupported intent','UNSUPPORTED_CAPABILITY');
  if(q.operation==='road-draw'){
@@ -201,6 +205,7 @@ export function nwCrossroadsDelta(i,plan,res,m){
   if(!plan.reuse)plan.es.set(j,entities.get(j));
   for(const [id,e] of entities){m.spend();entities.set(id,terrainRoad(e,plan.es,plan.cliffs,m));}
  }
+ if(plan.splitOld)roadSplitSources.set(entities.get(ids['old-road-tail']),old.id);
  return {entities,relations,effects};
 }
 
