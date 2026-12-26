@@ -211,13 +211,13 @@
     },
     {
       "name": "world-matching.js",
-      "sha256": "fd86c7a728a88a63f78df14fc242d4ddff4026663885e38f5fc1cbff341b5835",
-      "bytes": 14461
+      "sha256": "7c85b807b269d51dccb73a65d98034bb32928ac69815132fffc0f2eaabec466d",
+      "bytes": 14495
     },
     {
       "name": "world-palette.js",
-      "sha256": "a56e74f5b6aa6c9306010a92657b47ec78154e78a51223eba832d4785a0c56dc",
-      "bytes": 34333
+      "sha256": "2dffad884bace0f0a29f1d4050084448861920d487c49422f126e7e53a9d2ce7",
+      "bytes": 34637
     },
     {
       "name": "world-path-vertices.js",

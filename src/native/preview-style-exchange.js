@@ -38,9 +38,9 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
  dialog.style.cssText='width:min(780px,90vw);max-height:85vh;border:1px solid #7e9078;border-radius:8px;background:#faf9f3;color:#303b32';
  doc.body.append(dialog);dialog.append(title);
  function field(label,id,type='select'){
-  const row=make('label',label),node=make(type==='select'?'select':'input',null,id);
+  const row=make('label',label),node=make(type==='select'||type==='textarea'?type:'input',null,id);
   row.style.cssText='display:block;margin:8px 0';
-  if(type!=='select')node.type=type;
+  if(type==='textarea')node.rows=3;else if(type!=='select')node.type=type;
   row.append(node);dialog.append(row);return node;
  }
  function button(label,id,action){
@@ -54,7 +54,7 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
  const installed=field('Installed collection','installed'),recipe=field('Recipe for selected export or reset','recipe');
  const revision=field('Export revision for selected collection','revision','number');revision.min='1';revision.step='1';
  const exportInfo=make('details',null,'export-info');exportInfo.append(make('summary','Selected export name and authorship'));
- const exportName=field('Pack name','export-name','text'),author=field('Author','author','text'),description=field('Description','description','text'),license=field('License','license','text'),newFamily=field('Export as a new pack family','new-family','checkbox');
+ const exportName=field('Pack name','export-name','text'),author=field('Author','author','textarea'),description=field('Description','description','textarea'),license=field('License','license','textarea'),newFamily=field('Export as a new pack family','new-family','checkbox');
  exportName.maxLength=256;for(const node of [author,description,license])node.maxLength=1024;
  for(const node of [exportName,author,description,license,newFamily])exportInfo.append(node.parentElement);
  dialog.append(exportInfo);
@@ -62,7 +62,7 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
  const exportRecipe=button('Export selected recipe','export-recipe',()=>downloadPack(true));
  const exportAll=button('Export all collections','export-all',()=>{
   validateBase();
-  const collection={format:'mappo-style-collection',formatVersion:1,requiredDomains:['mappo.style-collection/1'],packs:libraries().map(library=>nwPaletteExportLibrary(library))};
+  const collection={format:'mappo-style-collection',formatVersion:1,requiredDomains:['mappo.style-collection/1'],packs:libraries().map(library=>exportLibrary(library))};
   download(nwEncodeStyleCollection(collection),'MappoStudio-Styles.mappo-styles.json');
  });
  const remove=button('Review collection removal','remove',()=>{
@@ -109,11 +109,20 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
   const url=URL.createObjectURL(new Blob([text],{type})),anchor=make('a');
   anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
+ function exportLibrary(library,recipeKey=null){
+  const pack=nwPaletteExportLibrary(library,recipeKey);
+  if(library!==current())return pack;
+  // Textareas normalize CRLF. Preserve the stored spelling on untouched fields.
+  const metadata={...pack.metadata};
+  for(const [key,node] of Object.entries({author,description,license}))
+   if(node.value!==metadata[key].replace(/\r\n?/g,'\n'))metadata[key]=node.value;
+  return {...pack,metadata};
+ }
  function downloadPack(selected){
   validateBase();
   if(!revision.checkValidity()||!Number.isSafeInteger(revision.valueAsNumber))throw new NwDiagnosticError('INVALID_INPUT','Enter a positive integer export revision');
-  const pack=nwPaletteExportLibrary(current(),selected?recipe.value:null);
-  download(nwEncodePalettePack({...pack,name:exportName.value,metadata:{author:author.value,description:description.value,license:license.value},lineage:newFamily.checked?identity():pack.lineage,revision:revision.valueAsNumber}),'MappoStudio-Style.mappo-style.json');
+  const pack=exportLibrary(current(),selected?recipe.value:null);
+  download(nwEncodePalettePack({...pack,name:exportName.value,lineage:newFamily.checked?identity():pack.lineage,revision:revision.valueAsNumber}),'MappoStudio-Style.mappo-style.json');
  }
  function refreshCollection(){
   const library=current(),recipes=library?nwPaletteLibraryRecipes(library):[];
@@ -193,10 +202,11 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
      section.append(make('p',label),swatch(owner,value),make('p',recipeSummary(value)));versions.append(section);
     }
     panel.append(versions);
-    if(row.local&&(row.customized||!row.incoming&&row.references)){
+    if(row.local&&(row.customized||row.change!=='unchanged')){
      const label=make('label','Update choice '),select=make('select');
      select.dataset.updateKey=row.key;
-     options(select,[['keep','Keep local customization'],['incoming','Accept incoming version']],choices.find(choice=>choice.key===row.key)?.decision??'keep');
+     options(select,[['keep','Keep current recipe'],['incoming','Accept incoming version']],choices.find(choice=>choice.key===row.key)?.decision??(row.keptLocal?'keep':'incoming'));
+     if(!row.incoming&&row.references){select.options[1].disabled=true;select.options[1].textContent='Remove bindings before deleting';}
      select.addEventListener('change',()=>{
       choices=[...choices.filter(choice=>choice.key!==row.key),{key:row.key,decision:select.value}];
       guarded(previewChanges);
@@ -224,7 +234,9 @@ export function nwMountStyleExchange({doc,view,busy,identity,review,onError}){
  mode.addEventListener('change',()=>{choices=[];changes.replaceChildren();commit.disabled=true;packChanges.replaceChildren();packChanges.hidden=true;});
  file.addEventListener('change',async()=>{
   const selected=file.files[0],request=++serial;
-  pending=null;keys=[];commit.disabled=true;preview.disabled=true;changes.replaceChildren();
+  pending=null;keys=[];choices=[];commit.disabled=true;preview.disabled=true;
+  changes.replaceChildren();packChanges.replaceChildren();packChanges.hidden=true;
+  incomingInfo.textContent='';message.textContent='';
   if(!selected)return;
   try{
    validateBase();

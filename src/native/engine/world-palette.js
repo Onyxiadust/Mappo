@@ -204,7 +204,7 @@ export function nwHasPaletteUpdates(state,m){
  }
  return false;
 }
-function nwPaletteInstalled(state,packs,keys,project,m,physicalKnown){
+function nwPaletteInstalled(state,packs,keys,project,m,physicalKnown,tracked=true){
  nwPaletteArray(packs,NW_LIMITS.entities,m,'installed packs',1);
  nwPaletteArray(keys,NW_LIMITS.entities,m,'local collection keys',1);
  if(packs.length!==keys.length)nwPaletteFail('one fresh key per pack is required');
@@ -212,7 +212,7 @@ function nwPaletteInstalled(state,packs,keys,project,m,physicalKnown){
  const additions=packs.map((pack,index)=>{
   const key=nwPaletteKey(keys[index]);
   if(existing.has(key))nwPaletteFail('fresh local collection identity required');
-  existing.add(key);nwPaletteValidatePack(pack,m);return {key,pack,installed:true};
+  existing.add(key);nwPaletteValidatePack(pack,m);return tracked?{key,pack,installed:true}:{key,pack};
  });
  const prior=state??{format:'mappo-palette-state',formatVersion:1,city:[],regions:[],objects:[],paintLayers:[],libraries:[]};
  const libraries=[...prior.libraries,...additions],next={...prior,libraries,requiredDomains:nwPaletteStateDomains(libraries,prior.paintLayers)};
@@ -220,9 +220,9 @@ function nwPaletteInstalled(state,packs,keys,project,m,physicalKnown){
  return nwValidatePaletteState(next,project,m).state;
 }
 export function nwPaletteInstall(state,packs,keys,project,m=nwCreateStructureMeter()){return nwPaletteInstalled(state,packs,keys,project,m,false);}
-// Visual candidate construction against an unchanged admitted project. This
+// Theme snapshots reuse the existing untracked library representation. This
 // validates every Palette record/reference; host Apply still proves full law.
-export function nwPaletteInstallVisual(state,packs,keys,project,m){return nwPaletteInstalled(state,packs,keys,project,m,true);}
+export function nwPaletteInstallVisual(state,packs,keys,project,m){return nwPaletteInstalled(state,packs,keys,project,m,true,false);}
 export function nwPaletteExportLibrary(library,recipeKey=null,m=nwCreateStructureMeter()){
  const checked=nwPaletteValidateLibrary(library,m);
  const recipes=[...checked.recipes.values()].filter(recipe=>recipeKey===null||recipe.key===recipeKey);
@@ -290,8 +290,11 @@ function nwPaletteUpdateCore(state,libraryKey,incoming,choices,project,m,referen
   if(mine&&next&&mine.slot!==next.slot)nwPaletteFail('entry slot changed. Use a separate collection import');
   const customized=!!mine&&(library.installed!==true||!old||!nwPaletteEqual(nwPaletteRecipeValue(library,old),nwPaletteRecipeValue(library,mine),m));
   const changed=!nwPaletteEqual(nwPaletteRecipeValue(library,old),nwPaletteRecipeValue({pack:incoming},next),m);
-  const decision=decisions.get(key)??'keep';
-  const keep=!!mine&&decision==='keep'&&(customized||!next&&references>0);
+  // An explicit Keep protects the current recipe even on an unmodified base.
+  // Without a choice, retain only customizations and required removals.
+  const decision=decisions.get(key)??(customized||!next&&references>0?'keep':'incoming');
+  if(decision==='keep'&&!mine)nwPaletteFail('No current recipe to keep for '+key);
+  const keep=decision==='keep'&&(customized||changed||!next);
   if(!next&&references&&!keep)nwPaletteFail('remove or replace every binding before accepting deletion of '+key);
   if(keep){
    const recipe=retainImage(mine);

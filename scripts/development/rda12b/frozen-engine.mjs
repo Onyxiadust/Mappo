@@ -13,11 +13,14 @@ const root=resolve(import.meta.dirname,'../../..');
 const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
-const original=new Set(['world-transformation.js','world-land.js','world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
+const original=new Set(['world-matching.js','world-palette.js','world-transformation.js','world-land.js','world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
  'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['preview-style-exchange.js','6ac2d10f11c007026616e0e681ecd3f5aca5b7e0a9091647dd6c1b77374780b3'],
+ ['preview-appearance-editor.js','5c03f49280c0a01653b4c4e3eb3e6c0476b9257d0dbf319a05c4f6cff0a1d375'],
+ ['preview-theme-update-editor.js','c1e97eb90d043a270278790aa780ef69995be8351bf316377433f2ba11d507b3'],
  ['preview-imagery.js','dc9be553c3a01e48803b88f202e945110bce2fe6aed44ee16835b42cb9b9458c'],
  ['preview-app.js','022a469d33e0be9adce7b7aacb7b92e7d4cdfe9b15997e9ae618ab00f2d1009d'],
  ['property-survey.js','9082f81657c86fd3e8670367fd142a23c23730fe6a54bd0706887e86afe47401'],

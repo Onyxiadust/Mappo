@@ -13,6 +13,7 @@ const decorationHistory=['history-dense','history-legacy','history-mixed',...pai
 const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...pairs(['rdg10-brush']),
  'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown'];
 const saveChecks=['rw17-capacity',...pairs(['rw17-save'])];
+const appearanceChecks=['batch13-appearance',...pairs(['batch13-themes'])];
 const imageHistoryChecks=['batch12-history',...pairs(['batch12-images'])];
 const terrainChecks=['batch11-survey',...pairs(['batch11-terrain'])];
 const roadChecks=['batch10-sites',...pairs(['batch10-roads'])];
@@ -28,7 +29,7 @@ export const directSuites=Object.freeze([
  'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
  'undo-accounting','undo-depth',...pairs(['undo']),
  ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks,
- ...pairs(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks,...boundaryChecks,...parcelChecks,...undoChecks,...studioChecks,...plantingChecks,...roadChecks,...terrainChecks,...imageHistoryChecks
+ ...pairs(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks,...boundaryChecks,...parcelChecks,...undoChecks,...studioChecks,...plantingChecks,...roadChecks,...terrainChecks,...imageHistoryChecks,...appearanceChecks
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -151,7 +152,7 @@ export function previewRoute(plan){
    assert.equal(plan.preview.includes(feature+'-firefox'),plan.preview.includes(feature+'-chromium'));
   }
   for(const name of hostAndBrowsers)assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-firefox'));
-  for(const group of [decorationHistory,capacityChecks,saveChecks,groveChecks,handoffChecks,boundaryChecks,parcelChecks,undoChecks,studioChecks,plantingChecks,roadChecks,terrainChecks,imageHistoryChecks]){
+  for(const group of [decorationHistory,capacityChecks,saveChecks,groveChecks,handoffChecks,boundaryChecks,parcelChecks,undoChecks,studioChecks,plantingChecks,roadChecks,terrainChecks,imageHistoryChecks,appearanceChecks]){
    if(group.some(s=>plan.preview.includes(s)))assert(group.every(s=>plan.preview.includes(s)));
   }
   return {tier:'integration',direct:plan.preview};
