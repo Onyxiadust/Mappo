@@ -189,6 +189,12 @@ function nwCanvasTarget(e,settings){
  const family={settlement:'ground.settlement',region:'ground.region',parcel:'ground.parcel',road:'road',accessPath:'path',waterBody:'water.'+e?.payload?.waterKind,bridgeSpan:'bridge.'+(e?.payload?.appearance??'wood')}[e?.kind];
  if(!e||settings.roof&&e.kind!=='building'||settings.surfaces&&(!family||Object.keys(settings.surfaces).some(k=>k!==family)))nwCanvasFail('incompatible or missing target');
 }
+// Canvas admission needs the exact encoded length, not a second copy
+// of the serialized state. Keep the UTF-8 encoder for non-ASCII content.
+export function nwCanvasJSONBytes(state){
+ const text=JSON.stringify(state);
+ return /[^\x00-\x7f]/.test(text)?new TextEncoder().encode(text).length:text.length;
+}
 export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palette=null,scatter=null){
  if(!nwIsNativeWorkMeter(m))nwCanvasFail('native meter required');const s=nwCanvasStructural(state,NW_CANVAS_SCHEMA,m),es=new Map(project.world.entities.map(e=>{m.spend();return[e.id,e];}));let surfaces=0,roofs=0,lights=0;
  const count=settings=>{surfaces+=Object.keys(settings.surfaces??{}).length;roofs+=settings.roof||settings.character?1:0;lights+=settings.lighting?1:0;};count(s.defaults);
@@ -206,7 +212,9 @@ export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palett
  // shared pool. Regional and default styles still consume shared slots.
  const attachedYards=s.objects.filter(r=>r.settings.surfaces?.['ground.parcel']).length;
  const combined=project.world.entities.length+paletteRecords+scatterRecords+records-2*(attachedRoofs+attachedYards);
- if(!nwWorldRecordsFit(project.world,combined,m))nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}const bytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
+ if(!nwWorldRecordsFit(project.world,combined,m))nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}
+ const bytes=nwCanvasJSONBytes(s);
+ m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
 }
 export function nwCanvasChanges(before,after){const a=before??nwEmptyCanvas(),b=after??nwEmptyCanvas(),out=[];if(JSON.stringify(a.defaults)!==JSON.stringify(b.defaults))out.push('defaults');for(const [kind,key]of [['regions','regionId'],['objects','targetId']]){const aa=new Map(a[kind].map(r=>[r[key],r])),bb=new Map(b[kind].map(r=>[r[key],r])),ids=kind==='objects'?[...new Set([...aa.keys(),...bb.keys()])].sort():[...bb.keys(),...[...aa.keys()].filter(k=>!bb.has(k))];for(const id of ids)if(JSON.stringify(aa.get(id))!==JSON.stringify(bb.get(id))||kind==='regions'&&a.regions.findIndex(r=>r.regionId===id)!==b.regions.findIndex(r=>r.regionId===id))out.push((kind==='regions'?'region:':'object:')+id);}return out;}
 const NW_CANVAS_CONTEXTS=new WeakMap();

@@ -47,7 +47,7 @@ import {
   yardModel,
 } from "../../landscape/placement/survey-cache.js";
 
-export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,motionSpan=0,detailSpan=0,insetX=0,insetY=0,contourOverlay=null,terrainOnly=false,motion=false,yardUI=null,selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false,roofDraft=null,lighting=null,roadFinishDraft=null,mountainDraft=null,contrastOutlines=false,feedbackOnly=false,checkInput=null,backgroundTile=false,contours}={}){
+export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,roofCard=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,contourOverlay=null,terrainOnly=false,motion=false,yardUI=null,selected=null,live=null,hover=null,marquee=null,overview=false,terrainMode='relief',keepRoofs=false,roofDraft=null,lighting=null,roadFinishDraft=null,mountainDraft=null,contrastOutlines=false,feedbackOnly=false,checkInput=null,backgroundTile=false,contours}={}){
  const {camera,width,height,mode}=view,physical=mode==='physical',plan=nwParcelPresentation(physical?nwCanvasPhysicalPlan(scene.plan):nwMatchingPlan(scene.plan,scene.project,scene.artwork,scene.matching));
  const preview=physical&&live?{...live,areas:live.areas.map(nwCanvasPhysicalArea)}:live;
  const decorate=!physical&&!overview;
@@ -72,7 +72,7 @@ export function nwRenderPresentation(ctx,{scene,view},{baseOwner=null,motionSpan
  const showScatter=!!scatterData&&!scene.plan.decorOnly;
  const village=!feedbackOnly&&!physical&&scene.project&&view.groundDetail&&countryCoverage&&terrainMode==='relief'
   ?r19Frame(plan,scene.project,scene.appearance,showDecor?yardModel(scene.plan,scene.project,scene.scatter,scatterData.instances,scene.appearance):null,terrainOnly?null:yardUI):null;
- const base=baseOwner&&!village?.draft?nwStillBase(baseOwner,scene,view,detailSpan,contrastOutlines,vergeDensity):null;
+ const base=baseOwner&&!village?.draft?nwStillBase(baseOwner,scene,view,detailSpan,contrastOutlines,vergeDensity,roofCard):null;
  const terrainFrame=motion&&!physical&&!mountainDraft&&!live&&!village?.draft
   ?nwMotionTerrain(ctx,scene,view,plan,{selected,overview,terrainMode,keepRoofs,contrastOutlines}):
    base?.frame;

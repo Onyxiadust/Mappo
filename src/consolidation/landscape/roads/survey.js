@@ -1,4 +1,5 @@
 // roads · survey
+import {decorPurpose} from "../../decorations/placement/context.js";
 import {
   lineLerp,
 } from "../../decorations/geometry/lines.js";
@@ -27,9 +28,8 @@ export function r17Survey(plan,project){
  const nodes=new Map(),info=new Map(),towns=[],landmarks=[],known=new Map();
  const key=p=>p.x+','+p.y;
  for(const e of project?.world?.entities??[])if(e.kind==='building'&&e.payload?.label){
-  const name=e.payload.label;
-  if(/palace|citadel|castle|cathedral|noble estate|royal hall/i.test(name))known.set(e.id,'royal');
-  else if(/mill|farm|barn|orchard|stable|granary/i.test(name))known.set(e.id,'farm');
+  const type=decorPurpose(e.payload.label,'landmark');
+  if(type)known.set(e.id,type);
  }
  for(const a of plan.areas){
   if(a.kind==='building'&&known.has(a.id)){

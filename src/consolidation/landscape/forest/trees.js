@@ -112,7 +112,7 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
    // world ID. Existing saves and manual brushes keep their own layout.
    const plantingSeed=options.studio?scatter?.sources[0]?.seed:undefined;
    nwWoodSets.set(survey,{...woods,planting:true,plantingSeed,key:'plant:'+woods.key});
-   nwForestInputs.set(survey,{palette,scatter:result.scatter});
+   nwForestInputs.set(survey,{palette,scatter:result.scatter,indexRims:opening&&options.indexRims===true});
    const model=yardModel(nwRenderPlan(project),project,result.scatter,survey,result.canvas);
    const rows=model.lots.get(freeYard).rows;
    const planted=decorations.slice();

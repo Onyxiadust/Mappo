@@ -1,6 +1,6 @@
 // editor · reopen · nwMountPreview
 import {
-  adminCloseMenu, camera, canvasCenter, collection, disconnectedIds, displayUI, el, filterCache,
+  adminCloseMenu, camera, canvasCenter, collection, committedDecorCounts, disconnectedIds, displayUI, el, filterCache,
   gesture, hideCursorTip, inspectSelection, lastPick, layerCache, layers, layersUI, layoutFitPending,
   navigatorUI, savedGroups, selectedId, selectedIds, surveyReset, syncAcceptedOptions, syncLayers,
   syncPivot,
@@ -26,9 +26,14 @@ export function show(view,keep=false,nextSelection=null){
   syncStudioVerge();displayUI?.sync();
   if(layersUI){
    // Count the committed model even when the editor hides part of it.
-   const {project,scatter=null,palette,canvas=null}=view.document;
-   const {instances}=nwScatterPresentation(scatter,project,palette,canvas?.decorations);
-   counts.decor=yardModel(view.plan,project,scatter,instances,canvas).items.length;
+   let count=committedDecorCounts.get(view);
+   if(count===undefined){
+    const {project,scatter=null,palette,canvas=null}=view.document;
+    const {instances}=nwScatterPresentation(scatter,project,palette,canvas?.decorations);
+    count=yardModel(view.plan,project,scatter,instances,canvas).items.length;
+    committedDecorCounts.set(view,count);
+   }
+   counts.decor=count;
    syncLayers(counts);
   }
   disconnectedIds=view.plan.areas.filter(a=>a.kind==='building'&&a.disconnected).map(a=>a.id).sort();

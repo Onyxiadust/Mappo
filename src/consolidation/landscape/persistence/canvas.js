@@ -1,6 +1,6 @@
 // persistence · canvas
 import {
-  NW_CANVAS_SCHEMA, nwCanvasBuildCells, nwCanvasFail, nwCanvasFreeze, nwCanvasMark, nwCanvasSameOrder,
+  NW_CANVAS_SCHEMA, nwCanvasBuildCells, nwCanvasFail, nwCanvasFreeze, nwCanvasJSONBytes, nwCanvasMark, nwCanvasSameOrder,
   nwCanvasStructural, nwCharacterCheck, nwCharacterIndex, nwCharacterVisit, nwCreateStructureMeter,
   nwEmptyCanvas, nwGeometryWorldPolygons, nwIsNativeWorkMeter, nwPaletteAppearanceRecordCount,
   nwValidateScatterState, nwWorldRecordsFit,
@@ -78,7 +78,8 @@ export function nwValidateCanvas(state,project,m=nwCreateStructureMeter(),palett
  // shared pool. Regional and default styles still consume shared slots.
  const attachedYards=s.objects.filter(r=>r.settings.surfaces?.['ground.parcel']).length;
  const combined=project.world.entities.length+paletteRecords+scatterRecords+records-2*(attachedRoofs+attachedYards);
- if(!nwWorldRecordsFit(project.world,combined,m))nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}const bytes=new TextEncoder().encode(JSON.stringify(s)).length;m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
+ if(!nwWorldRecordsFit(project.world,combined,m))nwCanvasFail('combined appearance record allowance','RESOURCE_EXHAUSTED');if(s.regions.length||palette?.regions?.length){const regions=s.regions.map(r=>({...r,polygons:nwGeometryWorldPolygons(es.get(r.regionId),m)}));nwCanvasBuildCells({regions,palette,es},m);}
+ const bytes=nwCanvasJSONBytes(s);m.spend(Math.ceil(bytes/64));return {state:nwCanvasFreeze(nwCanvasMark(s)),summary:{empty,regionRows:s.regions.length,objectRows:s.objects.length,surfaceEntries:surfaces,roofEntries:roofs,attachedRoofs,lightingEntries:lights,appearanceRecords:records,combinedRecords:combined,canonicalBytes:bytes}};
 }
 
 export function nwCanvasChanges(before,after){

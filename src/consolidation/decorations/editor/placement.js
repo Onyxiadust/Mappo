@@ -232,10 +232,13 @@ export function mountDecorPlacement(){
    try{
     const result=yardTransaction(before,id,lot,changed,next?'edit':'add',wallIndex??rows.length);
     if(result.error){status(result.error);paint();return true;}
-    previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(result.state)});
-    const scopes=review?.appearance?.changedScopes;
-    if(!review||scopes?.length!==1||scopes[0]!==yardScope(id)||review.effects.length||!host.isReviewCurrent(review))return true;
-    commitReview([]);
+    const safe=proposal=>proposal?.intent.operation==='canvas-appearance-edit'&&
+     proposal.appearance?.changedScopes?.length===1&&proposal.appearance.changedScopes[0]===yardScope(id)&&
+     !proposal.effects.length&&host.view()===before;
+    previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:before.revision,text:JSON.stringify(result.state)},undefined,safe);
+    if(!safe(review)||!host.isReviewCurrent(review))return true;
+    commitReview.placing=before;
+    try{commitReview([]);}finally{commitReview.placing=null;}
     if(host.view()===before)return true;
     paint();
     if(repeat){

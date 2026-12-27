@@ -18,9 +18,16 @@ nwMountPreview.mapWorker=function(){
   surface.ownerDocument=buffers;
   return surface;
  }};
- const target=buffers.createElement('canvas');
+ let target=buffers.createElement('canvas');
  self.onmessage=({data})=>{
   if(data.stop){self.close();return}
+  if(data.release){
+   job=previousShadows=null;
+   target.width=target.height=1;
+   target=buffers.createElement('canvas');
+   self.postMessage({released:true});
+   return;
+  }
   try{
    if(data.job){
     job=data.job;
@@ -33,6 +40,11 @@ nwMountPreview.mapWorker=function(){
     countryCoverage=job.coverage;
     vergeDensity=job.verge;
     rel10dContours=job.contours;
+    // Installing a scene can overlap a document replacement on the page.
+    // Yield before the first expensive overview. The owner can release
+    // this scene without ever starting its paint. Finish an authorized
+    // tile in one task so translucent surfaces keep their exact pixels.
+    if(data.part){self.postMessage({prepared:true});return}
    }
    if(data.restore){
     const {id,view,w,h,a,d,detailSpan,insetX,insetY,separate}=data.restore;

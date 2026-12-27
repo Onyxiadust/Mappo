@@ -99,7 +99,7 @@ export function nwPublicLandPolicyIntent(q){
  }
  return null;
 }
-export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=nwCurrentTownPreset,buildTown=nwStudioTown,view,requestReview,isReviewCurrent,requestApply,requestCancel,requestHistory,getHistory,getWork,requestGenerate,requestOpen,requestSave,requestAuthorityAudit=null,requestAdministrativeImpact=null,normalizeLawIntent=null,onError=()=>{},onFault=()=>{}}){
+export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=nwCurrentTownPreset,buildTown=nwStudioTown,view,requestReview,isReviewCurrent,requestApply,requestCancel,requestHistory,getHistory,getWork,requestGenerate,requestOpen,requestSave,requestSaveText=null,requestAuthorityAudit=null,requestAdministrativeImpact=null,normalizeLawIntent=null,onError=()=>{},onFault=()=>{}}){
  const listeners=new Set(),journal=nwCreateDiagnosticJournal();let active=null,sequence=0,namespace=null,lastAttempt=null,generation=null,lastFault=null;
  function current(){const v=view();if(!v)nwPublicFail('no accepted world','INVALID_INPUT');return v;}
  function vertexReference(v=current()){return Object.freeze({session:v.session,revision:v.revision});}
@@ -335,7 +335,10 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    generate(q){return generatePublic(q);},
    reset(q){return generatePublic(q,true);},
    exportAssetPack(definitionIds){return nwExportAssetPack(current().document.project,definitionIds);},
-   exportArchive(workspace){current();return new TextDecoder('utf-8',{fatal:true}).decode(requestSave(workspace));},
+   exportArchive(workspace){
+    current();
+    return requestSaveText?requestSaveText(workspace):new TextDecoder('utf-8',{fatal:true}).decode(requestSave(workspace));
+   },
    importArchive(q){
     const input=nwPublicExactFields(q,['text','replace']);
     if(input.replace!==true)nwPublicFail('explicit world replacement required','CONSENT_REQUIRED');

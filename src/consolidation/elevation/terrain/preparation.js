@@ -1,7 +1,7 @@
 // preparation · world-terrain.js
 import {crossingGroundMm} from "../validation/terrain-occupancy.js";
 import {
-  NW_NATIVE_ADDRESS_PATTERN, NW_NATIVE_LIMITS, NwDiagnosticError, nwCreateStructureMeter, nwIsNativeWorkMeter,
+  NW_NATIVE_ADDRESS_PATTERN, NW_NATIVE_LIMITS, NwDiagnosticError, nwCreateStructureMeter, nwIsNativeWorkMeter, nwBeginLabelChecks,
 } from "mappo:native";
 
 export const nwTerrainModel=(()=>{
@@ -32,6 +32,22 @@ function point(value,m){const p=record(value,['x','y'],m);for(const k of ['x','y
 // synchronous work inside one generator. No scope survives a yield to UI code.
 // Each predicate factory owns its entries. Never retain an editor or a meter.
 let active=null;
+// Review, Apply and replay have distinct private meters. The two geometry
+// passes within Apply may share detached ring arithmetic just like replay.
+// Re-read each band and compare the full inputs below, even on a hit.
+const terrainMeters=new WeakMap();
+function register(m,label){
+ if(nwIsNativeWorkMeter(m)&&!terrainMeters.has(m))terrainMeters.set(m,{label,cache:new WeakMap()});
+}
+function replayMeter(m){register(m,false);}
+function landMeter(m,qualified,intent,base){
+ if(qualified&&intent.operation==='building-label'){
+  register(m,true);
+  if(base)nwBeginLabelChecks(m,base,intent.targetId);
+ }
+ return m;
+}
+function labelMeter(m){return terrainMeters.get(m)?.label===true;}
 function* nwTerrainDraftSteps(steps){
  const cache=new WeakMap();
  for(;;){
@@ -78,7 +94,33 @@ function band(value,m,entries,index,costs){
  costs.push(m.snapshot().spent-before);
  return entity;
 }
+// Both rings are already detached, finite and individually validated.
+// nwSegmentRelation charges one unit before the identical strict box test.
+// Together with the pair visit that makes two units per disjoint pair.
+// Near exhaustion preserve the exact failing unit and diagnostic.
+function meteredBoundaryContact(a,b,m){
+ let pending=0,remaining=m.snapshot().remaining;
+ for(let i=0;i<a.length;i++){
+  const u=a[i],v=a[(i+1)%a.length];
+  const left=Math.min(u.x,v.x),right=Math.max(u.x,v.x);
+  const low=Math.min(u.y,v.y),high=Math.max(u.y,v.y);
+  for(let j=0;j<b.length;j++){
+   const p=b[j],q=b[(j+1)%b.length];
+   if(remaining>=2&&(right<Math.min(p.x,q.x)||left>Math.max(p.x,q.x)||
+      high<Math.min(p.y,q.y)||low>Math.max(p.y,q.y))){
+    pending+=2;remaining-=2;continue;
+   }
+   if(pending){m.spend(pending);pending=0;}
+   m.spend();
+   if(nwSegmentRelation(u,v,p,q,m)!=='disjoint')return true;
+   remaining=m.snapshot().remaining;
+  }
+ }
+ if(pending)m.spend(pending);
+ return false;
+}
 function boundaryContact(a,b,m){
+ if(!active&&terrainMeters.has(m))return meteredBoundaryContact(a,b,m);
  // A validated child ring can only touch parent edges that reach its box.
  // Strict comparisons retain every tangent edge for exact testing.
  // Keep standalone terrain and older town planners on their original work schedule.
@@ -104,7 +146,8 @@ function boundaryContact(a,b,m){
  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){m.spend();if(nwSegmentRelation(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length],m)!=='disjoint')return true;}return false;
 }
 function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false}={}){
- const entries=active&&nwIsNativeWorkMeter(m)?active.get(nwPrepareTerrainBands)??[]:null;
+ const cache=nwIsNativeWorkMeter(m)?terrainMeters.get(m)?.cache??active:null;
+ const entries=cache?cache.get(nwPrepareTerrainBands)??[]:null;
  const costs=[];
  const rows=array(values,0,NW_NATIVE_LIMITS.entities,m).map((v,i)=>band(v,m,entries,i,costs));
  const byId=new Map(),info=new Map();for(const row of rows){m.spend();if(byId.has(row.id))fail('duplicate terrain ID');byId.set(row.id,row);}
@@ -133,7 +176,7 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false
    entries.unshift({rings:rows.map(r=>r.geometry.polygons[0].outer),ids:rows.map(r=>r.id),
     parents:rows.map(r=>r.payload.parentId),costs,pairs:m.snapshot().spent-before});
    if(entries.length>2)entries.pop();
-   active.set(nwPrepareTerrainBands,entries);
+   cache.set(nwPrepareTerrainBands,entries);
   }
  }
  rows.sort((a,b)=>{m.spend();return a.id<b.id?-1:a.id>b.id?1:0;});
@@ -151,5 +194,5 @@ function nwPrepareTerrainBands(values,m=nwCreateStructureMeter(),{scanRows=false
 }
  return nwPrepareTerrainBands;
 }
- return Object.freeze({nwTerrainDraftKey,nwTerrainDraftSteps,nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
+ return Object.freeze({landMeter,labelMeter,replayMeter,nwTerrainDraftKey,nwTerrainDraftSteps,nwCreateTerrainPreparation,nwTerrainRelativeMm,nwTerrainMetres});
 })();

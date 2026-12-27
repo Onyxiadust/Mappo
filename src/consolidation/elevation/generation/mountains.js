@@ -326,14 +326,18 @@ export function* nwTerrainSteps(recipe,tune,terrainOnly=false,cache=null){
  // One detached pair per Studio session. Never retain a generated archive,
  // identity or admission result here. Older terrain formats take the cold path.
  const reuse=cache&&[15,16,17].includes(p.formatVersion);
- const landKey=reuse&&JSON.stringify([{...nwDryEarth(p),locked:false},
+ // Validated terrain and water records have scalar fields. A preset's
+ // object order, display name and seed locks do not shape its geography.
+ // Keep every other field, including any future physical settings.
+ const physical=record=>Object.keys(record).sort().filter(k=>k!=='locked').map(k=>[k,record[k]]);
+ const landKey=reuse&&JSON.stringify([physical({...nwDryEarth(p),name:null}),
   tune.peaks,tune.height,tune.steepness,tune.cluster]);
  const prior=reuse&&cache.geography?.landKey===landKey?cache.geography:null;
  const bands=prior?structuredClone(prior.bands):nwMountainBands(p,tune);
  let hydrology=null,waterKey=null;
  if(p.formatVersion===17){
   yield [terrainOnly?35:4,'Tracing waterways',bands.length+' elevation bands'];
-  waterKey=reuse&&JSON.stringify([{...p.water,locked:false},
+  waterKey=reuse&&JSON.stringify([physical(p.water),
    tune.length,tune.winding,tune.branching,tune.lakeSize,tune.lakePosition]);
   hydrology=prior?.waterKey===waterKey?structuredClone(prior.hydrology):nwWaterways(p,bands,tune);
  }

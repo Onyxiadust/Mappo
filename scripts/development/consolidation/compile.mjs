@@ -33,7 +33,7 @@ const manifest = JSON.parse(source(join(native,'engine/manifest.json')));
 if (elevation) {
   // The private profile must retain the independently qualified native graph.
   assert.equal(inputs['src/native/engine/manifest.json'],
-    '7f64d1d0b7a2ebb177a1b0373d0dcc26696418fc0fc0fbb61647ade2c40fbecc','Engine F manifest changed');
+    '15fcce112e38b06715c92bae4c24374459f803a24afa2685f4d8e329fb1fe24d','Engine F manifest changed');
 }
 const pins = new Map(manifest.modules.map(row => [row.name, row.sha256]));
 assert.equal(pins.size,57);
@@ -135,16 +135,16 @@ const nativeReceipt = {modules:rows.size, enginePins:pins.size,
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    'fb8ebd0089cc56aabcdd3867e3b39bfd3e32587e9a072c596c5a346e999009c7','Native body changed');
+    '5c85baddf907b2f8b762f7fb8173b737882b1420aacfe40efe19d9b4a761ba8b','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
-    '1182d3c1ccb5a863e991374b84d8b637017e74eea183c633cdfe9efbdbfbf6b1','Incomplete or changed source profile');
+    '0071df50fd511ae4ba2f4712f37f0fc04602609049e4962488c0d9f090791fe3','Incomplete or changed source profile');
 }
 if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json'))),
   '6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501','Incomplete decoration profile');
 if (landscape) assert.equal(hash(source(join(pilot,'landscape/profile.json'))),
-  'e16008826d69d9cb98ce0d5d83d34f11d1b00cde005f0e8d5dd17fe6ff9d8697','Incomplete landscape profile');
+  '03bf7779877b6b93f2bcf3b3e3c6d6bc5b7327ce3f7a58aabaeae93e5fb98e89','Incomplete landscape profile');
 if (camera) assert.equal(hash(source(join(pilot,'camera/profile.json'))),
   'd634289ea35524eda5a5b16edc0153a8dd64d86a364cbdaa994065eb3ea4b2e2','Incomplete camera profile');
 if (editor) assert.equal(hash(source(join(pilot,'editor/profile.json'))),
@@ -155,8 +155,8 @@ const profile = elevation ? linker.linkProfile({
 }) : null;
 if (profile) {
   assert.equal(profile.report.owners,45);
-  assert.equal(Object.keys(profile.report.modules).length,73);
-  assert.equal(profile.report.providers,224);
+  assert.equal(Object.keys(profile.report.modules).length,74);
+  assert.equal(profile.report.providers,225);
   nativeReceipt.profile=profile.report;
   if (decorations) {
     assert.equal(profile.extension.owners,10);
@@ -166,8 +166,8 @@ if (profile) {
   }
   if (landscape) {
     assert.equal(profile.landscape.owners,17);
-    assert.equal(profile.landscape.providers,187);
-    assert.equal(Object.keys(profile.landscape.modules).length,96);
+    assert.equal(profile.landscape.providers,190);
+    assert.equal(Object.keys(profile.landscape.modules).length,97);
     nativeReceipt.landscape=profile.landscape;
   }
   if (camera) {

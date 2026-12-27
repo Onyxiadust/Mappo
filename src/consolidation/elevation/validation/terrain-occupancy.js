@@ -1,4 +1,5 @@
 // terrain occupancy · world-geometry.js
+import {nwTerrainModel} from "../terrain/preparation.js";
 import {
   nwBridgeDecks, nwGeoBox, nwGeoBoxesMeet, nwGeoFail, nwGeoInRing, nwGeoPointNearSegment, nwGeoPolyBox,
   nwGeoSegment, nwGeoSegmentsNear, nwGeometryPathHitsPolygons, nwGeometryPointLocation, nwGeometryPolygonsContact,
@@ -164,6 +165,7 @@ export function crossingLevels(road,span,deck,entities,bands,m){
 
 export function nwTerrainSupports(entities,relations,model,m,buildings){
  let buildingIndex=0;
+ const label=nwTerrainModel.labelMeter(m);
  const bands=model.bands.map(e=>{
   m.spend();
   const ring=e.geometry.polygons[0].outer,box=nwGeoBox(ring,m);
@@ -171,14 +173,19 @@ export function nwTerrainSupports(entities,relations,model,m,buildings){
   const rect=ring.length===4&&ring.every((p,i)=>{m.spend();const q=ring[(i+1)%4];return p.x===q.x||p.y===q.y;});
   let depth=1,parent=e.payload.parentId;
   while(parent!==null){m.spend();parent=entities.get(parent).payload.parentId;depth++;}
-  return {id:e.id,ring,box,rect,depth,cells:new Map(),index:nwTownTrialScan()?null:nwTerrainEdgeIndex(ring,box,m)};
+  // During a label check these are the exact, immutable entities of this
+  // geometry pass. Classify the slope once, without caching any contacts.
+  const continuous=label&&continuousRoadBand(entities.get(e.id));
+  return {id:e.id,ring,box,rect,depth,continuous,cells:new Map(),index:nwTownTrialScan()?null:nwTerrainEdgeIndex(ring,box,m)};
  });
  const supports=new Map();
  function check(e,box,radius,probe,followsRoad=false){
   let deepest=null;
+  const followsSlope=label&&(followsRoad||groundCarrier(e)||slopeProperty(e));
   for(const band of bands){
    m.spend();
-   if((followsRoad||groundCarrier(e)||slopeProperty(e))&&continuousRoadBand(entities.get(band.id)))continue;
+   if(label?followsSlope&&band.continuous:
+      (followsRoad||groundCarrier(e)||slopeProperty(e))&&continuousRoadBand(entities.get(band.id)))continue;
    const b=band.box;
    if(!nwGeoBoxesMeet(box,b,radius))continue;
    function conflict(){nwGeoFail(e.kind+' touches or crosses a cliff. Keep the entire footprint on one surface.','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});}

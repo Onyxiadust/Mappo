@@ -3,7 +3,7 @@ import {
   NW_LIMITS, nwSelectionIds,
 } from "mappo:native";
 import {
-  adminReveal, adminSync, clearReview, detailsForSelection, doc, editorInspection, el, groupClearance,
+  adminReveal, adminSync, clearReview, commitReview, detailsForSelection, doc, editorInspection, el, groupClearance,
   groupMode, groupMovable, hiddenLayers, host, inspectorInfo, inspectorRoots, layers, lookupForView,
   overlapChoice, paint, permissionReason, previousUnified, refreshAuthority, selectedId, selectedIds, syncClearanceOption,
   syncClipboard, syncCompactBridge, syncFrontage, syncPivot, syncVertex, workbench,
@@ -19,6 +19,12 @@ export function inspectSelection(ids,priorSelection=selectedIds){
   if(hiddenLayers.size&&selectedIds.length)adminReveal(selectedIds,view);
   const group=selectedIds.length>1,id=selectedIds.length===1?selectedIds[0]:null,info=id?editorInspection(view,id):null;
   const roots=selectedIds.map(id=>byId.get(id));inspectorInfo=info;inspectorRoots=roots;
+  // The card is transferring focus within the same building. Only its
+  // details changed. Keep the remaining controls and their focus intact.
+  if(commitReview.rename?.cardRename&&commitReview.rename.after===view&&
+     info?.kind==='building'&&priorSelection.length===1&&priorSelection[0]===id){
+   detailsForSelection(info,view);paint();return;
+  }
   groupMovable=group&&roots.every(e=>['parcel','building','road','junction','region','settlement'].includes(e.kind));
   groupClearance=groupMovable&&roots.some(e=>['building','road','junction'].includes(e.kind));
   if(group&&!groupMode)previousUnified=el('nw-unified').checked;
@@ -61,6 +67,10 @@ export function inspectSelection(ids,priorSelection=selectedIds){
   el('nw-access-repair').disabled=info?.kind!=='building'||info?.payload?.functionalClass!=='access-required';if(el('nw-access-repair').disabled)el('nw-access-repair').checked=false;
   const policyTarget=el('nw-policy-target'),options=[];
   if(info){for(const [id,label] of [[info.id,info.kind],...info.relations.map(r=>[r.id,r.kind])]){const o=doc.createElement('option');o.value=id;o.textContent=label+' · '+id.slice(id.lastIndexOf(':')+1);options.push(o);}}
+  // A single-select can choose a new first option after each removal in
+  // Firefox. Clear the outgoing selection once, then let the new entity
+  // become the default before any permission checks read the control.
+  policyTarget.selectedIndex=-1;
   policyTarget.replaceChildren(...options);el('nw-policy-rule').disabled=!info;el('nw-policy-lock').disabled=!info;refreshAuthority();
   if(workbench.active()==='road-shape'&&info?.kind!=='road'||workbench.active()==='vertices'&&!['parcel','building','accessPath','region','settlement'].includes(info?.kind))el('nw-vertex-mode').value='off';
   // paintScene synchronizes history, collections and imagery on this same call.

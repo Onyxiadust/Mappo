@@ -56,8 +56,8 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "c5ae0cd652ad07a4c25cbc109f582ff9819024dc1116ba8fd9de75c64ce9bec5",
-      "bytes": 147788
+      "sha256": "b9f8ef72a715e03a13a6fa60337e74c45ab69e332e0b859238a5722d484ff4ce",
+      "bytes": 148629
     },
     {
       "name": "preview-renderer.js",
@@ -101,8 +101,8 @@
     },
     {
       "name": "world-archive.js",
-      "sha256": "6b06fa572b5868aea166636cbebaa99512ab7416a2a61ea5fc8b7bef6a7adbd8",
-      "bytes": 46062
+      "sha256": "46f66d40d2be3b680f9a8c03871feaee78d565bcc2777bea178cd40101d2b889",
+      "bytes": 54617
     },
     {
       "name": "world-artwork-pack.js",
@@ -131,8 +131,8 @@
     },
     {
       "name": "world-canvas.js",
-      "sha256": "c969de40b6b2c299f56e124603f4f1a0d561972a411802f96211e9516db6dabd",
-      "bytes": 28222
+      "sha256": "9158a381fb2731642e39cc11368d0e2bf0e8e5c3108bde6fc7ea4ffa8b5850e6",
+      "bytes": 28504
     },
     {
       "name": "world-clearance.js",
@@ -176,8 +176,8 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "7c22922f6fcdc3ecd2c9e7bd3e0ab982e6a513010fde89e364a5c7b0fe205d39",
-      "bytes": 87297
+      "sha256": "83aef066476f919e21211fd84ec0efaa6699f842e27ff44f5942b0c1d1f6c9de",
+      "bytes": 92721
     },
     {
       "name": "world-group-delta.js",
@@ -291,8 +291,8 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "b948880f8ae1632911d8a3d4180807c434ae24c4e8c34f2a39be7157b1089dbb",
-      "bytes": 42424
+      "sha256": "ca0be714b57459c012ab4f351d7e96bab0eeca4fc7b80b6a50a16665065362d8",
+      "bytes": 49106
     },
     {
       "name": "world-theme-updates.js",

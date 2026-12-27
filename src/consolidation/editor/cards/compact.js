@@ -511,6 +511,11 @@ export function nwCompactSelection(doc,aside,api,close){
   entry.append(number,' '+unit);line.insertBefore(entry,up);field(label,line,parent);parent.append(slider);
   for(const control of [slider,number,down,up])control.disabled=blocked;
   function resetField(){api.cancel();slider.value=number.value=value;readout(value);}
+  // Firefox may send one more input/change on mouse release after
+  // Escape. Ignore that gesture until a new visual-height edit starts.
+  const visual=id==='nw-building-height-range';
+  let canceled=false;
+  if(visual)slider.onpointerdown=()=>{canceled=false;};
   function change(){
    const next=number.valueAsNumber;
    if(next===value){resetField();return;}
@@ -518,11 +523,19 @@ export function nwCompactSelection(doc,aside,api,close){
    if(!edit(request(next)))resetField();
   }
   function bump(sign){number.value=Math.min(max,Math.max(min,Number((value+step*sign).toFixed(4))));change();}
-  slider.oninput=()=>{number.value=slider.value;readout(+slider.value);api.preview(request(+slider.value));};
+  slider.oninput=()=>{
+   if(canceled){resetField();return;}
+   number.value=slider.value;readout(+slider.value);api.preview(request(+slider.value));
+  };
   number.oninput=()=>{slider.value=number.value;};
-  number.onchange=slider.onchange=change;
-  slider.onpointercancel=resetField;
+  number.onchange=change;
+  slider.onchange=()=>canceled?resetField():change();
+  slider.onpointercancel=()=>{canceled=visual;resetField();};
   number.onkeydown=slider.onkeydown=e=>{
+   if(visual&&e.target===slider){
+    if(e.key==='Escape')canceled=true;
+    else if(/^(Arrow(Up|Right|Down|Left)|Home|End|PageUp|PageDown)$/.test(e.key))canceled=false;
+   }
    if(precision!==step&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&
      (e.target===slider||['ArrowUp','ArrowDown'].includes(e.key))){
     e.preventDefault();e.stopPropagation();

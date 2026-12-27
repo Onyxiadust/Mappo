@@ -8,10 +8,10 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // NW-01c B: native geometry and flat physical interaction stage.
 // Structural validation is mandatory first. No mutation, legacy imports or
 // accepted-world authority. Coordinates refer to represented binary64 values.
-import { nwIsNativeWorkMeter, nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
+import { nwLabelCheckScope, nwIsNativeWorkMeter, nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
 import { nwPureFact } from './world-facts.js';
 
-export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwTerrainRowLocator,nwValidateAreaShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
+export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwTerrainRowLocator,nwValidateAreaShape:nwGeoTerrainShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
 
 export const NW_GEOMETRY_LIMITS=Object.freeze({edge:0.01,area:0.0001,exactSurcharge:8});
 const nwGeoBits=new DataView(new ArrayBuffer(8));
@@ -270,8 +270,50 @@ function nwAccelerationOriginalnwGeoCheckPolygons(ps,m,detached=false){
   m.spend();if(nwGeoPolygonsMeet(ps[i],ps[j],m))nwGeoFail('multipart overlap or touch');
  }
 }
-function nwGeoCheckCached(ps,m){
- m.spend();const origin=nwTwoKGeometryOrigins.get(ps);return nwPureFact(m,origin?'world-polygon-valid-v1':'polygon-valid-v1',[origin??ps],0,()=>{nwGeoCheckPolygons(ps,m);return true;});
+// Reuse only the work of a successful polygon predicate, inside the
+// normal fact lookup. Structure has already established deep immutability.
+// The source polygon list is the key for local/planar checks. The complete
+// geometry, including its pose, is the key for freshly projected vertices.
+function nwLabelPolygonTables(){
+ return {source:new WeakMap(),world:new WeakMap(),terrain:new WeakMap()};
+}
+const nwLabelPolygons={proposed:nwLabelPolygonTables(),reconstructed:nwLabelPolygonTables(),original:nwLabelPolygonTables()};
+function nwLabelPolygonScope(project,m){
+ const scope=nwLabelCheckScope(project,m);
+ if(!scope||!!nwReflexRingScope(m)!==(scope.role!=='proposed'))return null;
+ return nwLabelPolygons[scope.role];
+}
+// Small integer rings can consult and populate the translation table in
+// this Apply. Both the debit and subsequent rings depend on that order.
+function nwGeoStatefulRing(r){
+ return r.length>=3&&r.length<=16&&r.every(p=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y));
+}
+function nwGeoLabelPolygons(ps,m,table,key,detached=false){
+ if(!table)return nwGeoCheckPolygons(ps,m,detached);
+ const prior=table.get(key),start=m.snapshot();
+ if(prior&&prior<=start.remaining){m.spend(prior);return;}
+ nwGeoCheckPolygons(ps,m,detached);
+ if(!detached&&nwReflexRingScope(m)&&ps.some(p=>nwGeoStatefulRing(p.outer)||p.holes.some(nwGeoStatefulRing)))return;
+ table.set(key,m.snapshot().spent-start.spent);
+}
+// Terrain builds a private detached copy. Match every ordered coordinate
+// against the checked source band before consulting its separate exact
+// (unfiltered) predicate. The terrain provider still checks ancestry,
+// containment, contact and the current heights.
+const nwLabelTerrainChecks=new WeakMap();
+function nwGeoTerrainShape(entity,m){
+ const context=nwLabelTerrainChecks.get(m);
+ const band=context?.entities.get(entity.id);
+ if(band?.kind!=='terrainBand')return nwValidateAreaShape(entity,m);
+ const source=band.geometry.polygons,ps=entity.geometry.polygons;
+ if(ps.length!==1||ps[0].holes.length||ps[0].outer.length!==source[0].outer.length||
+    !ps[0].outer.every((p,i)=>Object.is(p.x,source[0].outer[i].x)&&Object.is(p.y,source[0].outer[i].y)))
+  return nwValidateAreaShape(entity,m);
+ m.spend();
+ nwGeoLabelPolygons(ps,m,context.table,source,true);
+}
+function nwGeoCheckCached(ps,m,labels=null){
+ m.spend();const origin=nwTwoKGeometryOrigins.get(ps);return nwPureFact(m,origin?'world-polygon-valid-v1':'polygon-valid-v1',[origin??ps],0,()=>{nwGeoLabelPolygons(ps,m,labels?.source,ps);return true;});
 }
 function nwGeoPrepared(g,m){
  const ps=nwGeoTransformPolygons(g.polygons,g.transform,m);m.spend();nwTwoKGeometryOrigins.set(ps,g);return ps;
@@ -444,6 +486,7 @@ function nwAccelerationOriginalnwGeoGridBuild(rows,m,prior=null,retain=false){
   m.spend(bucket.length-j);bucket.splice(j,1);
  }
  if(compatible){
+  if(changed.length)nwLabelReordered.add(prior);
   for(const i of changed){
    m.spend();const old=prior.ranges[i],level=prior.levels[i];
    nwGeoGridEach(old,level,key=>{m.spend();const bucket=prior.buckets.get(key);
@@ -871,6 +914,45 @@ function nwGeoDraftPair(cache,a,b,m,check){
 function nwGeoRoadBuilding(road,building,p,m){
  if(nwGeoRoadHitsPolygon(road,p,m))nwGeoFail('road intersects building footprint','GEOMETRIC_CONFLICT',{affectedRecordIds:[road.id,building.id]});
 }
+// Two pure computations depend on the same ordered physical inputs. The
+// full structure pass must first establish ownership of this exact project.
+// Weak keys keep no previous world alive. Retain one projection per live
+// relationship roster and role. Neither IDs alone nor declared effects suffice.
+const nwLabelSpatial={proposed:new WeakMap(),reconstructed:new WeakMap(),original:new WeakMap()};
+function nwLabelSpatialInputs(project,m){
+ const scope=nwLabelCheckScope(project,m);
+ if(!scope)return null;
+ const {entities,relations}=project.world;
+ const table=nwLabelSpatial[scope.role],prior=table.get(relations);
+ const target=entities.find(e=>e.id===scope.targetId);
+ if(target?.kind!=='building')return null;
+ // Ignore only the label. All other payload fields, including nested
+ // objects, must match exactly. The target geometry is a weak key too.
+ const fields=Object.keys(target.payload).filter(k=>k!=='label');
+ if(prior&&prior.count===entities.length&&prior.id===target.id&&prior.origin===target.origin&&
+    prior.fields.size===fields.length&&fields.every(k=>prior.fields.has(k)&&Object.is(prior.fields.get(k),target.payload[k]))&&
+    entities.every((e,i)=>prior.rows.get(e===target?e.geometry:e)===i))return prior;
+ const rows=new WeakMap();
+ entities.forEach((e,i)=>rows.set(e===target?e.geometry:e,i));
+ const entry={rows,count:entities.length,id:target.id,origin:target.origin,
+  fields:new Map(fields.map(k=>[k,target.payload[k]]))};
+ table.set(relations,entry);
+ return entry;
+}
+// Query sorting has a metered comparison count. A grid patched in place
+// can have a different bucket order, even after returning to old coordinates.
+// Only freshly built order (including unmodified reuse) is deterministic.
+const nwLabelReordered=new WeakSet();
+function nwLabelPairs(entry,ri,bi,m,check){
+ if(!entry||nwLabelReordered.has(ri)||nwLabelReordered.has(bi))return check();
+ const previous=entry.pairs,start=m.snapshot();
+ if(previous?.work&&previous.roadSize===ri?.size&&previous.buildingSize===bi?.size&&previous.work<=start.remaining){
+  m.spend(previous.work);
+  return;
+ }
+ check();
+ entry.pairs={work:m.snapshot().spent-start.spent,roadSize:ri?.size,buildingSize:bi?.size};
+}
 function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMeter(),{pairTelemetry=false,broadPhase='scan',indexContext=null,localBase=null}={}){
  return nwLedgerMeasure(m,'geometry',()=>{
  if(broadPhase!=='scan'&&broadPhase!=='adaptive')nwGeoFail('unsupported internal broad phase','INVALID_INPUT');
@@ -886,17 +968,18 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  const cache=nwGeoDraftCache(m);
  const boundary=localBase?nwGeoLocalBoundary(localBase,project,m):null;
  if(boundary)return nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext);
+ const labels=counts||cache||localBase||nwTownTrialScan()?null:nwLabelPolygonScope(project,m);
  for(const e of project.world.entities){m.spend();entities.set(e.id,e);}
  for(const e of entities.values()){
   m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;if(e.kind==='road'&&e.payload.class!=='ordinary')inclinePresent=true;
   try{
   const ring=cache&&(g.kind==='area'||g.kind==='localArea')&&g.polygons.length===1&&!g.polygons[0].holes.length?g.polygons[0].outer:null;
   if(g.kind==='area'){
-   if(ring)nwGeoDraftShape(cache,e,ring,m);else nwGeoCheckCached(g.polygons,m);
+   if(ring)nwGeoDraftShape(cache,e,ring,m);else nwGeoCheckCached(g.polygons,m,labels);
    if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
   else if(g.kind==='localArea'){
    const shape=ring?nwGeoDraftShape(cache,e,ring,m):null;
-   const ps=shape?shape.projected??nwGeoPrepared(g,m):nwTwoKPreparedShape(g,m);
+   const ps=shape?shape.projected??nwGeoPrepared(g,m):nwTwoKPreparedShape(g,m,labels);
    if(e.payload.height<NW_GEOMETRY_LIMITS.edge)nwGeoFail('height below numerical floor');
    if(e.kind==='assetDefinition'&&e.payload.assetKind==='functional-building'){const port=e.payload.ports[0];let faces=0;for(const polygon of g.polygons)for(let k=0;k<polygon.outer.length;k++){m.spend();if(nwEntranceFacePosition(polygon.outer[k],polygon.outer[(k+1)%polygon.outer.length],port.point,m))faces++;}if(faces!==1)nwGeoFail('functional stamp entrance must lie inside one exterior edge','GEOMETRIC_CONFLICT',{affectedRecordIds:[e.id]});}
    if(e.kind!=='assetDefinition')buildings.push({id:e.id,version:shape?.row,polygons:ps,box:nwGeoPolyBox(ps,m)});
@@ -915,39 +998,42 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  const rState=broadPhase==='adaptive'?nwGeoGridBuild(roads,m,previous?.roads,indexContext!==null):{index:null,mode:'scan'};
  const bState=broadPhase==='adaptive'?nwGeoGridBuild(buildings,m,previous?.buildings,indexContext!==null):{index:null,mode:'scan'};
  const ri=rState.index,bi=bState.index;
- for(let i=0;i<roads.length;i++){
-  const js=nwGeoGridQuery(ri,roads[i].box,0,i+1,m);
-  for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<roads.length;k++,j=js?js[k]:j+1){
-   m.spend();if(counts)counts.roadRoad++;
-   if(nwGeoBoxesMeet(roads[i].box,roads[j].box)){
-    if(counts)counts.roadRoadNarrow++;
-    if(cache)nwGeoDraftPair(cache,roads[i],roads[j],m,()=>nwGeoRoadsMeet(roads[i],roads[j],m));
-    else nwGeoRoadsMeet(roads[i],roads[j],m);
+ const incremental=counts||cache||localBase||nwTownTrialScan()?null:nwLabelSpatialInputs(project,m);
+ nwLabelPairs(incremental,ri,bi,m,()=>{
+  for(let i=0;i<roads.length;i++){
+   const js=nwGeoGridQuery(ri,roads[i].box,0,i+1,m);
+   for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<roads.length;k++,j=js?js[k]:j+1){
+    m.spend();if(counts)counts.roadRoad++;
+    if(nwGeoBoxesMeet(roads[i].box,roads[j].box)){
+     if(counts)counts.roadRoadNarrow++;
+     if(cache)nwGeoDraftPair(cache,roads[i],roads[j],m,()=>nwGeoRoadsMeet(roads[i],roads[j],m));
+     else nwGeoRoadsMeet(roads[i],roads[j],m);
+    }
    }
   }
- }
- for(let i=0;i<buildings.length;i++){
-  const a=buildings[i],js=nwGeoGridQuery(bi,a.box,0,i+1,m);
-  for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
-   m.spend();if(counts)counts.buildingBuilding++;const b=buildings[j];
-   if(nwGeoBoxesMeet(a.box,b.box))for(const p of a.polygons)for(const q of b.polygons){
-    m.spend();if(counts)counts.buildingBuildingNarrow++;
-    if(cache)nwGeoDraftPair(cache,a,b,m,()=>nwGeoRequireBuildingSeparation(a,b,p,q,m));
-    else nwGeoRequireBuildingSeparation(a,b,p,q,m);
+  for(let i=0;i<buildings.length;i++){
+   const a=buildings[i],js=nwGeoGridQuery(bi,a.box,0,i+1,m);
+   for(let k=0,j=js?js[0]:i+1;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
+    m.spend();if(counts)counts.buildingBuilding++;const b=buildings[j];
+    if(nwGeoBoxesMeet(a.box,b.box))for(const p of a.polygons)for(const q of b.polygons){
+     m.spend();if(counts)counts.buildingBuildingNarrow++;
+     if(cache)nwGeoDraftPair(cache,a,b,m,()=>nwGeoRequireBuildingSeparation(a,b,p,q,m));
+     else nwGeoRequireBuildingSeparation(a,b,p,q,m);
+    }
    }
   }
- }
- for(const road of roads){
-  const js=nwGeoGridQuery(bi,road.box,road.radius,0,m);
-  for(let k=0,j=js?js[0]:0;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
-   const building=buildings[j];
-   m.spend();if(counts)counts.roadBuilding++;if(nwGeoBoxesMeet(road.box,building.box,road.radius))for(const p of building.polygons){
-    m.spend();if(counts)counts.roadBuildingNarrow++;
-    if(cache)nwGeoDraftPair(cache,road,building,m,()=>nwGeoRoadBuilding(road,building,p,m));
-    else nwGeoRoadBuilding(road,building,p,m);
+  for(const road of roads){
+   const js=nwGeoGridQuery(bi,road.box,road.radius,0,m);
+   for(let k=0,j=js?js[0]:0;js?k<js.length:j<buildings.length;k++,j=js?js[k]:j+1){
+    const building=buildings[j];
+    m.spend();if(counts)counts.roadBuilding++;if(nwGeoBoxesMeet(road.box,building.box,road.radius))for(const p of building.polygons){
+     m.spend();if(counts)counts.roadBuildingNarrow++;
+     if(cache)nwGeoDraftPair(cache,road,building,m,()=>nwGeoRoadBuilding(road,building,p,m));
+     else nwGeoRoadBuilding(road,building,p,m);
+    }
    }
   }
- }
+ });
  if(waters.length||bridgePresent){
   // Only this invocation owns these transformed rows and the reconciled grid.
   // Never let a caller supply a candidate list as evidence of separation.
@@ -960,7 +1046,18 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  if(terrainPresent){
   const rows=[];
   for(const e of entities.values()){m.spend();if(e.kind==='terrainBand')rows.push(e);}
-  nwTerrainSupports(entities,project.world.relations,nwPrepareTerrainBands(rows,m),m,buildings);
+  let model;
+  if(labels&&!nwLabelTerrainChecks.has(m)){
+   nwLabelTerrainChecks.set(m,{entities,table:labels.terrain});
+   try{model=nwPrepareTerrainBands(rows,m);}finally{nwLabelTerrainChecks.delete(m);}
+  }else model=nwPrepareTerrainBands(rows,m);
+  const cost=incremental?.support;
+  if(cost&&cost<=m.snapshot().remaining)m.spend(cost);
+  else{
+   const start=incremental?m.snapshot().spent:0;
+   nwTerrainSupports(entities,project.world.relations,model,m,buildings);
+   if(incremental)incremental.support=m.snapshot().spent-start;
+  }
  }
  if(indexContext!==null)NW_GEO_INDEX_CONTEXTS.set(indexContext,{roads:ri,buildings:bi});
  return Object.freeze({stage:'geometry',entityCount:structure.entityCount,relationCount:structure.relationCount,roads:roads.length,buildings:buildings.length,work:m.snapshot(),...(counts?{pairTelemetry:Object.freeze(counts)}:{}),...(indexContext!==null?{indexLifecycle:Object.freeze({roads:rState.mode,buildings:bState.mode})}:{})});
@@ -1292,7 +1389,16 @@ function nwGeoPolygonsMeet(...args){return accelerationClock("building-pair",arg
 const nwTwoKGeometryOrigins=new WeakMap();
 export function nwTwoKPolygonsOrigin(ps){return nwTwoKGeometryOrigins.get(ps); }
 
-function nwTwoKPreparedShape(g,m){let ps; nwPureFact(m,'local-world-shape-v1',[g],0,()=>{nwGeoCheckPolygons(g.polygons,m);ps=nwGeoPrepared(g,m);nwGeoCheckPolygons(ps,m);return true;});return ps??nwGeoPrepared(g,m); }
+function nwTwoKPreparedShape(g,m,labels=null){
+ let ps;
+ nwPureFact(m,'local-world-shape-v1',[g],0,()=>{
+  nwGeoLabelPolygons(g.polygons,m,labels?.source,g.polygons);
+  ps=nwGeoPrepared(g,m);
+  nwGeoLabelPolygons(ps,m,labels?.world,g);
+  return true;
+ });
+ return ps??nwGeoPrepared(g,m);
+}
 
 function nwTwoKAdjacent(a,b,c,m){m.spend();if(nwGeoOrient(a,b,c,m)!==0)return 'touch';return nwGeoOn(a,b,c)||nwGeoOn(b,c,a)?'overlap':'touch'; }
 

@@ -1,9 +1,11 @@
 // travel · presentation
+import {nwStillBases} from "../../landscape/render/base.js";
+import {rel10dPrefix} from "../../elevation/terrain/contours.js";
 import {
   countryCoverage,
 } from "../../landscape/ground/coverage.js";
 import {
-  nwAtlases, nwCameraPresentation,
+  nwAtlases, nwCameraPresentation, nwAtlasRoofChanges,
 } from "../camera/atlas.js";
 import {
   nwCameraStill,
@@ -44,35 +46,62 @@ export function nwTravelPresentation(ctx,frame,options){
  const liveMap=ctx.canvas?.id==='nw-map'&&ctx.canvas.isConnected&&!!ctx.canvas.ownerDocument?.defaultView;
  if(liveMap&&ctx.canvas.dataset.rwMotion!==String(!!options.motion))
   ctx.canvas.dataset.rwMotion=String(!!options.motion);
- if(sheet?.pyramid&&(sheet.pyramid.dead||!options.allowPreview||mode!=='artistic'||
-    (options.terrainMode??'relief')!=='relief'||sheet.key[0]!==scene)){
-  sheet.pyramid.dispose();nwTravelSheets.delete(ctx);sheet=null;
- }
+ const preview=options.allowPreview&&mode==='artistic'&&(options.terrainMode??'relief')==='relief';
+ // Preview terrain belongs to the visible canvas, distinct from the
+ // accepted camera key (its 2D context). Discard on exit, never promote.
+ const draftBase=liveMap&&preview&&options.roofDraft&&!scene.draft&&!options.motion&&!options.overview&&
+  !options.live&&!options.marquee&&!options.mountainDraft&&!options.yardUI?.busy?.()&&
+  ctx.canvas.width*ctx.canvas.height<=3000000&&!ctx.isContextLost?.()&&
+  !scene.plan.areas.some(a=>a.kind==='terrainBand'&&a.id.startsWith(rel10dPrefix));
+ if(draftBase)options={...options,baseOwner:ctx.canvas};
+ else if(liveMap)nwStillBases.delete(ctx.canvas);
+ const invalid=sheet?.pyramid&&(sheet.pyramid.dead||!preview||sheet.key[0]!==scene);
  // An edit or a cancelled gesture can finish without a worker reply.
- if(!options.motion&&!options.resume)sheet?.pyramid?.resume();
- if(!options.allowPreview||mode!=='artistic'||scene.draft||options.live||
-    options.marquee||options.roofDraft||options.mountainDraft||options.yardUI?.busy?.()||
-    (options.terrainMode??'relief')!=='relief'||(!options.motion&&options.overview))
+ if(!invalid&&!options.motion&&!options.resume)sheet?.pyramid?.resume();
+ if(!preview||scene.draft||options.live||options.marquee||options.roofDraft||
+    options.mountainDraft||options.yardUI?.busy?.()||(!options.motion&&options.overview)){
+  // A parked editor still owns the matching accepted worker and tiles.
+  // The draft goes through the full uncached renderer either way.
+  if(invalid&&!(scene.draft&&options.acceptedScene===sheet.key[0]&&!sheet.pyramid.dead)){
+   sheet.pyramid.dispose();nwTravelSheets.delete(ctx);
+  }
   return nwCameraPresentation(ctx,frame,options);
+ }
  const key=[scene,quality,groundDetail,scatterDetail,waterDetail,roadDetail,
   previewArchitecture,options.contrastOutlines,vergeDensity,countryCoverage,rel10dContours,
   JSON.stringify(architecture),JSON.stringify(options.lighting),liveMap?null:JSON.stringify(options.selected??[])];
- if(!sheet||!key.every((v,i)=>v===sheet.key[i])||
+ if(invalid||!sheet||!key.every((v,i)=>v===sheet.key[i])||
     sheet.world.surface.getContext('2d').isContextLost?.()){
-  sheet?.pyramid?.dispose();
-  const {minX,maxX,minY,maxY}=scene.plan.bounds;
-  const aspect=Math.min(4,Math.max(.25,(maxX-minX||1)/(maxY-minY||1)));
-  const w=Math.floor(Math.sqrt(1000000*aspect)),h=Math.floor(1000000/w);
-  const surface=nwRenderBuffer(ctx.canvas.ownerDocument);
-  surface.width=w;surface.height=h;
-  const c=surface.getContext('2d');
-  if(!c||c.isContextLost?.())return nwCameraPresentation(ctx,frame,options);
-  const world={surface,ratio:1,w,h,camera:nwFitCamera(scene.plan.bounds,w,h)};
-  const underpaint=liveMap&&groundDetail&&countryCoverage
-   ?()=>countryPaint(c,scene.plan,world.camera,w,h,countryCoverage,Math.max(w,h)):null;
-  nwTravelLand(c,scene,{...view,width:w,height:h,camera:world.camera},liveMap?[]:options.selected,underpaint);
+  // The live travel overview uses the saved roof color only. A
+  // profile or height edit still needs a NEW detail pyramid and job.
+  const prior=sheet?.key[0];
+  const colors=s=>JSON.stringify(s.appearance.objects.filter(r=>r.settings.roof?.color)
+   .map(r=>[r.targetId,r.settings.roof.color]));
+  const keepWorld=options.roofCard&&liveMap&&sheet?.pyramid&&!sheet.pyramid.dead&&
+   key.every((v,i)=>!i||v===sheet.key[i])&&prior.revision+1===scene.revision&&
+   !sheet.world.surface.getContext('2d').isContextLost?.()&&
+   nwAtlasRoofChanges(prior,scene)?.length===1&&colors(prior)===colors(scene);
+  let world;
+  if(keepWorld)world=sheet.world;
+  else{
+   const {minX,maxX,minY,maxY}=scene.plan.bounds;
+   const aspect=Math.min(4,Math.max(.25,(maxX-minX||1)/(maxY-minY||1)));
+   const w=Math.floor(Math.sqrt(1000000*aspect)),h=Math.floor(1000000/w);
+   const surface=nwRenderBuffer(ctx.canvas.ownerDocument);
+   surface.width=w;surface.height=h;
+   const c=surface.getContext('2d');
+   if(!c||c.isContextLost?.()){
+    sheet?.pyramid?.dispose();nwTravelSheets.delete(ctx);
+    return nwCameraPresentation(ctx,frame,options);
+   }
+   world={surface,ratio:1,w,h,camera:nwFitCamera(scene.plan.bounds,w,h)};
+   const underpaint=liveMap&&groundDetail&&countryCoverage
+    ?()=>countryPaint(c,scene.plan,world.camera,w,h,countryCoverage,Math.max(w,h)):null;
+   nwTravelLand(c,scene,{...view,width:w,height:h,camera:world.camera},liveMap?[]:options.selected,underpaint);
+  }
+  const handoff=sheet?.pyramid?.dispose(liveMap);
   sheet={key,world,near:null,active:false};
-  if(liveMap)sheet.pyramid=nwTravelPyramid(ctx,frame,options,world);
+  if(liveMap)sheet.pyramid=nwTravelPyramid(ctx,frame,options,world,handoff);
   nwTravelSheets.set(ctx,sheet);
  }
  // Keep exact tile hits. Only the miss path needs the two motion layers.

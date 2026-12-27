@@ -38,8 +38,9 @@ export const countryPaint=(function countrySampler(background=false){
   }else walk(plan,segment);
   return {bins,large,tiles:new Map()}
  }
- function makeTile(ctx,cache,X,Y,size,res){
+ function makeTile(ctx,cache,X,Y,size,res,crop=null){
   const step=size/res,n=res+2,x0=X*size-step*.5,y0=(Y+1)*size+step*.5;
+  const xStart=crop?.x0??0,xEnd=crop?.x1??n,yStart=crop?.y0??0,yEnd=crop?.y1??n;
   let tile,c,pic,rgb;
   if(ctx){
    tile=typeof OffscreenCanvas==='function'?new OffscreenCanvas(n,n):ctx.canvas.ownerDocument.createElement('canvas');
@@ -56,7 +57,7 @@ export const countryPaint=(function countrySampler(background=false){
    const r=half+span,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1,target=lot?developed:road;
    const l=Math.max(0,Math.ceil((Math.min(a.x,b.x)-r-x0)/step)),h=Math.min(n-1,Math.floor((Math.max(a.x,b.x)+r-x0)/step));
    const t=Math.max(0,Math.ceil((y0-Math.max(a.y,b.y)-r)/step)),end=Math.min(n-1,Math.floor((y0-Math.min(a.y,b.y)+r)/step));
-   for(let j=t;j<=end;j++)for(let i=l;i<=h;i++){
+   for(let j=Math.max(t,yStart);j<=end&&j<yEnd;j++)for(let i=Math.max(l,xStart);i<=h&&i<xEnd;i++){
     const k=j*n+i;if(target[k]===1)continue;
     const u=x0+i*step-a.x,v=y0-j*step-a.y,q=sat((dx*u+dy*v)/len);
     const f=sat((r-Math.sqrt((u-q*dx)**2+(v-q*dy)**2))/span);
@@ -67,7 +68,7 @@ export const countryPaint=(function countrySampler(background=false){
   // Keep double precision and the original interpolation order.
   function layer(offset,f){
    const grid=new Float64Array(n),weight=new Float64Array(n);
-   for(let i=0;i<n;i++){
+   for(let i=xStart;i<xEnd;i++){
     const x=(x0+i*step+offset)/f+91.7;
     grid[i]=Math.floor(x);weight[i]=smooth(x-grid[i]);
    }
@@ -75,7 +76,7 @@ export const countryPaint=(function countrySampler(background=false){
    return y=>{
     const v=y/f+107.94,Y=Math.floor(v),fy=smooth(v-Y);
     let prev=NaN,p,q,r,s;
-    for(let i=0;i<n;i++){
+    for(let i=xStart;i<xEnd;i++){
      const X=grid[i],u=weight[i];
      if(X!==prev){
       if(X===prev+1){p=q;r=s}
@@ -89,9 +90,9 @@ export const countryPaint=(function countrySampler(background=false){
   }
   const broad=layer(0,20),grass=layer(50,8),soil=layer(0,2.6),fine=layer(0,.83);
   const detail=size===64,marks=[];
-  for(let j=0;j<n;j++){
+  for(let j=yStart;j<yEnd;j++){
    const y=y0-j*step,A=broad(y),B=grass(y),D=soil(y),F=fine(y);
-   for(let i=0;i<n;i++){
+   for(let i=xStart;i<xEnd;i++){
    const x=x0+i*step,k=j*n+i;
    const a=A[i],b=B[i],d=D[i],f=F[i];
    const ripple=noise(x+5*b+1.2*d,y+4*a,37)-.5;
@@ -226,6 +227,7 @@ export const countryPaint=(function countrySampler(background=false){
   const size=sizeAt(z,detailSpan||viewportSpan||Math.max(w,h));
   const span=size*z;
   const ox=w/2-camera.x*z,oy=h/2+camera.y*z;
+  const png=!viewportSpan&&ctx.canvas?.id==='nw-png-preview'&&ctx.canvas.width===w&&ctx.canvas.height===h;
   const alpha=amount/100,detail=Math.min(1,Math.max(0,(z-4)/6)),visible=[];
   ctx.save();ctx.globalAlpha*=alpha;ctx.imageSmoothingEnabled=true;
   for(let X=Math.floor(-ox/span);X<Math.ceil((w-ox)/span);X++)
@@ -237,14 +239,27 @@ export const countryPaint=(function countrySampler(background=false){
     if(chunk?.rgb)chunk=materialize(ctx,chunk,130);
     const preview=viewportSpan&&!chunk;
     const res=preview?(size===64?64:32):128;
-    if(!chunk)chunk=makeTile(ctx,cache,X,Y,size,res);
-    if(!preview){
+    // At 1:1 or larger, only a subrectangle of an edge tile can appear
+    // in the PNG. Keep the original sample centers, including the border.
+    // Six extra texels cover rounding, filtering and even the finest
+    // half-metre marks with their one-metre cull radius and 0.24 m jitter.
+    const left=ox+X*span,top=oy-(Y+1)*span,x=Math.round(left),y=Math.round(top);
+    let crop=null;
+    if(!chunk&&png&&span>=res){
+     const scale=res/span,n=res+2;
+     const x0=Math.max(0,Math.floor(-left*scale)-6),x1=Math.min(n,Math.ceil((w-left)*scale)+8);
+     const y0=Math.max(0,Math.floor(-top*scale)-6),y1=Math.min(n,Math.ceil((h-top)*scale)+8);
+     if(x0||y0||x1<n||y1<n)crop={x0,x1,y0,y1};
+    }
+    if(!chunk)chunk=makeTile(ctx,cache,X,Y,size,res,crop);
+    // Partial tiles are valid only for this draw. Never publish them to
+    // another resolution, crop or camera, even within the same dialog.
+    if(!preview&&!crop){
      cache.tiles.delete(key);
      cache.tiles.set(key,chunk);
      if(cache.tiles.size>160)cache.tiles.delete(cache.tiles.keys().next().value);
     }
     // A padded texel on each side lets adjacent tiles share samples.
-    const left=ox+X*span,top=oy-(Y+1)*span,x=Math.round(left),y=Math.round(top);
     const dw=Math.round(left+span)-x,dh=Math.round(top+span)-y;
     ctx.drawImage(chunk.tile,1+(x-left)*res/span,1+(y-top)*res/span,dw*res/span,dh*res/span,x,y,dw,dh);
     if(detail)visible.push(chunk.marks)

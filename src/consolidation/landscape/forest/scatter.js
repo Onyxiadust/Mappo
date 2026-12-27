@@ -1,12 +1,14 @@
 // forest · scatter
 import {
   NW_LIMITS, NW_SCATTER_CURRENT, NW_SCATTER_RADII, NW_SCATTER_SALTS, nwBridgeDecks, nwCreateStructureMeter,
-  nwGeometryWorldPolygons, nwResolveImagery, nwRoadCentreline, nwScatterFail, nwScatterShapeBounds,
+  nwGeometryPointLocation, nwGeometryWorldPolygons, nwScatterDistance, nwResolveImagery, nwRoadCentreline, nwScatterFail, nwScatterShapeBounds,
   nwScatterShapeCircle, nwScatterStampBounds, nwScatterStream, nwValidateScatterState,
 } from "mappo:native";
 import {
   nwForestRims,
 } from "./clearance.js";
+
+export const nwGroveSurvey={active:null};
 
 export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palette=null,plantCells=null,opening=false){
  const summary=nwValidateScatterState(state,project,m,palette),entities=new Map(project.world.entities.map(e=>[e.id,e])),obstacles=[],grid=new Map(),wide=[],CELL=64;let candidates=0;const instances=[];
@@ -38,15 +40,60 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
   const isPlant=v=>v.appearance.kind==='builtin'&&['oak','pine','shrub'].includes(v.appearance.key);
   const cells=plantCells&&variants.some(isPlant)&&variants.some(v=>!isPlant(v))?new Set():null;
   if(cells)plantCells.set(s.key,cells);
-  function allowed(p,r,id=null){
+  // Large grove outlines are surveyed on each settlement admission.
+  // Retain the exact point test and every work charge. Only edges close
+  // enough to affect containment need a distance. The extra margin exceeds
+  // projection roundoff within the 100 km coordinate envelope.
+  const paint=s.operations.length===1&&s.operations[0].mode==='paint'?s.operations[0].shape:null;
+  const poly=paint?.kind==='polygon'&&paint.polygons.length===1?paint.polygons[0]:null;
+  const edges=poly&&!poly.holes.length&&poly.outer.length>=32?poly.outer.map((a,i,ring)=>{
+   const b=ring[(i+1)%ring.length];
+   return {a,b,left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)};
+  }):null;
+  function fitsPaint(p,r){
+   const inside=nwGeometryPointLocation(p,paint.polygons,m)==='inside';
+   const pad=r+1e-7,left=p.x-pad,right=p.x+pad,bottom=p.y-pad,top=p.y+pad;
+   let fits=inside;
+   for(const edge of edges){
+    if(!fits||edge.right<left||edge.left>right||edge.top<bottom||edge.bottom>top)m.spend();
+    else if(nwScatterDistance(p,edge.a,edge.b,m)<r)fits=false;
+   }
+   return fits;
+  }
+  // Only the paint mask is independent of the world. Recheck all obstacles,
+  // terrain rims, suppression, spacing and priority in every evaluation.
+  // A slot is a lookup hint. Test the actual point, radius and complete
+  // outline, and never infer a match from a source key or revision alone.
+  let survey;
+  if(edges&&grove&&nwGroveSurvey.active){
+   const signature=JSON.stringify(paint);
+   survey=nwGroveSurvey.active.get(s.key);
+   if(survey?.signature!==signature){
+    survey={signature,slots:[]};
+    nwGroveSurvey.active.set(s.key,survey);
+   }
+  }
+  function coveredCell(p,r,slot){
+   if(!survey||slot<0)return fitsPaint(p,r);
+   const old=survey.slots[slot],budget=m.snapshot();
+   if(old&&old.x===p.x&&old.y===p.y&&old.r===r&&old.work<=budget.remaining){
+    m.spend(old.work);
+    return old.fits;
+   }
+   // Run the ordinary sequence near exhaustion to retain the exact failure.
+   const fits=fitsPaint(p,r);
+   survey.slots[slot]={x:p.x,y:p.y,r,fits,work:m.snapshot().spent-budget.spent};
+   return fits;
+  }
+  function allowed(p,r,id=null,slot=-1){
    if(Math.abs(p.x)+r>NW_LIMITS.coordinate||Math.abs(p.y)+r>NW_LIMITS.coordinate)return false;
-   let covered=false;for(const o of s.operations){m.spend();if(o.mode==='paint'&&nwScatterShapeCircle(o.shape,p,r,true,m))covered=true;else if(o.mode==='erase'&&nwScatterShapeCircle(o.shape,p,r,false,m))covered=false;}if(!covered||s.exclusions.custom.some(shape=>nwScatterShapeCircle(shape,p,r,false,m)))return false;
+   let covered=false;for(const o of s.operations){m.spend();if(o.mode==='paint'&&(edges?coveredCell(p,r,slot):nwScatterShapeCircle(o.shape,p,r,true,m)))covered=true;else if(o.mode==='erase'&&nwScatterShapeCircle(o.shape,p,r,false,m))covered=false;}if(!covered||s.exclusions.custom.some(shape=>nwScatterShapeCircle(shape,p,r,false,m)))return false;
    if(id!==null){m.spend();cells.add(id);}
    const near=new Set(wide),pad=r+32;for(let x=Math.floor((p.x-pad)/CELL);x<=Math.floor((p.x+pad)/CELL);x++)for(let y=Math.floor((p.y-pad)/CELL);y<=Math.floor((p.y+pad)/CELL);y++){m.spend();for(const o of grid.get(x+':'+y)??[])near.add(o);}for(const o of near){m.spend();const extra=o.kind==='building'?s.exclusions.buildingClearanceMetres:o.kind==='road'?s.exclusions.roadClearanceMetres:o.kind==='accessPath'?s.exclusions.pathClearanceMetres:o.kind==='waterBody'?s.exclusions.waterClearanceMetres:s.exclusions.protectedAreas&&o.protected?0:null;if(extra!==null&&nwScatterShapeCircle(o.radii?{...o.shape,radius:o.radii[extent]}:o.shape,p,r+extra,false,m))return false;}
    return true;
   }
   function candidate(ix,iy){const k=ix+':'+iy;if(cache.has(k))return cache.get(k);if(++candidates>131072)nwScatterFail('combined candidate allowance','RESOURCE_EXHAUSTED');m.spend(12+7*s.key.length);let row=null;cache.set(k,null);if(ix<x0||ix>x1||iy<y0||iy>y1)return null;const random=i=>nwScatterStream(s.key,s.seed,ix,iy,NW_SCATTER_SALTS[i])/4294967296;if(random(0)>=s.density)return null;let weight=random(3)*totalWeight,index=0;for(;index<variants.length-1;index++){m.spend();if(weight<variants[index].weight)break;weight-=variants[index].weight;}const v=variants[index],scale=round(v.scale.min+(v.scale.max-v.scale.min)*random(4)),r=Math.ceil(radii[index]*scale*1000)/1000,p={x:round((ix+.2+.6*random(1))*s.cellMetres),y:round((iy+.2+.6*random(2))*s.cellMetres)};const id=s.key+':'+s.seed+':'+ix+':'+iy;
-   if(!allowed(p,r,cells&&isPlant(v)?id:null))return null;
+   if(!allowed(p,r,cells&&isPlant(v)?id:null,(ix-x0)*(y1-y0+1)+iy-y0))return null;
    // Review and Apply use the same turn. Do not change the stored
    // rotation range if the user later switches back to a freely rotating tree.
    const north=!opening&&v.appearance.kind==='builtin'&&v.appearance.key==='pine';

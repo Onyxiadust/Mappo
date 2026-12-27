@@ -58,7 +58,8 @@ export function yardModel(plan,project,source,existing,appearance){
   for(const [id,rows] of lastYardSurvey.generated)lots.get(id).rows=rows;
   for(const row of lastYardSurvey.wild)free.push(row);
  }else{
-  const plants=surveyParcelYards(plan,project,existing,gardens,fences,life,lots,appearance);
+  const plants=surveyParcelYards(plan,project,existing,gardens,fences,life,lots,appearance,
+   planting&&nwForestInputs.get(existing)?.indexRims===true);
   for(const o of [...fences,...gardens,...plants,...life]){
    const lot=lots.get(o.parcelId);
    if(lot&&!lot.saved)lot.rows.push(yardRecord(o,lot.anchor));

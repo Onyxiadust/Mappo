@@ -25,7 +25,18 @@ export const decorProfiles={
  hall:['civic public formal','industrial agricultural military market domestic storage commercial']
 };
 
-export function decorPurpose(label=''){
+// A name also controls household props and the road finish near landmarks.
+// Keep the renderer and invalidation checks on the same classifications.
+export function decorPurpose(label='',aspect='role'){
+ if(aspect==='landmark'){
+  if(/palace|citadel|castle|cathedral|noble estate|royal hall/i.test(label))return 'royal';
+  if(/mill|farm|barn|orchard|stable|granary/i.test(label))return 'farm';
+  return null;
+ }
+ if(aspect==='household')return {
+  trade:/merchant|farm|inn|smith|barn|stable|workshop|warehouse/i.test(label),
+  civic:/chapel|religious|vestry|meeting hall/i.test(label)
+ };
  const rules=[
   ['palace',/\b(palace|castle|keep|royal court|throne court)\b/i],
   ['castle',/\b(fort|fortress|barracks|citadel|garrison|watchtower|outpost|military camp|army camp|encampment|training yard|archery range|drill yard|guardhouse|stockade|gatehouse|guard post|palisade)\b/i],

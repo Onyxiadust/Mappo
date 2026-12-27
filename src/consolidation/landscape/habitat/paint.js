@@ -34,8 +34,9 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
  const key=[brush,detail,fine].join('/');
  const resolution=z*Math.abs(c.getTransform().a||1);
  const cache=field.ink??=new WeakMap();
+ let work;
  function visit(i,j){
-  const rows=field.tile(i,j,fine,view.backgroundTile);
+  const rows=field.tile(i,j,fine,view.backgroundTile,work);
   if(!rows)return;
   const old=cache.get(rows);
   // Cliff depths are culled per view. Never reuse the unprojected height
@@ -45,6 +46,12 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
    if(old.tile)c.drawImage(old.tile,i*32-8,j*32-8,48,48);
    if(old.sprites.length)draw.push(old.sprites);
    return;
+  }
+  // An incompatible foreground image belongs only to this key. Detach
+  // before writing so a failed paint cannot publish a partial result.
+  if(old&&!view.backgroundTile){
+   cache.delete(rows);
+   if(old.tile)work.spare=old.tile;
   }
   let stain=null,rims=null;
   const sprites=[];
@@ -70,7 +77,7 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
     function wash(ink,r,alpha){
      const span=Math.min(r,room,3.8+yard,1.48+path);
      if(span<.25||alpha<.006)return;
-     (stain??=r20Stain(c,i,j)).dab(x,y,span,span*(.68+h*.3),angle,ink,opacity*alpha);
+     (stain??=r20Stain(c,i,j,work)).dab(x,y,span,span*(.68+h*.3),angle,ink,opacity*alpha);
     }
     if(home)wash(farm?'hay':p>.38?'wild':'grass',5.4+2.3*mix,.68*home*(1-.76*clearing));
     if(woodsEdge)wash(p>.53?'moss':'edge',5.8+1.9*h,woodsEdge*.56);
@@ -117,14 +124,18 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
   const tile=stain?.finish()??null;
   // A background pass at a different scale must not replace the camera's
   // painted tile, even when both passes share the same distance samples.
-  if(!view.backgroundTile||!old)cache.set(rows,{key,tile,sprites,zoom:z,rims:rims?[...rims]:null});
-  if(tile)c.drawImage(tile,i*32-8,j*32-8,48,48);
+  if(!work.transient&&(!view.backgroundTile||!old))cache.set(rows,{key,tile,sprites,zoom:z,rims:rims?[...rims]:null});
+  if(tile){
+   c.drawImage(tile,i*32-8,j*32-8,48,48);
+   if(work.transient)work.spare=tile;
+  }
   if(sprites.length)draw.push(sprites);
  }
  pens.enter();
  try{
   const x0=Math.floor((pens.x0-10)/32),y0=Math.floor((pens.y0-10)/32);
   const x1=Math.floor((pens.x1+10)/32),y1=Math.floor((pens.y1+10)/32);
+  work=field.begin(x0,y0,x1,y1,fine,view.backgroundTile);
   for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)visit(i,j);
   c.globalAlpha=base*detailAlpha;
   c.scale(1,-1);

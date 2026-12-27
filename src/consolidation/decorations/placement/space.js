@@ -6,7 +6,7 @@ import {
   yardClearance,
 } from "./clearance.js";
 
-export function createPlacementSpace(plan,existing){
+export function createPlacementSpace(plan,existing,indexRims=false){
  // Bucket nearby geometry once per plan. Keep regional obstacles out of
  // the grid when their bounds span a large part of the map.
  const bins=new Map(),large=[],cell=x=>Math.floor(x/24);
@@ -25,10 +25,42 @@ export function createPlacementSpace(plan,existing){
   }))large.push(item);
  }
  const m=nwCreateStructureMeter();
+ // A survey reads a fixed render plan synchronously. Index only its long
+ // terrain rims, and discard the groups with this placement space.
+ // Only the detached grove conversion opts in. Display, worker, Studio
+ // and manual brush surveys keep their original clearance calculation.
+ const rims=indexRims?new Map():null;
+ function clear(p,points,r,closed,inside){
+  const groups=closed&&inside===null&&rims.get(points);
+  if(!groups)return yardClearance(p,points,r,closed,inside);
+  // Each open chain includes the preceding vertex. The first starts at
+  // the last vertex of the ring, so the closing edge is tested exactly once.
+  if(!groups.length){
+   for(let i=0;i<points.length;i+=8){
+    const chain=[points[i?i-1:points.length-1]];
+    let left=chain[0].x,right=left,bottom=chain[0].y,top=bottom;
+    for(let j=i;j<Math.min(i+8,points.length);j++){
+     const v=points[j];
+     chain.push(v);
+     left=Math.min(left,v.x);right=Math.max(right,v.x);
+     bottom=Math.min(bottom,v.y);top=Math.max(top,v.y);
+    }
+    groups.push({left,right,bottom,top,chain});
+   }
+  }
+  // The caller needs distance only. Strict separation reproduces the
+  // original edge rejection, including equality at the clearance radius.
+  for(const g of groups){
+   if(p.x<g.left-r||p.x>g.right+r||p.y<g.bottom-r||p.y>g.top+r)continue;
+   if(!yardClearance(p,g.chain,r,false))return false;
+  }
+  return true;
+ }
  for(const e of plan.areas){
   if(!['building','terrainBand','waterBody'].includes(e.kind))continue;
   for(const poly of e.polygons){
    const rim=e.kind==='terrainBand';
+   if(rims&&rim&&poly.outer.length>=16)rims.set(poly.outer,[]);
    add(nwEstateBounds(poly.outer,m),1,{ps:[poly],rim,water:e.kind==='waterBody',buildingId:e.id,house:e.kind==='building'});
   }
  }
@@ -44,5 +76,5 @@ export function createPlacementSpace(plan,existing){
   add({left:p.x,right:p.x,bottom:p.y,top:p.y},r,{center:p,pad:r});
  }
  for(const p of existing)occupy(p);
- return {bins,large,visit,add,occupy,pathsById,m,clear:yardClearance};
+ return {bins,large,visit,add,occupy,pathsById,m,clear:rims?.size?clear:yardClearance};
 }

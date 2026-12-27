@@ -1,4 +1,5 @@
 // placement · legacy detail
+import {decorPurpose} from "./context.js";
 import {
   lifeSizes,
 } from "../catalog/sizes.js";
@@ -7,8 +8,7 @@ import {
 } from "mappo:native";
 
 export function fitLife(lot,home,label,roll,vacant){
- const trade=/merchant|farm|inn|smith|barn|stable|workshop|warehouse/i.test(label);
- const civic=/chapel|religious|vestry|meeting hall/i.test(label);
+ const {trade,civic}=decorPurpose(label,'household');
  if(roll('household')>(trade?.69:civic?.21:.42))return null;
  const area=nwEstateArea(lot.polygons),pick=roll('activity');
  const style=area>115&&pick<.14?'well':trade&&pick<.84?'cart':civic?'firewood':

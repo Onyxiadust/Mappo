@@ -26,7 +26,7 @@ import { NwDiagnosticError,nwRequireIndependentVerification,nwDiagnosticCodeIs }
 // Private native accepted world. New world and import prepare before swap.
 // Session identity and reversible history are separate and never persisted.
 import { nwGenerateTown } from './town-generator.js';
-import { nwEncodeNativeDocument,nwCreateAppearanceAdmission,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
+import { nwEncodeNativeDocument,nwWriteNativeSave,nwCreateAppearanceAdmission,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
 import { nwKeepSettlementHomes,nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
 import { nwRenderPlan } from './preview-renderer.js';
 import { nwBuildTranslation } from './world-transformation.js';
@@ -60,10 +60,11 @@ function nwHostLegacyWaterDocument(document,project,m,flags){
 function nwHostWaterDocument(document,project,m){const flags={terrain:false};let d=nwHostLegacyWaterDocument(document,project,m,flags);if(document.canvas)d={...d,formatVersion:4,requiredDomains:[...(d.requiredDomains??[]),NW_CANVAS_DOMAIN]};if(document.artwork)d={...d,formatVersion:5,requiredDomains:[...(d.requiredDomains??[]),NW_ARTWORK_DOMAIN]};if(document.matching)d={...d,formatVersion:6,requiredDomains:[...(d.requiredDomains??[]),NW_MATCHING_DOMAIN]};if(document.presetUpdates)d={...d,formatVersion:7,requiredDomains:[...(d.requiredDomains??[]),NW_PRESET_UPDATES_DOMAIN]};if(document.artworkUpdates)d={...d,formatVersion:8,requiredDomains:[...(d.requiredDomains??[]),NW_ARTWORK_UPDATES_DOMAIN]};
  if(flags.terrain)d={...d,formatVersion:flags.ramps?10:9,requiredDomains:[...(d.requiredDomains??[]),'mappo.terrain/1',...(flags.ramps?['mappo.ramps/1']:[])]};
  return flags.labels?{...d,formatVersion:11,requiredDomains:[...(d.requiredDomains??[]),'mappo.building-labels/1']}:d;}
-function nwCanvasArchiveDelta(document,state,m,nextPreset=document.presetUpdates){
+function nwCanvasArchiveDelta(document,state,m,nextPreset=document.presetUpdates,admission=null){
  const {canvas,presetUpdates,...base}=document,candidate=nwHostWaterDocument({...base,...(state?{canvas:state}:{}),...(nextPreset?{presetUpdates:nextPreset}:{})},document.project,m);
  // The physical project and timestamps are unchanged by this visual edit.
  // Measure only the complete differing envelope metadata, under this meter.
+ if(admission)return admission.size({...candidate,project:null},m)-admission.size({...document,project:null},m);
  return nwEncodeCityPaletteValue({...candidate,project:null},m).length-nwEncodeCityPaletteValue({...document,project:null},m).length;
 }
 export function nwSecureNamespace(){
@@ -398,6 +399,7 @@ export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespac
    const parsed=nwPaletteParseText(p.text,m),document=canvasDocument(p.base.document,parsed,m);
    if(!sameBytes(canvasHistoryBytes(document.canvas,m),p.bytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed appearance changed');
    if(p.presetBytes&&!sameBytes(nwEncodeCityPaletteValue(document.presetUpdates??null,m),p.presetBytes,m))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed local pins changed');
+   admitCanvas?.matched(p.review.canvasState,document.canvas);
    const h=retainCanvas(p,document,m),next=Object.freeze({...p.base,document,revision:revision+1});
    undoStack=h.history;redoStack=[];compactHistoryBytes=h.total;revision++;accepted=next;
    jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return next;
@@ -730,7 +732,7 @@ export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespac
   revision++;accepted=staged;jurisdiction=null;lastPreparationBase=null;preparationBudget=null;success=true;return accepted;
   }finally{closeReplayOwned();lastHistoryWork=nwHostFreeze({direction,success,limit:APPLY_WORK,...m.snapshot(),scopes:historyScopes,...(historyScribe?{scribe:{...scribeStats}}:{}),...(researchHistoryProofReuse?{proofReuse:{...proofReuseStats}}:{})});}
  }
- function prepareJurisdiction(scribeOnly=false,broadOnly=false){
+ function prepareJurisdiction(scribeOnly=false,broadOnly=false,labelTarget=null){
   if(!accepted)throw new NwDiagnosticError('INVALID_INPUT','No accepted world');
   const base=accepted,light=editorQualifiedProfile&&broadOnly;
   if(editorQualifiedProfile&&preparationBudget?.base!==base)preparationBudget={base,m:nwCreateStructureMeter(),fullAttempted:false,ms:0,facts:facts};
@@ -750,12 +752,15 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
     // The control retains three preparations on the same 6M setup cap.
     const proof=!light&&researchJurisdictionProof?(researchJurisdictionLifecycle?district:nwCreateResearchLocalRelationships(base.document.project,m)):null;
     const reviewProof=!light&&researchJurisdictionProof?(researchJurisdictionLifecycle?district:nwCreateResearchLocalRelationships(base.document.project,m)):null;
-    const scribe=prior?.scribe??(researchJurisdictionScribe?nwCreateResearchCanonicalScribe(base.document.project,m,editorQualifiedProfile?([...undoStack,...redoStack].find(e=>{m.spend();return e.scribe;})?.scribe??null):null):null);
+    // This temporary order belongs to this revision only. Undo retains
+    // the ordinary fragments, never the label layout or candidate bytes.
+    const labelWriter=light&&typeof labelTarget==='string'?{targetId:labelTarget}:null;
+    const scribe=prior?.scribe??(researchJurisdictionScribe?nwCreateResearchCanonicalScribe(base.document.project,m,editorQualifiedProfile?([...undoStack,...redoStack].find(e=>{m.spend();return e.scribe;})?.scribe??null):null,labelWriter):null);
     // Large city moves can prepare storage on the revision meter. Never
     // use these bytes as evidence of validity or expose them to callers.
     const packingBase=editorQualifiedProfile&&!light&&scribe&&base.document.project.world.entities.length>=8000&&base.document.canvas?.objects.length>=3000
      ?accelerationClock('history-prepare',m,()=>nwPreparePackedBase(scribe.encode(base.document.project,m).bytes,[...undoStack,...redoStack].filter(e=>e.packed).map(e=>e.packed),m)):null;
-    jurisdiction={base,district,proof,reviewProof,scribe,packingBase,inventories:light?0:researchJurisdictionProof&&!researchJurisdictionLifecycle?3:1,setup:m.snapshot(),stats:stats(),proofStats:stats(),reviewStats:stats(),scribeReview:{calls:0,reused:0,bytes:0}};
+    jurisdiction={base,district,proof,reviewProof,scribe,labelWriter,packingBase,inventories:light?0:researchJurisdictionProof&&!researchJurisdictionLifecycle?3:1,setup:m.snapshot(),stats:stats(),proofStats:stats(),reviewStats:stats(),scribeReview:{calls:0,reused:0,bytes:0}};
     success=true;return Object.freeze({...jurisdiction.setup});
   }finally{closeFrozen();closePreparationStructure();lastPreparationBase=base;const elapsed=performance.now()-start;if(editorQualifiedProfile)preparationBudget.ms+=elapsed;lastPreparationWork=Object.freeze({success,revision:base.revision,...m.snapshot(),ms:editorQualifiedProfile?preparationBudget.ms:elapsed,...(editorQualifiedProfile?{kind:light?'scribe':'district',preparationFacts:preparationBudget.facts.stats()}:{})});}
  }
@@ -816,7 +821,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   const needsPreparation=editorQualifiedProfile&&(broadWriter||(replication&&intent.mode==='copy'||road&&intent.operation==='road-split'||needsDistrict));
   const upgrade=needsDistrict&&jurisdiction?.base===base&&!jurisdiction.district&&!preparationBudget.fullAttempted;
   if(needsPreparation&&(jurisdiction?.base!==base&&lastPreparationBase!==base||upgrade)){
-   try{prepareJurisdiction(replication&&intent.mode==='copy',broadWriter&&!needsDistrict);}catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
+   try{prepareJurisdiction(replication&&intent.mode==='copy',broadWriter&&!needsDistrict,land&&intent.operation==='building-label'?intent.targetId:null);}catch(error){if(!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;}
   }
   if(indexContext&&qualifiedOnly&&(transformScopedReview||nwHostQualifiedScope(project,kind,intent,allowGroupClearance,m)||editorQualifiedProfile&&(replication&&intent.mode==='copy'||road&&intent.operation==='road-split')))indexReview=openIndexReview();
   const roadLifecycle=road&&intent.operation==='road-reshape'&&intent.allowAccessLoss===true;
@@ -911,6 +916,14 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   return reuseReviewLaw?nwWithResearchTransactionLaw(m,construct,completeReview,reviewLawStats):completeReview(construct());
   }finally{closeReviewOwned();indexReview?.close();lastIndexReview=indexReview?.stats()??null;if(!success)resetIndex();lastReviewWork=Object.freeze({success,limit:REVIEW_WORK,...m.snapshot(),...(reviewLawStats.captured?{proofReuse:Object.freeze({...reviewLawStats})}:{})});}
  }
+ function saveDocument(workspace,textOnly){
+  if(!accepted)throw new NwDiagnosticError('INVALID_INPUT','No accepted world');
+  const document={...accepted.document,savedAt:now()};
+  if(workspace!==undefined)document.workspace=workspace;
+  const m=editorQualifiedProfile&&accepted.document.project.world.entities.length>NW_LIMITS.entities?nwPhysicalEditMeter(12000000):nwCreateStructureMeter(),scribe=editorQualifiedProfile?(jurisdiction?.base===accepted?jurisdiction.scribe:null)??[...undoStack,...redoStack].find(e=>e.scribe)?.scribe:null;
+  // Reuse bytes only after the unchanged fresh archive envelope/law gate.
+  return admissionProof(m,()=>scribe?nwWithResearchCanonicalScribe(m,scribe,{calls:0,reused:0,bytes:0},()=>nwWriteNativeSave(document,m,textOnly)):nwWriteNativeSave(document,m,textOnly));
+ }
  return Object.freeze({
   view(){return accepted;},
   previewThemeImport(request){return previewThemeImport(request);},
@@ -978,7 +991,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
   previewCanvasPresetUpdate(request){return previewPreset(request);},
   previewCanvasPresetTracking(request){return previewPreset(request);},
   previewCanvasAppearance(request){
-   pending=null;const m=editMeter();let success=false;try{if(!request||Reflect.ownKeys(request).length!==2||typeof request.text!=='string'||!Number.isSafeInteger(request.expectedRevision)||Object.is(request.expectedRevision,-0)||request.expectedRevision<0)throw new NwDiagnosticError('INVALID_INPUT','Appearance request fields');if(!accepted||accepted.revision!==request.expectedRevision)throw new NwDiagnosticError('STALE_REVIEW','Appearance revision changed');const base=accepted,checked=nwValidateCanvas(nwPaletteParseText(request.text,m),base.document.project,m,base.document.palette??null,base.document.scatter??null),state=checked.summary.empty?undefined:checked.state,bytes=nwEncodeCityPaletteValue(state??null,m),beforeBytes=canvasHistoryBytes(base.document.canvas,m);if(sameBytes(bytes,beforeBytes,m))throw new NwDiagnosticError('INVALID_INPUT','No appearance change');if(base.document.matching)nwValidateMatching(base.document.matching,base.document.project,m,base.document.artwork??null,base.document.palette??null,base.document.scatter??null,state??null);else if(base.document.artwork)nwValidateArtwork(base.document.artwork,base.document.project,m,base.document.palette??null,base.document.scatter??null,state??null);const nextPreset=nwPinPresetChanges(base.document.presetUpdates,base.document.canvas,state,m),presetBytes=nextPreset?nwEncodeCityPaletteValue(nextPreset,m):null,beforePresetBytes=nextPreset?nwEncodeCityPaletteValue(base.document.presetUpdates,m):null;if(nextPreset)nwPresetCombinedSummary({...base.document,canvas:state,presetUpdates:nextPreset},m);const review=nwHostFreeze({...(nextPreset?{presetImpact:{action:'local-edit',pinned:nextPreset.installation.fields.filter(r=>r.pinned).length,canonicalBytes:presetBytes.length}}:{}),intent:{operation:'canvas-appearance-edit'},effects:[],canvasState:state??null,appearance:{operation:state?'edit':'clear',changedScopes:nwCanvasChanges(base.document.canvas,state),canonicalBytes:bytes.length,archiveDeltaBytes:nwCanvasArchiveDelta(base.document,state,m,nextPreset)},baseRevision:base.revision,plan:base.plan,work:m.snapshot().spent});pending={base,review,canvasEdit:true,text:request.text,bytes,beforeBytes,presetBytes,beforePresetBytes};success=true;return review;}finally{lastReviewWork=Object.freeze({success,limit:REVIEW_WORK,...m.snapshot()});lastApplyWork=null;}
+   pending=null;const m=editMeter();let success=false;try{if(!request||Reflect.ownKeys(request).length!==2||typeof request.text!=='string'||!Number.isSafeInteger(request.expectedRevision)||Object.is(request.expectedRevision,-0)||request.expectedRevision<0)throw new NwDiagnosticError('INVALID_INPUT','Appearance request fields');if(!accepted||accepted.revision!==request.expectedRevision)throw new NwDiagnosticError('STALE_REVIEW','Appearance revision changed');const base=accepted,checked=nwValidateCanvas(nwPaletteParseText(request.text,m),base.document.project,m,base.document.palette??null,base.document.scatter??null),state=checked.summary.empty?undefined:checked.state,bytes=admitCanvas&&state?admitCanvas.record(state,m):nwEncodeCityPaletteValue(state??null,m),beforeBytes=canvasHistoryBytes(base.document.canvas,m);if(sameBytes(bytes,beforeBytes,m))throw new NwDiagnosticError('INVALID_INPUT','No appearance change');if(base.document.matching)nwValidateMatching(base.document.matching,base.document.project,m,base.document.artwork??null,base.document.palette??null,base.document.scatter??null,state??null);else if(base.document.artwork)nwValidateArtwork(base.document.artwork,base.document.project,m,base.document.palette??null,base.document.scatter??null,state??null);const nextPreset=nwPinPresetChanges(base.document.presetUpdates,base.document.canvas,state,m),presetBytes=nextPreset?nwEncodeCityPaletteValue(nextPreset,m):null,beforePresetBytes=nextPreset?nwEncodeCityPaletteValue(base.document.presetUpdates,m):null;if(nextPreset)nwPresetCombinedSummary({...base.document,canvas:state,presetUpdates:nextPreset},m);const review=nwHostFreeze({...(nextPreset?{presetImpact:{action:'local-edit',pinned:nextPreset.installation.fields.filter(r=>r.pinned).length,canonicalBytes:presetBytes.length}}:{}),intent:{operation:'canvas-appearance-edit'},effects:[],canvasState:state??null,appearance:{operation:state?'edit':'clear',changedScopes:nwCanvasChanges(base.document.canvas,state),canonicalBytes:bytes.length,archiveDeltaBytes:nwCanvasArchiveDelta(base.document,state,m,nextPreset,admitCanvas)},baseRevision:base.revision,plan:base.plan,work:m.snapshot().spent},base.plan);pending={base,review,canvasEdit:true,text:request.text,bytes,beforeBytes,presetBytes,beforePresetBytes};success=true;return review;}finally{lastReviewWork=Object.freeze({success,limit:REVIEW_WORK,...m.snapshot()});lastApplyWork=null;}
   },
   previewScatter(request){
    pending=null;const m=editMeter();nwScatterValidateRequest(request,false,m);const {text,expectedRevision}=request;if(!accepted||accepted.revision!==expectedRevision)throw new NwDiagnosticError('STALE_REVIEW','Scatter revision changed');const base=accepted;let success=false;try{
@@ -1088,7 +1101,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    // lossless chunk sharing. No law or verification receipt is reused.
    const packedHistory=editorQualifiedProfile;
    const scribeApplyStats={calls:0,reused:0,bytes:0};
-   const canonicalApply=(project,paletteBounds=false)=>{const run=()=>applyProof(()=>nwCanonicalWorldBytes(project,m,paletteBounds));return applyScribe?nwWithResearchCanonicalScribe(m,applyScribe,scribeApplyStats,run):run();};
+   const canonicalApply=(project,paletteBounds=false)=>{const run=()=>applyProof(()=>nwCanonicalWorldBytes(project,m,paletteBounds));return applyScribe?nwWithResearchCanonicalScribe(m,applyScribe,scribeApplyStats,run,p.land&&review.intent.operation==='building-label'?jurisdiction.labelWriter:null):run();};
    const eligible=optimizedApply&&p.indexEligible&&(transformScopedApply||p.gridSeal||p.localityEligible||researchReplicationIndex&&p.replication||nwHostProofEligible({...p,intent:review.intent}));
    // Apply never borrows Review state, facts, index or approval. Each phase
    // gets a fresh context using the original Apply meter, then discards it.
@@ -1198,14 +1211,8 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    return reuseApplyLaw?nwWithResearchApplyLaw(m,construct,complete,applyLawStats):complete(construct());
    }finally{closeOwned();lastIndexApply=applyStats?Object.freeze({...applyStats}):null;if(!success)resetIndex();lastApplyWork=Object.freeze({success,limit:APPLY_WORK,...m.snapshot(),...(applyScribe?{scribe:Object.freeze({...scribeApplyStats})}:{}),...(reuseApplyLaw?{proofReuse:Object.freeze({...applyLawStats})}:{})});}
   },
-  save(workspace){
-   if(!accepted)throw new NwDiagnosticError('INVALID_INPUT','No accepted world');
-   const document={...accepted.document,savedAt:now()};
-   if(workspace!==undefined)document.workspace=workspace;
-   const m=editorQualifiedProfile&&accepted.document.project.world.entities.length>NW_LIMITS.entities?nwPhysicalEditMeter(12000000):nwCreateStructureMeter(),scribe=editorQualifiedProfile?(jurisdiction?.base===accepted?jurisdiction.scribe:null)??[...undoStack,...redoStack].find(e=>e.scribe)?.scribe:null;
-   // Reuse bytes only after the unchanged fresh archive envelope/law gate.
-   return admissionProof(m,()=>scribe?nwWithResearchCanonicalScribe(m,scribe,{calls:0,reused:0,bytes:0},()=>nwEncodeNativeDocument(document,m)):nwEncodeNativeDocument(document,m));
-  }
+  save(workspace){return saveDocument(workspace,false);},
+  saveText(workspace){return saveDocument(workspace,true);}
  });
 }
 

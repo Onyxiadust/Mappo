@@ -125,6 +125,7 @@
       {
         "before": "nwEvaluateScatter",
         "add": [
+          "nwGroveSurvey",
           "nwForestRims",
           "nwForestTree",
           "nwPlantTrees"
@@ -366,7 +367,8 @@
       "render/export.js"
     ],
     "provide": [
-      "nwPngBounds"
+      "nwPngBounds",
+      "nwMountPngExport"
     ],
     "declare": []
   },
@@ -394,6 +396,7 @@
   {
     "native": "src/native/mountains.js",
     "modules": [
+      "studio/local.js",
       "studio/roads.js",
       "studio/world.js",
       "studio/project.js",
@@ -405,6 +408,7 @@
     "provide": [
       "nwMountainWorld",
       "nwRoadDefaults",
+      "nwLocalStudioSteps",
       "nwStudioRoadSteps",
       "decoratedWorld",
       "nwDrawStudioScene",

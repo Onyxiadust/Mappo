@@ -6,13 +6,12 @@ import {NW_CANVAS_DOMAIN,nwValidateCanvas,nwCanonicalCanvas,nwCanvasCanonicalKey
 import {NW_SCATTER_DOMAIN,nwEvaluateScatter} from './world-scatter.js';
 import {nwValidatePalettePack,nwValidatePaletteState,nwValidateCityPalette,nwHasPaletteScopes,nwHasPalettePaint,nwHasPaletteBrush,nwHasPaletteUpdates,nwValidateStyleCollection} from './world-palette.js';
 import {nwValidateGeometry} from './world-geometry.js';
-import {nwPreparationFrozenSeen} from './acceleration-clock.js';
 import {accelerationClock} from './acceleration-clock.js';
 import {nwLedgerMeasure} from './world-ledger.js';
 import { NwDiagnosticError } from './world-diagnostic.js';
 // NW-02 B: native portable persistence, never an accepted-world publisher.
 // Closed first-slice envelope; no legacy import, regeneration or repair.
-import { NW_TERRAIN_ADMISSION,NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter } from './world-structure.js';
+import { NW_TERRAIN_ADMISSION,NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter,nwWithLabelOriginal,nwValidateScribeStructure } from './world-structure.js';
 import { nwValidateRelationships,nwCanonicalRelationshipGate } from './world-relationships.js';
 import {NW_SERIALIZED_LIMITS} from './world-primitives.js';
 export const NW_ARCHIVE_LIMITS=Object.freeze({...NW_SERIALIZED_LIMITS,zoomMin:0.0001,zoomMax:10000});
@@ -221,9 +220,39 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 }
 // Review may prepare thousands of individual immutable fragments. Share
 // only encoder and escaped field names across records in this one pass.
-function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly=false){
+function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly=false,save=null,binary=false){
  const encoder=new TextEncoder(),fields=new Map();
- let parts,size,nodes,maxDepth,reused,world,ends,immutable;
+ let parts,size,nodes,maxDepth,reused,world,ends,immutable,logicalParts;
+ // Only the canonical byte consumer can use encoded sections. Preserve
+ // every original token charge and keep the public text writer unchanged.
+ function appendSection(prepared,section){
+  const {layout,relation}=section;
+  if(relation){
+   layout.relationBytes??=encoder.encode(prepared.parts.join(''));
+   parts.push(layout.relationBytes);
+  }else{
+   // '[' precedes the first record and each separator is its own part.
+   const slot=2*layout.index+1;
+   layout.left??=encoder.encode(prepared.parts.slice(0,slot).join(''));
+   layout.right??=encoder.encode(prepared.parts.slice(slot+1).join(''));
+   parts.push(layout.left,prepared.parts[slot],layout.right);
+  }
+  logicalParts+=prepared.parts.length-(relation?1:3);
+ }
+ function assemble(){
+  const bytes=new Uint8Array(size);
+  let start=0,offset=0;
+  function append(chunk){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  for(let i=0;i<=parts.length;i++){
+   if(i!==parts.length&&typeof parts[i]==='string')continue;
+   if(i>start)append(encoder.encode(parts.slice(start,i).join('')));
+   if(i<parts.length)append(parts[i]);
+   start=i+1;
+  }
+  if(offset!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+  if(ends?.length)NW_PROJECT_RECORD_ENDS.set(bytes,Object.freeze(ends));
+  return {bytes,nodes,maxDepth,reused};
+ }
  function field(k,comma){
   let pair=fields.get(k);
   if(!pair){
@@ -241,7 +270,21 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
   const len=/[^\x00-\x7f]/.test(s)?encoder.encode(s).byteLength:s.length;
   if(len>NW_ARCHIVE_LIMITS.bytes-size)nwArchiveFail('output byte limit','RESOURCE_EXHAUSTED');
   size+=len;
-  if(!measureOnly)parts.push(s);
+  if(save)save.push(s);
+  else if(!measureOnly)parts.push(s);
+ }
+ function orderedKeys(v){
+  const keys=Object.keys(v);
+  // Most first-pass geometry fragments contain thousands of already
+  // ordered points. Preserve each comparison and its exact debit without
+  // allocating a sort callback for every point. Mixed keys use the sorter.
+  if(fragmentsOnly&&keys[0]==='x'&&keys[1]==='y'&&
+     (keys.length===2||keys.length===3&&keys[2]==='z')){
+   nwArchiveOrder('y','x',m);
+   if(keys.length===3)nwArchiveOrder('z','y',m);
+   return keys;
+  }
+  return keys.sort((a,b)=>nwArchiveOrder(a,b,m));
  }
  function write(v,depth,prefix=''){
   m.spend();if(depth>NW_ARCHIVE_LIMITS.depth||++nodes>NW_ARCHIVE_LIMITS.values)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');maxDepth=Math.max(maxDepth,depth);
@@ -256,7 +299,13 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
     ends.push(size+1);
     for(const end of prepared.ends)ends.push(size+end);
    }
-   m.spend(1+Math.ceil((parts.length+prepared.parts.length)/64));size+=prepared.byteLength;parts=parts.concat(prepared.parts);reused+=prepared.reused;return;
+   // Preserve the logical token count even when prior blocks have flushed.
+   m.spend(1+Math.ceil(((save?save.count:parts.length+logicalParts)+prepared.parts.length)/64));
+   size+=prepared.byteLength;
+   if(save){for(const s of prepared.parts)save.push(s);}
+   else if(binary&&nwLabelSections.has(v))appendSection(prepared,nwLabelSections.get(v));
+   else parts=parts.concat(prepared.parts);
+   reused+=prepared.reused;return;
   }
 
   if(fragmentCache&&v&&typeof v==='object'){m.spend();const f=fragmentCache.get(v);if(f){nodes+=f.nodes-1;maxDepth=Math.max(maxDepth,depth+f.maxDepth);if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');reused++;emit(prefix+f.text);return;}}
@@ -277,16 +326,18 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
    emit(']');return;
   }
   if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=measureOnly?Object.keys(v):
-   nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??Object.keys(v).sort((a,b)=>nwArchiveOrder(a,b,m));
+   nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??orderedKeys(v);
   emit(prefix+'{');
   for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');
  }
  return root=>{
-  parts=[];size=nodes=maxDepth=reused=0;immutable=true;
+  parts=[];logicalParts=size=nodes=maxDepth=reused=0;immutable=true;
   world=!measureOnly&&!fragmentsOnly&&root?.schemaVersion===12&&root.world;
   ends=world?[]:null;
   write(root,0);
+  if(save)return save.finish(size);
   if(measureOnly)return {byteLength:size,nodes,maxDepth,immutable};
+  if(binary&&logicalParts)return assemble();
   const text=parts.join('');
   // For ASCII JSON every code unit is exactly one UTF-8 byte. Retain the
   // independent byte count check and use the encoder for all other text.
@@ -312,32 +363,31 @@ export function nwResearchCanonicalPayload(project,m=nwCreateStructureMeter()){
 const NW_SCRIBE_FRAGMENTS=new WeakMap(),NW_SCRIBE_SCOPES=new WeakMap();
 // Phase-scoped serialization only. The ordinary canonical relationship
 // gate is always called before the writer may reuse immutable fragments.
-export function nwWithResearchCanonicalScribe(m,scribe,stats,run){
+export function nwWithResearchCanonicalScribe(m,scribe,stats,run,labelWriter=null){
  const fragments=NW_SCRIBE_FRAGMENTS.get(scribe);
  if(!fragments||NW_SCRIBE_SCOPES.has(m))nwArchiveFail('invalid canonical scribe scope');
- NW_SCRIBE_SCOPES.set(m,{fragments,stats});
+ NW_SCRIBE_SCOPES.set(m,{fragments,stats,labelWriter});
  try{return run();}finally{NW_SCRIBE_SCOPES.delete(m);}
 }
-function nwAccelerationOriginalnwCreateResearchCanonicalScribe(base,m=nwCreateStructureMeter(),prior=null){
- nwValidateStructure(base,m);
- const seen=nwPreparationFrozenSeen(m),todo=[base];
- while(todo.length){
-  const v=todo.pop();m.spend();
-  if(!v||typeof v!=='object'||seen.has(v))continue;
-  if(!Object.isFrozen(v))nwArchiveFail('scribe baseline must be deeply immutable');
-  seen.add(v);
-  for(const x of Object.values(v)){m.spend();todo.push(x);}
- }
+function nwAccelerationOriginalnwCreateResearchCanonicalScribe(base,m=nwCreateStructureMeter(),prior=null,labelWriter=null){
+ if(!nwValidateScribeStructure(base,m,!!labelWriter))nwArchiveFail('scribe baseline must be deeply immutable');
  // Reuse only private writer fragments for the identical immutable record.
- // Structure and deep immutability above are checked afresh on this meter.
  const writeFragment=nwArchiveWriter(m,null,true,true);
  const previous=NW_SCRIBE_FRAGMENTS.get(prior),fragments=new Map();let retainedBytes=0;
+ const source=base.world.entities;
+ const slot=labelWriter&&source.length+base.world.relations.length>=8?
+  source.findIndex(e=>e.kind==='building'&&e.id===labelWriter.targetId):-1;
+ const order=slot<0?null:{base,fragments,source,slot,index:-1,entities:[],relations:[],sourceRelations:base.world.relations};
  for(const record of nwArchiveSort([...base.world.entities,...base.world.relations],r=>r.id,m)){
   m.spend();if(previous)m.spend();
   const f=previous?.get(record)??Object.freeze(writeFragment(record));
   retainedBytes+=f.byteLength;
   if(retainedBytes>NW_ARCHIVE_LIMITS.bytes)nwArchiveFail('scribe retained fragment limit','RESOURCE_EXHAUSTED');
   fragments.set(record,f);
+  if(order){
+   if(record===source[slot])order.index=order.entities.length;
+   (Object.hasOwn(record,'sourceId')?order.relations:order.entities).push(record);
+  }
  }
  const scribe=Object.freeze({
   retainedBytes,records:fragments.size,
@@ -347,15 +397,23 @@ function nwAccelerationOriginalnwCreateResearchCanonicalScribe(base,m=nwCreateSt
    return Object.freeze({bytes:f.bytes,reused:f.reused,nodes:f.nodes,work:q.snapshot()});
   }
  });
- m.spend();nwOrderedFragmentMaps.add(fragments);NW_SCRIBE_FRAGMENTS.set(scribe,fragments);return scribe;
+ m.spend();
+ if(order&&order.index>=0)nwLabelOrders.set(labelWriter,order);
+ nwOrderedFragmentMaps.add(fragments);NW_SCRIBE_FRAGMENTS.set(scribe,fragments);return scribe;
 }
 const NW_PALETTE_PROJECT_BOUNDS=new WeakMap();
 export function nwCanonicalWorldBytes(project,m=nwCreateStructureMeter(),paletteBounds=false){
  return nwLedgerMeasure(m,'canonical',()=>{
- nwCanonicalRelationshipGate(project,m);
  const scope=NW_SCRIBE_SCOPES.get(m);
+ const order=scope?.labelWriter&&nwLabelOrders.get(scope.labelWriter);
+ if(order&&order.base===project&&order.fragments===scope.fragments){
+  nwWithLabelOriginal(project,m,()=>nwCanonicalRelationshipGate(project,m));
+ }else nwCanonicalRelationshipGate(project,m);
  if(!scope&&!paletteBounds)return nwArchiveWrite(nwArchiveCanonicalProject(project,m),m);
- const f=nwArchiveWrite(nwArchiveCanonicalProject(project,m),m,scope?.fragments??null,true);
+ const canonical=nwArchiveCanonicalProject(project,m);
+ const f=order&&order.fragments===scope.fragments?
+  nwArchiveWriter(m,scope.fragments,true,false,false,null,true)(canonical):
+  nwArchiveWrite(canonical,m,scope?.fragments??null,true);
  if(scope){scope.stats.calls++;scope.stats.reused+=f.reused;scope.stats.bytes+=f.bytes.byteLength;}
  if(paletteBounds)NW_PALETTE_PROJECT_BOUNDS.set(f.bytes,{project,nodes:f.nodes,maxDepth:f.maxDepth});
  return f.bytes;
@@ -413,7 +471,29 @@ function nwCheckArchiveBounds(byteLength,nodes,depth){
 // serialized bytes, caller measurements or a mutable project's bounds.
 export function nwCreateAppearanceAdmission(){
  const measured=new WeakMap();
- return (candidate,m)=>{
+ // Host-private size facts. A fresh validation always produces a different
+ // canonical tree. Neither its bytes nor its identity authorize an edit.
+ const sizes=new WeakMap();
+ function record(canvas,m){
+  const start=m.snapshot().spent;
+  const {bytes,nodes,maxDepth}=nwArchiveWrite(canvas,m,null,true);
+  if(nwCanvasCanonicalKeys(canvas)&&Object.isFrozen(canvas))
+   sizes.set(canvas,{length:bytes.length,nodes,maxDepth,cost:m.snapshot().spent-start});
+  return bytes;
+ }
+ function size(envelope,m){
+  const {canvas}=envelope,known=sizes.get(canvas);
+  if(!known)return nwArchiveWrite(envelope,m).length;
+  // The original canvas is one level below the envelope. Its opening
+  // brace and the null placeholder both fit in a single field token.
+  // Charge the original traversal, excluding that one node and token.
+  const rest=nwArchiveWrite({...envelope,canvas:null},m,null,true);
+  m.spend(known.cost-3);
+  const length=rest.bytes.length-4+known.length;
+  nwCheckArchiveBounds(length,rest.nodes-1+known.nodes,Math.max(rest.maxDepth,1+known.maxDepth));
+  return length;
+ }
+ const admit=(candidate,m)=>{
   const admitted=nwArchiveEnvelope(candidate,m);
   const document=nwCanonicalArchiveSections(admitted,m),project=document.project;
   m.spend();
@@ -428,6 +508,14 @@ export function nwCreateAppearanceAdmission(){
   if(!prior&&bounds.immutable){m.spend();measured.set(project,bounds);}
   return {checkedCanvas:admitted.checkedCanvas,byteLength,nodes,maxDepth};
  };
+ // Only the host that owns this admission can transfer a measurement.
+ // Its Apply path first checks the independently encoded endpoint byte
+ // for byte. Retain four numbers, never a serialized document or plan.
+ function matched(reviewed,accepted){
+  const facts=sizes.get(reviewed);
+  if(facts&&nwCanvasCanonicalKeys(accepted)&&Object.isFrozen(accepted))sizes.set(accepted,facts);
+ }
+ return Object.assign(admit,{record,size,matched});
 }
 // Validation already creates a deeply frozen, target-sorted canonical canvas.
 // Keep that result local to this admission. Callers cannot supply a proof.
@@ -440,11 +528,69 @@ function nwCanonicalArchiveSections(admitted,m){
  if(document.matching)document={...document,matching:nwCanonicalMatching(document.matching,m)};
  return document;
 }
-export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),details=false){
+// A single save owns its output blocks. Flush only at complete token
+// boundaries so a surrogate pair can never straddle two UTF-8 writes.
+// A large prevalidated fragment can stand alone without being split.
+function nwSaveOutput(textOnly){
+ const blocks=[],pending=[],encoder=new TextEncoder();
+ let units=0,count=0;
+ function flush(){
+  if(!pending.length)return;
+  blocks.push(pending.join(''));pending.length=units=0;
+ }
+ function push(s){
+  count++;
+  if(s.length>=32768){flush();blocks.push(s);return;}
+  pending.push(s);units+=s.length;
+  if(pending.length>=1024||units>=32768)flush();
+ }
+ function finish(size){
+  flush();
+  const bytes=textOnly?null:new Uint8Array(size);
+  let offset=0,scratch;
+  for(const block of blocks){
+   if(textOnly){
+    // Independently check the UTF-8 byte count without allocating
+    // one buffer per non-ASCII block. Only complete scalars are read.
+    if(!/[^\x00-\x7f]/.test(block))offset+=block.length;
+    else if(!encoder.encodeInto)offset+=encoder.encode(block).length;
+    else{
+     scratch??=new Uint8Array(32768);
+     let at=0;
+     while(at<block.length){
+      const {read,written}=encoder.encodeInto(at?block.slice(at):block,scratch);
+      if(!read)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+      at+=read;offset+=written;
+     }
+    }
+   }else if(encoder.encodeInto){
+    const {read,written}=encoder.encodeInto(block,bytes.subarray(offset));
+    if(read!==block.length)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+    offset+=written;
+   }else{
+    const chunk=encoder.encode(block);
+    if(chunk.length>size-offset)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+    bytes.set(chunk,offset);offset+=chunk.length;
+   }
+  }
+  if(offset!==size)nwArchiveFail('output byte accounting','INTERNAL_VERIFICATION_DEFECT');
+  return textOnly?blocks.join(''):bytes;
+ }
+ return {push,finish,get count(){return count;}};
+}
+function nwWriteDocument(document,m,details,save){
  const admitted=nwArchiveEnvelope(document,m);
  document=nwCanonicalArchiveSections(admitted,m);
- const bytes=nwArchiveWrite({...document,project:nwArchiveCanonicalProject(document.project,m)},m,NW_SCRIBE_SCOPES.get(m)?.fragments??null);
- return details?{bytes,checkedCanvas:admitted.checkedCanvas}:bytes;
+ const root={...document,project:nwArchiveCanonicalProject(document.project,m)};
+ const fragments=NW_SCRIBE_SCOPES.get(m)?.fragments??null;
+ const output=save?nwArchiveWriter(m,fragments,false,false,false,save)(root):nwArchiveWrite(root,m,fragments);
+ return details?{bytes:output,checkedCanvas:admitted.checkedCanvas}:output;
+}
+export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),details=false){
+ return nwWriteDocument(document,m,details,null);
+}
+export function nwWriteNativeSave(document,m,textOnly){
+ return nwWriteDocument(document,m,false,nwSaveOutput(textOnly));
 }
 export function nwDecodeNativeDocument(bytes,m=nwCreateStructureMeter()){
  let {document,evidence}=nwArchiveEnvelope(nwArchiveParse(bytes,m),m);
@@ -459,9 +605,48 @@ export function nwDecodeNativeDocument(bytes,m=nwCreateStructureMeter()){
 }
 
 const nwOrderedFragmentMaps=new WeakSet(),nwOrderedArrayFragments=new WeakMap();
+// Only a private Scribe built from the exact frozen roster can supply
+// this order. Each phase writes its own changed record and entire envelope.
+// The old world has no change. All other shapes use the ordinary merger.
+const nwLabelOrders=new WeakMap(),nwLabelSections=new WeakMap();
+function nwLabelRecords(w,m,fragments,prepare){
+ const layout=nwLabelOrders.get(NW_SCRIBE_SCOPES.get(m)?.labelWriter);
+ if(!layout||layout.fragments!==fragments||w.relations!==layout.sourceRelations||
+    w.entities.length!==layout.source.length)return null;
+ const {source,entities,relations,slot,index}=layout;
+ const original=w.entities===source;
+ if(!original){
+  const changed=w.entities[slot];
+  if(changed.kind!=='building'||changed.id!==source[slot].id||fragments.has(changed))return null;
+  for(let i=0;i<source.length;i++)if(i!==slot&&w.entities[i]!==source[i])return null;
+ }
+ // Match the full fragment walk and, for one insertion, the one-item
+ // sort and merge. If the allowance is tight preserve each original debit.
+ const walk=fragments.size+(original?0:2+entities.length);
+ if(walk>m.snapshot().remaining)return null;
+ m.spend(walk);
+ let ordered=entities;
+ if(!original){
+  ordered=entities.slice();
+  ordered[index]=w.entities[slot];
+ }
+ const result=prepare(ordered);
+ // A prepared immutable list already passed each cumulative output limit.
+ // Replay its exact costs, retaining per-record debits on a short budget.
+ const held=nwOrderedArrayFragments.get(relations);
+ if(held&&held.fragments===fragments&&2*relations.length<=m.snapshot().remaining){
+  if(relations.length)m.spend(2*relations.length);
+ }else prepare(relations);
+ nwLabelSections.set(result,{layout,relation:false});
+ nwLabelSections.set(relations,{layout,relation:true});
+ return {entities:result,relations};
+}
 function nwOrderedRecords(w,m){
  if(!nwIsNativeWorkMeter(m))return null;const fragments=NW_SCRIBE_SCOPES.get(m)?.fragments;m.spend();if(!fragments||!nwOrderedFragmentMaps.has(fragments))return null;
- m.spend(w.entities.length+w.relations.length+1);const es=new Set(w.entities),rs=new Set(w.relations),entities=[],relations=[];
+ m.spend(w.entities.length+w.relations.length+1);
+ const label=nwLabelRecords(w,m,fragments,prepare);
+ if(label)return label;
+ const es=new Set(w.entities),rs=new Set(w.relations),entities=[],relations=[];
  for(const record of fragments.keys()){m.spend();if(es.delete(record))entities.push(record);else if(rs.delete(record))relations.push(record);}
  // A broad edit retains the unchanged canonical sort as its fallback.
  if(es.size+rs.size>(w.entities.length+w.relations.length)/8)return null;

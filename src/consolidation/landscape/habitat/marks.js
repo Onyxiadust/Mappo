@@ -121,8 +121,14 @@ export function r20Mark(ctx,k,v,radius){
  r20Marks.set(id,tile);return tile;
 }
 
-export function r20Stain(c,i,j){
- const n=96,acc=new Float32Array(n*n*4),ox=i*32-8,oy=j*32-8;
+export function r20Stain(c,i,j,work={}){
+ // The painter finishes each stain synchronously before starting the
+ // next. Scratch storage lasts for one pass and never enters the cache.
+ const n=96,ox=i*32-8,oy=j*32-8;
+ const acc=work.acc??=new Float32Array(n*n*4);
+ acc.fill(0);
+ const left=work.left??=new Uint8Array(n),end=work.end??=new Uint8Array(n);
+ left.fill(n);end.fill(0);
  let touched=false;
  function dab(x,y,w,h,angle,ink,opacity){
   const dx=2*(x-ox)-.5,dy=2*(y-oy)-.5,r=2*w;
@@ -132,6 +138,8 @@ export function r20Stain(c,i,j){
   const [red,green,blue]=r19Dyes[ink],cos=Math.cos(angle),sin=Math.sin(angle);
   const rx=cos/r,ry=sin/r,sx=-.5*sin/h,sy=.5*cos/h;
   for(let y=low;y<=high;y++){
+   if(l<left[y])left[y]=l;
+   if(right>=end[y])end[y]=right+1;
    let u=(l-dx)*rx+(y-dy)*ry,v=(l-dx)*sx+(y-dy)*sy,k=(y*n+l)*4;
    for(let x=l;x<=right;x++,u+=rx,v+=sx,k+=4){
     const d=u*u+v*v;
@@ -149,10 +157,15 @@ export function r20Stain(c,i,j){
  }
  function finish(){
   if(!touched)return null;
-  const image=nwRenderBuffer(c.canvas.ownerDocument);
-  image.width=image.height=n;
-  const g=image.getContext('2d'),picture=g.createImageData(n,n),data=picture.data;
-  for(let k=0;k<acc.length;k+=4)if(acc[k+3]>.002){
+  let image=work.spare;
+  work.spare=null;
+  if(!image||image.getContext('2d')?.isContextLost?.()){
+   image=nwRenderBuffer(c.canvas.ownerDocument);
+   image.width=image.height=n;
+  }
+  const g=image.getContext('2d'),picture=work.picture??=g.createImageData(n,n),data=picture.data;
+  data.fill(0);
+  for(let y=0;y<n;y++)for(let k=(y*n+left[y])*4,last=(y*n+end[y])*4;k<last;k+=4)if(acc[k+3]>.002){
    const inv=1/acc[k+3];
    data[k]=acc[k]*inv;data[k+1]=acc[k+1]*inv;data[k+2]=acc[k+2]*inv;data[k+3]=acc[k+3]*255;
   }

@@ -1,8 +1,9 @@
 // cards · actions · nwMountPreview
+import {decorPurpose} from "../../decorations/placement/context.js";
 import {
   appearanceEditor, blocked, camera, canDuplicate, cardDraft, commitReview, displayLighting, displayUI,
-  editorCommands, el, exitVertexMode, gesture, host, inspectorInfo, preparingPick, previewEditorRequest,
-  queuePaint, reportError, review, roadSections, selectedId, selectedIds, smartSnap, startDuplicate,
+  editorCommands, el, exitVertexMode, gesture, host, inspectorInfo, lookupForView, preparingPick, previewEditorRequest,
+  paint, queuePaint, reportError, review, roadSections, selectedId, selectedIds, smartSnap, startDuplicate,
   toggleVertexMode, vertexMode, withCharacterSetting, withRoofSetting,
 } from "mappo:context";
 import {
@@ -26,6 +27,19 @@ import {
 } from "../../landscape/roads/survey.js";
 
 export const selectionCard={preparingPick:()=>preparingPick,
+  sameLabelScenery(before,after,id){
+   const old=lookupForView(before).byId.get(id),next=lookupForView(after).byId.get(id);
+   if(old?.kind!=='building'||next?.kind!=='building')return false;
+   const a=old.payload.label??'',b=next.payload.label??'';
+   // Numbering never changes a word boundary or a keyword. Farms,
+   // estates, temples, forts and workshops also inspect the specific name.
+   if(a.replace(/[0-9]+/g,'0')===b.replace(/[0-9]+/g,'0'))return true;
+   const role=decorPurpose(a);
+   if(role!==decorPurpose(b)||['workshop','castle','temple','farm','manor','palace'].includes(role)||
+      decorPurpose(a,'landmark')!==decorPurpose(b,'landmark'))return false;
+   const left=decorPurpose(a,'household'),right=decorPurpose(b,'household');
+   return left.trade===right.trade&&left.civic===right.civic;
+  },
   placementPose:()=>[host.view(),selectedIds,camera?.x,camera?.y,camera?.zoom],
   duplicateTerrain:id=>{
   if(vertexMode()!=='off')exitVertexMode();
@@ -115,22 +129,37 @@ export const selectionCard={preparingPick:()=>preparingPick,
      const mountain=request.operation==='mountain-setting',owner=mountain?mountainFor(view,target)?.root:target;
      if(appearanceEditor?.draftActive)return 'Finish editing the saved appearance first.';
      const canvas=mountain?mountainCanvas(view,target,request.value):request.operation==='character-setting'?withCharacterSetting(view,target,request.key,request.value):withRoofSetting(view,target,request.key,request.value);
-     previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:view.revision,text:JSON.stringify(canvas)});
+     const text=JSON.stringify(canvas),roof=request.operation==='roof-setting';
+     // A card action owns just this synchronous preview, never a public
+     // review or an appearance change affecting additional scopes.
+     if(roof)this.pendingRoof={view,target,text};
+     try{previewEditorRequest({operation:'canvas-appearance-edit',expectedRevision:view.revision,text});}
+     finally{if(roof)this.pendingRoof=null;}
      const scopes=review?.appearance?.changedScopes;
      if(!review)return el('nw-feedback')?.textContent||'Try a different setting.';
      if(review.intent.operation!=='canvas-appearance-edit'||scopes?.length!==1||scopes[0]!=='object:'+owner||
         review.effects.length||!host.isReviewCurrent(review))return 'Check the changes below, then apply or cancel.';
-     commitReview([]);
+     if(roof)commitReview.roof=review;
+     try{commitReview([]);}finally{if(roof)commitReview.roof=null;}
      if(host.view()===view)return el('nw-feedback')?.textContent||'Try a different setting.';
      return;
     }
-    previewEditorRequest(request);
+    // A card rename reviews and applies synchronously. Defer only its
+    // transient paint. Leave standalone API previews visible immediately.
+    const rename=request.operation==='building-label';
+    const safe=r=>!r.rerouted&&r.intent.operation===request.operation&&r.effects.length===1&&r.effects[0].id===target&&
+     !r.connectivity?.authorizedLossIds?.length&&!r.policyTransfers?.length&&!r.allowClearance&&
+     !r.intent.allowAccessLoss&&!r.intent.allowReconstruction&&!r.intent.allowClearance;
+    const direct=request.operation==='terrain-slope'||request.operation==='bridge-customize';
+    if(rename)this.pendingLabel=target;
+    try{previewEditorRequest(request,undefined,direct?safe:null);}
+    finally{if(rename)this.pendingLabel=null;}
     if(!review)return el('nw-feedback')?.textContent||'Try a different setting.';
-    const safe=!review.rerouted&&review.intent.operation===request.operation&&review.effects.length===1&&review.effects[0].id===target&&
-     !review.connectivity?.authorizedLossIds?.length&&!review.policyTransfers?.length&&!review.allowClearance&&
-     !review.intent.allowAccessLoss&&!review.intent.allowReconstruction&&!review.intent.allowClearance;
-    if(!safe||!host.isReviewCurrent(review))return 'Check the changes below, then apply or cancel.';
-    commitReview([target]);
+    if(!safe(review)||!host.isReviewCurrent(review)){
+     if(rename)paint();
+     return 'Check the changes below, then apply or cancel.';
+    }
+    commitReview([target],false,rename);
     if(host.view()===view)return el('nw-feedback')?.textContent||'Try a different setting.';
    }catch(error){reportError(error);return nwPlacementReason(error.message,nwGetDiagnostic(error)?.code);}
   }

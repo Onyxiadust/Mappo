@@ -1,4 +1,4 @@
-import {accelerationClock} from './acceleration-clock.js';
+import {accelerationClock,nwPreparationFrozenSeen} from './acceleration-clock.js';
 import { NW_NATIVE_LIMITS, NW_NATIVE_ADDRESS_PATTERN, NW_RESEARCH_EDIT_WORK } from './world-primitives.js';
 import { NwDiagnosticError } from './world-diagnostic.js';
 // Native Schema 12, NW-01c A. Structural stage only; not a load/apply gate.
@@ -270,6 +270,57 @@ function nwPolicies(p,ids,m){
   const k=l.targetId+'|'+l.aspect;if(locks.has(k))nwFail('duplicate lock');locks.add(k);
  }
 }
+// Only the local record check is reusable. Each phase keeps its own
+// costs, keyed by the exact record and the exact frozen allocation.
+// No map, revision, meter, approval or complete validation result is held.
+const nwLabelRecordsByRole={preparation:new WeakMap(),proposed:new WeakMap(),reconstructed:new WeakMap()};
+const nwLabelPreparation=new WeakMap();
+// The Scribe's existing immutable walk controls admission. No caller
+// supplies a validation result or a callback that can attest to freezing.
+export function nwValidateScribeStructure(project,m,label){
+ const pending=label&&nwIsNativeWorkMeter(m)&&!nwOwnedScope(m)&&!nwLabelPreparation.has(m)?[]:null;
+ if(pending)nwLabelPreparation.set(m,{project,pending});
+ try{nwValidateStructure(project,m);}finally{if(pending)nwLabelPreparation.delete(m);}
+ const seen=nwPreparationFrozenSeen(m),todo=[project];
+ while(todo.length){
+  const v=todo.pop();m.spend();
+  if(!v||typeof v!=='object'||seen.has(v))continue;
+  if(!Object.isFrozen(v))return false;
+  seen.add(v);
+  for(const x of Object.values(v)){m.spend();todo.push(x);}
+ }
+ if(pending)for(const [record,cost] of pending)nwLabelRecordsByRole.preparation.set(record,cost);
+ return true;
+}
+function nwLabelRecordScope(project,w,m,scope){
+ const prep=nwLabelPreparation.get(m);
+ const pending=prep?.project===project?prep.pending:null;
+ const table=pending?nwLabelRecordsByRole.preparation:
+  scope?.label&&scope.active?.project===project&&nwLabelRecordsByRole[nwLabelRole(scope,project)];
+ if(!table||!Object.isFrozen(w.allocation)||!Object.isFrozen(w.allocation.namespaces)||
+    !w.allocation.namespaces.every(Object.isFrozen))return null;
+ return {table,pending,allocation:w.allocation};
+}
+function nwRememberLabelRecord(cache,key,relation,work){
+ const cost={allocation:cache.allocation,relation,work};
+ if(cache.pending)cache.pending.push([key,cost]);
+ else cache.table.set(key,cost);
+}
+function nwLabelRecordCost(cache,key,relation){
+ const saved=cache.table.get(key);
+ return saved?.allocation===cache.allocation&&saved.relation===relation?saved.work:0;
+}
+// Within one owned pass, repeated geometry or payload identities already
+// have shorter debits. Leave those aliases on the existing path.
+function nwLabelFirstShape(s,e){
+ return !s||(!s.entityShapes?.has(e)&&!s.geometryShapes.has(e.geometry)&&!s.payloadShapes.has(e.payload));
+}
+function nwRestoreLabelShapes(s,e){
+ s.entityShapes?.add(e);
+ s.geometryShapes.set(e.geometry,e.kind);
+ s.payloadShapes.set(e.payload,e.kind);
+ if(s.reflex&&e.kind==='accessPath')s.pathPoints.add(e.geometry.points);
+}
 // Returns only structural evidence; never claims geometry/authority/transition validity.
 function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMeter()){
  nwRecord(project,['schemaVersion','world'],'project',m);if(project.schemaVersion!==12)nwFail('schema version');
@@ -279,24 +330,51 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
  allocation.admitted=ids;
+ const scope=nwOwnedScope(m),shells=scope?.entityShapes;
+ const cache=nwLabelRecordScope(project,w,m,scope);
  let lots=0,wings=0;
  for(const e of nwArray(w.entities,2*NW_LIMITS.entities,'entities',m)){
-  const scope=nwOwnedScope(m),shells=scope?.entityShapes;
-  if(shells)m.spend();
-  if(!shells?.has(e)){
-   nwRecord(e,['id','kind','origin','geometry','payload'],'entity',m);
-   if(shells&&scope.active){m.spend();shells.add(e);}
+  const cost=cache&&nwLabelRecordCost(cache,e,false);
+  const start=cache&&m.snapshot();
+  // A duplicate stops after the shell, before geometry and payload.
+  // Retain the exact failure point even on a nearly empty meter.
+  if(cost&&cost<=start.remaining&&nwLabelFirstShape(scope,e)&&!ids.has(e.id)){
+   m.spend(cost);
+   if(scope)nwRestoreLabelShapes(scope,e);
+   ids.set(e.id,'entity');entities.set(e.id,e);
+  }else{
+   const before=scope?.active?.freezes;
+   if(shells)m.spend();
+   const known=shells?.has(e);
+   if(!known){
+    nwRecord(e,['id','kind','origin','geometry','payload'],'entity',m);
+    if(shells&&scope.active){m.spend();shells.add(e);}
+   }
+   nwAddressIn(e.id,allocation);
+   if(ids.has(e.id))nwFail('duplicate address');ids.set(e.id,'entity');entities.set(e.id,e);
+   nwChoice(e.kind,NW_KINDS,'entity kind');nwChoice(e.origin,NW_ORIGINS,'origin');
+   const fresh=cache&&!known&&!cost&&(!scope||!scope.geometryShapes.has(e.geometry)&&!scope.payloadShapes.has(e.payload));
+   nwGeometry(e.geometry,e.kind,m);nwPayload(e.payload,e.kind,allocation,m);
+   if(fresh&&before===scope?.active?.freezes)nwRememberLabelRecord(cache,e,false,m.snapshot().spent-start.spent);
   }
-  nwAddressIn(e.id,allocation);
-  if(ids.has(e.id))nwFail('duplicate address');ids.set(e.id,'entity');entities.set(e.id,e);
   if(e.kind==='parcel')lots++;
-  nwChoice(e.kind,NW_KINDS,'entity kind');nwChoice(e.origin,NW_ORIGINS,'origin');
-  nwGeometry(e.geometry,e.kind,m);nwPayload(e.payload,e.kind,allocation,m);if(e.kind==='building'&&e.payload.functionalClass==='decorative')wings++;if(e.payload.imagePlacement?.warp)nwCheckImageWarpTopology(e.payload.imagePlacement,e.geometry.polygons,m);if(e.payload.imagery){imagePixels+=e.payload.imagery.width*e.payload.imagery.height;if(imagePixels>NW_IMAGE_LIMITS.worldPixels)nwFail('city decoded imagery exceeds sixteen MiB','RESOURCE_EXHAUSTED');}
+  if(e.kind==='building'&&e.payload.functionalClass==='decorative')wings++;
+  if(e.payload.imagePlacement?.warp)nwCheckImageWarpTopology(e.payload.imagePlacement,e.geometry.polygons,m);
+  if(e.payload.imagery){imagePixels+=e.payload.imagery.width*e.payload.imagery.height;if(imagePixels>NW_IMAGE_LIMITS.worldPixels)nwFail('city decoded imagery exceeds sixteen MiB','RESOURCE_EXHAUSTED');}
  }
  const capacity=nwSurveyCapacity(lots,wings);
  if(w.entities.length>capacity.entities)nwFail('entities length');
  for(const r of nwArray(w.relations,capacity.relations,'relations',m)){
-  nwRelation(r,allocation,m);
+  // Owned candidates already have a relation cache. Preparation has no
+  // owned scope and records its distinct descriptor costs after freezing.
+  if(cache?.pending){
+   const cost=nwLabelRecordCost(cache,r,true),start=m.snapshot();
+   if(cost&&cost<=start.remaining)m.spend(cost);
+   else{
+    nwRelation(r,allocation,m);
+    if(!cost)nwRememberLabelRecord(cache,r,true,m.snapshot().spent-start.spent);
+   }
+  }else nwRelation(r,allocation,m);
   if(ids.has(r.id))nwFail('duplicate address');ids.set(r.id,'relation');
   if(!entities.has(r.sourceId)||!entities.has(r.targetId))nwFail('dangling relation');
   if(entities.get(r.sourceId).kind==='terrainBand'||entities.get(r.targetId).kind==='terrainBand')nwFail('terrain cannot carry spatial relationships');
@@ -344,11 +422,11 @@ function nwOwnedStructureFreeze(v,m){
  // descriptor check without retaining a second set of the entire traversal.
  if(nwOwnedScope(m)?.active){
   m.spend();
-  if(!Object.isFrozen(v)){m.spend();Object.freeze(v);}
+  if(!Object.isFrozen(v)){m.spend();Object.freeze(v);nwOwnedScope(m).active.freezes++;}
  }
  return v;
 }
-function nwOwnedStructureCapture(project,m,run){const scope=nwOwnedScope(m);if(!scope)return run();const prior=scope.proofs.get(project)??nwOwnedAliasProject(project,m,scope);if(prior){m.spend();return Object.freeze({...prior,work:m.snapshot()});}if(!scope.capture)return run();if(scope.active)nwFail('nested owned structural traversal','INTERNAL_VERIFICATION_DEFECT');scope.active={project};try{const result=run();scope.proofs.set(project,result);m.spend();scope.rosters.set(project.world.entities,project);return result;}finally{scope.active=null;}}
+function nwOwnedStructureCapture(project,m,run){const scope=nwOwnedScope(m);if(!scope)return run();const prior=scope.proofs.get(project)??nwOwnedAliasProject(project,m,scope);if(prior){m.spend();return Object.freeze({...prior,work:m.snapshot()});}if(!scope.capture)return run();if(scope.active)nwFail('nested owned structural traversal','INTERNAL_VERIFICATION_DEFECT');scope.active={project,freezes:0};try{const result=run();scope.proofs.set(project,result);m.spend();scope.rosters.set(project.world.entities,project);return result;}finally{scope.active=null;}}
 export function nwOwnedStructureSeal(project,m){const scope=nwOwnedScope(m);if(!scope?.proofs.has(project))return false;m.spend();scope.capture=false;return true;}
 export function nwOwnedRetainAllocation(project,allocation,m){const scope=nwOwnedScope(m),proof=scope?.proofs.get(project);if(!proof)return null;nwAssertMonotoneAllocation(project.world.allocation,allocation,m);if(project.world.allocation===allocation)return project;
  // Repeat the complete allocator validator at this private boundary.
@@ -383,10 +461,60 @@ export function nwReflexFactKey(m,key){
  m.spend();
  return s.geometryShapes.has(key)||s.pathPoints.has(key)||s.payloadShapes.get(key)==='building';
 }
+// The qualified host supplies an accepted frozen base. Only its owned
+// validation scope may use these calculations. Keep the three independent
+// passes separate, even when they inspect the very same immutable object.
+export function nwBeginLabelChecks(m,base,targetId){
+ const s=nwOwnedScope(m);
+ if(!s?.infrastructure||!nwIsNativeWorkMeter(m)||s.label||!Object.isFrozen(base)||
+    !Object.isFrozen(base.world)||!Object.isFrozen(base.world.entities)||
+    !Object.isFrozen(base.world.relations)||typeof targetId!=='string')return;
+ s.label={base,targetId};
+}
+function nwLabelRole(s,project){
+ if(!s?.label)return null;
+ return project===s.label.base?'original':s.reflex?'reconstructed':'proposed';
+}
+// Sealing the independently rebuilt candidate closes structure capture.
+// The original still runs its full canonical gate. Only while the writer
+// is visiting its deeply frozen source can that pass consult its own
+// separate spatial table. No proof is installed or transferred.
+export function nwWithLabelOriginal(project,m,run){
+ const s=nwOwnedScope(m);
+ if(!s?.reflex||s.capture||s.label?.base!==project||s.label.original)return run();
+ s.label.original=true;
+ try{return run();}finally{s.label.original=false;}
+}
+export function nwLabelCheckScope(project,m){
+ const s=nwOwnedScope(m);
+ if(!s?.label||project.world.relations!==s.label.base.world.relations)return null;
+ if(!s.proofs.has(project)&&!(s.label.original&&project===s.label.base))return null;
+ return {role:nwLabelRole(s,project),targetId:s.label.targetId};
+}
+// Only detached record predicates have reusable costs. Capture no mutable
+// inputs and no freeze work. A miss runs the original descriptor traversal.
+// Roster, allocator, policy, duplicate and cross-record checks always run.
+const nwLabelShapes={proposed:new WeakMap(),reconstructed:new WeakMap(),original:new WeakMap()};
+function nwLabelShape(s,key,kind,m,validate){
+ const table=nwLabelShapes[nwLabelRole(s,s.active.project)];
+ const allocator=kind==='relation'?s.active.project.world.allocation:null;
+ const found=table.get(key),start=m.snapshot();
+ if(found&&found.kind===kind&&found.allocator===allocator&&found.cost<=start.remaining){
+  m.spend(found.cost);
+  return;
+ }
+ const before=s.active.freezes;
+ validate();
+ if(before===s.active.freezes&&Object.isFrozen(key)){
+  table.set(key,{kind,allocator,cost:m.snapshot().spent-start.spent});
+ }
+}
 function nwGeometry(g,kind,m){
  const s=nwOwnedScope(m);if(!s?.infrastructure)return nwOwnedOriginalGeometry(g,kind,m);
  m.spend();if(s.geometryShapes.get(g)===kind)return;
- nwOwnedOriginalGeometry(g,kind,m);if(s.active&&Object.isFrozen(g)){
+ if(s.label&&s.active)nwLabelShape(s,g,kind,m,()=>nwOwnedOriginalGeometry(g,kind,m));
+ else nwOwnedOriginalGeometry(g,kind,m);
+ if(s.active&&Object.isFrozen(g)){
   s.geometryShapes.set(g,kind);
   if(s.reflex&&kind==='accessPath'){m.spend();s.pathPoints.add(g.points);}
  }
@@ -402,7 +530,13 @@ function nwPayload(p,kind,allocation,m){
 function nwRelation(r,allocation,m){
  const s=nwOwnedScope(m);if(!s?.infrastructure)return nwOwnedOriginalRelation(r,allocation,m);
  m.spend();if(s.relationShapes.has(r)){nwAddressIn(r.id,allocation);nwAddressIn(r.sourceId,allocation);nwAddressIn(r.targetId,allocation);return;}
- nwOwnedOriginalRelation(r,allocation,m);if(s.active&&Object.isFrozen(r))s.relationShapes.add(r);
+ if(s.label&&s.active){
+  // The three addresses depend on this project's allocation. Recheck
+  // them on a hit too, before the new roster admits this relation.
+  nwLabelShape(s,r,'relation',m,()=>nwOwnedOriginalRelation(r,allocation,m));
+  nwAddressIn(r.id,allocation);nwAddressIn(r.sourceId,allocation);nwAddressIn(r.targetId,allocation);
+ }else nwOwnedOriginalRelation(r,allocation,m);
+ if(s.active&&Object.isFrozen(r))s.relationShapes.add(r);
 }
 
 // RI-01 stores decoded portable pixels, never a browser URL or executable file.

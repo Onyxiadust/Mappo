@@ -475,13 +475,15 @@
       "transactions/build-review.js",
       "transactions/validate-review.js",
       "transactions/reconstruction.js",
-      "transactions/validate-apply.js"
+      "transactions/validate-apply.js",
+      "transactions/replay-proof.js"
     ],
     "provide": [
       "nwCreatePreviewHost/prepare/buildCandidate",
       "nwCreatePreviewHost/prepare/completeReview",
       "nwCreatePreviewHost/applyMove/construct",
-      "nwCreatePreviewHost/applyMove/complete/verifyApply"
+      "nwCreatePreviewHost/applyMove/complete/verifyApply",
+      "nwCreatePreviewHost/replayEntry/historyProof"
     ]
   },
   {

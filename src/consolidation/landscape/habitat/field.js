@@ -109,11 +109,31 @@ export function r20Field(plan,land,woods){
   if(Math.min(rock,water,yard,road,fork)>=14)return;
   return {x,y,rock,rim,foot,dx,dy,water,shore,tree,fork,path,road,yard,type};
  }
- function tile(i,j,fine,background=false){
+ // A new foreground tile may replace only samples outside the visible
+ // range, incompatible samples or ones already read during this pass.
+ // The limit includes every reserved entry. A full reservation makes
+ // early misses temporary until the first reusable slot is consumed.
+ const limit=288;
+ function begin(x0,y0,x1,y1,fine,background){
+  const work={};
+  if(!background&&tiles.size&&tiles.size+(x1-x0+1)*(y1-y0+1)>limit){
+   work.available=new Set();
+   for(const [key,t] of tiles){
+    if(t.i<x0||t.i>x1||t.j<y0||t.j>y1||(fine&&!t.fine))work.available.add(key);
+   }
+  }
+  return work;
+ }
+ function tile(i,j,fine,background=false,work={}){
+  work.transient=false;
+  const available=work.available;
   const key=i+','+j;
   const entry=tiles.get(key);
   if(entry&&(!fine||entry.fine)){
-   if(!background){tiles.delete(key);tiles.set(key,entry)}
+   if(!background){
+    tiles.delete(key);tiles.set(key,entry);
+    available?.add(key);
+   }
    return entry.rows;
   }
   let items=bins.get(key);
@@ -136,13 +156,26 @@ export function r20Field(plan,land,woods){
   }
   // Overview tiles may populate spare slots. They must never displace a
   // foreground tile, even when the overview needs a finer sample grid.
-  if(background&&(entry||tiles.size>=288))return rows;
-  if(entry)tiles.delete(key);
-  if(tiles.size>=288)tiles.delete(tiles.keys().next().value);
-  tiles.set(key,{fine,rows});
+  if((background&&(entry||tiles.size>=limit))||
+     (!entry&&tiles.size>=limit&&available?.size===0)){
+   work.transient=true;
+   return rows;
+  }
+  if(entry||tiles.size>=limit){
+   const victim=entry?key:(available??tiles).keys().next().value;
+   const prior=tiles.get(victim).rows;
+   // Once detached, an evicted surface cannot be read by another tile or frame.
+   const ink=value.ink?.get(prior);
+   if(ink?.tile)work.spare=ink.tile;
+   value.ink?.delete(prior);
+   tiles.delete(victim);
+   available?.delete(victim);
+  }
+  tiles.set(key,{i,j,fine,rows});
+  available?.add(key);
   return rows;
  }
- const value={land,woods,bins,wide,tile,tiles};
+ const value={land,woods,bins,wide,begin,tile,tiles};
  r20Plans.set(plan,value);
  return value;
 }

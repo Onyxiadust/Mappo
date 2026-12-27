@@ -15,13 +15,13 @@ import {
   reserveSavedRows,
 } from "./authored.js";
 
-export function surveyParcelYards(plan,project,existing=[],gardens=null,fences=null,life=null,owners=null,appearance=null){
+export function surveyParcelYards(plan,project,existing=[],gardens=null,fences=null,life=null,owners=null,appearance=null,indexRims=false){
  const rate=appearance?.decorationDensity===undefined?null:appearance.decorationDensity/100;
  if(rate===0)return [];
  const plants=[],eligible=project?.world?.entities?new Set(project.world.entities.filter(e=>e.kind==='parcel'&&e.origin==='generated').map(e=>e.id)):null;
  const lots=plan.areas.filter(e=>e.kind==='parcel'&&(!eligible||eligible.has(e.id)));
  if(!rate&&(!lots.length||!plan.areas.some(e=>e.kind==='building')))return plants;
- const space=createPlacementSpace(plan,existing);
+ const space=createPlacementSpace(plan,existing,indexRims);
  const context=rate?decorationContext(project,appearance):null;
  if(rate)reserveSavedRows({...space,owners});
  // Traverse each pass in source order. A successful placement immediately

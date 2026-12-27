@@ -11,7 +11,7 @@ import {nwTravelPose} from './pose.js';
 import {nwTravelRestore} from './restore.js';
 import {nwTravelRaster} from './raster.js';
 
-export function nwTravelPyramid(ctx,frame,options,world){
+export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
  const {scene,view}=frame,canvas=ctx.canvas,doc=canvas.ownerDocument;
  const bounds=nwPngBounds(scene);
  const cx=(bounds.minX+bounds.maxX)/2,cy=(bounds.minY+bounds.maxY)/2;
@@ -24,6 +24,8 @@ export function nwTravelPyramid(ctx,frame,options,world){
   coverage:countryCoverage,verge:vergeDensity,contours:rel10dContours};
  const state=canvas.dataset;
  let busy=false,reserved=false,initial=true,guard=null;
+ const quiet=180;
+ let overviewTimer=null;
  const restore=nwTravelRestore(ctx,()=>{if(!busy&&port)next()});
  const opening=!!doc.getElementById('nw-startup');
  state.rwOverview='false';state.rwPrimed='false';
@@ -32,6 +34,29 @@ export function nwTravelPyramid(ctx,frame,options,world){
  let pixels=0,serial=0,dead=false,port=null,url=null,timer=null,idle=null,buffer=null;
  let scratch=null,coarse=null;
  const win=doc.defaultView;
+ // One renderer per live map. Keep the worker across scene replacements,
+ // but never its paint state. The FIFO release reply follows every reply
+ // for the old scene, including a restore with a potentially reused ID.
+ function releaseScene(worker){
+  const entry={worker,waiting:true,wake:null};
+  function finish(failed){
+   if(!entry.waiting)return;
+   entry.waiting=false;
+   if(failed){
+    worker.onerror=worker.onmessageerror=null;
+    try{worker.postMessage({stop:true})}catch{}
+    entry.worker=null;
+   }
+   entry.wake?.();
+  }
+  worker.onmessage=({data})=>{
+   if(data.released)finish(false);
+   else data.bitmap?.close();
+  };
+  worker.onerror=worker.onmessageerror=()=>finish(true);
+  try{worker.postMessage({release:true})}catch{finish(true)}
+  return entry;
+ }
  let settled=null,pending=null,revision=0;
  // Send a full, small artistic view first. Generate the permanent base in
  // guarded sections so masks and temporary paint surfaces stay tile-sized.
@@ -53,7 +78,18 @@ export function nwTravelPyramid(ctx,frame,options,world){
   if(image.surface.close)image.surface.close();
   else image.surface.width=image.surface.height=1;
  }
+ // The first part stays in the queue until a real bitmap arrives.
+ // Let foreground views settle during the existing edit debounce.
+ // A restore can use the prepared scene immediately, even during this turn.
+ function scheduleOverview(){
+  clearTimeout(overviewTimer);
+  overviewTimer=setTimeout(()=>{
+   overviewTimer=null;
+   if(port&&!dead)next();
+  },quiet);
+ }
  function stop(){
+  clearTimeout(overviewTimer);overviewTimer=null;
   clearTimeout(timer);clearTimeout(guard);guard=null;reserved=false;busy=false;
   if(idle!=null)globalThis.cancelIdleCallback?.(idle);
   if(port){
@@ -61,20 +97,31 @@ export function nwTravelPyramid(ctx,frame,options,world){
    // old scene and let the worker exit at the next message boundary.
    port.onmessage=({data})=>data.bitmap?.close();
    port.onerror=port.onmessageerror=null;
-   port.postMessage({stop:true});port=null;
+   try{port.postMessage({stop:true})}catch{}
+   port=null;
   }
   if(url)URL.revokeObjectURL(url);
   url=null;
   if(scratch){scratch.width=scratch.height=1;scratch=null;}
  }
- function dispose(){
-  dead=true;restore.dispose();cancelPreparation();settled=null;stop();
+ function dispose(replacing=false){
+  if(dead)return;
+  dead=true;restore.dispose();cancelPreparation();settled=null;
+  let nextWorker=null;
+  if(handoff)handoff.wake=null;
+  if(replacing&&canvas.isConnected&&!ctx.isContextLost?.()){
+   nextWorker=handoff??(port?releaseScene(port):null);
+   port=null;
+  }else if(handoff)port=handoff.worker;
+  handoff=null;
+  stop();
   for(const image of [...tiles,...history])release(image);
   if(coarse)release(coarse);
   if(buffer)release(buffer);
   tiles.length=history.length=queue.length=0;
   coarse=buffer=null;
   for(const key of ['rwReady','rwBase','rwSource','rwReuse','rwOverview','rwPrimed'])delete state[key];
+  return nextWorker;
  }
  function accept(surface){
   const cell=queue.shift(),image={...cell,surface};
@@ -122,7 +169,7 @@ export function nwTravelPyramid(ctx,frame,options,world){
    // At most one job can own the scene. The newest viewport takes
    // precedence over the next section of the 8192-pixel overview.
    const spec=restore.take();
-   if(!spec&&(!queue.length||reserved||state.rwMotion==='true'))return;
+   if(!spec&&(!queue.length||overviewTimer!=null||reserved||state.rwMotion==='true'))return;
    busy=true;
    try{
     const message=spec?{restore:spec}:{part:queue[0]};
@@ -162,16 +209,39 @@ export function nwTravelPyramid(ctx,frame,options,world){
   plan(1024);next();
  }
  function begin(){
-  if(dead||!canvas.isConnected)return;
-  if(!nwStudioBundle||typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return local();
+  if(dead)return;
+  if(!canvas.isConnected){dispose();return}
+  if(!handoff&&(!nwStudioBundle||typeof Worker!=='function'||typeof OffscreenCanvas!=='function'))return local();
   try{
+   if(handoff?.waiting){
+    // Use the same failure window as a foreground restore. Never let
+    // an unresponsive old renderer stall the new camera indefinitely.
+    handoff.wake=()=>{clearTimeout(timer);begin()};
+    timer=setTimeout(()=>{
+     if(dead||!handoff?.waiting)return;
+     handoff.wake=null;port=handoff.worker;handoff=null;local();
+    },15000);
+    return;
+   }
    plan(2048);
-   url=URL.createObjectURL(new Blob([nwStudioBundle],{type:'text/javascript'}));
-   const worker=port=new Worker(url,{name:'Mappo Map Cache'});
+   port=handoff?.worker;
+   handoff=null;
+   if(!port){
+    url=URL.createObjectURL(new Blob([nwStudioBundle],{type:'text/javascript'}));
+    port=new Worker(url,{name:'Mappo Map Cache'});
+   }
+   const worker=port;
    state.rwSource='worker';
    worker.onmessage=({data})=>{
     if(dead||worker!==port){data.bitmap?.close();return}
     busy=false;
+    if(data.prepared){
+     // A retired scene has a different message handler. Only this
+     // owner can grant the draw, and its next release cancels the grant.
+     scheduleOverview();
+     if(restore.waiting)next();
+     return;
+    }
     if(data.id!=null){restore.complete(data);next();return}
     if(!data.bitmap){local();return}
     accept(data.bitmap);next();
@@ -181,9 +251,9 @@ export function nwTravelPyramid(ctx,frame,options,world){
    next();
   }catch{local()}
  }
- // Overlap the first overview with the main editor's detailed paint.
- // Keep the normal debounce for bursts of edits and subsequent loads.
- if(opening)begin();else timer=setTimeout(begin,180);
+ // Prepare the opening worker during the main editor's detailed paint.
+ // Coalesce repeated edits before cloning a new scene.
+ if(opening)begin();else timer=setTimeout(begin,quiet);
 
  function cancelPreparation(){
   const task=pending;
@@ -201,6 +271,7 @@ export function nwTravelPyramid(ctx,frame,options,world){
  // Coalesce fits, resizes and file replacement. The opening screen waits
  // for its first image. A loaded map and later poses warm at idle instead.
  function prepare(current){
+  if(overviewTimer!=null)scheduleOverview();
   cancelPreparation();
   settled=current;
   const pose=covered(current);

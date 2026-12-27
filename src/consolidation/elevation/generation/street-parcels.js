@@ -75,6 +75,24 @@ export function nwStreetLots(network,p,world,scale,layouts){
    p.regionPlan.density?.[c.id]??p.regionPlan.density?.[0],compact,scale,districts,spans,nearby,taken]):null;
   const prior=layouts?.get(c.id);
   if(key&&prior?.key===key){groups[groups.length-1]=prior.lots;continue;}
+  // A refill tries many adjacent stations against the same growing row.
+  // Keep one window in insertion order. Its padding affects reuse only.
+  // Approaches still use the full list, as do later custom expansion sets.
+  let windowBox,scanned=0;
+  const close=[];
+  function contacts(box,occupied){
+   if(!refill||occupied!==lots||lots.length<32)return occupied;
+   if(!windowBox||box.left<windowBox.left||box.right>windowBox.right||
+      box.bottom<windowBox.bottom||box.top>windowBox.top){
+    windowBox={left:box.left-24,right:box.right+24,bottom:box.bottom-24,top:box.top+24};
+    scanned=close.length=0;
+   }
+   for(;scanned<lots.length;scanned++){
+    const lot=lots[scanned];
+    if(nwFrontageNear(lot,windowBox))close.push(lot);
+   }
+   return close;
+  }
   const round=x=>Math.round(x*1000)/1000||0;
   for(const infill of (compact?[false,true,'ledge','cottage']:[false,true,'ledge']))for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi,hill}] of spans.entries()){
    if(infill==='ledge'&&!hill)continue;
@@ -106,8 +124,9 @@ export function nwStreetLots(network,p,world,scale,layouts){
      // Reject crowded frontage before tracing the ward. Keep exact contact
      // tests even for very thin tapered lots and touching plot corners.
      const polygons=[{outer,holes:[]}];
-     for(let i=occupied.length-1;i>=0;i--){
-      const lot=occupied[i];
+     const candidates=contacts(box,occupied);
+     for(let i=candidates.length-1;i>=0;i--){
+      const lot=candidates[i];
       if(nwFrontageNear(lot,box)&&nwGeometryPolygonsContact(lot.polygons,polygons,m))return false;
      }
      if(!outer.every(q=>nwGeometryPointLocation(q,ward.polygons,m)==='inside'))return false;
@@ -191,6 +210,8 @@ export function nwStreetLots(network,p,world,scale,layouts){
     }
    }
   }
+  // Sorting ends the append-only phase. Release the shortlist.
+  windowBox=null;scanned=close.length=0;
   if(c.identity){
    const distance=l=>Math.hypot(l.approach[1].x-c.x,l.approach[1].y-c.y)+l.order*c.width*.2;
    lots.sort((a,b)=>distance(a)-distance(b));

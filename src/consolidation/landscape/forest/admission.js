@@ -38,7 +38,11 @@ export function decodeForOpen(bytes,inspectGroves=false,studioDraft=false){
     return admissionProof(writer,()=>nwEncodeNativeDocument(document,writer));
    }};
   }
-  const document=nwPlantTrees(original.document,null,false,{opening:true});
+  // Replacing a different document can accelerate the detached survey.
+  // Retain the established clearance path on reopen to protect first zoom.
+  // Identity selects a pure calculation only, after independent admission.
+  const indexRims=accepted?.document.documentId!==original.document.documentId;
+  const document=nwPlantTrees(original.document,null,false,{opening:true,indexRims});
   if(document===original.document)return original;
   const meter=nwPhysicalEditMeter(12000000);
   admissionProof(meter,()=>nwEncodeNativeDocument(document,meter));
