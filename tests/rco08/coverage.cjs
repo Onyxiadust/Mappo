@@ -32,6 +32,19 @@ extraNames.splice(extraNames.indexOf('nwCheckJunctionSites')+1,0,'crossingGround
 changed.splice(changed.indexOf('nwForgePlan'),0,'nwBuildTranslation');
 changed.splice(changed.indexOf('nwMountDisplay'),0,'nwCompactSelection','nwEditorCard');
 changed.splice(changed.indexOf('nwCreateScatterDraft'),0,'nwMountNavigator');
+// RVIV promoted PNG export to the landscape profile and added a shared grove survey.
+extraNames.unshift('nwGroveSurvey');
+changed.splice(changed.indexOf('terraceRule'),0,'nwTerrainSupports');
+changed.splice(changed.indexOf('@NW_CANVAS_SCHEMA.properties.decorations'),0,'fitLife');
+changed.splice(changed.indexOf('nwCreatePreviewHost'),0,'countryPaint');
+changed.splice(changed.indexOf('nwOccupiedDraft'),0,'nwStreetLots');
+changed.splice(changed.indexOf('nwWoodland'),0,'r17Survey');
+changed.splice(changed.indexOf('r20Paint'),0,'r20Stain');
+changed.splice(changed.indexOf('r20Field'),0,'nwStillBase');
+changed.splice(changed.indexOf('nwStudioDialog'),0,'nwMountPngExport');
+changed.splice(changed.indexOf('nwStudioRoadSteps'),0,'nwTerrainSteps');
+changed.splice(changed.indexOf('nwPlacementReason'),0,'nwLocalStudioSteps');
+changed.splice(changed.indexOf('decorCategoryLabels'),0,'decorPurpose');
 assert.deepEqual(current.changed,changed);
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
@@ -69,7 +82,7 @@ const landscape=receipt.native.landscape;
 const profileName='src/consolidation/landscape/profile.json';
 assert.equal(sha(opened(path.join(base,profileName)).bytes),current.landscapeProfile);
 assert.equal(receipt.inputs[profileName],current.landscapeProfile);
-assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,187,96]);
+assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,190,97]);
 const decor=receipt.native.decorations;
 assert.deepEqual([decor.owners,decor.providers,Object.keys(decor.modules).length],[10,207,88]);
 assert.equal(sha(JSON.stringify(decor)),current.decorationBindings);
@@ -178,6 +191,20 @@ for(const name of added)assert(bindings.has(name),'Unmapped addition '+name);
 // Verify the live owners outside the editor profile. The landscape menu
 // supplies the complete catalog, including the later roadside additions.
 for(const [name,module,pin] of [
+ ...[
+  ['nwGroveSurvey','landscape/forest/scatter.js'],
+  ['nwTerrainSupports','elevation/validation/terrain-occupancy.js'],
+  ['fitLife','decorations/placement/legacy-detail.js'],
+  ['countryPaint','camera/ground/sampler.js'],
+  ['nwStreetLots','elevation/generation/street-parcels.js'],
+  ['r17Survey','landscape/roads/survey.js'],
+  ['r20Stain','landscape/habitat/marks.js'],
+  ['nwStillBase','camera/terrain/base.js'],
+  ['nwMountPngExport','landscape/render/export.js'],
+  ['nwTerrainSteps','elevation/generation/mountains.js'],
+  ['nwLocalStudioSteps','landscape/studio/local.js'],
+  ['decorPurpose','decorations/placement/context.js'],
+ ].map(([name,file])=>[name,file,current.nativeOwners['src/consolidation/'+file]]),
  ...[
   ['nwBuildTranslation','editing/translation.js'],
   ['nwTerrainModel','terrain/preparation.js'],['terraceRule','validation/terrace-homes.js'],

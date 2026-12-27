@@ -23,6 +23,7 @@ def historical_source(name):
                 'src/native/generation-foundation.js',
                 'src/native/engine/world-relationships.js',
                 'src/native/engine/world-structure.js',
+                'src/native/engine/world-geometry.js',
                 'src/native/engine/preview-host.js', 'src/native/engine/world-archive.js',
                 'src/native/engine/world-history-bytes.js', 'src/native/engine/world-canvas.js'):
         return ROOT/'scripts/development/rda12b/frozen'/(Path(name).name+'.txt')

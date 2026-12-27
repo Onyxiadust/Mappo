@@ -14,7 +14,7 @@ const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
 const original=new Set(['world-matching.js','world-palette.js','world-transformation.js','world-land.js','world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
- 'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js']);
+ 'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js','world-geometry.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
