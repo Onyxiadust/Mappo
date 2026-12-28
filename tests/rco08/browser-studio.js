@@ -26,6 +26,7 @@
         const {id,result} = event.data;
         const kind = this.samples.get(id);
         if (!kind || !event.isTrusted || !result?.bytes) return;
+        if (kind==='terrain') this.terrain=structuredClone(result);
         actual[kind] = new TextDecoder().decode(result.bytes);
         this.samples.delete(id);
       });
@@ -35,7 +36,16 @@
         const {id,request} = data;
         if (request.recipe?.seed===window.workerTest.landSeed) {
           this.samples.set(id,request.kind);
-          if (request.kind==='regional') regional = structuredClone(request);
+          if (request.kind==='regional') {
+            regional = structuredClone(request);
+            // The live worker reuses its verified terrain. A fresh replay
+            // worker needs the corresponding observed reply explicitly.
+            if (regional.fromTerrain) {
+              if (!this.terrain) throw Error('Missing observed terrain');
+              regional.source=structuredClone(this.terrain);
+              delete regional.fromTerrain;
+            }
+          }
         }
         if (regional && request.kind==='overview') view = structuredClone(request.view);
       }

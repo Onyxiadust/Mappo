@@ -41,7 +41,10 @@ async function run(){
    page.setDefaultTimeout(15000);
    page.on('pageerror',e=>errors.push(e.message));
    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url());});
-   await page.goto(pathToFileURL(app.path).href);await ready();
+   // This suite targets the two 1 MiB fallback slots. RL-10 exercises
+   // the transactional store separately with IndexedDB enabled.
+   await page.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));
+   await page.goto(pathToFileURL(app.path).href+'?layout=full-controls');await ready();
   }
   async function tools(id){
    if(!await ui(id).isVisible())await ui('inspector-toggle').click();
@@ -66,7 +69,7 @@ async function run(){
    await ui('open').setInputFiles(input('City.mappo.json',doc));
    await page.waitForFunction(()=>!document.querySelector('#nw-open').hasAttribute('aria-busy'));
    if(await ui('replace').isVisible())await ui('replace-discard').click();
-   assert.equal(await ui('map-name').textContent(),doc.project.world.name);
+   assert.equal((await state()).name,doc.project.world.name);
    assert.equal(await page.evaluate(()=>Mappo.edit.history().undo),0);
   }
   const state=()=>page.evaluate(()=>{
@@ -81,7 +84,7 @@ async function run(){
   },{label,commit});
   const guarded=()=>page.evaluate(()=>!dispatchEvent(new Event('beforeunload',{cancelable:true})));
   const checkpoints=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mappo.native.recovery.')).sort().map(k=>localStorage.getItem(k)));
-  const protectedNow=()=>page.waitForFunction(()=>document.querySelector('#nw-recovery-status').textContent.includes('protected by generation'));
+  const protectedNow=()=>page.waitForFunction(()=>document.querySelector('#nw-recovery-status').textContent.includes('protected by checkpoint'));
   async function reload(){
    // A real input supplies sticky activation. Observe a browser dialog or an
    // actual navigation, never infer success from the absence of a timeout.
@@ -191,7 +194,7 @@ async function run(){
   await edit('Unapplied',false);
   const draft=await reload();
   console.log(JSON.stringify({engine,draft}));
-  assert.equal(draft.before.undo,0);assert.match(draft.before.review,/REVIEW/);
+  assert.equal(draft.before.undo,0);assert.match(draft.before.review,/Review changes before applying/);
   record('HIS-03',downloadGuard&&backToClean===true&&[dirty,draft,oversized].every(r=>r.dialog==='beforeunload'),{clean,downloadGuard,dirty,backToClean,draft,oversized});
   assert.deepEqual(errors,[]);
   assert.equal(opened(file).sha256,hash);

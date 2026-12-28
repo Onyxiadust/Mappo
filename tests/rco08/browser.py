@@ -64,12 +64,13 @@ def studio_handoff(world,historical):
         return shared_landscape(world)
     control = json.loads(json.dumps(world))
     rows = control['canvas'].pop('decorations')
-    require(len(rows)>2883 and len({(r['x'],r['y']) for r in rows})==len(rows),
+    require(len(rows)==5811 and len({(r['x'],r['y']) for r in rows})==len(rows),
             'Missing companions or duplicate plants')
-    require(Counter(r['kind'] for r in rows[:2883])==dict(oak=1450,spruce=781,shrub=652),
+    require(Counter(r['kind'] for r in rows)==dict(oak=2079,spruce=717,shrub=3015),
             'Changed Wildmere planting')
     require(all(r['kind'] in ('oak','shrub') and r['scale']>0 and r['size']>0
                 for r in rows[2883:]),'Invalid companion')
+    require(all(r['scale']>0 and r['size']>0 for r in rows),'Invalid planting')
     return control
 
 
@@ -118,7 +119,8 @@ def visit(browser,engine,path,digest,exercise,init=''):
 
 def export_view(page):
     ui = lambda key:page.locator('#nw-'+key)
-    ui('png-open').click()
+    ui('file').click()
+    ui('file-png-open').click()
     preview = ui('png-preview')
     preview.wait_for(state='visible')
     ui('png-extent').select_option('view')

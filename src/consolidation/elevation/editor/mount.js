@@ -4595,7 +4595,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  tour.type='checkbox';tour.autocomplete='off';tour.id='nw-show-tour';tour.setAttribute('aria-controls',panel.id);
  tourLabel.append(tour,'Show High Pass tour');
  tourLabel.title='Show the sample map shortcuts, contour controls and elevation readout';
- el('nw-settings-panel').append(tourLabel);
+ if(!workbench.fullControls)el('nw-settings-panel').append(tourLabel);
  function showTour(){
   const active=identity.textContent===original.id;
   tourLabel.style.display=active?'flex':'none';

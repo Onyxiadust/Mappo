@@ -26,7 +26,7 @@ assert(['firefox','chromium'].includes(engine));
    return JSON.parse(fs.readFileSync(await (await download).path(),'utf8'));
   }
   async function render(key,area='city'){
-   await click('png-open');
+   await click('file');await click('file-png-open');
    const ready=()=>p.waitForSelector('#nw-png-save:enabled');
    await ready();
    if(await ui('png-extent').inputValue()!==area){

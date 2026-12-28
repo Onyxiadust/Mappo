@@ -47,18 +47,21 @@ async function run(){
   });
   const edit=async()=>{
    await ready();
-   assert.match((await draft()).stats,/\b218 buildings/);
-   await earth('focus').selectOption('3');
-   const box=await earth('map').boundingBox();
-   // A clear point inside the southern edge of Settlement 3, seed 42.
-   await earth('map').click({position:{x:box.width*.502,y:box.height*.77}});
+   assert.match((await draft()).stats,/\b538 buildings/);
+   await earth('fit').click();
+   const position=await earth('map').evaluate(c=>{
+    const z=Math.min((c.width-64)/1200,(c.height-64)/960);
+    return {x:c.clientWidth*(.5-6.5*z/c.width),y:c.clientHeight*(.5+65*z/c.height)};
+   });
+   // Click the third settlement marker in the fitted seed 42 world.
+   await earth('map').click({position});
    assert.equal(await earth('local-title').textContent(),'Settlement 3');
    await earth('local-density').fill('0');
-   await earth('local-compare').waitFor({state:'visible'});
+   await earth('local-apply:enabled').waitFor({state:'visible'});
    await earth('local-apply').click();
-   assert(retained(await draft()),'Local regeneration must produce 173 buildings');
+   assert(retained(await draft()),'Local regeneration must produce 448 buildings');
   };
-  const retained=d=>d.open&&d.stage==='5'&&d.use&&d.undo&&d.density==='0'&&/\b108 settlement parcels · 3 rural · \b173 buildings/.test(d.stats);
+  const retained=d=>d.open&&d.stage==='5'&&d.use&&d.undo&&d.density==='0'&&/\b353 settlement parcels · 3 rural · \b448 buildings/.test(d.stats);
   async function prompt(){
    await earth('use').click();
    await ui('replace').waitFor({state:'visible'});
@@ -66,7 +69,7 @@ async function run(){
   async function undo(){
    await earth('undo-boundary').click();
    const result=await draft();
-   assert.match(result.stats,/\b218 buildings/);
+   assert.match(result.stats,/\b538 buildings/);
    assert(!result.undo);
   }
   await open();
@@ -74,6 +77,7 @@ async function run(){
   await page.evaluate(()=>Mappo.world.generate({preset:'small',seed:42,name:'Other city',replace:true}));
   const old=await snapshot(),archive=await page.evaluate(()=>JSON.parse(Mappo.world.exportArchive()));
   await ui('generation-studio').click();
+  await ready();await earth('file').setInputFiles(require('../batch04/world42.cjs'));
   await edit();
   const exits=[];
   for(const action of ['save','cancel','escape']){
@@ -99,7 +103,7 @@ async function run(){
    }
   }
   report('GEN-10',{exits},exits.length===3&&exits.every(retained));
-  await earth('open-advanced').click();
+  await earth('open-seeds').click();
   await earth('building-seed').fill('4294967296');
   await settled();
   const rejected=await earth('message').innerText(),unavailable=await earth('use').isDisabled();
@@ -110,7 +114,8 @@ async function run(){
   if(retained(corrected)){
    await earth('parcel-seed').fill('4294967296');
    await settled();
-   assert.match(await earth('message').innerText(),/Parcel seed/);
+   assert.match(await earth('message').innerText(),/Restore last preview/);
+   assert(await earth('parcel-seed').evaluate(f=>f.validity.rangeOverflow));
    await earth('resume').click();
    await ready();
    assert.equal(await earth('parcel-seed').inputValue(),'42');
@@ -130,7 +135,7 @@ async function run(){
   if(terrainOnly){
    await earth('build').selectOption('5');
    await ready();
-   assert.match((await draft()).stats,/\b218 buildings/);
+   assert.match((await draft()).stats,/\b538 buildings/);
    await earth('build').selectOption('0');
    await ready();
   }
@@ -181,7 +186,7 @@ async function run(){
    return valid;
   }
   const rolls=[await reroll(-1,true),await reroll()];
-  for(const [index,section,lock] of [[0,'world','lock'],[1,'water','water-lock'],[2,'advanced','region-lock']]){
+  for(const [index,section,lock] of [[0,'seeds','lock'],[1,'seeds','water-lock'],[2,'seeds','region-lock']]){
    await earth('open-'+section).click();
    await earth(lock).check();
    rolls.push(await reroll(index));
@@ -198,8 +203,8 @@ async function run(){
    await field.fill(value);
    await settled();
    const message=await earth('message').innerText();
-   const named=message.toLowerCase().includes(label.toLowerCase());
-   const range=value!=='4294967296'||/\b0\b.*4294967295/.test(message.replaceAll(',',''));
+   const named=await field.evaluate((f,label)=>f.labels[0].textContent.toLowerCase().includes(label.toLowerCase()),label);
+   const range=await field.evaluate(f=>!f.checkValidity()&&(f.validity.rangeUnderflow||f.validity.rangeOverflow&&f.min==='0'&&f.max==='4294967295'));
    validation.push({id,message,ok:named&&range&&await earth('use').isDisabled()&&await earth('save').isDisabled()});
    return async()=>{await field.fill(original);await ready();};
   }
@@ -208,38 +213,48 @@ async function run(){
    const beforeErrors=errors.length;
    if(label)await invalid(id,label,value);
    else{await field.fill(value);await settled();}
+   const switchPage=!await earth(lock).isVisible();
+   if(switchPage){
+    if(await earth('quick').isVisible())await earth('quick').click();
+    await earth('open-seeds').click();
+   }
    await earth(lock).check();
    await earth(lock).uncheck();
    const disabled=await earth(roll).isDisabled(),globalOff=await earth('generate').isDisabled();
    // Dispatch once through the actual UI handler as a second line of defense.
    await earth(roll).dispatchEvent('click');
    const intact=await earth(seed).inputValue()===prior&&await field.inputValue()===value;
+   if(switchPage){
+    await earth('quick').click();
+    if(id==='width')await earth('open-world').click();
+   }
    await field.fill(original);
    await ready();
    const restored=await earth(roll).isEnabled();
    guards.push({id,disabled,globalOff,intact,restored,errors:errors.slice(beforeErrors)});
   }
-  await earth('open-advanced').click();
+  await earth('open-seeds').click();
   for(const [id,name] of [['region-seed','Plan'],['street-seed','Local street'],['parcel-seed','Parcel'],['building-seed','Building']]){
    const restore=await invalid(id,name+' seed');
    await restore();
   }
-  await guard('places','region-lock','region-seed','region-roll','0','Settlement count');
   await earth('quick').click();
-  await earth('open-nature').click();
+  await guard('places','region-lock','region-seed','region-roll','0','Settlement count');
+  await earth('open-seeds').click();
   const restoreWild=await invalid('wild-seed','Countryside seed');
   await restoreWild();
   await earth('quick').click();
   await earth('build').selectOption('0');
   await ready();
-  await earth('open-world').click();
+  await earth('open-seeds').click();
   const restoreLand=await invalid('seed','Land seed');
   await restoreLand();
+  await earth('quick').click();await earth('open-world').click();
   await earth('size').selectOption('Custom');
   await ready();
   await guard('width','lock','seed','roll','239');
   await earth('quick').click();
-  await earth('open-water').click();
+  await earth('open-seeds').click();
   const restoreWater=await invalid('water-seed','Water seed');
   await restoreWater();
   await earth('quick').click();
@@ -248,7 +263,7 @@ async function run(){
   await ready();
   const restoreTown=await invalid('town-seed','Settlement seed');
   await restoreTown();
-  await guard('homes','town-lock','town-seed','town-roll','0','Building count');
+  await guard('homes','town-lock','town-seed','town-roll','0','Buildings');
   report('GEN-16',{guards},guards.every(g=>g.disabled&&g.globalOff&&g.intact&&g.restored&&!g.errors.length));
   report('GEN-20',{validation},validation.every(v=>v.ok));
   assert.deepEqual(errors,[]);

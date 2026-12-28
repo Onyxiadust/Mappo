@@ -1,3 +1,4 @@
+import {referenceAdmission} from './property-reference.mjs';
 import {checkFlatWork} from './flat-work.mjs';
 // Actual mouse/keyboard evidence, scoped to the approved Hands-On batch.
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ export async function createHandsOnPage(browser,{directory='artifacts/native-pre
   const review=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(review.stage,'review');assert(review.success&&review.work?.success);
   await get('nw-map').focus();const started=performance.now();await page.keyboard.press('e');const applyMs=performance.now()-started;assert(await get('nw-apply').isDisabled());cache=null;const after=await snapshot(),applied=await page.evaluate(()=>window.Mappo.edit.lastAttempt());assert.equal(applied.stage,'apply');assert(applied.success&&applied.work?.success);
   checkFlatWork({review:review.work,apply:applied.work},world?world.entities.length+world.relations.length:null);
-  const m=nwCreateStructureMeter(),decoded=withUnitedAdmissionGrid(m,()=>nwDecodeNativeDocument(new TextEncoder().encode(JSON.stringify({...input.document,project:after.project})),m));assert.equal(stable(decoded.document.project),stable(after.project));proofs.push({review:review.work,apply:applied.work,applyMs,independent:{status:'passed',limit:6000000,...m.snapshot()}});return after;
+  const m=nwCreateStructureMeter(),decoded=withUnitedAdmissionGrid(m,()=>referenceAdmission(new TextEncoder().encode(JSON.stringify({...input.document,project:after.project})),m,raw=>nwDecodeNativeDocument(raw,m)));assert.equal(stable(decoded.document.project),stable(after.project));proofs.push({review:review.work,apply:applied.work,applyMs,independent:{status:'passed',limit:6000000,...m.snapshot()}});return after;
  };
  const recovery=async(before,after)=>{
   assert(labels.has(before)&&labels.has(after));await click('nw-undo');assert.equal((await witness.project(labels.get(before),labels.get(after))).exact,true);await click('nw-redo');assert.equal((await witness.project(labels.get(after))).exact,true);

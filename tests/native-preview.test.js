@@ -831,8 +831,18 @@ test('At world fit a one-pixel roof tolerates rounding without bypassing filters
 // The legacy medium fixture supplies no Studio metadata. Give its
 // original town and the optional eastern settlement a bounded draft.
 function settlementDraft(host){
- return {bytes:host.save(),plan:host.view().plan,recipe:{width:720,height:560},
-  summary:{regionPlan:{centers:[{x:0,y:0},{x:165,y:15}]}}};
+ // Exercise transfers in isolation on an unpopulated expansion budget.
+ const towns=new Map(host.view().plan.areas.filter(e=>e.kind==='settlement').map((e,i)=>[e.id,i+1]));
+ const links=new Map(host.view().document.project.world.relations.filter(r=>r.kind==='admin-owner').map(r=>[r.sourceId,r]));
+ const members=new Map();
+ for(const [id,r] of links){
+  let owner=r.targetId;
+  while(!towns.has(owner)&&links.has(owner))owner=links.get(owner).targetId;
+  if(towns.has(owner))members.set(id,owner);
+ }
+ return {bytes:host.save(),plan:host.view().plan,ownership:{towns,links,members},
+  recipe:{width:720,height:560,regionPlan:{streetSeed:42,density:{0:0}}},
+  summary:{buildings:{},parcels:{},regionPlan:{centers:[{x:0,y:0},{x:165,y:15}]}}};
 }
 
 test('Studio vertex drag changes only the draft settlement and survives opening the resulting world',async()=>{
@@ -1080,7 +1090,7 @@ test('Studio progress yields before work, blocks stale results and finishes only
  assert.equal(work,0);assert.equal(track(),'15');
  const next=progress.start('Replacement');
  frames.shift()();await assert.rejects(first,/Superseded/);
- assert.equal(work,0);assert.equal(track(),'0');
+ assert.equal(work,0);assert.equal(track(),undefined);assert.equal(stage.attrs['aria-busy'],'true');
  const pending=next.run(build());
  cancel();frames.shift()();await assert.rejects(pending,/Superseded/);
  assert.equal(aborts,1);assert.equal(work,0);assert.equal(stage.attrs['aria-busy'],undefined);

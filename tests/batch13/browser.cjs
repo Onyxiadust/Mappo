@@ -13,7 +13,7 @@ assert(['firefox','chromium'].includes(engine));
   const p=await browser.newPage({offline:true,viewport:{width:1440,height:900}});
   p.on('pageerror',err=>errors.push(err.message));
   p.on('console',m=>{if(m.text().startsWith('PASS '))console.log(m.text())});
-  await p.goto(pathToFileURL(input.path).href);
+  await p.goto(pathToFileURL(input.path).href+'?layout=full-controls');
   await p.waitForFunction(()=>window.Mappo&&document.querySelector('#nw-map').dataset.rwPrimed==='true');
   console.log(engine,browser.version(),pin);
   const examples=require('../../src/native/preview-gallery-examples.js').NW_GALLERY_EXAMPLES;

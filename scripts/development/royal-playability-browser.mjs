@@ -1,3 +1,4 @@
+import {referenceAdmission} from './property-reference.mjs';
 import {checkFlatWork,playLandRecords} from './flat-work.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 // Royal Playability cumulative visible-input producer. Test-only; hosted receipts
@@ -268,7 +269,7 @@ async function saveLoad(h){
  // exactly after ONLY those specified sorts; geometry arrays stay ordered.
  const canonical=project=>{const p=structuredClone(project),w=p.world,sort=(rows,key)=>rows.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);sort(w.entities,e=>e.id);sort(w.relations,e=>e.id);sort(w.allocation.namespaces,e=>e.namespace);sort(w.policies.rules,e=>[e.targetId,e.actor,e.action].join('|'));sort(w.policies.locks,e=>e.targetId+'|'+e.aspect);return p;};
  assert(isDeepStrictEqual(canonical(before.project),canonical(after.project)),'Save/Open changed exact canonical native project fields');
- const admissions=[];for(const project of [before.project,after.project]){const m=nwCreateStructureMeter();withUnitedAdmissionGrid(m,()=>nwDecodeNativeDocument(new TextEncoder().encode(JSON.stringify({...h.input.document,project})),m));admissions.push({limit:6000000,...m.snapshot()});}
+ const admissions=[];for(const project of [before.project,after.project]){const m=nwCreateStructureMeter();withUnitedAdmissionGrid(m,()=>referenceAdmission(new TextEncoder().encode(JSON.stringify({...h.input.document,project})),m,raw=>nwDecodeNativeDocument(raw,m)));admissions.push({limit:6000000,...m.snapshot()});}
  assert.equal((await h.history()).undo,0);assert.equal((await h.history()).redo,0);return {downloaded:true,visibleOpen:true,exactCanonicalProject:true,admissions};
 }
 export const PLAYABILITY_SCENES=Object.freeze(['connected','sparse','edited-courtyard']);

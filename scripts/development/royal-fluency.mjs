@@ -1,3 +1,4 @@
+import {referenceProperties} from './property-reference.mjs';
 // Same-machine paired measurements; never acceptance credit by timing alone.
 import assert from 'node:assert/strict';
 import {writeFile,mkdir} from 'node:fs/promises';
@@ -18,7 +19,12 @@ export async function fluencyPair({buildings=32,layout='compact',ids=['direct-fa
   clock('open',()=>h.open(new TextEncoder().encode(JSON.stringify(input.document))));const spec=twoThousandOperationCases(input).find(x=>x.id===id),before=h.view();let receipt;
   const observation=observeAcceleration(()=>{let r=clock('firstReview',()=>h[spec.method](spec.request,...spec.args));h.cancelMove();assert.equal(h.view(),before);r=clock('repeatReview',()=>h[spec.method](spec.request,...spec.args));receipt=clock('apply',()=>h.applyMove(r,r.effects.map(e=>e.id)));clock('undo',()=>h.undo());assert.deepEqual(h.view().document.project.world.entities,before.document.project.world.entities);clock('redo',()=>h.redo());assert.deepEqual(h.view().document.project,receipt.document.project);});
   const work=h.attemptWork(),history=h.history(),replay=h.historyWork(),archive=clock('save',()=>h.save()),after=h.view().document.project;clock('reopen',()=>h.open(archive));const sorted=p=>({...p,world:{...p.world,entities:[...p.world.entities].sort((a,b)=>a.id<b.id?-1:1),relations:[...p.world.relations].sort((a,b)=>a.id<b.id?-1:1)}});assert.deepEqual(sorted(h.view().document.project),sorted(after));
-  rows.push({engine,sample,id,layout,buildings,inputSha256:hash(JSON.stringify(input.document)),productSha256:hash(JSON.stringify(after)),archiveSha256:hash(archive),times,work,history,replay,phases:observation.rows,archiveBytes:archive.length});
+  const shared=structuredClone(after),portable=JSON.parse(new TextDecoder().decode(archive));
+  const tags=referenceProperties({project:shared});
+  const savedTags=referenceProperties(portable);
+  assert.deepEqual(savedTags,tags);
+  const sharedBytes=tags.size?new TextEncoder().encode(JSON.stringify(portable)):archive;
+  rows.push({engine,sample,id,layout,buildings,inputSha256:hash(JSON.stringify(input.document)),productSha256:hash(JSON.stringify(shared)),archiveSha256:hash(sharedBytes),fullProductSha256:hash(JSON.stringify(after)),fullArchiveSha256:hash(archive),times,work,history,replay,phases:observation.rows,archiveBytes:archive.length});
  }
  for(let i=0;i<rows.length;i+=2){assert.equal(rows[i].productSha256,rows[i+1].productSha256);assert.equal(rows[i].archiveSha256,rows[i+1].archiveSha256);}
  const {buildPlayable}=await import('./native-playable.mjs'),{buildInactiveFPreview}=await import('./native-inactive-f.mjs'),artifacts={baselineSha256:hash(await buildInactiveFPreview()),candidateSha256:hash(await buildPlayable())};for(const row of rows)row.artifactSha256=row.engine==='fluency-F'?artifacts.candidateSha256:artifacts.baselineSha256;

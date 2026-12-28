@@ -1,7 +1,7 @@
 {
   "milestone": "RST-05",
-  "sha256": "8ef53c5128f3b0b7bd76b756492dae5fbdc5f13a7b85cfad5844992d762db418",
-  "bytes": 5503035,
+  "sha256": "f47ae7d6c6290eec4e9157efe1d2ba6dfacd764fcc6dfc07f4b1c205530f11d3",
+  "bytes": 5503266,
   "shellSha256": "162ea4ee4c868dab1ddb6b58afbc095a6aba14b81cfee9097347870cfa58a8e1",
   "changed": [
     "nwOwnedOriginalPayload",
@@ -200,7 +200,7 @@
     "src/native/preview-creator-handbook.js": "955df34fed35ad963cb0e7e40c051c95b92752d1c37f5946920b2ab888c73b71",
     "src/native/preview-diagnostics.js": "d3ce6ff35be55e169516809400a5673ea98883e3b7b1eb26eb802ad6aa595524",
     "src/consolidation/elevation/editing/placement.js": "b82992dfb73746dc79633bf8c9bca97777bccbef11f413e343757f3712c3e233",
-    "src/consolidation/elevation/editor/mount.js": "43863fc6810d4a287565a27c36f2db00e3b9a31be8aae2f97abb74dcff63e74c",
+    "src/consolidation/elevation/editor/mount.js": "7a5b577c8d463470dee7da5c14868dccae936b4082c6dd7318adece2496ce8d9",
     "src/consolidation/landscape/forest/admission.js": "3396ed7daab35a7b65599e0db8c0e1eac090dd088ec772ddc7fca581b085a683",
     "src/consolidation/landscape/forest/scatter.js": "47cbebdb1984f60161f640b04aade303f47a71aba6bd4f9efa15e73b7362fac9",
     "src/consolidation/landscape/placement/overrides.js": "7ea9d3d28424ac5391898a74bead870e869e2b6f3c785cde50b100fab1bbfdb7",
@@ -265,7 +265,7 @@
     "src/consolidation/landscape/render/export.js": "0b15389d68afc7b02d0f4d066c180bb7891b1a6020c54d9ad78bbd89108afa97",
     "src/consolidation/camera/labels/contours.js": "c81c4d08c4e722d671b5874f6150c6030deb3fced9be52a24b60e164d6eba16d",
     "src/consolidation/camera/editor/navigator.js": "e8fe60028f1509ea5abbee8926ef4f436c3d82355d161bdef056b272c0740d37",
-    "src/consolidation/editor/render/feedback.js": "55398e0265dc8324c352b4b8c3fb5ad836eedc876871e069b02137e2eea3a3e0",
+    "src/consolidation/editor/render/feedback.js": "548c36f2bbcf083d4a0882389a25f3d4947fc1e32163c1e411c82026c3a8f185",
     "src/consolidation/editor/render/presentation.js": "4c213fb6d7e9f0a0854343171358aa720e2561f7ce928f4ac0e9929a6a8da679",
     "src/native/preview-export.js": "1e80a20efc24c02b0e874c82515999cac83851145e58ce42069eeb8919325378",
     "src/consolidation/camera/ground/sampler.js": "cc7283eff3dabcfa2847f83916b99c74d68419738499ff8a7ce687cdecc91cb1",

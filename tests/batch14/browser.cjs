@@ -31,7 +31,7 @@ assert(['firefox','chromium'].includes(engine));
   const selectBuilding=async()=>{await p.mouse.click(315,285);await ui('building-height-range').waitFor()};
   const layer=async name=>{await click('view-layers');await click('layer-'+name);await click('layers-close')};
   const key=async value=>{
-   await click('settings');const details=p.locator('#nw-settings-panel details').first();
+   await click('settings');const details=ui('preferences');
    if(!await details.evaluate(n=>n.open))await details.locator('summary').click();
    if(value){await ui('pref-apply').fill(value);await click('pref-save');}
    else await click('pref-reset');
@@ -55,11 +55,11 @@ assert(['firefox','chromium'].includes(engine));
   }
   await gen();await selectBuilding();
   for(const k of ['d','ArrowRight']){
-   await press(k);const s=await peek();
+   await press(k);await p.waitForSelector('#nw-apply:enabled',{state:'attached'});const s=await peek();
    assert.equal(s.dx,'1');assert(s.canApply&&s.back);await click('cancel');await ui('map').focus();
   }
   await key('m');await gen();await selectBuilding();await press('ArrowRight');
-  const before=await peek();assert(before.canApply);await press('m');
+  await p.waitForSelector('#nw-apply:enabled',{state:'attached'});const before=await peek();assert(before.canApply);await press('m');
   const after=await peek();assert(!after.canApply);assert.equal(after.mini,before.mini);
   assert.equal(after.position.x,before.position.x+1);assert.equal(after.undo,1);
   await key('k');await gen();await click('add');await click('add-road');
@@ -79,12 +79,14 @@ assert(['firefox','chromium'].includes(engine));
   await ui('decor-search').fill('oak');await click('decor-oak');await press('Escape');
   await click('add');await click('add-forest');
   assert.match(await ui('status').textContent(),/Unlock Decor/);assert(await ui('scatter-panel').isHidden());
-  await click('inspector-toggle');await click('scatter-toggle');await click('scatter-new');
+  assert.equal(await ui('inspector-toggle').count(),0);
+  // Exercise the retained paint handlers separately from polygon creation.
+  await ui('scatter-toggle').evaluate(button=>button.click());await click('scatter-new');
   assert.match(await ui('scatter-message').textContent(),/Unlock Decor/);
-  await click('scatter-close');await click('card-close');
+  await click('scatter-close');
   assert.equal((await peek()).undo,0);assert.equal((await peek()).decor,0);
   await layer('lock-decor');
-  const forest=async()=>{await click('add');await click('add-forest');await click('scatter-new')};
+  const forest=async()=>{await ui('scatter-toggle').evaluate(button=>button.click());await click('scatter-new')};
   await forest();await click('scatter-close');await press('Escape');
   assert(await ui('scatter-resume').isVisible());await click('add');
   assert(await ui('scatter-panel').isVisible());assert(await ui('scatter-review').isEnabled());
@@ -98,11 +100,11 @@ assert(['firefox','chromium'].includes(engine));
   await p.mouse.click(332,208);await click('scatter-close');await click('scatter-resume');
   await click('scatter-review');assert.match(await ui('scatter-message').textContent(),/16 planted/);
   console.log('PASS UI-14 unpainted and painted drafts, Add, Escape, discard and resume');
-  await click('png-open');await p.waitForSelector('#nw-png-save:enabled',{timeout:30000});
+  await click('file');await click('file-png-open');await p.waitForSelector('#nw-png-save:enabled',{timeout:30000});
   await press('d');assert(await ui('scatter-apply').isEnabled());
   await press('Escape');await ui('png-dialog').waitFor({state:'hidden',timeout:4000});
   assert(await ui('scatter-apply').isEnabled());assert.equal((await peek()).undo,0);
-  assert.equal((await peek()).focus,'nw-png-open');
+  assert.equal((await peek()).focus,'nw-file');
   await click('scatter-apply');assert.equal((await peek()).decor,16);assert.equal((await peek()).undo,1);
   await click('scatter-close');await click('undo');assert.equal((await peek()).decor,0);
   console.log('PASS UI-06 UI-15 locked Decor, Export Escape, 16 plants and Undo');

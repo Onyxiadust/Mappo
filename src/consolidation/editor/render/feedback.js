@@ -166,6 +166,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  const terrainStart=measureTerrain?performance.now():0;
  let rel10dField=null,riverContours=null;
  const climbs=new Map();
+ // Highlight redraws share the full pass's lighting profile, even when
+ // the terrain and bank pixels already exist on the backing canvas.
+ const bankLighting=terrainMode==='relief'&&terraces.length&&roads.length&&carriers?.banks&&ctx.createLinearGradient;
  let bankLight=null;
  function prepareDrape(){
   const surface=groundRoads(rel10dField,roads,plan.junctions,wallShare);
@@ -782,7 +785,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   // distance keeps the tint continuous when the route changes direction.
   const strength=.47*Math.min(1,r.grade/16);
   const landing=Math.min(.28,r.width/climb.length);
-  const stops=bankLight?[[0,0],[landing,0],[.34,-.12],[.5,0],[.66,.15],[1-landing,0],[1,0]]:
+  const stops=bankLighting?[[0,0],[landing,0],[.34,-.12],[.5,0],[.66,.15],[1-landing,0],[1,0]]:
    [[0,0],[.12,-.29],[.46,-.04],[.82,.32],[.94,.19],[1,0]];
   function tint(t){
    let i=1;while(i<stops.length-1&&t>stops[i][0])i++;
@@ -1005,7 +1008,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
  }
  // Draw after the reusable terrain and before every road, deck and junction.
- if(terrainMode==='relief'&&terraces.length&&roads.length&&carriers?.banks)
+ if(bankLighting)
   bankLight=carriers.banks(ctx,roads,terraces,xy,offscreen,carrierStyled);
  for(const r of roads)if(r.incline)rampWalls(r);
  for(const r of roads){checkInput?.();roadSurface(r);}

@@ -44,8 +44,7 @@ async function exercise(page){
  };
  const empty=await history();
  assert.equal(empty.bytes,0);
- await click('add');
- await click('add-forest');
+ await click('scatter-toggle');
  await click('scatter-new');
  const key=await ui('scatter-source').inputValue();
  const inspect=()=>page.evaluate(sourceKey=>window.Mappo.world.inspectScatter({sourceKey}).instances,key);
@@ -102,8 +101,7 @@ async function exercise(page){
 
  // Hide a live instance by clicking its actual center. The editable trees must survive.
  const camera=JSON.parse(await downloadMap()).workspace.view.camera;
- await click('add');
- await click('add-forest');
+ await click('scatter-toggle');
  await ui('scatter-source').selectOption(key);
  const rock=rocks.reduce((a,b)=>a.radius>b.radius?a:b);
  const box=await ui('map').boundingBox();
@@ -142,8 +140,7 @@ async function exercise(page){
  sameMap(JSON.parse(await archive()),cleared);
  assert.deepEqual(await history(),empty);
  assert.deepEqual(await inspect(),remaining);
- await click('add');
- await click('add-forest');
+ await click('scatter-toggle');
  await ui('scatter-source').selectOption(key);
  await click('scatter-restore');
  const restoring=await review();
@@ -181,7 +178,7 @@ async function run(){
  const browser=await require('playwright')[engine].launch(config);
  try{
   const page=await browser.newPage({offline:true,serviceWorkers:'block',viewport:{width:1432,height:1000}});
-  const errors=[],url=pathToFileURL(file).href;
+  const errors=[],url=pathToFileURL(file).href+'?layout=full-controls';
   page.on('pageerror',e=>{console.error(e);errors.push(e.message);});
   page.on('request',r=>{if(r.url()!==url&&!/^(data|blob):/.test(r.url()))errors.push(r.url());});
   page.on('websocket',s=>errors.push(s.url()));

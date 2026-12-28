@@ -64,9 +64,11 @@ async function exercise(page){
  };
  // Drag the actual object. Only its replacement should enter the archive.
  await page.mouse.move(...at(0,0));
+ await page.keyboard.down('q');
  await page.mouse.down();
  await page.mouse.move(...at(8,0),{steps:4});
  await page.mouse.up();
+ await page.keyboard.up('q');
  await card.waitFor({state:'visible'});
  assert.equal(await card.locator('#yard-title').textContent(),'Grass tuft');
  const moved=await archive();
@@ -132,7 +134,7 @@ async function exercise(page){
  assert.equal(bench.independent,true);
  same(added,{...hidden,canvas:{...hidden.canvas,decorations:[...base.canvas.decorations,bench]}});
  assert.equal(await records(),count+2);
- await click('png-open');
+ await click('file');await click('file-png-open');
  await ui('png-preview').waitFor({state:'visible'});
  const png=await download('png-save');
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');

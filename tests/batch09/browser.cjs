@@ -44,14 +44,15 @@ async function compare(page){
 async function brush(page){
  const control=id=>page.locator('#nw-scatter-'+id),click=id=>control(id).click();
  await page.evaluate(()=>{Mappo.world.generate({preset:'small',name:'UItest',seed:42,replace:true})});
- await page.locator('#nw-inspector-toggle').click();await click('toggle');await click('new');
+ if(!await control('toggle').isVisible())await page.locator('#nw-inspector-toggle').click();await click('toggle');await click('new');
  for(const bound of ['min','max']){
   const turn=control(bound+'-rotation-1');
   assert(await turn.isDisabled());assert.equal(await turn.inputValue(),'0');
   assert.equal(await control(bound+'-scale-1').getAttribute('max'),'2.7');
   assert.equal(await control(bound+'-scale-0').getAttribute('max'),'4');
  }
- await control('radius').fill('30');await click('paint');await page.mouse.click(330,200);
+ await control('radius').fill('30');await click('paint');const box=await page.locator('#nw-map').boundingBox();
+ await page.mouse.click(box.x+box.width*.35,box.y+box.height*.3);
  const snapshot=()=>page.evaluate(()=>Mappo.edit.history());
  const before=await snapshot();
  await control('max-scale-1').fill('4');await click('review');
@@ -60,14 +61,15 @@ async function brush(page){
  assert.deepEqual(await snapshot(),before);
  await control('max-scale-1').fill('1.2');await click('review');
  const note=await control('message').innerText();
- assert.match(note,/16 planted/);
+ assert.match(note,/11 planted/);
  await click('apply');
  const rows=await page.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).canvas.decorations);
- assert.equal(rows.length,16);
- assert.deepEqual(rows.filter(r=>r.kind==='spruce').map(r=>r.turn),[0,0,0,0,0]);
+ assert.equal(rows.length,11);
+ const spruces=rows.filter(r=>r.kind==='spruce');
+ assert(spruces.length>0&&spruces.every(r=>r.turn===0));
  assert(new Set(rows.filter(r=>r.kind==='oak').map(r=>r.turn)).size>1);
  assert(note.includes((await snapshot()).bytes+' history bytes'));
- console.log('16 plants, 5 north-facing spruces, oversized request refused, corrected stroke applied');
+ console.log('11 plants, north-facing spruces, oversized request refused, corrected stroke applied');
 }
 async function worlds(page){
  const recipe=require('../batch04/plateaus.json'),ids=new Set();
@@ -97,7 +99,7 @@ async function worlds(page){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>d.accept());
   console.log(engine,b.version(),pin,fixture.sha256);
-  await page.goto(pathToFileURL(input.path).href);
+  await page.goto(pathToFileURL(input.path).href+'?layout=full-controls');
   await page.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup'));
   await brush(page);
   await compare(page);

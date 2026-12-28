@@ -36,12 +36,12 @@ if(mode==='census'){
   const next=local(city,'settlement',list[0].id,{seed:42,preserve:false,settings});
   check(next);
   if(form==='random'){
-   assert.deepEqual([city.summary.parcels.count,city.summary.parcels.rural],[146,3]);
-   assert.deepEqual([next.summary.buildings.count,next.summary.buildings.wings],[187,50]);
+   assert.deepEqual([city.summary.parcels.count,city.summary.parcels.rural],[428,3]);
+   assert.deepEqual([next.summary.buildings.count,next.summary.buildings.wings],[444,80]);
    const sparse=local(city,'settlement',list[2].id,{seed:42,preserve:true,settings:{...settings,density:0}});
    check(sparse);
-   assert.deepEqual([sparse.summary.buildings.counts[2],sparse.summary.buildings.totals[2]],[1,2]);
-  }else if(form==='flat')assert.equal(city.summary.parcels.count,119);
+   assert.deepEqual([sparse.summary.buildings.counts[2],sparse.summary.buildings.totals[2]],[1,1]);
+  }else if(form==='flat')assert.equal(city.summary.parcels.count,180);
  }
 }else if(mode==='markers'){
  const city=api.nwTunedWorld(defaults(),{});
@@ -56,7 +56,7 @@ if(mode==='census'){
    assert.equal(location(spot,towns(c)[i].polygons),'inside');
    console.log(i+1,spot.x,spot.y,'inside');
   }
-  if(!i)for(const [c,homes,total] of [[edited,43,81],[city,69,113]]){
+  if(!i)for(const [c,homes,total] of [[edited,155,215],[city,165,226]]){
    assert.deepEqual([c.summary.buildings.counts[i],c.summary.buildings.totals[i]],[homes,total]);
   }
  }

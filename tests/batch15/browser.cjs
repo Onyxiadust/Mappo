@@ -49,7 +49,7 @@ assert(['firefox','chromium'].includes(engine));
    await p.mouse.click(780,320);
    assert(await ui('apply').isEnabled());
    const rows=(await ui('effects').textContent()).trim().split('\n');
-   assert.equal(rows.length,7,rows.join(' '));assert(rows.some(v=>v.includes('road')));
+   assert.equal(rows.length,7,rows.join(' '));assert(rows.some(v=>/road/i.test(v)));
    assert.equal(await archive(),initial);
   };
   await review();await press('Escape');assert.equal(await archive(),initial);

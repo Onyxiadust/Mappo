@@ -32,9 +32,9 @@ test('hidden commands cannot execute and descriptors cannot grant themselves aut
 test('contextual facts show accepted kind-specific information without modifying records',()=>{
  const info={id:'j',kind:'junction',origin:'authored',geometry:{position:{x:1,y:2}},payload:{},relations:[],locks:['pose']};
  const world={entities:[{id:'r1',kind:'road',payload:{startId:'j',endId:'other'}},{id:'r2',kind:'road',payload:{startId:'other',endId:'j'}}]};
- const before=structuredClone({info,world});const rows=new Map(nwInspectorFacts(info,[],world));assert.equal(rows.get('Position'),'1, 2 m');assert.equal(rows.get('Incident roads'),'2');assert.equal(rows.get('Direct locks'),'pose');
+ const before=structuredClone({info,world});const rows=new Map(nwInspectorFacts(info,[],world));assert.equal(rows.get('Position'),'1, 2 m');assert.equal(rows.get('Connected roads'),'2');assert.equal(rows.get('Locks'),'Pose');
  assert.deepEqual({info,world},before);
- const group=new Map(nwInspectorFacts(null,[{kind:'parcel'},{kind:'parcel'},{kind:'building'}],world));assert.equal(group.get('Kinds'),'2 parcel · 1 building');
+ const group=new Map(nwInspectorFacts(null,[{kind:'parcel'},{kind:'parcel'},{kind:'building'}],world));assert.equal(group.get('Kinds'),'2 Parcel · 1 Building');
  assert.match(new Map(nwInspectorFacts(null,[],world)).get('Selection'),/Click an object/);
 });
 

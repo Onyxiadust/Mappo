@@ -13,7 +13,7 @@ import {nwVertexGuide,nwPhysicalBoundarySide,nwExteriorGripLayout,nwBoundaryDisp
 import {verifyScoutWitnesses} from './native-browser-tiers.mjs';
 import {qualifyRotationApi,verifyRotationWitnesses} from './native-browser-rotation.mjs';
 import {verifyNativePreview} from './native-playable.mjs';
-import {nwCanonicalWorldBytes} from '../../src/native/world-archive.js';
+import {nwCanonicalWorldBytes} from '../../src/native/engine/world-archive.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 import {RC_COHORT,rcFixture} from './native-cartography-cohort.mjs';
 const dir=new URL('../../artifacts/native-preview/',import.meta.url);

@@ -14,10 +14,28 @@ const native=join(root,'src/native');
 const engine=join(native,'engine');
 const frozen=join(import.meta.dirname,'frozen');
 const original=new Set(['world-matching.js','world-palette.js','world-transformation.js','world-land.js','world-artwork-updates.js','world-artwork-pack.js','world-relationships.js','preview-host.js','world-archive.js','world-history-bytes.js',
+ 'world-facts.js',
+ 'world-water.js',
  'world-artwork.js','world-canvas.js','world-replication.js','world-scatter.js','world-structure.js','world-geometry.js']);
 // These view modules are outside the 57-file engine manifest. Their original
 // bytes belong only to historical reconstruction, never to a current preview.
 const views=new Map([
+ ['civilized-world.js','d1c79fc87a0d982e3fec9798f50b73aa474696fd17a97087766be27fbe448ad7'],
+ ['first-settlements.js','1218666af250cb1ec177c96289b9ed3913e2d26da0483025d796770a0819510a'],
+ ['local-streets.js','08635faa1383b97ad47107881eb00f29a0327db2fda94725d2404adaf495f26b'],
+ ['preview-contextual-inspector.js','c1f1194da598c8f3eb0ee05a283fbf2b3de5132c9abca182aba5813e55d0eba4'],
+ ['preview-generation.js','4a5c63d85e5a2454cc8867a9c227ebbd39afa5260f19a29126ba82be04e34512'],
+ ['preview-intelligence.js','b08973874c2869a8b0b61dd9f0e2943b331b73fb1d1a268e62ad39da5ca44b27'],
+ ['preview-matching-editor.js','d5f8431a06492e4c1ba1cbef7fd67757fc390cca8aa5eeb49cc33d24e55a6736'],
+ ['street-parcels.js','5a6bd8e6c7c9569fdf5787d74e8b06771f795fc972d8bf07480d13dda44543d1'],
+ ['studio-controls.js','7f2c5930b1311a96a9cb79f3215a05f3bbe62937ca99dced790eab706639192f'],
+ ['studio-help.js','b1c49ecafa31e72e80949351ed1059abb137d8ad098c955409e21945bcdbed4d'],
+ ['studio-options.js','1b782aef0bef1cb5bf8361cd9353b24832b65f3993401bbe7e4c783f7af2cc34'],
+ ['studio-progress.js','42336cc28da00a294aebfa335edddcc2275d211ae993bd0d5e36763f4475727c'],
+ ['studio-shell.js','fd29764a8885e168a1684dd0fb2bf9c21879a920bb8313d486225d0d986a12c2'],
+ ['studio-worker.js','1f884550e7354129792fe5294abe42724e0ce9feefbbf54f132217e77c0c2fb0'],
+ ['terraces.js','e59f92fb4f77fb954dcfceccaeab822ff7db5b2f68bc7cc9ca767a87d67b0a65'],
+ ['world-buildings.js','d4e0269e07344fa84a7ed6e9b4b6b20e29e4cab9c4a27677b476e2a097bac7c9'],
  ['preview-export.js','e22c4c99fb7cfc69f849fe5c0d15bc4dcad5e273e2dbf4f83a80423c62cab81a'],
  ['preview-building-placement.js','28e5dd5a7d1fe3552c1bcccfc9232d89178412d2c02c14c037a3bcc3ec8668cb'],
  ['preview-style-exchange.js','6ac2d10f11c007026616e0e681ecd3f5aca5b7e0a9091647dd6c1b77374780b3'],

@@ -118,7 +118,11 @@ def exercise(page, report, captures, fixture_control=None):
     def png(label,extent,width,height):
         # Read back the real download. Encoded bytes can vary across
         # platforms, so compare exact decoded RGBA to the native preview.
-        ui('png-open').click()
+        if ui('png-open').is_visible():
+            ui('png-open').click()
+        else:
+            ui('file').click()
+            ui('file-png-open').click()
         preview=ui('png-preview')
         preview.wait_for(state='visible',timeout=120000)
         ui('png-extent').select_option(extent)

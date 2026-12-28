@@ -13,7 +13,7 @@ async function run(){
   const p=await browser.newPage({offline:true}),errors=[];
   p.on('pageerror',err=>errors.push(err.message));
   p.on('console',m=>{if(m.text().startsWith('OBS '))console.log(m.text().slice(4))});
-  await p.goto(pathToFileURL(file).href);
+  await p.goto(pathToFileURL(file).href+'?layout=full-controls');
   await p.waitForFunction(()=>window.Mappo&&document.querySelector('#nw-map').dataset.rwPrimed==='true');
   await p.setViewportSize({width:1280,height:800});
   await p.evaluate(()=>{
@@ -97,7 +97,7 @@ async function run(){
    throw Error('unsupported frame accepted');
   },b.id);
   assert.deepEqual(await current(),before);
-  await p.locator('#nw-inspector-toggle').click();
+  if(!await p.locator('#nw-stamps-toggle').isVisible())await p.locator('#nw-inspector-toggle').click();
   await p.locator('#nw-stamps-toggle').click();
   await p.locator('#nw-image-file').setInputFiles({name:'red.png',mimeType:'image/png',buffer:Buffer.from(c,'base64')});
   await p.waitForFunction(()=>!document.querySelector('#nw-image-attach').disabled);

@@ -62,7 +62,7 @@ function harness(opening, idle=true) {
       const surface={width:1,height:1,ownerDocument:doc,getContext:()=>pen};
       const pen={
         canvas:surface,isContextLost:()=>false,
-        fillRect:wrote,
+        fillRect:wrote,clearRect:wrote,
         drawImage(src) {
           assert(!src.closed&&src.width>1&&src.height>1,'Reused a released image');
           wrote();

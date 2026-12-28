@@ -58,10 +58,10 @@ assert(['firefox','chromium'].includes(engine));
   const mode=process.argv[5]??'all';
   assert(['all','edits','reset'].includes(mode));
   if(mode!=='reset'){
-   await open();await ready();
+   await open();await ready();await sel('file').setInputFiles(require('./world42.cjs'));await ready();
    await pick(277.816,-368.003);await sel('lake-size').fill('90');await apply();
    await pick(-32,-92.3);await btn('road-tone-sand');await apply();
-   await pick(423.209,338.913);
+   await pick(-58.882,363.081);
    const previous=await sel('wild-result').innerText();
    await sel('forest-density').press('Home');await apply();
    assert.notEqual(previous,await sel('wild-result').innerText());
