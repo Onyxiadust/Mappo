@@ -54,3 +54,24 @@ Royal Restoration reuses the same sealed preview for direct browser suites and t
 Desktop file access, packaging, IPC and security changes stay on the complete route. Security Sentinel checks both lockfiles for high and critical advisories on each draft push. Dependency audit failures block that check. The desktop lock policy also requires exact versions, registry URLs, SHA-512 integrity and no install hooks. Update audited runtime archive pins alongside an Electron upgrade.
 
 Run the routing and evidence checks with `node --test tests/rf02/*.test.mjs`. For a workflow replay, restore the exact preview through scripts/development/preview-evidence.mjs, install the dependencies described above and run `bash desktop/ci/linux.sh desktop/archives artifacts/desktop-run` from the root with the workflow identity and producer outputs. The output directory must be fresh. Linux evidence does not certify Windows, a release, or a full hosted qualification.
+
+## Windows test distribution
+
+Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The archive contains the guide and BUILD.json with the source revision and editor identity. It is unsigned.
+
+The Windows worker checks the receipt digest, source, preview, run, producer attempt and Linux application archive hash before starting the EXE. It looks for the expected responsive window, launches a second instance, checks the first survives, closes it and opens it again. A separate stock runtime exercises the packaged ASAR with simulated dialogs. This driver has no entry point in the packaged product. It uses a disposable Windows profile and a separate folder for test maps. Only run it on a clean hosted Windows runner. Both Linux and Windows must reopen the saved copy in a fresh process.
+
+The Willowmere fixture is an unedited Schema 12 export from the RST-04 desktop wrapper using RL-17. Its SHA-256 is checked before testing. Saving a copy must retain the entire archive except savedAt. Schema 11 and 13 variants must leave the project and save destination intact. This is a compatibility test, with no migration or schema change.
+
+From the repository root run the following local controls.
+
+```sh
+node --test tests/rf02/*.test.mjs tests/rf03/*.test.mjs
+python3 -B tests/rf03/distribution_test.py
+```
+
+For the complete packaging replay, use a clean checkout, Python 3.11 or later, the verified restored editor and the workflow environment. Install desktop dependencies as above and supply the pinned Windows archive in desktop/archives. Run `python3 -B desktop/packaging/distribution.py desktop/archives artifacts/windows` with a fresh output directory. Reproducibility is checked within the same toolchain.
+
+## Release decision
+
+The one-day Windows input artifact is a draft test build. The Windows evidence contains the matching archive checksum, run and producer. Match these to the same candidate's Linux evidence, Security Sentinel and completed native qualification. A failed or absent check leaves the candidate unqualified. Before distribution, test installation, upgrade, native file dialogs, write conflicts, scaling and recovery on a supported Windows PC. Preserve a previous build and project backups. Roll back by closing the app and opening a map copy in the previous build. Signing, Steam upload and public release are separate owner decisions. These jobs have read-only repository permissions and perform no publishing.

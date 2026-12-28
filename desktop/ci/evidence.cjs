@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {readFileSync,writeFileSync} = require('node:fs');
+const {readFileSync,writeFileSync,appendFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {digest,editor} = require('../policy.cjs');
 const {version,runtime} = require('../packaging/runtime.cjs');
@@ -19,7 +19,7 @@ function results(read) {
   assert.equal(units,count('pass'));
   for(const key of ['fail','skipped','cancelled','todo'])assert.equal(count(key),0,key);
   assert.match(read('boot.log'),/^PASS packaged Linux runtime launched a renderer with the expected isolated session$/m);
-  const tasks=['first','restore','import','edit','camera','studio','native','guard'];
+  const tasks=['first','restore','import','edit','camera','studio','native','guard','compat','reopen'];
   for(const task of tasks) {
     const lines=read('runs/'+task+'.log').split(/\r?\n/).filter(s=>s.startsWith('SUCCESS '));
     assert.deepEqual(lines,['SUCCESS '+task]);
@@ -44,6 +44,7 @@ async function report(folder,env) {
     previewDigest:env.MAPPO_ARTIFACT_DIGEST,editor,dependencies:check(),
     electron:version,runtime:runtime('linux'),asarSha256:digest(readFileSync(join(resources,'app.asar'))),passed};
   writeFileSync(join(folder,'desktop.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
+  if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'asar='+data.asarSha256+'\n');
   console.log('Verified Linux desktop',JSON.stringify(passed));
 }
 module.exports={results};

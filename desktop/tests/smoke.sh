@@ -25,3 +25,5 @@ runElectronCase edit movement
 runElectronCase camera travel
 runElectronCase studio draft
 runElectronCase native documents
+runElectronCase compat upgrade
+runElectronCase reopen upgrade

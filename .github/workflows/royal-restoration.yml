@@ -30,7 +30,8 @@ jobs:
         run: |
           test "$(node --version)" = v22.23.5
           test "$(npm --version)" = 10.9.9
-          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs
+          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs tests/rf03/*.test.mjs
+          python3 -B tests/rf03/distribution_test.py
           python3 -B tests/rdg03/test_assess.py
       - name: Verify the current preview locator
         run: node --test tests/rdg11/locator.test.mjs
@@ -287,6 +288,8 @@ jobs:
 
   desktop-linux:
     name: Linux Electron / verified editor
+    outputs:
+      asar: ${{ steps.smoke.outputs.asar }}
     needs: [route, preview]
     if: needs.route.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
@@ -323,16 +326,93 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/desktop-python"
           "$RUNNER_TEMP/desktop-python/bin/python" -m pip install psutil==7.2.2
           echo "$RUNNER_TEMP/desktop-python/bin" >> "$GITHUB_PATH"
-          version=$(node -p "require('./desktop/packaging/runtime.cjs').version")
-          zip=$(node -p "require('./desktop/packaging/runtime.cjs').runtime('linux').filename")
-          mkdir "$RUNNER_TEMP/archives"
-          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 120 \
-            "https://github.com/electron/electron/releases/download/v$version/$zip" -o "$RUNNER_TEMP/archives/$zip"
+          node desktop/ci/fetch-runtime.cjs linux "$RUNNER_TEMP/archives"
       - name: Package and exercise sandboxed Electron on disposable profiles
+        id: smoke
         run: bash desktop/ci/linux.sh "$RUNNER_TEMP/archives" "$RUNNER_TEMP/desktop"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: desktop-linux-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/desktop/desktop.json
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-package:
+    name: Verify reproducible Windows package
+    needs: [route, preview]
+    if: needs.route.outputs.tier == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    outputs:
+      digest: ${{ steps.pack.outputs.distribution }}
+      attempt: ${{ steps.pack.outputs.producer }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: artifacts/preview
+      - name: Verify the same editor and build two clean Windows packages
+        id: pack
+        run: |
+          set -euo pipefail
+          node scripts/development/preview-evidence.mjs restore preview artifacts/preview
+          node desktop/packaging/identity.cjs
+          node desktop/ci/dependencies.cjs
+          npm ci --prefix desktop --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          node desktop/ci/fetch-runtime.cjs win32 "$RUNNER_TEMP/archives"
+          python3 -B desktop/packaging/distribution.py "$RUNNER_TEMP/archives" "$RUNNER_TEMP/distribution"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/distribution/MappoStudio-win32-x64.zip
+            ${{ runner.temp }}/distribution/distribution.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows-smoke:
+    name: Windows executable and save compatibility
+    needs: [route, preview, windows-package, desktop-linux]
+    if: needs.route.outputs.tier == 'full'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      LINUX_ASAR_DIGEST: ${{ needs.desktop-linux.outputs.asar }}
+      DISTRIBUTION_DIGEST: ${{ needs.windows-package.outputs.digest }}
+      DISTRIBUTION_ATTEMPT: ${{ needs.windows-package.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows-input-${{ github.run_id }}-${{ needs.windows-package.outputs.attempt }}
+          path: ${{ runner.temp }}/distribution
+      - name: Fetch the pinned Windows test runtime
+        run: node desktop/ci/fetch-runtime.cjs win32 "$env:RUNNER_TEMP/archives"
+      - name: Check the actual executable and exercise maps on Windows
+        run: python -B desktop/packaging/windows.py "$env:RUNNER_TEMP/archives" "$env:RUNNER_TEMP/distribution" "$env:RUNNER_TEMP/check"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/check/windows.json
+            ${{ runner.temp }}/distribution/distribution.json
           if-no-files-found: error
           retention-days: 7

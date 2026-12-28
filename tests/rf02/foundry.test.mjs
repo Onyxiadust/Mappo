@@ -84,9 +84,9 @@ test('no missing, duplicate, skipped or substituted desktop results earn credit'
   const logs={'unit.tap':'# tests 27\n# pass 27\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0',
     'boot.log':'PASS packaged Linux runtime launched a renderer with the expected isolated session',
     'runs/standalone.log':'PASS offline standalone Chromium 1.2 read the Electron save, edited and saved a changed project'};
-  for(const task of ['first','restore','import','edit','camera','studio','native','guard'])
+  for(const task of ['first','restore','import','edit','camera','studio','native','guard','compat','reopen'])
     logs['runs/'+task+'.log']='SUCCESS '+task;
-  assert.equal(evidence.results(p=>logs[p]).tasks.length,8);
+  assert.equal(evidence.results(p=>logs[p]).tasks.length,10);
   for(const file of Object.keys(logs))assert.throws(()=>evidence.results(p=>p===file?'':logs[p]));
   for(const field of ['todo','skipped','fail','cancelled'])
     assert.throws(()=>evidence.results(p=>logs[p].replace(field+' 0',field+' 1')));
@@ -96,7 +96,7 @@ test('no missing, duplicate, skipped or substituted desktop results earn credit'
 test('Linux consumes the verified artifact with read-only pinned actions and publishes only a receipt',()=>{
   const workflow=read('.github/workflows/royal-restoration.yml');
   assert.deepEqual(workflowFindings(workflow),[]);
-  const linux=workflow.split('\n  desktop-linux:\n')[1];
+  const linux=workflow.split('\n  desktop-linux:\n')[1].split('\n  windows-package:')[0];
   assert(linux.includes("if: needs.route.outputs.desktop == 'true'"));
   assert(workflow.includes("if: needs.route.outputs.tier != 'fast' || needs.route.outputs.desktop == 'true'"));
   assert(linux.includes('needs: [route, preview]'));

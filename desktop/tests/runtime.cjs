@@ -5,6 +5,12 @@ const {app,dialog,BrowserWindow}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const [archive,folder,mode]=process.argv.slice(-3);
+if(process.platform==='win32'){
+  // The test-only host gets a disposable profile, including across restarts.
+  const profile=path.join(folder,'profile');
+  fs.mkdirSync(profile,{recursive:true});
+  app.setPath('appData',profile);
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const errors=[],workers=new Set(),choices=[],closeEvents=[];
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -71,6 +77,8 @@ app.on('browser-window-created',(_,win)=>{
    const env=await run('[location.origin,isSecureContext,typeof require,typeof process,typeof crypto.subtle,typeof indexedDB,typeof Worker,typeof OffscreenCanvas]');
    console.log('Runtime',process.versions.electron,process.versions.chrome,process.platform,mode,env);
    assert.deepEqual(env,['mappo://editor',true,'undefined','undefined','object','object','function','function']);
+   if(mode==='compat'||mode==='reopen')
+     await require('./compat.cjs')({mode,folder,run,wait,get,click,dialog});
    if(mode==='native')await require('./native.cjs')({run,win,wait,get,dialog,folder,click,sleep});
    if(mode==='first'){
      const img=await page.capturePage();assert(!img.isEmpty());fs.writeFileSync(path.join(folder,'first.png'),img.toPNG());
@@ -197,6 +205,8 @@ app.on('browser-window-created',(_,win)=>{
    }
    if(mode==='edit')assert(workers.has('Mappo Placement'));
    console.log('Workers',Array.from(workers).sort());assert.deepEqual(errors,[]);
+   if(process.platform==='win32')
+     fs.writeFileSync(path.join(folder,mode+'.result'),JSON.stringify({mode,platform:process.platform,electron:process.versions.electron}),{flag:'wx'});
    console.log('SUCCESS',mode);clearTimeout(timer);app.exit(0);
  }
  page.once('did-finish-load',()=>test().catch(die));

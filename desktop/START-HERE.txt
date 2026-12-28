@@ -21,7 +21,7 @@ Checkpoints are separate. Settings > Map recovery must be enabled each session.
 The desktop profile remains under %APPDATA%\MappoStudio-RST-02.
 PNG, diagnostics and other exports still use downloads.
 
-Tested in headless Linux Electron with simulated dialog choices. The Windows executable,
-native dialogs and on-device file replacement still need Windows testing.
+This is a test build. Automated file tests use simulated dialog choices. Verify native
+dialogs and file replacement on a test copy before using a project you care about.
 Keep your backups. To roll back, close this build and open a map copy with the previous
 prototype or the standalone HTML. The browser version continues to download copies.

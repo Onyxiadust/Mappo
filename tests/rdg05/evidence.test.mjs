@@ -96,8 +96,8 @@ test('lightweight controls share the planner and long Crownreach replay has a de
   const workflow=read('.github/workflows/royal-restoration.yml');
   const route=workflow.slice(workflow.indexOf('\n  route:'),workflow.indexOf('\n  history:'));
   assert.match(route,/^    timeout-minutes: 5$/m);
-  assert.equal(workflow.match(/^    timeout-minutes: 15$/gm)?.length,7);
-  assert.equal(workflow.match(/^    runs-on: ubuntu-24\.04$/gm)?.length,8);
+  assert.equal(workflow.match(/^    timeout-minutes: 15$/gm)?.length,9);
+  assert.equal(workflow.match(/^    runs-on: ubuntu-24\.04$/gm)?.length,9);
   assert(!route.includes('if:'));
   for(const name of ['locator','bounds']){
     const command='run: node --test tests/rdg11/'+name+'.test.mjs';
