@@ -1,0 +1,27 @@
+MappoStudio  |  Windows x64 prototype
+
+Close earlier versions. Use Extract All into a fresh folder and run MappoStudio.exe.
+Keep all application files together. Use a separate project folder and test with copies.
+This build is unsigned. Keep Windows security protections enabled.
+
+File > Open map     Ctrl+O          Choose a saved map.
+File > Save map     Ctrl+S          Save applied changes to this file.
+File > Save As      Ctrl+Shift+S    Choose a new destination for future saves.
+
+The first save of a new, generated, sample or recovered map asks for a location.
+Use a name ending in .mappo.json. Save As switches the active file only after success.
+Opening a map from disk makes that file the Save destination. Use Save As first to
+keep the original. Cancelling an Open or Save As keeps your previous file selected.
+If you choose Save As at a replacement prompt, repeat Open when you are ready.
+
+Wait for the save confirmation. Finish any pending edit and save again to include it.
+If another application changes the file, choose Save As and use a different name.
+Use a local NTFS folder. Avoid simultaneous writers and folders being synchronized.
+Checkpoints are separate. Settings > Map recovery must be enabled each session.
+The desktop profile remains under %APPDATA%\MappoStudio-RST-02.
+PNG, diagnostics and other exports still use downloads.
+
+Tested in headless Linux Electron with simulated dialog choices. The Windows executable,
+native dialogs and on-device file replacement still need Windows testing.
+Keep your backups. To roll back, close this build and open a map copy with the previous
+prototype or the standalone HTML. The browser version continues to download copies.

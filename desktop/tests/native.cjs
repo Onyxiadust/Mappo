@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+module.exports=async({run,win,wait,get,dialog,folder,click,sleep})=>{
+ const file=name=>path.join(folder,name+'.mappo.json');
+ const a=file('Native village'),b=file('Second town'),bad=file('truncated'),c=file('Late save');
+ const status=()=>run('document.getElementById("nw-status").textContent');
+ const dirty=()=>run('!window.dispatchEvent(new Event("beforeunload",{cancelable:true}))');
+ const hotkey=(key,shiftKey=false)=>run('window.dispatchEvent(new KeyboardEvent("keydown",{bubbles:true,cancelable:true,ctrlKey:true,key:'+JSON.stringify(key)+',shiftKey:'+shiftKey+'}))');
+ const waitFor=async s=>{
+  try{await wait('document.querySelector("#nw-status").textContent.includes('+JSON.stringify(s)+')',6000)}
+  catch(e){console.error('LAST STATUS',await status());throw e}
+ };
+ const edit=name=>run('(()=>{const id=JSON.parse(Mappo.world.exportArchive()).project.world.entities.find(e=>e.kind==="building").id;const r=Mappo.edit.preview({operation:"building-label",targetId:id,label:'+JSON.stringify(name)+'});Mappo.edit.apply(r.reviewId,[id]);return true})()');
+ const project=f=>JSON.parse(fs.readFileSync(f)).project;
+ let saves=0,opens=0;
+ let target=a,source=a;
+ dialog.showSaveDialog=async()=>{saves++;return target?{filePath:target}:{canceled:true}};
+ dialog.showOpenDialog=async()=>{opens++;return source?{filePaths:[source]}:{canceled:true}};
+ await edit('First');assert(await dirty());
+ await hotkey('s');await waitFor('Saved revision');assert(!await dirty());
+ assert.deepEqual(project(a),await get());const first=fs.readFileSync(a);
+ await edit('Second');target=b;await click('file');await click('file-save-as');await waitFor('Second town');
+ assert.deepEqual(fs.readFileSync(a),first);assert.deepEqual(project(b),await get());assert(!await dirty());
+ await edit('Third');target=null;await hotkey('s',true);await waitFor('Save cancelled');assert(await dirty());
+ await hotkey('s');await waitFor('Saved revision');assert.equal(saves,3);
+ assert.deepEqual(project(b),await get());assert.deepEqual(fs.readFileSync(a),first);
+ console.log('PASS Ctrl+S, Save As, cancelled Ctrl+Shift+S and correct destination');
+ await hotkey('o');await waitFor('Native archive opened');assert.deepEqual(await get(),project(a));
+ assert(!await dirty());
+ await edit('Fourth');await hotkey('s');await waitFor('Saved revision');
+ assert.equal(saves,3);assert.deepEqual(await get(),project(a));
+ source=null;await hotkey('o');await waitFor('Open cancelled');assert.equal(opens,2);
+ const original=await get();fs.writeFileSync(bad,'{"invalid":');source=bad;
+ await hotkey('o');await sleep(600);assert.deepEqual(await get(),original);assert(!await dirty());
+ await edit('Fifth');await hotkey('s');await waitFor('Saved revision');assert.equal(saves,3);
+ assert.deepEqual(project(a),await get());assert.equal(fs.readFileSync(bad,'utf8'),'{"invalid":');
+ console.log('PASS Ctrl+O, Save in place, cancelled and malformed open retained original destination');
+ await edit('Conflict');fs.writeFileSync(a,first);await hotkey('s');await waitFor('changed outside');
+ assert.deepEqual(fs.readFileSync(a),first);assert(await dirty());
+ const before=await get();
+ let release;
+ dialog.showSaveDialog=()=>new Promise(resolve=>{release=()=>resolve({filePath:c})});
+ await hotkey('s',true);
+ for(let i=0;i<50&&!release;i++)await sleep(40);
+ assert(release);await edit('Later revision');release();await waitFor('Newer edits');
+ assert.deepEqual(project(c),before);assert.notDeepEqual(await get(),before);assert(await dirty());
+ await hotkey('s');await waitFor('Saved revision');await sleep(350);
+ assert.deepEqual(project(c),await get());assert(!await dirty());
+ console.log('PASS external conflict, frozen revision and dirty guard across a delayed save');
+ const saved=fs.readFileSync(c);
+ await run('Mappo.world.importArchive({text:Mappo.world.exportArchive(),replace:true});true');
+ dialog.showSaveDialog=async()=>({canceled:true});
+ await hotkey('s');await waitFor('Save cancelled');
+ assert.deepEqual(saved,fs.readFileSync(c));assert(!win.isDestroyed());
+ console.log('PASS replacement session cannot silently overwrite previous document');
+};

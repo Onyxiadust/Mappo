@@ -1,0 +1,204 @@
+'use strict';
+// External test driver. Load the actual packaged main from its ASAR.
+// File dialog destinations and close choices are automated only in this process.
+const {app,dialog,BrowserWindow}=require('electron');
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const [archive,folder,mode]=process.argv.slice(-3);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const errors=[],workers=new Set(),choices=[],closeEvents=[];
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const die=e=>{console.error('FAIL',e.stack?.slice(0,1150)||e,errors,[...workers]);app.exit(1)};
+const timer=setTimeout(()=>die(Error('Timeout '+mode)),125000);
+dialog.showErrorBox=(title,message)=>die(Error(title+' '+message));
+dialog.showMessageBox=async(_,o)=>{errors.push(o.message);console.error(o.message);return {response:0}};
+dialog.showMessageBoxSync=(_,o)=>{if(o.defaultId!==0||o.cancelId!==0||!choices.length)errors.push(o.message);closeEvents.push(o.message);return choices.shift()??0};
+app.on('browser-window-created',(_,win)=>{
+ const page=win.webContents;
+ page.on('console-message',(info)=>{if(info.level==='error'){console.error('Renderer:',info.message.slice(0,240));errors.push(info.message.slice(0,140))}});
+ page.on('did-fail-load',(_,code,error)=>errors.push([code,error]));
+ page.on('render-process-gone',(_,info)=>errors.push(info.reason));
+ page.on('unresponsive',()=>console.error('Window unresponsive'));
+ const run=code=>page.executeJavaScript(code,true);
+ const wait=async(test,limit=18000)=>{
+   const end=Date.now()+limit;
+   do{if(await run('!!('+test+')'))return;await sleep(100)}while(Date.now()<end);
+   console.log(await run('document.querySelector("#nw-recovery-status").textContent'));throw Error('Timed out: '+test);
+ };
+ const click=k=>run('document.querySelector("#nw-'+k+'").click()');
+ const get=()=>run('JSON.parse(Mappo.world.exportArchive()).project');
+ async function take(id,cancel=false){
+   let resolve;
+   const ended=new Promise(r=>resolve=r);
+   page.session.once('will-download',(event,item)=>{
+     if(event.defaultPrevented)return resolve({state:'denied'});
+     const name=item.getFilename(),file=path.join(folder,name);
+     item.once('done',(_ev,state)=>resolve({state,name,file}));
+     if(cancel){item.cancel();return}
+     item.setSavePath(file);
+   });
+   await click(id);const res=await ended;
+   if(cancel)return res;
+   assert.equal(res.state,'completed');console.log('Downloaded',res.name,fs.statSync(res.file).size);
+   return fs.readFileSync(res.file);
+ }
+ async function input(id,filename,bytes){
+   const code='(()=>{const find=(r)=>r.querySelector("#'+id+'")||[...r.querySelectorAll("*")].map(t=>t.shadowRoot).filter(Boolean).map(find).find(Boolean);const el=find(document);if(!el)throw Error("file input missing");const dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(atob("'+bytes.toString('base64')+'"),c=>c.charCodeAt(0))],'+JSON.stringify(filename)+',{type:"application/json"}));el.files=dt.files;el.dispatchEvent(new Event("change",{bubbles:true}))})()';
+   return run(code);
+ }
+ async function checkpointPanel(){
+   await click('settings');await run('document.querySelector("#nw-backups").open=true');
+ }
+ async function confirmStay(){
+    const n=closeEvents.length;
+    choices.push(0);win.close();await sleep(400);
+    assert.equal(closeEvents.length,n+1);assert(!win.isDestroyed());assert(!choices.length);
+ }
+ async function test(){
+   win.setContentSize(1366,768);
+   const debug=page.debugger; debug.attach('1.3');
+   debug.on('message',(_ev,m,args)=>{
+     if(m==='Target.attachedToTarget'&&args.targetInfo.type==='worker'){
+       debug.sendCommand('Runtime.evaluate',{expression:'self.name',returnByValue:true},args.sessionId).then(x=>workers.add(x.result.value)).catch(()=>{});
+     }
+   });
+   await debug.sendCommand('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true});
+   await wait('window.Mappo&&!document.querySelector("#nw-startup")');
+   const prefs=page.getLastWebPreferences();
+   assert(prefs.sandbox&&prefs.contextIsolation&&!prefs.nodeIntegration&&prefs.webSecurity);
+   assert.equal(page.getURL(),'mappo://editor/index.html');
+   assert.equal(BrowserWindow.getAllWindows().length,1);
+   const env=await run('[location.origin,isSecureContext,typeof require,typeof process,typeof crypto.subtle,typeof indexedDB,typeof Worker,typeof OffscreenCanvas]');
+   console.log('Runtime',process.versions.electron,process.versions.chrome,process.platform,mode,env);
+   assert.deepEqual(env,['mappo://editor',true,'undefined','undefined','object','object','function','function']);
+   if(mode==='native')await require('./native.cjs')({run,win,wait,get,dialog,folder,click,sleep});
+   if(mode==='first'){
+     const img=await page.capturePage();assert(!img.isEmpty());fs.writeFileSync(path.join(folder,'first.png'),img.toPNG());
+     assert.equal((await get()).world.name,'High Pass');
+     for(const name of ['Cairnwick','Stonefall Crossing','Saltwind Bay','Willowmere']){
+       await click('file');await click('file-samples');
+       await run('Promise.all([...document.querySelectorAll("#nw-samples img")].map(i=>i.decode())).then(()=>true)');
+       await run('[...document.querySelectorAll("#nw-samples section button")].find(b=>b.textContent.startsWith('+JSON.stringify(name)+')).click()');
+       await wait('!document.querySelector("#nw-samples").open&&JSON.parse(Mappo.world.exportArchive()).project.world.name==='+JSON.stringify(name));
+       console.log('PASS opened',name);
+     }
+     const original=await get();
+     assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','open','save']);
+     const dest=path.join(folder,'electron.json');
+     dialog.showSaveDialog=async()=>({canceled:true});
+     await click('file');await click('file-save');
+     await wait('document.querySelector("#nw-status").textContent==="Save cancelled"');
+     assert.deepEqual(await get(),original);assert(!fs.existsSync(dest));
+     console.log('PASS cancelled native save retained project');
+     dialog.showSaveDialog=async()=>({canceled:false,filePath:dest});
+     await click('file');await click('file-save');
+     await wait('document.querySelector("#nw-status").textContent.startsWith("Saved revision")');
+     assert.deepEqual(JSON.parse(fs.readFileSync(dest)).project,original);
+     console.log('PASS first native Save and exact project');
+     await click('file');await click('file-png-open');await wait('!document.querySelector("#nw-png-save").disabled');
+     const png=await take('png-save');
+     assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');await click('png-close');
+     console.log('PASS PNG',png.readUInt32BE(16),png.readUInt32BE(20));
+     await click('settings');await run('document.querySelector("#nw-lag").open=true');
+     const report=JSON.parse(await take('lag-export'));
+     assert.equal(report.alpha.scriptSha256,Buffer.from(require('../packaging/identity.cjs').identity.scriptSha256,'base64').toString('hex'));
+     assert(!report.archive&&!report.failedActions&&!report.reproduction);
+     console.log('PASS diagnostics fingerprint and privacy');
+     await run('document.querySelector("#nw-settings-panel").hidePopover()');
+     await checkpointPanel();await click('recovery-enable');
+     await wait('document.querySelector("#nw-recovery-status").textContent.includes("Local checkpoint saved")');
+     console.log('PASS checkpoint saved');
+   }else if(mode==='restore'){
+     await checkpointPanel(); assert.equal(await run('document.querySelector("#nw-recovery-enable").checked'),false);
+     await wait('document.querySelector("#nw-recovery-status").textContent.includes("Willowmere")');await click('recovery-consent');
+     await wait('!document.querySelector("#nw-recovery-restore").disabled');await click('recovery-restore');
+     await wait('document.querySelector("#nw-recovery-status").textContent.includes("Latest checkpoint restored")');
+     assert.deepEqual(await get(),JSON.parse(fs.readFileSync(path.join(folder,'electron.json'))).project);
+     console.log('PASS restart, opt-in reset, checkpoint and restored project');
+   }
+   if(mode==='camera'){
+     const mouse=(type,x,y,extra={})=>debug.sendCommand('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1,...extra});
+     await mouse('mouseMoved',665,385);
+     for(const deltaY of [-460,-690,440,-880]){
+       await mouse('mouseWheel',665,385,{button:'none',deltaX:0,deltaY});
+       await sleep(160);await mouse('mousePressed',665,385);
+       for(let i=1;i<=5;i++)await mouse('mouseMoved',665+i*49,385+i*25,{buttons:1});
+       await sleep(190);await mouse('mouseReleased',910,510);await sleep(370);
+       if(workers.has('Mappo Ground'))break;
+     }
+     assert(workers.has('Mappo Ground'));assert(workers.has('Mappo Map Cache'));
+     console.log('PASS camera worker activity');
+   }
+   if(mode==='edit'){
+     await run(`(()=>{const d=JSON.parse(Mappo.world.exportArchive());
+        d.workspace={schemaVersion:2,view:{fitOnLoad:false,camera:{x:-19,y:-31,zoom:12}}};
+        Mappo.world.importArchive({text:JSON.stringify(d),replace:true});
+        document.getElementById('nw-auto-commit-gesture').checked=false;})()`);
+     const before=await get();
+     const {x,y}=await run('(()=>{const r=document.querySelector("#nw-map").getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()');
+     const mouse=(type,dx=0,dy=0,extra={})=>debug.sendCommand('Input.dispatchMouseEvent',{type,x:x+dx,y:y+dy,button:'left',clickCount:1,...extra});
+     await mouse('mousePressed');await mouse('mouseReleased');await sleep(160);
+     const key=type=>debug.sendCommand('Input.dispatchKeyEvent',{type,key:'q',code:'KeyQ',windowsVirtualKeyCode:81});
+     await key('keyDown');await mouse('mousePressed');await mouse('mouseMoved',30,5,{buttons:1});await mouse('mouseMoved',84,14,{buttons:1});
+     await wait('document.querySelector("#nw-placement-tip").dataset.state==="invalid"',9000);
+     await mouse('mouseReleased',84,14);await key('keyUp');await sleep(150);
+     assert.match(await run('document.querySelector("#nw-status").textContent'),/too close/);assert.deepEqual(await get(),before);
+     console.log('PASS Q-drag blocked on collision with unchanged project');
+     await mouse('mouseWheel',0,0,{button:'none',deltaX:0,deltaY:-460});await sleep(180);
+     await mouse('mousePressed');await mouse('mouseMoved',240,120,{buttons:1});await sleep(200);await mouse('mouseReleased',240,120);await sleep(500);
+     assert.deepEqual(await get(),before);
+     console.log('PASS zoom and pan did not edit the project');
+     await run(`(()=>{const id=JSON.parse(Mappo.world.exportArchive()).project.world.entities.find(e=>e.kind==='building').id;
+      const r=Mappo.edit.preview({operation:'building-label',targetId:id,label:'Prototype test'});
+      Mappo.edit.apply(r.reviewId,[id])})()`);
+     const edited=await get();assert.notDeepEqual(edited,before);
+     await confirmStay();assert.deepEqual(await get(),edited);console.log('PASS close guard retains edited project');
+     const closed=new Promise(resolve=>win.once('closed',resolve));choices.push(1);
+     app.once('window-all-closed',event=>event.preventDefault());
+     win.close();await closed;assert.equal(closeEvents.length,2);assert(!choices.length);
+     console.log('PASS explicit discard permits close');
+   }
+   if(mode==='studio'){
+     const original=await get();
+     await click('generation-studio');
+     const find=id=>'((function find(r){return r.querySelector("#earth-'+id+'")||[...r.querySelectorAll("*")].map(t=>t.shadowRoot).filter(Boolean).map(find).find(Boolean)})(document))';
+     const use=find('use');
+     const small=require('./seed.json');small.width=360;small.height=300;small.regionPlan.count=6;
+     await wait(find('file'));
+     for(const seed of [123,456]){
+       const target={...small,formatVersion:32,characterBase:28,settlementCharacter:{seed,locked:true}};
+       await input('earth-file','small.mountain.json',Buffer.from(JSON.stringify(target)));
+       await wait(use+' && !'+use+'.disabled',55000);
+     }
+     await confirmStay();
+     console.log('PASS modified Studio draft close guard');
+     await run('(()=>{const b='+use+';b.click();b.getRootNode().getElementById("earth-cancel").click()})()');
+     await wait(find('message')+'.innerText.includes("Opening cancelled")');
+     assert.deepEqual(await get(),original);console.log('PASS cancelled handoff left accepted project untouched');
+     await wait('!'+use+'.disabled');await run(use+'.click()');await wait('!document.querySelector("#nw-studio").open',40000);
+     const accepted=await get();assert.notDeepEqual(accepted,original);
+     assert.equal(accepted.schemaVersion,12);assert(accepted.world.entities.length);
+     console.log('PASS Use world',accepted.world.entities.length,'entities');
+     assert(workers.has('Mappo Generation Studio'));
+   }
+   if(mode==='import'){
+     const initial=await get();
+     await input('nw-open','bad.mappo.json',Buffer.from('{"invalid":'));
+     await wait('!document.querySelector("#nw-open").hasAttribute("aria-busy")');
+     assert.deepEqual(initial,await get());
+     console.log('PASS truncated input retained original project');
+     const content=fs.readFileSync(path.join(folder,'browser.json'));
+     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(folder,'browser.json')]});
+     await click('file');await click('file-open');
+     await wait('document.querySelector("#nw-status").textContent.includes("Native archive opened")');
+     assert.deepEqual(await get(),JSON.parse(content).project);
+     await run('document.querySelector("#nw-open").dispatchEvent(new Event("cancel"))');
+     assert.deepEqual(await get(),JSON.parse(content).project);console.log('PASS standalone map reopened and input cancellation retained map');
+   }
+   if(mode==='edit')assert(workers.has('Mappo Placement'));
+   console.log('Workers',Array.from(workers).sort());assert.deepEqual(errors,[]);
+   console.log('SUCCESS',mode);clearTimeout(timer);app.exit(0);
+ }
+ page.once('did-finish-load',()=>test().catch(die));
+});
+require(path.join(archive,'main.cjs'));
