@@ -1,8 +1,8 @@
 // local streets · local-streets.js
 import {
-  NW_LIMITS, nwBlockDistance, nwCheckWorldBox, nwCreateStructureMeter, nwDiagnosticCodeIs, nwGeoPointNearSegment,
+  NW_LIMITS, nwHillsideLayout, nwAppearanceDocumentCapabilities, guard, nwAutomaticTown, nwGeometryPathHitsPolygons, nwBlockDistance, nwCheckWorldBox, nwCreateStructureMeter, nwDiagnosticCodeIs, nwGeoPointNearSegment,
   nwGeometryPointLocation, nwGeometrySegmentsNear, nwIsCandidateRefusal, nwNeighborhood, nwOnMap,
-  nwRoadCentreline, nwSegmentRelation, nwStartGeneration, nwTownDocument,
+  nwRoadCentreline, nwSegmentRelation, nwReadGenerationDocument, nwStartGeneration, nwLedgerMeasure, nwTownDocument,
 } from "mappo:native";
 import {
   continuousRoadBand,
@@ -11,9 +11,9 @@ import {
   nwAdmitTown,
 } from "./studio.js";
 
-export function terraceStreets(city,p){
+export function terraceStreets(city,p,surveyed){
  const local=new Set(city.refill?[]:city.summary.towns?.roads??[]);
- for(const ids of city.streetGroups?.values()??[])for(const id of ids)local.add(id);
+ for(const ids of city.streetGroups?.values()??[])for(const id of ids)if(!surveyed.has(id))local.add(id);
  if(!local.size||!city.plan.areas.some(a=>a.kind==='terrainBand'))return city;
  try{return fit(city,p,local)}catch(e){
   if(nwIsCandidateRefusal(e)||nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED'))return city;
@@ -115,11 +115,14 @@ export function terraceStreets(city,p){
 }
 
 export function nwLocalStreets(network,p,layouts=null){
- return terraceStreets(nwStreetDraft(network,p,layouts),p);
+ const surveyed=new Set(),result=nwStreetDraft(network,p,layouts,surveyed);
+ // Preserve intentional crossings and all shared approach junctions.
+ // The cosmetic contour pass may still adjust unrelated local streets.
+ return network.refill?.edit?result:terraceStreets(result,p,surveyed);
 }
 
-export function nwStreetDraft(network,p,layouts){
- const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
+export function nwStreetDraft(network,p,layouts,surveyed){
+ const source=network.refill?.document??nwReadGenerationDocument(network),world=source.project.world;
  const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map();
  // The seed point need not coincide with the polygon's centroid.
  const owners=world.entities.filter(e=>e.kind==='settlement')
@@ -133,11 +136,83 @@ export function nwStreetDraft(network,p,layouts){
   roads.push({road:e,points,minX:Math.min(...x)-pad,maxX:Math.max(...x)+pad,minY:Math.min(...y)-pad,maxY:Math.max(...y)+pad});
  }
  const centers=network.summary.regionPlan.centers,pipeline=nwStartGeneration('landscape',p);
- function build(scale,limit=centers.length){
+ // A successful automatic core is a starting street network. Its household
+ // target may have shrunk on a constrained fit. Survey the rest of the reserve
+ // from its actual junctions, with the same obstacle rules as regeneration.
+ const automatic=nwAutomaticTown(p.regionPlan.town)&&!network.refill;
+ const cores=new Map();
+ if(automatic){
+  const towns=network.summary.towns;
+  let start=0;
+  for(const core of towns?.cores??[]){
+   const junctions=new Set();
+   for(const id of towns.roads.slice(start,start+core.streets)){
+    const {startId,endId}=entities.get(id).payload;
+    junctions.add(startId);junctions.add(endId);
+   }
+   start+=core.streets;
+   cores.set(core.center,junctions);
+  }
+ }
+ const survey=cores.size?guard(network.plan,p):null;
+ function secondary(c,ns,nearby,scale){
+  const shape=[{outer:c.outer,holes:[]}];
+  const inside=q=>nwGeometryPointLocation(q,shape,nwCreateStructureMeter())==='inside';
+  const anchors=[];
+  for(const id of cores.get(c.id)){
+   const q=entities.get(id).geometry.position;
+   if(inside(q))anchors.push({x:q.x,y:q.y,id});
+  }
+  const hub=baseNodes.get(c.x+','+c.y);
+  if(!hub||!cores.get(c.id).has(hub)||!inside(c))return [];
+  // A branch needs usable frontage. Probe the minimum ordinary lot behind
+  // either verge. The exact parcel, driveway and building checks follow later.
+  function blocked(a,b,width){
+   const length=nwBlockDistance(a,b);
+   if(length<6||survey.blocked(a,b,width))return true;
+   const ux=(b.x-a.x)/length,uy=(b.y-a.y)/length;
+   const at=(x,y)=>({x:a.x+ux*x-uy*y,y:a.y+uy*x+ux*y});
+   const verge=width/2+.65;
+   for(const side of [1,-1])for(let x=length/2;x<length-2.5;x+=5){
+    for(const mid of x===length/2?[x]:[x,length-x]){
+     const outer=[at(mid-2.5,side*verge),at(mid+2.5,side*verge),
+      at(mid+2.5,side*(verge+6)),at(mid-2.5,side*(verge+6))];
+     if(!outer.every(inside))continue;
+     const lot=[{outer,holes:[]}];
+     if(survey.unsafe(lot))continue;
+     if(!nearby.some(r=>nwGeometryPathHitsPolygons(r.points,r.road.payload.width/2,lot,nwCreateStructureMeter())))return false;
+    }
+   }
+   return true;
+  }
+  return nwNeighborhood(c,ns,nearby,baseNodes,entities,p.regionPlan.streetSeed,scale,false,{anchors,blocked}).chosen;
+ }
+ function hillside(c,ns,nearby,scale,room){
+  const shape=[{outer:c.outer,holes:[]}],ids=new Set(),anchors=[];
+  const hub=baseNodes.get(c.x+','+c.y);
+  if(hub)ids.add(hub);
+  for(const {road} of nearby){
+   ids.add(road.payload.startId);ids.add(road.payload.endId);
+  }
+  for(const id of ids){
+   const q=entities.get(id).geometry.position;
+   if(nwGeometryPointLocation(q,shape,nwCreateStructureMeter())==='inside')anchors.push({x:q.x,y:q.y,id});
+  }
+  const survey=opts=>nwNeighborhood(c,ns,nearby,baseNodes,entities,p.regionPlan.streetSeed,scale,c.compact,opts).chosen;
+  return nwHillsideLayout(c,entities,network.plan,p,anchors,network.refill?.settings?.roads??network.characterProfiles?.get(c.id)?.roads??50,room,survey,true);
+ }
+ function build(scale,limit=centers.length,extend=true,terrain=true){
+  surveyed.clear();
+  let ramps=false;
   const ns={...world.allocation.namespaces[0]},items=world.entities.slice(),relations=world.relations.slice();
   const id=()=> 'e:'+ns.namespace+':'+(++ns.highWater);
+  let road,ward;
   function add(kind,geometry,payload){
-   const row={id:id(),kind,geometry,payload,origin:'generated'};items.push(row);return row.id;
+   const row={id:id(),kind,geometry,payload,origin:'generated'};
+   items.push(row);
+   if(kind==='road')road??=row;
+   if(kind==='region')ward??=row;
+   return row.id;
   }
   const rows=[],streetGroups=new Map();let length=0,streets=0,districts=0;
   for(const c of centers){
@@ -147,26 +222,31 @@ export function nwStreetDraft(network,p,layouts){
    rows.push(row);
    if(network.refill&&network.refill.center!==c.id)continue;
    const core=network.refill?null:network.summary.towns?.cores.find(t=>t.center===c.id);
+   if(rows.length>limit)continue;
+   const nearby=roads.filter(r=>r.minX<c.x+c.reach&&r.maxX>c.x-c.reach&&r.minY<c.y+c.reach&&r.maxY>c.y-c.reach);
    if(core){
     row.town=true;
     // A smaller Town core can leave safe frontage on the regional
     // streets. Survey that remainder without replacing the core's wards.
-    if((c.identity||core.target<core.requested)&&rows.length<=limit){
+    if(automatic||c.identity||core.target<core.requested){
      const sourceId=add('region',{kind:'area',z:0,polygons:[{outer:c.outer,holes:[]}]},{role:'conceptual'});
      relations.push({id:id(),kind:'admin-owner',sourceId,targetId:owner,payload:{}});
      row.districts++;districts++;
     }
-    continue;
+    if(!automatic||!extend)continue;
    }
-   if(rows.length>limit)continue;
    const seed=p.regionPlan.streetSeed;
-   const nearby=roads.filter(r=>r.minX<c.x+c.reach&&r.maxX>c.x-c.reach&&r.minY<c.y+c.reach&&r.maxY>c.y-c.reach);
-   const key=layouts&&!network.refill?JSON.stringify([c,seed,scale,baseNodes.get(c.x+','+c.y),nearby]):null;
+   const density=network.refill?50:network.characterProfiles?.get(c.id)?.roads??50;
+   const spacing=scale*(1+(50-density)*.008);
+   const key=layouts&&!core&&!network.refill?JSON.stringify([c,seed,spacing,baseNodes.get(c.x+','+c.y),nearby]):null;
    const prior=layouts?.get(c.id);
    let block;
-   if(key&&prior?.key===key)block=prior.block;
+   const routed=terrain&&!network.refill?.edit?hillside(c,ns,nearby,spacing,NW_LIMITS.entities-items.length):null;
+   if(routed)block={chosen:routed,wards:core||network.refill?[]:[c.outer]};
+   else if(core)block={chosen:secondary(c,ns,nearby,spacing),wards:[]};
+   else if(key&&prior?.key===key)block=prior.block;
    else{
-    block=nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,c.compact,network.refill);
+    block=network.refill?.edit?{chosen:network.refill.edit.add,wards:[]}:nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,spacing,c.compact,network.refill);
     if(key){
      // Provisional addresses are private to this search. A different
      // number of houses in another town may consume them next time.
@@ -181,11 +261,13 @@ export function nwStreetDraft(network,p,layouts){
     return ids.get(a);
    }
    // A regional junction can serve lots even when no branch fits.
-   if(!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
+   if(!network.refill?.edit&&!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
    const group=[];streetGroups.set(c.id,group);
    for(const e of block.chosen){
     const startId=node(e.a),endId=node(e.b);
-    group.push(add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'}));
+    group.push(add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:e.ramp?'ramp':'ordinary',rights:'public'}));
+    if(routed)surveyed.add(group.at(-1));
+    if(e.ramp)ramps=true;
     streets++;row.roads++;length+=e.length;
    }
    if(items.length+block.wards.length>NW_LIMITS.entities)return null;
@@ -197,19 +279,24 @@ export function nwStreetDraft(network,p,layouts){
    }
   }
   const next={...world,entities:items,relations,allocation:{...world.allocation,namespaces:[ns]}};
-  const {bytes,planning,view}=pipeline.admit({...source,project:{...source.project,world:next}},host=>{
+  // An expansion can introduce the first ramp into a plain terrain draft.
+  const draft={...source,project:{...source.project,world:next}};
+  const document=ramps?nwAppearanceDocumentCapabilities(draft,nwCreateStructureMeter()):draft;
+  const {bytes,planning,view}=pipeline.admit(document,host=>{
    // Opening an archive costs less than reviewing an edit. Probe both
    // tools on the detached host before accepting this spacing.
    if(!streets)return;
-   const added=items.slice(world.entities.length);
-   const road=added.find(e=>e.kind==='road'),ward=added.find(e=>e.kind==='region');
+   const trace=nwLedgerMeasure.generation,start=trace&&performance.now();
    host.previewRoad({operation:'road-width',targetId:road.id,width:road.payload.width*.95});
+   if(trace)trace.roadReview=(trace.roadReview??0)+performance.now()-start;
    if(!ward)return;
    const polygons=ward.geometry.polygons.map(({outer})=>{
     const x=outer.reduce((n,q)=>n+q.x,0)/outer.length,y=outer.reduce((n,q)=>n+q.y,0)/outer.length;
     return {holes:[],outer:outer.map(q=>({x:q.x+.01*(x-q.x),y:q.y+.01*(y-q.y)}))};
    });
+   const reviewing=trace&&performance.now();
    host.previewLand({operation:'container-reshape',targetId:ward.id,polygons});
+   if(trace)trace.wardReview=(trace.wardReview??0)+performance.now()-reviewing;
   });
   const local={rows,streets,districts,length,scale,missing:rows.filter(r=>!r.roads&&!r.town).map(r=>r.center)};
   return {...network,streetGroups,bytes,planning,plan:view.plan,recipe:p,summary:{...network.summary,districts,local}};
@@ -219,12 +306,20 @@ export function nwStreetDraft(network,p,layouts){
  // refused layout. Once pitch covers the reserve, coarsening is spent.
  const area=centers.reduce((n,c)=>n+c.width*c.width,0);
  let scale=Math.max(1,Math.sqrt(area/(NW_LIMITS.entities-world.entities.length||1))/34);
- function attempt(limit){
-  try{return build(scale,limit);}
+ function attempt(limit,extend=true,terrain=true){
+  try{return build(scale,limit,extend,terrain);}
   catch(e){if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')&&!nwIsCandidateRefusal(e))throw e;}
  }
+ // A surveyed prefix has a fixed topology. Never silently drop its
+ // branches on an admission failure or retry it with the same pitch.
+ if(network.refill?.edit){
+  const result=build(scale);
+  if(!result)throw Error('Not enough record capacity for these streets.');
+  return result;
+ }
  for(;;scale*=1.5){
-  const fit=attempt(centers.length);
+  const fit=attempt(centers.length)??(surveyed.size?attempt(centers.length,true,false):null)??
+   (cores.size?attempt(centers.length,false,false):null);
   if(fit)return fit;
   if(scale*34>=span)break;
  }

@@ -23,8 +23,7 @@ nwMountAddMenu(doc,(kind,choice,draw)=>{
    }
    if(kind==='forest'){
     const denial=creationBlock('decor');if(denial)return warn(denial);
-    if(el('nw-scatter-panel').hidden)el('nw-scatter-toggle').click();
-    el('nw-scatter-new').focus();return;
+    startLandDraft('forest');return;
    }
    if(kind==='lake'||kind==='river'){
     waterKind.value=kind;

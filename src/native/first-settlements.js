@@ -1,3 +1,4 @@
+import {nwTaggedDraft} from './settlement-character.js';
 import {nwGreatSurvey} from './great-survey.js';
 import {nwReadWaterways} from './waterways.js';
 import {nwStreetHome} from './terraces.js';
@@ -178,6 +179,6 @@ export function nwFirstSettlement(base,p){
  const why=placed===f.target?'':placed<limit?'Native validation work budget reached.':limit<count?'Native map capacity reached.':
   reason||'The street search found no more connected lots here. Try a different seed or site.';
  const founding={x:f.x,y:f.y,height:site.height,requested:f.target,placed,streets,bounds,reason:why};
- return {...base,bytes,planning,plan,recipe:p,summary:{...base.summary,founding,properties:placed,requestedProperties:f.target,
-  seeds:{...base.summary.seeds,civilization:f.seed}}};
+ return nwTaggedDraft({...base,bytes,planning,plan,recipe:p,summary:{...base.summary,founding,properties:placed,requestedProperties:f.target,
+  seeds:{...base.summary.seeds,civilization:f.seed}}});
 }

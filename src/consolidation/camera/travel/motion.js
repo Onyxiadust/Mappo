@@ -7,7 +7,7 @@ import {nwRenderPresentation} from "../render/presentation.js";
 
 export function nwTravelMotion(ctx,frame,options,sheet){
  const {view}=frame,{width,height}=view;
- const {near,world}=sheet;
+ const {near,world}=sheet,watch=options.zoomWatch;
  const cached=sheet.pyramid?.motion(view);
  const front=cached??nwTravelPose(near??world,view);
  const {image,x,y,scale}=front;
@@ -15,6 +15,8 @@ export function nwTravelMotion(ctx,frame,options,sheet){
   ?nwTravelPose(world,view):null;
  const ground=view.groundDetail?'#e4dcc0':'#e6e5d8';
  if(!options.presentLayer?.(image,x,y,scale,width,height,below,ground)){
+  watch?.cameraPath?.('copy');watch?.count('cameraCopy');
+  const token=watch?.begin('camera-copy');
   ctx.save();
   try{
    ctx.imageSmoothingEnabled=true;
@@ -23,11 +25,12 @@ export function nwTravelMotion(ctx,frame,options,sheet){
     if(below)nwTravelCopy(ctx,below);
    }
    nwTravelCopy(ctx,front);
-  }finally{ctx.restore()}
- }
+  }finally{ctx.restore();watch?.end(token)}
+ }else{watch?.cameraPath?.('layer');watch?.count('cameraLayer')}
  image.paintContours?.(ctx,x,y,scale,width,height,false);
  if(cached&&options.selected?.length)
   nwRenderPresentation(ctx,frame,{...options,feedbackOnly:true});
- if(sheet.model)options.yardUI?.frame(sheet.model);
+ const model=options.passive||sheet.model;
+ if(model)options.yardUI?.frame(model);
  return near?.stats??null;
 }

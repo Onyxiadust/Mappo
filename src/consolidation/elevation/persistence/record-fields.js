@@ -1,7 +1,7 @@
 // record fields · world-structure.js
 import {
   NW_LIMITS, NW_TERRAIN_ADMISSION, nwAddressIn, nwArray, nwChoice, nwFail, nwNumber, nwPortKey, nwPositive,
-  nwRecord, nwText, nwValidBuildingLabel, nwValidateImagePlacement, nwValidateImagery, nwXY,
+  nwRecord, nwText, nwValidatePropertyTags, nwValidBuildingLabel, nwValidateImagePlacement, nwValidateImagery, nwXY,
 } from "mappo:native";
 
 export function nwOwnedOriginalPayload(p,kind,allocation,m){
@@ -22,13 +22,14 @@ export function nwOwnedOriginalPayload(p,kind,allocation,m){
   if(p.automaticLanding!==true)nwFail('invalid automatic landing');
  }
  else if(kind==='settlement'||kind==='junction')nwRecord(p,[],'empty payload',m);
- else if(kind==='region'||kind==='parcel'){nwRecord(p,['role'],'role payload',m);nwChoice(p.role,[kind==='region'?'conceptual':'independent'],'role');}
+ else if(kind==='region'||kind==='parcel'){const tagged=kind==='parcel'&&Object.hasOwn(p,'tags');nwRecord(p,tagged?['role','tags']:['role'],'role payload',m);if(tagged)nwValidatePropertyTags(p,kind,m);nwChoice(p.role,[kind==='region'?'conceptual':'independent'],'role');}
  else if(kind==='road'||kind==='accessPath'){
   nwRecord(p,kind==='road'?['startId','endId','width','class','rights']:['width','rights'],'path payload',m);
   nwPositive(p.width,NW_LIMITS.coordinate,'width');nwChoice(p.rights,['public','closed'],'rights');
   if(kind==='road'){nwChoice(p.class,NW_TERRAIN_ADMISSION?['ordinary','ramp','footRamp']:['ordinary'],'road class');nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);if(p.startId===p.endId)nwFail('same road endpoints');}
  }else{
-  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'label')?['label']:[]),...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'tags')?['tags']:[]),...(Object.hasOwn(p,'label')?['label']:[]),...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  if(Object.hasOwn(p,'tags'))nwValidatePropertyTags(p,kind,m);
   if(Object.hasOwn(p,'label')&&!nwValidBuildingLabel(p.label))nwFail('invalid building label');
   if(Object.hasOwn(p,'imageResourceId')){nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagery'))nwFail('image must use either inline pixels or one shared resource');}
   if(Object.hasOwn(p,'imagery'))nwValidateImagery(p.imagery,m);

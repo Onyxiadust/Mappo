@@ -48,6 +48,8 @@ import {
 
 export function placeFreeDecorations({add, appearance, bins, clear, context, existing, labels, large, lots, m, occupy, owners, plan, project, rate, visit}){
   if(!rate||appearance?.landscapeEdited)return;
+  const watch=owners?.replay?.watch,clock=watch?.begin('public-space');
+  try{
   const rows=owners.get(freeYard).rows,bankCompanions=[];
   for(const a of plan.areas)if(a.kind==='parcel')for(const p of a.polygons)add(nwEstateBounds(p.outer,m),.5,{ps:[p]});
   function nearShoreRim(p){
@@ -65,10 +67,12 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
     forest.buildingClearanceMetres,forest.waterClearanceMetres):0;
    const reach=r+padding;
    const box={left:x-reach,right:x+reach,top:y+reach,bottom:y-reach};
-   const nearby=new Set(large);
-   if(!visit(box,key=>{for(const o of bins.get(key)??[])nearby.add(o)}))return false;
+   const nearby=new Set();
+   for(const o of large)if(nwEstateNear(box,o.bounds))nearby.add(o);
+   if(!visit(box,key=>{
+    for(const o of bins.get(key)??[])if(nwEstateNear(box,o.bounds))nearby.add(o);
+   }))return false;
    for(const o of nearby){
-    if(!nwEstateNear(box,o.bounds))continue;
     if(o.center){if(lineDistance(p,o.center)<=r+o.pad)return false}
     else if(o.line){
      const extra=forest&&(o.street||o.access)?Math.max(0,(o.street?forest.roadClearanceMetres:forest.pathClearanceMetres)-.45):0;
@@ -121,11 +125,12 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
   // The public-area pass queues companions. Every later pass reserves
   // its footprint before we try those companions against the dry bank.
   const woods=nwWoodSets.get(existing);
-  const space={plan,project,existing,lots,rate,context,labels,m,large,visit,bins,clear,occupy,markFree:markAutoDecoration,
+  const space={replay:owners?.replay,plan,project,existing,lots,rate,context,labels,m,large,visit,bins,clear,occupy,markFree:markAutoDecoration,
     rows,safe,nearLanding,limit,publicRadius,put,bankCompanions,nearShoreRim,stableRoads,roadOrder,openGround,towns,add};
   placeFarmPlots(space);
   placeWoodlandEdges(space);
-  placePublicAreas(space);
+  const shore=watch?.begin('shore-placement');
+  try{placePublicAreas(space)}finally{if(shore)watch.end(shore)}
   placeStreetFurniture(space);
   placeRoadside({...space,planting:woods?.planting});
   placeHighlands(space);
@@ -140,4 +145,5 @@ export function placeFreeDecorations({add, appearance, bins, clear, context, exi
   }
   if(woods&&rows.length<limit)placeUndergrowth({...space,woods,guards});
   placeShoreCompanions({bankCompanions,rows,limit,guards});
+  }finally{if(clock)watch.end(clock)}
 }

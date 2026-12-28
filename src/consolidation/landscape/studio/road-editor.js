@@ -52,7 +52,7 @@ export async function stageLocal(target,settings,automatic=false){
     detail:road?Number(settings.width.toFixed(3))+' m · '+(settings.type==='footRamp'?'Foot ramp':settings.type==='ramp'?'Road ramp':r17StudioSurfaces[settings.surface][0])+' · ':
      river?Number((source.channels.get(river).width*settings.width/100).toFixed(3))+' m channel · ':
      forest?result.city.wilderness.instances.filter(i=>i.sourceKey===forest).length+' plants and rocks · ':
-     lake?settings.size+'% size · ':result.homes==null?'':result.homes+(result.homes===1?' home · ':' homes · ')});
+     lake?settings.size+'% size · ':result.city.characterReport&&(settings.wealth!==50||settings.commerce!==50)?result.city.characterReport.shops+' shops · '+result.city.characterReport.altered+' resized · ':result.homes==null?'':result.homes+(result.homes===1?' home · ':' homes · ')});
    job.finish('Preview ready');
    if(!automatic)compare.focus({preventScroll:true});
   }catch(error){
@@ -129,7 +129,7 @@ export function fillLocal(settings){
   localType.value=settings?.type??'auto';
   localType.parentNode.hidden=!architecture;
   for(const [key,{input,display,wrap}] of localRanges){
-   wrap.hidden=!architecture&&['commerce','farms','wealth'].includes(key);
+   wrap.hidden=!architecture&&['commerce','wealth'].includes(key);
    input.value=key==='limit'?settings?.limit||301:settings?.[key]??(key==='density'?density[town]??density[0]:50);
    display();
   }

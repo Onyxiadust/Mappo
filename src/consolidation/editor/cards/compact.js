@@ -1,6 +1,6 @@
 // cards · compact
 import {
-  nwCardNames, nwCharacterLibrary, nwCharacterMatches, nwCharacterPresets, nwElementLabel, nwInfluenceCount,
+  NW_PROPERTY_USES, nwCardNames, nwCharacterLibrary, nwCharacterMatches, nwCharacterPresets, nwElementLabel, nwInfluenceCount,
   nwPaletteShares, nwRandomCharacter,
 } from "mappo:native";
 import {
@@ -13,26 +13,15 @@ export function nwCompactSelection(doc,aside,api,close){
   const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
  }
  const box=node('section','ri-quick ri-object'),metrics=node('div','q-metrics'),body=node('div','q-body');
- const primary=node('div','q-actions'),foot=node('div','q-foot'),extra=node('div','q-actions q-extra'),message=node('div','q-note');
- message.setAttribute('role','status');box.append(metrics,body,primary,message,foot,extra);
+ const primary=node('div','q-actions'),foot=node('div','q-foot'),message=node('div','q-note');
+ message.setAttribute('role','status');box.append(metrics,body,primary,message,foot);
  aside.querySelector('h2').after(box);
- let last=null,blocked=false,heading='',details=false,editingLabel=null;
+ let last=null,blocked=false,heading='',editingLabel=null;
  const numberFormat=new Intl.NumberFormat('en-US');
  function button(parent,text,fn,cls=''){
   const b=node('button',cls,text);b.type='button';b.onclick=fn;parent.append(b);return b;
  }
- function expand(open){
-  extra.hidden=!open;more.textContent=open?'Less  ⌃':'More  ⌄';more.setAttribute('aria-expanded',String(open));
- }
- const more=button(foot,'More',()=>expand(extra.hidden));
- button(foot,'Focus',()=>api.run('focus'),'q-link');
- function detailed(open,scroll=true){
-  details=open;aside.classList.toggle('ri-detail',open);
-  box.hidden=open;if(scroll)aside.scrollTop=0;
- }
- const back=button(aside,'‹ Back to selection',()=>detailed(false),'q-back ri-object');
- box.after(back);
- function reset(){leaveCharacter();expand(false);detailed(false,false);}
+ function reset(){leaveCharacter();}
  function action(parent,text,id,cls=''){
   const command=api.describe(id);
   if(!command?.visible)return;
@@ -40,7 +29,7 @@ export function nwCompactSelection(doc,aside,api,close){
   b.disabled=!command.enabled;b.title=command.reason||text;
  }
  function mapButton(parent,text,id){
-  const b=button(parent,text,()=>{get(id).click();if(!get('apply').disabled||['junction-weld','water-island','water-reshape'].includes(id))close();});
+  const b=button(parent,text,()=>{get(id).click();if(!get('apply').disabled||['junction-weld','water-island'].includes(id))close();});
   if(id==='junction-weld')b.className='q-main';
   b.disabled=blocked||get(id).disabled;
  }
@@ -550,7 +539,7 @@ export function nwCompactSelection(doc,aside,api,close){
   const active=group||!!nwCardNames[kind];
   aside.classList.toggle('ri-simple',active);
   if(!active){leaveCharacter();box.hidden=true;last=null;return '';}
-  box.hidden=details;
+  box.hidden=false;
   // Label change fires during focus transfer, before the next click.
   // Leave the controls mounted while this same-building edit commits.
   if(editingLabel&&info?.id===editingLabel&&!group){
@@ -559,7 +548,7 @@ export function nwCompactSelection(doc,aside,api,close){
   }
   if(last===roots&&blocked===!!review)return heading;
   last=roots;blocked=!!review;
-  for(const item of [metrics,body,primary,extra])item.replaceChildren();
+  for(const item of [metrics,body,primary,foot])item.replaceChildren();
   const p=info?.payload,g=info?.geometry,id=info?.id;
   if(group||paletteTarget!==id)leaveCharacter();
   else if(blocked){characterPage.hidden=true;box.classList.remove('q-painting');}
@@ -569,7 +558,25 @@ export function nwCompactSelection(doc,aside,api,close){
   heading=group?roots.length+' selected':nwElementLabel(kind,p);
   let hint='';
   const shape=text=>{const b=button(primary,text,api.vertices,'q-main');b.disabled=blocked||!api.describe('vertices')?.enabled;};
-  metrics.classList.toggle('q-census',buildings!==undefined);
+  box.classList.toggle('q-tall',!group&&(kind==='building'||kind==='terrainBand'));
+  if(!group&&(kind==='building'||kind==='parcel')){
+   const use=node('select'),tags=p.tags??[];
+   use.id='nw-property-use';use.disabled=blocked;
+   use.title='Sets the use of this '+kind+' independently of its label and neighboring properties.';
+   if(!tags.length){
+    const auto=node('option','','Automatic');auto.value='';auto.disabled=true;use.append(auto);
+   }
+   for(const key of Object.keys(NW_PROPERTY_USES).sort()){
+    if(kind==='building'&&key==='vacant')continue;
+    const option=node('option','',key[0].toUpperCase()+key.slice(1));
+    option.value=key;option.title=NW_PROPERTY_USES[key].split(' ').join(' · ');use.append(option);
+   }
+   use.value=tags[0]??'';
+   use.onchange=()=>{if(!edit({operation:'property-use',targetId:id,use:use.value}))use.value=tags[0]??'';};
+   field('Property use',use);
+   const detail=node('small','',tags.slice(1).join(' · '));detail.id='nw-property-tags';
+   detail.style.gridColumn='1 / -1';body.append(detail);
+  }
   if(group){
    const kinds=new Set(roots.map(e=>e.kind));fact('Objects',roots.length+'');fact('Types',String(kinds.size));
    action(primary,'Copy selection','copy','q-main');action(primary,'Clear selection','clear');
@@ -617,18 +624,11 @@ export function nwCompactSelection(doc,aside,api,close){
    numeric('Visual height',roof.height,0,30,.5,'m',value=>({operation:'roof-setting',targetId:id,key:'visualHeightMetres',value}),'nw-building-height-range');
    if(p.assetDefinitionId){
     action(primary,'Detach to edit','detach-stamp','q-main');
-    const locked=node('div','q-physical');
-    locked.append(node('strong','','Physical height · '+fmt(p.height)+' m'),node('div','','Detach the stamp to edit physical height.'));
-    extra.append(locked);
     hint=hint||'Linked to a stamp. Visual height applies to this building only.';
    }else{
-    const physical=node('div','q-body q-physical');extra.append(physical);
-    numeric('Physical height',p.height,Math.min(.5,p.height),Math.max(30,Math.ceil(p.height)),.5,'m',height=>({operation:'building-height',targetId:id,height}),'nw-physical-height-range',undefined,physical);
-    physical.append(node('small','','Stored in building data. Does not change the roof or shadow.'));
     shape('Edit footprint');
    }
-   action(primary,'Survey property','property');action(extra,'Save as stamp','create-stamp');
-   if(p.functionalClass==='access-required')action(extra,'Edit entrance','frontage');
+   action(primary,'Survey property','property');
   }else if(kind==='terrainBand'){
    fact('Name',p.name||'Terrain band');fact('Area',areaText(area));
    const relative=node('strong'),relativeBox=node('div');
@@ -700,7 +700,6 @@ export function nwCompactSelection(doc,aside,api,close){
    shape('Edit contour');
    const duplicate=button(primary,'Duplicate',()=>api.duplicateTerrain(id));
    duplicate.disabled=blocked;duplicate.title='Place a copy of this outline and all its inner levels.';
-   action(extra,'Review deletion','retire','q-danger');
    hint='Drag the curved arrow to rotate or a corner to resize. Inner levels move with this one.';
   }else{
    const water=kind==='waterBody';
@@ -709,7 +708,7 @@ export function nwCompactSelection(doc,aside,api,close){
    fact('Area',areaText(area));if(!water||!p.name)fact('Perimeter',fmt(perimeter)+' m');
    if(water){
     shape(p.waterKind==='river'?'Edit banks':'Edit shoreline');
-    mapButton(primary,'Add island','water-island');mapButton(extra,'Redraw outline','water-reshape');
+    mapButton(primary,'Add island','water-island');
    }else{
     shape('Edit boundary');if(kind==='parcel')action(primary,'Survey property','property');
    }
@@ -720,9 +719,8 @@ export function nwCompactSelection(doc,aside,api,close){
     characterMenu(id,buildings,kind,hint);
    }
   }
-  if(kind!=='terrainBand'){action(extra,'Copy','copy');action(extra,'Duplicate','duplicate');}
-  button(extra,'All controls',()=>detailed(true));
-  if(kind!=='terrainBand')action(extra,'Review deletion','retire','q-danger');
+  action(foot,'Review deletion','retire','q-danger');
+  button(foot,'Focus',()=>api.run('focus'),'q-link');
   note(blocked?'':hint);
   return heading;
  }

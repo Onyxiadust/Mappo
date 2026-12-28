@@ -36,7 +36,7 @@ export const countryPaint=(function countrySampler(background=false){
    for(let i=0;i<packed.length;i+=7)
     segment({x:packed[i],y:packed[i+1]},{x:packed[i+2],y:packed[i+3]},packed[i+4],packed[i+5],!!packed[i+6]);
   }else walk(plan,segment);
-  return {bins,large,tiles:new Map()}
+  return {bins,large,tiles:new Map(),capacity:160}
  }
  function makeTile(ctx,cache,X,Y,size,res,crop=null){
   const step=size/res,n=res+2,x0=X*size-step*.5,y0=(Y+1)*size+step*.5;
@@ -185,7 +185,7 @@ export const countryPaint=(function countrySampler(background=false){
      if(!pending||pending.cache===completed)for(const row of data.rows){
       if(completed.tiles.has(row.key))continue;
       completed.tiles.set(row.key,row);
-      if(completed.tiles.size>160)completed.tiles.delete(completed.tiles.keys().next().value);
+      if(completed.tiles.size>completed.capacity)completed.tiles.delete(completed.tiles.keys().next().value);
      }
      if(!data.remaining){busy=null;dispatch()}
     };
@@ -220,7 +220,46 @@ export const countryPaint=(function countrySampler(background=false){
    dispatch();
   }
  }
- function paint(ctx,plan,camera,w,h,amount,viewportSpan=0,detailSpan=0){
+ // Only road widths, road chains and developed outer rings feed makeTile.
+ // Inventory changes by id. Invalidate both old and new coverage, with
+ // one extra texel for the sampling guard. A tile is immutable after fill.
+ const foreground=new WeakMap();
+ function inherit(cache,plan,owner){
+  const last=foreground.get(owner);
+  if(last?.cache===cache)return;
+  const shapes=new Map(),dirty=[];
+  function add(id,rings,radius){
+   const old=last?.shapes.get(id);
+   if(old&&old.radius===radius&&old.rings.length===rings.length&&rings.every((ring,i)=>{
+    const prior=old.rings[i];
+    return prior===ring||ring.length===prior.length&&ring.every((p,j)=>p.x===prior[j].x&&p.y===prior[j].y);
+   })){shapes.set(id,old);return}
+   let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+   for(const ring of rings)for(const p of ring){
+    l=Math.min(l,p.x);r=Math.max(r,p.x);b=Math.min(b,p.y);t=Math.max(t,p.y);
+   }
+   const box={rings,radius,l:l-radius,r:r+radius,b:b-radius,t:t+radius};
+   shapes.set(id,box);dirty.push(box);
+   if(old)dirty.push(old);
+  }
+  for(const a of plan.areas)if(a.kind==='building'||a.kind==='parcel')add(a.id,a.polygons.map(p=>p.outer),11);
+  for(const road of plan.roads){
+   const width=road.width??3;
+   add(road.id,[road.points],width/2+Math.min(4,.95+width*.31));
+  }
+  foreground.set(owner,{shapes,cache});
+  if(!last)return;
+  for(const [id,box] of last.shapes)if(!shapes.has(id))dirty.push(box);
+  if(dirty.length>256)return; // A bulk replacement is cheaper to resample.
+  for(const [key,tile] of last.cache.tiles){
+   if(cache.tiles.size>=cache.capacity)break;
+   if(cache.tiles.has(key)||tile.tile?.getContext('2d')?.isContextLost?.())continue;
+   const [size,x,y]=key.split(':').map(Number),pad=size/128;
+   if(dirty.some(q=>q.r>=x*size-pad&&q.l<=(x+1)*size+pad&&q.t>=y*size-pad&&q.b<=(y+1)*size+pad))continue;
+   cache.tiles.set(key,tile);
+  }
+ }
+ function paint(ctx,plan,camera,w,h,amount,viewportSpan=0,detailSpan=0,timer=null,share=false,motion=null,clip=null){
   if(!amount||!ctx.drawImage||!(camera.zoom>0))return;
   let cache=caches.get(plan);if(!cache){cache=index(plan);caches.set(plan,cache)}
   const z=camera.zoom;
@@ -228,14 +267,30 @@ export const countryPaint=(function countrySampler(background=false){
   const span=size*z;
   const ox=w/2-camera.x*z,oy=h/2+camera.y*z;
   const png=!viewportSpan&&ctx.canvas?.id==='nw-png-preview'&&ctx.canvas.width===w&&ctx.canvas.height===h;
+  if(share&&!background&&!png&&!viewportSpan){
+   // Retain viewport neighbours within the original 160-tile ceiling.
+   cache.capacity=Math.min(160,Math.max(36,(Math.ceil(w/span)+3)*(Math.ceil(h/span)+3)*2));
+   while(cache.tiles.size>cache.capacity)cache.tiles.delete(cache.tiles.keys().next().value);
+   inherit(cache,plan,ctx.canvas.ownerDocument??ctx);
+  }
+  let hits=0,misses=0;
   const alpha=amount/100,detail=Math.min(1,Math.max(0,(z-4)/6)),visible=[];
   ctx.save();ctx.globalAlpha*=alpha;ctx.imageSmoothingEnabled=true;
   for(let X=Math.floor(-ox/span);X<Math.ceil((w-ox)/span);X++)
    for(let Y=Math.floor((oy-h)/span);Y<Math.ceil(oy/span);Y++){
+    // Preserve world-space sampling and order when filling an exposed
+    // strip. Include the bleed of verge marks across a tile boundary.
+    const left=ox+X*span,top=oy-(Y+1)*span,x=Math.round(left),y=Math.round(top);
+    if(clip){
+     const pad=detail?2+2*z:1;
+     if(left+span+pad<clip.l||left-pad>clip.r||top+span+pad<clip.t||top-pad>clip.b)continue;
+    }
     const key=size+':'+X+':'+Y;
     // Only the padded navigation pass supplies viewportSpan. Borrow
-    // exact tiles when available and keep new preview samples transient.
+    // exact tiles first. Lower resolution samples belong exclusively
+    // to the calling motion pyramid and never enter the still/PNG cache.
     let chunk=cache.tiles.get(key);
+    if(chunk)hits++;else misses++;
     if(chunk?.rgb)chunk=materialize(ctx,chunk,130);
     const preview=viewportSpan&&!chunk;
     const res=preview?(size===64?64:32):128;
@@ -243,7 +298,6 @@ export const countryPaint=(function countrySampler(background=false){
     // in the PNG. Keep the original sample centers, including the border.
     // Six extra texels cover rounding, filtering and even the finest
     // half-metre marks with their one-metre cull radius and 0.24 m jitter.
-    const left=ox+X*span,top=oy-(Y+1)*span,x=Math.round(left),y=Math.round(top);
     let crop=null;
     if(!chunk&&png&&span>=res){
      const scale=res/span,n=res+2;
@@ -251,24 +305,38 @@ export const countryPaint=(function countrySampler(background=false){
      const y0=Math.max(0,Math.floor(-top*scale)-6),y1=Math.min(n,Math.ceil((h-top)*scale)+8);
      if(x0||y0||x1<n||y1<n)crop={x0,x1,y0,y1};
     }
+    if(preview&&motion){
+     const old=motion.get(key);
+     if(old&&!old.tile.getContext('2d')?.isContextLost?.()){
+      chunk=old;timer?.count('motionGroundHit');
+     }else timer?.count('motionGroundMiss');
+    }
     if(!chunk)chunk=makeTile(ctx,cache,X,Y,size,res,crop);
+    if(preview&&motion){
+     // sizeAt covers either axis in at most eleven tiles, including
+     // partial edge tiles. Bound storage to a single padded footprint.
+     motion.delete(key);motion.set(key,chunk);
+     if(motion.size>121)motion.delete(motion.keys().next().value);
+    }
     // Partial tiles are valid only for this draw. Never publish them to
     // another resolution, crop or camera, even within the same dialog.
     if(!preview&&!crop){
      cache.tiles.delete(key);
      cache.tiles.set(key,chunk);
-     if(cache.tiles.size>160)cache.tiles.delete(cache.tiles.keys().next().value);
+     if(cache.tiles.size>cache.capacity)cache.tiles.delete(cache.tiles.keys().next().value);
     }
     // A padded texel on each side lets adjacent tiles share samples.
     const dw=Math.round(left+span)-x,dh=Math.round(top+span)-y;
     ctx.drawImage(chunk.tile,1+(x-left)*res/span,1+(y-top)*res/span,dw*res/span,dh*res/span,x,y,dw,dh);
     if(detail)visible.push(chunk.marks)
    }
+  timer?.count('countryHit',hits);timer?.count('countryMiss',misses);
   ctx.globalAlpha*=detail;ctx.lineCap='round';
   const petals=['#fff3c5','#f1bd47','#bd6942','#a899c6','#fff6d7'];
   for(const marks of visible)for(let i=0;i<marks.length;i+=4){
    const s=marks[i+2],kind=marks[i+3],x=ox+(marks[i]+(hash(marks[i]*4+91,marks[i+1]*4)-.5)*.48)*z,y=oy-(marks[i+1]+(hash(marks[i+1]*4-33,marks[i]*4)-.5)*.48)*z;
    if(x< -z||y< -z||x>w+z||y>h+z)continue;
+   if(clip&&(x<clip.l-z-2||x>clip.r+z+2||y<clip.t-z-2||y>clip.b+z+2))continue;
    const r=(.07+s*.11)*z*(kind===2?1.25:1);
    if(kind<2){
     ctx.lineWidth=Math.max(.5,z*.061);ctx.strokeStyle=s>.58?'#ffefacaa':kind?'#90602a77':'#52642994';

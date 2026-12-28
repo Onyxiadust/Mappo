@@ -1,6 +1,96 @@
 # MappoStudio · Current local preview
 
-See [RVIV-15H](../rviv15h/README.md) for the current preview and incremental polygon checks.
+See [RST-05](../rst05/README.md) for the current build and desktop map files. See [RL-17](../rl17/README.md) for bug reports and failed-action replay.
+
+See [RL-16](../rl16/README.md) for local alpha diagnostics.
+
+See [RL-15](../rl15/README.md) for editable sample worlds.
+
+See [RL-14](../rl14/README.md) for loading feedback and operation checks.
+
+See [RL-12B](../rl12b/README.md) for direct deletion review.
+
+See [RL-12](../rl12/README.md) for the earlier language cleanup.
+
+See [RL-13](../rl13/README.md) for the controls and shortcuts reference.
+
+See [RL-11](../rl11/README.md) for the first-use audit, Quick start and contextual hints.
+
+See [RL-10](../rl10/README.md) for local recovery and public alpha checks.
+
+See [RVXIX-10](../rvxix10/README.md) for river release and Apply.
+
+See [RVXVIII-10](../rvxviii10/README.md) for river editing and yard placement reuse.
+
+See [RPC-01](../rpc01/README.md) for Generation Studio camera coverage.
+
+See [RPT-01](../rpt01/README.md) for building and parcel tags.
+
+See [RSC-01](../rsc01/README.md) for seeded settlement settings and World preset 32.
+
+See [REX-14](../rex14/README.md) for regional crossings and sparse roads.
+
+See [REX-13](../rex13/README.md) for generated and regenerated hillside streets.
+
+See [REX-12](../rex12/README.md) for street density across elevations.
+
+See [REX-11](../rex11/README.md) for hillside growth.
+
+See [RCD-02](../rcd02/README.md) for isolated slider previews.
+
+See [RCD-01](../rcd01/README.md) for commercial districts, building and yard previews.
+
+See [REX-10](../rex10/README.md) for incremental settlement expansion.
+
+See [RS-10](../rs10/README.md) for settlement road density and the focused Studio preview.
+
+See [RVXVII-10](../rvxvii10/README.md) for reconstructed records and detached staging.
+
+See [RVXVI-10](../rvxvi10/README.md) for prior validation, generation and editor handoff checks.
+
+See [RVXV-10](../rvxv10/README.md) for the preceding generation speed checks.
+
+See [RCOUNTRY-01](../rcountry01/README.md) for countryside checks.
+
+See [RDENSITY-01](../rdensity01/README.md) for settlement checks.
+
+See [RVXIV-01](../rvxiv01/README.md) for field generation and Studio camera checks.
+
+See [RVXIII-10](../rvxiii10/README.md) for the previous Studio camera baseline.
+
+See [RGS-02](../rgs02/README.md) for random openings and seed checks.
+
+See [RGS-01](../rgs01/README.md) for Generation Studio layout checks.
+
+See [RFOR-01](../rfor01/README.md) for forest drawing checks.
+
+See [RBAR-01](../rbar01/README.md) for toolbar checks.
+
+See [RVXII-10](../rvxii10/README.md) for camera strips, review reuse and timing checks.
+
+See [RVXI-10](../rvxi10/README.md) for camera preparation, vegetation and terrain review checks.
+
+See [RVX-10](../rvx10/README.md) for Royal Watch isolation, incremental elevation and review comparisons.
+
+See [RVIX-10](../rvix10/README.md) for camera reuse, drag release and Royal Watch checks.
+
+See [RVVIII-10](../rvviii10/README.md) for mountain movement, elevation and recovery checks.
+
+See [RVVII-10](../rvvii10/README.md) for paced keyboard, Apply and camera checks.
+
+See [RVVI-09](../rvvi09/README.md) for keyboard motion, zoom and replay checks.
+
+See [RVV-08](../rvv08/README.md) for pending edit rendering, Royal Watch timing fields and offline replay checks.
+
+See [RWATCH-04](../rwatch04/README.md) for residential wildflowers and the original lag diagnostics.
+
+See [RDM-01](../rdm01/README.md) for decoration movement checks.
+
+See [RHC-01A](../rhc01a/README.md) for subtle crossing cues.
+
+See [RHC-01](../rhc01/README.md) for the original uphill road rendering checks.
+
+See [RVIV-15H](../rviv15h/README.md) for incremental polygon checks.
 
 See [RVIV-15G](../rviv15g/README.md) for incremental structure checks.
 

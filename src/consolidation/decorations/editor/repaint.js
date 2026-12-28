@@ -52,7 +52,7 @@ export function paintScene(navigating,queued,restoring){
   const vertexLive=gesture?.vertex&&gesture.moved&&gesture.base===view?(gesture.boundary?.corner?nwCornerVisual(view.plan,gesture.boundary.guide,gesture.boundary.corner,gesture.dx,gesture.dy):nwVertexVisual(view.plan,gesture.boundary?.guide??vertexGuide,gesture.keys,gesture.dx,gesture.dy)):null;
   const live=gesture?.edit&&gesture.moved&&gesture.base===view?nwLiveVisual(gesture.descriptor,transform?(gesture.sample?transform==='rotate'?{angle:gesture.sample.angleDegrees*Math.PI/180}:{scaleX:gesture.sample.factorX??gesture.sample.factor,scaleY:gesture.sample.factorY??gesture.sample.factor}:null):{dx:gesture.dx-gesture.offset.dx,dy:gesture.dy-gesture.offset.dy}):null;
   if(live&&transform){
-   el('nw-live-feedback').textContent=(transform==='rotate'?gesture.sample.angleDegrees+'°':gesture.grip?gesture.sample.factorX+'× X · '+gesture.sample.factorY+'× Y'+(gesture.grip.localFrame?' · local axes':''):gesture.sample.factor+'×')+' · unvalidated'+(gesture.angularHit?' · '+(gesture.alignment?.label||'angle snap: '+gesture.angularHit.kind):'');
+   el('nw-live-feedback').textContent=(transform==='rotate'?gesture.sample.angleDegrees+'°':gesture.grip?gesture.sample.factorX+'× X · '+gesture.sample.factorY+'× Y'+(gesture.grip.localFrame?' · local axes':''):gesture.sample.factor+'×')+' · preview only'+(gesture.angularHit?' · '+(gesture.alignment?.label||'angle snap: '+gesture.angularHit.kind):'');
   }else if(live){
    live.feedback=nwLiveFeedback(gesture.inventory,live,gesture,gesture.snap,gesture.step,gesture.axis);
    live.motionGuide={start:gesture.start,dx:(gesture.dx-gesture.offset.dx)*gesture.camera.zoom,dy:-(gesture.dy-gesture.offset.dy)*gesture.camera.zoom,axis:gesture.axis};
@@ -61,7 +61,7 @@ export function paintScene(navigating,queued,restoring){
     // The old bounding-box warning is superseded by the isolated host check.
     live.feedback=null;
    }else el('nw-live-feedback').textContent=live.feedback.measurement+' · '+live.feedback.hint;
-  }else if(vertexLive)el('nw-live-feedback').textContent=gesture.dx+' m, '+gesture.dy+' m · unvalidated';
+  }else if(vertexLive)el('nw-live-feedback').textContent=gesture.dx+' m, '+gesture.dy+' m · preview only';
   else el('nw-live-feedback').textContent='';
   // A moving object is drawn exactly once, on the frozen visual scene
   // captured at pointerdown. Neither the accepted pose nor the previous

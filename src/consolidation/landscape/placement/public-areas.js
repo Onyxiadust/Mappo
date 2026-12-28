@@ -19,7 +19,7 @@ import {
   styledDecoration,
 } from "../../decorations/model/styles.js";
 
-export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, nearShoreRim, occupy, plan, publicRadius, put, rate, rows, safe}){
+export function placePublicAreas({replay,bankCompanions, clear, limit, m, nearLanding, nearShoreRim, occupy, plan, publicRadius, put, rate, rows, safe}){
   for(const e of plan.areas){
    const seed=Number(e.id.split(':').at(-1))>>>0;
    const roll=i=>nwDiversityWord(seed,'parcels','wild',String(i))/4294967296;
@@ -91,18 +91,38 @@ export function placePublicAreas({bankCompanions, clear, limit, m, nearLanding, 
    if(e.kind!=='waterBody')continue;
    // A separate deterministic stream per ring. Changing density never
    // rerolls the bank. A visible line is one editable decoration.
+   // Cache only the deterministic bank samples. Fresh polygon identities,
+   // clearance, occupancy, companion order and protection still run below.
+   // A length change can rephase an entire ring, including its far bank.
+   let saved,next;
+   if(replay?.shore&&replay.shoreRoom>0){
+    const size=e.polygons.reduce((n,p)=>n+p.outer.length+p.holes.reduce((s,h)=>s+h.length,0),0);
+    if(size<=replay.shoreRoom){
+     replay.shoreRoom-=size;
+     const key=JSON.stringify([e.waterKind,e.polygons,e.falls]);
+     const old=replay.beforeShore?.get(e.id);
+     saved=old?.key===key?old.samples:null;
+     next=[];replay.shore.set(e.id,{key,samples:next});
+    }
+   }
    for(const [index,track] of livingBanks(e).entries()){
     const {poly,total,sample,island,kind,wetland,conditions,forward}=track;
     if(total<6||rows.length>=limit)continue;
     const stride=island?14:wetland?10:kind==='ocean'?12:14;
     const n=Math.min(limit,Math.max(1,Math.round(total/stride))),salt=nwGroundSeed(seed+'/shore/'+index);
     const phase=nwGroundHash(salt,0,240);
+    const previous=saved?.[index],samples=next?(next[index]=[]):null;
     for(let i=0;i<n&&rows.length<limit;i++){
      const rand=j=>nwGroundHash(salt,i,j);
      if(rand(0)>=rate)continue;
-     const s=(i+phase+(rand(1)-.5)*.38+n)%n*total/n,mid=sample(s);
-     const {bend,exposure,habitat}=conditions(s,mid);
-     const left=sample(s-1.8),right=sample(s+1.8),a=Math.atan2(right.y-left.y,right.x-left.x);
+     let value=previous?.[i];
+     if(!value){
+      const s=(i+phase+(rand(1)-.5)*.38+n)%n*total/n,mid=sample(s);
+      const left=sample(s-1.8),right=sample(s+1.8);
+      value={s,mid,...conditions(s,mid),a:Math.atan2(right.y-left.y,right.x-left.x)};
+     }else replay.watch?.count('shoreReuse');
+     if(samples&&replay.shoreRoom>0){samples[i]=value;replay.shoreRoom--}
+     const {s,mid,bend,exposure,habitat,a}=value;
      const at=(d,offset)=>sample(s+d,offset);
      const wet={poly,wet:true},dry={poly,wet:false};
      function accepts(k){

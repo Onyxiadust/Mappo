@@ -1,6 +1,6 @@
 // generation · regeneration
 import {
-  localIds, nwAppearanceDocumentCapabilities, nwCreateStructureMeter, nwEvaluateScatter, nwGeometryPointLocation,
+  guard, nwTrimSettlement, nwTrimStreetGraph, nwAppearanceDocumentCapabilities, nwCreateStructureMeter, nwEvaluateScatter,
   nwGeometryPolygonsContact, nwSettlementHomes, nwStudioSummary, nwSpreadSites, nwStartGeneration, overlaps, studioRegenerationBounds,
 } from "mappo:native";
 import {
@@ -10,7 +10,7 @@ import {
   trimTerraceLots,
 } from "../../elevation/generation/mountains.js";
 
-export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
+export function nwOccupiedDraft(city,p,levels,only=null,limit=0,pinned=null,retire=null){
  const doc=JSON.parse(new TextDecoder().decode(city.bytes)),world=doc.project.world;
  const serial=e=>Number(e.id.split(':').at(-1));
  const towns=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>serial(a)-serial(b));
@@ -48,12 +48,32 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   else if(e.payload.functionalClass==='access-required')group.homes.push(row);
   else group.wings.push(row);
  }
+ // At minimum road density keep the actual properties on surviving
+ // frontage. If none exist, choose the first served feeder in survey order.
+ const frontage=new Map();
+ if(retire){
+  const links=new Map(world.relations.filter(r=>r.kind==='connection').map(r=>[r.sourceId,r.targetId]));
+  for(const r of world.relations)if(r.kind==='access-binding')frontage.set(r.sourceId,links.get(r.targetId));
+ }
  for(const [id,{i,level,homes,lots,wings}] of groups){
   homes.sort((a,b)=>serial(a)-serial(b));
-  const n=Math.min(limit||homes.length,homes.length,Math.max(1,Math.round(homes.length*level/100)));
-  counts[i]=n;eligible[i]=homes.length;
-  if(n===homes.length)continue;
-  const keep=new Set(nwSpreadSites(homes,n,p.regionPlan.parcelSeed));
+  // Expansion applies occupancy only to the additional frontage.
+  const held=pinned?homes.filter(a=>pinned.has(a.id)):[];
+  let fresh=pinned?homes.filter(a=>!pinned.has(a.id)):homes;
+  if(retire){
+   const rank=new Map([...retire.remove].map((key,i)=>[key,i]));
+   for(const r of city.reserves?.get(id)?.corridors??[])rank.set(r.id,rank.size);
+   const served=homes.filter(h=>!rank.has(frontage.get(h.id)));
+   if(served.length)fresh=served;
+   else{
+    const first=homes.reduce((a,b)=>rank.get(frontage.get(a.id))<=rank.get(frontage.get(b.id))?a:b);
+    fresh=homes.filter(h=>frontage.get(h.id)===frontage.get(first.id));
+   }
+  }
+  const n=retire?fresh.length:pinned?Math.max(held.length,Math.min(limit||homes.length,held.length+Math.round(fresh.length*level/100))):Math.min(limit||homes.length,homes.length,Math.max(1,Math.round(homes.length*level/100)));
+  counts[i]=n;eligible[i]=retire?n:homes.length;
+  if(n===homes.length&&!retire)continue;
+  const keep=new Set([...held,...nwSpreadSites(fresh,n-held.length,p.regionPlan.parcelSeed)]);
   const meter=nwCreateStructureMeter();
   const parcel=a=>lots.find(l=>overlaps(l,a)&&nwGeometryPolygonsContact(a.polygons,l.polygons,meter));
   const occupied=new Set();
@@ -74,6 +94,21 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   reserves.set(id,{entities:[],relations:[],objects:[],areas:[],landmarks:[]});
  }
  for(const r of world.relations)if(r.kind==='access-binding'&&removed.has(r.sourceId))removed.set(r.targetId,removed.get(r.sourceId));
+ // Park unused generated streets with the sites they serve. A deliberate
+ // request for extra roads wins. Expansion keeps its existing frontage.
+ for(const [id,{i,homes}] of groups){
+  const reserve=reserves.get(id),density=city.settlementSettings?.get(id)?.roads??50;
+  if(!reserve||pinned||!retire&&(density>50||homes.length<2))continue;
+  const prior=city.reserves?.get(id)?.corridors??[];
+  const roads=city.plan.roads.concat(prior),vacant=new Set(removed.keys());
+  // The initial road target also scales spare branches in seeded towns.
+  const spare=city.characterProfiles?density/50:1;
+  const fraction=retire||density===0?0:(counts[i]-1)/(homes.length-1)*spare;
+  const center=city.summary.regionPlan.centers[i];
+  nwTrimStreetGraph({...city,plan:{...city.plan,roads}},world,areas.get(id),center,vacant,{fraction,keep:retire?.keep},null);
+  for(const key of vacant)if(!removed.has(key))removed.set(key,id);
+  reserve.corridors=roads.filter(r=>removed.get(r.id)===id);
+ }
  const stash=(row,key,id)=>{
   const town=removed.get(id);
   if(!town)return true;
@@ -93,6 +128,9 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   }
   if(nwCanvasEmpty(doc.canvas))delete doc.canvas;
  }
+ // Road removal is an applied layout edit. Only subsequent occupancy
+ // changes may restore homes, and only on the resulting street network.
+ if(retire)reserves.delete(only);
  const canonical=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
  world.entities.sort(canonical);world.relations.sort(canonical);
  const actual=nwSettlementHomes(world,nwCreateStructureMeter());
@@ -100,7 +138,7 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
   counts[i]=actual.get(t.id);
   if(!counts[i])throw Error('Every settlement needs a functional building.');
  }
- if(only)trimTerraceLots(world);
+ if(only)trimTerraceLots(world,pinned??undefined);
  const labels=new Map();
  for(const e of world.entities)if(e.kind==='building'&&e.payload.label)labels.set(e.id,e.payload.label);
  const summary=nwStudioSummary({...city.summary,distributed:!!reserves.size,
@@ -116,58 +154,9 @@ export function nwOccupiedDraft(city,p,levels,only=null,limit=0){
  return result;
 }
 
-export function trim(city,doc,area,center){
- const w=doc.project.world,ids=new Set(),inside=p=>nwGeometryPointLocation(p,area.polygons,nwCreateStructureMeter())==='inside';
- const owner=city.ownership,held=[];
- for(const a of city.plan.areas)if(a.kind==='building'){
-  if(owner.members.get(a.id)===area.id&&inside(studioRegenerationBounds(a.polygons)))ids.add(a.id);
-  else held.push({...studioRegenerationBounds(a.polygons),polygons:a.polygons});
- }
- for(const a of city.plan.areas)if(a.kind==='parcel'){
-  let parent=a.id;
-  while(owner.links.has(parent)&&!owner.towns.has(parent))parent=owner.links.get(parent).targetId;
-  const box=studioRegenerationBounds(a.polygons);
-  if(parent===area.id&&inside(box)&&!held.some(v=>overlaps(box,v)&&nwGeometryPolygonsContact(a.polygons,v.polygons,nwCreateStructureMeter())))ids.add(a.id);
- }
- for(const r of w.relations)if(r.kind==='access-binding'&&ids.has(r.sourceId))ids.add(r.targetId);
- const locals=localIds(city,center.id),keep=new Set(),nodes=new Set(),graph=new Map(),ends=new Map();
- const roads=w.entities.filter(e=>e.kind==='road');
- for(const r of roads){
-  const pair=[r.payload.startId,r.payload.endId];ends.set(r.id,pair);
-  if(!locals.has(r.id))continue;
-  for(const id of pair){
-   nodes.add(id);if(!graph.has(id))graph.set(id,[]);
-   graph.get(id).push(r.id);
-  }
- }
- // Keep links used by surviving homes, bridges and streets extending beyond
- // the outline. Connect their junctions back to the regional entry point.
- for(const r of w.relations)if(!ids.has(r.sourceId)&&!ids.has(r.targetId)){
-  keep.add(r.sourceId);keep.add(r.targetId);
- }
- for(const e of w.entities)if(e.kind==='bridgeSpan')for(const i of e.geometry.intervals)keep.add(i.carrierId);
- for(const r of city.plan.roads)if(city.roadSettings?.has(r.id)||!locals.has(r.id)||r.incline||r.points.some(p=>!inside(p)))keep.add(r.id);
- const hub=w.entities.find(e=>e.kind==='junction'&&e.geometry.position.x===center.x&&e.geometry.position.y===center.y);
- const root=hub?.id??nodes.values().next().value;
- const previous=new Map([[root,null]]),queue=[root];
- for(const at of queue)for(const road of graph.get(at)??[])for(const to of ends.get(road)){
-  if(previous.has(to))continue;
-  previous.set(to,{at,road});queue.push(to);
- }
- for(const road of roads)if(keep.has(road.id))for(let id of ends.get(road.id)){
-  while(previous.get(id)){
-   const step=previous.get(id);keep.add(step.road);id=step.at;
-  }
- }
- for(const r of roads){
-  if(locals.has(r.id)&&!keep.has(r.id))ids.add(r.id);
-  else for(const id of ends.get(r.id))nodes.delete(id);
- }
- for(const id of nodes)if(id!==root&&!keep.has(id))ids.add(id);
- w.entities=w.entities.filter(e=>!ids.has(e.id));
- w.relations=w.relations.filter(r=>!ids.has(r.sourceId)&&!ids.has(r.targetId));
- if(doc.canvas)for(const key of ['objects','regions'])doc.canvas[key]=doc.canvas[key].filter(r=>!ids.has(r.targetId));
- // A single-settlement draft can lose its last styled or labelled object.
- if(doc.canvas&&nwCanvasEmpty(doc.canvas))delete doc.canvas;
- return new Set([...locals].filter(id=>!ids.has(id)));
+export function trim(city,doc,area,center,edit=null){
+ // Protect admitted crossings and their paths back to the hub.
+ const bands=city.plan.areas.filter(a=>a.kind==='terrainBand');
+ const rims=bands.length?guard({areas:bands,paths:[]},city.recipe):null;
+ return nwTrimSettlement(city,doc,area,center,edit,rims,nwCanvasEmpty);
 }

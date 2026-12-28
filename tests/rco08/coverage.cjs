@@ -24,7 +24,7 @@ changed.splice(changed.indexOf('layout10d'),0,'nwCanvasAfterPhysical');
 changed.splice(changed.indexOf('nwCreateMapFrames'),0,'nwCreateWorkbench');
 changed.splice(changed.indexOf('nwWoodland'),0,'nwOccupiedDraft','nwRegenerateSettlementSteps');
 changed.splice(changed.indexOf('nwMountainWorld'),0,'nwRegionalSteps');
-changed.splice(1,0,'nwForgePlan','nwCrossroadsDelta','nwBuildRoadEdit','nwRiverRefit');
+changed.splice(1,0,'nwForgePlan','nwCrossroadsDelta','nwBuildRoadEdit','nwRiverRefit','nwCompleteAutomaticBridges');
 extraNames.splice(extraNames.indexOf('nwPlantTrees')+1,0,'roadSplitSources','nwCheckJunctionSites');
 changed.unshift('nwTerrainModel');
 changed.splice(changed.indexOf('nwKeepSettlementHomes'),0,'crossingLevels','terraceRule');
@@ -45,7 +45,39 @@ changed.splice(changed.indexOf('nwStudioDialog'),0,'nwMountPngExport');
 changed.splice(changed.indexOf('nwStudioRoadSteps'),0,'nwTerrainSteps');
 changed.splice(changed.indexOf('nwPlacementReason'),0,'nwLocalStudioSteps');
 changed.splice(changed.indexOf('decorCategoryLabels'),0,'decorPurpose');
+changed.splice(changed.indexOf('r17Survey')+1,0,'r17Carrier');
+extraNames.splice(extraNames.indexOf('autoDecorationSources'),0,'r17Banks');
+changed.splice(1,0,"nwLedgerMeasure");
+changed.splice(changed.indexOf('r20Field'),0,'r19Soil');
+changed.splice(changed.indexOf('fit')+1,0,'absolute');
+changed.splice(changed.indexOf('baseSurface'),0,'rel10dSurface');
+changed.splice(changed.indexOf('nwCompactSelection'),0,'nwArrangeEditor');
+changed.splice(changed.indexOf('decorTabs'),0,'NW_ADD_GROUPS');
+changed.splice(changed.indexOf('r17Survey'),0,'nwOptionMeaning','nwStudioHints','nwStudioHelp','nwStudioShell');
+changed.splice(changed.indexOf('nwStudioHelp'),0,'nwStudioHint');
+changed.splice(changed.indexOf('layout10d'),0,'nwStudioRunner','nwServeStudio');
+changed.splice(changed.indexOf('nwOptionMeaning'),0,'nwStudioCamera');
+changed.splice(changed.indexOf('nwPlacementReason'),0,'nwStudioOverview');
+changed.splice(changed.indexOf('yardUpdate'),0,'drawParcelYards');
+changed.splice(changed.indexOf('nwWildCountry'),0,'nwWildColors','nwWildFields','nwWildLandscape');
+changed.splice(changed.indexOf('nwStreetLots'),0,'nwLocalStreets','nwStreetDraft');
+changed.splice(changed.indexOf('nwRegenerateSettlementSteps'),0,'trim');
+changed.splice(changed.indexOf('nwKeepSettlementHomes'),0,'terraceFit');
+changed.splice(changed.indexOf('nwMountainWorld'),0,'fitStreetPlacements');
+changed.splice(changed.indexOf('nwTerrainSupports')+1,0,'terraceGuard');
+changed.splice(changed.indexOf('nwStreetDraft')+1,0,'nwWorldBuildings');
+changed.splice(changed.indexOf('nwWildCountry')+1,0,'nwRegionalHighways');
+changed.splice(changed.indexOf('fitStreetPlacements')+1,0,'nwCompleteRegion');
+changed.splice(changed.indexOf('decorPurpose')+1,0,'householdRank');
+extraNames.splice(extraNames.indexOf('r17Banks'),0,'nwStreetTerrain');
+changed.splice(changed.indexOf('nwLocalStreets'),0,'terraceStreets');
+changed.splice(changed.indexOf('nwRegionalHighways'),0,'highwayGraph');
+changed.splice(changed.indexOf('nwCreatePreviewHost')+1,0,'nwPlanShelves');
+changed.unshift('nwOwnedOriginalPayload');
+changed.splice(changed.indexOf('decorTabs')+1,0,'decorProfiles');
+changed.splice(changed.indexOf('decorPurpose')+1,0,'decorationContext');
 assert.deepEqual(current.changed,changed);
+extraNames.splice(extraNames.indexOf('@nwMountPreview.mapWorker'),0,'nwSampleWorlds','nwSampleGallery');
 assert.deepEqual(current.added,extraNames);
 const shrubs=require('../rw15/reference.json');
 assert.equal(sha(opened(path.join(base,'tests/rw15/reference.json')).bytes),
@@ -82,7 +114,7 @@ const landscape=receipt.native.landscape;
 const profileName='src/consolidation/landscape/profile.json';
 assert.equal(sha(opened(path.join(base,profileName)).bytes),current.landscapeProfile);
 assert.equal(receipt.inputs[profileName],current.landscapeProfile);
-assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,190,97]);
+assert.deepEqual([landscape.owners,landscape.providers,Object.keys(landscape.modules).length],[17,191,98]);
 const decor=receipt.native.decorations;
 assert.deepEqual([decor.owners,decor.providers,Object.keys(decor.modules).length],[10,207,88]);
 assert.equal(sha(JSON.stringify(decor)),current.decorationBindings);
@@ -196,8 +228,27 @@ for(const [name,module,pin] of [
   ['nwTerrainSupports','elevation/validation/terrain-occupancy.js'],
   ['fitLife','decorations/placement/legacy-detail.js'],
   ['countryPaint','camera/ground/sampler.js'],
+  ['nwLocalStreets','elevation/generation/local-streets.js'],
+  ['nwStreetDraft','elevation/generation/local-streets.js'],
+  ['terraceStreets','elevation/generation/local-streets.js'],
+  ['nwStreetTerrain','elevation/generation/regenerate.js'],
   ['nwStreetLots','elevation/generation/street-parcels.js'],
+  ['terraceGuard','elevation/validation/terrace-homes.js'],
+  ['nwWorldBuildings','decorations/generation/building-labels.js'],
+  ['placeYards','decorations/placement/parcels.js'],
+  ['nwPlanShelves','elevation/generation/shelves.js'],
+  ['nwOwnedOriginalPayload','elevation/persistence/record-fields.js'],
+  ['decorProfiles','decorations/placement/context.js'],
+  ['decorationContext','decorations/placement/context.js'],
+  ['highwayGraph','elevation/generation/highways.js'],
+  ['nwRegionalHighways','elevation/generation/highways.js'],
+  ['nwCompleteRegion','elevation/generation/mountains.js'],
+  ['householdRank','decorations/placement/preferences.js'],
+  ['terraceFit','elevation/validation/terrace-homes.js'],
+  ['fitStreetPlacements','elevation/generation/mountains.js'],
   ['r17Survey','landscape/roads/survey.js'],
+  ['r17Banks','landscape/roads/banks.js'],
+  ['r17Carrier','landscape/roads/carrier.js'],
   ['r20Stain','landscape/habitat/marks.js'],
   ['nwStillBase','camera/terrain/base.js'],
   ['nwMountPngExport','landscape/render/export.js'],
@@ -211,10 +262,14 @@ for(const [name,module,pin] of [
   ['crossingGroundMm','validation/terrain-occupancy.js'],['crossingLevels','validation/terrain-occupancy.js'],
   ['nwCheckJunctionSites','validation/junction-sites.js'],['roadSplitSources','roads/split-merge.js'],
   ['nwCrossroadsDelta','roads/split-merge.js'],['nwForgePlan','roads/crossroads.js'],
-  ['nwBuildRoadEdit','roads/reconstruction.js'],['nwRiverRefit','bridges/refit.js'],
+  ['nwBuildRoadEdit','roads/reconstruction.js'],['nwRiverRefit','bridges/refit.js'],['nwCompleteAutomaticBridges','bridges/refit.js'],
  ].map(([name,file])=>[name,'elevation/'+file,current.nativeOwners['src/consolidation/elevation/'+file]]),
  ['nwCanvasAfterPhysical','elevation/persistence/mountain-style.js',current.parcelAppearance],
  ['nwCreateWorkbench','editor/controls/workbench.js',current.parcelReview],
+ ['nwArrangeEditor','elevation/editor/layout.js',current.editorLayout],
+ ['NW_ADD_GROUPS','elevation/editor/add-menu.js',current.addGroups],
+ ...['fit','absolute'].map(name=>[name,'elevation/render/road-surface.js',current.surveyGrid]),
+ ...['rel10dSurface','baseSurface'].map(name=>[name,'elevation/render/shoulders.js',current.surveySurface]),
  ['terraceTile','elevation/render/terrace-style.js',current.terraceStyle],
  ['rel10dLabels','camera/labels/contours.js',current.terrainLabels],
  ['rel10dDraw','camera/labels/contours.js',current.terrainLabels],
@@ -222,6 +277,7 @@ for(const [name,module,pin] of [
  ['nwDrawCameraFrame','camera/camera/frames.js',current.cameraFrames],
  ['nwPanArtwork','camera/camera/pan.js',current.panArtwork],
  ['nwTravelLand','camera/travel/overview.js',current.travelOverview],
+ ['nwTravelMotion','camera/travel/motion.js',current.travelMotion],
  ['nwTravelPresentation','camera/travel/presentation.js',current.travelPresentation],
  ['nwTravelRestore','camera/travel/restore.js',current.travelRestore],
  ['nwTravelRaster','camera/travel/raster.js',current.travelRaster],
@@ -230,6 +286,7 @@ for(const [name,module,pin] of [
  ['nwCreateMapFrames','camera/navigation/scheduler.js',current.cameraScheduler],
  ['nwCliffStamp','camera/terrain/cliff-stamps.js',current.cliffStamps],
  ['nwDrawWaterScene','camera/terrain/water.js',current.waterRenderer],
+ ['r19Soil','landscape/settlement/soil.js',current.lotSoil],
  ['r20Field','landscape/habitat/field.js',current.habitatField],
  ['r20Paint','landscape/habitat/paint.js',current.habitatPaint],
  ['nwEvaluateScatter','landscape/forest/scatter.js',current.scatterDistribution],
@@ -248,9 +305,17 @@ for(const [name,module,pin] of [
  }),
  ['nwMountNavigator','camera/editor/navigator.js',current.nativeOwners['src/consolidation/camera/editor/navigator.js']],
  ['nwPngBounds','landscape/render/export.js',current.pngBounds],
+ ['nwWildLandscape','landscape/studio/wilderness.js',current.nativeOwners['src/consolidation/landscape/studio/wilderness.js']],
+ ['drawParcelYards','camera/yards/paint.js',current.studioYards],
+ ['nwStudioOverview','landscape/studio/preview.js',current.studioOverview],
+ ['placePublicAreas','landscape/placement/public-areas.js',current.nativeOwners['src/consolidation/landscape/placement/public-areas.js']],
+ ['placeFreeDecorations','landscape/placement/public-space.js',current.nativeOwners['src/consolidation/landscape/placement/public-space.js']],
+ ['createPlacementSpace','decorations/placement/space.js',current.studioSpace],
+ ['nwStudioHints','decorations/studio/help.js',current.studioHints],
  ['nwStudioDialog','landscape/studio/dialog.js',current.nativeOwners['src/consolidation/landscape/studio/dialog.js']],
  ...[['nwRegenerateSettlementSteps','elevation/generation/regenerate.js'],
      ['nwRegionalSteps','elevation/generation/mountains.js'],
+     ['trim','decorations/generation/regeneration.js'],
      ['nwOccupiedDraft','decorations/generation/regeneration.js']].map(([name,module])=>
        [name,module,current.nativeOwners['src/consolidation/'+module]]),
  ['nwMountainWorld','landscape/studio/world.js',current.studioWorld],

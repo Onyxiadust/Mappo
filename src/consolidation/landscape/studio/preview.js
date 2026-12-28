@@ -1,4 +1,5 @@
 // studio · preview
+import {decoratedWorld} from "./world.js";
 import {
   countryCoverage, countryDefault,
 } from "../ground/coverage.js";
@@ -69,11 +70,27 @@ export function nwDrawStudioScene(scene,ctx,camera,w,h,mode,density=70){
  return {wild,styled};
 }
 
-export function nwStudioOverview(scene,{w,h,mode,camera,density,detail=100,coverage=countryDefault}){
+export function nwStudioOverview(scene,{w,h,mode,camera,density,detail=100,coverage=countryDefault,prepare=false,backdrop=false},timing={}){
+ if(prepare)return decoratedWorld(scene.bytes,density,{groundCoverage:coverage,groundDetail:detail,bounds:scene.recipe});
  countryCoverage=coverage;
  vergeDensity=detail;
- const image=new OffscreenCanvas(w,h),x=scene.recipe.width/2,y=scene.recipe.height/2;
+ // transferToImageBitmap detaches the pixels, not the canvas. Reuse its
+ // context for the same draft so habitat tiles survive a camera change.
+ const surfaces=nwStudioOverview.surfaces??=new WeakMap();
+ // A compact background pass must not evict the detailed pan surface.
+ let image=backdrop?null:surfaces.get(scene);
+ if(!image||image.width!==w||image.height!==h||!image.getContext('2d').reset||image.getContext('2d').isContextLost?.()){
+  image=new OffscreenCanvas(w,h);
+  if(!backdrop&&w*h<=12000000)surfaces.set(scene,image);
+ }else image.getContext('2d').reset();
+ const x=scene.recipe.width/2,y=scene.recipe.height/2;
+ const first=!camera;
  camera??=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
- nwDrawStudioScene(scene,image.getContext('2d'),camera,w,h,mode,density);
+ nwDrawStudioScene(scene,image.getContext('2d'),camera,w,h,mode,density,timing);
+ // Only the initial fitted overview can propose a handoff. The runner
+ // sends display rows separately, after the bitmap, even on a quick click.
+ const entry=first&&decorationPreview.get(scene);
+ if(entry&&entry.density===density&&entry.plan===scene.plan&&entry.bytes===scene.bytes&&entry.yards?.hint)
+  timing.hint=entry.yards.hint;
  return image.transferToImageBitmap();
 }

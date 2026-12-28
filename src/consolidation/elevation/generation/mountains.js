@@ -1,11 +1,11 @@
 // mountains · mountains.js
 import {
-  NW_APP_VERSION, nwAppearanceDocumentCapabilities, nwAutomaticTown, nwCheckPaint, nwCheckWorldBox,
+  NW_APP_VERSION, nwTaggedDraft, nwApplyCharacter, nwAppearanceDocumentCapabilities, nwAutomaticTown, nwCheckPaint, nwCheckWorldBox,
   nwClassifyOccupiedArea, nwCreateStructureMeter, nwDeluge, nwDiagnosticCodeIs, nwDiversityWord,
   nwDryEarth, nwEarthKind, nwEmptyProject, nwFitWorldOutlines, nwGeoBox, nwGeoBoxesMeet, nwGeoFail,
   nwGeoPolyBox, nwGeometryPathHitsPolygons, nwGeometryPointLocation, nwGeometryWorldPolygons, nwIsCandidateRefusal,
-  nwLandscapeSeeds, nwMountainBands, nwPopulatedRegion, nwPosePoint, nwRegionalStages, nwSecureNamespace,
-  nwSettlementHomes, nwStartGeneration, nwStudioOwners, nwStudioSummary, nwSurveyTerrain, nwTerrainDraftSteps, nwWaterways,
+  nwLedgerMeasure, nwLandscapeSeeds, nwMountainBands, nwPopulatedRegion, nwPosePoint, nwRegionalStages, nwSecureNamespace,
+  nwSettlementHomes, nwReadGenerationDocument, nwStartGeneration, nwStudioOwners, nwStudioSummary, nwSurveyTerrain, nwTerrainDraftSteps, nwWaterways,
   nwWorldPreset,
 } from "mappo:native";
 import {
@@ -121,33 +121,85 @@ export function* nwRegionalSteps(base,p,cache,tune){
   for(const k of Object.keys(cache))delete cache[k];
   Object.assign(cache,{terrain:base,token});
  }
- const city=yield* nwTerrainDraftSteps(nwRegionalStages(base,p,cache,tune));
- yield [94,'Checking the finished world','Verifying settlement ownership'];
- const doc=JSON.parse(new TextDecoder().decode(city.bytes)),world=doc.project.world;
- nwCheckWorldBox(world,p);
- nwCheckPaint(doc,p);
- if(city.summary.buildings){
-  checkGeneratedHomes(world);
-  const counts=nwSettlementHomes(world,nwCreateStructureMeter());
-  const empty=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)))
-   .flatMap((e,i)=>counts.get(e.id)?[]:[i+1]);
-  if(empty.length)throw Error('No legal building fit at settlement '+empty.join(', ')+'. Choose fewer sites, move a pin or reroll settlements. Every settlement needs at least one building.');
-  const ownership=nwStudioOwners(world);
-  const trimmed=trimTerraceLots(world);
-  const adjusted=fitStreetPlacements(doc,p);
-  const summary=nwStudioSummary(city.summary,world,counts);
-  if(!trimmed&&!adjusted)return {...city,ownership,summary};
-  const {bytes,view,planning}=adjusted??nwStartGeneration('landscape',p).admit(doc);
-  return {...city,bytes,plan:view.plan,planning,ownership,summary,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
+ // Keep the numeric draft index alive through the final fit. It is
+ // released at every yield and cannot be shared between concurrent jobs.
+ const result=yield* nwTerrainDraftSteps(finish());
+ if(!result.characterProfiles)return nwTaggedDraft(result);
+ yield [96,'Fitting shops and settlement architecture'];
+ const styled=nwApplyCharacter(result,null,null,null,generatedTerraces);
+ checkGeneratedHomes(styled.world);
+ return styled.city;
+ function* finish(){
+  const city=yield* nwRegionalStages(base,p,cache,tune);
+  yield [94,'Checking the finished world','Verifying settlement ownership'];
+  // Trimming and placement replace geometry on these records only.
+  // Detached shells protect the preceding frozen revision and its retries.
+  const input=nwReadGenerationDocument(city),source=input.project.world;
+  const world={...source,entities:source.entities.map(e=>
+   e.kind==='building'||e.kind==='parcel'||e.kind==='accessPath'||e.kind==='settlement'?{...e}:e)};
+  const doc={...input,project:{...input.project,world}};
+  nwCheckWorldBox(world,p);
+  nwCheckPaint(doc,p);
+  if(city.summary.buildings){
+   checkGeneratedHomes(world);
+   // A cover reroll may change the palette, never the original owner
+   // graph. Match the complete, unmodified world before reusing counts.
+   // Final clipping, admission and all terrain checks still run.
+   const survey=p.formatVersion===28&&cache?.wildSurvey;
+   const key=survey&&JSON.stringify([world,p.regionPlan]);
+   const prior=survey&&survey.members?.key===key?survey.members:null;
+   const counts=prior?.counts??nwSettlementHomes(world,nwCreateStructureMeter());
+   const empty=world.entities.filter(e=>e.kind==='settlement').sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)))
+    .flatMap((e,i)=>counts.get(e.id)?[]:[i+1]);
+   if(empty.length)throw Error('No legal building fit at settlement '+empty.join(', ')+'. Choose fewer sites, move a pin or reroll settlements. Every settlement needs at least one building.');
+   const ownership=prior?structuredClone(prior.ownership):nwStudioOwners(world);
+   const trace=nwLedgerMeasure.generation;
+   if(prior&&trace)trace.layoutReuse=1;
+   // The roster and plan match, including all building, driveway and
+   // terrain geometry. Reapply only the changed shapes from the last
+   // successful fit. A new palette may have a different admission cost.
+   // On refusal repeat the original search and its normal fallback.
+   if(prior?.changes?.length){
+    const saved=[];
+    try{
+     for(const [i,g] of prior.changes){
+      const e=world.entities[i];saved.push([e,e.geometry]);e.geometry=structuredClone(g);
+     }
+     const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);
+     if(trace)trace.fitReuse=1;
+     return {...city,bytes,plan:view.plan,planning,ownership,summary:nwStudioSummary(city.summary,world,counts),
+      ...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
+    }catch(error){
+     for(const [e,g] of saved)e.geometry=g;
+     if(!nwIsCandidateRefusal(error)&&!nwDiagnosticCodeIs(error,'RESOURCE_EXHAUSTED'))throw error;
+    }
+   }
+   const original=survey&&world.entities.map(e=>e.geometry);
+   const trimmed=trimTerraceLots(world);
+   const adjusted=fitStreetPlacements(doc,p);
+   const summary=nwStudioSummary(city.summary,world,counts);
+   if(survey){
+    const changes=[];
+    // A declined placement can depend on the available archive budget.
+    // Cache the layout only if placement itself was accepted.
+    if(adjusted)world.entities.forEach((e,i)=>{
+     if(original[i]!==e.geometry)changes.push([i,e.geometry]);
+    });
+    survey.members={key,counts,ownership:structuredClone(ownership),changes:structuredClone(changes)};
+   }
+   if(!trimmed&&!adjusted)return {...city,ownership,summary};
+   const {bytes,view,planning}=adjusted??nwStartGeneration('landscape',p).admit(doc);
+   return {...city,bytes,plan:view.plan,planning,ownership,summary,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
+  }
+  trimTerraceLots(world);
+  // With buildings deliberately switched off, retain the exact planning
+  // boundaries and ownership hierarchy as regions, including on reset.
+  for(const e of world.entities)if(e.kind==='settlement'){
+   e.kind='region';e.payload={role:'conceptual'};
+  }
+  const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);
+  return {...city,bytes,plan:view.plan,planning,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
  }
- trimTerraceLots(world);
- // With buildings deliberately switched off, retain the exact planning
- // boundaries and ownership hierarchy as regions, including on reset.
- for(const e of world.entities)if(e.kind==='settlement'){
-  e.kind='region';e.payload={role:'conceptual'};
- }
- const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);
- return {...city,bytes,plan:view.plan,planning,...(city.wilderness?{wilderness:{...city.wilderness,project:doc.project}}:{})};
 }
 
 export function fitStreetPlacements(doc,p,retained=null){
@@ -168,11 +220,22 @@ export function fitStreetPlacements(doc,p,retained=null){
   // Skip shared yards. A separate shed or courtyard wing must never
   // lose its space to the principal house.
   lots.sort((a,b)=>a.box.minX-b.box.minX);
+  // Prefix upper bounds are monotonic even for very wide shared lots.
+  // Preserve the original first-match order and skipped work charges.
+  let end=-Infinity;
+  const right=lots.map(l=>end=Math.max(end,l.box.maxX));
   for(const e of homes){
    const t=e.geometry.transform;
    if(!t)continue;
    let lot;
-   for(const l of lots){
+   let lo=0,hi=right.length;
+   while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(right[mid]<t.x)lo=mid+1;else hi=mid;
+   }
+   if(lo&&lo<=m.snapshot().remaining)m.spend(lo);else lo=0;
+   for(let i=lo;i<lots.length;i++){
+    const l=lots[i];
     m.spend();
     if(l.box.minX>t.x)break;
     if(l.box.maxX<t.x||l.box.minY>t.y||l.box.maxY<t.y)continue;
@@ -218,10 +281,11 @@ export function fitStreetPlacements(doc,p,retained=null){
       const door={...nwPosePoint({x:0,y:length-leg},{...bend,rotation}),z:t.z};
       const points=turn?[door,bend,foot]:[door,foot];
       const geometry={...e.geometry,transform:{...door,rotation}},next={...e,geometry};
-      const ps=nwGeometryWorldPolygons(next,trial);
+      const start=trial.snapshot().spent,ps=nwGeometryWorldPolygons(next,trial);
+      const work=trial.snapshot().spent-start;
       if(nwClassifyOccupiedArea(ps,lot.ps,trial)!=='contained'||
          nwGeometryPathHitsPolygons([...fence,fence[0]],.22,ps,trial)||
-         guard(next,null,trial)||guard.drive(points,path.payload.width,trial))continue;
+         guard(next,null,trial,{ps,work})||guard.drive(points,path.payload.width,trial))continue;
       undo.push([e,e.geometry],[path,path.geometry]);
       e.geometry=geometry;path.geometry={...path.geometry,points};
       item.run=length;
@@ -313,7 +377,11 @@ export function varyStreetHomes(world,plan,retained=null){
 export function* nwCompleteRegion(base,p,cache,tune){
  const city=yield* nwPopulatedRegion(base,p,cache,tune);
  if(!city.summary.buildings)return city;
- const doc=JSON.parse(new TextDecoder().decode(city.bytes));
+ const input=nwReadGenerationDocument(city),source=input.project.world;
+ // Vary only replaces a building's geometry. Outline fitting replaces
+ // the entity array on this private world, leaving its source untouched.
+ const world={...source,entities:source.entities.map(e=>e.kind==='building'?{...e}:e)};
+ const doc={...input,project:{...input.project,world}};
  const varied=varyStreetHomes(doc.project.world,p.regionPlan);
  if(!nwFitWorldOutlines(doc.project.world,p,city,null,true)&&!varied)return city;
  const {bytes,view,planning}=nwStartGeneration('landscape',p).admit(doc);

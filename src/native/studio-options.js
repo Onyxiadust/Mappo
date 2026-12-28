@@ -119,9 +119,6 @@ export function nwOptionMeaning(field,option){
  if(text==='Global trade')return 'Inherits the trade preference shared by all districts.';
  if(text.startsWith('Pack · '))return 'Uses the imported '+text.slice(7)+' footprint where it fits the property.';
  if(text.startsWith('District · '))return 'Uses the building preferences from the imported '+text.slice(11)+' district.';
- if(id==='earth-grove')return option.value?'Isolates '+text+' for a local reroll while preserving other groves.':'Leaves individual groves unselected.';
- if(id==='earth-contour')return option.value?'Highlights '+text+' for inspection or protection from road grading.':'Highlights contours altered by road grading.';
- if(id==='earth-focus'&&option.value!=='0')return 'Focuses on '+text+' and its own density override.';
  if(text==='Custom')return id==='earth-size'?'Width and height are independent measurements in meters.':'The current values differ from the standard presets.';
  if(id==='earth-size'||id==='basic-size')return 'Sets the map extent to '+(id==='earth-size'?['720 × 560','1,200 × 960','2,000 × 1,600']:['380 × 700','460 × 840','780 × 1,320'])[option.index]+' meters.';
  if(text==='Medium')return 'Uses the standard height difference between terrain levels.';

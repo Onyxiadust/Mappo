@@ -1,4 +1,5 @@
 // placement · survey
+import {nwPropertyHint} from "mappo:native";
 import {
   createPlacementSpace,
 } from "./space.js";
@@ -26,7 +27,7 @@ export function surveyParcelYards(plan,project,existing=[],gardens=null,fences=n
  if(rate)reserveSavedRows({...space,owners});
  // Traverse each pass in source order. A successful placement immediately
  // reserves its footprint for all subsequent passes.
- const labels=life?new Map((project?.world?.entities??[]).filter(e=>e.kind==='building'&&e.payload?.label).map(e=>[e.id,e.payload.label])):null;
+ const labels=life?new Map((project?.world?.entities??[]).filter(e=>e.kind==='building'&&(e.payload?.tags||e.payload?.label)).map(e=>[e.id,nwPropertyHint(e.payload)])):null;
  const state={...space,plan,project,existing,gardens,fences,life,owners,appearance,plants,eligible,rate,lots,labels,context};
  placeYards(state);
  if(rate)placeFreeDecorations(state);

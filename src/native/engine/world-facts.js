@@ -13,15 +13,18 @@ export function nwCreateFactCache(large=false){
  function charge(m,n=1){m.spend(n);overhead+=n;}
  // Host calls only for deep-frozen accepted/staged native geometry.
  // Verify every reachable object is frozen; never trust shallow freezing.
- function register(v,m){
+ function register(v,m,plain){
   charge(m);
   if(!v||typeof v!=='object'||trusted.has(v))return;
   if(!Object.isFrozen(v))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Native facts: immutable geometry required',{},'facts');
-  for(const x of Object.values(v))register(x,m);
+  if(plain){
+   if(Array.isArray(v)){for(let i=0;i<v.length;i++)register(v[i],m,true);}
+   else for(const k in v)if(Object.hasOwn(v,k))register(v[k],m,true);
+  }else for(const x of Object.values(v))register(x,m,false);
   trusted.add(v);
  }
- function registerWorld(project,m){
-  for(const e of project.world.entities){charge(m);register(e.geometry,m);if(e.kind==='building')register(e.payload,m);}
+ function registerWorld(project,m,plain=false){
+  for(const e of project.world.entities){charge(m);register(e.geometry,m,plain);if(e.kind==='building')register(e.payload,m,plain);}
  }
  function own(value,m){
   let size=0;

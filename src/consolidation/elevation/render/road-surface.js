@@ -2,45 +2,83 @@ import {nwRenderBuffer} from 'mappo:native';
 // road surface · preview-renderer.js
 
 
-export function fit(source,bands,lakes,buildings,junctions=[]){
+export function fit(source,bands,lakes,buildings,junctions=[],prior=null){
  const {nx,ny,dx,dy,width,height}=source;
  function ring(points){
   const edges=points.map((a,i)=>{
    const b=points[(i+1)%points.length],u=b.x-a.x,v=b.y-a.y;
-   return {a,b,u,v,len2:u*u+v*v};
+   return {a,b,u,v,len2:u*u+v*v,left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),
+    low:Math.min(a.y,b.y),high:Math.max(a.y,b.y)};
   });
   return (x,y)=>{
    let inside=false,d=Infinity;
-   for(const {a,b,u,v,len2} of edges){
+   for(const {a,b,u,v,len2,left,right,low,high} of edges){
     if((a.y>y)!==(b.y>y)&&x<a.x+u*(y-a.y)/v)inside=!inside;
+    // Every edge still participates in the crossing test. Only skip
+    // projection when its bounding box is strictly farther away.
+    const ex=x<left?left-x:x>right?x-right:0,ey=y<low?low-y:y>high?y-high:0;
+    if(ex*ex+ey*ey>d+1e-8)continue;
     const p=x-a.x,q=y-a.y,t=Math.min(1,Math.max(0,(p*u+q*v)/len2));
     d=Math.min(d,(p-t*u)**2+(q-t*v)**2);
    }
    return Math.sqrt(d)*(inside?-1:1);
   };
  }
- const shelves=bands.map(b=>({test:ring(b.ring),p:b.ring[0],rise:b.rise}));
+ // Survey inputs stay fixed for High Pass. Reuse their constraints and
+ // unchanged signed distances, then relax the whole grid so edits can
+ // propagate beyond the old and new mountain bounds.
+ const count=(nx+1)*(ny+1),distances=new Map();
+ const shelves=bands.map(b=>{
+  const key=JSON.stringify(b.ring),saved=prior?.distances.get(key);
+  const field=saved??(distances.size<64?new Float64Array(count):null);
+  if(field)distances.set(key,field);
+  return {test:ring(b.ring),p:b.ring[0],rise:b.rise,field,saved};
+ });
  for(const a of shelves)a.depth=shelves.filter(b=>a!==b&&b.test(a.p.x,a.p.y)<0).length;
+ // Outside 37 m the ramp is capped at 32 m and the lowland
+ // contribution is zero. Keep both signs separate. Re-evaluate all
+ // nodes when nesting changes and always relax the entire new plane.
+ const fields=shelves.map(s=>s.field),depths=shelves.map(s=>s.depth);
+ const initial=new Float64Array(count);
+ const comparable=prior?.initial?.length===count&&prior.depths.length===depths.length&&
+  depths.every((d,i)=>d===prior.depths[i]&&fields[i]&&prior.fields[i]);
+ const changed=[];
+ if(comparable)for(let i=0;i<fields.length;i++){
+  if(fields[i]!==prior.fields[i])changed.push({s:shelves[i],old:prior.fields[i]});
+ }
+ let reused=0;
  const basins=lakes.map(ring);
- const raw=[],caps=[];
+ const raw=[],caps=[],limits=prior?.limits??new Float64Array(count*2);
  for(let j=0;j<=ny;j++){
   const row=[],cap=[];raw.push(row);caps.push(cap);
   for(let i=0;i<=nx;i++){
    const x=i*dx-width/2,y=j*dy-height/2;
-   const distance=Math.min(...buildings.map(p=>Math.hypot(x-p.x,y-p.y)));
-   const landing=junctions.some(p=>Math.hypot(p.x-x,p.y-y)<16);
-   cap.push(distance<24||landing ? .042 : distance<34 ? .078 : .135);
+   const k=j*(nx+1)+i;
+   if(!prior){
+    const distance=Math.min(...buildings.map(p=>Math.hypot(x-p.x,y-p.y)));
+    const landing=junctions.some(p=>Math.hypot(p.x-x,p.y-y)<16);
+    limits[2*k]=distance<24||landing ? .042 : distance<34 ? .078 : .135;
+    limits[2*k+1]=Math.min(...basins.map(distance=>distance(x,y)))-Math.hypot(dx,dy);
+   }
+   cap.push(limits[2*k]);
+   let same=comparable;
+   for(const {s,old} of changed){
+    const d=s.saved?s.saved[k]:(s.field[k]=s.test(x,y)),v=old[k];
+    if(d!==v&&!(d>=37&&v>=37)&&!(d<=-37&&v<=-37))same=false;
+   }
+   if(same){row.push(initial[k]=prior.initial[k]);reused++;continue}
    let depth=-1,inner=Infinity,outer=Infinity;
    for(const s of shelves){
-    s.d=s.test(x,y);
+    s.d=comparable?s.field[k]:s.saved?s.saved[k]:s.test(x,y);
+    if(s.field&&!s.saved)s.field[k]=s.d;
     if(s.d<=0&&s.depth>depth){outer=-s.d;depth=s.depth}
    }
    for(const s of shelves)if(s.depth===depth+1&&s.d>=0)inner=Math.min(inner,s.d);
    const run=d=>Math.min(32,Math.max(.01,d-5));
    const start=run(outer),end=run(inner);
    const rise=depth<0?Math.max(0,2.5-Math.max(0,inner-4)*.078):2.5+depth*2+2*start/(start+end);
-   const clearance=Math.min(...basins.map(distance=>distance(x,y)))-Math.hypot(dx,dy);
-   row.push(Math.min(rise,Math.max(0,clearance*.145)));
+   const clearance=limits[2*k+1];
+   row.push(initial[k]=Math.min(rise,Math.max(0,clearance*.145)));
   }
  }
  // Relax only high samples, leaving the lake beds intact. Bound
@@ -49,7 +87,7 @@ export function fit(source,bands,lakes,buildings,junctions=[]){
   const a=step>0?i:nx-i,b=step>0?j:ny-j;
   raw[b][a]=Math.min(raw[b][a],(raw[b][a-step]??Infinity)+dx*caps[b][a],(raw[b-step]?.[a]??Infinity)+dy*caps[b][a]);
  }
- return {...source,z:raw};
+ return {...source,z:raw,limits,distances,fields,depths,initial,reused};
 }
 
 export function absolute(grid,bands){
@@ -109,9 +147,29 @@ export function absolute(grid,bands){
   }
   return left.length>=3&&right.length>=3?[left,right]:[poly];
  }
- function faces(){
+ function faces(reuse=null){
   const out=[];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const index=j*nx+i;
+   if(reuse&&!reuse.dirty[index]){
+    const row=reuse.previous[index];
+    reuse.current[index]=row;
+    for(const face of row)out.push(face);
+    continue;
+   }
+   // An uncut cell has just two triangles. Use the same centroids,
+   // winding and heights without allocating split polygons or reductions.
+   if(!cells[index].length&&dx*dy>1e-9){
+    const l=x0+i*dx,r=x0+(i+1)*dx,b=y0+j*dy,t=y0+(j+1)*dy;
+    const first=steps((l+r+r)/3,(b+b+t)/3),second=steps((l+r+l)/3,(b+t+t)/3);
+    const a=z[j][i],v=z[j][i+1],c=z[j+1][i+1],d=z[j+1][i];
+    const f={support:first.support,vertices:[[l,b,a+first.base],[r,b,v+first.base],[r,t,c+first.base]]};
+    const g={support:second.support,vertices:[[l,b,a+second.base],[r,t,c+second.base],[l,t,d+second.base]]};
+    out.push(f,g);
+    if(reuse)reuse.current[index]=[f,g];
+    continue;
+   }
+   const offset=out.length;
    const p=(a,b)=>[x0+a*dx,y0+b*dy,z[b][a]];
    const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);
    let parts=[[a,b,c],[a,c,d]];
@@ -126,6 +184,7 @@ export function absolute(grid,bands){
      if(det>1e-9)out.push({support,vertices:[a,b,c]});
     }
    }
+   if(reuse)reuse.current[index]=out.slice(offset);
   }
   return out;
  }

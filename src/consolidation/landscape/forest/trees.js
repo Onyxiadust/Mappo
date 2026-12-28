@@ -102,7 +102,7 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
  // replacement inside the clearing. Rocks and other detail stay automatic.
  const grove=scatter?.sources.some(s=>s.operations[0]?.key==='grove'&&plantedSources.has(s.key));
  if((grove||firstDensity)&&canvas?.decorationDensity&&!canvas.landscapeEdited&&decorations.length){
-  const {instances}=nwScatterPresentation(result.scatter,project,palette,decorations);
+  const {instances}=nwScatterPresentation(result.scatter,project,palette,decorations,options.presentation);
   const woods=nwWoodSets.get(instances);
   if(woods){
    // Use a private survey input so the placement pass cannot be reused by
@@ -112,8 +112,8 @@ export function nwPlantTrees(document,placements=null,firstDensity=false,options
    // world ID. Existing saves and manual brushes keep their own layout.
    const plantingSeed=options.studio?scatter?.sources[0]?.seed:undefined;
    nwWoodSets.set(survey,{...woods,planting:true,plantingSeed,key:'plant:'+woods.key});
-   nwForestInputs.set(survey,{palette,scatter:result.scatter,indexRims:opening&&options.indexRims===true});
-   const model=yardModel(nwRenderPlan(project),project,result.scatter,survey,result.canvas);
+   nwForestInputs.set(survey,{palette,scatter:result.scatter,indexRims:options.studio===true||options.preview===true||opening&&options.indexRims===true});
+   const model=yardModel(nwRenderPlan(project),project,result.scatter,survey,result.canvas,false,options.probes);
    const rows=model.lots.get(freeYard).rows;
    const planted=decorations.slice();
    const stable=v=>Math.round(v*1e8)/1e8||0;

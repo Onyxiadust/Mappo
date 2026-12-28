@@ -51,9 +51,12 @@ export function nwCreateMapFrames(win,draw,delay=()=>160,prioritize=null){
    const settled=moving&&until!==null&&now>=until&&!late;
    const active=moving&&!settled;
    moving=false;deadline=null;restoringFrame=false;stopIdle();
-   if(draw(active,settled||restoring&&!active)){
+   if(draw(active,settled||restoring&&!active,now-requested)){
     // An explicit release or final eased zoom may already have spent
     // most of its quiet interval waiting for a preview to finish.
+    // A synchronous draw may have queued a newer camera or edit. That
+    // request owns restoration. A stale timer must never race its frame.
+    if(frame!==null)return;
     const restore=win.setTimeout(()=>{
      if(idle!==restore)return;
      idle=null;queue(false,true);

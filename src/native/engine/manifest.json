@@ -56,7 +56,7 @@
     },
     {
       "name": "preview-host.js",
-      "sha256": "b9f8ef72a715e03a13a6fa60337e74c45ab69e332e0b859238a5722d484ff4ce",
+      "sha256": "5abe1d7fdc488d0ee829cf21e1d1ac5b5f2b1f22535655e639e9f8599df7458f",
       "bytes": 148629
     },
     {
@@ -101,7 +101,7 @@
     },
     {
       "name": "world-archive.js",
-      "sha256": "46f66d40d2be3b680f9a8c03871feaee78d565bcc2777bea178cd40101d2b889",
+      "sha256": "5f8a967d6a7826a1791bb8ca6b9f8e83fd38b5504e2bbc36be7f1b02f5e4c1f6",
       "bytes": 54617
     },
     {
@@ -161,7 +161,7 @@
     },
     {
       "name": "world-facts.js",
-      "sha256": "75df008cf92ebe1d9d0fd540fb93cccc9bce0f132ed9e743aee60259a9a9b619",
+      "sha256": "4b71366de2eed51464974a5dbd110f30fa8a326addfa2c8da73cf52ac042cde4",
       "bytes": 3639
     },
     {
@@ -176,7 +176,7 @@
     },
     {
       "name": "world-geometry.js",
-      "sha256": "83aef066476f919e21211fd84ec0efaa6699f842e27ff44f5942b0c1d1f6c9de",
+      "sha256": "d88ce9c8bd593876e891ce9cdb93f27f63e40bfabe689fd7a39b0a1abfdab13e",
       "bytes": 92721
     },
     {
@@ -201,7 +201,7 @@
     },
     {
       "name": "world-land.js",
-      "sha256": "865e893708057bca621e247920ab5def09e58beb535d109e2347676c412f7aad",
+      "sha256": "7f574bae03d438ea18ec25f7de66969151c0d88cc2d6a2996166d92b4e539863",
       "bytes": 81983
     },
     {
@@ -291,7 +291,7 @@
     },
     {
       "name": "world-structure.js",
-      "sha256": "ca0be714b57459c012ab4f351d7e96bab0eeca4fc7b80b6a50a16665065362d8",
+      "sha256": "2f9f74363e086091a19ef4c6e4d7c6cefaad110b5d6017786f53152f586ebebe",
       "bytes": 49106
     },
     {
@@ -326,7 +326,7 @@
     },
     {
       "name": "world-water.js",
-      "sha256": "7d9fe4e8c76ff23876e1c07c2c0f1232ffa4c591e4a0e55e61d2e5f4b5d6cd0f",
+      "sha256": "8a499596e1d3bd1f8fdec43aaa6d15b7b48ed62bd954c763890ffbf8628087d6",
       "bytes": 68602
     },
     {

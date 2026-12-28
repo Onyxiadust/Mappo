@@ -43,9 +43,9 @@ export function nwCreateDiagnosticJournal(){
 // Each key is an independently validated archive. One atomic setItem
 // replaces only the older/invalid slot, leaving the latest good slot intact.
 // No separate mutable pointer, clock ordering, or trust in stored metadata.
-export function nwCreateRecoverySlot(storage){
- function decode(raw,key){
-  if(typeof raw!=='string'||raw.length>NW_CHECKPOINT_LIMIT+64)throw Error('Recovery checkpoint exceeds local limit');
+export function nwCreateRecoverySlot(storage,options=null){
+ function decode(raw,key,limit=NW_CHECKPOINT_LIMIT){
+  if(typeof raw!=='string'||raw.length>limit+64)throw Error('Recovery checkpoint exceeds local limit');
   let generation=0,text=raw;
   if(raw.startsWith(NW_CHECKPOINT_PREFIX)){
    const newline=raw.indexOf('\n');
@@ -57,7 +57,7 @@ export function nwCreateRecoverySlot(storage){
    text=raw.slice(newline+1);
   }else if(key!==NW_CHECKPOINT_KEY)throw Error('Invalid alternate checkpoint');
   const bytes=encoder.encode(text);
-  if(bytes.length>NW_CHECKPOINT_LIMIT)throw Error('Recovery checkpoint exceeds local limit');
+  if(bytes.length>limit)throw Error('Recovery checkpoint exceeds local limit');
   const {document}=nwRecoveryOpen(bytes);
   return {key,generation,bytes,name:document.project.world.name,text};
  }
@@ -72,6 +72,139 @@ export function nwCreateRecoverySlot(storage){
   valid.sort((a,b)=>b.generation-a.generation);
   if(valid.length===2&&valid[0].generation===valid[1].generation)throw Error('Ambiguous recovery generations');
   return {valid,present,damaged};
+ }
+ // The legacy two-key store remains bounded to 1 MiB. The editor can
+ // request two larger generations in a single transactional object store.
+ // No saved-map format changes. Never overwrite a good generation until
+ // the complete candidate has passed the same isolated Open as before.
+ if(options){
+  const {win,limit}=options;
+  const legacy=nwCreateRecoverySlot(storage);
+  let connecting=null,db=null,mode='pending',channel=null,cache=[];
+  const name='mappo.local.checkpoints.v1';
+  function connect(){
+   if(db||mode==='legacy')return Promise.resolve(db);
+   if(connecting)return connecting;
+   connecting=new Promise((resolve,reject)=>{
+    let open;
+    try{
+     if(!win.indexedDB){mode='legacy';resolve(null);return}
+     open=win.indexedDB.open(name,1);
+    }catch(error){
+     if(error.name==='SecurityError'){mode='legacy';resolve(null);return}
+     reject(error);return;
+    }
+    let blocked=false;
+    open.onblocked=()=>{blocked=true;reject(Error('Checkpoint database blocked'))};
+    open.onupgradeneeded=()=>open.result.createObjectStore('slots');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+     const handle=open.result;
+     if(blocked){handle.close();return}
+     db=handle;mode='database';
+     handle.onversionchange=handle.onclose=()=>{handle.close();if(db===handle)db=null};
+     resolve(handle);
+    };
+   }).finally(()=>{connecting=null});
+   return connecting;
+  }
+  // Compare both raw slots inside the write transaction. Validation runs
+  // outside it so a slow map cannot hold another tab's transaction open.
+  function transact(handle,update=null){
+   return new Promise((resolve,reject)=>{
+    const tx=handle.transaction('slots',update?'readwrite':'readonly');
+    const store=tx.objectStore('slots'),raw=[null,null];
+    let pending=2,failure;
+    tx.onabort=()=>reject(failure||tx.error||Error('Checkpoint transaction aborted'));
+    tx.oncomplete=()=>resolve(raw);
+    for(let i=0;i<2;i++){
+     const read=store.get(i);
+     read.onsuccess=()=>{
+      raw[i]=read.result===undefined?null:read.result;
+      if(!--pending&&update)try{update(store,raw)}catch(error){failure=error;tx.abort()}
+     };
+    }
+   });
+  }
+  function inspectSlots(raw){
+   const valid=[];let present=0,damaged=0;
+   for(let i=0;i<2;i++){
+    if(raw[i]===null)continue;
+    present++;
+    try{
+     const prior=cache.find(row=>row.raw===raw[i]);
+     const row=prior||decode(raw[i],i===1?NW_CHECKPOINT_KEY:NW_CHECKPOINT_ALTERNATE_KEY,limit);
+     valid.push({raw:raw[i],slot:i,generation:row.generation,name:row.name,text:row.text});
+    }catch{damaged++}
+   }
+   valid.sort((a,b)=>b.generation-a.generation);
+   if(valid.length===2&&valid[0].generation===valid[1].generation)throw Error('Ambiguous recovery generations');
+   cache=valid;
+   return {present,damaged,rows:valid.map(({generation,name,text})=>({generation,name,text}))};
+  }
+  function snapshot(raw){
+   if(raw.every(x=>x===null)){
+    try{return legacy.checkpoints()}
+    catch(error){if(error.name!=='SecurityError')throw error}
+   }
+   return inspectSlots(raw);
+  }
+  function notify(){try{channel?.postMessage('changed')}catch{}}
+  return Object.freeze({
+   mode:()=>mode,
+   observe(fn){
+    try{
+     channel=new win.BroadcastChannel(name);
+     channel.onmessage=()=>fn();
+    }catch{}
+   },
+   async checkpoints(){
+    const handle=await connect();
+    return handle?snapshot(await transact(handle)):legacy.checkpoints();
+   },
+   async write(bytes,current){
+    const handle=await connect();
+    if(!current())return null;
+    if(!handle)return legacy.write(bytes);
+    if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>limit)throw Error('Recovery checkpoint exceeds local limit');
+    const raw=await transact(handle);
+    if(!current())return null;
+    const state=snapshot(raw),latest=state.rows[0];
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    const {document}=nwRecoveryOpen(bytes);
+    const generation=(latest?.generation??0)+1;
+    if(!Number.isSafeInteger(generation))throw Error('Recovery generation exhausted');
+    const legacyOnly=raw.every(x=>x===null);
+    const slot=legacyOnly||!latest?0:1-cache[0].slot;
+    const value=NW_CHECKPOINT_PREFIX+generation+'\n'+text;
+    let written=false;
+    await transact(handle,(store,now)=>{
+     if(!current())return;
+     if(now.some((v,i)=>v!==raw[i]))throw Error('Checkpoint changed in another tab');
+     if(legacyOnly&&latest){
+      // A pre-versioned raw checkpoint has generation zero. Preserve
+      // that identity in the first slot by using the original raw form.
+      const original=latest.generation?NW_CHECKPOINT_PREFIX+latest.generation+'\n'+latest.text:latest.text;
+      store.put(original,1);
+     }
+     store.put(value,slot);written=true;
+    });
+    if(!written)return null;
+    notify();
+    const verified=await transact(handle);
+    if(verified[slot]!==value)throw Error('Recovery verification failed');
+    cache=[{raw:value,generation,text,name:document.project.world.name},...cache.slice(0,1)];
+    return {generation};
+   },
+   async clear(){
+    const handle=await connect();
+    // Clear the older format first so clearing the database cannot make
+    // old checkpoints unexpectedly reappear.
+    try{legacy.clear()}catch(error){if(!handle||error.name!=='SecurityError')throw error}
+    if(handle)await transact(handle,store=>store.clear());
+    cache=[];notify();
+   }
+  });
  }
  function readInfo(previous=false){
   const {valid,present,damaged}=inventory(storage());

@@ -5,13 +5,13 @@ import {NW_ARTWORK_DOMAIN,nwValidateArtwork,nwCanonicalArtwork,nwArtworkCanonica
 import {NW_CANVAS_DOMAIN,nwValidateCanvas,nwCanonicalCanvas,nwCanvasCanonicalKeys} from './world-canvas.js';
 import {NW_SCATTER_DOMAIN,nwEvaluateScatter} from './world-scatter.js';
 import {nwValidatePalettePack,nwValidatePaletteState,nwValidateCityPalette,nwHasPaletteScopes,nwHasPalettePaint,nwHasPaletteBrush,nwHasPaletteUpdates,nwValidateStyleCollection} from './world-palette.js';
-import {nwValidateGeometry} from './world-geometry.js';
+import {nwValidateGeometry,nwActiveDraftGeometry} from './world-geometry.js';
 import {accelerationClock} from './acceleration-clock.js';
 import {nwLedgerMeasure} from './world-ledger.js';
 import { NwDiagnosticError } from './world-diagnostic.js';
 // NW-02 B: native portable persistence, never an accepted-world publisher.
 // Closed first-slice envelope; no legacy import, regeneration or repair.
-import { NW_TERRAIN_ADMISSION,NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter,nwWithLabelOriginal,nwValidateScribeStructure } from './world-structure.js';
+import { NW_TERRAIN_ADMISSION,NW_LIMITS,nwCreateStructureMeter,nwValidateStructure,nwIsNativeWorkMeter,nwWithLabelOriginal,nwValidateScribeStructure,nwWithDecodedRows } from './world-structure.js';
 import { nwValidateRelationships,nwCanonicalRelationshipGate } from './world-relationships.js';
 import {NW_SERIALIZED_LIMITS} from './world-primitives.js';
 export const NW_ARCHIVE_LIMITS=Object.freeze({...NW_SERIALIZED_LIMITS,zoomMin:0.0001,zoomMax:10000});
@@ -70,7 +70,7 @@ function nwArchiveTerrainMatch(d,hasTerrain,hasRamps,hasLabels){
 function nwArchiveEnvelope(document,m){
  const d=nwArchiveRecord(document,NW_ARCHIVE_KEYS,['workspace','requiredDomains','palette','scatter','canvas','artwork','matching','presetUpdates','artworkUpdates'],m,'envelope');
  if(d.format!=='mappo-project'||(d.formatVersion>=9&&!NW_TERRAIN_ADMISSION)||![1,2,3,4,5,6,7,8,9,10,11].includes(d.formatVersion))nwArchiveFail('unsupported portable format','UNSUPPORTED_CAPABILITY');
- const domains=d.requiredDomains,known=['mappo.waters/1','mappo.bridges/1','mappo.bridge-appearance/1','mappo.assets/1','mappo.functional-assets/1','mappo.asset-scale/1','mappo.asset-frontage/1','mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1','mappo.palette-city/1','mappo.palette-scopes/1','mappo.palette-paint/1','mappo.palette-brush/1','mappo.palette-updates/1','mappo.image-warp/1',NW_SCATTER_DOMAIN,NW_CANVAS_DOMAIN,NW_ARTWORK_DOMAIN,NW_MATCHING_DOMAIN,NW_PRESET_UPDATES_DOMAIN,NW_ARTWORK_UPDATES_DOMAIN,NW_TERRAIN_DOMAIN,NW_RAMP_DOMAIN,'mappo.building-labels/1'];
+ const domains=d.requiredDomains,known=['mappo.waters/1','mappo.bridges/1','mappo.bridge-appearance/1','mappo.assets/1','mappo.functional-assets/1','mappo.asset-scale/1','mappo.asset-frontage/1','mappo.imagery/1','mappo.image-placement/1','mappo.shared-imagery/1','mappo.palette-city/1','mappo.palette-scopes/1','mappo.palette-paint/1','mappo.palette-brush/1','mappo.palette-updates/1','mappo.image-warp/1',NW_SCATTER_DOMAIN,NW_CANVAS_DOMAIN,NW_ARTWORK_DOMAIN,NW_MATCHING_DOMAIN,NW_PRESET_UPDATES_DOMAIN,NW_ARTWORK_UPDATES_DOMAIN,NW_TERRAIN_DOMAIN,NW_RAMP_DOMAIN,'mappo.building-labels/1','mappo.property-tags/1'];
  if(d.formatVersion===1&&Object.hasOwn(d,'requiredDomains')||d.formatVersion>=2&&(!Array.isArray(domains)||!domains.length||domains.length>known.length||domains.some((v,k)=>!known.includes(v)||k>0&&known.indexOf(v)<=known.indexOf(domains[k-1]))||domains.includes(known[1])&&!domains.includes(known[0])||domains.includes(known[2])&&!domains.includes(known[1])))nwArchiveFail('unsupported portable format: required domain missing or unsupported','UNSUPPORTED_CAPABILITY');
  nwArchiveText(d.documentId,200,'document identity');
  if(!/^d:[a-f0-9]{32}$/.test(d.documentId))nwArchiveFail('native document identity');
@@ -93,8 +93,9 @@ function nwArchiveEnvelope(document,m){
  if((domains?.includes('mappo.palette-updates/1')===true)!==(paletteDomain&&nwHasPaletteUpdates(d.palette,m))){
   nwArchiveFail('local update resources require their matching portable domain','UNSUPPORTED_CAPABILITY');
  }
- let hasLabels=false,hasTerrain=false,hasRamps=false,hasWater=false,hasAppearance=false,hasBridge=false;for(const e of d.project.world.entities){m.spend();if(e.kind==='building'&&Object.hasOwn(e.payload,'label'))hasLabels=true;if(e.kind==='terrainBand')hasTerrain=true;if(e.kind==='road'&&e.payload.class!=='ordinary')hasRamps=true;if(e.kind==='waterBody')hasWater=true;if(e.kind==='bridgeSpan'){hasBridge=true;if(Object.hasOwn(e.payload,'appearance'))hasAppearance=true;}}if(hasAppearance&&d.requiredDomains?.[2]!=='mappo.bridge-appearance/1')nwArchiveFail('bridge appearance requires supported format2 appearance domain','UNSUPPORTED_CAPABILITY');
+ let hasProperties=false,hasLabels=false,hasTerrain=false,hasRamps=false,hasWater=false,hasAppearance=false,hasBridge=false;for(const e of d.project.world.entities){m.spend();if((e.kind==='building'||e.kind==='parcel')&&Object.hasOwn(e.payload,'tags'))hasProperties=true;if(e.kind==='building'&&Object.hasOwn(e.payload,'label'))hasLabels=true;if(e.kind==='terrainBand')hasTerrain=true;if(e.kind==='road'&&e.payload.class!=='ordinary')hasRamps=true;if(e.kind==='waterBody')hasWater=true;if(e.kind==='bridgeSpan'){hasBridge=true;if(Object.hasOwn(e.payload,'appearance'))hasAppearance=true;}}if(hasAppearance&&d.requiredDomains?.[2]!=='mappo.bridge-appearance/1')nwArchiveFail('bridge appearance requires supported format2 appearance domain','UNSUPPORTED_CAPABILITY');
 
+ if(hasProperties!==(domains?.includes('mappo.property-tags/1')===true))nwArchiveFail('property tags require their matching domain','UNSUPPORTED_CAPABILITY');
  nwArchiveTerrainMatch(d,hasTerrain,hasRamps,hasLabels);
  if(d.formatVersion===1&&(hasWater||hasBridge))nwArchiveFail('water or bridge requires portable format2','UNSUPPORTED_CAPABILITY');
  if(hasBridge&&(d.formatVersion<2||d.requiredDomains?.[1]!=='mappo.bridges/1'))nwArchiveFail('bridge requires supported portable format2 bridge domain','UNSUPPORTED_CAPABILITY');
@@ -137,10 +138,19 @@ function nwArchiveParse(bytes,m){
  try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}catch{nwArchiveFail('invalid UTF-8');}
  let i=0,values=0;
  function space(){while(i<text.length&&(text[i]===' '||text[i]==='\t'||text[i]==='\r'||text[i]==='\n'))i++;}
+ // The common literal path still rejects control bytes and escapes.
+ // Escaped keys and malformed tokens enter the original ordered scanner.
+ const literal=/[^"\\\x00-\x1f]*"/y;
  function string(){
   m.spend();
   if(text[i]!=='"')nwArchiveFail('expected string');
   const start=i++;let escaped=false;
+  literal.lastIndex=i;
+  if(literal.test(text)){
+   const end=literal.lastIndex-1;
+   if(end-start>NW_ARCHIVE_LIMITS.token)nwArchiveFail('string token limit','RESOURCE_EXHAUSTED');
+   i=end+1;return text.slice(start+1,end);
+  }
   while(i<text.length){
    if(i-start>NW_ARCHIVE_LIMITS.token)nwArchiveFail('string token limit','RESOURCE_EXHAUSTED');
    const ch=text[i++];
@@ -163,13 +173,13 @@ function nwArchiveParse(bytes,m){
   space();const ch=text[i];
   if(ch==='"')return string();
   if(ch==='{'){
-   i++;space();const out={},seen=new Set();
+   i++;space();const out={};
    if(text[i]==='}'){i++;return out;}
    while(true){
     space();const k=string();
     if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe object key');
-    if(seen.has(k))nwArchiveFail('duplicate object key: '+k);
-    seen.add(k);space();if(text[i++]!==':')nwArchiveFail('expected colon');
+    if(Object.hasOwn(out,k))nwArchiveFail('duplicate object key: '+k);
+    space();if(text[i++]!==':')nwArchiveFail('expected colon');
     out[k]=value(depth+1);space();
     const end=text[i++];if(end==='}')return out;if(end!==',')nwArchiveFail('expected object delimiter');
    }
@@ -222,6 +232,11 @@ function nwArchiveWrite(root,m,fragmentCache=null,details=false){
 // only encoder and escaped field names across records in this one pass.
 function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly=false,save=null,binary=false){
  const encoder=new TextEncoder(),fields=new Map();
+ // Consecutive vertices, relations and building records often have the
+ // same key order. Replay only comparisons made by this writer on exactly
+ // that sequence. Use the original sort on a short budget for diagnostics.
+ const compact=!fragmentCache&&!measureOnly&&!save&&!fragmentsOnly&&nwActiveDraftGeometry(m);
+ const layouts=[];
  let parts,size,nodes,maxDepth,reused,world,ends,immutable,logicalParts;
  // Only the canonical byte consumer can use encoded sections. Preserve
  // every original token charge and keep the public text writer unchanged.
@@ -284,12 +299,27 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
    if(keys.length===3)nwArchiveOrder('z','y',m);
    return keys;
   }
+  if(!fragmentCache&&!measureOnly&&!save&&keys.length>1&&keys.length<=16){
+   const prior=layouts[keys.length];
+   if(prior){
+    let i=0;
+    while(i<keys.length&&keys[i]===prior.input[i])i++;
+    if(i===keys.length){
+     for(let j=0;j<prior.cost;j++)m.spend();
+     return prior.output;
+    }
+   }
+   const layout={input:keys.slice(),cost:0,output:keys};
+   keys.sort((a,b)=>{layout.cost++;return nwArchiveOrder(a,b,m);});
+   layouts[keys.length]=layout;
+   return keys;
+  }
   return keys.sort((a,b)=>nwArchiveOrder(a,b,m));
  }
  function write(v,depth,prefix=''){
   m.spend();if(depth>NW_ARCHIVE_LIMITS.depth||++nodes>NW_ARCHIVE_LIMITS.values)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');maxDepth=Math.max(maxDepth,depth);
   if(measureOnly&&immutable&&v&&typeof v==='object'&&!Object.isFrozen(v))immutable=false;
-  const prepared=nwOrderedArrayFragments.get(v);
+  const prepared=fragmentCache&&nwOrderedArrayFragments.get(v);
   if(prepared&&fragmentCache===prepared.fragments){
    m.spend();nodes+=prepared.nodes-1;maxDepth=Math.max(maxDepth,depth+prepared.maxDepth);
    if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');
@@ -311,7 +341,7 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
   if(fragmentCache&&v&&typeof v==='object'){m.spend();const f=fragmentCache.get(v);if(f){nodes+=f.nodes-1;maxDepth=Math.max(maxDepth,depth+f.maxDepth);if(nodes>NW_ARCHIVE_LIMITS.values||maxDepth>NW_ARCHIVE_LIMITS.depth)nwArchiveFail('output depth or value limit','RESOURCE_EXHAUSTED');reused++;emit(prefix+f.text);return;}}
   if(v===null||typeof v==='boolean'){emit(prefix+JSON.stringify(v));return;}
   if(typeof v==='string'){
-   nwArchiveUnicode(v);
+   if(/[\ud800-\udfff]/.test(v))nwArchiveUnicode(v);
    // Validated strings without escapes have exactly their quoted JSON form.
    const s=!/[\x00-\x1f"\\]/.test(v)?'"'+v+'"':JSON.stringify(v);
    if(s.length>NW_ARCHIVE_LIMITS.token)nwArchiveFail('output token limit','RESOURCE_EXHAUSTED');
@@ -327,6 +357,22 @@ function nwArchiveWriter(m,fragmentCache,details,fragmentsOnly=false,measureOnly
   }
   if(!v||typeof v!=='object')nwArchiveFail('unsupported output value','INTERNAL_VERIFICATION_DEFECT');const keys=measureOnly?Object.keys(v):
    nwMatchingCanonicalKeys(v)??nwArtworkCanonicalKeys(v)??nwCanvasCanonicalKeys(v)??orderedKeys(v);
+  // A coordinate in the private canonical stream has two or three
+  // children. Preserve the ordered key comparisons above and every
+  // logical debit. Near any limit use the ordinary token-by-token walk.
+  if(compact&&(prefix===''||prefix===',')&&keys[0]==='x'&&keys[1]==='y'&&
+     (keys.length===2||keys.length===3&&keys[2]==='z')&&
+     depth<NW_ARCHIVE_LIMITS.depth&&nodes+keys.length<=NW_ARCHIVE_LIMITS.values&&
+     size+128<=NW_ARCHIVE_LIMITS.bytes&&m.snapshot().remaining>=4+3*keys.length){
+   const x=v.x,y=v.y,z=keys.length===3?v.z:0;
+   if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)&&
+      !Object.is(x,-0)&&!Object.is(y,-0)&&!Object.is(z,-0)){
+    const part=prefix+'{"x":'+x+',"y":'+y+(keys.length===3?',"z":'+z:'')+'}';
+    m.spend(4+3*keys.length);
+    nodes+=keys.length;maxDepth=Math.max(maxDepth,depth+1);
+    size+=part.length;parts.push(part);return;
+   }
+  }
   emit(prefix+'{');
   for(let i=0;i<keys.length;i++){const k=keys[i];if(NW_BAD_KEYS.has(k))nwArchiveFail('unsafe output key','INTERNAL_VERIFICATION_DEFECT');write(v[k],depth+1,field(k,i>0));}emit('}');
  }
@@ -592,13 +638,45 @@ export function nwEncodeNativeDocument(document,m=nwCreateStructureMeter(),detai
 export function nwWriteNativeSave(document,m,textOnly){
  return nwWriteDocument(document,m,false,nwSaveOutput(textOnly));
 }
+// The private reader may expose the exact parsed envelope to its own
+// generation step. Never use a receipt or the result of a mutable probe.
+const nwParsedEnvelopes=new WeakMap();
+// Only a just-decoded document can supply the direct stage. Canonical
+// canvas changes are outside the project. Confirm that reference as well.
+export function nwPrivateDraftProject(document){
+ const parsed=nwParsedEnvelopes.get(document);
+ return !!parsed&&parsed.project===document.project;
+}
+export function nwTakeDraftInput(view){
+ const doc=nwParsedEnvelopes.get(view.document);
+ if(!doc)return null;
+ nwParsedEnvelopes.delete(view.document);
+ // The host already deep-froze all unchanged sections in stage(). Only
+ // the reader's replaced sections (typically canvas) need a separate walk.
+ function freeze(value){
+  if(value&&typeof value==='object'){
+   for(const v of Object.values(value))freeze(v);
+   Object.freeze(value);
+  }
+ }
+ if(doc!==view.document){
+  for(const k of Object.keys(doc))if(doc[k]!==view.document[k])freeze(doc[k]);
+  Object.freeze(doc);
+ }
+ return doc;
+}
 export function nwDecodeNativeDocument(bytes,m=nwCreateStructureMeter()){
- let {document,evidence}=nwArchiveEnvelope(nwArchiveParse(bytes,m),m);
+ const parsed=nwArchiveParse(bytes,m);
+ const draft=nwActiveDraftGeometry(m);
+ let {document,evidence}=draft?
+  nwWithDecodedRows(parsed?.project,m,nwLedgerMeasure.generation,()=>nwArchiveEnvelope(parsed,m)):
+  nwArchiveEnvelope(parsed,m);
  if(document.artworkUpdates)document={...document,artworkUpdates:nwCanonicalArtworkUpdates(document.artworkUpdates,m,document.artwork??null)};
  if(document.presetUpdates)document={...document,presetUpdates:nwCanonicalPresetUpdates(document.presetUpdates,m)};
  if(document.canvas)document={...document,canvas:nwCanonicalCanvas(document.canvas,m)};
  if(document.artwork)document={...document,artwork:nwCanonicalArtwork(document.artwork,m)};
  if(document.matching)document={...document,matching:nwCanonicalMatching(document.matching,m)};
+ if(draft)nwParsedEnvelopes.set(document,parsed);
  // Detached validated candidate only. No entropy/session/host mutation,
  // no project repair, no regeneration, no trusted receipt from persisted content.
  return {document,evidence:Object.freeze({...evidence,stage:'archive',work:m.snapshot()})};

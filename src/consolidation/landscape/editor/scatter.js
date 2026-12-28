@@ -86,6 +86,20 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   s.suppressed=s.suppressed.filter(id=>cells?.has(id));mark();},instance);
  const stampLabel=make('label',null,'Physical conversion stamp'),stampSelect=make('select','nw-scatter-conversion-stamp');stampLabel.append(stampSelect);instance.append(stampLabel);
  const hasDraft=()=>draft.dirty||!!stroke;
+ // The map owns the outline until approval. Never add a half-drawn
+ // forest to the separate vegetation editor or one of its presets.
+ function reviewForest(base,polygons){
+  if(view()!==base||hasDraft()||presets.open)throw Error('Finish the current vegetation edit first.');
+  const planting=nwCreateScatterDraft({view,currentReview});
+  planting.load(base);
+  const sources=planting.state.sources;
+  let n=1;
+  while(sources.some(s=>s.key==='forest-'+n))n++;
+  const source=nwCreateScatterSource('forest-'+n,'Forest '+n);
+  source.operations.push({key:'forest',mode:'paint',shape:{kind:'polygon',polygons}});
+  sources.push(source);
+  return api.edit.previewScatter({text:JSON.stringify(planting.state),expectedRevision:base.revision});
+ }
  const paused=make('section','nw-scatter-paused');
  paused.hidden=true;paused.setAttribute('aria-label','Unfinished forest');
  paused.style.cssText='position:fixed;right:12px;top:68px;z-index:35;background:#faf9f3;color:#283b36;border:1px solid #7b9187;border-radius:8px;padding:10px;max-width:calc(100vw - 48px)';
@@ -223,6 +237,6 @@ export function nwMountScatterEditor({doc,canvas,view,camera,busy,api,currentRev
   reloadButton.disabled=locked;
   reloadButton.textContent=hasDraft()?'Discard draft and reload saved sources':'Reload saved sources';
  }
- return Object.freeze({get open(){return !panel.hidden||presets.open;},get dirty(){return hasDraft();},get pending(){return hasDraft();},openSource(key){if(busy()||hasDraft())return status('Apply or Reload saved sources before opening another source');load();if(!draft.state.sources.some(s=>s.key===key))return status('Source no longer exists');selected=key;mode=null;stroke=null;panel.hidden=false;toggle.setAttribute('aria-expanded','true');render();message.textContent='No area painted yet — Paint, then Review and Apply.';repaint();},beforeReview(){presets.beforeReview();},presetOwnership(){return presets.ownership();},accepted,sync,
+ return Object.freeze({reviewForest,get open(){return !panel.hidden||presets.open;},get dirty(){return hasDraft();},get pending(){return hasDraft();},openSource(key){if(busy()||hasDraft())return status('Apply or Reload saved sources before opening another source');load();if(!draft.state.sources.some(s=>s.key===key))return status('Source no longer exists');selected=key;mode=null;stroke=null;panel.hidden=false;toggle.setAttribute('aria-expanded','true');render();message.textContent='No area painted yet — Paint, then Review and Apply.';repaint();},beforeReview(){presets.beforeReview();},presetOwnership(){return presets.ownership();},accepted,sync,
   draw(ctx,{camera:c,width,height}){if(panel.hidden)return;ctx.save();for(const pending of draft.masks)nwDrawScatterMask(ctx,pending.shape,pending.mode,{camera:c,width,height});if(stroke){const points=shape==='polygon'&&cursor?[...stroke.points,cursor]:stroke.points;nwDrawScatterMask(ctx,shape==='polygon'?{kind:'polygon',polygons:[{outer:points,holes:[]}]}:{kind:'stroke',points,radius:stroke.radius},mode,{camera:c,width,height});}if(picked){ctx.beginPath();ctx.arc(width/2+(picked.x-c.x)*c.zoom,height/2-(picked.y-c.y)*c.zoom,r20CrownRadius(picked,draft.base.document.project,crownAmount())*c.zoom+3,0,2*Math.PI);ctx.strokeStyle='#087b83';ctx.lineWidth=2;ctx.stroke();}ctx.restore();}});
 }

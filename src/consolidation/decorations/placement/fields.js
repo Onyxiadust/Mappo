@@ -21,6 +21,8 @@ export function placeFarmPlots({bins, context, labels, large, limit, lots, m, ma
    const farms=[...near].filter(o=>o.house&&context.role(o.buildingId)==='farm'&&nwGeometryPointLocation(o.ps[0].outer[0],lot.polygons,m)==='inside');
    if(!farms.length)continue;
    const names=farms.map(o=>labels.get(o.buildingId)).join(' ');
+   // Leave former animal enclosures and orchard plots clear.
+   if(/shepherd|sheep|dairy|cow|pasture|ranch|stable|paddock|orchard|apiary/i.test(names))continue;
    const seed=Number(lot.id.split(':').at(-1))>>>0;
    if(nwDiversityWord(seed,'parcels','field','eligible')/4294967296>rate*1.6)continue;
    const ring=lot.polygons[0].outer;
@@ -37,17 +39,18 @@ export function placeFarmPlots({bins, context, labels, large, limit, lots, m, ma
      // Assemble one complete layout in the cleared disc before reserving it.
      // Every point uses the same edge axes. Only a footbridge spans a channel.
      const roll=key=>nwDiversityWord(seed,'parcels','field',key)/4294967296;
-     const type=/shepherd|sheep/i.test(names)?'sheep':/dairy|cow/i.test(names)?'cow':
-      /pasture|ranch|stable|paddock/i.test(names)?'pasture':/orchard|apiary/i.test(names)?'orchard':
-      /vineyard/i.test(names)?'vineyard':/greenhouse/i.test(names)?'glass':
-      /granary/i.test(names)?'grain':['garden','grain','glass','orchard','vineyard','pasture'][Math.floor(roll('layout')*6)];
+     // Keep the original draw slots for surviving layouts. Retired
+     // plots stay empty instead of increasing other decoration rates.
+     const type=/vineyard/i.test(names)?'vineyard':/greenhouse/i.test(names)?'glass':
+      /granary/i.test(names)?'grain':['garden','grain','glass',null,'vineyard',null][Math.floor(roll('layout')*6)];
+     if(!type)break;
      const style=Math.floor(roll('style')*3),rich=rate>.55,full=rate>.34;
      const group=[],used=new Set();
      // Template coordinates identify a member even when lower density
      // removes one of its neighbours or the field fits on another edge.
      function stage(r,x,y){
       const rule=placementTags[r.kind];
-      if(rule.mode==='manual'||!rule.tags.some(t=>['rural','agricultural','livestock','orchard'].includes(t)))throw Error('Invalid farm detail '+r.kind);
+      if(rule.mode==='manual'||!rule.tags.some(t=>['rural','agricultural','livestock'].includes(t)))throw Error('Invalid farm detail '+r.kind);
       group.push(markFree(r,'farm',lot.id,type,x,y));used.add(r.kind);
      }
      function item(k,x,y,variant=style,angle=0,scale=1){
@@ -65,21 +68,7 @@ export function placeFarmPlots({bins, context, labels, large, limit, lots, m, ma
       r.size=w;r.depth=h;
      }
      const crop=Math.floor(roll('crop')*4);
-     if(['cow','sheep','pasture'].includes(type)){
-      const animal=type==='pasture'?(roll('herd')<.5?'cow':'sheep'):type;
-      line('rail',[[-1,3.65],[-4.75,3.65],[-4.75,-3.65],[4.75,-3.65],[4.75,3.65],[1,3.65]]);
-      const positions=animal==='cow'?[[-2.4,.88,.26],[1.58,-1.32,2.88],[2.4,1.66,-.41]]:
-       [[-2.9,1.5,.35],[.58,-1.55,2.68],[2.64,.73,-.38],[-1.37,-.3,-1.06],[2.98,-1.81,1.18]];
-      const n=Math.max(2,Math.ceil(rate*positions.length));
-      positions.slice(0,n).forEach(([x,y,t],j)=>item(animal,x,y,roll('coat'+j)<.7?style:(style+1)%3,t));
-      item('feeder',-2.42,-2.57,animal==='cow'?2:1);
-      if(rich)item('bale',-3.46,2.89,0,.04,.78);
-     }else if(type==='orchard'){
-      line('orchardrow',[[-3.85,-1.88],[3.85,-1.88]]);
-      if(full)line('orchardrow',[[-3.85,1.93],[3.85,1.93]]);
-      item('hive',-1.96,.03,style);
-      if(rich)item('hive',1.96,.03,style);
-     }else if(type==='vineyard'){
+     if(type==='vineyard'){
       for(const y of full?[-2.8,-1.05,.7,2.45]:[-1.8,.25])line('vineyard',[[-4.5,y],[2.02,y]]);
       item('plough',3.7,-1.9,style%2,Math.PI/2);
       if(full)item('farmwagon',3.69,1.62,3,Math.PI/2,.78);

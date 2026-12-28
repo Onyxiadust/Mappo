@@ -98,15 +98,16 @@ export function nwStudioDialog(doc,view,busy,install){
  .stats{position:absolute;left:12px;bottom:12px;background:#173e34ed;color:#fff7db;padding:6px 10px;border-radius:7px;font-size:12px;pointer-events:none}
  .summary{font-size:13px;flex:1;min-width:120px}.error{color:#a53519;font-weight:600}
  #earth-generate{background:#f0cc82;color:#183b32;border-color:#f0cc82}#earth-generate:hover:not(:disabled){background:#ffe3a5}
- .seed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:7px 0}
- .seed-row>label:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center}
- .seed-row input[type=number]{width:100%;margin:0;padding:7px 4px;font-variant-numeric:tabular-nums}
- .studio-wide .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
- .studio-wide .main>.side{display:none}
- #earth-growth-hint{flex-basis:100%;font-size:12px;color:#546958}
- #studio-earth .tools>.row{gap:3px 8px}
- #studio-earth .tools>.row>label:not(.check){min-width:165px}
- #studio-earth .tools>.row{min-width:min(100%,250px)}
+ .seed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:9px;padding:9px 0;border-bottom:1px solid var(--rule)}
+ .seed-row>label:first-child{min-width:0}
+ .seed-row input[type=number]{margin:4px 0 0;padding:7px;font-variant-numeric:tabular-nums}
+ .seed-row button{grid-column:3}
+ #studio-earth .side .seed-row .check{margin:0;min-height:33px}
+ .seed-row:has(input[type=number]:disabled) input[type=number]{background:#eeeede}
+ #studio-earth .tools:not(:has(> :not([hidden]):not(#earth-service:empty))){padding:0}
+ #studio-earth #earth-service:empty{display:none}
+ #earth-close{display:grid;place-items:center;width:36px;height:36px;padding:0;font:24px/1 system-ui;background:transparent;color:#fff6de;border-color:#ffffff66}
+ #earth-close:hover{background:#396452;border-color:#fff6de}
  .side section>details>summary{font-size:16px}
  .side section>details>summary span{max-width:52%;overflow-wrap:anywhere}
  .side section>details>summary:after{display:block;clear:both;content:''}
@@ -144,7 +145,11 @@ export function nwStudioDialog(doc,view,busy,install){
  .stats{max-width:calc(100% - 24px)}
  @media(max-width:740px){.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}.view{grid-row:1}.top,.bottom,.tools{padding:6px 9px;gap:5px}.side{padding:10px}.legend,.top small{display:none}h2{font-size:19px}.top button{padding:5px}.tools{font-size:12px}.stats{font-size:10px;bottom:5px;left:5px}.bottom .row{gap:4px}.bottom .summary{font-size:12px;flex-basis:100%}.bottom{justify-content:flex-end}.top button{font-size:12px}.tools .check{font-size:12px}.bottom button.primary{padding:7px}}
  `);
- const studio=nwStudioShell({root,make,row,button,close:()=>dialog.close(),readPreset,
+ function requestClose(){
+  if(!earth.hasDraft()||doc.defaultView.confirm('Discard your Generation Studio changes? Your open map will stay unchanged.'))dialog.close();
+ }
+ dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose()});
+ const studio=nwStudioShell({root,make,row,button,close:requestClose,readPreset,
   canRead:()=>dialog.open&&!busy()&&view()===current,archiveLimit:NW_ARCHIVE_LIMITS.bytes,terrainLimit:NW_LANDSCAPE_BYTES});
  let current;
  function installLandscape(bytes,text,selection){

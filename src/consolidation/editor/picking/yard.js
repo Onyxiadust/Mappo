@@ -1,12 +1,12 @@
 // picking · yard · nwMountPreview
 import {
-  NwDiagnosticError, nwScreenToWorld, nwWorldToScreen,
+  NwDiagnosticError, nwPreferenceLabel, nwScreenToWorld, nwWorldToScreen,
 } from "mappo:native";
 import {
   adjustableBed,
 } from "../../decorations/catalog/estates.js";
 import {
-  appearanceEditor, bridgePick, camera, canvas, commitReview, ctx, dimensions, doc, el, gesture,
+  appearanceEditor, bridgePick, camera, canvas, commitReview, ctx, dimensions, doc, editorPreferences, el, gesture,
   host, insertionDraft, inspect, landDraft, layers, local, moveKey, paint, previewEditorRequest,
   queuePaint, reportError, review, roadDraft, selectedId, selectedIds, selectionHits, stampDraft,
   status, surveyMode, vertexMode, win, workbench,
@@ -106,7 +106,7 @@ export const yardUI=(()=>{
   #nw-yard-card footer button{flex:1}
   #nw-yard-card [data-action=delete]{background:#f7e8df;color:#943b28}
   </style><header><strong id="yard-title"></strong><button aria-label="Close" data-action="close">×</button></header>
-  <div style="margin:12px 15px;color:#546861;font-size:13px">Drag on the map to move.</div>
+  <div style="margin:12px 15px;color:#546861;font-size:13px">Hold <b data-move-key></b> and drag to move.</div>
   <label data-daily style="display:none">Style<select aria-label="Decoration style" style="font:inherit;color:#164940;border:1px solid #99b9ad;border-radius:7px;background:white;padding:6px"></select></label>
   <div data-lamp hidden style="margin:8px 14px">
    <select aria-label="Lantern style" style="padding:7px;border-radius:7px;color:#164940;border:1px solid #99b9ad;background:white;font:inherit">
@@ -309,6 +309,7 @@ export const yardUI=(()=>{
   function select(item){
    selected=item;base=host.view();draft=null;syncLine();
    const r=item.r;
+   panel.querySelector('[data-move-key]').textContent=nwPreferenceLabel(editorPreferences.keys.move);
    panel.querySelector('strong').textContent=yardNames[r.kind];
    panel.querySelector('[data-bed]').hidden=!adjustableBed(r.kind);
    if(size.parentElement)size.parentElement.style.display=adjustableBed(r.kind)?'none':'';
@@ -473,6 +474,18 @@ export const yardUI=(()=>{
    }
    return i.fence&&points.slice(2).some(q=>Math.hypot(q.x-p.x,q.y-p.y)<.33+tol);
   }
+  // Releasing Move before the mouse discards the preview. Explicit vertex
+  // edits use their own handles and do not require the translation key.
+  function cancelTranslation(){
+   if(!drag||drag.pts)return;
+   const {id}=drag;drag=draft=null;
+   if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+   paint();
+  }
+  win.addEventListener('keyup',e=>{
+   if(e.key.toLowerCase()===editorPreferences.keys.move)cancelTranslation();
+  });
+  win.addEventListener('blur',cancelTranslation);
   function sample(e){
    const p=local(e),dx=p.x-drag.start.x,dy=p.y-drag.start.y;
    if(!draft&&Math.hypot(dx,dy)<4)return;
@@ -489,6 +502,7 @@ export const yardUI=(()=>{
   for(const type of ['pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
    if(!drag||drag.id!==e.pointerId)return;
    e.stopImmediatePropagation();
+   if(!drag.pts&&!moveKey){cancelTranslation();return;}
    if(type==='pointermove'){sample(e);return;}
    if(type==='pointerup')sample(e);else draft=null;
    const pointDrag=!!drag.pts;
@@ -573,10 +587,18 @@ export const yardUI=(()=>{
     if(selectedId||selectedIds.length)inspect(null);
     if(selected!==item)editing=false;
     vertex=-1;
-    select(item);drag={start,id:e.pointerId,zoom:camera.zoom};canvas.setPointerCapture(e.pointerId);
+    select(item);
+    // Select on press. Normal drags pan without picking through the item
+    // on release. Only a press with Move held can start a translation.
+    if(moveKey)drag={start,id:e.pointerId,zoom:camera.zoom};
+    else gesture={id:e.pointerId,start,base,camera:{...camera},panOnly:true,moved:false};
+    canvas.setPointerCapture(e.pointerId);
     paint();return true;
    },
    busy:()=>!!(selected||draft||drag),
+   // Movement can carry the selected record if no yard edit is active.
+   // begin() already discards selection on a host or tool transition.
+   motionModel:()=>selected&&!draft&&!drag&&base===host.view()?data:null,
    hasDraft:()=>!!draft,
    model:()=>visible?data:null,
    finish(){

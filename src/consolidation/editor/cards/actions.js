@@ -30,6 +30,7 @@ export const selectionCard={preparingPick:()=>preparingPick,
   sameLabelScenery(before,after,id){
    const old=lookupForView(before).byId.get(id),next=lookupForView(after).byId.get(id);
    if(old?.kind!=='building'||next?.kind!=='building')return false;
+   if(old.payload.tags&&JSON.stringify(old.payload.tags)===JSON.stringify(next.payload.tags))return true;
    const a=old.payload.label??'',b=next.payload.label??'';
    // Numbering never changes a word boundary or a keyword. Farms,
    // estates, temples, forts and workshops also inspect the specific name.
@@ -150,7 +151,9 @@ export const selectionCard={preparingPick:()=>preparingPick,
     const safe=r=>!r.rerouted&&r.intent.operation===request.operation&&r.effects.length===1&&r.effects[0].id===target&&
      !r.connectivity?.authorizedLossIds?.length&&!r.policyTransfers?.length&&!r.allowClearance&&
      !r.intent.allowAccessLoss&&!r.intent.allowReconstruction&&!r.intent.allowClearance;
-    const direct=request.operation==='terrain-slope'||request.operation==='bridge-customize';
+    // An elevation step with a single safe effect is committed by this
+    // same call. Multi-effect reviews still draw before returning.
+    const direct=request.operation==='terrain-height'||request.operation==='terrain-slope'||request.operation==='bridge-customize';
     if(rename)this.pendingLabel=target;
     try{previewEditorRequest(request,undefined,direct?safe:null);}
     finally{if(rename)this.pendingLabel=null;}

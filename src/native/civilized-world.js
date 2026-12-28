@@ -57,18 +57,9 @@ export function nwCivilDistricts(city,districts){
 
 export function nwCivilSite(s,d,p){
  const prefs=d.preferences;
- if(prefs&&(prefs.type!=='auto'||prefs.commerce!==50||prefs.farms!==50)){
-  // Relative weights leave room for housing even in a busy market town.
-  const draw=k=>nwDiversityWord(p.regionPlan.buildingSeed,'buildings','local-'+s.index,k);
-  const [normal,trade,farm]=({auto:['Residential',35,25],hamlet:['Residential',5,85],
-   village:['Residential',20,55],town:['Workshop',65,15],city:['Noble',90,5]})[prefs.type];
-  const market=trade*prefs.commerce/50,fields=farm*prefs.farms/50;
-  const roll=draw('use')/4294967296*(55+market+fields);
-  const theme=style(roll<fields?'Farming':roll<fields+market?'Market':normal);
-  return {...d,...theme,wealth:prefs.wealth,preferred:theme.forms[draw('form')%theme.forms.length],
-   bankDistance:d.bank?.(s.transform,s.depth*2)??null};
- }
- if(!d.bank)return prefs&&prefs.wealth!==50?{...d,wealth:prefs.wealth}:d;
+ // Local architecture sliders are applied to actual admitted sites.
+ // Retain shoreline, street and elevation context at every slider value.
+ if(!d.bank)return d;
  const shore=d.bank(s.transform,s.depth*2);
  let use=shore!==null?'Waterfront':d.name==='Waterfront'?'Residential':d.name;
  const c=d.origin;
@@ -90,7 +81,11 @@ export function nwCivilSite(s,d,p){
  if(street&&['Residential','Farming'].includes(use))Object.assign(local,style('Market'));
  local.wealth=Math.min(100,local.wealth+(c?radius<.25?12:radius>.4?-12:0:0)+(street?8:0)+draw('wealth')%17-8);
  local.preferred=local.forms[draw('form')%local.forms.length];
- if(prefs&&prefs.wealth!==50)local.wealth=prefs.wealth;
+ if(prefs&&prefs.type!=='auto'&&shore===null&&radius<.28&&c&&!c.height){
+  const use=({hamlet:'Residential',village:'Residential',town:'Workshop',city:'Noble'})[prefs.type];
+  Object.assign(local,style(use));
+  local.preferred=local.forms[draw('form')%local.forms.length];
+ }
  local.bankDistance=shore;
  return local;
 }
@@ -108,6 +103,8 @@ const civic={
 // Give a landmark a fitted principal building, never an overlay or a
 // second claim on the parcel. Prefer roomy, accessible frontage.
 export function nwCivicSites(sites,city,p,design){
+ // An extension belongs to the existing civic center.
+ if(city.refill?.edit?.before)return;
  const q=p.regionPlan.architecture;
  if(q.charter||q.pack||q.family!=='auto'||q.trade!=='auto'||q.layout!=='auto')return;
  const groups=new Map();

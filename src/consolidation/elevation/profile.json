@@ -571,6 +571,7 @@
     ],
     "provide": [
       "nwOccupiedDraft",
+      "nwStreetTerrain",
       "nwRegenerateSettlementSteps"
     ]
   },
@@ -771,7 +772,9 @@
     "modules": [
       "editor/terrain-gestures.js",
       "editor/mount.js",
-      "examples/high-pass.js"
+      "examples/high-pass.js",
+      "examples/catalogue.js",
+      "examples/gallery.js"
     ],
     "provide": [
       "nwEditorRoutineVertexGesture",
@@ -801,7 +804,9 @@
       {
         "before": "nwMountPreview",
         "add": [
-          "highPassProject"
+          "highPassProject",
+          "nwSampleWorlds",
+          "nwSampleGallery"
         ]
       }
     ]

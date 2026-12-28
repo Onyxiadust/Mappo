@@ -2,7 +2,7 @@
 import {
   NW_LIMITS, highwayForest, nwAppearanceDocumentCapabilities, nwCreateStructureMeter, nwDiagnosticCodeIs,
   nwGeoBox, nwGeoFail, nwGeometrySegmentsNear, nwGreatSurvey, nwHighwayDistance, nwHighwayPoint,
-  nwHighwayWidth, nwIsCandidateRefusal, nwKingdomCenters, nwKingdomLinks, nwSegmentRelation, nwStartGeneration,
+  nwHighwayWidth, nwIsCandidateRefusal, nwKingdomCenters, nwKingdomLinks, nwSegmentRelation, nwReadGenerationDocument, nwStartGeneration,
 } from "mappo:native";
 import {
   climbOptions,
@@ -51,7 +51,7 @@ export function acceptsWorldClimb(points,rise,width,grade,band,m){
  }
 }
 
-export function highwayGraph(grid,world,p,lanes,preference=0){
+export function highwayGraph(grid,world,p,lanes,preference=0,angled=true){
  const shoulders=planningRelief(world.entities);
  const templates=worldClimbs(),faces=new Map(),meter=nwCreateStructureMeter();
  for(const e of world.entities)if(e.kind==='terrainBand'){
@@ -91,12 +91,15 @@ export function highwayGraph(grid,world,p,lanes,preference=0){
  function add(i,j,kind,bends=[],rise=0,deck=null){
   const points=[sites[i],...bends,sites[j]];
   const length=points.slice(1).reduce((n,v,k)=>n+nwHighwayDistance(points[k],v),0);
-  const usual=length*(deck?3.6:kind==='bridge'?3:kind==='ramp'?1.6:1)+(kind==='road'?0:size);
+  // The ramp's run already pays for elevation. Avoid charging another
+  // whole grid cell for a dry climb when a long contour detour competes.
+  const usual=deck?length*3.6+size:kind==='bridge'?length*3+size:
+   kind==='ramp'?(angled?length+rise:length*1.6+size):length;
   const cost=preference?length+(usual-length)*(1-preference/100):usual;
   const edge={i,j,kind,bends,length,cost,rise,deck};
   graph[i].push(edge);graph[j].push(edge);return edge;
  }
- function crossing(i,j){
+ function crossing(i,j,dryOnly=false){
   const a=sites[i],b=sites[j],u=cells[i].bandId,v=cells[j].bandId;
   if(u===v){
    if(check([a,b],null))add(i,j,'bridge');
@@ -112,7 +115,7 @@ export function highwayGraph(grid,world,p,lanes,preference=0){
    if(bends.some(q=>Math.abs(q.x)+radius>p.width/2||Math.abs(q.y)+radius>p.height/2))return;
    const points=[a,...bends,b];
    const surface=check(points,child);
-   if(!surface||!acceptsWorldClimb(points,rise,nwHighwayWidth,25,face,meter))return;
+   if(!surface||dryOnly&&surface==='wet'||!acceptsWorldClimb(points,rise,nwHighwayWidth,25,face,meter))return;
    const length=points.slice(1).reduce((sum,q,k)=>sum+nwHighwayDistance(points[k],q),0);
    let deck=null;
    if(surface==='wet'){
@@ -131,6 +134,7 @@ export function highwayGraph(grid,world,p,lanes,preference=0){
   }
   if(rise<=run*.25)viable([]);
   if(options.length){add(i,j,'ramp',[],rise,options[0].deck);return}
+  if(dryOnly)return;
   // Retain the two original contour traverses as fallbacks when a narrower
   // switchback conflicts with another approach at a shared landing.
   const extra=Math.max(size/2,(rise*4-run)/2+1);
@@ -165,6 +169,14 @@ export function highwayGraph(grid,world,p,lanes,preference=0){
    }else if(!dx||!dy){
     while(!sites[j]&&(dx?j%cols<cols-1:j+cols<cells.length))j+=step;
     if(sites[j])crossing(i,j);
+   }else if(angled){
+    // Try straight climbs normal to oblique rims. Never skip an available
+    // landing, wrap a row, or turn a diagonal into a new water crossing.
+    let col=x+dx;
+    while(!sites[j]&&cells[j].rim&&!cells[j].water&&col+dx>=0&&col+dx<cols&&j+step<cells.length){
+     col+=dx;j+=step;
+    }
+    if(sites[j]&&cells[i].bandId!==cells[j].bandId)crossing(i,j,true);
    }
   }
  }
@@ -243,11 +255,11 @@ export function highwayStreets(grid,centers,routes,smooth){
  return fixed;
 }
 
-export function nwRegionalHighways(terrain,region,p,lanes=false,tune={}){
+export function nwRegionalHighways(terrain,region,p,lanes=false,tune={},angled=true){
  const grid=nwGreatSurvey(terrain),{centers,links}=region.summary.regionPlan;
- const source=JSON.parse(new TextDecoder().decode(region.bytes)),world=source.project.world;
+ const source=nwReadGenerationDocument(region),world=source.project.world;
  const alternatives=p.formatVersion>=26?[]:null;
- const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p,lanes,tune.crossings),centers,alternatives):[];
+ const routes=centers.length>1?highwayForest(highwayGraph(grid,world,p,lanes,tune.crossings,angled),centers,alternatives):[];
  const pipeline=nwStartGeneration('landscape',p);
  function build(routes,smooth){
   const streets=highwayStreets(grid,centers,routes,smooth);
@@ -332,6 +344,12 @@ export function nwRegionalHighways(terrain,region,p,lanes=false,tune={}){
   for(const i of q){group[i]=c.id;for(const j of graph[i-1])q.add(j);}
  }
  const disconnected=centers.filter(c=>group[c.id]!==1).map(c=>c.id);
+ if(angled&&disconnected.length&&!limited&&routes.length!==primary){
+  // Individually valid climbs can compete for one landing. Retain a
+  // more connected axial layout if the full network rejects the trial.
+  const axial=nwRegionalHighways(terrain,region,p,lanes,tune,false);
+  if(axial.summary.highways.disconnected.length<disconnected.length)return axial;
+ }
  const unresolved=links.filter(l=>group[l.from]!==group[l.to]).map(l=>[l.from,l.to]);
  const reason=!disconnected.length?'':limited?'Native capacity reached.':routes.length!==primary?
   'Some approaches failed native clearance checks.':'No viable surveyed crossing or climb for every group.';

@@ -12,6 +12,7 @@ export function nwStudioProgress(stage,make,button,cancel,abort=()=>{}){
  box.hidden=true;
  const copy=make(box,'div'),title=make(copy,'strong','earth-progress-stage');
  title.setAttribute('role','status');
+ title.setAttribute('aria-atomic','true');
  const info=make(copy,'span','earth-progress-detail');
  const track=make(copy,'div','earth-progress-track'),bar=make(track,'div');
  track.setAttribute('role','progressbar');
@@ -19,6 +20,8 @@ export function nwStudioProgress(stage,make,button,cancel,abort=()=>{}){
  const metrics=make(box,'div','earth-progress-metrics');
  const percent=make(metrics,'strong'),elapsed=make(metrics,'span','earth-elapsed');
  const stop=button(box,'earth-cancel','Cancel',()=>{if(active){clear();cancel();}});
+ const slow=make(copy,'span','earth-progress-slow','Still working. Cancel to stop this preview.');
+ slow.hidden=true;slow.style.cssText='color:#f5d490;font-size:12px';
  const stale=new Error('Superseded preview');
  let active,clock,dismiss;
  function clear(){
@@ -29,16 +32,23 @@ export function nwStudioProgress(stage,make,button,cancel,abort=()=>{}){
  function start(label,local=false){
   clear();
   const began=performance.now();
-  const tick=()=>{elapsed.textContent=((performance.now()-began)/1000).toFixed(1)+' s';};
+  const tick=()=>{
+   const seconds=(performance.now()-began)/1000;
+   elapsed.textContent=seconds.toFixed(1)+' s';
+   const hidden=seconds<5||!active;
+   if(slow.hidden!==hidden)slow.hidden=hidden;
+  };
   let value=0;
   // Stage weights estimate work, not time. Fallback routes and cache
   // hits can revisit or skip stages. Never move backward on retries.
   function show(n,text,note=''){
    value=Math.max(value,n);
    title.textContent=text;info.textContent=note;info.hidden=!note;
-   percent.textContent=(value>0&&value<100?'≈':'')+value+'%';bar.style.width=value+'%';
-   track.setAttribute('aria-valuenow',String(value));
-   track.setAttribute('aria-valuetext',value===100?'Complete':value+'% estimated · '+text);
+   percent.textContent=value?(value<100?'≈':'')+value+'%':'';
+   bar.style.width=value+'%';
+   if(value)track.setAttribute('aria-valuenow',String(value));
+   else track.removeAttribute('aria-valuenow');
+   track.setAttribute('aria-valuetext',!value?text:value===100?'Complete':value+'% estimated · '+text);
    tick();
   }
   function check(){if(active!==job)throw stale;}

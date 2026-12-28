@@ -16,7 +16,7 @@ export const NW_ADD_GROUPS=[
  ]],
  ['Nature',[
   ['mountain','Mountain','Raise or lower the ground by 10 m, even inside a mountain.'],
-  ['forest','Forest','Open Vegetation and props to paint a visual grove of trees.'],
+  ['forest','Forest','Draw a closed boundary to plant a forest. Review the trees before applying.'],
   ['lake','Lake','Draw a closed shoreline to create a lake.'],
   ['river','River','Trace a river route to form both banks.']
  ]]

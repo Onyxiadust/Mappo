@@ -2,7 +2,6 @@ import {nwStudioOptions,nwOptionMeaning} from './studio-options.js';
 // Keep help local to the dialog. Look up the current state on demand so
 // imported presets, holds and preview changes do not leave stale hints.
 const nwStudioHints={
- "studio-toggle":"Shows or hides the settings panel to change the preview area.",
  "studio-help-toggle":"Explains World generation and why some controls are unavailable.",
  "studio-help-close":"Closes the workspace help panel.",
  "close":"Closes Generation Studio without replacing the open map.",
@@ -12,17 +11,8 @@ const nwStudioHints={
  "earth-enable-rivers":"Adds river channels from eligible sources to outlets or existing streams.",
  "earth-build":"Determines the last layer generated. Earlier layers are included. Unbuilt sites remain planned regions.",
  "earth-places":"Sets the requested number of settlements. A blank value lets available terrain determine the count.",
- "earth-population":"Spreads homes across the entire street network. Higher density fills gaps without moving the boundary. At 0%, one home remains.",
- "earth-focus":"Sets the area shown in the preview and the scope of density changes.",
- "earth-population-reset":"Restores the regional density for this settlement.",
- "earth-generate":"Changes unlocked terrain, water and settlement seeds. Pins and locked seeds stay fixed.",
- "earth-wild":"Adds woodland, meadows and farmland around roads, water and occupied sites.",
- "earth-grade-goal":"Sets the desired road slope. Protected land and cut limits can prevent a full adjustment.",
- "earth-sculpt":"Reshapes generated contours to ease steep ramps while keeping roads and buildings in place.",
- "earth-cut-height":"Limits the vertical change allowed when grading a road.",
- "earth-cut-area":"Limits the total area of terrain that road grading can alter.",
- "earth-wet-cuts":"Allows road grading under water and recalculates waterfalls on changed terrain.",
- "earth-protect":"Preserves the selected contour’s elevation during grading.",
+ "earth-generate":"Changes unlocked world seeds, including the countryside. Pins and locked seeds stay fixed.",
+ "earth-wild":"Adds woodland and meadows around roads, water and occupied sites.",
  "earth-roughness":"Higher values make slopes and contour outlines less regular.",
  "earth-width":"Sets the east–west extent of the new map in meters.",
  "earth-height":"Sets the north–south extent of the new map in meters.",
@@ -31,9 +21,6 @@ const nwStudioHints={
  "earth-lakes":"Sets the requested number of inland lakes. Dry lowlands limit how many fit.",
  "earth-coasts":"Sets the requested number of coastal sections along the map boundary.",
  "earth-cover":"Controls how much clear land is targeted for wild vegetation.",
- "earth-farms":"Controls how frequently suitable ground near roads becomes farmland.",
- "earth-grove-roll":"Changes the plant arrangement in the selected grove without rerolling other groves.",
- "earth-grove-reset":"Clears all individual grove rerolls, restoring the original countryside pattern.",
  "earth-kingdom":"Adds regional hubs and extra connections where they shorten journeys.",
  "earth-release":"Removes the fixed center so the planner can choose another site.",
  "earth-character":"Gives settlements distinct architectural identities and civic landmarks.",
@@ -68,12 +55,12 @@ const nwStudioHints={
  "earth-tune-sizes":"Changes the balance between large settlement reserves and smaller sites.",
  "earth-tune-links":"Changes how much travel a shortcut must save before the planner adds it.",
  "earth-tune-crossings":"Changes how readily a direct route uses bridges or ramps to avoid a detour.",
- "earth-open-world":"Map dimensions and the seed that determines the land layout.",
+ "earth-open-world":"World size and custom map dimensions.",
  "earth-open-terrain":"Elevation, ruggedness, peak spacing and slope profiles.",
  "earth-open-water":"Water amounts, channel shapes, lake placement and coastlines.",
- "earth-open-nature":"Plant cover, farmland and the structure of individual woodlands.",
+ "earth-open-nature":"Plant cover and woodland structure.",
  "earth-open-civilization":"Settlement patterns, regional roads, building styles and Settlement profiles.",
- "earth-open-advanced":"Independent layout seeds and the limits on terrain changes for roads.",
+ "earth-open-seeds":"View, edit or reroll the seed for each active layer.",
  "earth-quick":"Returns to the section list and keeps the current draft.",
  "earth-in":"Magnifies the preview around its current focus.",
  "earth-out":"Shows a wider area of the landscape.",
@@ -115,9 +102,6 @@ function nwStudioHint(root,field){
   if(id==='earth-kingdom')return 'Regional hubs require at least the Regional roads stage.';
   if(id==='earth-character'&&!get('earth-kingdom').checked)return 'Local architecture requires regional hubs.';
   if(['earth-character','earth-town-mode'].includes(id))return 'Settlement profiles require Design properties or District charter architecture.';
-  if(id==='earth-grove-roll')return 'A local reroll requires a selected grove.';
-  if(id==='earth-grove-reset')return 'There are no local grove changes to clear.';
-  if(id==='earth-protect')return 'Protection applies to a selected elevation contour.';
   if(id==='earth-prev'||id==='earth-next')return 'No other site meets the current survey filters.';
   if(id==='earth-build'||id==='earth-places')return 'Site planning requires a valid landscape preview.';
   if(id==='earth-found')return 'Settlement placement requires a clear surveyed site.';
@@ -169,7 +153,7 @@ export function nwStudioHelp({root,shell,files,make,button}){
  function open(){
   hide();content.replaceChildren();
   make(content,'strong',null,'World help');
-  make(content,'p',null,'Build through sets the final layer. Settlement density affects the selected site. Fit restores the full map view.');
+  make(content,'p',null,'Each new session starts with a random world. Save a preset to use the same seeds again. Build through sets the final layer. Fit restores the full map view.');
   make(content,'p',null,'Reset draft — '+nwStudioHints['earth-reset']);
   const reasons=new Map();
   for(const field of shell.querySelectorAll('button:disabled,input:disabled,select:disabled')){

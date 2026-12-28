@@ -16,16 +16,45 @@ export function terraceGuard(rows,m,pad=.5,generated=false){
    const q=ring[(i+1)%ring.length];
    return {box:nwGeoBox([p,q],m),points:[p,q]};
   });
+  // Keep contiguous edge runs in ring order. Their union bounds
+  // include both endpoints of every edge, including the closing edge.
+  if(generated&&edges.length>=16)for(let i=0;i<edges.length;i+=8){
+   const end=Math.min(i+8,edges.length),bounds={...edges[i].box};
+   for(let j=i+1;j<end;j++){
+    const q=edges[j].box;
+    bounds.minX=Math.min(bounds.minX,q.minX);bounds.maxX=Math.max(bounds.maxX,q.maxX);
+    bounds.minY=Math.min(bounds.minY,q.minY);bounds.maxY=Math.max(bounds.maxY,q.maxY);
+   }
+   edges[i].run={bounds,end};
+  }
   rims.push({id:e.id,edges,box:nwGeoBox(ring,m)});
  }
- const guard=(e,only=null,meter=m)=>{
+ // A skipped edge costs one debit. Near exhaustion visit each edge
+ // individually so the exact failure boundary stays the same.
+ function skip(run,i,box,pad,m){
+  if(nwGeoBoxesMeet(box,run.bounds,pad)||run.end-i>m.snapshot().remaining)return false;
+  m.spend(run.end-i);
+  return true;
+ }
+ const guard=(e,only=null,meter=m,repeated=null,capture=null)=>{
   const m=meter;
   if(!rims.length)return null;
-  const ps=nwGeometryWorldPolygons(e,m),box=nwGeoPolyBox(ps,m);
+  let ps;
+  if(repeated&&repeated.work<=m.snapshot().remaining){
+   m.spend(repeated.work);
+   ps=repeated.ps;
+  }else{
+   const start=capture&&m.snapshot().spent;
+   ps=nwGeometryWorldPolygons(e,m);
+   if(capture){capture.ps=ps;capture.work=m.snapshot().spent-start;}
+  }
+  const box=nwGeoPolyBox(ps,m);
   for(const r of rims){
    m.spend();
    if(only&&!only.has(r.id)||!nwGeoBoxesMeet(box,r.box,pad))continue;
-   for(const edge of r.edges){
+   for(let i=0;i<r.edges.length;i++){
+    const edge=r.edges[i];
+    if(edge.run&&skip(edge.run,i,box,pad,m)){i=edge.run.end-1;continue;}
     m.spend();
     if(nwGeoBoxesMeet(box,edge.box,pad)&&nwGeometryPathHitsPolygons(edge.points,pad,ps,m))return r.id;
    }
@@ -40,7 +69,9 @@ export function terraceGuard(rows,m,pad=.5,generated=false){
   for(const rim of rims){
    m.spend();
    if(!nwGeoBoxesMeet(box,rim.box,radius))continue;
-   for(const edge of rim.edges){
+   for(let j=0;j<rim.edges.length;j++){
+    const edge=rim.edges[j];
+    if(edge.run&&skip(edge.run,j,box,radius,m)){j=edge.run.end-1;continue;}
     m.spend();
     if(!nwGeoBoxesMeet(box,edge.box,radius))continue;
     for(let i=1;i<points.length;i++){
@@ -155,16 +186,36 @@ export function recoverLedge(s,shape,fits,run,rims,m){
 
 export function terraceFit(s,shape,guard,m,rims){
  const pose=s.transform;
+ // Survey each station once for this road, doorway and parcel. Reuse
+ // the exact same drive across alternate cottage widths, replaying the
+ // work charge. A failing budget always takes the original path.
+ const stations=new Map();
+ const capture={};
  let lastPose,blocked;
- function fits(outline,t,inside,foot=null,bend=null){
+ function fits(outline,t,inside,foot=null,bend=null,drive=null){
   const door={x:t.x,y:t.y,z:t.z};
   if(t!==lastPose){
    lastPose=t;
-   blocked=guard.drive(foot?(bend?[door,bend,foot]:[door,foot]):s.path,1,m);
+   if(drive&&drive.cost&&m.snapshot().remaining>=drive.cost){
+    m.spend(drive.cost);blocked=drive.blocked;
+   }else{
+    const start=drive&&m.snapshot().spent;
+    blocked=guard.drive(foot?(bend?[door,bend,foot]:[door,foot]):s.path,1,m);
+    if(drive){drive.blocked=blocked;drive.cost=m.snapshot().spent-start;}
+   }
   }
   if(blocked)return false;
   const e={kind:'building',geometry:{kind:'localArea',transform:t,polygons:[{outer:outline.outer,holes:outline.holes??[]}]}};
-  if(guard(e,null,m)||inside&&nwClassifyOccupiedArea(nwGeometryWorldPolygons(e,m),s.plot,m)!=='contained')return false;
+  capture.ps=null;
+  if(guard(e,null,m,null,inside?capture:null))return false;
+  if(inside){
+   let ps;
+   if(capture.ps&&capture.work<=m.snapshot().remaining){
+    m.spend(capture.work);
+    ps=capture.ps;
+   }else ps=nwGeometryWorldPolygons(e,m);
+   if(nwClassifyOccupiedArea(ps,s.plot,m)!=='contained')return false;
+  }
   return !(outline.wings??[]).some(w=>guard(nwWorldWing(w,'trial',t,false),null,m));
  }
  const original=balancedHome(shape);
@@ -186,15 +237,24 @@ export function terraceFit(s,shape,guard,m,rims){
  for(const [index,alt] of candidates.entries()){
   for(const dx of [0,1,-1,2,-2,3,-3]){
    if(dx&&!s.owner)break;
-   const station={...s.station,distance:s.station.distance+dx};
-   const at=nwRoadLocateStation(s.road.points,station.distance,station.side,s.road.width,1e-6,m);
+   let row=stations.get(dx);
+   if(row&&row.work&&m.snapshot().remaining>=row.work)m.spend(row.work);
+   else{
+    const station={...s.station,distance:s.station.distance+dx},start=m.snapshot().spent;
+    const at=nwRoadLocateStation(s.road.points,station.distance,station.side,s.road.width,1e-6,m);
+    row={station,at,work:m.snapshot().spent-start,drives:new Map()};
+    stations.set(dx,row);
+   }
+   const {station,at}=row;
    if(typeof at==='string'||at.segment!==s.segment-1)continue;
    const foot={x:at.point.x||0,y:at.point.y||0,z:0};
    for(const delta of [0,-.5,.5,1,2,3,4,6,8]){
     if(run+delta<1)continue;
     const t={...pose,x:foot.x+at.normal.x*(run+delta)||0,y:foot.y+at.normal.y*(run+delta)||0};
-    if(index===0&&original&&!shape.wings?.length&&fits(shape,t,true,foot))return {shape,pose:t,station,foot};
-    if(fits(alt,t,true,foot))return {shape:alt,pose:t,station,foot};
+    if(!row.drives.has(delta))row.drives.set(delta,{});
+    const drive=row.drives.get(delta);
+    if(index===0&&original&&!shape.wings?.length&&fits(shape,t,true,foot,null,drive))return {shape,pose:t,station,foot};
+    if(fits(alt,t,true,foot,null,drive))return {shape:alt,pose:t,station,foot};
    }
   }
  }

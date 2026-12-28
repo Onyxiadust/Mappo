@@ -241,7 +241,7 @@ export function nwValidateWaterPhysical(project,m,token=null){
    }
    // A wet interval end is legal only at the actual carrier terminal.
    // Every incident road/path still proves its own complete wet coverage.
-   for(const body of waters){m.spend();if(from!==0&&!nwWaterTerminal(c.points,from,m)&&nwWaterCorridorOverlaps([first,first],width/2,body.geometry.polygons,m)||to!==0&&!nwWaterTerminal(c.points,to,m)&&nwWaterCorridorOverlaps([last,last],width/2,body.geometry.polygons,m))nwWaterFail('wet bridge abutment inside carrier; extend to its endpoint or dry land',[bridge.id,c.entity.id,body.id]);}
+   for(const {body,box} of inventory.rows){m.spend();if(!nwWaterBoxesMeet(deckBounds,box,width/2,m))continue;if(from!==0&&!nwWaterTerminal(c.points,from,m)&&nwWaterCorridorOverlaps([first,first],width/2,body.geometry.polygons,m)||to!==0&&!nwWaterTerminal(c.points,to,m)&&nwWaterCorridorOverlaps([last,last],width/2,body.geometry.polygons,m))nwWaterFail('wet bridge abutment inside carrier; extend to its endpoint or dry land',[bridge.id,c.entity.id,body.id]);}
    nwWaterVisitBuildings(scope,deckBounds,width/2,m,row=>{
     if(nwWaterCorridorOverlaps(pts,width/2,row.polygons,m))nwWaterFail('bridge deck overlaps building',[bridge.id,row.id]);
    });

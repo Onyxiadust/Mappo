@@ -101,7 +101,7 @@ function scope(list,owner){
 
 const root=join(base,'src/consolidation/editor');
 const profile=opened(join(root,'profile.json'));
-assert.equal(profile.sha256,'c7340b415b2de3a512817531797bcf42df067524e78c3b23719b2c2545e15003');
+assert.equal(profile.sha256,'73f49fc3e34e9309b3e32629328cfa069eb55a016f9a7ff77470595f07bee8e7');
 const owners=JSON.parse(profile.bytes),sources=[],records=[];
 for(const owner of owners){
   const slots=[...owner.provide,...owner.declare.flatMap(d=>d.add)];
@@ -143,19 +143,25 @@ const promoted=records.filter(r=>r.reference===r.ast);
 const other=records.filter(r=>r.reference!==r.ast);
 const order=digest(records.map(r=>r.id));
 
-assert.equal(new Set(records.map(r=>r.id)).size,64);
-assert.equal(new Set(sources.map(r=>r.path)).size,39);
-assert.equal(owners.length,12);
+assert.equal(new Set(records.map(r=>r.id)).size,72);
+assert.equal(new Set(sources.map(r=>r.path)).size,47);
+assert.equal(owners.length,13);
 for(const key of ['nwPickWindow','nwPickNativeCandidates','nwSettlementEdgeHits','nwCreateAuthority',
   'nwAuthorityFromIndex','nwCameraUncached','nwRenderPresentation','nwDrawNative','nwDrawTradeSigns'])
   assert(find(current,key));
-assert.equal(order,'fbc7604130f19898d92ebfb1912e5cef2bfe0833b61d134c5095e6a479520707');
+const watchIds=new Set(['nwLedgerMeasure','nwMountPreview/watchStorage','nwMountPreview/watchFailures','nwMountPreview/watchFeedback','nwMountPreview/watchPanel','nwMountPreview/royalWatch']);
+assert.equal(digest(records.map(r=>r.id).filter(id=>!watchIds.has(id)&&id!=='nwMountPreview/presentDraft'&&id!=='nwMountPreview/keyboardMotion')),'fbc7604130f19898d92ebfb1912e5cef2bfe0833b61d134c5095e6a479520707');
+assert.equal(order,'a785a4aa33939b9e12fce30e122fb0fbecc24073ca34119ab2750cdac61d5ddb');
+assert.equal(digest(records.map(r=>r.id).filter(id=>id!=='nwMountPreview/keyboardMotion')),'5e713d52beae3b272384c45a62b620188c0d83069a6f69e8b1a49ad1da4081b7');
+assert.equal(digest(records.map(r=>r.id).filter(id=>id!=='nwMountPreview/presentDraft'&&id!=='nwMountPreview/keyboardMotion')),'0f8be08b97a42b21fdaf5906dc424b1efab792983a59c6be971bc7906c9a69a3');
 const checkpoint=require('../../docs/development/checkpoints/royal-consolidation-08-v1.json');
 const candidate=require('../../scripts/development/current-preview.cjs').currentPreview().reference;
+assert.equal(opened(join(base,"src/consolidation/camera/navigation/zoom.js")).sha256,candidate.cameraZoom);
 assert.equal(direct.sha256,candidate.sha256);
 assert.equal(direct.bytes.length,candidate.bytes);
 // Preserve all previously reviewed integrations and pin the exact layer sources.
 const edits={
+  nwLedgerMeasure:candidate.lagLedger,
   nwContourField:candidate.contourField,
   nwDrawWorldContours:candidate.worldContours,
   nwDrawNative:candidate.riverRenderer,
@@ -167,6 +173,14 @@ const edits={
   NW_ADMIN_LAYERS:candidate.layerKinds,
   names:candidate.layerLabels,
   'nwMountPreview/yardUI':candidate.yardEditor,
+  'nwMountPreview/renderMap':candidate.nativeOwners['src/consolidation/editor/render/map.js'],
+  'nwMountPreview/watchStorage':candidate.lagStorage,
+  'nwMountPreview/watchFailures':candidate.nativeOwners['src/consolidation/editor/diagnostics/failures.js'],
+  'nwMountPreview/watchFeedback':candidate.nativeOwners['src/consolidation/editor/diagnostics/feedback.js'],
+  'nwMountPreview/watchPanel':candidate.lagPanel,
+  'nwMountPreview/royalWatch':candidate.lagRecorder,
+  'nwMountPreview/keyboardMotion':candidate.keyboardMotion,
+  'nwMountPreview/presentDraft':candidate.draftReplay,
   'nwMountPreview/@canvas.addEventListener:contextlost#stillArt':candidate.present,
   'nwMountPreview/presentEditor':candidate.present,
   'nwMountPreview/paintScene':candidate.scene,
@@ -180,7 +194,7 @@ const yard=find(scope(current,'nwMountPreview'),'yardUI');
 const yardSource=after.source.slice(yard.start,yard.end);
 assert.equal(yardSource.split('itemGroundDetail(selected,r)').length,2);
 assert(!yardSource.includes('r.groundDetail??automaticGround(selected)'));
-assert.equal(promoted.length,47);
+assert.equal(promoted.length,46);
 const mount=scope(current,'nwMountPreview');
 const replay=find(mount,'replay');
 const mountFile='src/consolidation/elevation/editor/mount.js';
@@ -209,6 +223,13 @@ for(const [path,parent,keys,pin] of [
     assert.equal(text.slice(node.start,node.end),after.source.slice(live.start,live.end),path+' emitted source');
   }
 }
+const releaseFile=opened(join(base,'src/consolidation/camera/navigation/release.js'));
+assert.equal(releaseFile.sha256,candidate.cameraRelease);
+const releaseText=releaseFile.bytes.toString('utf8');
+const releaseBody=acorn.parse(releaseText,{ecmaVersion:'latest',sourceType:'module'}).body.filter(n=>n.type!=='ImportDeclaration');
+assert.equal(releaseBody.length,1);
+assert(releaseText.includes('preview.release='));
+assert(mount.some(node=>ast(node)===ast(releaseBody[0])),'registered pointerup listener');
 for(const event of ['pointerleave','contextlost']){
   const listeners=list=>list.filter(n=>name(n).startsWith('@canvas.addEventListener:'+event));
   const prior=listeners(scope(earlier,'nwMountPreview'));
@@ -217,11 +238,11 @@ for(const event of ['pointerleave','contextlost']){
     if(!name(node).endsWith('#stillArt'))return ast(node);
     const source=before.source.slice(node.start,node.end);
     assert.equal(source.split('lastInk=null;').length,2);
-    return ast(parseJS(source.replace('lastInk=null;','lastInk=null;presentEditor.spare=null;presentEditor.parked=null;')).body[0]);
+    return ast(parseJS(source.replace('lastInk=null;','lastInk=null;presentEditor.origin=null;presentEditor.spare=null;presentEditor.parked=null;presentDraft.image=null;')).body[0]);
   });
   assert.deepEqual(listeners(mount).map(ast),expected);
 }
-assert.deepEqual(records.filter(r=>!r.reference).map(r=>r.id),['nwContourField','nwDrawWorldContours']);
+assert.deepEqual(records.filter(r=>!r.reference).map(r=>r.id),['nwContourField','nwDrawWorldContours','nwMountPreview/watchStorage','nwMountPreview/watchFailures','nwMountPreview/watchFeedback','nwMountPreview/watchPanel','nwMountPreview/royalWatch','nwMountPreview/keyboardMotion','nwMountPreview/presentDraft']);
 writeNew(out,{passed:true,reference:original.sha256,candidate:direct.sha256,shell,
   profile:profile.sha256,owners:owners.length,modules:sources.length,providers:records.length,
   order,identical:promoted.length,integrations:other.map(r=>r.id),records});

@@ -214,7 +214,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
  function build(n){
   const entities=world.entities.slice(),relations=world.relations.slice(),counts=city.summary.parcels.counts.map(()=>0);
   let outside=0,highWater=base.highWater,wings=0,compounds=0,estates=0,signs=0;
-  const rows=[],labels=new Map(),landmarks=new Set(),frontage=new Map();
+  const rows=[],propertyDesigns=new Map(city.propertyDesigns),labels=new Map(),landmarks=new Set(),frontage=new Map();
   const civilization=p.formatVersion===27?counts.map(()=>({uses:{},landmarks:[]})):null;
   for(const s of sites.slice(0,n)){
    const house=id(s,1),path=id(s,2);
@@ -237,9 +237,10 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
     payload:{functionalClass:'access-required',height:shape.height,ports:[{key:'entry',point:{x:0,y:0},role:'entrance'}]}};
    entities.push(main);
    if(architecture){
-    if(p.regionPlan.town&&s.owner&&!design?.civic&&!design?.grand&&!shape.wings?.length&&!design?.label)
+    if(p.regionPlan.town&&s.owner&&!design?.civic&&!design?.grand&&!shape.wings?.length&&!design?.record?.trade)
      frontage.set(house,{parcel:s.parcelId,region:s.owner,street:s.road.id,center:s.center});
     const members=[main];
+    propertyDesigns.set(house,{lot:s.parcelId,use:design?.civic||design?.record?.trade||'',district:s.local?.name});
     if(design?.label){main.payload.label=design.label;labels.set(house,design.label);signs++;}
     if(civilization&&s.owner){
      const town=civilization[s.center-1],name=s.local.name;
@@ -250,6 +251,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
     if(shape.wings?.length)compounds++;
     for(const [k,wing] of (shape.wings??[]).entries()){
      const e=nwWorldWing(wing,extra(s,2+2*k),s.transform,architecture.labels);
+     propertyDesigns.set(e.id,{lot:s.parcelId,use:wing.key});
      members.push(e);entities.push(e);wings++;
      if(s.owner)relations.push({id:extra(s,3+2*k),kind:'admin-owner',sourceId:e.id,targetId:s.owner,payload:{}});
     }
@@ -289,7 +291,7 @@ export function nwWorldBuildings(city,p,selected,capacity,replan=null){
    const move=host.previewMove({targetId:id(s,1),dx:-.02*Math.sin(t.rotation)||0,dy:.02*Math.cos(t.rotation)||0});
    host.applyMove(move,move.effects.map(e=>e.id));
   });
-  return {...result,bytes,planning,plan:view.plan,...(frontage.size?{frontage}:{}),...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels,...(civilization?{landmarks}:{})}:{})};
+  return {...result,bytes,planning,plan:view.plan,...(frontage.size?{frontage}:{}),...(architecture?{propertyCanvas:doc.canvas,worldId:world.id,propertyLabels:labels,propertyDesigns,...(civilization?{landmarks}:{})}:{})};
  }
  const limits=nwWorldCapacity(world);
  let room=limits.relations-world.relations.length,limit=0;

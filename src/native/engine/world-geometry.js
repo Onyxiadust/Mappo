@@ -8,7 +8,7 @@ import { NwDiagnosticError,nwGetDiagnostic,nwIsEngineRefusal } from './world-dia
 // NW-01c B: native geometry and flat physical interaction stage.
 // Structural validation is mandatory first. No mutation, legacy imports or
 // accepted-world authority. Coordinates refer to represented binary64 values.
-import { nwLabelCheckScope, nwIsNativeWorkMeter, nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure } from './world-structure.js';
+import { nwLabelCheckScope, nwIsNativeWorkMeter, nwReflexRingScope, NW_LIMITS, nwCreateStructureMeter, nwValidateStructure, nwDraftStructureRows } from './world-structure.js';
 import { nwPureFact } from './world-facts.js';
 
 export const nwPrepareTerrainBands=nwCreateTerrainPreparation({nwTerrainRowLocator,nwValidateAreaShape:nwGeoTerrainShape,nwGeometryPointLocation,nwGeometryPolygonsContact,nwSegmentRelation});
@@ -312,8 +312,13 @@ function nwGeoTerrainShape(entity,m){
  m.spend();
  nwGeoLabelPolygons(ps,m,context.table,source,true);
 }
-function nwGeoCheckCached(ps,m,labels=null){
- m.spend();const origin=nwTwoKGeometryOrigins.get(ps);return nwPureFact(m,origin?'world-polygon-valid-v1':'polygon-valid-v1',[origin??ps],0,()=>{nwGeoLabelPolygons(ps,m,labels?.source,ps);return true;});
+function nwGeoCheckCached(ps,m,labels=null,exact=null){
+ m.spend();const origin=nwTwoKGeometryOrigins.get(ps);return nwPureFact(m,origin?'world-polygon-valid-v1':'polygon-valid-v1',[origin??ps],0,()=>{
+  // An area row includes the leading debit already charged above.
+  if(exact&&exact.cost>1&&exact.cost-1<=m.snapshot().remaining)m.spend(exact.cost-1);
+  else nwGeoLabelPolygons(ps,m,labels?.source,ps);
+  return true;
+ });
 }
 function nwGeoPrepared(g,m){
  const ps=nwGeoTransformPolygons(g.polygons,g.transform,m);m.spend();nwTwoKGeometryOrigins.set(ps,g);return ps;
@@ -356,12 +361,12 @@ const NW_GEO_INDEX_CONTEXTS=new WeakMap(),NW_GEO_REVIEW_METERS=new WeakMap();
 // Root Review and explicitly scoped coordinator candidate construction.
 // No implicit propagation through leases; independent Review proofs may
 // explicitly open separate fresh contexts. Apply does not attach.
-export function nwOpenGeometryReview(m,token,{proofEnabled=false,localBase=null,draft=false}={}){
+export function nwOpenGeometryReview(m,token,{proofEnabled=false,localBase=null,draft=false,staging=false}={}){
  if(!NW_GEO_INDEX_CONTEXTS.has(token)||NW_GEO_REVIEW_METERS.has(m))nwGeoFail('invalid internal review index scope','INVALID_INPUT');
  const counts={calls:0,completed:0,rebuilt:0,reused:0,updated:0,scan:0,coordinatorCalls:0,coordinatorCompleted:0,obstructionCalls:0,obstructionCompleted:0,obstructionFiltered:0,obstructionSetupWork:0};
  if(proofEnabled)Object.assign(counts,{proofScopes:0,proofCalls:0,proofCompleted:0,proofFiltered:0,proofReused:0});
  if(localBase)Object.assign(counts,{localCalls:0,localPairs:0,localUnchanged:0,localFallbacks:0});
- const scope={token,counts,proofEnabled,localBase,draft};NW_GEO_REVIEW_METERS.set(m,scope);
+ const scope={token,counts,proofEnabled,localBase,draft,staging};NW_GEO_REVIEW_METERS.set(m,scope);
  return Object.freeze({
   close(){if(NW_GEO_REVIEW_METERS.get(m)===scope)NW_GEO_REVIEW_METERS.delete(m);},
   proof(meter,eligible,run){return proofEnabled&&eligible?nwFreshGeometryProof(meter,counts,run,localBase):run();},
@@ -835,13 +840,15 @@ function nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext){
 // changes on any change to the inputs of its geometric predicates. No
 // project, meter, transformed polygon or validation result leaves the job.
 const nwDraftGeometry=new WeakMap();
+export function nwActiveDraftGeometry(m){
+ return NW_GEO_REVIEW_METERS.get(m)?.draft&&nwIsNativeWorkMeter(m)&&!nwReflexRingScope(m)?nwTerrainDraftKey():null;
+}
 function nwGeoDraftCache(m){
- if(!NW_GEO_REVIEW_METERS.get(m)?.draft||!nwIsNativeWorkMeter(m)||nwReflexRingScope(m))return null;
- const key=nwTerrainDraftKey();
+ const key=nwActiveDraftGeometry(m);
  if(!key)return null;
  let cache=nwDraftGeometry.get(key);
  if(!cache){
-  cache={rows:new Map(),vertices:0,pairs:0};
+  cache={rows:new Map(),vertices:0,pairs:0,supports:0};
   nwDraftGeometry.set(key,cache);
  }
  return cache;
@@ -868,9 +875,11 @@ export function nwDraftBuildingVersion(e,m){
 function nwGeoDraftShape(cache,e,points,m){
  const old=cache.rows.get(e.id);
  if(old&&nwGeoDraftMatch(old,e,points)&&m.snapshot().remaining>=old.cost){
-  // A local area is projected afresh, including its normal point charges.
-  m.spend(old.cost-(e.geometry.kind==='localArea'?points.length+1:0));
-  return {row:old};
+  // The detached projection depends only on the exact vertex sequence
+  // and transform just compared. Its original cost includes every point.
+  m.spend(old.cost);
+  if(old.projected)nwTwoKGeometryOrigins.set(old.projected,e.geometry);
+  return {row:old,projected:old.projected};
  }
  // This private generator meter has no editor fact scope. Record only
  // the pure shape work. Rebuild boxes, water and terrain support each time.
@@ -889,7 +898,7 @@ function nwGeoDraftShape(cache,e,points,m){
  if((old||cache.rows.size<4096)&&total<=65536){
   const xy=new Float64Array(points.length*2);
   for(let i=0;i<points.length;i++){xy[2*i]=points[i].x;xy[2*i+1]=points[i].y;}
-  const row={kind:e.kind,geometry:g.kind,xy,cost,x:t?.x,y:t?.y,rotation:t?.rotation,
+  const row={kind:e.kind,geometry:g.kind,xy,cost,projected,x:t?.x,y:t?.y,rotation:t?.rotation,
    width:p.width,start:p.startId,end:p.endId};
   cache.rows.set(e.id,row);cache.vertices=total;
   return {row,projected};
@@ -964,8 +973,14 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   previous=NW_GEO_INDEX_CONTEXTS.get(indexContext);NW_GEO_INDEX_CONTEXTS.set(indexContext,null);
  }
  const counts=pairTelemetry?{roadRoad:0,buildingBuilding:0,roadBuilding:0,roadRoadNarrow:0,buildingBuildingNarrow:0,roadBuildingNarrow:0}:null;
- const structure=nwValidateStructure(project,m),entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false,inclinePresent=false;
+ const job=nwTerrainDraftKey();
+ const structure=job?nwDraftStructureRows(project,m,job,!!nwActiveDraftGeometry(m)):nwValidateStructure(project,m);
+ const entities=new Map(),roads=[],buildings=[],waters=[];let bridgePresent=false,terrainPresent=false,inclinePresent=false;
  const cache=nwGeoDraftCache(m);
+ // Detached staging can compare exact coordinates against the job's pure
+ // shape calculations. Keep the ordinary host fact path and its debits.
+ const staged=job&&NW_GEO_REVIEW_METERS.get(m)?.staging&&nwIsNativeWorkMeter(m)&&!nwReflexRingScope(m)?
+  nwDraftGeometry.get(job)?.rows:null;
  const boundary=localBase?nwGeoLocalBoundary(localBase,project,m):null;
  if(boundary)return nwGeoLocalBuildings(project,boundary,structure,m,counts,indexContext);
  const labels=counts||cache||localBase||nwTownTrialScan()?null:nwLabelPolygonScope(project,m);
@@ -973,13 +988,15 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
  for(const e of entities.values()){
   m.spend();const g=e.geometry;if(e.kind==='bridgeSpan')bridgePresent=true;if(e.kind==='road'&&e.payload.class!=='ordinary')inclinePresent=true;
   try{
-  const ring=cache&&(g.kind==='area'||g.kind==='localArea')&&g.polygons.length===1&&!g.polygons[0].holes.length?g.polygons[0].outer:null;
+  const ring=(cache||staged)&&(g.kind==='area'||g.kind==='localArea')&&g.polygons.length===1&&!g.polygons[0].holes.length?g.polygons[0].outer:null;
+  const prior=ring&&staged?.get(e.id);
+  const exact=prior&&nwGeoDraftMatch(prior,e,ring)?prior:null;
   if(g.kind==='area'){
-   if(ring)nwGeoDraftShape(cache,e,ring,m);else nwGeoCheckCached(g.polygons,m,labels);
+   if(ring&&cache)nwGeoDraftShape(cache,e,ring,m);else nwGeoCheckCached(g.polygons,m,labels,exact);
    if(e.kind==='waterBody')waters.push(e);else if(e.kind==='terrainBand')terrainPresent=true;}
   else if(g.kind==='localArea'){
-   const shape=ring?nwGeoDraftShape(cache,e,ring,m):null;
-   const ps=shape?shape.projected??nwGeoPrepared(g,m):nwTwoKPreparedShape(g,m,labels);
+   const shape=ring&&cache?nwGeoDraftShape(cache,e,ring,m):null;
+   const ps=shape?shape.projected??nwGeoPrepared(g,m):nwTwoKPreparedShape(g,m,labels,exact);
    if(e.payload.height<NW_GEOMETRY_LIMITS.edge)nwGeoFail('height below numerical floor');
    if(e.kind==='assetDefinition'&&e.payload.assetKind==='functional-building'){const port=e.payload.ports[0];let faces=0;for(const polygon of g.polygons)for(let k=0;k<polygon.outer.length;k++){m.spend();if(nwEntranceFacePosition(polygon.outer[k],polygon.outer[(k+1)%polygon.outer.length],port.point,m))faces++;}if(faces!==1)nwGeoFail('functional stamp entrance must lie inside one exterior edge','GEOMETRIC_CONFLICT',{affectedRecordIds:[e.id]});}
    if(e.kind!=='assetDefinition')buildings.push({id:e.id,version:shape?.row,polygons:ps,box:nwGeoPolyBox(ps,m)});
@@ -1055,7 +1072,31 @@ function nwAccelerationOriginalnwValidateGeometry(project,m=nwCreateStructureMet
   if(cost&&cost<=m.snapshot().remaining)m.spend(cost);
   else{
    const start=incremental?m.snapshot().spent:0;
-   nwTerrainSupports(entities,project.world.relations,model,m,buildings);
+   // Only the exact narrow predicate is reusable. The current hierarchy,
+   // support surface IDs, cell visits and relation checks run every time.
+   function narrow(e,band,probe,conflict){
+    if(!band.index)return probe(band,conflict);
+    if(e.kind==='road'){
+     if(e.payload.class!=='ordinary')return probe(band,conflict);
+    }else{
+     if(e.kind!=='building'&&e.kind!=='parcel')return probe(band,conflict);
+     const ps=e.geometry.polygons;
+     if(ps.length!==1||ps[0].holes.length)return probe(band,conflict);
+    }
+    // Every eligible row was just matched or replaced by nwGeoDraftShape
+    // in this invocation. A band has exactly one ring and no holes.
+    const shape=cache.rows.get(e.id),rim=cache.rows.get(band.id);
+    if(!shape||!rim)return probe(band,conflict);
+    const saved=shape.support?.get(rim),before=m.snapshot();
+    if(saved&&saved.work<=before.remaining){m.spend(saved.work);return saved.inside;}
+    const inside=probe(band,conflict);
+    if(!saved&&cache.supports<8192){
+     (shape.support??=new WeakMap()).set(rim,{inside,work:m.snapshot().spent-before.spent});
+     cache.supports++;
+    }
+    return inside;
+   }
+   nwTerrainSupports(entities,project.world.relations,model,m,buildings,cache?narrow:null);
    if(incremental)incremental.support=m.snapshot().spent-start;
   }
  }
@@ -1389,9 +1430,17 @@ function nwGeoPolygonsMeet(...args){return accelerationClock("building-pair",arg
 const nwTwoKGeometryOrigins=new WeakMap();
 export function nwTwoKPolygonsOrigin(ps){return nwTwoKGeometryOrigins.get(ps); }
 
-function nwTwoKPreparedShape(g,m,labels=null){
+function nwTwoKPreparedShape(g,m,labels=null,exact=null){
  let ps;
  nwPureFact(m,'local-world-shape-v1',[g],0,()=>{
+  if(exact?.projected&&exact.cost<=m.snapshot().remaining){
+   // The prior cost includes the projection. Materialize fresh points for
+   // the new host, so no array or mutable index is shared across proofs.
+   const projection=1+g.polygons[0].outer.length;
+   m.spend(exact.cost-projection);
+   ps=nwGeoPrepared(g,m);
+   return true;
+  }
   nwGeoLabelPolygons(g.polygons,m,labels?.source,g.polygons);
   ps=nwGeoPrepared(g,m);
   nwGeoLabelPolygons(ps,m,labels?.world,g);
@@ -1600,7 +1649,7 @@ export function nwRiverLip(polygons,ring,m){
  lip.push(end.p);
  return {lip,shear:start.i===end.i&&!wet?(start.shear+end.shear)/2:0};
 }
-function nwTerrainSupports(entities,relations,model,m,buildings){
+function nwTerrainSupports(entities,relations,model,m,buildings,narrow){
  let buildingIndex=0;
  const bands=model.bands.map(e=>{
   m.spend();
@@ -1641,7 +1690,7 @@ function nwTerrainSupports(entities,relations,model,m,buildings){
      inside=proof===true;
     }
    }
-   if(!inside&&!probe(band,conflict))continue;
+   if(!inside&&!(narrow?narrow(e,band,probe,conflict):probe(band,conflict)))continue;
    if(e.kind==='waterBody'&&e.payload.waterKind==='ocean')nwGeoFail('Oceans require ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
    if(!deepest||band.depth>deepest.depth)deepest=band;
   }

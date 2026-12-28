@@ -50,10 +50,10 @@ export function nwPanArtwork(ctx,frame,options,key,previous,viewportLabels){
  // When a change already requires fresh pixels, avoid rendering a
  // full eighth of a screen on each side. Keep the resulting footprint
  // stable across display switches and minor shifts at the new pose.
- const compact=!viewportLabels&&!!previous&&(previous.compact||
+ const compact=!viewportLabels&&(options.bankCompact===true||!!previous&&(previous.compact||
   Math.abs(previous.camera.zoom/camera.zoom-1)>1e-12||
   Math.abs(previous.camera.x-camera.x)*camera.zoom*dpr>bw/8||
-  Math.abs(previous.camera.y-camera.y)*camera.zoom*dpr>bh/8);
+  Math.abs(previous.camera.y-camera.y)*camera.zoom*dpr>bh/8));
  const room=Math.sqrt(5000000/(bw*bh));
  const px=Math.min(compact?Math.ceil(64*dpr):Infinity,viewportLabels&&!separate?Math.ceil(168*dpr):Infinity,Math.ceil(bw/8),Math.floor((8192-bw)/2),Math.floor((room*bw-bw)/2));
  const py=Math.min(compact?Math.ceil(48*dpr):Infinity,viewportLabels&&!separate?Math.ceil(72*dpr):Infinity,Math.ceil(bh/8),Math.floor((8192-bh)/2),Math.floor((room*bh-bh)/2));

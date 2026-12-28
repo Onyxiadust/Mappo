@@ -1,6 +1,6 @@
 // refit · world-water.js
 import {
-  NW_GEOMETRY_LIMITS, NW_ROAD_CONSTRUCTION_DEVIATION, nwAutoBridgePoints, nwAutoBridgeWet, nwBridgeDecks,
+  nwLedgerMeasure, NW_GEOMETRY_LIMITS, NW_ROAD_CONSTRUCTION_DEVIATION, nwAutoBridgePoints, nwAutoBridgeWet, nwBridgeDecks,
   nwBridgeEq, nwBridgeFail, nwBridgeStage, nwCreateAuthority, nwGeometryPointLocation, nwRequireAuthority,
   nwRoadCentreline, nwRoadSegmentLength, nwWaterAreaBox, nwWaterBounds, nwWaterBoxesMeet, nwWaterCheckLand,
   nwWaterCorridorOverlaps, nwWaterInventory, nwWaterLength, nwWaterPrepareBuildings, nwWaterSegmentsNear,
@@ -146,11 +146,51 @@ export function nwCompleteAutomaticBridges(root,i,m,onlyExistingRoads=null,water
    if(e.kind==='road'){m.spend(2);incident.add(e.payload.startId);incident.add(e.payload.endId);}
   }
  }
+ // A single vertex replacement changes containment only inside the
+ // triangle fan spanning its two incident edges, including the wrap edge.
+ // Require a stationary roster. Different topology takes the broad path.
+ const watch=nwLedgerMeasure.watch;
+ function riverScope(){
+  if(!waterBase||i?.operation!=='automatic-crossing'||i.edit?.operation!=='container-reshape'||
+     effects.length!==1||effects[0].kind!=='waterBody')return null;
+  const id=i.edit.targetId,current=es.get(id),prior=waterBase.world.entities;
+  if(current?.payload.waterKind!=='river'||prior.length!==es.size)return null;
+  let original;
+  for(const e of prior){
+   m.spend();
+   if(e.id===id)original=e;
+   else if(es.get(e.id)!==e)return null;
+  }
+  if(!original||current.payload!==original.payload)return null;
+  const a=original.geometry.polygons,b=current.geometry.polygons;
+  if(a.length!==b.length)return null;
+  let box=null;
+  for(let j=0;j<a.length;j++){
+   m.spend();
+   if(a[j].holes.length!==b[j].holes.length)return null;
+   for(let k=-1;k<a[j].holes.length;k++){
+    const left=k<0?a[j].outer:a[j].holes[k],right=k<0?b[j].outer:b[j].holes[k];
+    m.spend();if(left.length!==right.length||left.length<3)return null;
+    for(let n=0;n<left.length;n++){
+     m.spend();
+     if(left[n].x===right[n].x&&left[n].y===right[n].y)continue;
+     if(box)return null;
+     box=nwWaterBounds([left[(n+left.length-1)%left.length],left[n],right[n],left[(n+1)%left.length]],m);
+    }
+   }
+  }
+  return box;
+ }
+ const bank=waterBase?nwLedgerMeasure(m,'river-scope',riverScope):null;
+ if(waterBase)watch?.count(bank?'riverLocal':'riverBroad');
  // Only water edits can invalidate stationary land. Preflight preserves
  // blocker order. Full final-world validation rebuilds its own candidates.
  const inventory=nwWaterInventory(waters,m);
  if(waterBase&&waters.length){
-  nwWaterCheckLand(inventory,nwWaterPrepareBuildings(buildings,m),junctions.filter(e=>{m.spend();return !incident.has(e.id);}),m);
+  // Restrict only the preflight query. Classify against the complete new
+  // polygon and preserve obstruction order. Final admission has its own grid.
+  const land=bank?{rows:[{body:es.get(i.edit.targetId),parts:[bank],box:bank}]}:inventory;
+  nwWaterCheckLand(land,nwWaterPrepareBuildings(buildings,m),junctions.filter(e=>{m.spend();return !incident.has(e.id);}),m);
  }
  // A separate wet deck on a shared carrier must not keep a newly dry span
  // alive. Keep single-deck station repair and unrelated dry authored decks.
@@ -207,7 +247,12 @@ export function nwCompleteAutomaticBridges(root,i,m,onlyExistingRoads=null,water
 
   // Existing decks can extend beyond the carrier width. They still need
   // station repair and independent wet/dry checks at their declared width.
-  const candidates=related.length?waters:inventory.candidates(nwWaterBounds(points,m),width/2);
+  const bounds=related.length?null:nwWaterBounds(points,m);
+  if(bank&&!related.length&&!nwWaterBoxesMeet(bounds,bank,width/2,m)){
+   watch?.count('riverSkipped');continue;
+  }
+  if(bank)watch?.count('riverChecked');
+  const candidates=related.length?waters:inventory.candidates(bounds,width/2);
   if(!candidates)continue;
   let needs=false;const coverage=[],length=nwWaterLength(points,m);
   for(const b of related)for(const a of b.geometry.intervals){m.spend();if(a.carrierId!==carrier.id)continue;const distances=[a.fromDistance,a.toDistance].map(d=>{m.spend();return nwWaterTerminal(points,d,m)?length:d;});if(distances[0]<=length&&distances[1]<=length)coverage.push([Math.min(...distances),Math.max(...distances)]);else needs=true;for(const d of distances){if(d>length){needs=true;continue;}const p=nwWaterStation(points,d,m);if(d!==0&&d!==length&&nwAutoBridgeWet([p,p],b.payload.deckWidth,waters,m))needs=true;}}

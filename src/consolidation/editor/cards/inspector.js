@@ -31,19 +31,19 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  transform.prepend(adjust);
  const road=make('div');road.className='ri-width';
  const row=name=>{const node=make('div');node.className=name;return node;};
- const line=row('rline'),stepper=row('rstep'),scale=row('rscale'),tip=row('rtip'),foot=row('rfoot'),extra=row('rextra');
+ const line=row('rline'),stepper=row('rstep'),scale=row('rscale'),tip=row('rtip'),foot=row('rfoot');
  const widthLabel=make('label','Width'),number=make('input'),range=make('input'),unit=make('span'),maxLabel=make('span');
  number.id=widthLabel.htmlFor='nw-width-metres';number.type='number';number.min='0.5';number.step='0.25';
  number.setAttribute('aria-label','Width in metres');
  range.type='range';range.min='0.5';range.step='0.25';range.setAttribute('aria-label','Road width in metres');
- const down=make('button','−'),up=make('button','+'),moreWidth=make('button'),note=make('span');
+ const down=make('button','−'),up=make('button','+'),note=make('span');
  down.setAttribute('aria-label','Narrow by half a metre');up.setAttribute('aria-label','Widen by half a metre');
  note.setAttribute('role','status');
- const focusRoad=make('button','Focus road'),retireRoad=make('button','Review deletion');
+ const retireRoad=make('button','Review deletion');
  unit.append(number,' m');stepper.append(down,unit,up);line.append(widthLabel,stepper);
  scale.append(make('span','0.5 m'),maxLabel);tip.textContent='In vertex mode, click + on the road to add a vertex.';
- foot.append(moreWidth,note);extra.append(focusRoad,retireRoad);
- road.append(line,range,scale,tip,foot,extra);actions.before(road);
+ foot.append(retireRoad,note);
+ road.append(line,range,scale,tip,foot);actions.before(road);
  const finish=row('r17'),buttons=new Map(),group=row('r17-grid'),wl=row('rline');
  const wear=make('input'),readWear=make('output'),wlText=make('label','Weathering');
  finish.id='nw-road-finish';group.setAttribute('role','group');group.setAttribute('aria-label','Road surface');
@@ -99,11 +99,6 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  wear.onpointercancel=cancelFinish;
  wear.onkeydown=e=>{if(e.key==='Escape'&&draftId){e.preventDefault();e.stopPropagation();cancelFinish()}};
 
- function expandRoad(open){
-  extra.hidden=!open;moreWidth.setAttribute('aria-expanded',String(open));moreWidth.textContent=open?'Less  ⌃':'More  ⌄';
- }
- moreWidth.onclick=()=>expandRoad(extra.hidden);
- focusRoad.onclick=()=>by('focus-selection').click();
  retireRoad.onclick=()=>{by('road-retire').click();if(!by('apply').disabled)hide();};
  function widthNote(message=''){
   note.textContent=message||'Drag to resize · Undo anytime';note.dataset.error=String(!!message);
@@ -155,12 +150,11 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  selected.classList.add('ri-kind');
  const style=make('style');
  style.textContent=`
- .ri #nw-editor-card>.ri-quick,.ri #nw-editor-card>.q-back{display:none}
- .ri main #nw-editor-card.ri-simple[data-mode=object]:not(.ri-detail){width:348px;background:#fffefa;padding:0 18px 16px}
- .ri #nw-editor-card.ri-simple[data-mode=object]:not(.ri-detail)>h2{margin:0 -18px 17px;padding:14px 16px;font-size:18px}
- .ri #nw-editor-card.ri-simple[data-mode=object]:not(.ri-detail)>:not(h2,.ri-quick){display:none!important}
- .ri #nw-editor-card.ri-simple.ri-detail[data-mode=object]>.q-back{display:block;margin-bottom:10px}
- .ri #nw-editor-card.ri-simple[data-mode=object]:not(.ri-detail)>.ri-quick{display:grid;gap:14px;color:#203e39;font:14px system-ui}
+ .ri #nw-editor-card>.ri-quick{display:none}
+ .ri main #nw-editor-card.ri-simple[data-mode=object]{width:348px;background:#fffefa;padding:0 18px 16px}
+ .ri #nw-editor-card.ri-simple[data-mode=object]>h2{margin:0 -18px 17px;padding:14px 16px;font-size:18px}
+ .ri #nw-editor-card.ri-simple[data-mode=object]>:not(h2,.ri-quick){display:none!important}
+ .ri #nw-editor-card.ri-simple[data-mode=object]>.ri-quick{display:grid;gap:14px;color:#203e39;font:14px system-ui}
  #nw-editor-card .ri-quick :is([hidden],.q-metrics:empty,.q-body:empty,.q-actions:empty){display:none!important}
  #nw-editor-card .ri-quick :is(.q-line,.q-foot,.q-actions,.q-field,.q-number){display:flex;align-items:center;justify-content:space-between;gap:7px;margin:0}
  #nw-editor-card .ri-quick :is(.q-field,.q-number){flex-direction:row;font-weight:650}
@@ -168,6 +162,9 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  #nw-editor-card .ri-quick .q-actions{flex-wrap:wrap}
  #nw-editor-card .ri-quick .q-actions button{flex:1 1 42%}
  #nw-editor-card .ri-quick .q-body{display:grid;gap:10px}
+ .ri #nw-editor-card.ri-simple[data-mode=object]>.ri-quick.q-tall{gap:10px}
+ #nw-editor-card .ri-quick.q-tall>.q-body{gap:7px}
+ #nw-editor-card .ri-quick #nw-property-use{width:63%}
  #nw-editor-card .ri-quick .q-roof strong{display:block;font-size:13px;margin-bottom:5px}
  #nw-editor-card .ri-quick .q-choices{display:flex;align-items:center;gap:4px}
  #nw-editor-card .ri-quick .q-choices button{flex:1;padding:7px 1px;min-width:0;font-size:12px}
@@ -177,11 +174,9 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  #nw-editor-card .ri-quick .q-swatch:is(:hover,[aria-pressed=true]){outline:2px solid #164f47;outline-offset:2px}
  #nw-editor-card .ri-quick .q-colors input{width:35px;min-width:0;height:29px;padding:2px;border:1px solid #adbbb4;border-radius:6px;cursor:pointer}
  #nw-editor-card .ri-quick .q-colors button:last-child{min-width:44px;background:transparent;border:none;color:#116957}
- #nw-editor-card .ri-quick .q-physical{width:100%;padding:12px 0;border-top:1px solid #d4dfd8}
- #nw-editor-card .ri-quick .q-physical small{color:#506f62;line-height:1.4}
  #nw-editor-card .ri-quick .q-field>span:first-child{font-size:15px}
  #nw-editor-card .ri-quick .q-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
- #nw-editor-card .ri-quick .q-metrics.q-census{grid-template-columns:1fr 1fr auto;gap:7px}
+ #nw-editor-card .ri-quick .q-metrics:has(>div:nth-child(3)){grid-template-columns:1fr 1fr auto;gap:7px}
  #nw-editor-card .ri-quick .q-metrics>div{min-width:0;overflow-wrap:anywhere}
  #nw-editor-card .ri-quick .q-metrics small{display:block;color:#5b7069;margin-bottom:3px}
  #nw-editor-card .ri-quick .q-metrics strong{font-size:15px;font-weight:650}
@@ -206,7 +201,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  #nw-editor-card .ri-quick .q-influence small{margin-left:auto;color:#536c64;font-size:12px}
  #nw-editor-card .ri-quick .q-influence output{min-width:40px;text-align:right;font:650 13px system-ui;color:#116957}
  #nw-editor-card .ri-quick:has(.q-influence) button.q-palette-row{padding-block:8px}
- .ri #nw-editor-card.ri-simple[data-mode=object]:not(.ri-detail)>.ri-quick:has(.q-influence){gap:11px}
+ .ri #nw-editor-card.ri-simple[data-mode=object]>.ri-quick:has(.q-influence){gap:11px}
  #nw-editor-card .ri-quick .q-appearance .q-presets{margin-right:auto;padding:5px 9px;background:#e7f1eb}
  #nw-editor-card .ri-quick .q-presets-list{display:grid;max-height:253px;overflow:auto;gap:4px;overscroll-behavior:contain}
  #nw-editor-card .ri-quick .q-preset-line{display:flex;align-items:center;gap:5px;min-width:0}
@@ -294,7 +289,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  .ri #nw-editor-card[data-mode=object]:has(.ri-width:not([hidden]))>h2{margin:0 -18px 17px;padding:14px 16px;font-size:18px}
  .ri #nw-editor-card[data-mode=object]:has(.ri-width:not([hidden]))>:not(h2,.ri-width){display:none!important}
  .ri #nw-editor-card[data-mode=object] .ri-width:not([hidden]){display:block;font:14px system-ui;color:#203e39}
- .ri #nw-editor-card .ri-width :is(.rline,.rfoot,.rscale,.rstep,.rextra,.rtip){display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .ri #nw-editor-card .ri-width :is(.rline,.rfoot,.rscale,.rstep,.rtip){display:flex;align-items:center;justify-content:space-between;gap:8px}
  .ri #nw-editor-card .ri-width .rline label{font-size:15px;font-weight:650}
  .ri #nw-editor-card .ri-width button:enabled{cursor:pointer;border:1px solid #d4dfd8;background:#f7f9f5;color:#26473e;border-radius:8px;padding:10px 12px;font:600 13px system-ui}
  .ri #nw-editor-card .ri-width button:enabled:hover{background:#e0efe8}
@@ -313,10 +308,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
  .ri #nw-editor-card .ri-width .rscale{font-size:11px;color:#5b7069}
  .ri #nw-editor-card .ri-width .rtip{justify-content:flex-start;margin:15px 0 18px;background:#edf5ee;border-radius:8px;font-size:12px;padding:11px 9px;color:#30564f}
  .ri #nw-editor-card .ri-width .rtip b{background:#126956;color:white;border-radius:50%;width:19px;text-align:center;font:600 16px/19px system-ui}
- .ri #nw-editor-card .ri-width .rextra[hidden]{display:none}
- .ri #nw-editor-card .ri-width .rextra:not([hidden]){margin-top:10px}
- .ri #nw-editor-card .ri-width .rextra button{flex:auto}
- .ri #nw-editor-card .ri-width .rextra button:last-child{color:#994436}
+ .ri #nw-editor-card .ri-width .rfoot button{flex:none;color:#994436}
  .ri #nw-editor-card .ri-width .rfoot span{font:12px system-ui;color:#506f62}
  .ri #nw-editor-card .ri-width .rfoot span[data-error=true]{color:#9c4025}
  .ri #nw-editor-card .ri-width label{margin:0;font-size:12px;gap:4px}
@@ -398,7 +390,9 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
   const box=canvas.getBoundingClientRect(),floor=strip.hidden?box.height:Math.min(box.height,strip.getBoundingClientRect().top-box.top);
   const bar=doc.querySelector('.ri-camera')?.getBoundingClientRect();
   const top=bar?bar.bottom-box.top+8:8;
-  const limit=Math.max(90,Math.min(540,floor-top-10));
+  // Keep actions on taller object cards in view when the map has room for the full card.
+  const maxHeight=mode==='object'&&aside.classList.contains('ri-simple')?640:540;
+  const limit=Math.max(90,Math.min(maxHeight,floor-top-10));
   if(aside.style.getPropertyValue('--card-height')!==limit+'px')aside.style.setProperty('--card-height',limit+'px');
   const width=aside.offsetWidth,height=aside.offsetHeight;
   if(resetScroll)aside.scrollTop=0;
@@ -441,7 +435,7 @@ export function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWid
   compact.reset();
   caption.textContent=mode==='object'?(compactTitle||label(kind||'Selection')):
    mode==='panel'?by('tool-'+tool).textContent:mode==='tools'?'Map tools':label(mode);
-  expandRoad(false);widthNote();place(true);
+  widthNote();place(true);
  }
  function endSurvey(){
   const field=by('survey-mode');

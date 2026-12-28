@@ -58,8 +58,14 @@ export function nwTravelPresentation(ctx,frame,options){
  const invalid=sheet?.pyramid&&(sheet.pyramid.dead||!preview||sheet.key[0]!==scene);
  // An edit or a cancelled gesture can finish without a worker reply.
  if(!invalid&&!options.motion&&!options.resume)sheet?.pyramid?.resume();
- if(!preview||scene.draft||options.live||options.marquee||options.roofDraft||
-    options.mountainDraft||options.yardUI?.busy?.()||(!options.motion&&options.overview)){
+ const watch=options.zoomWatch;
+ const passive=options.motion&&options.yardUI?.motionModel?.();
+ const bypass=!options.allowPreview?'preview-off':mode!=='artistic'?'display':!preview?'terrain-mode':
+  scene.draft?'draft':options.live?'live':options.marquee?'marquee':options.roofDraft?'roof':
+  options.mountainDraft?'mountain':!passive&&options.yardUI?.busy?.()?'decoration':
+  !options.motion&&options.overview?'overview':null;
+ if(bypass){
+  watch?.cameraPath?.('direct',bypass);watch?.count('cameraDirect');
   // A parked editor still owns the matching accepted worker and tiles.
   // The draft goes through the full uncached renderer either way.
   if(invalid&&!(scene.draft&&options.acceptedScene===sheet.key[0]&&!sheet.pyramid.dead)){
@@ -81,6 +87,7 @@ export function nwTravelPresentation(ctx,frame,options){
    key.every((v,i)=>!i||v===sheet.key[i])&&prior.revision+1===scene.revision&&
    !sheet.world.surface.getContext('2d').isContextLost?.()&&
    nwAtlasRoofChanges(prior,scene)?.length===1&&colors(prior)===colors(scene);
+  watch?.count('cameraNewSheet');
   let world;
   if(keepWorld)world=sheet.world;
   else{
@@ -91,32 +98,58 @@ export function nwTravelPresentation(ctx,frame,options){
    surface.width=w;surface.height=h;
    const c=surface.getContext('2d');
    if(!c||c.isContextLost?.()){
+    watch?.cameraPath?.('direct','surface');watch?.count('cameraFallback');
     sheet?.pyramid?.dispose();nwTravelSheets.delete(ctx);
     return nwCameraPresentation(ctx,frame,options);
    }
    world={surface,ratio:1,w,h,camera:nwFitCamera(scene.plan.bounds,w,h)};
    const underpaint=liveMap&&groundDetail&&countryCoverage
     ?()=>countryPaint(c,scene.plan,world.camera,w,h,countryCoverage,Math.max(w,h)):null;
-   nwTravelLand(c,scene,{...view,width:w,height:h,camera:world.camera},liveMap?[]:options.selected,underpaint);
+   function overview(){
+   const token=watch?.begin('camera-overview');
+   try{nwTravelLand(c,scene,{...view,width:w,height:h,camera:world.camera},liveMap?[]:options.selected,underpaint)}
+   finally{watch?.end(token)}
+   }
+   // Never defer the visible map. A navigation before idle consumes the
+   // pending overview synchronously. Superseded sheets cannot publish.
+   if(liveMap&&options.bankCommit&&!options.motion&&!options.resume&&globalThis.requestIdleCallback){
+    const pending=world;
+    pending.ensure=()=>{
+     if(!pending.ensure)return;
+     if(pending.idle!=null)globalThis.cancelIdleCallback?.(pending.idle);
+     delete pending.idle;
+     overview();delete pending.ensure;
+    };
+    pending.idle=globalThis.requestIdleCallback(()=>{
+     delete pending.idle;
+     if(nwTravelSheets.get(ctx)?.world===pending&&ctx.canvas.isConnected&&!c.isContextLost?.())pending.ensure?.();
+    },{timeout:700});
+    watch?.count('bankDeferred');
+   }else overview();
   }
+  if(sheet?.world!==world&&sheet?.world.idle!=null)globalThis.cancelIdleCallback?.(sheet.world.idle);
   const handoff=sheet?.pyramid?.dispose(liveMap);
   sheet={key,world,near:null,active:false};
   if(liveMap)sheet.pyramid=nwTravelPyramid(ctx,frame,options,world,handoff);
   nwTravelSheets.set(ctx,sheet);
  }
+ if(options.motion||options.resume||!sheet.pyramid)sheet.world.ensure?.();
  // Keep exact tile hits. Only the miss path needs the two motion layers.
  if(options.motion){
   // An exact tile hit still needs to anchor the next gesture at this
   // location after release. Only a finished view may refresh the sheet.
   sheet.active=true;
+  watch?.cameraPath?.('sheet');watch?.count('cameraPass');
+  if(passive)watch?.count('cameraSelection');
   if(sheet.near?.surface.getContext('2d').isContextLost?.())sheet.near=null;
-  return nwCameraPresentation(ctx,frame,{...options,travelSheet:sheet});
+  return nwCameraPresentation(ctx,frame,{...options,travelSheet:sheet,passive});
  }
  if(options.hover)return nwCameraPresentation(ctx,frame,options);
  const restore=sheet.pyramid?.restore;
  const asyncDraw=options.resume&&sheet.pyramid?.online&&!restore.disabled;
  let stats;
  if(asyncDraw){
+  watch?.cameraPath?.('worker');watch?.count('cameraWorker');
   // Preserve the previous camera until the replacement is complete. An
   // interrupted job may not consume a still or publish an empty atlas.
   const original=nwCameraStill.get(ctx);
@@ -130,13 +163,15 @@ export function nwTravelPresentation(ctx,frame,options){
   }catch(error){
    if(error!==restore.pending)throw error;
    if(original)nwCameraStill.set(ctx,original);
-   state.rwMotion='true';sheet.active=true;
+   state.rwMotion='true';sheet.active=true;watch?.cameraPath?.('waiting');watch?.count('cameraPending');
    const preview=nwTravelMotion(ctx,frame,options,sheet);
    restore.model(scene,view,options.yardUI);
    return preview;
   }
  }else{
-  if(options.resume&&restore)state.rwRestore='fallback';
+  if(options.resume&&restore){
+   state.rwRestore='fallback';watch?.cameraPath?.('direct','no-worker');watch?.count('cameraFallback');
+  }
   stats=nwCameraPresentation(ctx,frame,options);
  }
  // The sharp image (including an exact cache hit) now belongs to the
@@ -150,8 +185,15 @@ export function nwTravelPresentation(ctx,frame,options){
  const near=matching?still:null;
  // Padded artwork is already available in most views. A tile-only hit,
  // selection or oversized viewport may instead need a bounded snapshot.
+ const snap=sheet.near;
  if(near)sheet.near=near;
- else{
+ else if(snap?.copy&&snap.camera.x===camera.x&&snap.camera.y===camera.y&&
+    snap.camera.zoom===camera.zoom&&snap.w===width&&snap.h===height&&snap.dpr===dpr&&
+    !snap.surface.getContext('2d').isContextLost?.()){
+  // This is only the travel preview. The sharp live frame was painted
+  // above. Avoid downsampling it twice at an unchanged pose.
+  watch?.count('cameraRepeat');
+ }else{
   const surface=sheet.near?.copy?sheet.near.surface:nwRenderBuffer(ctx.canvas.ownerDocument);
   const ratio=Math.min(dpr,8192/width,8192/height,Math.sqrt(3000000/(width*height)));
   const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
@@ -159,8 +201,9 @@ export function nwTravelPresentation(ctx,frame,options){
   if(surface.height!==h)surface.height=h;
   const c=surface.getContext('2d');
   if(c&&!c.isContextLost?.()){
-   c.drawImage(ctx.canvas,0,0,w,h);
-   sheet.near={surface,camera,w:width,h:height,ratio:w/width,ratioY:h/height,copy:true,stats};
+   const token=watch?.begin('camera-snapshot');
+   try{c.drawImage(ctx.canvas,0,0,w,h)}finally{watch?.end(token)}
+   sheet.near={surface,camera,w:width,h:height,ratio:w/width,ratioY:h/height,dpr,copy:true,stats};
   }else sheet.near=null;
  }
  const atlas=nwAtlases.get(ctx);

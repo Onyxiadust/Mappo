@@ -61,27 +61,51 @@ function nwWorkMeter(limit){
  },snapshot(){return Object.freeze({spent,remaining:limit-spent});}});
  NW_NATIVE_WORK_METERS.add(meter);return meter;
 }
+// Internal reader scope. Only the strict scanner's freshly constructed
+// project can enter this synchronous visit. No serialized marker, writer
+// receipt or cross-job state is consulted. Nested proofs take the full path.
+let nwDecodedScope=null;
+export function nwWithDecodedRows(project,m,measure,run){
+ if(nwDecodedScope||!nwIsNativeWorkMeter(m)||nwOwnedScope(m))return run();
+ nwDecodedScope={project,m,measure};
+ try{return run();}finally{nwDecodedScope=null;}
+}
+let nwDraftCapture=null;
+const nwDraftStructures=new WeakMap();
 function nwRecord(v,keys,label,m){
  m.spend(1+keys.length);
  if(v===null||typeof v!=='object'||Array.isArray(v))nwFail(label+' record');
  const prototype=Object.getPrototypeOf(v);if(prototype!==Object.prototype&&prototype!==null)nwFail(label+' record');
+ // The scanner builds ordinary enumerable data properties and rejects
+ // repeated and unsafe keys. Check the complete key set again. On mismatch
+ // use the descriptor walk for the original error and its exact location.
+ if(nwDraftCapture?.plain&&nwDraftCapture.meter===m&&Object.keys(v).length===keys.length){
+  let i=0;
+  while(i<keys.length&&Object.hasOwn(v,keys[i]))i++;
+  if(i===keys.length)return v;
+ }
  const own=Reflect.ownKeys(v);
  if(own.length!==keys.length)nwFail(label+' keys');
  for(const key of keys){
   const d=Object.getOwnPropertyDescriptor(v,key);
   if(!d||!Object.hasOwn(d,'value')||!d.enumerable)nwFail(label+' field '+key);
  }
+ if(nwDraftCapture?.capture&&nwDraftCapture.meter===m&&!Object.isFrozen(v))nwDraftCapture.mutable++;
  return nwOwnedStructureFreeze(v,m);
 }
 function nwArray(v,max,label,m,min=0){
  m.spend();
  if(!Array.isArray(v)||v.length<min||v.length>max||Object.getPrototypeOf(v)!==Array.prototype)nwFail(label+' length');
  m.spend(1+v.length);
+ // Private JSON arrays were filled only by consecutive pushes. Both
+ // original length checks and charges precede this branch.
+ if(nwDraftCapture?.plain&&nwDraftCapture.meter===m)return v;
  if(Reflect.ownKeys(v).length!==v.length+1)nwFail(label+' extra keys');
  for(let i=0;i<v.length;i++){
   const d=Object.getOwnPropertyDescriptor(v,String(i));
   if(!d||!Object.hasOwn(d,'value')||!d.enumerable)nwFail(label+' sparse or accessor');
  }
+ if(nwDraftCapture?.capture&&nwDraftCapture.meter===m&&!Object.isFrozen(v))nwDraftCapture.mutable++;
  return nwOwnedStructureFreeze(v,m);
 }
 function nwChoice(v,choices,label){if(!choices.includes(v))nwFail(label);return v;}
@@ -119,6 +143,20 @@ function nwAddressIn(id,map){
  // This private allocation is rebuilt on every validation. Only exact
  // strings already admitted against this same high water may repeat.
  if(map.admitted?.has(id))return id;
+ // Most generated IDs use the one namespace just validated. Parse its
+ // exact decimal suffix without allocating a regular-expression result.
+ // Long, malformed and foreign addresses use the original diagnostic path.
+ if(map.single&&typeof id==='string'&&id.length>=36&&id.length<=44&&id.startsWith(map.single)){
+  let n=0,i=35;
+  if(id.charCodeAt(i)!==48){
+   for(;i<id.length;i++){
+    const digit=id.charCodeAt(i)-48;
+    if(digit<0||digit>9)break;
+    n=n*10+digit;
+   }
+   if(i===id.length&&n<=map.ceiling)return id;
+  }
+ }
  const match=nwAddressMatch(id),sequence=nwSafe(Number(match[2]),1,'sequence');
  const high=map.get(match[1]);
  if(high===undefined||sequence>high)nwFail('address outside allocation');
@@ -194,6 +232,47 @@ export function nwValidBuildingLabel(text){
  return typeof text==='string'&&text.length>0&&text.length<=80&&text.trim()===text&&
   !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(text);
 }
+// The first tag is the property's use. Following tags are its fixed
+// affinities and an optional ordered set of generated site attributes.
+export const NW_PROPERTY_USES=Object.freeze({
+ timber:'timber industrial storage',
+ textile:'textile industrial storage',
+ pottery:'pottery industrial storage',
+ masonry:'industrial storage',
+ warehouse:'storage commercial',
+ bakery:'commercial market domestic',
+ fisher:'fishing shore commercial domestic storage',
+ tanner:'industrial rural storage',
+ cottage:'residential domestic garden',
+ manor:'residential formal wealthy garden',
+ farm:'agricultural rural orchard domestic garden livestock storage',
+ smith:'metalworking industrial commercial storage',
+ workshop:'industrial commercial storage',
+ merchant:'commercial market storage',
+ inn:'commercial market domestic garden',
+ temple:'religious ceremonial formal garden cemetery',
+ palace:'royal ceremonial wealthy formal garden',
+ castle:'military defensive training camp royal ceremonial wealthy formal',
+ hall:'civic public formal',
+ outbuilding:'domestic storage',
+ vacant:'open'
+});
+const NW_PROPERTY_FEATURES=Object.freeze(['modest','wealthy','compact','spacious','waterfront','highland','accessory','rural',
+ 'abbey','church','chapel','cathedral','graveyard','crypt','cloister','shrine','barracks','citadel','training','watchtower',
+ 'stable','vineyard','greenhouse','granary','apiary','dairy','pond','reflecting','knot','fountain']);
+const NW_PROPERTY_TAG_LIMIT=NW_PROPERTY_FEATURES.length+1+Math.max(...Object.values(NW_PROPERTY_USES).map(v=>v.split(' ').length));
+export function nwPropertyTags(use,features=[]){
+ if(typeof use!=='string'||!Object.hasOwn(NW_PROPERTY_USES,use))nwFail('unknown property use');
+ return [...new Set([use,...NW_PROPERTY_USES[use].split(' '),...NW_PROPERTY_FEATURES.filter(k=>features.includes(k))])];
+}
+export function nwValidatePropertyTags(p,kind,m){
+ const tags=nwArray(p.tags,NW_PROPERTY_TAG_LIMIT,'property tags',m,1);
+ const use=tags[0];
+ if(kind==='building'&&use==='vacant'||tags.includes('modest')&&tags.includes('wealthy')||
+    tags.includes('compact')&&tags.includes('spacious'))nwFail('conflicting property tags');
+ const expected=nwPropertyTags(use,tags);
+ if(tags.length!==expected.length||tags.some((v,i)=>v!==expected[i]))nwFail('invalid, repeated or unordered property tags');
+}
 function nwOwnedOriginalPayload(p,kind,allocation,m){
  if(kind==='imageResource'){nwRecord(p,['imagery'],'image resource payload',m);nwValidateImagery(p.imagery,m);}
  else if(kind==='assetDefinition'){const functional=Object.getOwnPropertyDescriptor(p,'assetKind')?.value==='functional-building';nwRecord(p,['name','assetKind','height',...(functional?['ports']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'asset definition payload',m);nwText(p.name,256,'asset name');nwChoice(p.assetKind,['decorative-building','functional-building'],'asset kind');nwPositive(p.height,NW_LIMITS.coordinate,'asset height');if(Object.hasOwn(p,'imageResourceId'))nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagePlacement'))nwValidateImagePlacement(p.imagePlacement,m);if(Object.hasOwn(p,'imageResourceId')!==Object.hasOwn(p,'imagePlacement'))nwFail('illustrated stamp requires both image resource and alignment');if(functional){nwOwnedOriginalPayload({functionalClass:'access-required',height:p.height,ports:p.ports},'building',allocation,m);if(p.ports.length!==1)nwFail('functional stamps require one entrance');}}
@@ -206,13 +285,14 @@ function nwOwnedOriginalPayload(p,kind,allocation,m){
  else if(kind==='waterBody'){nwRecord(p,['waterKind','name'],'water payload',m);nwChoice(p.waterKind,['river','lake','ocean'],'water kind');nwText(p.name,256,'water name');}
  else if(kind==='bridgeSpan'){nwRecord(p,['name','deckWidth',...(Object.hasOwn(p,'appearance')?['appearance']:[])],'bridge payload',m);if(Object.hasOwn(p,'appearance'))nwChoice(p.appearance,['wood','stone','iron'],'bridge appearance');nwText(p.name,256,'bridge name');nwPositive(p.deckWidth,NW_LIMITS.coordinate,'deck width');}
  else if(kind==='settlement'||kind==='junction')nwRecord(p,[],'empty payload',m);
- else if(kind==='region'||kind==='parcel'){nwRecord(p,['role'],'role payload',m);nwChoice(p.role,[kind==='region'?'conceptual':'independent'],'role');}
+ else if(kind==='region'||kind==='parcel'){const tagged=kind==='parcel'&&Object.hasOwn(p,'tags');nwRecord(p,tagged?['role','tags']:['role'],'role payload',m);if(tagged)nwValidatePropertyTags(p,kind,m);nwChoice(p.role,[kind==='region'?'conceptual':'independent'],'role');}
  else if(kind==='road'||kind==='accessPath'){
   nwRecord(p,kind==='road'?['startId','endId','width','class','rights']:['width','rights'],'path payload',m);
   nwPositive(p.width,NW_LIMITS.coordinate,'width');nwChoice(p.rights,['public','closed'],'rights');
   if(kind==='road'){nwChoice(p.class,NW_TERRAIN_ADMISSION?['ordinary','ramp','footRamp']:['ordinary'],'road class');nwAddressIn(p.startId,allocation);nwAddressIn(p.endId,allocation);if(p.startId===p.endId)nwFail('same road endpoints');}
  }else{
-  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'label')?['label']:[]),...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  nwRecord(p,['functionalClass','height','ports',...(Object.hasOwn(p,'tags')?['tags']:[]),...(Object.hasOwn(p,'label')?['label']:[]),...(Object.hasOwn(p,'assetDefinitionId')?['assetDefinitionId']:[]),...(Object.hasOwn(p,'assetScale')?['assetScale']:[]),...(Object.hasOwn(p,'assetFrontage')?['assetFrontage']:[]),...(Object.hasOwn(p,'imagery')?['imagery']:[]),...(Object.hasOwn(p,'imageResourceId')?['imageResourceId']:[]),...(Object.hasOwn(p,'imagePlacement')?['imagePlacement']:[])],'building payload',m);
+  if(Object.hasOwn(p,'tags'))nwValidatePropertyTags(p,kind,m);
   if(Object.hasOwn(p,'label')&&!nwValidBuildingLabel(p.label))nwFail('invalid building label');
   if(Object.hasOwn(p,'imageResourceId')){nwAddressIn(p.imageResourceId,allocation);if(Object.hasOwn(p,'imagery'))nwFail('image must use either inline pixels or one shared resource');}
   if(Object.hasOwn(p,'imagery'))nwValidateImagery(p.imagery,m);
@@ -322,7 +402,33 @@ function nwRestoreLabelShapes(s,e){
  if(s.reflex&&e.kind==='accessPath')s.pathPoints.add(e.geometry.points);
 }
 // Returns only structural evidence; never claims geometry/authority/transition validity.
+// A job selects a table, never supplies evidence. Capture occurs only
+// during the normal complete walk over a frozen snapshot. No mutable
+// subtree, host, meter, acceptance or project is retained by a table.
+export function nwDraftStructureRows(project,m,job,reuse){
+ if(!nwIsNativeWorkMeter(m)||nwOwnedScope(m)||nwDraftCapture)return nwValidateStructure(project,m);
+ const capture=Object.isFrozen(project);
+ let table=nwDraftStructures.get(job);
+ if(capture&&!table){
+  table={geometry:new WeakMap(),relations:new WeakMap()};
+  nwDraftStructures.set(job,table);
+ }
+ const plain=nwDecodedScope?.m===m&&nwDecodedScope.project===project;
+ const context={meter:m,project,plain,mutable:0,draft:reuse?table:null,capture:capture?table:null};
+ if(plain&&nwDecodedScope.measure&&Array.isArray(project?.world?.entities)&&Array.isArray(project.world.relations)){
+  const t=nwDecodedScope.measure;
+  const key=capture?'stageRows':'readRows';
+  t[key]=(t[key]??0)+project.world.entities.length+project.world.relations.length;
+ }
+ nwDraftCapture=context;
+ try{return nwValidateStructure(project,m);}
+ finally{nwDraftCapture=null;}
+}
 function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMeter()){
+ const active=nwDraftCapture?.meter===m&&nwDraftCapture.project===project?nwDraftCapture:null;
+ return nwCheckStructureRows(project,m,active?.draft,active?.capture);
+}
+function nwCheckStructureRows(project,m,draft,capture){
  nwRecord(project,['schemaVersion','world'],'project',m);if(project.schemaVersion!==12)nwFail('schema version');
  const w=nwRecord(project.world,['id','name','units','coordinateSystem','allocation','entities','relations','policies'],'world',m);
  if(typeof w.id!=='string'||!/^w:[a-f0-9]{32}$/.test(w.id))nwFail('world identity');
@@ -330,6 +436,10 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
  nwChoice(w.units,['m'],'units');nwChoice(w.coordinateSystem,['cartesian-xyz'],'coordinates');
  const allocation=nwAllocation(w.allocation,m),ids=new Map(),entities=new Map();let imagePixels=0;
  allocation.admitted=ids;
+ if((draft||capture||nwDraftCapture?.plain)&&allocation.size===1){
+  const ns=w.allocation.namespaces[0];
+  allocation.single='e:'+ns.namespace+':';allocation.ceiling=ns.highWater;
+ }
  const scope=nwOwnedScope(m),shells=scope?.entityShapes;
  const cache=nwLabelRecordScope(project,w,m,scope);
  let lots=0,wings=0;
@@ -354,7 +464,14 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
    if(ids.has(e.id))nwFail('duplicate address');ids.set(e.id,'entity');entities.set(e.id,e);
    nwChoice(e.kind,NW_KINDS,'entity kind');nwChoice(e.origin,NW_ORIGINS,'origin');
    const fresh=cache&&!known&&!cost&&(!scope||!scope.geometryShapes.has(e.geometry)&&!scope.payloadShapes.has(e.payload));
-   nwGeometry(e.geometry,e.kind,m);nwPayload(e.payload,e.kind,allocation,m);
+   const shape=draft?.geometry.get(e.geometry);
+   if(shape&&shape.kind===e.kind&&shape.work<=m.snapshot().remaining)m.spend(shape.work);
+   else if(capture){
+    const mutable=nwDraftCapture.mutable,spent=m.snapshot().spent;
+    nwGeometry(e.geometry,e.kind,m);
+    if(nwDraftCapture.mutable===mutable)capture.geometry.set(e.geometry,{kind:e.kind,work:m.snapshot().spent-spent});
+   }else nwGeometry(e.geometry,e.kind,m);
+   nwPayload(e.payload,e.kind,allocation,m);
    if(fresh&&before===scope?.active?.freezes)nwRememberLabelRecord(cache,e,false,m.snapshot().spent-start.spent);
   }
   if(e.kind==='parcel')lots++;
@@ -362,6 +479,9 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
   if(e.payload.imagePlacement?.warp)nwCheckImageWarpTopology(e.payload.imagePlacement,e.geometry.polygons,m);
   if(e.payload.imagery){imagePixels+=e.payload.imagery.width*e.payload.imagery.height;if(imagePixels>NW_IMAGE_LIMITS.worldPixels)nwFail('city decoded imagery exceeds sixteen MiB','RESOURCE_EXHAUSTED');}
  }
+ // Single-namespace growth preserves valid existing addresses. A changed
+ // namespace or lower high water must re-enter the original address walk.
+ const ns=(draft||capture)&&allocation.size===1?w.allocation.namespaces[0]:null;
  const capacity=nwSurveyCapacity(lots,wings);
  if(w.entities.length>capacity.entities)nwFail('entities length');
  for(const r of nwArray(w.relations,capacity.relations,'relations',m)){
@@ -374,6 +494,14 @@ function nwAccelerationOriginalnwValidateStructure(project,m=nwCreateStructureMe
     nwRelation(r,allocation,m);
     if(!cost)nwRememberLabelRecord(cache,r,true,m.snapshot().spent-start.spent);
    }
+  }else if(ns){
+   const saved=draft?.relations.get(r);
+   if(saved&&saved.namespace===ns.namespace&&saved.highWater<=ns.highWater&&saved.work<=m.snapshot().remaining)m.spend(saved.work);
+   else if(capture){
+    const mutable=nwDraftCapture.mutable,spent=m.snapshot().spent;
+    nwRelation(r,allocation,m);
+    if(nwDraftCapture.mutable===mutable)capture.relations.set(r,{namespace:ns.namespace,highWater:ns.highWater,work:m.snapshot().spent-spent});
+   }else nwRelation(r,allocation,m);
   }else nwRelation(r,allocation,m);
   if(ids.has(r.id))nwFail('duplicate address');ids.set(r.id,'relation');
   if(!entities.has(r.sourceId)||!entities.has(r.targetId))nwFail('dangling relation');

@@ -163,7 +163,7 @@ export function crossingLevels(road,span,deck,entities,bands,m){
   grade:100*Math.abs(last-first)/run};
 }
 
-export function nwTerrainSupports(entities,relations,model,m,buildings){
+export function nwTerrainSupports(entities,relations,model,m,buildings,narrow){
  let buildingIndex=0;
  const label=nwTerrainModel.labelMeter(m);
  const bands=model.bands.map(e=>{
@@ -211,7 +211,10 @@ export function nwTerrainSupports(entities,relations,model,m,buildings){
      inside=proof===true;
     }
    }
-   if(!inside&&!probe(band,conflict))continue;
+   // The engine may reuse a private draft footprint/rim calculation only
+   // after the live slope, box and cell decisions. Bridges, ramps and
+   // water keep their own validators. Labels never reuse a draft check.
+   if(!inside&&!(narrow&&!label?narrow(e,band,probe,conflict):probe(band,conflict)))continue;
    if(e.kind==='waterBody'&&e.payload.waterKind==='ocean')nwGeoFail('Oceans require ground outside terrain','GEOMETRIC_CONFLICT',{affectedRecordIds:[band.id,e.id]});
    if(!deepest||band.depth>deepest.depth)deepest=band;
   }

@@ -26,12 +26,11 @@ export function createPlacementSpace(plan,existing,indexRims=false){
  }
  const m=nwCreateStructureMeter();
  // A survey reads a fixed render plan synchronously. Index only its long
- // terrain rims, and discard the groups with this placement space.
- // Only the detached grove conversion opts in. Display, worker, Studio
- // and manual brush surveys keep their original clearance calculation.
+ // terrain and shoreline rings. Discard groups with this placement space.
+ // Each survey uses its own current rings, including edited closing edges.
  const rims=indexRims?new Map():null;
  function clear(p,points,r,closed,inside){
-  const groups=closed&&inside===null&&rims.get(points);
+  const groups=closed&&rims.get(points);
   if(!groups)return yardClearance(p,points,r,closed,inside);
   // Each open chain includes the preceding vertex. The first starts at
   // the last vertex of the ring, so the closing edge is tested exactly once.
@@ -50,17 +49,28 @@ export function createPlacementSpace(plan,existing,indexRims=false){
   }
   // The caller needs distance only. Strict separation reproduces the
   // original edge rejection, including equality at the clearance radius.
+  let hit=false;
   for(const g of groups){
-   if(p.x<g.left-r||p.x>g.right+r||p.y<g.bottom-r||p.y>g.top+r)continue;
+   if(p.y<g.bottom-r||p.y>g.top+r)continue;
+   // Even an edge far to the right can change inside/outside parity.
+   // Use the original directed-edge arithmetic and exact chain order.
+   if(inside!==null&&p.y>=g.bottom&&p.y<g.top){
+    for(let i=1;i<g.chain.length;i++){
+     const a=g.chain[i-1],b=g.chain[i];
+     if((a.y>p.y)!==(b.y>p.y)&&p.x-a.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y))hit=!hit;
+    }
+   }
+   if(p.x<g.left-r||p.x>g.right+r)continue;
    if(!yardClearance(p,g.chain,r,false))return false;
   }
-  return true;
+  return inside===null||hit===(inside??false);
  }
  for(const e of plan.areas){
   if(!['building','terrainBand','waterBody'].includes(e.kind))continue;
   for(const poly of e.polygons){
    const rim=e.kind==='terrainBand';
-   if(rims&&rim&&poly.outer.length>=16)rims.set(poly.outer,[]);
+   if(rims&&(rim||e.kind==='waterBody'))for(const ring of [poly.outer,...poly.holes])
+    if(ring.length>=16)rims.set(ring,[]);
    add(nwEstateBounds(poly.outer,m),1,{ps:[poly],rim,water:e.kind==='waterBody',buildingId:e.id,house:e.kind==='building'});
   }
  }

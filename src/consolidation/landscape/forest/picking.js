@@ -17,7 +17,7 @@ import {
 
 export const nwForestInputs=new WeakMap();
 
-export function nwScatterPresentation(state,project,palette=null,decorations=null){
+export function nwScatterPresentation(state,project,palette=null,decorations=null,pass=null){
  const empty=()=>({instances:[],summary:{instances:0,candidates:0}});
  if(!project||!state&&(!decorations?.length||!palette))return empty();
  // Tree-only groves may have paint and Decor but no scatter state.
@@ -25,13 +25,19 @@ export function nwScatterPresentation(state,project,palette=null,decorations=nul
  let cache=NW_SCATTER_SCENES.get(owner);const previous=cache?.get(project);
  if(previous&&previous.palette===palette&&previous.decorations===decorations)return previous.data;
  const plants=new Map();
- const value=state?nwEvaluateScatter(state,project,nwCreateStructureMeter(),palette,plants):empty();
+ // Companion placement changes decorations only. Share the scatter
+ // calculation within that one synchronous call, keeping separate
+ // instance arrays for the two woodland and crown indexes.
+ const reuse=pass&&pass.state===state&&pass.project===project&&pass.palette===palette;
+ const value=reuse?{...pass.value,instances:pass.value.instances.slice()}:
+  state?nwEvaluateScatter(state,project,nwCreateStructureMeter(),palette,plants):empty();
  // A consumed plant cell prevents a second tree. It is still forest floor.
  // Pass only intentional prop clearings to the ground and companion survey.
- const sources=plants.size?state.sources.map(s=>{
+ const sources=reuse?pass.sources:plants.size?state.sources.map(s=>{
   const cells=plants.get(s.key);
   return cells?{...s,suppressed:s.suppressed.filter(id=>!cells.has(id))}:s;
  }):state?.sources;
+ if(pass&&!reuse)Object.assign(pass,{state,project,palette,value,sources});
  nwForestInputs.set(value.instances,{palette,scatter:state});
  r20CrownSurvey(nwWoodland(value.instances,sources,palette,null,project.world.entities,decorations),project);
  if(Object.isFrozen(state)&&Object.isFrozen(project)){

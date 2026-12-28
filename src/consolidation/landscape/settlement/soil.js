@@ -30,8 +30,32 @@ export function r19Clip(c,lot){
 }
 
 export function r19Soil(c,yard,pens,strength,detail){
- const {z,mark,grains,visible}=pens,{lot,type,seed}=yard;
+ const {z,visible}=pens,{lot,type,seed}=yard;
  if(yard.custom||!visible(yard.b))return;
+ // Retain world-space brush arguments, never a composited transparency
+ // layer. Reapply the current camera, polygon clip and painter order.
+ const bank=r19Soil.bank??=new WeakMap(),owner=c.canvas?.ownerDocument??c;
+ let lots=bank.get(owner);
+ if(!lots)bank.set(owner,lots=new Map());
+ const limit=Math.min(384,Math.max(48,Math.ceil(c.canvas.width*c.canvas.height/12000)));
+ const before=lots.get(lot.id),beds=yard.beds;
+ const same=before&&before.type===type&&before.seed===seed&&before.hint===yard.hint&&
+  before.strength===strength&&before.detail===detail&&before.band===(z<1.8?0:z>3?2:1)&&
+  before.beds.length===beds.length&&beds.every((b,i)=>Object.keys(b).every(k=>b[k]===before.beds[i][k]));
+ lots.delete(lot.id);
+ while(lots.size>=limit)lots.delete(lots.keys().next().value);
+ if(same){
+  lots.set(lot.id,before);
+  c.save();
+  try{
+   r19Clip(c,lot);
+   for(const [grain,args] of before.ops)(grain?pens.grains:pens.mark)(...args);
+  }finally{c.restore()}
+  return;
+ }
+ const ops=[];
+ function mark(...args){ops.push([false,args]);pens.mark(...args)}
+ function grains(...args){ops.push([true,args]);pens.grains(...args)}
  const business=type==='market',rough=type==='forge',estate=type==='manor',farm=type==='farm';
  const green=type==='green',lawn=estate||green;
  const dye=business?'dust':rough?'yard':lawn?'lawn':farm?'stubble':'grass';
@@ -72,4 +96,5 @@ export function r19Soil(c,yard,pens,strength,detail){
   }
  }
  c.restore();
+ if(ops.length<=128)lots.set(lot.id,{type,seed,hint:yard.hint,strength,detail,band:z<1.8?0:z>3?2:1,beds,ops});
 }

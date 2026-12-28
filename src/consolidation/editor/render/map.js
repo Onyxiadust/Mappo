@@ -30,7 +30,8 @@ export function renderMap(navigating,queued=false,restoring=false,feedback=false
   try{if(presentedConnectivity!==review){
    const notice=nwRoadReviewMessage(review?.roadContact);
    roadNotice.textContent=notice;roadNotice.hidden=!notice;
-   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);panel.textContent=message;panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}const pending=paintScene(navigating,queued,restoring,repeat);
+   const panel=el('nw-connectivity-review'),message=nwEditorConnectivityText(review);
+   panel.textContent=workbench.fullControls?message:message.replace(/^Strict connectivity preservation/,'Keep buildings connected').replace(/ retired/g,' removed');panel.hidden=!message;panel.dataset.loss=String(!!review?.connectivity?.authorizedLossIds?.length);presentedConnectivity=review;}const pending=paintScene(navigating,queued,restoring,repeat);
    if(pending)navigationUI=state;
    return pending;}catch(error){if(presenting)throw error;integration.reportFault(error,{stage:'render'});}finally{if(!layerShown)dropCameraLayer();if(!inkShown&&panInk){panInk.box.remove();panInk=null;}}
  }

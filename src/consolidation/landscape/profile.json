@@ -212,6 +212,7 @@
     "modules": [
       "roads/finishes.js",
       "roads/survey.js",
+      "roads/banks.js",
       "roads/carrier.js",
       "roads/swatches.js",
       "roads/textures.js",
@@ -234,6 +235,7 @@
           "r17Contains",
           "r17Survey",
           "r17TownMask",
+          "r17Banks",
           "r17Carrier",
           "r17Thumbnail",
           "r17Materials",

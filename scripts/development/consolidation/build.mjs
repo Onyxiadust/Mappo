@@ -94,7 +94,7 @@ export async function assemble() {
     }
     if (preview) {
       assert.equal(receipt.milestone,'RCO-07');
-      assert.equal(receipt.native.editor.providers,64);
+      assert.equal(receipt.native.editor.providers,72);
       receipt.milestone=current.milestone;
       for (const path of ['scripts/development/current-preview.cjs',selector.locatorPath])
         receipt.tooling[path]=digest(readFileSync(join(root,path)));

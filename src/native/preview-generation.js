@@ -14,7 +14,7 @@ import {nwReserveClimbs} from './royal-reservations.js';
 import {nwMountainRoads} from './mountain-roads.js';
 import {nwSettleShelves} from './terraces.js';
 import {nwRoyalSurvey} from './land-survey.js';
-import {nwAutomaticTown,nwStartGeneration,nwCheckRegionalDraft} from './generation-foundation.js';
+import {nwAutomaticTown,nwStartGeneration,nwCheckRegionalDraft,nwReadGenerationDocument} from './generation-foundation.js';
 import {nwWorldPreset,nwMountEarth} from './mountains.js';
 // The editor only receives the exact archive admitted for the displayed preview.
 import {nwGeometryPointLocation,nwRoadTerminalDegrees,nwRoadCentreline,nwValidateRoadCorridorContact,nwGeometrySegmentsNear,nwGeometryPathHitsPolygons,nwWithTownTrialScan,nwGeometryWorldPolygons,nwValidateAreaShape} from './engine/world-geometry.js';
@@ -1092,6 +1092,17 @@ function nwRegionalDraftPlan(doc,p){
  nwOrderRegionalDraft(doc,p);
  return nwRenderPlan(doc.project);
 }
+// Carry the architect's uses through the same ID mapping as its geometry.
+function nwHouseholdDesigns(city,household,remap=id=>id){
+ const designs=new Map(city.propertyDesigns);
+ function put(id,use){
+  const key=remap(id);
+  if(key&&use)designs.set(key,{...designs.get(key),use});
+ }
+ for(const b of household?.properties??[])put(b.id,b.kind);
+ for(const g of household?.guilds??[])put(g.principalId,g.trade);
+ return designs;
+}
 function nwAttachTown(city,p,c,draft,node,source,group){
  const base=source.project.world,{town}=draft,src=town.project.world;
  const serial=e=>Number(e.id.split(':').at(-1)),automatic=nwAutomaticTown(p.regionPlan.town);
@@ -1174,6 +1185,9 @@ function nwAttachTown(city,p,c,draft,node,source,group){
  nwCheckWorldBox(world,p,base.entities.length);
  nwCheckPaint(doc,p);
  nwFitWorldOutlines(world,p,{streetGroups:new Map([[c.id,detail.roads]]),summary:{}},owner.id);
+ const propertyDesigns=nwHouseholdDesigns(city,town.settlement.household,id=>ids.get(id));
+ for(const v of landmarks)propertyDesigns.set(v.id,{use:v.kind});
+ city={...city,propertyDesigns};
  if(group)return {city:{...city,plan:nwRegionalDraftPlan(doc,p)},doc,detail};
  return {city:nwAdmitTown(city,p,doc),detail};
 }
@@ -1319,7 +1333,7 @@ function nwFitRegionalFrontage(city,p,t,pass){
  if(!frontage?.size)return {city,count:0};
  const {engine,advanced,packs,nwEstateNames}=nwStudioFor(t).town(t,false,false,'options');
  const regions=new Set([...frontage.values()].map(s=>s.region));
- const doc=pass.read(city),world=doc.project.world,canvas=doc.canvas??=nwEmptyCanvas();
+ const doc=pass.read(city,'frontage'),world=doc.project.world,canvas=doc.canvas??=nwEmptyCanvas();
  const s={districts:[...regions].map(region=>({region})),civic:{places:[]}};
  const settlement={charter:[],masons:[],household:{properties:[],attempted:0}};
  advanced.neighborhood={confluence:true,reclaim:true,living:true,centers:city.summary.regionPlan.centers,custom:!!(t.charter||t.household||t.builders)};
@@ -1334,7 +1348,8 @@ function nwFitRegionalFrontage(city,p,t,pass){
   for(const g of guilds)names.set(g.principalId,NW_ESTATE_GUILDS[g.trade].main);
   for(const e of world.entities)if(names.get(e.id))e.payload.label=names.get(e.id);
  }
- return {city:pass.accept(city,p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
+ const propertyDesigns=nwHouseholdDesigns(city,result.household);
+ return {city:pass.accept({...city,propertyDesigns},p,doc),count:frontage.size,stamps:stamped.size,wings:properties.length,compounds:new Set(properties.map(b=>b.principalId)).size};
 }
 export function nwWorldUplands(city,p,stepped=false){
  const steps=nwWorldUplandsSteps(city,p);
@@ -1347,7 +1362,58 @@ function* nwWorldUplandsSteps(city,p){
  if(!city.frontage?.size)return yield* nwFinishUplands(city,p,nwSerialUplands);
  let pending;
  const pass={
-  read:base=>pending?structuredClone(pending):nwTownDocument(base),
+  read(base,phase){
+   // Shelf trials append to their own rosters and can swap civic
+   // buildings. Keep terrain, parcel, and road inputs by reference.
+   if(!phase){
+    const input=pending??nwReadGenerationDocument(base),src=input.project.world;
+    const entities=src.entities.map(e=>{
+     if(e.kind==='building')return {...e,geometry:{...e.geometry},payload:{...e.payload}};
+     if(e.kind==='accessPath')return {...e,geometry:{...e.geometry,points:e.geometry.points.map(p=>({...p}))}};
+     return e;
+    });
+    const relations=src.relations.map(r=>r.kind==='access-binding'?
+     {...r,payload:{...r.payload,entrance:{...r.payload.entrance}}}:r);
+    const world={...src,entities,relations,allocation:structuredClone(src.allocation)};
+    const copy={...input,project:{...input.project,world}};
+    if(input.canvas)copy.canvas=structuredClone(input.canvas);
+    if(input.scatter)copy.scatter=structuredClone(input.scatter);
+    return copy;
+   }
+   // Bends write road interiors and target station distances. Growth
+   // writes heights, road widths and access path points. Detach those
+   // branches and both sortable arrays before trying a candidate.
+   const input=pending??nwReadGenerationDocument(base),src=input.project.world;
+   if(phase==='frontage'){
+    // Upper architecture can replace a building, adjust its access path
+    // or re-key the entrance on a stamped home. Detach all three plus
+    // the writable canvas. Lots, roads and unrelated bindings stay frozen.
+    const targets=base.frontage,paths=new Set();
+    const relations=src.relations.map(r=>{
+     if(r.kind!=='access-binding'||!targets.has(r.sourceId))return r;
+     paths.add(r.targetId);
+     return {...r,payload:{...r.payload,entrance:{...r.payload.entrance}}};
+    });
+    const entities=src.entities.map(e=>{
+     if(e.kind==='building'&&targets.has(e.id))return {...e,geometry:{...e.geometry},payload:{...e.payload}};
+     if(e.kind==='accessPath'&&paths.has(e.id))return {...e,geometry:{...e.geometry,points:e.geometry.points.map(p=>({...p}))}};
+     return e;
+    });
+    const copy={...input,project:{...input.project,world:{...src,entities,relations}}};
+    if(input.canvas)copy.canvas=structuredClone(input.canvas);
+    return copy;
+   }
+   const bends=phase==='bends';
+   const entities=src.entities.map(e=>{
+    if(bends)return e.kind==='road'?{...e,geometry:{...e.geometry}}:e;
+    if(e.kind==='road'||e.kind==='building')return {...e,payload:{...e.payload}};
+    if(e.kind==='accessPath')return {...e,geometry:{...e.geometry,points:e.geometry.points.map(p=>({...p}))}};
+    return e;
+   });
+   const relations=bends?src.relations.map(r=>r.kind==='connection'&&r.payload.targetPort.kind==='roadStation'?
+    {...r,payload:{...r.payload,targetPort:{...r.payload.targetPort}}}:r):src.relations.slice();
+   return {...input,project:{...input.project,world:{...src,entities,relations}}};
+  },
   accept(base,recipe,doc){
    nwOrderRegionalDraft(doc,recipe);
    pending=doc;
@@ -1402,13 +1468,13 @@ function* nwFinishUplands(city,p,pass){
  if(t){
   const landmarks=new Set(towns.cores.flatMap(c=>c.landmarks.map(v=>v.id)));
   for(const mode of [0,1,2])try{
-   const doc=pass.read(city);
+   const doc=pass.read(city,'bends');
    const changes=nwSerpentineRoads(doc.project.world,settlers,t.landscape,mode);
    if(changes.length){nwCheckWorldBox(doc.project.world,p);city=pass.accept(city,p,doc);}
    finish.bends=changes.length;break;
   }catch(error){finish.rejected.push(nwRegionalRefusal(error));}
   for(const widen of [true,false])try{
-   const doc=pass.read(city);
+   const doc=pass.read(city,'growth');
    const plan=nwMetropolis(doc.project.world,t.settings,widen,landmarks);
    const growth=plan.districts.reduce((n,d)=>n+d.growth.length,0);
    if(growth||plan.widened.length){nwCheckWorldBox(doc.project.world,p);city=pass.accept(city,p,doc);}
@@ -1421,7 +1487,7 @@ function* nwFinishUplands(city,p,pass){
   nwRegionalRefusal(error);
   return null;
  }
- const {project,canvas}=nwTownDocument(city);
+ const {project,canvas}=nwReadGenerationDocument(city);
  const propertyLabels=new Map(project.world.entities.filter(e=>e.kind==='building'&&e.payload.label).map(e=>[e.id,e.payload.label]));
  const landmarks=new Set([...(city.landmarks??[]),...towns.cores.flatMap(c=>c.landmarks.map(l=>l.id))]);
  const compounds=buildings.compounds+(infill.compounds??0)+towns.cores.reduce((n,c)=>n+c.compounds,0)+(new Set(settlers.architecture?.household?.properties.map(b=>b.principalId))).size;
@@ -1429,8 +1495,9 @@ function* nwFinishUplands(city,p,pass){
   local:{...local,streets:local.streets+towns.roads.length,districts:local.districts+towns.wards.length},
   parcels:{...parcels,count:parcels.count+extra,available:parcels.available+extra,counts:lotCounts,eligible:available},
   buildings:{...buildings,signs:propertyLabels.size,compounds,count:buildings.count+extra,available:buildings.available+extra,counts,wings:buildings.wings+wings}};
- // Keep hillside lanes inside the outline without treating their regional
- // approaches as local streets or changing Studio regeneration ownership.
- const shelfStreets=(settlers.districts??[]).map(d=>[d.road,d.region]);
- return {...city,summary,propertyLabels,landmarks,propertyCanvas:canvas,worldId:project.world.id,shelfStreets};
+ // Only the frontage determines the outline. The third field records
+ // the generated branch for density edits in this draft.
+ const shelfStreets=(settlers.districts??[]).map(d=>[d.road,d.region,d.branch]);
+ const propertyDesigns=nwHouseholdDesigns(city,settlers.architecture?.household);
+ return {...city,summary,propertyDesigns,propertyLabels,landmarks,propertyCanvas:canvas,worldId:project.world.id,shelfStreets};
 }

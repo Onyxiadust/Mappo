@@ -1,4 +1,5 @@
 // editor · reopen · nwMountPreview
+import {nwLedgerMeasure} from 'mappo:native';
 import {
   adminCloseMenu, camera, canvasCenter, collection, committedDecorCounts, disconnectedIds, displayUI, el, filterCache,
   gesture, hideCursorTip, inspectSelection, lastPick, layerCache, layers, layersUI, layoutFitPending,
@@ -28,10 +29,18 @@ export function show(view,keep=false,nextSelection=null){
    // Count the committed model even when the editor hides part of it.
    let count=committedDecorCounts.get(view);
    if(count===undefined){
-    const {project,scatter=null,palette,canvas=null}=view.document;
-    const {instances}=nwScatterPresentation(scatter,project,palette,canvas?.decorations);
-    count=yardModel(view.plan,project,scatter,instances,canvas).items.length;
-    committedDecorCounts.set(view,count);
+    const timer=nwLedgerMeasure.watch;
+    const span=timer?.begin('yard-count');
+    try{
+     const {project,scatter=null,palette,canvas=null}=view.document;
+     const clock=timer?.begin('yard-scatter');
+     let instances;
+     try{({instances}=nwScatterPresentation(scatter,project,palette,canvas?.decorations))}
+     finally{timer?.end(clock)}
+     // Prime the same accepted model that paint and picking will consume.
+     count=yardModel(view.plan,project,scatter,instances,canvas,false,null,timer,true).items.length;
+     committedDecorCounts.set(view,count);
+    }finally{timer?.end(span)}
    }
    counts.decor=count;
    syncLayers(counts);

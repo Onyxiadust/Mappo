@@ -4,7 +4,7 @@ import {
   lineLerp,
 } from "../../decorations/geometry/lines.js";
 import {
-  nwEstateDistance, nwPaletteRenderBounds, nwRoadTextureFrames,
+  nwPropertyHint, nwEstateDistance, nwPaletteRenderBounds, nwRoadTextureFrames,
 } from "mappo:native";
 import {
   r17Plans,
@@ -27,8 +27,8 @@ export function r17Survey(plan,project){
  if(prior&&prior.project===project)return prior;
  const nodes=new Map(),info=new Map(),towns=[],landmarks=[],known=new Map();
  const key=p=>p.x+','+p.y;
- for(const e of project?.world?.entities??[])if(e.kind==='building'&&e.payload?.label){
-  const type=decorPurpose(e.payload.label,'landmark');
+ for(const e of project?.world?.entities??[])if(e.kind==='building'&&(e.payload?.tags||e.payload?.label)){
+  const type=decorPurpose(nwPropertyHint(e.payload),'landmark');
   if(type)known.set(e.id,type);
  }
  for(const a of plan.areas){

@@ -33,10 +33,11 @@ navigatorUI=nwMountNavigator(doc,win,canvas,{
    set(next,settleAt=null){
     clearHover();camera=next;
     const adaptive=el('nw-adaptive-navigation').checked&&el('nw-display-mode').value!=='physical';
-    // Slow decorative passes must not start between wheel detents.
-    // The gesture's history already groups inputs up to 300 ms apart.
+    // The navigator already accounts for easing. Bound additional
+    // detent protection from the actual last camera cost and cadence.
     if(adaptive&&settleAt!==null&&el('nw-display-mode').value==='artistic')
-     settleAt=Math.max(settleAt+(nwCameraCosts.get(ctx)>50?210:60),scrollPace.deadline());
+     settleAt=Math.max(settleAt+Math.min(85,(nwCameraCosts.get(ctx)??0)*.3),
+      Math.min(settleAt+140,scrollPace.deadline()));
     mapFrames.queue(true,false,adaptive?settleAt:null);
    },
    focus:adminFocus,fit:fitCity,reposition:workbench.reposition

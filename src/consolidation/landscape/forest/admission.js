@@ -2,7 +2,7 @@
 // Verify the converted copy with the same admission checks before publication.
 import {accepted, admissionProof, brushHistory, canvasHistoryBytes, editorQualifiedProfile, historyExact, saveCandidate} from "mappo:context";
 import {
-  NW_ARCHIVE_LIMITS, nwCreateStructureMeter, nwDecodeNativeDocument, nwEncodeNativeDocument,
+  NW_ARCHIVE_LIMITS, nwTownAdmission, nwTerrainDraftKey, nwCreateStructureMeter, nwDecodeNativeDocument, nwEncodeNativeDocument,
   nwScatterFail, nwPhysicalEditMeter, nwCanonicalWorldBytes, nwEncodeCityPaletteValue, nwHostWaterDocument, nwHostFreeze,
 } from "mappo:native";
 import {nwPlantTrees} from "./trees.js";
@@ -10,7 +10,12 @@ import {nwEvaluateScatter} from "./scatter.js";
 
 export function decodeForOpen(bytes,inspectGroves=false,studioDraft=false){
   const m=editorQualifiedProfile&&bytes?.byteLength>NW_ARCHIVE_LIMITS.bytes/4?nwPhysicalEditMeter(12000000):nwCreateStructureMeter();
-  const original=admissionProof(m,()=>nwDecodeNativeDocument(bytes,m));
+  // Private generation already keeps exact numeric snapshots of edges,
+  // building pairs and terrain rings. Decode with the same indexed draft
+  // predicates and fresh meter. No proof is shared with publication.
+  const decode=()=>nwDecodeNativeDocument(bytes,m);
+  const original=studioDraft&&editorQualifiedProfile&&nwTerrainDraftKey()?
+   nwTownAdmission(m,decode):admissionProof(m,decode);
   // A private Studio transaction needs the original validated recipe.
   // Only the editor handoff converts the generated plants into decorations.
   if(!editorQualifiedProfile||studioDraft)return original;

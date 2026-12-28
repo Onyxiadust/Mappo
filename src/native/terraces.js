@@ -409,6 +409,8 @@ function nwPlanShelves(project,q,survey,request,seed,reserve,connect){
      skipped.push({center:d.center,kind,height:g.height,reason:'No validated approach within search limits'});
      return 0;
     }
+    // Only streets appended for this district belong to its branch.
+    d.branch=world.entities.slice(checkpoint[0]).filter(e=>e.kind==='road').map(e=>e.id);
     if(repairing)d.repaired=true;
     if(regional)d.linked=true;
     paths.push(...net.paths);

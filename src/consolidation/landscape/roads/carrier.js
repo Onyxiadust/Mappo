@@ -1,4 +1,5 @@
 // roads · carrier
+import {r17Banks} from './banks.js';
 import {
   lineDistance,
 } from "../../decorations/geometry/lines.js";
@@ -84,6 +85,10 @@ export function r17Carrier(plan,project,state,view,worldId,appearance=null,draft
   return appearance?nwAppearanceLayers(ctx,appearance,'road',road.id,view,draw):draw();
  }
  carrier.force=force;
+ carrier.banks=(ctx,roads,terraces,xy,offscreen,styled)=>{
+  network??=r17Survey(plan,project);
+  return r17Banks(ctx,roads,terraces,plan.paths,network,view,xy,offscreen,get,styled);
+ };
  carrier.verges=(ctx,amount)=>{network??=r17Survey(plan,project);r17Edges(ctx,plan,network,view,amount,get)};
  return carrier;
 }

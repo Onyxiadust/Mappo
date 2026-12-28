@@ -263,7 +263,11 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
  // another edit, including malformed consent or stale review rejection.
  function guard(methods){
   return Object.freeze(Object.fromEntries(Object.entries(methods).map(([key,fn])=>[key,function(...args){
-   try{return fn(...args);}catch(error){nwObserveFailure(onError,error,{stage:'api',committed:false});throw error;}
+   try{return fn(...args);}catch(error){
+    const context={stage:'api',committed:false};
+    if(key==='preview'||key==='previewLaw')context.rejected={method:key,input:args[0],indexed:args[1]!==undefined};
+    nwObserveFailure(onError,error,context);throw error;
+   }
   }])));
  }
  const api=Object.freeze({
@@ -299,7 +303,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
    resolvePaletteJunction(q){const {text,junctionId}=nwPublicExactFields(q,['text','junctionId']),m=nwCreatePaletteReadMeter(),r=nwResolvePaletteJunction(nwPaletteParseText(text,m),current().document.project,{junctionId},m);return nwPublicCopy({...r,work:{success:true,limit:6000000,spent:m.snapshot().spent}});},
    ...(NW_TERRAIN_ADMISSION?{
     getLandscapeContract(){
-     return nwPublicCopy({format:nwEarthPreset().format,versions:[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],maxBytes:NW_LANDSCAPE_BYTES,layers:NW_LANDSCAPE_LAYERS,
+     return nwPublicCopy({format:nwEarthPreset().format,versions:[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32],maxBytes:NW_LANDSCAPE_BYTES,layers:[...NW_LANDSCAPE_LAYERS,'character'],
       example:{...nwEarthPreset(),formatVersion:17,form:'mountains',locked:true,
        water:{mode:'rivers',seed:1204,width:10,count:1,lakes:0,coasts:0,shore:'natural',density:'exact',locked:false}}});
     },
@@ -395,7 +399,7 @@ export function nwCreatePublicApi({townContract=nwCurrentTownContract,readTown=n
     if(q?.operation==='artwork-matching-edit')return startReview(nwPublicExactFields(q,['operation','text','expectedRevision']));
     if(q?.operation==='artwork-catalogue-edit')return startReview(nwPublicExactFields(q,['operation','text','expectedRevision']));
     if(q?.operation==='canvas-appearance-edit')return startReview(nwPublicExactFields(q,['operation','text','expectedRevision']));
-    if(NW_TERRAIN_ADMISSION&&Object.getOwnPropertyDescriptor(q??{},'operation')?.value==='building-label')return startReview(nwNormalizeLandIntent(q));
+    if(NW_TERRAIN_ADMISSION&&['property-use','building-label'].includes(Object.getOwnPropertyDescriptor(q??{},'operation')?.value))return startReview(nwNormalizeLandIntent(q));
     if(['building-image-attach','building-image-remove','building-image-create','building-image-align','image-resource-retire'].includes(Object.getOwnPropertyDescriptor(q??{},'operation')?.value))return startReview(nwNormalizeLandIntent(q));
     if(Object.getOwnPropertyDescriptor(q??{},'operation')?.value==='asset-import')return startReview(nwPublicExactFields(q,['operation','text']));
     if(['asset-capture','asset-functionalize','asset-instantiate','asset-detach','asset-retire-definition','asset-remove-preserve','asset-rename','building-height'].includes(Object.getOwnPropertyDescriptor(q??{},'operation')?.value))return startReview(nwPublicExactFields(q,q.operation==='asset-functionalize'?['operation','definitionId','name','polygonIndex','edgeIndex','fraction']:q.operation==='asset-capture'?['operation','targetId','name']:q.operation==='asset-instantiate'?['operation','definitionId','x','y','angleDegrees',...(Object.hasOwn(q,'scale')?['scale']:[]),...(Object.hasOwn(q,'frontage')?['frontage']:[])]:['operation','targetId',...(q.operation==='building-height'?['height']:q.operation==='asset-rename'?['name']:[])]));

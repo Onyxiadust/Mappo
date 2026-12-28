@@ -10,10 +10,10 @@ import {
   compactPlan, ctx, decorations, diagnosticError, diagnosticOverlay, disconnectedIds, displayUI,
   doc, drawBuildingGesture, drawBuildingLabels, el, frontageGuide, gesture, guidesVisible, host,
   hoverFrame, hoverId, hoverPoint, imagery, insertionDraft, inspectorInfo, inspectorRoots, landDraft,
-  lastInk, lastSize, stillArt, layerPlan, layers, matchingEditor, movePanInk, moveSelection, navigatorUI,
+  keyboardMotion, lastInk, lastSize, stillArt, layerPlan, layers, matchingEditor, movePanInk, moveSelection, navigatorUI,
   paintBridgePick, paintInsertionDraft, paintLandDraft, paintRoadDraft, paintRoadProfile, paintStampDraft,
   panBorders, placement, presentEditor, presentation, presetEditor, presetUpdatesEditor, quality,
-  review, roadDraft, roadSizing, ruler, scatterEditor, selectedFrontageEdge, selectedId, selectedIds,
+  royalWatch, review, roadDraft, roadSizing, ruler, scatterEditor, selectedFrontageEdge, selectedId, selectedIds,
   settlementPicking, showFacts, shownStubFollowers, stampDraft, stubCache, stubFocus, stubPanel,
   stubSummary, surveyCursor, surveyDone, surveyHit, surveyMode, surveyPoints, surveyView, syncHistory,
   themeEditor, updateHover, vertexBase, vertexControls, vertexGuide, vertexIntent, vertexKeys,
@@ -39,6 +39,8 @@ import {
 } from "../../elevation/editor/terrain-gestures.js";
 
 export function paintScene(navigating,queued,restoring,repeat){
+  const drawTime=royalWatch.begin('scene');
+  try{
   const ink={previous:lastInk};
   lastInk=null;
   const view=host.view();if(!view)return;
@@ -69,8 +71,12 @@ export function paintScene(navigating,queued,restoring,repeat){
   if(!repeat){stubPanel.hidden=!shownStubFollowers.length;stubFocus.disabled=!review;stubSummary.textContent=shownStubFollowers.length+' short connected road'+(shownStubFollowers.length===1?' will':'s will')+' move with this junction.'+(!review&&shownStubFollowers.length?' Drag preview · not validated.':'');}
   const transform=gesture?.transform;
   const vertexLive=gesture?.vertex&&gesture.moved&&gesture.base===view?(gesture.boundary?.corner?nwCornerVisual(view.plan,gesture.boundary.guide,gesture.boundary.corner,gesture.dx,gesture.dy):nwVertexVisual(view.plan,gesture.boundary?.guide??vertexGuide,gesture.keys,gesture.dx,gesture.dy)):null;
-  const live=gesture?.edit&&gesture.moved&&gesture.base===view?nwLiveVisual(gesture.descriptor,transform?(gesture.sample?transform==='rotate'?{angle:gesture.sample.angleDegrees*Math.PI/180}:{scaleX:gesture.sample.factorX??gesture.sample.factor,scaleY:gesture.sample.factorY??gesture.sample.factor}:null):{dx:gesture.dx-gesture.offset.dx,dy:gesture.dy-gesture.offset.dy}):null;
-  if(live&&transform){
+  const keyboard=keyboardMotion.current();
+  const live=keyboard?nwLiveVisual(keyboard.descriptor,keyboard):gesture?.edit&&gesture.moved&&gesture.base===view?nwLiveVisual(gesture.descriptor,transform?(gesture.sample?transform==='rotate'?{angle:gesture.sample.angleDegrees*Math.PI/180}:{scaleX:gesture.sample.factorX??gesture.sample.factor,scaleY:gesture.sample.factorY??gesture.sample.factor}:null):{dx:gesture.dx-gesture.offset.dx,dy:gesture.dy-gesture.offset.dy}):null;
+  if(keyboard){
+   keyboard.dirty=false;keyboard.frames++;
+   el('nw-live-feedback').textContent=keyboard.dx+' m, '+keyboard.dy+' m · awaiting validation';
+  }else if(live&&transform){
    el('nw-live-feedback').textContent=(transform==='rotate'?gesture.sample.angleDegrees+'°':gesture.grip?gesture.sample.factorX+'× X · '+gesture.sample.factorY+'× Y'+(gesture.grip.localFrame?' · local axes':''):gesture.sample.factor+'×')+' · unvalidated'+(gesture.angularHit?' · '+(gesture.alignment?.label||'angle snap: '+gesture.angularHit.kind):'');
   }else if(live){
    live.feedback=nwLiveFeedback(gesture.inventory,live,gesture,gesture.snap,gesture.step,gesture.axis);
@@ -102,7 +108,14 @@ export function paintScene(navigating,queued,restoring,repeat){
  const textOnly=review?.intent.operation==='building-label'&&!review.scatterProject&&!review.artworkProject;
  const temporary=!!(review||widthPlan||vertexLive||quickPlan)&&!stillArt?.rebased&&!stillArt?.restored&&
   (textOnly||!nwCameraStill.get(ctx)?.compact);
- const scene=(temporary?nwCreatePresentation():presentation).scene({plan:layerPlan(live?gesture.background:vertexLive||review?.plan||widthPlan||quickPlan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:grove?grove.scatter??null:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:grove?grove.canvas??null:characterDraft??(themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null),draft:!!(widthPlan||roadFinishDraft||characterDraft||live||vertexLive||review||quickPlan||themeEditor?.draftActive)});
+ // Retain one independent factory for this immutable review or gesture.
+ // Changes to any presentation input still invalidate all scene-bound data.
+ const owner=keyboard||review||live&&gesture;
+ if(paintScene.owner!==owner){
+  paintScene.owner=owner;
+  paintScene.factory=keyboard?(keyboard.factory??=nwCreatePresentation()):owner?nwCreatePresentation():null;
+ }
+ const scene=(paintScene.factory??(temporary?nwCreatePresentation():presentation)).scene({plan:layerPlan(live?(keyboard??gesture).background:vertexLive||review?.plan||widthPlan||quickPlan||view.plan),palette:themeEditor?.draftActive?themeEditor.draft.palette:review?.themeState?review.themeState.palette:review?.intent.operation==='city-palette'?review.palette:view.document.palette,entities:view.document.project.world.entities,revision:view.revision,worldId:view.document.project.world.id,scatter:grove?grove.scatter??null:review?.scatterState??view.document.scatter??null,project:review?.artworkProject??review?.scatterProject??view.document.project,matching:themeEditor?.draftActive?themeEditor.draft.matching:review?.themeState?review.themeState.matching:matchingEditor?.draftActive?matchingEditor.draft:Object.hasOwn(review??{},'matchingState')?review.matchingState:view.document.matching??null,artwork:themeEditor?.draftActive?themeEditor.draft.artwork:review?.themeState?review.themeState.artwork:artworkUpdatesEditor?.draftActive?artworkUpdatesEditor.draft:artworkEditor?.draftActive?artworkEditor.draft:Object.hasOwn(review??{},'artworkState')?review.artworkState:view.document.artwork??null,appearance:grove?grove.canvas??null:characterDraft??(themeEditor?.draftActive?themeEditor.draft.canvas:review?.themeState?review.themeState.canvas:presetUpdatesEditor?.draftActive?presetUpdatesEditor.draft:presetEditor?.draftActive?presetEditor.draft:appearanceEditor?.draftActive?appearanceEditor.draft:Object.hasOwn(review??{},'canvasState')?review.canvasState:view.document.canvas??null),draft:!!(widthPlan||roadFinishDraft||characterDraft||live||vertexLive||review||quickPlan||themeEditor?.draftActive)});
   const displayMode=el('nw-display-mode').value;
   budget.configure([scene.worldId,scene.revision,width,height,ratio,backing.width,backing.height,displayMode,el('nw-render-quality').value].join('|'));
   const movingCamera=(navigating||restoring)&&!doc.hidden&&displayMode!=='physical'&&!scene.draft&&!review&&
@@ -133,7 +146,22 @@ export function paintScene(navigating,queued,restoring,repeat){
   const diagnostics=el('nw-render-diagnostics').checked,started=diagnostics||movingCamera?performance.now():0;
   if(!adaptive||!navigating||restoring){nwMotionSurfaces.delete(ctx);nwTerrainSamples.delete(ctx);nwMovingYards.delete(ctx);}
   yardUI.begin(view);
-  const roofStats=presentEditor(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:layers.solo==='decor'||!layers.solo&&el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{temporary,allowPreview:el('nw-adaptive-navigation').checked&&!review,restoring,motion:adaptive&&navigating&&!restoring,presentLayer:cameraPresenter,yardUI,overview,contrastOutlines:!workbench.fullControls,roofDraft,roadFinishDraft,mountainDraft:cardDraft?.view===view&&cardDraft.id===selectedId&&!review?cardDraft.mountain:null,lighting:displayUI?.lighting,terrainMode:displayUI?.terrainMode,keepRoofs:detail===1,selected:live?null:moveSelection(),live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null},navigating,ink);
+  // Draft geometry stays live. Placement uses the immutable accepted obstacles
+  // until review, even when the moving feature was removed from its background.
+  const yardPlan=(vertexLive||live||widthPlan)&&!review?view.plan:null;
+  const bankEdit=review?.intent.operation==='automatic-crossing'&&review.intent.edit?.operation==='container-reshape';
+  const vertexKind=vertexLive||review?.vertexPlan||bankEdit?view.plan.areas.find(a=>a.id===(bankEdit?review.intent.edit.targetId:selectedId)):null;
+  const vertexAction=vertexLive||review?.vertexPlan||bankEdit?vertexKind?.waterKind==='river'?'river-vertex':
+   vertexKind?.kind==='waterBody'?'water-vertex':'vertex':null;
+  if(yardPlan)royalWatch.count('yardFrozen');
+  royalWatch.describe(displayMode,keyboard?'keyboard':live?'live':review?'review':scene.draft?'draft':'accepted',
+   restoring?'restore':navigating?'navigate':'stationary',keyboard||keyboardMotion.settling?'nudge':vertexAction??review?.intent?.operation??(review||live?'move':null));
+  royalWatch.step(drawTime,'presentation');
+  const roofStats=presentEditor(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:layers.solo==='decor'||!layers.solo&&el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{temporary,yardPlan,bank:vertexLive&&vertexKind?.kind==='waterBody'?vertexKind:null,allowPreview:el('nw-adaptive-navigation').checked&&!review,restoring,motion:adaptive&&navigating&&!restoring,zoomWatch:royalWatch,presentLayer:cameraPresenter?(...args)=>{
+   const span=royalWatch.begin('camera-layer');
+   try{return cameraPresenter(...args)}finally{royalWatch.end(span)}
+  }:null,yardUI,overview,contrastOutlines:!workbench.fullControls,roofDraft,roadFinishDraft,mountainDraft:cardDraft?.view===view&&cardDraft.id===selectedId&&!review?cardDraft.mountain:null,lighting:displayUI?.lighting,terrainMode:displayUI?.terrainMode,keepRoofs:detail===1,selected:live?null:moveSelection(),live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null},navigating,ink);
+  royalWatch.step(drawTime,'decorations');
   yardUI.finish();decorations.paintGhost();
   if(adaptive&&restoring)budget.rememberFull(performance.now()-started);
   else if(adaptive)budget.sample(performance.now()-started,!overview);
@@ -145,7 +173,9 @@ export function paintScene(navigating,queued,restoring,repeat){
    statsOutput.textContent='Scene draw '+ms+' ms · '+(r?'Procedural roofs '+r.detailed+' detailed, '+r.simple+' simplified, '+r.culled+' culled · Cache '+r.entries+' entries, '+r.hits+' hits, '+r.misses+' misses, '+r.bypassed+' uncached':'Procedural roofs inactive');
   }
   scatterEditor?.draw(ctx,{camera,width,height});
-  if(NW_TERRAIN_ADMISSION)drawBuildingLabels(ctx,view,layerPlan(live?gesture.background:vertexLive||review?.plan||view.plan),live,width,height,adaptive&&navigating&&!restoring,ink.current?.signs,ink.intersects);
+  royalWatch.step(drawTime,'labels');
+  if(NW_TERRAIN_ADMISSION)drawBuildingLabels(ctx,view,layerPlan(live?(keyboard??gesture).background:vertexLive||review?.plan||view.plan),live,width,height,adaptive&&navigating&&!restoring,ink.current?.signs,ink.intersects);
+  royalWatch.step(drawTime,'overlays');
   const followerIds=new Set(shownStubFollowers.map(f=>f.roadId));
   if(followerIds.size){ctx.save();ctx.strokeStyle='#a76612';ctx.lineWidth=3;ctx.setLineDash([5,3]);for(const row of (live?.roads??review?.plan.roads??[])){if(!followerIds.has(row.id))continue;ctx.beginPath();const a=nwWorldToScreen(row.points[0],camera,width,height);ctx.moveTo(a.x,a.y);for(const p of row.points.slice(1)){const q=nwWorldToScreen(p,camera,width,height);ctx.lineTo(q.x,q.y);}ctx.stroke();for(const p of [row.points[0],row.points.at(-1)]){const q=nwWorldToScreen(p,camera,width,height);ctx.beginPath();ctx.arc(q.x,q.y,8,0,2*Math.PI);ctx.stroke();}}ctx.restore();}
   const overlay=diagnosticOverlay(view);if(!live)nwDrawDiagnosticOverlay(ctx,overlay,camera,width,height);paintBridgePick(width,height);paintRoadDraft(width,height);if(!repeat){paintLandDraft(width,height);paintInsertionDraft(width,height);}paintStampDraft(width,height);imagery?.paintDraft(ctx,camera,width,height);const stampHint=collection?.paintGhost(ctx,camera,width,height);if(stampHint)el('nw-live-feedback').textContent=stampHint;
@@ -190,7 +220,7 @@ export function paintScene(navigating,queued,restoring,repeat){
   }
   if(buildingGesture(gesture))drawBuildingGesture(gesture,live||vertexLive,width,height);
   if(guidesVisible())
-   nwDrawAreaHandles(ctx,ink.current?ink.current.grips:visibleAreaHandles(view,width,height,live||vertexLive),!!review||!!gesture?.edit||!!gesture?.vertex,workbench.handleMode());
+   nwDrawAreaHandles(ctx,ink.current?ink.current.grips:visibleAreaHandles(view,width,height,live||vertexLive),!!keyboard||!!review||!!gesture?.edit||!!gesture?.vertex,workbench.handleMode());
   if(surveyMode==='off'&&vertexMode()==='off'&&!gesture&&frontageGuide&&(!review||review.intent.operation==='frontage'))nwDrawFrontageGuide(ctx,frontageGuide,review?.intent.operation==='frontage'||el('nw-frontage-pick').checked?selectedFrontageEdge():null,camera,width,height,el('nw-frontage-pick').checked);
   if(repeat&&inspectorInfo?.kind==="road")paintRoadProfile(view,live,vertexLive,width,height);
   if(!repeat){
@@ -218,5 +248,7 @@ export function paintScene(navigating,queued,restoring,repeat){
    if(text?.nodeType===3&&!text.nextSibling)text.data=zoomText;
    else zoomReadout.textContent=zoomText;
   }
-  return overview||adaptive&&navigating&&(nwTravelSheets.get(ctx)?.active||nwCameraImages.has(ctx)||nwMotionSurfaces.has(ctx)||nwMovingYards.has(ctx));
- }
+  if(keyboard)keyboardMotion.painted(keyboard);
+  return !!ink.draftMotion||overview||adaptive&&navigating&&(nwTravelSheets.get(ctx)?.active||nwCameraImages.has(ctx)||nwMotionSurfaces.has(ctx)||nwMovingYards.has(ctx));
+   }finally{royalWatch.end(drawTime)}
+}

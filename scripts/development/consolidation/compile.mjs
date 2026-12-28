@@ -33,7 +33,7 @@ const manifest = JSON.parse(source(join(native,'engine/manifest.json')));
 if (elevation) {
   // The private profile must retain the independently qualified native graph.
   assert.equal(inputs['src/native/engine/manifest.json'],
-    '15fcce112e38b06715c92bae4c24374459f803a24afa2685f4d8e329fb1fe24d','Engine F manifest changed');
+    '277bb4d8ac81a1bafdfa48ee978a96e7ed7cd3fa09f6e56bee017ddfb2e1b9b3','Engine F manifest changed');
 }
 const pins = new Map(manifest.modules.map(row => [row.name, row.sha256]));
 assert.equal(pins.size,57);
@@ -128,35 +128,35 @@ function review(file) {
 }
 review(preview);
 assert.equal(done.size,rows.size);
-assert.equal(rows.size,179);
+assert.equal(rows.size,182);
 assert.equal(backEdges.length,35);
 const nativeReceipt = {modules:rows.size, enginePins:pins.size,
   bodySha256:hash(nativeBody), order, backEdges};
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    '5c85baddf907b2f8b762f7fb8173b737882b1420aacfe40efe19d9b4a761ba8b','Native body changed');
+    'ace6d5712ff468a11cbb6a05644d25f4314616207f2628c2e2ab9b8740a2939c','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
-    '0071df50fd511ae4ba2f4712f37f0fc04602609049e4962488c0d9f090791fe3','Incomplete or changed source profile');
+    '7fe7539ab977c8bebc643f3b401c104ed2fbb5aad5306a4380c44895f14f73eb','Incomplete or changed source profile');
 }
 if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json'))),
   '6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501','Incomplete decoration profile');
 if (landscape) assert.equal(hash(source(join(pilot,'landscape/profile.json'))),
-  '03bf7779877b6b93f2bcf3b3e3c6d6bc5b7327ce3f7a58aabaeae93e5fb98e89','Incomplete landscape profile');
+  '6ff3be594f083095629f101c0f20327a3a0b360585a8f9c8bfd3fb3f39ac5fa6','Incomplete landscape profile');
 if (camera) assert.equal(hash(source(join(pilot,'camera/profile.json'))),
   'd634289ea35524eda5a5b16edc0153a8dd64d86a364cbdaa994065eb3ea4b2e2','Incomplete camera profile');
 if (editor) assert.equal(hash(source(join(pilot,'editor/profile.json'))),
-  'c7340b415b2de3a512817531797bcf42df067524e78c3b23719b2c2545e15003','Incomplete editor profile');
+  '73f49fc3e34e9309b3e32629328cfa069eb55a016f9a7ff77470595f07bee8e7','Incomplete editor profile');
 const profile = elevation ? linker.linkProfile({
   root,source,order,nativeUnits,acorn,landscape,camera,editor,
   slots:decorations?(await import('./slots.mjs')).sourceSlots:null
 }) : null;
 if (profile) {
   assert.equal(profile.report.owners,45);
-  assert.equal(Object.keys(profile.report.modules).length,74);
-  assert.equal(profile.report.providers,225);
+  assert.equal(Object.keys(profile.report.modules).length,76);
+  assert.equal(profile.report.providers,228);
   nativeReceipt.profile=profile.report;
   if (decorations) {
     assert.equal(profile.extension.owners,10);
@@ -166,8 +166,8 @@ if (profile) {
   }
   if (landscape) {
     assert.equal(profile.landscape.owners,17);
-    assert.equal(profile.landscape.providers,190);
-    assert.equal(Object.keys(profile.landscape.modules).length,97);
+    assert.equal(profile.landscape.providers,191);
+    assert.equal(Object.keys(profile.landscape.modules).length,98);
     nativeReceipt.landscape=profile.landscape;
   }
   if (camera) {
@@ -178,9 +178,9 @@ if (profile) {
     nativeReceipt.camera=profile.camera;
   }
   if (editor) {
-    assert.equal(profile.editor.owners,12);
-    assert.equal(profile.editor.providers,64);
-    assert.equal(Object.keys(profile.editor.modules).length,39);
+    assert.equal(profile.editor.owners,13);
+    assert.equal(profile.editor.providers,72);
+    assert.equal(Object.keys(profile.editor.modules).length,47);
     nativeReceipt.editor=profile.editor;
   }
   nativeReceipt.previewBodySha256=hash(profile.body);

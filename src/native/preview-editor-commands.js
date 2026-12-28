@@ -151,8 +151,15 @@ export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProj
   }
   return Object.freeze({current,offer});
  }
+ // A verified desktop commit acknowledges only its immutable snapshot. An
+ // intervening edit must stay dirty and a replaced session must not be touched.
+ function saved(snapshot){
+  if(!snapshot||snapshot.session!==view()?.session)return false;
+  original={session:snapshot.session,document:snapshot.document};
+  return true;
+ }
  // Opening a file establishes a clean reference. A requested download
  // and automatic checkpoints cannot confirm persistence to the user's disk.
  function needsProtection(quick=false){return protectedWork(view(),pending(),quick);}
- return Object.freeze({begin,accepted,supersede,invalidate,needsProtection});
+ return Object.freeze({begin,accepted,supersede,invalidate,needsProtection,saved});
 }

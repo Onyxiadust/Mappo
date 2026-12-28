@@ -18,10 +18,32 @@ import {
   vergeDensity,
 } from "../ground/settings.js";
 
-export function r20Paint(c,plan,view,village,woods,amount,depths){
+export function r20Paint(c,plan,view,village,woods,amount,depths,timer=null){
  const pens=r19Pens(c,view),z=pens.z;
  if(z<=.55||!amount)return;
- const field=r20Field(plan,village?.land,woods);
+ const survey=timer?.begin('habitat-field');
+ let field,priorInk,retired;
+ try{
+  // One foreground survey per document, even when the terrain renderer
+  // swaps backing stores. Background tiles never displace that survey.
+  const surveys=r20Paint.surveys??=new WeakMap(),owner=c.canvas?.ownerDocument??c;
+  const previous=view.backgroundTile?null:surveys.get(owner);
+  field=r20Field(plan,village?.land,woods,previous,timer);
+  if(!view.backgroundTile&&previous?.tiles!==field.tiles){
+   priorInk=previous?.ink;
+   // Detach obsolete tile surfaces before reusing them. A matching
+   // immutable row can still transfer its original ink below.
+   if(priorInk){
+    retired=[];
+    const retained=new Set(Array.from(field.tiles.values(),t=>t.rows));
+    for(const {rows} of previous.tiles.values())if(!retained.has(rows)){
+     const prior=priorInk.get(rows);
+     if(prior?.tile){priorInk.delete(rows);retired.push(prior.tile)}
+    }
+   }
+   surveys.set(owner,{tiles:field.tiles,wide:field.wide,bins:field.bins,ink:field.ink??=new WeakMap()});
+  }
+ }finally{if(survey)timer.end(survey)}
  if(!field.bins.size&&!field.wide.length)return;
  const strength=amount/100,detail=vergeDensity/100;
 
@@ -34,15 +56,23 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
  const key=[brush,detail,fine].join('/');
  const resolution=z*Math.abs(c.getTransform().a||1);
  const cache=field.ink??=new WeakMap();
- let work;
+ let work,hits=0,misses=0;
  function visit(i,j){
   const rows=field.tile(i,j,fine,view.backgroundTile,work);
   if(!rows)return;
-  const old=cache.get(rows);
+  // Only identical sample arrays can cross a plan boundary. Move the
+  // paint entry out of the previous owner before it can recycle the tile.
+  // The same zoom, cliff, density and context checks still apply.
+  let old=cache.get(rows);
+  if(!old&&priorInk&&!work.transient){
+   old=priorInk.get(rows);
+   if(old){priorInk.delete(rows);cache.set(rows,old)}
+  }
   // Cliff depths are culled per view. Never reuse the unprojected height
   // of an offscreen edge when it first becomes visible after a pan.
   if(old&&old.key===key&&(!old.rims||old.zoom===z&&old.rims.every(([id,d])=>depths.get(id)===d))&&
      !old.tile?.getContext('2d').isContextLost?.()){
+   hits++;
    if(old.tile)c.drawImage(old.tile,i*32-8,j*32-8,48,48);
    if(old.sprites.length)draw.push(old.sprites);
    return;
@@ -53,6 +83,8 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
    cache.delete(rows);
    if(old.tile)work.spare=old.tile;
   }
+  misses++;
+  if(!work.spare&&retired?.length)work.spare=retired.pop();
   let stain=null,rims=null;
   const sprites=[];
   for(const q of rows){
@@ -114,6 +146,10 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
     r=.74+mix*.82;
     rate=(.115+.40*home+.33*wet+.22*crossing)*(.29+1.43*p)*(1-.56*clearing);
    }else continue;
+   // Group nearby eligible blooms into small, fixed world-space patches.
+   // The residential band ends at 10 m. Other habitats keep their own mix.
+   if(kind==='wildflowers'&&yard<10&&(type==='cottage'||type==='manor')&&
+      nwGroundHash(631,Math.floor(x/4),Math.floor(y/4))>=.15)kind='tuft';
    const rule=placementTags[kind];
    if(!rule||rule.mode==='manual'||!rule.tags.includes(tag))continue;
    if(nwGroundHash(seed,515,862)>rate*detail)continue;
@@ -121,7 +157,9 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
 
    sprites.push(x,y,r,kind,Math.floor(nwGroundHash(seed,111,53)*4)%4);
   }
+  const recycled=work.spare;
   const tile=stain?.finish()??null;
+  if(tile&&tile===recycled)timer?.count('habitatRecycled');
   // A background pass at a different scale must not replace the camera's
   // painted tile, even when both passes share the same distance samples.
   if(!work.transient&&(!view.backgroundTile||!old))cache.set(rows,{key,tile,sprites,zoom:z,rims:rims?[...rims]:null});
@@ -136,13 +174,26 @@ export function r20Paint(c,plan,view,village,woods,amount,depths){
   const x0=Math.floor((pens.x0-10)/32),y0=Math.floor((pens.y0-10)/32);
   const x1=Math.floor((pens.x1+10)/32),y1=Math.floor((pens.y1+10)/32);
   work=field.begin(x0,y0,x1,y1,fine,view.backgroundTile);
-  for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)visit(i,j);
+  const stain=timer?.begin('habitat-stain');
+  try{for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)visit(i,j)}
+  finally{if(stain)timer.end(stain)}
+  timer?.count('habitatColumns',work.columns);timer?.count('habitatColumnHits',work.hits);
+  timer?.count('habitatColumnMisses',work.columns-work.hits);timer?.count('habitatRowReuse',work.rowReuse);
+  timer?.count('habitatSparse',work.sparse);timer?.count('habitatSamples',work.samples);timer?.count('habitatRetained',work.retained);
+  timer?.count('habitatHits',hits);timer?.count('habitatMisses',misses);
   c.globalAlpha=base*detailAlpha;
   c.scale(1,-1);
-  for(const sprites of draw)for(let i=0;i<sprites.length;i+=5){
+  // Within a pass the same plant and size share a source. Resolve its
+  // context once, keeping the original stamp order and exact dimensions.
+  const sources=new Map(),marks=timer?.begin('habitat-marks');
+  try{for(const sprites of draw)for(let i=0;i<sprites.length;i+=5){
    const x=sprites[i],y=-sprites[i+1],r=sprites[i+2];
    if(r*z<1.6||!pens.near(x,-y,r))continue;
-   c.drawImage(r20Mark(c,sprites[i+3],sprites[i+4],r*resolution),x-r,y-r,2*r,2*r);
-  }
+   const radius=r*resolution,kind=sprites[i+3],variant=sprites[i+4];
+   const id=kind+variant+(radius<14?'s':radius<31?'m':'l');
+   let source=sources.get(id);
+   if(!source){source=r20Mark(c,kind,variant,radius);sources.set(id,source)}
+   c.drawImage(source,x-r,y-r,2*r,2*r);
+  }}finally{if(marks)timer.end(marks)}
  }finally{c.restore()}
 }

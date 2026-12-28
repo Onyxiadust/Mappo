@@ -1,3 +1,4 @@
+import {nwLedgerMeasure} from '../diagnostics/ledger.js';
 // render · feedback
 import {
   countryPaint,
@@ -44,7 +45,9 @@ import {
   rel10dContours, rel10dPrefix,
 } from "../../elevation/terrain/contours.js";
 
-export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null,checkInput=null,backgroundTile=false,contours=rel10dContours){
+export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=null,hoverId=null,marquee=null,palette=null,entities=[],ground=null,water=null,architecture=null,scatter=null,carriers=null,overview=false,terrainMode='relief',contrastOutlines=false,mountainContext=null,mountainDraft=null,coverAmount=0,terrainFrame=null,terrainOnly=false,measureTerrain=false,motionSpan=0,detailSpan=0,insetX=0,insetY=0,overlay=null,captureBase=null,woods=null,feedbackOnly=false,village=null,checkInput=null,backgroundTile=false,contours=rel10dContours,captureDraft=null,draftSurface=false,promoteTerrain=false,bankBase=null){
+ const timer=nwLedgerMeasure.watch,span=timer?.begin(feedbackOnly?'overlays':'terrain');
+ try{
  const xy=p=>nwWorldToScreen(p,camera,width,height);
  // Only discard ordinary submissions whose complete visual bounds miss the view.
  // Keep the full plan for picking/validation and keep overlays, water composition
@@ -163,6 +166,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  const terrainStart=measureTerrain?performance.now():0;
  let rel10dField=null,riverContours=null;
  const climbs=new Map();
+ let bankLight=null;
  function prepareDrape(){
   const surface=groundRoads(rel10dField,roads,plan.junctions,wallShare);
   for(const [i,r] of roads.entries())if(r.incline){
@@ -200,21 +204,33 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
   if(tags.length)paintTags(tags);
   // Only a highlighted road needs the corresponding grade and shading.
-  if(highlightedRoad){
-   rel10dField=rel10dSurface(terraces);
-   if(rel10dField)prepareDrape();
-   for(const r of roads)if(r.incline&&(r.id===hoverId||selected.has(r.id)))rampWalls(r);
+  if(highlightedRoad||promoteTerrain){
+   rel10dField=rel10dSurface(terraces,draftSurface,timer,terrainMode==='relief');
+   if(highlightedRoad&&rel10dField)prepareDrape();
+   if(highlightedRoad)for(const r of roads)if(r.incline&&(r.id===hoverId||selected.has(r.id)))rampWalls(r);
   }
   feedback();
   if(buildings.length)drawWarnings();
+  if(live)drawMotion();
   return;
  }
  const cliffDepths=terrainFrame?.depths??new Map();
+ timer?.count(terrainFrame?'terrainHit':'terrainMiss');
  if(terrainFrame){
   const {canvas,x,y,dpr,scale}=terrainFrame;
   ctx.save();ctx.imageSmoothingEnabled=true;
   ctx.drawImage(canvas,x*dpr,y*dpr,width*dpr/scale,height*dpr/scale,0,0,width,height);
   ctx.restore();
+ }else{
+ const terraceLabels=[];
+ if(bankBase?.prior){
+  const prior=bankBase.prior;
+  ctx.save();
+  try{ctx.resetTransform();ctx.globalCompositeOperation='copy';ctx.drawImage(prior.canvas,0,0)}
+  finally{ctx.restore()}
+  for(const [id,value] of prior.depths)cliffDepths.set(id,value);
+  ctx.lineCap=prior.cap;ctx.lineJoin=prior.join;
+  timer?.count('bankGround');
  }else{
  checkInput?.();
  ctx.fillStyle='#e6e5d8';ctx.fillRect(0,0,width,height);if(ground){ctx.save();try{ground(ctx,{kind:'ground'});}finally{ctx.restore();}}
@@ -234,7 +250,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   clipped(shape.area,()=>nwDrawPaletteMaterial(ctx,mask.style,0,0,width,height,worldOrigin,camera.zoom));
  }
  checkInput?.();
- if(coverAmount&&terrainMode==='relief')countryPaint(ctx,plan,camera,width,height,coverAmount,terrainOnly||motionSpan,detailSpan);
+ if(coverAmount&&terrainMode==='relief')countryPaint(ctx,plan,camera,width,height,coverAmount,terrainOnly||motionSpan,detailSpan,timer,!backgroundTile&&!terrainOnly&&!motionSpan);
  checkInput?.();
  const terracePatterns=new Map();
  function terracePaint(style){
@@ -250,7 +266,6 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  for(const a of terraces)if(a.slopePercent<100)slopeSettings.set(a.id,a.slopePercent);
  // The editable rim stays on its exact map coordinates. Project the face
  // toward the lower surface, outside a rise and inside a cut.
- const terraceLabels=[];
  function terraceCuts(roads,xy,z,offscreen){
  const segments=[],mouths=[];
  for(const road of roads){
@@ -483,27 +498,36 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   if(!a.id.startsWith(rel10dPrefix)&&(!a.generatedTerrain||terrainMode==='elevation'||selected.has(a.id)))terraceLabels.push({anchor:points[0],stroke,label:(a.heightMm/1000)+' m · '+(down?'↓':'↑')+metres+' m'});
  }
  cuts?.shoulders(ctx);
+ if(!terraceLabels.length)bankBase?.capture?.(ctx,cliffDepths);
+ }
  checkInput?.();
- rel10dField=rel10dSurface(terraces);
+ rel10dField=rel10dSurface(terraces,draftSurface,timer,terrainMode==='relief');
  if(rel10dField){
   riverContours=rel10dDraw(rel10dField,ctx,xy,camera,width,height,plan,terrainMode==='relief',insetX,insetY,overlay,contours);
   prepareDrape();
  }
  paintTags(terraceLabels);
  checkInput?.();
- if(coverAmount&&terrainMode==='relief')r20Paint(ctx,plan,{camera,width,height,backgroundTile},village,woods,coverAmount,cliffDepths);
+ if(coverAmount&&terrainMode==='relief'){
+  timer?.step(span,'wildlife');
+  r20Paint(ctx,plan,{camera,width,height,backgroundTile},village,woods,coverAmount,cliffDepths,timer);
+  timer?.step(span,'terrain');
+ }
  for(const a of plan.areas)if(a.kind==='parcel'){
   if(village&&!village.land.lots.get(a.id)?.custom)continue;
   const tile=ground?.parcelFill?.(ctx,a);
   area(a,tile||'#dbe0ca','#9ca88d',tile?null:ground);
  }
  checkInput?.();
+ timer?.step(span,'settlement-ground');
  if(village)r19Paint(ctx,village.land,{camera,width,height},village.items,coverAmount);
  checkInput?.();
  if(groundStyles?.paint.length)nwDrawPaintLayers(ctx,groundStyles.paint,xy,worldOrigin,camera.zoom,width,height,woods,coverAmount);
  if(village)r19Entries(ctx,village.land,{camera,width,height},coverAmount,carrierStyled);
  }
+ if(!terrainFrame)timer?.count('terrainRebuilt');
  if(terrainOnly)return cliffDepths;
+ timer?.step(span,'water');
  if(measureTerrain&&!nwTerrainSamples.has(ctx))
   nwTerrainSamples.set(ctx,{plan,zoom:camera.zoom,ms:performance.now()-terrainStart});
  function traceWater(target,bodies){
@@ -700,6 +724,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  if(captureBase)captureBase(ctx.canvas,cliffDepths);
  checkInput?.();
+ timer?.step(span,'buildings');
  if(architecture){ctx.save();try{architecture(ctx,buildings,'shadows');}finally{ctx.restore();}}
  // Retaining masonry sits beneath the normal carrier, with open ends at
  // the landings. Keep its visual footprint independent of hit testing.
@@ -756,7 +781,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   // Fade back to the connecting street at either landing. Cumulative
   // distance keeps the tint continuous when the route changes direction.
   const strength=.47*Math.min(1,r.grade/16);
-  const stops=[[0,0],[.12,-.29],[.46,-.04],[.82,.32],[.94,.19],[1,0]];
+  const landing=Math.min(.28,r.width/climb.length);
+  const stops=bankLight?[[0,0],[landing,0],[.34,-.12],[.5,0],[.66,.15],[1-landing,0],[1,0]]:
+   [[0,0],[.12,-.29],[.46,-.04],[.82,.32],[.94,.19],[1,0]];
   function tint(t){
    let i=1;while(i<stops.length-1&&t>stops[i][0])i++;
    const [a,x]=stops[i-1],[b,y]=stops[i],v=x+(y-x)*(t-a)/(b-a);
@@ -968,6 +995,7 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  ctx.restore();
 }
  checkInput?.();
+ timer?.step(span,'roads');
  const joins=carriers&&terrainMode==='relief'?bridgeJoins(ctx,plan.paths.filter(d=>d.kind==='bridgeSpan'&&!carrierStyled(d,'bridge')),xy,camera.zoom,()=>traceWater(ctx,waterBodies??plan.areas.filter(a=>a.kind==='waterBody'))):null;
  if(joins&&terraces.length){
   const elevated=plan.paths.filter(d=>d.levels&&!offscreen(d.points,d.width+40/camera.zoom));
@@ -976,6 +1004,9 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
    for(const deck of elevated)drawRaisedBridge(ctx,deck,byRoad.get(deck.levels.roadId),xy,camera.zoom);
   }
  }
+ // Draw after the reusable terrain and before every road, deck and junction.
+ if(terrainMode==='relief'&&terraces.length&&roads.length&&carriers?.banks)
+  bankLight=carriers.banks(ctx,roads,terraces,xy,offscreen,carrierStyled);
  for(const r of roads)if(r.incline)rampWalls(r);
  for(const r of roads){checkInput?.();roadSurface(r);}
  for(const r of plan.paths)if(r.kind!=='bridgeSpan'){
@@ -1049,7 +1080,11 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   ctx.clip();shadeRoad(ctx,tile,xy,camera.zoom);ctx.restore();
  }
  checkInput?.();
+ // Apply the light once across a continuous finish, including junction paint.
+ bankLight?.();
+ timer?.step(span,'decorations');
  if(scatter){ctx.save();try{scatter(ctx);}finally{ctx.restore();}}
+ timer?.step(span,'buildings');
  // A tiny procedural roof can use the existing even-odd fill directly.
  // Keep holes, outlines, image precedence and overlay ordering unchanged.
  checkInput?.();
@@ -1060,6 +1095,10 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   area(a,simple??(a.disconnected?'#e5af68':'#ad8b65'),a.disconnected?'#b85a21':'#765e45',simple?null:roof);
  }
  nwPaintImagery(ctx,plan,camera,width,height);
+ // Snapshot before selection, warnings, motion and tool overlays.
+ captureDraft?.(ctx);
+ if(captureDraft?.unmarked)return;
+ timer?.step(span,'overlays');
  // The compact editor adds a contrasting halo. Other views retain the single-stroke outline.
  function feedback(){
  cullOrdinary=false;
@@ -1110,7 +1149,8 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
  }
  // Draw only the intended, unvalidated motion over the accepted city.
  // Amber/blue is deliberately not a validity or authority verdict.
- if(live){
+ if(live)drawMotion();
+ function drawMotion(){
   ctx.save();ctx.globalAlpha=.8;
   const warn=!!live.feedback?.possible;
   for(const a of live.areas){area(a,warn?'#e9ba72':'#68bad3',warn?'#96510d':'#075c87');if(a.imagery){nwDrawImageFacade(ctx,a,camera,width,height);area(a,'rgba(0,0,0,0)',warn?'#96510d':'#075c87');}}
@@ -1132,4 +1172,5 @@ export function nwDrawNative(ctx,plan,camera,width,height,selectedId=null,live=n
   }
   ctx.restore();
  }
+ }finally{if(span)timer.end(span)}
 }

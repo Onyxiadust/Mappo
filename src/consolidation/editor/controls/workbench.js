@@ -87,7 +87,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  // These are the actual existing nodes, including the full exact effects.
  const strip=make('section','nw-review-strip');strip.setAttribute('aria-label','Current edit');
  const row=make('div','nw-review-main'),state=make('span','nw-review-state','Accepted city');state.setAttribute('role','status');row.append(state);
- const routineLabel=make('label',null),routine=make('input','nw-auto-commit-gesture');routine.type='checkbox';routine.checked=true;routineLabel.append(routine,doc.createTextNode(' Commit routine drags'));routineLabel.title='Apply a validated selected-area-only transform on release; collateral changes still require explicit Apply.';row.append(routineLabel);
+ const routineLabel=make('label',null),routine=make('input','nw-auto-commit-gesture');routine.type='checkbox';routine.checked=true;routineLabel.append(routine,doc.createTextNode(' Apply simple moves on release'));routineLabel.title='Apply a move, rotation or resize when you release the mouse. If other objects would change, review them before applying.';row.append(routineLabel);
  for(const id of ['nw-cancel','nw-apply'])take(id,row);strip.append(row);
  for(const id of ['nw-preview-label','nw-live-feedback','nw-connectivity-review'])take(id,strip);
  const effects=make('details','nw-review-details');effects.append(make('summary',null,'Affected records and exact effects'));take('nw-effects',effects);strip.append(effects);take('nw-diagnostic',strip);map.append(strip);take('nw-hover',map);
@@ -175,6 +175,10 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
     }
     const count=review?.effects.length;
     caption=error?'Edit blocked':review?'Review '+count+(count===1?' change':' changes'):placement?'Place on map':buildingEdit?'Edit building':live?'Preview':'';
+    if(!error&&review?.intent.operation==='scatter-edit'&&review.scatterState.sources.at(-1)?.operations[0]?.key==='forest'){
+     const trees=review.scatter.planted;
+     caption='Review forest · '+trees+(trees===1?' tree':' trees');
+    }
     const cancel=get('nw-cancel'),action=error&&!review&&!live?'Dismiss':'Cancel';
     if(cancel.textContent!==action)cancel.textContent=action;
     const copy=get('nw-copy-error');

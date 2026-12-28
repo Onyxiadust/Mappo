@@ -1,3 +1,4 @@
+import {nwLedgerMeasure} from './engine/world-ledger.js';
 import {nwSurveyExtent} from './topography.js';
 // RU-02. One planning boundary for the existing solvers. Never persist
 // planning metadata in an archive or change a legacy recipe on admission.
@@ -5,7 +6,7 @@ import {nwRouteHearts} from './kings-roads.js';
 import {nwPlanningGround,nwPlanCapacity,nwPlanningBlocks} from './planning-ground.js';
 import {nwCreateStructureMeter,nwPhysicalEditMeter,NW_LIMITS} from './engine/world-structure.js';
 import {nwValidateRelationships} from './engine/world-relationships.js';
-import {nwEncodeNativeDocument} from './engine/world-archive.js';
+import {nwEncodeNativeDocument,nwTakeDraftInput} from './engine/world-archive.js';
 import {nwCreateEditorHost} from './engine/preview-host.js';
 import {nwTownAdmission,NW_TOWN_CONTROLS} from './engine/town-generator.js';
 import {nwHighGround} from './high-ground.js';
@@ -29,6 +30,24 @@ export function nwOpenStudioDraft(bytes){
  const host=nwCreateEditorHost();
  host.open(bytes,{studioDraft:true});
  return host;
+}
+
+// The snapshot belongs to this exact array. A copied, edited, or
+// transferred buffer falls back to the ordinary reader. Consumers treat
+// every returned document as read-only, including fallback results.
+const nwGenerationInputs=new WeakMap();
+export function nwReadGenerationDocument(city){
+ const bytes=city.bytes,entry=nwGenerationInputs.get(bytes);
+ if(entry&&entry.copy.length===bytes.length){
+  let i=0;
+  while(i<bytes.length&&bytes[i]===entry.copy[i])i++;
+  if(i===bytes.length){
+   const trace=nwLedgerMeasure.generation;
+   if(trace)trace.reads=(trace.reads??0)+1;
+   return entry.doc;
+  }
+ }
+ return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 const nwIndexedLandscape=p=>[18,19,20,21,22,23,24,25,26,27,28,29].includes(p.formatVersion);
@@ -81,22 +100,63 @@ export function nwStartGeneration(mode,p,source=null){
    }
   }
   const m=nwAdmissionMeter(after),encode=()=>nwEncodeNativeDocument(doc,m);
-  const bytes=indexed?nwTownAdmission(m,encode):encode(),host=nwCreateEditorHost();
-  host.open(bytes,{studioDraft:mode==='landscape'});
-  if(checkEditor)checkEditor(host);
-  const view=host.view(),counts={bands:0,waters:0,buildings:0,auxiliary:0,roads:0,parcels:0};
-  for(const e of view.document.project.world.entities){
-   if(e.kind==='terrainBand')counts.bands++;
-   if(e.kind==='waterBody')counts.waters++;
-   if(e.kind==='road')counts.roads++;
-   if(e.kind==='parcel')counts.parcels++;
-   if(e.kind==='building'){counts.buildings++;if(e.payload.functionalClass==='decorative')counts.auxiliary++;}
+  const trace=nwLedgerMeasure.generation,start=trace&&performance.now();
+  const row=trace&&(trace.candidates??=[]).length<32?{phase:trace.phase??0,entities:after.entities,relations:after.relations,probe:0,open:0,encode:0,accepted:0}:null;
+  if(row){
+   trace.candidates.push(row);
+   // Count exact identities in the same slots. Never use these counts for admission.
+   const prev=nwStudioAdmission?.roster,w=doc.project.world;
+   if(prev){
+    row.sameGeometry=w.entities.reduce((n,e,i)=>n+(e.geometry!=null&&e.geometry===prev.entities[i]?.geometry?1:0),0);
+    row.sameRelations=w.relations.reduce((n,r,i)=>n+(r===prev.relations[i]?1:0),0);
+   }
   }
-  const planning=Object.freeze({...intent,after,counts:Object.freeze(counts)});
-  nwSurveyViews.set(planning,view);
-  if(nwStudioAdmission&&!checkEditor)nwStudioAdmission.latest={host,bytes:bytes.slice()};
-  if(existing)nwPlanSources.set(planning,source);
-  return {bytes,view,planning};
+  try{
+   const bytes=indexed?nwTownAdmission(m,encode):encode();
+   const opened=trace&&performance.now();
+   if(trace){trace.admissions++;trace.encode+=opened-start;trace.encoded+=bytes.length;}
+   if(row){row.encode=opened-start;row.bytes=bytes.length;}
+   // Reuse only an untouched private view of precisely the same archive.
+   // Probes always get a fresh mutable host. No editor open enters here.
+   const prior=mode==='landscape'&&!checkEditor&&nwStudioAdmission?.latest;
+   const reuse=prior&&prior.bytes.length===bytes.length&&bytes.every((v,i)=>v===prior.bytes[i]);
+   const host=reuse?prior.host:nwCreateEditorHost();
+   if(!reuse)host.open(bytes,{studioDraft:mode==='landscape'});
+   const probed=trace&&performance.now();
+   if(trace){trace.open+=probed-opened;trace[reuse?'hits':'misses']++;}
+   if(row){row.open=probed-opened;row.reuse=reuse?1:0;}
+   // Remember the original input before an edit probe can move a house.
+   const input=nwStudioAdmission&&mode==='landscape'&&!reuse?nwTakeDraftInput(host.view()):null;
+   const probeStart=trace&&performance.now();
+   if(checkEditor)checkEditor(host);
+   if(trace&&checkEditor){
+    const elapsed=performance.now()-probeStart;
+    trace.probe+=elapsed;if(row)row.probe=elapsed;
+   }
+   const view=host.view(),counts={bands:0,waters:0,buildings:0,auxiliary:0,roads:0,parcels:0};
+   for(const e of view.document.project.world.entities){
+    if(e.kind==='terrainBand')counts.bands++;
+    if(e.kind==='waterBody')counts.waters++;
+    if(e.kind==='road')counts.roads++;
+    if(e.kind==='parcel')counts.parcels++;
+    if(e.kind==='building'){counts.buildings++;if(e.payload.functionalClass==='decorative')counts.auxiliary++;}
+   }
+   const planning=Object.freeze({...intent,after,counts:Object.freeze(counts)});
+   nwSurveyViews.set(planning,view);
+   const save=nwStudioAdmission&&mode==='landscape'&&!checkEditor&&!reuse;
+   const copy=input||save?bytes.slice():null;
+   if(row&&input)nwStudioAdmission.roster=input.project.world;
+   if(input)nwGenerationInputs.set(bytes,{doc:input,copy});
+   if(save)nwStudioAdmission.latest={host,bytes:copy};
+   if(existing)nwPlanSources.set(planning,source);
+   if(row)row.accepted=1;
+   return {bytes,view,planning};
+  }catch(error){
+   if(row)row.failure=error?.diagnostic?.code==='RESOURCE_EXHAUSTED'?1:error?.diagnostic?.code==='GEOMETRIC_CONFLICT'?2:3;
+   throw error;
+  }finally{
+   if(row){row.work=m.snapshot().spent;row.total=performance.now()-start;}
+  }
  }
  return Object.freeze({intent,ground,settle,admit});
 }

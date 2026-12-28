@@ -142,7 +142,10 @@ canvas.addEventListener('pointerup',e=>{
     return;
    }
    if(g.base===host.view()&&g.target===selectedIds&&(g.dx||g.dy)){
-    if(preview())commitRoutineGesture(g.target);
+    let ok;
+    preview.release=el('nw-auto-commit-gesture').checked?g.target:null;
+    try{ok=preview()}finally{preview.release=null}
+    if(ok)commitRoutineGesture(g.target);
     else if(g.prior){
      // A failed refinement must not visually reset a valid earlier review.
      // Re-review the old intent from the accepted world; never reuse stale

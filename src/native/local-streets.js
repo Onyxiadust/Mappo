@@ -1,3 +1,4 @@
+import {nwGrowEdges,nwServedStreets} from './settlement-expansion.js';
 // Reformation VII. Settlement outlines follow the clear survey cells.
 // Keep the full local road inside that surface. Never split a highway or
 // borrow a bridge landing without checking its actual corridor.
@@ -32,7 +33,7 @@ function nwWardOutline(ring,hub,hubs){
  return ring.some((a,i)=>nwBlockDistance(a,ring[(i+1)%ring.length])<=.012)?null:ring;
 }
 
-function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill){
+export function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill){
  const draw=(key,part)=>nwDiversityWord(seed,'districts',c.id+':'+key,part)/4294967296;
  const half=c.width/2,space=c.reach,shape=[{outer:c.outer,holes:[]}];
  const inside=a=>nwGeometryPointLocation(a,shape,nwCreateStructureMeter())==='inside';
@@ -51,9 +52,14 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
  const len=nwBlockDistance(v,c)||1,ux=(v.x-c.x)/len,uy=(v.y-c.y)/len;
  const spacing=c.hub===undefined?(c.role==='Regional center'?34:c.height?43:39):
   c.role==='Capital'?30:c.hub||c.town?34:c.satellite?38:c.height?43:41;
- const roadSpacing=refill?.settings?1+(50-refill.settings.roads)/125:1;
- const pitch=Math.min(half*.78,scale*spacing*roadSpacing);
- const extent=Math.ceil(1.42*space/pitch);
+ // A density edit surveys the available infill once. The slider chooses
+ // connected branches from that survey, never a second, rescaled grid.
+ // An explicit reroll has no previous street prefix to extend.
+ // Use the same clearance survey for non-default intensity there too.
+ const reroll=refill?.settings&&refill.settings.roads!==50;
+ const grow=refill?.grow||reroll;
+ const pitch=grow?scale*Math.min(spacing*.60,Math.max(10,half*.54)):Math.min(half*.78,scale*spacing);
+ const extent=refill?.expansion?0:Math.ceil(1.42*space/pitch);
  const nodes=[center],pairs=[],chosen=[],seen=new Set([center]);
  // When protected streets already occupy the hub, also grow branches
  // from their connected junctions. Never replace an existing junction.
@@ -78,7 +84,7 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
  }
  // Fallback rays fill small or obstructed settlements where a complete
  // block cannot fit. Clip their length to the inside of the reserve.
- const width=compact&&half<=6?1.5:Math.min(3.6,half*.46);
+ const width=refill?.expansion?2.5:compact&&half<=6?1.5:Math.min(3.6,half*.46);
  const lookup=new Map();
  if(refill)for(const a of seen)if(a.id)lookup.set(a.id,entities.get(a.id));
  for(const {road} of nearby)for(const k of [road.payload.startId,road.payload.endId])lookup.set(k,entities.get(k));
@@ -97,14 +103,14 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
   lookup.set(a.id,{kind:'junction',id:a.id,geometry:{kind:'point',position:{x:a.x,y:a.y,z:0}}});
   return a.id;
  }
- function join(a,b){
+ function join(a,b,ramp=false){
   const length=nwBlockDistance(a,b);
   if(refill&&(length<4||a.id&&b.id&&entities.has(a.id)&&entities.has(b.id)))return false;
   const clearance=nwCreateStructureMeter();
   if(c.outer.some((q,i)=>nwGeometrySegmentsNear(a,b,q,c.outer[(i+1)%c.outer.length],width/2,clearance)))return false;
   if(refill?.blocked(a,b,width))return false;
   const road={id:provisional(),kind:'road',geometry:{kind:'path',interior:[]},
-   payload:{startId:node(a),endId:node(b),width,class:'ordinary',rights:'public'}};
+   payload:{startId:node(a),endId:node(b),width,class:ramp?'ramp':'ordinary',rights:'public'}};
   const m=nwCreateStructureMeter();
   const candidates=new Set(nearby);
   visit(a,b,key=>{for(const row of blocks.get(key)??[])candidates.add(row);});
@@ -118,12 +124,16 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
   }
   const row={road,points:[a,b]};
   visit(a,b,key=>{if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(row);});
-  chosen.push({a,b,width,length});
+  chosen.push({a,b,width,length,...(ramp?{ramp:true}:{})});
   seen.add(a);seen.add(b);return true;
+ }
+ if(refill?.expansion){
+  nwGrowEdges(refill,nearby,join,width,inside,refill.vary?draw:null);
+  return {chosen:nwServedStreets(chosen),wards:[]};
  }
  // On a one-cell core use one lane along the longest clear axis.
  // Extra parallel branches would consume the only strip for homes.
- if(compact){
+ if(compact&&!grow){
   const [a,,b]=c.outer;
   const ends=[{x:b.x,y:c.y},{x:a.x,y:c.y},{x:c.x,y:b.y},{x:c.x,y:a.y}];
   ends.sort((a,b)=>nwBlockDistance(c,b)-nwBlockDistance(c,a));
@@ -137,7 +147,7 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
  // In an isolated reserve too narrow for two rows of lots between
  // parallel streets, a diagonal grid can consume all viable frontage.
  // Run a single seeded axis through the center instead.
- if(!nearby.length&&half<2*(width/2+.65+6)&&half>width/2+.65+6){
+ if(!grow&&!nearby.length&&half<2*(width/2+.65+6)&&half>width/2+.65+6){
   const horizontal=draw('free','axis')<.5;
   for(const side of [-1,1]){
    for(let length=half-width/2-.1;length>width/2;length*=.9){
@@ -170,7 +180,20 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
   }
  }
  for(const [index,e] of pairs.entries())if(!e.tried&&seen.has(e.a)&&seen.has(e.b)&&e.d<pitch*1.23&&draw(index,'loop')<.65)join(e.a,e.b);
- if(!chosen.length){
+ // Narrow pockets can have no grid node on the open side of a
+ // junction. Probe each clear direction, leaving room for frontage.
+ if(grow&&half<2*pitch){
+  for(const a of [...seen])if(entities.has(a.id)){
+   for(let i=0;i<8;i++){
+    const angle=Math.atan2(uy,ux)+i*Math.PI/4;
+    for(let d=Math.min(pitch*1.2,space);d>=Math.max(6,width*2);d*=.8){
+     const b={x:round(a.x+d*Math.cos(angle)),y:round(a.y+d*Math.sin(angle))};
+     if(inside(b)&&join(a,b))break;
+    }
+   }
+  }
+ }
+ if(!chosen.length&&!grow){
   // Try the longest clear reach first, shortening to clear the rim.
   const directions=[...c.outer].sort((a,b)=>nwBlockDistance(c,b)-nwBlockDistance(c,a));
   rays:for(const q of directions){
@@ -179,6 +202,11 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
     if(join(center,b))break rays;
    }
   }
+ }
+ if(reroll&&chosen.length){
+  // Retain the first feeder on a fresh layout for frontage.
+  const count=Math.max(1,Math.round(chosen.length*refill.settings.roads/100));
+  chosen.length=count;
  }
  if(refill)return {chosen,wards:[]};
  const hubs=[center];
@@ -194,7 +222,7 @@ function nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,compact,refill
 }
 
 export function nwLocalStreets(network,p,layouts=null){
- const source=JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
+ const source=network.refill?.document??JSON.parse(new TextDecoder().decode(network.bytes)),world=source.project.world;
  const entities=new Map(world.entities.map(e=>[e.id,e])),roads=[],baseNodes=new Map();
  // The seed point need not coincide with the polygon's centroid.
  const owners=world.entities.filter(e=>e.kind==='settlement')
@@ -241,7 +269,7 @@ export function nwLocalStreets(network,p,layouts=null){
    let block;
    if(key&&prior?.key===key)block=prior.block;
    else{
-    block=nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,c.compact,network.refill);
+    block=network.refill?.edit?{chosen:network.refill.edit.add,wards:[]}:nwNeighborhood(c,ns,nearby,baseNodes,entities,seed,scale,c.compact,network.refill);
     if(key){
      // Provisional addresses are private to this search. A different
      // number of houses in another town may consume them next time.
@@ -256,11 +284,11 @@ export function nwLocalStreets(network,p,layouts=null){
     return ids.get(a);
    }
    // A regional junction can serve lots even when no branch fits.
-   if(!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
+   if(!network.refill?.edit&&!block.chosen.length&&!baseNodes.has(c.x+','+c.y))continue;
    const group=[];streetGroups.set(c.id,group);
    for(const e of block.chosen){
     const startId=node(e.a),endId=node(e.b);
-    group.push(add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:'ordinary',rights:'public'}));
+    group.push(add('road',{kind:'path',interior:[]},{startId,endId,width:e.width,class:e.ramp?'ramp':'ordinary',rights:'public'}));
     streets++;row.roads++;length+=e.length;
    }
    if(items.length+block.wards.length>NW_LIMITS.entities)return null;
@@ -297,6 +325,13 @@ export function nwLocalStreets(network,p,layouts=null){
  function attempt(limit){
   try{return build(scale,limit);}
   catch(e){if(!nwDiagnosticCodeIs(e,'RESOURCE_EXHAUSTED')&&!nwIsCandidateRefusal(e))throw e;}
+ }
+ // A surveyed prefix has a fixed topology. Never silently drop its
+ // branches on an admission failure or retry it with the same pitch.
+ if(network.refill?.edit){
+  const result=build(scale);
+  if(!result)throw Error('Not enough record capacity for these streets.');
+  return result;
  }
  for(;;scale*=1.5){
   const fit=attempt(centers.length);

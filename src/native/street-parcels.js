@@ -10,8 +10,9 @@ import {nwAutomaticTown,nwStartGeneration} from './generation-foundation.js';
 // One seeded order per settlement, independent of the requested percentage.
 // Start near the middle, then favor sites far from the nearest occupied
 // frontage. A small fixed bias breaks symmetry without using a square grid.
-export function nwSpreadSites(sites,count,seed){
- if(count>=sites.length)return sites;
+export function nwSpreadSites(sites,count,seed,ordered=false){
+ // The density overlay needs all prefixes, including the last site.
+ if(!ordered&&count>=sites.length)return sites;
  if(!count)return [];
  let x=0,y=0;
  for(const p of sites){x+=p.x;y+=p.y;}
@@ -83,6 +84,7 @@ function nwStreetLots(network,p,world,scale,layouts){
   const compact=c.compact||nwAutomaticTown(p.regionPlan.town);
   const spans=[];
   for(const road of [...streets,...through]){
+   if(road.incline)continue; // A ramp connects streets but cannot serve driveways.
    for(let k=1;k<road.points.length;k++){
     const a=road.points[k-1],b=road.points[k];
     if(!nwFrontageNear(reserve,nwFrontageBox([a,b])))continue;
@@ -133,6 +135,8 @@ function nwStreetLots(network,p,world,scale,layouts){
      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
      const box=nwFrontageBox(outer);
+     if(refill?.edit?.zones&&!refill.edit.zones.some(b=>
+      b.l<=box.right&&b.r>=box.left&&b.t>=box.bottom&&b.b<=box.top))return false;
      if(box.left<district.left||box.right>district.right||box.bottom<district.bottom||box.top>district.top)return false;
      // Reject crowded frontage before tracing the ward. Keep exact contact
      // tests even for very thin tapered lots and touching plot corners.

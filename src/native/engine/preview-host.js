@@ -26,11 +26,11 @@ import { NwDiagnosticError,nwRequireIndependentVerification,nwDiagnosticCodeIs }
 // Private native accepted world. New world and import prepare before swap.
 // Session identity and reversible history are separate and never persisted.
 import { nwGenerateTown } from './town-generator.js';
-import { nwEncodeNativeDocument,nwWriteNativeSave,nwCreateAppearanceAdmission,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive } from './world-archive.js';
+import { nwEncodeNativeDocument,nwWriteNativeSave,nwCreateAppearanceAdmission,nwDecodeNativeDocument,nwPaletteParseText,nwEncodeCityPaletteValue,nwCheckCombinedPaletteArchive,nwPrivateDraftProject } from './world-archive.js';
 import { nwKeepSettlementHomes,nwValidateRelationships,nwWithCanonicalSeal,nwWithResearchRouteBounds,nwWithResearchRelationshipGrid,nwCreateResearchLocalRelationships,nwWithResearchLocalCandidate,nwWithResearchApplyLaw,nwWithResearchTransactionLaw } from './world-relationships.js';
 import { nwRenderPlan } from './preview-renderer.js';
 import { nwBuildTranslation } from './world-transformation.js';
-import { NW_LIMITS,nwWorldCapacity,nwCreateStructureMeter,nwPhysicalEditMeter,nwCreateResearchEditMeter,nwAssertMonotoneAllocation,nwValidateStructure } from './world-structure.js';
+import { NW_LIMITS,nwWorldCapacity,nwCreateStructureMeter,nwPhysicalEditMeter,nwCreateResearchEditMeter,nwAssertMonotoneAllocation,nwValidateStructure,nwWithDecodedRows } from './world-structure.js';
 import { nwVerifyTranslationDelta } from './world-transaction-delta.js';
 import { nwCanonicalWorldBytes,NW_ARCHIVE_LIMITS,nwCreateResearchCanonicalScribe,nwWithResearchCanonicalScribe } from './world-archive.js';
 import { nwAdministrativeImpact,nwNormalizeLandIntent,nwReserveLand,nwBuildLand,nwVerifyLandDelta,nwIsFunctionalConstruction,nwChooseFunctionalConstruction,nwBuildFunctionalConstruction,nwVerifyFunctionalConstruction } from './world-land.js';
@@ -47,6 +47,18 @@ import { nwRoadReviewContact,nwNormalizeRoadEdit,nwReserveRoadEdit,nwBuildRoadEd
 function nwHostProofEligible({road,coordinated,group,intent,reservation,allowGroupClearance}){
  return road&&intent.operation==='road-draw'||coordinated&&!intent.allowAccessLoss&&!intent.allowClearance&&!intent.allowReconstruction&&['direct','access'].includes(reservation.strategy)||group&&!intent.allowAccessLoss&&!allowGroupClearance&&['direct','same-provider','alternate-provider'].includes(reservation.strategy);
 }
+// During private staging only, the scanner created dense arrays and
+// ordinary records. Avoid an extra values array at every vertex. Keep
+// the child-first order, including repeated references in the plan.
+function nwFreezeDraftTree(v){
+ if(v&&typeof v==='object'){
+  if(Array.isArray(v)){
+   for(let i=0;i<v.length;i++)nwFreezeDraftTree(v[i]);
+  }else for(const k in v)if(Object.hasOwn(v,k))nwFreezeDraftTree(v[k]);
+  Object.freeze(v);
+ }
+ return v;
+}
 function nwHostFreeze(v,known=null){
  // Only private callsites supply a child already completely frozen in this
  // invocation, or authenticated by this meter's owned structure traversal.
@@ -54,12 +66,13 @@ function nwHostFreeze(v,known=null){
 }
 function nwHostLegacyWaterDocument(document,project,m,flags){
  const {requiredDomains,...base}=document;
- let water=false,bridge=false,appearance=false,assets=false,functionalAssets=false,scaledAssets=false,frontageAssets=false,imagery=false,imagePlacement=false,sharedImagery=false,imageWarp=false;for(const e of project.world.entities){m.spend();if(e.kind==='assetDefinition'||Object.hasOwn(e.payload,'assetDefinitionId'))assets=true;if(e.kind==='assetDefinition'&&e.payload.assetKind==='functional-building')functionalAssets=true;if(Object.hasOwn(e.payload,'assetScale'))scaledAssets=true;if(Object.hasOwn(e.payload,'assetFrontage'))frontageAssets=true;if(e.payload.imagery)imagery=true;if(e.payload.imagePlacement)imagePlacement=true;if(e.payload.imagePlacement?.warp)imageWarp=true;if(e.kind==='imageResource'||e.payload.imageResourceId)sharedImagery=true;if(e.kind==='building'&&Object.hasOwn(e.payload,'label'))flags.labels=true;if(e.kind==='terrainBand')flags.terrain=true;if(e.kind==='road'&&e.payload.class!=='ordinary')flags.ramps=true;if(e.kind==='waterBody')water=true;if(e.kind==='bridgeSpan'){bridge=true;if(Object.hasOwn(e.payload,'appearance'))appearance=true;}}
+ let water=false,bridge=false,appearance=false,assets=false,functionalAssets=false,scaledAssets=false,frontageAssets=false,imagery=false,imagePlacement=false,sharedImagery=false,imageWarp=false;for(const e of project.world.entities){m.spend();if(e.kind==='assetDefinition'||Object.hasOwn(e.payload,'assetDefinitionId'))assets=true;if(e.kind==='assetDefinition'&&e.payload.assetKind==='functional-building')functionalAssets=true;if(Object.hasOwn(e.payload,'assetScale'))scaledAssets=true;if(Object.hasOwn(e.payload,'assetFrontage'))frontageAssets=true;if(e.payload.imagery)imagery=true;if(e.payload.imagePlacement)imagePlacement=true;if(e.payload.imagePlacement?.warp)imageWarp=true;if(e.kind==='imageResource'||e.payload.imageResourceId)sharedImagery=true;if((e.kind==='building'||e.kind==='parcel')&&Object.hasOwn(e.payload,'tags'))flags.properties=true;if(e.kind==='building'&&Object.hasOwn(e.payload,'label'))flags.labels=true;if(e.kind==='terrainBand')flags.terrain=true;if(e.kind==='road'&&e.payload.class!=='ordinary')flags.ramps=true;if(e.kind==='waterBody')water=true;if(e.kind==='bridgeSpan'){bridge=true;if(Object.hasOwn(e.payload,'appearance'))appearance=true;}}
  return {...base,project,...(water||bridge||assets||imagery||base.palette?{formatVersion:2,requiredDomains:[...(water||bridge?['mappo.waters/1']:[]),...(bridge?['mappo.bridges/1']:[]),...(appearance?['mappo.bridge-appearance/1']:[]),...(assets?['mappo.assets/1']:[]),...(functionalAssets?['mappo.functional-assets/1']:[]),...(scaledAssets?['mappo.asset-scale/1']:[]),...(frontageAssets?['mappo.asset-frontage/1']:[]),...(imagery?['mappo.imagery/1']:[]),...(imagePlacement?['mappo.image-placement/1']:[]),...(sharedImagery?['mappo.shared-imagery/1']:[]),...(base.palette?['mappo.palette-city/1']:[]),...(nwHasPaletteScopes(base.palette)?['mappo.palette-scopes/1']:[]),...(nwHasPalettePaint(base.palette)?['mappo.palette-paint/1']:[]),...(nwHasPaletteBrush(base.palette,m)?['mappo.palette-brush/1']:[]),...(nwHasPaletteUpdates(base.palette,m)?['mappo.palette-updates/1']:[]),...(imageWarp?['mappo.image-warp/1']:[]),...(base.scatter?[NW_SCATTER_DOMAIN]:[])]}:{formatVersion:1}),...(base.scatter?{formatVersion:3,requiredDomains:[...(water||bridge?['mappo.waters/1']:[]),...(bridge?['mappo.bridges/1']:[]),...(appearance?['mappo.bridge-appearance/1']:[]),...(assets?['mappo.assets/1']:[]),...(functionalAssets?['mappo.functional-assets/1']:[]),...(scaledAssets?['mappo.asset-scale/1']:[]),...(frontageAssets?['mappo.asset-frontage/1']:[]),...(imagery?['mappo.imagery/1']:[]),...(imagePlacement?['mappo.image-placement/1']:[]),...(sharedImagery?['mappo.shared-imagery/1']:[]),...(base.palette?['mappo.palette-city/1']:[]),...(nwHasPaletteScopes(base.palette)?['mappo.palette-scopes/1']:[]),...(nwHasPalettePaint(base.palette)?['mappo.palette-paint/1']:[]),...(nwHasPaletteBrush(base.palette,m)?['mappo.palette-brush/1']:[]),...(nwHasPaletteUpdates(base.palette,m)?['mappo.palette-updates/1']:[]),...(imageWarp?['mappo.image-warp/1']:[]),NW_SCATTER_DOMAIN]}:{})};
 }
 function nwHostWaterDocument(document,project,m){const flags={terrain:false};let d=nwHostLegacyWaterDocument(document,project,m,flags);if(document.canvas)d={...d,formatVersion:4,requiredDomains:[...(d.requiredDomains??[]),NW_CANVAS_DOMAIN]};if(document.artwork)d={...d,formatVersion:5,requiredDomains:[...(d.requiredDomains??[]),NW_ARTWORK_DOMAIN]};if(document.matching)d={...d,formatVersion:6,requiredDomains:[...(d.requiredDomains??[]),NW_MATCHING_DOMAIN]};if(document.presetUpdates)d={...d,formatVersion:7,requiredDomains:[...(d.requiredDomains??[]),NW_PRESET_UPDATES_DOMAIN]};if(document.artworkUpdates)d={...d,formatVersion:8,requiredDomains:[...(d.requiredDomains??[]),NW_ARTWORK_UPDATES_DOMAIN]};
  if(flags.terrain)d={...d,formatVersion:flags.ramps?10:9,requiredDomains:[...(d.requiredDomains??[]),'mappo.terrain/1',...(flags.ramps?['mappo.ramps/1']:[])]};
- return flags.labels?{...d,formatVersion:11,requiredDomains:[...(d.requiredDomains??[]),'mappo.building-labels/1']}:d;}
+ if(flags.labels)d={...d,formatVersion:11,requiredDomains:[...(d.requiredDomains??[]),'mappo.building-labels/1']};
+ return flags.properties?{...d,formatVersion:Math.max(2,d.formatVersion),requiredDomains:[...(d.requiredDomains??[]),'mappo.property-tags/1']}:d;}
 function nwCanvasArchiveDelta(document,state,m,nextPreset=document.presetUpdates,admission=null){
  const {canvas,presetUpdates,...base}=document,candidate=nwHostWaterDocument({...base,...(state?{canvas:state}:{}),...(nextPreset?{presetUpdates:nextPreset}:{})},document.project,m);
  // The physical project and timestamps are unchanged by this visual edit.
@@ -202,9 +215,9 @@ export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespac
  }
  // Full admission proofs are independent of edit scopes and each other.
  // No localBase, retained seal or proof from the archive decoder.
- function admissionProof(m,run){
+ function admissionProof(m,run,staging=false){
   if(!researchAdmissionGrid)return run();
-  const token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token);
+  const token=nwCreateGeometryIndexContext(),scope=nwOpenGeometryReview(m,token,{staging});
   try{return nwWithResearchRelationshipGrid(m,run);}
   finally{scope.close();nwResetGeometryIndexContext(token);}
  }
@@ -218,19 +231,24 @@ export function nwCreatePreviewHost({saveWorkspace=null,entropy=nwSecureNamespac
   const m=nwCreateStructureMeter();
   return admissionProof(m,()=>nwCanonicalWorldBytes(project,m));
  }
- function stage(document,extra,imported=false,addedDomains){
+ function stage(document,extra,imported=false,addedDomains,privateRead=false){
   // All fallible validation, identity creation and render preparation precede publication.
   const ex=new Set(extra),w=document.project.world;
   ex.add(w.id.slice(2));ex.add(document.documentId.slice(2));
   for(const n of w.allocation.namespaces)ex.add(n.namespace);
   const session=fresh(ex);
-  const detached=nwHostFreeze(imported?document:structuredClone(document)),m=nwCreateStructureMeter();
+  const freeze=privateRead?nwFreezeDraftTree:nwHostFreeze;
+  const detached=freeze(imported?document:structuredClone(document)),m=nwCreateStructureMeter();
   const nextFacts=factMode==='off'?null:nwCreateFactCache();
-  if(nextFacts)nextFacts.registerWorld(detached.project,m);
+  if(nextFacts)nextFacts.registerWorld(detached.project,m,privateRead);
   if(factMode==='warm')nwAttachFacts(m,nextFacts);
-  if(imported)admissionProof(m,()=>nwValidateRelationships(detached.project,m));
+  // Always validate against a fresh meter, relationship grid and host
+  // facts. Only private detached generation owns this parser-built tree.
+  if(privateRead)nwWithDecodedRows(detached.project,m,nwLedgerMeasure.generation,
+   ()=>admissionProof(m,()=>nwValidateRelationships(detached.project,m),true));
+  else if(imported)admissionProof(m,()=>nwValidateRelationships(detached.project,m));
   else nwValidateRelationships(detached.project,m);
-  const plan=nwHostFreeze(nwRenderPlan(detached.project,m));
+  const plan=freeze(nwRenderPlan(detached.project,m));
   const next=Object.freeze({document:detached,plan,session,revision:revision+1,...(addedDomains?{addedDomains}:{})});
   if(editorQualifiedProfile&&!researchDoubleWork){
    const extended=w.entities.length>NW_LIMITS.entities||w.relations.length>NW_LIMITS.relations;
@@ -959,8 +977,16 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    return current===prior||sameBytes(projectBytes(current),projectBytes(prior),nwCreateStructureMeter());
   },
   open(bytes,{studioDraft=false}={}){
+   const metrics=studioDraft&&nwLedgerMeasure.generation,begin=metrics&&performance.now();
    const {document,evidence}=decodeForOpen(bytes,false,studioDraft);
-   return stage(document,[],true,evidence.addedDomains);
+   const decoded=metrics&&performance.now();
+   const privateRead=studioDraft&&editorQualifiedProfile&&entropy===nwSecureNamespace&&nwPrivateDraftProject(document);
+   const result=stage(document,[],true,evidence.addedDomains,privateRead);
+   if(metrics){
+    metrics.decode=(metrics.decode??0)+decoded-begin;
+    metrics.stage=(metrics.stage??0)+performance.now()-decoded;
+   }
+   return result;
   },
   previewScatterConversion(request){
    pending=null;const m=editMeter();let success=false;try{nwScatterValidateRequest(request,true,m);if(!accepted||accepted.revision!==request.expectedRevision||!accepted.document.scatter)throw new NwDiagnosticError('STALE_REVIEW','Scatter revision changed');const base=accepted,definition=base.document.project.world.entities.find(e=>{m.spend();return e.id===request.definitionId;});if(definition?.kind!=='assetDefinition'||definition.payload.assetKind!=='decorative-building')throw new NwDiagnosticError('INVALID_INPUT','Choose an existing decorative stamp');const derived=nwEvaluateScatter(base.document.scatter,base.document.project,m,base.document.palette??null),instance=derived.instances.find(i=>i.id===request.instanceId&&i.sourceKey===request.sourceKey);if(!instance)throw new NwDiagnosticError('INVALID_INPUT','Scatter instance absent or suppressed');const after=nwPaletteParseText(JSON.stringify(base.document.scatter),m),source=after.sources.find(s=>s.key===request.sourceKey);source.suppressed.push(instance.id);nwValidateScatterState(after,base.document.project,m,base.document.palette??null);const intent={operation:'asset-instantiate',definitionId:request.definitionId,x:instance.x,y:instance.y,angleDegrees:instance.rotationDegrees,scale:instance.scale},conversion=nwHostFreeze({request:{...request},after,instance,debt:m.snapshot().spent});success=true;return prepare(intent,'land',false,false,conversion);
@@ -1157,7 +1183,7 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    nwKeepSettlementHomes(project.world,next.project.world,next.effects,m);
    if(JSON.stringify(next.effects)!==JSON.stringify(review.effects))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed effects differ');
     if(JSON.stringify(next.policyTransfers??[])!==JSON.stringify(review.policyTransfers??[]))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Reviewed policy transfers differ');
-   const beforeBytes=nwRequireIndependentVerification(()=>canonicalApply(p.base.document.project));
+   const beforeBytes=nwLedgerMeasure(m,'history-before',()=>nwRequireIndependentVerification(()=>canonicalApply(p.base.document.project)));
    if(p.packedMove&&!accelerationClock('history-comparison',m,()=>nwHistoryMatchesBytes(p.packedMove,0,beforeBytes,m)))throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Packed history base differs');
    // Packed history retains owned chunks, not these contiguous buffers.
    // Its codec meters each hash scan, exact comparison and owned byte copy.
@@ -1169,7 +1195,13 @@ if(editorQualifiedProfile){nwAttachFacts(m,preparationBudget.facts);preparationB
    // comparison. Re-encoding the same frozen state for history can push
    // near-limit moves over budget depending on packed chunk boundaries.
    let measuredCanvas=null,measuredBytes=0;
-   if((p.buildingMove||p.movementProof||p.land&&['terrain-height','building-label'].includes(review.intent.operation))&&stableCanvasTargets(p.base.document,next.project,m)){
+   // Only the existing bank moved. No targets, water family or bridge
+   // settings can change. Each side checks its own reconstructed effects.
+   const riverOnly=review.intent.operation==='automatic-crossing'&&review.intent.edit?.operation==='container-reshape'&&
+    next.effects.length===1&&next.effects[0].kind==='waterBody'&&next.effects[0].action==='reshape'&&
+    next.effects[0].id===review.intent.edit.targetId;
+   if((riverOnly||p.buildingMove||p.movementProof||p.land&&['terrain-height','building-label'].includes(review.intent.operation))&&stableCanvasTargets(p.base.document,next.project,m)){
+    if(riverOnly)nwLedgerMeasure.watch?.count('riverCanvas');
     if(review.canvasState!==p.base.document.canvas)throw new NwDiagnosticError('INTERNAL_VERIFICATION_DEFECT','Physical appearance identity differs');
    }else if(p.base.document.canvas||p.placementRoof){const checked=nwValidateCanvas(placementCanvas(nwCanvasAfterPhysical(p.base.document.canvas,p.base.document.project,next.project,review.intent,next.effects,m,p.reservation?.reservation?.addresses??p.reservation?.addresses??[]),review.intent,next.effects,p.placementRoof),next.project,m,scatterBase.palette??null,scatterBase.scatter??null);const encoded=nwEncodeCityPaletteValue(checked.state,m);
     measuredCanvas=checked.state;measuredBytes=encoded.length;

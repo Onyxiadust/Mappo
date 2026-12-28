@@ -1,18 +1,19 @@
 import {nwCreateCommandButtons} from './preview-editor-commands.js';
 // Read-only projection of accepted selection data. Numeric edits stay in tools.
 export function nwInspectorFacts(info,roots,world){
+ const title=value=>String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ').toLowerCase().replace(/^./,c=>c.toUpperCase());
  const number=n=>Number(n.toFixed(3)).toString(),point=p=>number(p.x)+', '+number(p.y)+' m';
- if(!info){if(!roots.length)return [['Selection','Click an object on the map']];const counts=new Map();for(const e of roots)counts.set(e.kind,(counts.get(e.kind)||0)+1);return [['Selection',roots.length+' objects'],['Kinds',[...counts].map(([k,n])=>n+' '+k).join(' · ')]];}
- const g=info.geometry,p=info.payload,rows=[['Type',info.kind],['Origin',info.origin]];
+ if(!info){if(!roots.length)return [['Selection','Click an object on the map']];const counts=new Map();for(const e of roots)counts.set(e.kind,(counts.get(e.kind)||0)+1);return [['Selection',roots.length+' objects'],['Kinds',[...counts].map(([k,n])=>n+' '+title(k)).join(' · ')]];}
+ const g=info.geometry,p=info.payload,rows=[['Type',title(info.kind)],['Origin',info.origin==='authored'?'Hand placed':title(info.origin)]];
  if(g.position)rows.push(['Position',point(g.position)]);
  if(g.transform)rows.push(['Position',point(g.transform)],['Rotation',number(g.transform.rotation*180/Math.PI)+'°']);
- if(info.kind==='road')rows.push(['Width',number(p.width)+' m'],['Interior controls',String(g.interior.length)],['Endpoints','2 junctions']);
- if(info.kind==='junction')rows.push(['Incident roads',String(world.entities.filter(e=>e.kind==='road'&&(e.payload.startId===info.id||e.payload.endId===info.id)).length)]);
- if(g.polygons)rows.push(['Footprint',g.polygons.length+' part(s) · '+g.polygons.reduce((n,q)=>n+q.outer.length,0)+' exterior vertices']);
+ if(info.kind==='road')rows.push(['Width',number(p.width)+' m'],['Bends',String(g.interior.length)],['Endpoints','2 junctions']);
+ if(info.kind==='junction')rows.push(['Connected roads',String(world.entities.filter(e=>e.kind==='road'&&(e.payload.startId===info.id||e.payload.endId===info.id)).length)]);
+ if(g.polygons)rows.push(['Footprint',g.polygons.length+(g.polygons.length===1?' part':' parts')+' · '+g.polygons.reduce((n,q)=>n+q.outer.length,0)+' exterior vertices']);
  if(info.kind==='waterBody')rows.push(['Water type',p.waterKind],['Name',p.name]);
  if(p.height!==undefined)rows.push(['Height',number(p.height)+' m']);
- if(p.functionalClass)rows.push(['Function',p.functionalClass]);
- rows.push(['Relationships',String(info.relations.length)],['Direct locks',info.locks.length?info.locks.join(', '):'None']);
+ if(p.functionalClass)rows.push(['Building type',p.functionalClass==='access-required'?'Functional':'Decorative']);
+ rows.push(['Links',String(info.relations.length)],['Locks',info.locks.length?info.locks.map(title).join(', '):'None']);
  return rows;
 }
 
@@ -47,7 +48,13 @@ export function nwCreateContextualInspector(doc,{aside,details}){
  `;doc.head.append(style);
  return Object.freeze({
   connect(commands){
-   surface=nwCreateCommandButtons(doc,actions,'nw-inspector-',commands,id=>commands.run(id));
+   // The compact editor has its own Add, layer and settings panels.
+   // Do not reopen the retired tool drawer through an object's detail view.
+   const drawer=new Set(['api-playground','workspace','groups','land','protections','road-create']);
+   const available=doc.defaultView.location.search==='?layout=full-controls'?commands:{
+    ids:commands.ids.filter(id=>!drawer.has(id)),describe:id=>commands.describe(id)
+   };
+   surface=nwCreateCommandButtons(doc,actions,'nw-inspector-',available,id=>commands.run(id));
    for(const button of surface.buttons)(primaryIds.has(button.dataset.command)?primary:secondary).append(button);
   },
   render(info,roots,world,isAdvanced){

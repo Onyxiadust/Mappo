@@ -42,26 +42,39 @@ export function householdChoices(profile,roll,trees,shore){
 }
 
 export function householdRank(available,profile,placed,roll,theme){
+ // Failure to fit a particular item causes another ranking pass with
+ // the same household. Only the placed-neighbor multiplier can change
+ // inside placementWeight. The seeded draw also stays fixed by item.
+ const ranks=profile.ranks??=new Map();
+ const tree=placed.some(o=>yardTrees.has(o.kind)),flower=placed.some(o=>blooms.includes(o.kind));
+ const dining=placed.some(o=>o.kind==='dining'||o.kind==='picnic');
+ const seated=placed.some(o=>o.kind==='chair'||o.kind==='stool');
  let best=null,first=Infinity;
  for(const k of available){
   const rule=placementTags[k];
-  if(placed.some(o=>yardTrees.has(o.kind))&&yardTrees.has(k))continue;
-  if(placed.some(o=>blooms.includes(o.kind))&&blooms.includes(k))continue;
-  if(placed.some(o=>['dining','picnic'].includes(o.kind))&&['dining','picnic'].includes(k))continue;
+  if(tree&&yardTrees.has(k))continue;
+  if(flower&&blooms.includes(k))continue;
+  if(dining&&(k==='dining'||k==='picnic'))continue;
   const paired=placed.some(o=>rule.near.includes(o.kind));
-  let weight=placementWeight(rule,profile,placed);
+  let rank=ranks.get(k);
+  if(!rank){
+   const base=placementWeight(rule,profile,[]);
+   rank={base,draw:base?-Math.log(Math.max(1e-10,roll('pick-'+k))):0};
+   ranks.set(k,rank);
+  }
+  let weight=rank.base*(paired?4:1);
   if(!weight)continue;
   if(theme.has(k))weight*=4;
   if(theme.lead===k&&!placed.length)weight*=100;
   if(theme.cargo&&placed.length&&['crate','cask'].includes(k))weight*=6;
   if(k==='chair'||k==='stool'){
-   if(!paired||placed.some(o=>o.kind==='chair'||o.kind==='stool'))continue;
+   if(!paired||seated)continue;
    weight*=2;
   }
   if(k==='hideframe'||k==='fishnet')weight*=8;
   // Give full-size furnishings a chance before small items fill the site.
   if(!placed.length&&lifeSizes[k]?.[0]>=1.6)weight*=2;
-  const score=-Math.log(Math.max(1e-10,roll('pick-'+k)))/weight;
+  const score=rank.draw/weight;
   if(score<first){best=k;first=score}
  }
  return best;

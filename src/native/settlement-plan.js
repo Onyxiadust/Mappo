@@ -140,7 +140,8 @@ function reserve(grid,a,capacity,preferHigh,frontier,tune){
   chosen.forEach(exclude);
   for(const s of ranked){
    if(occupied.has(s.i)||blocked.has(s.i))continue;
-   const radius=Math.floor(Math.min(s.span/size,spacing/size*(.18+.34*draw(s,'scale')**(2**((tune.sizes??0)/60))))/2);
+   const desired=spacing*(.18+.34*draw(s,'scale')**(2**((tune.sizes??0)/60)));
+   const radius=Math.floor(Math.min(s.span,desired)/(2*size));
    let r=0;
    occupied.add(s.i);
    rings:for(let d=1;d<=radius;d++){
@@ -155,7 +156,7 @@ function reserve(grid,a,capacity,preferHigh,frontier,tune){
     for(const j of ring)occupied.add(j);
     r=d;
    }
-   chosen.push({...s,width:(2*r+1)*size,pinned:!!a.pin&&!chosen.length});
+   chosen.push({...s,desired,width:(2*r+1)*size,pinned:!!a.pin&&!chosen.length});
    if(chosen.length===target)break;
    exclude(s);
   }
@@ -202,17 +203,28 @@ function reserve(grid,a,capacity,preferHigh,frontier,tune){
    c.axis=nwGrowthAxis(grid,c);
    if(frontier)c.follow=true;
   }
-  Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key)));
+  // Keep the center reservation on clear ground. Only the outer fan can
+  // extend toward another dry shelf with a surveyed road approach.
+  const span=nwAutomaticTown(a.town)?chosen[c.id-1].desired:0;
+  Object.assign(c,nwSettlementOutline(c,grid,occupied,key=>draw(c,key),span));
  }
  return {centers,requested};
 }
 
 // A radial fan allows inlets while keeping the center connected. Each
-// triangle must fit entirely on unclaimed cells of this dry surface.
+// triangle must fit entirely on unclaimed, dry cells.
 // Checking its bounding rectangle is conservative at diagonal shores.
-function nwSettlementOutline(c,grid,occupied,draw){
+function nwSettlementOutline(c,grid,occupied,draw,span){
  const {cols,rows,sites,size}=grid,u=c.i%cols,v=Math.floor(c.i/cols);
  const half=c.width/2,patch=sites[c.i].patch;
+ const approaches=[];
+ if(span)for(const {from,to,mode} of grid.ramps){
+  if(mode!=='road'||occupied.has(from)||occupied.has(to))continue;
+  const a=sites[from],b=sites[to],other=a.patch===patch?b:b.patch===patch?a:null;
+  if(!other)continue;
+  const x=other.x-c.x,y=other.y-c.y;
+  if(Math.hypot(x,y)<=Math.max(span,c.width))approaches.push({x,y});
+ }
  const used=new Set();
  function clear(a,b,claim=false){
   const cell=t=>Math.floor(t/size+.5);
@@ -221,7 +233,11 @@ function nwSettlementOutline(c,grid,occupied,draw){
   if(left<0||right>=cols||low<0||high>=rows)return false;
   for(let y=low;y<=high;y++)for(let x=left;x<=right;x++){
    const j=y*cols+x;
-   if(sites[j]?.patch!==patch||occupied.has(j))return false;
+   if(occupied.has(j))return false;
+   if(sites[j]?.patch!==patch){
+    const q=grid.cells[j];
+    if(!approaches.length||q.water||q.occupied||q.road||!(q.kind==='clear'||q.kind==='rim'))return false;
+   }
    if(claim)used.add(j);
   }
   return true;
@@ -233,7 +249,13 @@ function nwSettlementOutline(c,grid,occupied,draw){
   const t=turn*(i+.4*(draw('angle'+i)-.5))/n;
   const r=half*(1.18+.16*Math.cos(3*t+phase)+.46*(draw('radius'+i)-.5));
   const x=r*stretch*Math.cos(t),y=r/stretch*Math.sin(t);
-  return {x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};
+  const ray={x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};
+  // Recover the requested radius in the direction of a potential pass.
+  // Ordinary directions still use the actual clear core width.
+  if(span>c.width&&approaches.some(q=>q.x*ray.x+q.y*ray.y>.8*Math.hypot(q.x,q.y)*Math.hypot(ray.x,ray.y))){
+   ray.x*=span/c.width;ray.y*=span/c.width;
+  }
+  return ray;
  });
  const point=(r,f)=>({x:Math.round(r.x*f*1000)/1000,y:Math.round(r.y*f*1000)/1000});
  // Start inside the reserved core. Extend a ray only if both incident

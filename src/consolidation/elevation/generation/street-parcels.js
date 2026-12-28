@@ -1,6 +1,6 @@
 // street parcels · street-parcels.js
 import {
-  nwAutomaticTown, nwCreateStructureMeter, nwDiversityWord, nwFrontageBox, nwFrontageNear, nwGeoRoadHitsPolygon,
+  guard, nwAutomaticTown, nwCreateStructureMeter, nwDiversityWord, nwFrontageBox, nwFrontageNear, nwGeoRoadHitsPolygon,
   nwGeometryPathHitsPolygons, nwGeometryPointLocation, nwGeometryPolygonsContact, nwGeometrySegmentsNear,
   nwSegmentRelation,
 } from "mappo:native";
@@ -26,6 +26,10 @@ export function nwStreetLots(network,p,world,scale,layouts){
  const existing=network.plan.areas.filter(a=>a.kind==='building'||a.kind==='parcel').map(a=>({
   ...nwFrontageBox(a.polygons.flatMap(p=>p.outer)),polygons:a.polygons
  }));
+ const automatic=nwAutomaticTown(p.regionPlan.town);
+ // Existing properties are checked via the local shortlist below.
+ const terrain=automatic&&!network.refill?guard({paths:[],areas:network.plan.areas.filter(a=>
+  a.kind==='terrainBand'||a.kind==='waterBody')},p):null;
  const groups=[];
  let ri=roads.length-local.streets,wi=0;
  for(const row of local.rows){
@@ -47,9 +51,10 @@ export function nwStreetLots(network,p,world,scale,layouts){
    });
    return {...nwFrontageBox(d.polygons.flatMap(p=>p.outer)),edges,ward:d};
   });
-  const compact=c.compact||nwAutomaticTown(p.regionPlan.town);
+  const compact=c.compact||automatic;
   const spans=[];
   for(const road of [...streets,...through]){
+   if(road.incline)continue; // A ramp connects streets but cannot serve driveways.
    for(let k=1;k<road.points.length;k++){
     const a=road.points[k-1],b=road.points[k];
     if(!nwFrontageNear(reserve,nwFrontageBox([a,b])))continue;
@@ -72,7 +77,8 @@ export function nwStreetLots(network,p,world,scale,layouts){
   // Cache just this reserve's frontage. Routes include access paths and
   // bridge decks. Building polygons matter even when only a wing changed.
   const key=layouts&&!refill?JSON.stringify([c,p.regionPlan.parcelSeed,p.regionPlan.town==='auto',
-   p.regionPlan.density?.[c.id]??p.regionPlan.density?.[0],compact,scale,districts,spans,nearby,taken]):null;
+   p.regionPlan.density?.[c.id]??p.regionPlan.density?.[0],compact,automatic,scale,districts,spans,nearby,taken,
+   terrain&&network.plan.areas.filter(a=>a.kind==='terrainBand'||a.kind==='waterBody').map(a=>a.polygons)]):null;
   const prior=layouts?.get(c.id);
   if(key&&prior?.key===key){groups[groups.length-1]=prior.lots;continue;}
   // A refill tries many adjacent stations against the same growing row.
@@ -81,7 +87,7 @@ export function nwStreetLots(network,p,world,scale,layouts){
   let windowBox,scanned=0;
   const close=[];
   function contacts(box,occupied){
-   if(!refill||occupied!==lots||lots.length<32)return occupied;
+   if(occupied!==lots||lots.length<32)return occupied;
    if(!windowBox||box.left<windowBox.left||box.right>windowBox.right||
       box.bottom<windowBox.bottom||box.top>windowBox.top){
     windowBox={left:box.left-24,right:box.right+24,bottom:box.bottom-24,top:box.top+24};
@@ -95,7 +101,9 @@ export function nwStreetLots(network,p,world,scale,layouts){
   }
   const round=x=>Math.round(x*1000)/1000||0;
   for(const infill of (compact?[false,true,'ledge','cottage']:[false,true,'ledge']))for(const [j,{road,a,k:segment,ux,uy,verge,lo,hi,hill}] of spans.entries()){
-   if(infill==='ledge'&&!hill)continue;
+   // Compact infill is useful on flat streets too. It runs after the
+   // varied full-sized properties and the normal gap survey.
+   if(infill==='ledge'&&!hill&&!automatic)continue;
    const usable=hi-lo-2*verge;
    for(const side of [1,-1]){
     const key=row.center+':'+j+':'+side;
@@ -104,8 +112,33 @@ export function nwStreetLots(network,p,world,scale,layouts){
     // Width and depth retries keep one road station. Cache just its
     // ward lookup, including misses. Replay the work for a successful
     // lookup on each new candidate's meter. Occupancy is always live.
+    // Index previously accepted front edges on this exact side of the
+    // same straight segment. All are at least 4 m wide and 3.25 m deep.
+    // A 5 cm common interval still overlaps inside the lots after 1 mm
+    // rounding and rear taper. Near misses use the full contact test.
+    const fronts=[];
+    let cursor=0;
+    function occupiedFront(mid,w){
+     for(;cursor<lots.length;cursor++){
+      const l=lots[cursor];
+      if(l.road!==road||l.segment!==segment||l.side!==side)continue;
+      // Accepted lots on one side have disjoint front edges. Keep
+      // their center stations ordered across infill passes.
+      let i=fronts.length;
+      while(i&&fronts[i-1].mid>l.mid)i--;
+      fronts.splice(i,0,l);
+     }
+     let lo=0,hi=fronts.length;
+     while(lo<hi){
+      const i=(lo+hi)>>>1,l=fronts[i];
+      if(Math.abs(l.mid-mid)<l.w+w-.05)return true;
+      if(l.mid<mid)lo=i+1;else hi=i;
+     }
+     return false;
+    }
     let station;
     function place(mid,w,h,taper,order,occupied=lots){
+     if(occupied===lots&&infill&&occupiedFront(mid,w))return false;
      if(station?.mid===mid&&!station.district)return false;
      const m=nwCreateStructureMeter();
      if(station?.mid!==mid){
@@ -120,6 +153,8 @@ export function nwStreetLots(network,p,world,scale,layouts){
      const outer=[at(mid-side*w,verge),at(mid+side*w,verge),
       at(mid+side*w*taper,verge+h),at(mid-side*w*taper,verge+h)];
      const box=nwFrontageBox(outer);
+     if(refill?.edit?.zones&&!refill.edit.zones.some(b=>
+      b.l<=box.right&&b.r>=box.left&&b.t>=box.bottom&&b.b<=box.top))return false;
      if(box.left<district.left||box.right>district.right||box.bottom<district.bottom||box.top>district.top)return false;
      // Reject crowded frontage before tracing the ward. Keep exact contact
      // tests even for very thin tapered lots and touching plot corners.
@@ -144,12 +179,14 @@ export function nwStreetLots(network,p,world,scale,layouts){
       nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)))return false;
      if(occupied.some(l=>nwFrontageNear(l,entry)&&nwGeometryPathHitsPolygons(approach,.5,l.polygons,m)||
       nwFrontageNear(l.entry,box)&&nwGeometryPathHitsPolygons(l.approach,.5,polygons,m)))return false;
+     if(terrain?.unsafe(polygons))return false;
      return {...box,entry,approach,polygons,place,w,h,owner:ward.id,center:c.id,order,road,segment,side,mid};
     }
     if(infill==='ledge'){
      // Fill residual gaps only after the ordinary lots have first choice.
      for(let x=lo+2.1;x+2.1<hi;x+=.5){
-      const lot=place(x,2,5.5,1,draw('ledge'+x))||place(x,2,4.5,1,draw('ledge'+x));
+      const order=draw('ledge'+x);
+      const lot=place(x,2,5.5,1,order)||place(x,2,4.5,1,order);
       if(lot){lots.push(lot);x+=3.85;}
      }
      continue;
@@ -179,7 +216,7 @@ export function nwStreetLots(network,p,world,scale,layouts){
       if(!lot)continue;
       const order=draw('gap'+x);lot.order=order;
       let width=5;
-      const target=scale*(hill?7+draw('width'+x)*4:9+draw('width'+x)*6),depth=10+draw('length'+x)*10;
+      const target=scale*(hill?7+draw('width'+x)*4:automatic?7.5+draw('width'+x)*5:9+draw('width'+x)*6),depth=10+draw('length'+x)*10;
       while(width+1<=target&&x+width+1<hi){
        const half=(width+1)/2,next=place(x+half,half,6,1,order);
        if(!next)break;
@@ -195,7 +232,7 @@ export function nwStreetLots(network,p,world,scale,layouts){
      continue;
     }
     if(usable<=0)continue;
-    const count=Math.max(1,Math.round(usable/(scale*(hill?6.8+draw('pitch')*3.4:9+draw('pitch')*6))));
+    const count=Math.max(1,Math.round(usable/(scale*(hill?6.8+draw('pitch')*3.4:automatic?7.5+draw('pitch')*5:9+draw('pitch')*6))));
     const step=usable/count;
     let start=lo+verge;
     for(let i=0;i<count;i++){

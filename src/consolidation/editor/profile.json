@@ -17,6 +17,16 @@
     ]
   },
   {
+    "native": "src/native/engine/world-ledger.js",
+    "modules": [
+      "diagnostics/ledger.js"
+    ],
+    "provide": [
+      "nwLedgerMeasure"
+    ],
+    "declare": []
+  },
+  {
     "native": "src/native/engine/preview-renderer.js",
     "modules": [
       "render/feedback.js",
@@ -130,6 +140,8 @@
       "redraw/bounds.js",
       "redraw/damage.js",
       "redraw/restore.js",
+      "controls/nudges.js",
+      "redraw/draft.js",
       "redraw/present.js",
       "render/scene.js",
       "picking/hits.js",
@@ -142,7 +154,12 @@
       "picking/leave.js",
       "selection/permissions.js",
       "selection/filter.js",
-      "cards/actions.js"
+      "cards/actions.js",
+      "diagnostics/storage.js",
+      "diagnostics/failures.js",
+      "diagnostics/feedback.js",
+      "diagnostics/panel.js",
+      "diagnostics/recorder.js"
     ],
     "provide": [
       "nwMountPreview/yardUI",
@@ -200,6 +217,12 @@
       {
         "before": "nwMountPreview/paintScene",
         "add": [
+          "nwMountPreview/watchStorage",
+          "nwMountPreview/watchFailures",
+          "nwMountPreview/watchFeedback",
+          "nwMountPreview/watchPanel",
+          "nwMountPreview/royalWatch",
+          "nwMountPreview/keyboardMotion",
           "nwMountPreview/stillArt",
           "nwMountPreview/lastInk",
           "nwMountPreview/inkBounds",
@@ -207,6 +230,7 @@
           "nwMountPreview/planInk",
           "nwMountPreview/visibleInkEdges",
           "nwMountPreview/restoreInk",
+          "nwMountPreview/presentDraft",
           "nwMountPreview/@canvas.addEventListener:contextlost#stillArt",
           "nwMountPreview/presentEditor"
         ]

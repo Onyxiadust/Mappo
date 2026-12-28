@@ -2,14 +2,16 @@
 import {
   accept, bottom, button, candidate, canvas, chosen, comparisonFrame, currentRecipe, detailFrame,
   display, fitted, inspection, make, message, nature, overviewFrame, paint, pixelLimit, projectFrame,
-  proposal, rebuilding, releaseFrames, validFrame,
+  epoch, frame, localLock, previewAdvice, progress, proposal, rebuilding, releaseFrames, validFrame,
 } from "mappo:context";
 import {
   decoratedWorld, nwDrawStudioScene,
 } from "./preview.js";
 import {
-  nwCommitForests, nwStudioRunner,
+  nwCommitForests, nwStudioRunner, nwLedgerMeasure,
 } from "mappo:native";
+
+import {yardModel} from "../model/frame.js";
 
 export let decorationDensity=70;
 
@@ -17,7 +19,7 @@ export function viewport(){
   const w=canvas.clientWidth*2,h=canvas.clientHeight*2;
   if(!w||!h)return null;
   const scale=Math.min(1,Math.sqrt(pixelLimit/(w*h)));
-  return {w:Math.max(1,Math.floor(w*scale)),h:Math.max(1,Math.floor(h*scale)),mode:display.value,density:decorationDensity};
+  return {w:Math.max(1,Math.floor(w*scale)),h:Math.max(1,Math.floor(h*scale)),mode:display,density:decorationDensity};
  }
 
 export const runner=nwStudioRunner((scene,image,{mode,camera,density})=>{
@@ -32,13 +34,35 @@ export const runner=nwStudioRunner((scene,image,{mode,camera,density})=>{
   else overviewFrame={scene,image,mode};
  });
 
-export const use=button(bottom,'earth-use','Use world',()=>{
-  if(!candidate)return;
+export const use=button(bottom,'earth-use','Use world',async()=>{
+  if(!candidate||use.disabled||rebuilding)return;
+  const source=candidate,ticket=epoch,job=progress.start('Preparing your map');
+  localLock('install');
   try{
-   const ready=nwCommitForests(candidate);
-   if(!accept(decoratedWorld(ready.bytes,decorationDensity,{bounds:ready.recipe}),JSON.stringify(currentRecipe()),inspection?.source===candidate?chosen?.entity:null))
-    message.textContent='The open map changed. Reopen Generation Studio.';
-  }catch(error){message.textContent='The map could not be opened. '+error.message;}
+   await job.step(0,'Preparing your map','Checking the world before opening it in the editor.');
+   if(ticket!==epoch||candidate!==source||!job.current()||use.disabled||frame.inert)return;
+   const start=performance.now(),ready=nwCommitForests(candidate);
+   let hint=null;
+   const prepared=runner.take(ready,viewport(),value=>{hint=value;});
+   const bytes=prepared??decoratedWorld(ready.bytes,decorationDensity,{bounds:ready.recipe});
+   const built=performance.now();
+   // A pending confirmation or an exception must not leave an old
+   // preview attached to a future map. The yard model verifies the key.
+   let used=false;
+   yardModel.pending=hint;
+   try{
+    if(!accept(bytes,JSON.stringify(currentRecipe()),inspection?.source===candidate?chosen?.entity:null))
+     message.textContent='The open map changed. Reopen Generation Studio.';
+    used=!!hint&&yardModel.pending===null;
+   }finally{yardModel.pending=null;}
+   const end=performance.now();
+   nwLedgerMeasure.watch?.studio('handoff',{total:end-start,plant:built-start,open:end-built,yardReuse:used?1:0,reuse:prepared?1:0,bytes:bytes.length});
+  }catch(error){
+   if(job.current())message.textContent='Could not open this world. '+previewAdvice(error);
+  }finally{
+   if(job.current())progress.clear();
+   if(rebuilding==='install'&&ticket===epoch)localLock(false);
+  }
  },'primary');
 
 export function overviewFor(scene){
@@ -46,9 +70,9 @@ export function overviewFor(scene){
   if(!validFrame(overviewFrame,scene,w,h)){
    const image=canvas.ownerDocument.createElement('canvas');
    image.width=w;image.height=h;
-   nwDrawStudioScene(scene,image.getContext('2d'),fitted(scene,w,h),w,h,display.value,decorationDensity);
+   nwDrawStudioScene(scene,image.getContext('2d'),fitted(scene,w,h),w,h,display,decorationDensity);
    overviewFrame?.image.close?.();
-   overviewFrame={scene,image,mode:display.value};
+   overviewFrame={scene,image,mode:display};
   }
   return overviewFrame.image;
  }
@@ -70,12 +94,12 @@ export function artwork(scene,ctx,camera,w,h,moving){
    if(detailFrame&&camera.zoom>=detailFrame.camera.zoom*.75)
     projectFrame(ctx,detailFrame.image,detailFrame.camera,camera,w,h);
   }else{
-   const data=nwDrawStudioScene(scene,ctx,camera,w,h,display.value,decorationDensity);
+   const data=nwDrawStudioScene(scene,ctx,camera,w,h,display,decorationDensity);
    if(w*h<=pixelLimit){
     detailFrame?.image.close?.();
     const image=detailFrame?.image.getContext?detailFrame.image:canvas.ownerDocument.createElement('canvas');
     image.width=w;image.height=h;image.getContext('2d').drawImage(canvas,0,0);
-    detailFrame={scene,image,camera,mode:display.value};
+    detailFrame={scene,image,camera,mode:display};
    }
    return data;
   }

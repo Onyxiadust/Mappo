@@ -50,7 +50,7 @@ export function nwStudioSections({side,make,button,prefix='earth'}){
 }
 
 // Apply the same transform to drawing and survey hit testing.
-export function nwStudioCamera({canvas,stage,row,button,paint}){
+export function nwStudioCamera({canvas,stage,row,button,paint,pan}){
  let factor=1,dx=0,dy=0,drag,frame,settle,worldZoom=1,initial=true;
  const controls=row(stage,'map-zoom');
  function reset(){
@@ -68,7 +68,7 @@ export function nwStudioCamera({canvas,stage,row,button,paint}){
   clearTimeout(settle);
   if(!frame)frame=requestAnimationFrame(()=>{
    frame=null;paint(true);
-   settle=setTimeout(()=>paint('settled'),150);
+   settle=setTimeout(()=>paint('settled'),40);
   });
  }
  button(controls,'earth-out','−',()=>zoom(.8)).setAttribute('aria-label','Zoom out');
@@ -87,7 +87,7 @@ export function nwStudioCamera({canvas,stage,row,button,paint}){
   if(!drag||!canvas.hasPointerCapture(e.pointerId))return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   if(!drag.moved&&Math.hypot(x,y)<4)return;
-  drag.moved=true;dx=drag.dx+x;dy=drag.dy+y;redraw();
+  pan?.();drag.moved=true;dx=drag.dx+x;dy=drag.dy+y;redraw();
  };
  canvas.addEventListener('click',e=>{if(drag?.moved)e.stopImmediatePropagation();drag=null;},true);
  canvas.onpointercancel=()=>{drag=null;};

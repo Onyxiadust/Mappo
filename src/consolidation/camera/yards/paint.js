@@ -41,7 +41,9 @@ export function drawParcelYards(ctx,plan,project,source,existing,view,appearance
  const items=prepared?.items??(editor?editor.frame(data):data.items);
  if(view.groundDetail!==false&&countryCoverage)r17Dust(ctx,data,items,view);
  if(motion&&items.length>=100&&items===data.items&&nwMotionYards(ctx,items,project,view))return;
- nwPaintYardItems(ctx,nwVisibleYards(items,view),project,view);
+ const visible=nwVisibleYards(items,view);
+ if(view.studioTiming)view.studioTiming.culled+=items.length-visible.length;
+ nwPaintYardItems(ctx,visible,project,view);
 }
 
 export function nwPaintYardItems(ctx,items,project,view){

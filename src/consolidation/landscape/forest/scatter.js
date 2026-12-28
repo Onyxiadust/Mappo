@@ -1,6 +1,6 @@
 // forest · scatter
 import {
-  NW_LIMITS, NW_SCATTER_CURRENT, NW_SCATTER_RADII, NW_SCATTER_SALTS, nwBridgeDecks, nwCreateStructureMeter,
+  nwTerrainDraftKey, NW_LIMITS, NW_SCATTER_CURRENT, NW_SCATTER_RADII, NW_SCATTER_SALTS, nwBridgeDecks, nwCreateStructureMeter,
   nwGeometryPointLocation, nwGeometryWorldPolygons, nwScatterDistance, nwResolveImagery, nwRoadCentreline, nwScatterFail, nwScatterShapeBounds,
   nwScatterShapeCircle, nwScatterStampBounds, nwScatterStream, nwValidateScatterState,
 } from "mappo:native";
@@ -27,6 +27,15 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
  }
 
  const round=x=>Math.round(x*1000)/1000||0;
+ // A single regional job may admit the same grove several times.
+ // Retain only numeric mask probes, scoped to the private draft.
+ const key=nwTerrainDraftKey();
+ let masks=nwGroveSurvey.active;
+ if(key&&!masks){
+  const drafts=nwEvaluateScatter.drafts??=new WeakMap();
+  masks=drafts.get(key);
+  if(!masks)drafts.set(key,masks=new Map());
+ }
  let crownClear;
  for(const s of state.sources){
   const first=instances.length,retry=[];
@@ -46,7 +55,7 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
   // projection roundoff within the 100 km coordinate envelope.
   const paint=s.operations.length===1&&s.operations[0].mode==='paint'?s.operations[0].shape:null;
   const poly=paint?.kind==='polygon'&&paint.polygons.length===1?paint.polygons[0]:null;
-  const edges=poly&&!poly.holes.length&&poly.outer.length>=32?poly.outer.map((a,i,ring)=>{
+  const edges=poly&&!poly.holes.length&&(poly.outer.length>=32||key&&grove)?poly.outer.map((a,i,ring)=>{
    const b=ring[(i+1)%ring.length];
    return {a,b,left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)};
   }):null;
@@ -65,12 +74,12 @@ export function nwEvaluateScatter(state,project,m=nwCreateStructureMeter(),palet
   // A slot is a lookup hint. Test the actual point, radius and complete
   // outline, and never infer a match from a source key or revision alone.
   let survey;
-  if(edges&&grove&&nwGroveSurvey.active){
+  if(edges&&grove&&masks){
    const signature=JSON.stringify(paint);
-   survey=nwGroveSurvey.active.get(s.key);
+   survey=masks.get(s.key);
    if(survey?.signature!==signature){
     survey={signature,slots:[]};
-    nwGroveSurvey.active.set(s.key,survey);
+    masks.set(s.key,survey);
    }
   }
   function coveredCell(p,r,slot){
