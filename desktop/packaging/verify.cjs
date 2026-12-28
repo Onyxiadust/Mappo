@@ -24,7 +24,7 @@ module.exports=async function verify(folder,platform){
  const files=fs.readdirSync(path.join(folder,'resources')).sort();
  assert.deepEqual(files,[pol.file,'app.asar'].sort());
  for(const n of ['LICENSE','LICENSES.chromium.html','version','icudtl.dat','resources.pak'])assert(fs.statSync(path.join(folder,n)).size>0,n);
- assert.equal(fs.readFileSync(path.join(folder,'version'),'utf8').trim(),'45.8.2');
+ assert.equal(fs.readFileSync(path.join(folder,'version'),'utf8').trim(),require('./runtime.cjs').version);
  const win=platform==='win32';
  const executable=path.join(folder,win?'MappoStudio.exe':'MappoStudio');
  await require('./hardening.cjs').verify(executable,archive,win);

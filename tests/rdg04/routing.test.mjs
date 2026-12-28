@@ -203,7 +203,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
   const lines=readFileSync(output,'utf8').trim().split('\n');
   const readers=['inventory','maps','input'];
   assert.deepEqual(lines,['tier=integration','direct='+JSON.stringify(plan.preview),
-   'live='+JSON.stringify(plan.preview.filter(s=>!readers.includes(s))),
+   'desktop=true','live='+JSON.stringify(plan.preview.filter(s=>!readers.includes(s))),
    'comparisons='+JSON.stringify(plan.preview.filter(s=>readers.includes(s)))]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

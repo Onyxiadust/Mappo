@@ -91,7 +91,12 @@ const regressions=new Map([
 ]);
 const {milestone,referencePath:reference}=locator.locatePreview();
 const digest=text=>createHash('sha256').update(text).digest('hex');
-export const draftDocument=path=>path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
+// Changes isolated to presentation, lifecycle or test drivers can use the
+// native baseline plus the complete desktop worker. File integrity, packaging,
+// permissions, dependencies and unknown paths still take the full route.
+export const desktopWork=path=>/^desktop\/(?:lifecycle\.cjs|tests\/(?:boot\.py|seed\.json|(?:checks|files\.test|identity\.test|guard|native|roundtrip|runtime)\.cjs|(?:guard|run-native|smoke|upgrade)\.sh))$/.test(path);
+export const draftDocument=path=>['desktop/README.md','desktop/START-HERE.txt'].includes(path)||
+ path.startsWith('docs/')&&!path.startsWith('docs/api/')&&path.endsWith('.md')||
  /^(?:README|CHANGELOG|LICENSE)(?:\.(?:md|txt))?$/.test(path)||
  /^tests\/(?:(?:rdg0[345]|rw(?:0[2-9]|1[0-5]))\/README|rco08\/(?:README|browser|maps|performance))\.md$/.test(path);
 
@@ -174,15 +179,16 @@ export function splitPreviewSuites(suites) {
 
 export function writePreviewRoute(plan,env=process.env,log=console.log){
  const route=previewRoute(plan);
+ const desktop=route.tier!=='fast'||plan.paths.some(desktopWork);
  log('PREVIEW_PUSH_ROUTE '+JSON.stringify({
-  source:plan.source,before:plan.before,runId:plan.runId,attempt:plan.attempt,native:plan.mode,...route
+  source:plan.source,before:plan.before,runId:plan.runId,attempt:plan.attempt,native:plan.mode,desktop,...route
  }));
  if(env.GITHUB_OUTPUT){
   const {live,comparisons}=splitPreviewSuites(route.direct);
   appendFileSync(env.GITHUB_OUTPUT,'tier='+route.tier+'\ndirect='+JSON.stringify(route.direct)+
-   '\nlive='+JSON.stringify(live)+'\ncomparisons='+JSON.stringify(comparisons)+'\n');
+   '\ndesktop='+desktop+'\nlive='+JSON.stringify(live)+'\ncomparisons='+JSON.stringify(comparisons)+'\n');
  }
  if(env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,
-  '## Royal Restoration\n\n'+plan.source+' · '+route.tier+' · '+route.direct.length+' direct preview suites · '+
+  '## Royal Restoration\n\n'+plan.source+' · '+route.tier+' · Linux desktop '+(desktop?'required':'unaffected')+' · '+route.direct.length+' direct preview suites · '+
   (route.tier==='full'?'7 history suites':'no history matrix')+'.\n\n'+route.direct.join(', ')+'\n');
 }

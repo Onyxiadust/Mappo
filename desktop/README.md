@@ -39,3 +39,18 @@ node desktop/tests/roundtrip.cjs "artifacts/preview/$html" artifacts/desktop-smo
 ```
 
 The boot probe requires Python with psutil. The upgrade driver uses separate historical fixtures. Keep profiles, archives, installed packages and build outputs outside Git.
+
+## Draft CI
+
+Royal Restoration reuses the same sealed preview for direct browser suites and the Linux Electron worker. The desktop worker checks the exact commit, run, producer attempt, toolchain, inputs and artifact before installing the pinned tools. It uses isolated profiles and publishes only desktop.json with the verified identity, dependency digest, application archive hash and test totals. No profile, map or executable is uploaded by this worker.
+
+| Push range | Linux Electron | Existing coverage |
+| --- | --- | --- |
+| Only reviewed documentation or diagnostic tools | No | Native fast baseline |
+| Only desktop lifecycle or listed test drivers, optionally with documentation | Yes | Native fast baseline and shared preview verification |
+| Reviewed editor change | Yes | Existing paired preview suites |
+| Native source, mixed desktop and editor changes, unclassified files, missing comparison or batch markers | Yes | Existing conservative route, including full preview coverage |
+
+Desktop file access, packaging, IPC and security changes stay on the complete route. Security Sentinel checks both lockfiles for high and critical advisories on each draft push. Dependency audit failures block that check. The desktop lock policy also requires exact versions, registry URLs, SHA-512 integrity and no install hooks. Update audited runtime archive pins alongside an Electron upgrade.
+
+Run the routing and evidence checks with `node --test tests/rf02/*.test.mjs`. For a workflow replay, restore the exact preview through scripts/development/preview-evidence.mjs, install the dependencies described above and run `bash desktop/ci/linux.sh desktop/archives artifacts/desktop-run` from the root with the workflow identity and producer outputs. The output directory must be fresh. Linux evidence does not certify Windows, a release, or a full hosted qualification.

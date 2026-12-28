@@ -26,7 +26,8 @@ test('packaging rejects stale, missing or modified preview inputs',t=>{
   const html = path.join(tmp,identity.filename);
   const other = path.join(tmp,'previous.html');
   const receipt = path.join(tmp,'receipt.json');
-  fs.copyFileSync(path.join(directory,identity.filename),other);
+  // A restored CI artifact is read-only. Write independent fixture bytes.
+  fs.writeFileSync(other,fs.readFileSync(path.join(directory,identity.filename)));
   assert.throws(()=>verifyInput(tmp),{code:'ENOENT'});
   fs.renameSync(other,html);
   assert.throws(()=>verifyInput(tmp),{code:'ENOENT'});

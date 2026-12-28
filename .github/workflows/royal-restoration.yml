@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.route.outputs.tier }}
+      desktop: ${{ steps.route.outputs.desktop }}
       live: ${{ steps.route.outputs.live }}
       comparisons: ${{ steps.route.outputs.comparisons }}
     steps:
@@ -29,7 +30,7 @@ jobs:
         run: |
           test "$(node --version)" = v22.23.5
           test "$(npm --version)" = 10.9.9
-          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs
+          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs
           python3 -B tests/rdg03/test_assess.py
       - name: Verify the current preview locator
         run: node --test tests/rdg11/locator.test.mjs
@@ -93,7 +94,7 @@ jobs:
   preview:
     name: Verify independent standalone builds
     needs: route
-    if: needs.route.outputs.tier != 'fast'
+    if: needs.route.outputs.tier != 'fast' || needs.route.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -283,3 +284,55 @@ jobs:
       matrix:
         suite: ${{ fromJSON(needs.route.outputs.comparisons) }}
     steps: *preview_steps
+
+  desktop-linux:
+    name: Linux Electron / verified editor
+    needs: [route, preview]
+    if: needs.route.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: artifacts/preview
+      - name: Authenticate the shared editor and locked desktop dependencies
+        run: |
+          set -euo pipefail
+          node scripts/development/preview-evidence.mjs restore preview artifacts/preview
+          node desktop/packaging/identity.cjs
+          node desktop/ci/dependencies.cjs
+      - name: Install isolated build tools and fetch the pinned Electron archive
+        run: |
+          set -euo pipefail
+          npm ci --prefix desktop --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          deps="$GITHUB_WORKSPACE/scripts/development/native-browser-deps"
+          npm ci --prefix "$deps" --include=dev --omit=optional --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          node "$deps/node_modules/playwright/cli.js" install --with-deps --only-shell chromium
+          echo "NODE_PATH=$deps/node_modules" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/desktop-python"
+          "$RUNNER_TEMP/desktop-python/bin/python" -m pip install psutil==7.2.2
+          echo "$RUNNER_TEMP/desktop-python/bin" >> "$GITHUB_PATH"
+          version=$(node -p "require('./desktop/packaging/runtime.cjs').version")
+          zip=$(node -p "require('./desktop/packaging/runtime.cjs').runtime('linux').filename")
+          mkdir "$RUNNER_TEMP/archives"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 120 \
+            "https://github.com/electron/electron/releases/download/v$version/$zip" -o "$RUNNER_TEMP/archives/$zip"
+      - name: Package and exercise sandboxed Electron on disposable profiles
+        run: bash desktop/ci/linux.sh "$RUNNER_TEMP/archives" "$RUNNER_TEMP/desktop"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desktop-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop/desktop.json
+          if-no-files-found: error
+          retention-days: 7

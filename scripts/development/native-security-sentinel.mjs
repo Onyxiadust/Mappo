@@ -58,19 +58,28 @@ function main(){
   const kinds=credentialKinds(text);
   if(kinds.length)secrets.push({path:nameKinds.length?'[redacted filename]':path,kinds});
  }
- const workflows=['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml'];
+ const workflows=['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml','royal-restoration.yml'];
  const policy=workflows.flatMap(name=>workflowFindings(readFileSync('.github/workflows/'+name,'utf8')).map(kind=>({workflow:name,kind})));
  console.log('NATIVE_SECURITY_LOCAL '+JSON.stringify({source,scanned,excluded,credentialFindings:secrets,workflowFindings:policy}));
- const audit=spawnSync('npm',['audit','--package-lock-only','--include=dev','--omit=optional','--ignore-scripts','--json','--audit-level=high','--registry=https://registry.npmjs.org/'],{cwd:'scripts/development/native-browser-deps',encoding:'utf8',timeout:90000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']});
+ const reports=['scripts/development/native-browser-deps','desktop'].map(cwd=>{
+  const counts=auditDependencies(cwd);
+  console.log('NATIVE_SECURITY_DEPENDENCIES '+JSON.stringify({source,cwd,...counts}));
+  return counts;
+ });
+ if(secrets.length||policy.length||reports.some(v=>v.high||v.critical))throw Error('Security Sentinel requires remediation or owner-reviewed disposition');
+ if(reports.some(v=>v.total))console.warn('Security Sentinel: lower-severity dependency advisories require review');
+}
+
+export function auditDependencies(cwd,run=spawnSync){
+ const browser=cwd==='scripts/development/native-browser-deps';
+ const audit=run('npm',['audit','--package-lock-only','--include=dev',...(browser?['--omit=optional']:[]),'--ignore-scripts','--json','--audit-level=high','--registry=https://registry.npmjs.org/'],{cwd,encoding:'utf8',timeout:90000,maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']});
  let counts;
  try{
   if(audit.error||![0,1].includes(audit.status))throw Error('Audit command failed');
   counts=auditCounts(JSON.parse(audit.stdout));
   if((audit.status===1)!==(counts.high+counts.critical>0))throw Error('Inconsistent audit exit status');
  }catch{throw Error('Dependency audit unavailable or invalid (raw response withheld)');}
- console.log('NATIVE_SECURITY_DEPENDENCIES '+JSON.stringify({source,...counts}));
- if(secrets.length||policy.length||counts.high||counts.critical)throw Error('Security Sentinel requires remediation or owner-reviewed disposition');
- if(counts.total)console.warn('Security Sentinel: lower-severity dependency advisories require review');
+ return counts;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{main();}catch{console.error('Security Sentinel failed; inspect redacted summaries and check audit availability.');process.exitCode=1;}

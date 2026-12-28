@@ -24,7 +24,7 @@ function startFailed(){
 function start() {
   const location=path.join(process.resourcesPath,policy.file);
   const stat=fs.lstatSync(location);
-  if(!stat.isFile()||stat.size!==5503035)throw Error('Editor unavailable');
+  if(!stat.isFile()||stat.size!==policy.editor.bytes)throw Error('Editor unavailable');
   const data=policy.verify(fs.readFileSync(location));
   const ses=session.fromPartition('persist:rst02');
   ses.protocol.handle('mappo',req=>policy.isDocument(req)
