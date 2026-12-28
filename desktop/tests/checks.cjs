@@ -20,6 +20,14 @@ test('script hash is mandatory and eval is excluded',()=>{
  assert.match(rule,/^script-src 'sha256-[a-zA-Z0-9+/]+=*'$/);
  assert(p.csp.includes("connect-src 'none'"));assert(p.csp.includes('worker-src blob:'));
 });
+test('only a single canonical inline script may supply the pinned hash',()=>{
+ const valid='<script>abc</script>';
+ assert.equal(p.inlineScriptHash(valid),p.digest('abc','base64'));
+ for(const html of ['',valid+valid,'<SCRIPT>abc</SCRIPT>','<script src="abc"></script>',
+   '<script>abc</script\t\n bar>', '<script>abc</ScRiPt/>def</script>',
+   '<script>abc</script\t\n bar>def</script>', valid+'<script>', '<script>abc'])
+   assert.throws(()=>p.inlineScriptHash(html),/Unexpected script boundary/);
+});
 test('reject missing, truncated or modified resources',()=>{
  const b=fs.readFileSync(require('node:path').join(require('../packaging/identity.cjs').directory,p.file));
  assert.equal(p.verify(b),b);assert.throws(()=>p.verify(Buffer.alloc(0)));

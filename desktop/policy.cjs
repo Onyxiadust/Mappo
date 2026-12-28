@@ -4,11 +4,19 @@ const home = 'mappo://editor/index.html';
 const editor = require('./package.json').editor ?? require('./packaging/identity.cjs').identity;
 const {filename:file,sha256:sha,scriptSha256:script} = editor;
 const digest = (data,format='hex')=>createHash('sha256').update(data).digest(format);
+// The sealed generator emits one literal tag pair. Reject any additional
+// script boundary, including noncanonical closing tags, before hashing.
+function inlineScriptHash(html) {
+  const markers=html.matchAll(/<\/?script/gi);
+  const open=markers.next().value, close=markers.next().value;
+  if (!open || !close || !markers.next().done ||
+      !html.startsWith('<script>',open.index) || !html.startsWith('</script>',close.index))
+    throw Error('Unexpected script boundary');
+  return digest(html.slice(open.index+'<script>'.length,close.index),'base64');
+}
 function verify(data) {
   if (data.length!==editor.bytes || digest(data)!==sha) throw Error('Unexpected editor file');
-  const scripts=[...data.toString('utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
-  if (scripts.length!==1 || !scripts[0][0].startsWith('<script>') ||
-      !scripts[0][0].endsWith('</script>') || digest(scripts[0][1],'base64')!==script) throw Error('Unexpected script');
+  if (inlineScriptHash(data.toString('utf8'))!==script) throw Error('Unexpected script');
   return data;
 }
 const csp = [
@@ -41,4 +49,4 @@ function downloadAllowed(page,source,frame,item){
 const disabledSwitches=['no-sandbox','disable-web-security','disable-site-isolation-trials',
  'disable-gpu-sandbox','disable-renderer-sandbox','ignore-certificate-errors','allow-running-insecure-content',
  'remote-debugging-port','remote-debugging-pipe','load-extension','disable-extensions-except','disable-blink-features'];
-module.exports={editor,home,file,sha,digest,verify,csp,localBlob,permitted,isDocument,downloadName,downloadAllowed,reloadKey,disabledSwitches};
+module.exports={editor,home,file,sha,digest,inlineScriptHash,verify,csp,localBlob,permitted,isDocument,downloadName,downloadAllowed,reloadKey,disabledSwitches};
