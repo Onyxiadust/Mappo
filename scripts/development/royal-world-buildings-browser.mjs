@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -57,7 +58,7 @@ export async function qualifyBuildingsBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'buildings.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -66,13 +67,13 @@ export async function qualifyBuildingsBrowser(browser,engine,directory){
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
-  await a('open-advanced').click();
+  await a('open-seeds').click();
   await a('building-roll').click();await ready();
   const changed=await save();assert.notEqual(changed.regionPlan.buildingSeed,42);
   changed.regionPlan.buildingSeed=42;assert.deepEqual(changed,initial);
   await a('building-seed').fill('42');await ready();
   assert.deepEqual(await save(),initial);
-  await a('focus').selectOption('1');
+  await selectSettlement(page,preset,1);
   await page.screenshot({path:resolve(directory,'buildings-'+engine+'.png')});
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

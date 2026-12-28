@@ -3393,7 +3393,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  // The overview and last close-up contain map artwork only. Project
  // selection, labels and hit targets from live coordinates on every frame.
  function validFrame(f,scene,w,h){
-  return f?.scene===scene&&!f.backdrop&&f.mode===display&&f.image.width===w&&f.image.height===h;
+  return f?.scene===scene&&!f.backdrop&&f.mode===display&&
+   f.image.width===w+2*(f.padX??0)&&f.image.height===h+2*(f.padY??0);
  }
  function fitted(scene,w,h){
   const x=scene.recipe.width/2,y=scene.recipe.height/2;
@@ -3442,8 +3443,13 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    [detailFrame,comparisonFrame]=[comparisonFrame,detailFrame];
   }
   if(!validFrame(detailFrame,scene,w,h)){detailFrame?.image.close?.();detailFrame=null;}
-  const exact=detailFrame&&camera.x===detailFrame.camera.x&&camera.y===detailFrame.camera.y&&camera.zoom===detailFrame.camera.zoom;
-  if(exact)ctx.drawImage(detailFrame.image,0,0);
+  // A refined image includes a pan margin. Crop it at the requested
+  // pixel origin so the native preview and packaged editor agree.
+  if(exactView(detailFrame,scene,camera,w,h)){
+   const x=(detailFrame.padX??0)+Math.round((camera.x-detailFrame.camera.x)*camera.zoom);
+   const y=(detailFrame.padY??0)-Math.round((camera.y-detailFrame.camera.y)*camera.zoom);
+   ctx.drawImage(detailFrame.image,x,y,w,h,0,0,w,h);
+  }
   else if(fit&&w*h<=pixelLimit)ctx.drawImage(overviewFor(scene),0,0);
   else if(moving){
    ctx.fillStyle='#e6e5d8';ctx.fillRect(0,0,w,h);

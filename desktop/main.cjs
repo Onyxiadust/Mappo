@@ -54,7 +54,7 @@ function start() {
   // The main process owns navigation. Anchor downloads use will-download.
   for(const event of ['will-navigate','will-frame-navigate','will-redirect','will-attach-webview'])
     page.on(event,e=>e.preventDefault());
-  page.on('page-title-updated',e=>e.preventDefault());
+  owner.on('page-title-updated',e=>e.preventDefault());
   const nativeBusy=require('./files.cjs').attach({app,ipcMain,owner,dialog});
   require('./lifecycle.cjs').manage({app,owner,dialog,session:ses,startFailed,nativeBusy});
   owner.once('ready-to-show',()=>{if(!owner.isDestroyed())owner.show()});

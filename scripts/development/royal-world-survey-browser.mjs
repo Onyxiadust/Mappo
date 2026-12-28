@@ -60,7 +60,7 @@ export async function qualifySurveyBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'isles.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(terrain))});
   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='mixed');
   await ready();
@@ -76,7 +76,11 @@ export async function qualifySurveyBrowser(browser,engine,directory){
   await a('minimum').fill('0');await a('survey').selectOption('high');
   assert.match(await a('site').innerText(),/elevation [1-9]/);
   await a('survey').selectOption('space');assert.equal(await save(),before);
-  await a('survey').selectOption('shore');for(const kind of ['coast','lakes','rivers'])await a('enable-'+kind).uncheck();await ready();
+  await a('survey').selectOption('shore');
+  for(const kind of ['coast','lakes','rivers']){
+   await a('enable-'+kind).uncheck();await ready();
+   assert(!(await a('enable-'+kind).isChecked()));
+  }
   assert.match(await a('site').innerText(),/No reachable shore/);
   await a('survey').selectOption('off');assert(await a('survey-bar').isHidden());
   assert.deepEqual(errors,[]);

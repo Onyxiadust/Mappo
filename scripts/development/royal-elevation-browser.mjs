@@ -394,8 +394,7 @@ async function survey(ctx){
  await a('earth-build').selectOption('0');await ready();
  await a('earth-survey').selectOption('balanced');
  await page.screenshot({path:resolve(directory,'generation-studio-'+engine+'.png')});
- await a('studio-toggle').click();assert(await a('earth-setup').isHidden());
- await a('studio-toggle').click();await ready();
+ assert.equal(await a('studio-toggle').count(),0);assert(await a('earth-setup').isVisible());await ready();
  assert.equal(await a('earth-build').inputValue(),'0');
  assert.equal(await a('earth-town-copy').count(),0);
 }
@@ -430,7 +429,7 @@ async function legacy({page,get,a,ready,read}){
   const text=JSON.stringify({...recipe,formatVersion:version});
   await a('earth-file').setInputFiles({name:'retired.json',mimeType:'application/json',buffer:Buffer.from(text)});
   await a('studio-feedback').waitFor({state:'visible'});
-  assert.match(await a('studio-feedback').innerText(),/retired/);
+  assert.match(await a('studio-feedback').innerText(),/Could not open this preset/);
   assert(await page.evaluate(text=>{
    const w=Mappo.world;
    return [()=>w.previewGeneration({text}),()=>w.generate({text,replace:true}),
@@ -486,13 +485,13 @@ async function mountains(ctx){
    if(count>192)Object.assign(recipe,{townVersion:3,advanced:{shape:'natural',outline:[],compactness:50,scale:100,districts:{},forms:{},streets:null}});
    await a('earth-file').setInputFiles({name:'profile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
    await a('studio-feedback').waitFor({state:'visible'});
-   assert.match(await a('studio-feedback').innerText(),/Settlement profiles require/);
+   assert.match(await a('studio-feedback').innerText(),/Could not open this preset/);
   }
   await earthReady();
   assert.match(await a('earth-legend').innerText(),/0 buildings/);
   if(!count){
    await a('earth-form').selectOption('mountains');await earthReady();
-   await a('earth-open-world').click();
+   await a('earth-open-seeds').click();
    await a('earth-lock').check();await earthReady();assert(await a('earth-roll').isDisabled());
    await page.screenshot({path:resolve(directory,'terrain-only-'+engine+'.png')});
   }

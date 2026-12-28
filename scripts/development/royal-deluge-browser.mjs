@@ -62,17 +62,17 @@ export async function qualifyDelugeBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await get('generation-studio').click();await ready();
+  await get('generation-studio').click();
   await a('earth-file').setInputFiles({name:'dry.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(nwEarthPreset()))});
   await page.waitForFunction(()=>document.querySelector('#nw-studio>div').shadowRoot.getElementById('earth-water').value==='none');
   await ready();
   await a('earth-form').selectOption('mountains');
   const dry=await save();assert.equal(dry.waters.length,0);
-  await a('earth-open-world').click();
+  await a('earth-open-seeds').click();
   await a('earth-lock').check();await ready();
   for(const kind of ['coast','lakes','rivers'])await a('earth-enable-'+kind).check();await ready();
   assert.match(await a('earth-message').innerText(),/2\/2 channels · [1-9]\d* falls/);
-  await a('earth-quick').click();await a('earth-open-water').click();
+  assert(await a('earth-water-lock').isVisible());
   await a('earth-water-lock').check();await ready();
   assert(await a('earth-water-roll').isDisabled());
   await a('earth-water-lock').uncheck();

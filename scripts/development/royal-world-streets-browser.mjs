@@ -1,3 +1,5 @@
+import {selectSettlement} from './royal-world-markers.mjs';
+import world42 from '../../tests/batch04/world42.cjs';
 import {nwGeometryPointLocation,nwGeometrySegmentsNear} from '../../src/native/engine/world-geometry.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 import assert from 'node:assert/strict';
@@ -114,7 +116,8 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
+  await a('file').setInputFiles(world42);await ready();
   await a('build').selectOption('3');await ready();
   await a('generate').click();await ready();
   assert(await a('form').isVisible()&&await a('water').isVisible()&&await a('places').isVisible());
@@ -126,14 +129,14 @@ export async function qualifyStreetBrowser(browser,engine,directory){
   await a('places').waitFor({state:'visible'});await ready();
   assert.equal(await a('build').inputValue(),'2');
   await a('build').selectOption('3');await ready();
-  assert.match(await a('streets').innerText(),/districts .*local streets/);
+  assert.match(await a('road-info').textContent(),/Brown streets/);
   const text=await save();assert.equal(JSON.parse(text).regionPlan.streetSeed,42);
   const doc=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,text);
   assert.equal(norm(doc),norm(reference));
   await page.screenshot({path:resolve(directory,'world-streets-'+engine+'.png')});
-  await a('focus').selectOption('2');
+  await selectSettlement(page,JSON.parse(text),2);
   await page.screenshot({path:resolve(directory,'street-detail-'+engine+'.png')});
-  await a('open-advanced').click();
+  await a('open-seeds').click();
   await a('street-roll').click();await ready();
   assert.notEqual(await a('street-seed').inputValue(),'42');
   await a('build').selectOption('2');await ready();assert.equal(JSON.parse(await save()).formatVersion,20);

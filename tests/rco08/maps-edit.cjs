@@ -94,7 +94,8 @@ function settlements(api,host,crossOpen){
   const {savedAt,...document}=fresh.document;
   return {joined,left,count,preview:planDigest(draft.plan),document:sha(JSON.stringify(document)),members:[...current.members]};
  };
- const draft={bytes,plan,recipe:{width:720,height:560},summary:{regionPlan:{centers:[{x:0,y:0}]}}};
+ const draft={bytes,plan,ownership:original,recipe:{width:720,height:560,regionPlan:{streetSeed:42,density:{0:0}}},
+  summary:{buildings:{},parcels:{},regionPlan:{centers:[{x:0,y:0}]}}};
  const contact=api.nwStudioReshapeSettlement(draft,id,boundary(86));
  const smaller=api.nwStudioReshapeSettlement(draft,id,boundary(84));
  const restored=api.nwStudioReshapeSettlement(smaller,id,outline);

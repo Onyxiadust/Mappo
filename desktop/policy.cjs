@@ -6,8 +6,9 @@ const {filename:file,sha256:sha,scriptSha256:script} = editor;
 const digest = (data,format='hex')=>createHash('sha256').update(data).digest(format);
 function verify(data) {
   if (data.length!==editor.bytes || digest(data)!==sha) throw Error('Unexpected editor file');
-  const scripts=[...data.toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  if (scripts.length!==1 || digest(scripts[0][1],'base64')!==script) throw Error('Unexpected script');
+  const scripts=[...data.toString('utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
+  if (scripts.length!==1 || !scripts[0][0].startsWith('<script>') ||
+      !scripts[0][0].endsWith('</script>') || digest(scripts[0][1],'base64')!==script) throw Error('Unexpected script');
   return data;
 }
 const csp = [

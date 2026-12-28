@@ -74,6 +74,8 @@ app.on('browser-window-created',(_,win)=>{
    assert(prefs.sandbox&&prefs.contextIsolation&&!prefs.nodeIntegration&&prefs.webSecurity);
    assert.equal(page.getURL(),'mappo://editor/index.html');
    assert.equal(BrowserWindow.getAllWindows().length,1);
+   const {editor}=require(path.join(archive,'package.json'));
+   assert.equal(win.getTitle(),editor.name+' · '+editor.milestone);
    const env=await run('[location.origin,isSecureContext,typeof require,typeof process,typeof crypto.subtle,typeof indexedDB,typeof Worker,typeof OffscreenCanvas]');
    console.log('Runtime',process.versions.electron,process.versions.chrome,process.platform,mode,env);
    assert.deepEqual(env,['mappo://editor',true,'undefined','undefined','object','object','function','function']);

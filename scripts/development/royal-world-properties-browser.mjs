@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -69,7 +70,7 @@ export async function qualifyPropertiesBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'buildings.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -91,16 +92,21 @@ export async function qualifyPropertiesBrowser(browser,engine,directory){
   await a('arch-share').fill('35');await ready();
   assert.equal(await a('arch-share-slider').inputValue(),'35');
   const density=async value=>{
-   await a('population').evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));},value);
+   const recipe={...preset,regionPlan:{...preset.regionPlan,density:{0:value}}};
+   await a('file').setInputFiles({name:'density.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
    await ready();
   };
   await density(55);
-  assert.match(await a('parcel-result').textContent(),/[1-9]\d* widened properties/);
+  const sparse=await save();
+  assert.deepEqual(sparse.regionPlan.density,{0:55});
+  const survey=await page.evaluate(text=>Mappo.world.previewLandscape({text}).summary.parcels,JSON.stringify(sparse));
+  assert(survey.count>0&&survey.count<survey.eligible.reduce((n,x)=>n+x,0));
+  assert((await a('stats').textContent()).includes(survey.count+' settlement parcels'));
   await density(100);
   assert.deepEqual(await save(),initial);
-  await a('focus').selectOption('1');
+  await selectSettlement(page,preset,1);
   await page.screenshot({path:resolve(directory,'properties-'+engine+'.png')});
-  await a('signs').check();
+  await a('open-civilization').click();await a('signs').check();
   await page.screenshot({path:resolve(directory,'signs-'+engine+'.png')});
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

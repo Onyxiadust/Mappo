@@ -1,3 +1,4 @@
+import world42 from '../../tests/batch04/world42.cjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -70,7 +71,7 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const prior=await read();
-  await page.locator('#nw-generation-studio').click();await ready();await a('build').selectOption('2');
+  await page.locator('#nw-generation-studio').click();await a('file').setInputFiles(world42);await ready();await a('build').selectOption('2');
   await a('places').waitFor({state:'visible'});await ready();
   assert.equal(JSON.parse(await save()).stage,20);
   await load(JSON.stringify(plateau));

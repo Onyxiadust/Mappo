@@ -141,7 +141,7 @@
     "nwSampleGallery",
     "@nwMountPreview.mapWorker"
   ],
-  "riverRenderer": "55398e0265dc8324c352b4b8c3fb5ad836eedc876871e069b02137e2eea3a3e0",
+  "riverRenderer": "548c36f2bbcf083d4a0882389a25f3d4947fc1e32163c1e411c82026c3a8f185",
   "yardEditor": "259c78467bd970e137464061865089af50ce8a419c3c8e2c0847892a109590ab",
   "layerKinds": "ee6089c955aec1b24827400e28a2447896835f694412f048d022bf20f43ca550",
   "layerLabels": "ad76ce14148a17cf3bad75e4a568aca93ceaac3b04576cebb4be89676481f6a4",
@@ -188,8 +188,8 @@
   "undergrowth": "f4c50238e1d6048d2ef1f56f8717e85198b373ec7e9411316faf7592553d4b0d",
   "highlands": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
   "nativeOwners": {
-    "src/native/engine/manifest.json": "277bb4d8ac81a1bafdfa48ee978a96e7ed7cd3fa09f6e56bee017ddfb2e1b9b3",
-    "src/native/engine/preview-host.js": "5abe1d7fdc488d0ee829cf21e1d1ac5b5f2b1f22535655e639e9f8599df7458f",
+    "src/native/engine/manifest.json": "286fb896646b9883b25024c1b1341813b77dc4ec76d35287554f6e3947fe8973",
+    "src/native/engine/preview-host.js": "ff3c251c30e265c106fa04a69fe742c356051243b13e38949eda121625680649",
     "src/native/engine/world-archive.js": "5f8a967d6a7826a1791bb8ca6b9f8e83fd38b5504e2bbc36be7f1b02f5e4c1f6",
     "src/native/engine/world-history-bytes.js": "57e6058a898f6a7ead1b6d7075cc25a0783818a581e99c5f1f90fd3cf0f8080d",
     "src/consolidation/elevation/transactions/validate-review.js": "47717acc599055c6067c5f3ea58508474c74986c21fd6ccbb985afa8aad2cc78",
@@ -209,7 +209,7 @@
     "src/consolidation/landscape/placement/highlands.js": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
     "src/consolidation/landscape/placement/public-space.js": "0f4e75f37b35ebc8020a00ca7b9f332ce5ef0d2f8849be7a2b0a27a7515e1ace",
     "src/consolidation/landscape/editor/scatter.js": "d11fc1079b22019227fe0f1e935c8c792c6621415b7b220e30b37afb723bb856",
-    "src/native/mountains.js": "72c4cfc158133f927274d6f1e478e77f9de90e1553fda351efbc4dcca3990f20",
+    "src/native/mountains.js": "bfc05c735e077ebaefe9a978b2d4d4f6b10483fa6cf85b660ce44be80a824b7d",
     "src/native/settlement-plan.js": "01bae3c7d962dba956e44636e1e41e81105e2b33a45a5151df763c75c67e7cca",
     "src/consolidation/landscape/studio/dialog.js": "be61b5549b1caa7713bea981e2dd4436962601f6589b9dc95e7ae9cbd347d4ee",
     "src/native/engine/world-structure.js": "2f9f74363e086091a19ef4c6e4d7c6cefaad110b5d6017786f53152f586ebebe",

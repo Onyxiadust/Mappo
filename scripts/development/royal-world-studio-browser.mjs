@@ -1,3 +1,4 @@
+import world42 from '../../tests/batch04/world42.cjs';
 import {nwReadMountedArchive} from './native-browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -22,7 +23,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('studio-'+key).waitFor({state:'visible'});
   assert.equal(await root.locator('.studio-page:visible').count(),1);
   assert.equal(await root.locator('#studio-nav,#studio-domain,[id^="domain-"]').count(),0);
-  assert.equal(await a('studio-toggle').getAttribute('aria-controls'),'studio-earth');
+  assert.equal(await a('studio-toggle').count(),0);
  };
  const save=async id=>{
   const [file]=await Promise.all([page.waitForEvent('download'),a(id).click()]);
@@ -451,12 +452,16 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.setViewportSize({width:1600,height:1000});
   assert.deepEqual(await map(),original);
   await page.locator('#nw-generation-studio').click();await show('earth');
+  const openingSeed=await a('earth-seed').inputValue();
+  await load(JSON.parse(world42.buffer.toString()));
   const world=await save('earth-save');assert.equal(world.formatVersion,28);
   assert.equal(await a('earth-build').inputValue(),'5');
   // Test the Studio preview before acceptance. The seed 42 stable and the
   // second settlement are distinct targets on the 1200 x 960 default map.
   const preview=a('earth-map'),selection=a('earth-selection');
   const at=async(x,y)=>{
+   if(await a('earth-local-close').isVisible())await a('earth-local-close').click();
+   await a('earth-fit').click();
    const box=await preview.boundingBox(),{width,height}=await preview.evaluate(c=>({width:c.width,height:c.height}));
    const scale=Math.min((width-64)/1200,(height-64)/960);
    const px=box.x+box.width*(.5+x*scale/width),py=box.y+box.height*(.5-y*scale/height);
@@ -468,14 +473,27 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert.match(await selection.textContent(),/^Selected · Building /);
   await at(85,-366);
   assert.match(await selection.textContent(),/^Selected · Settlement 2 /);
-  assert.equal(await a('earth-focus').inputValue(),'2');
+  assert.equal(await a('earth-local-title').innerText(),'Settlement 2');
   assert.deepEqual(await map(),original);
   // RGEO-25: compare the artwork without selection handles or panel text.
-  const pixels=()=>preview.evaluate(c=>c.toDataURL());
+  const pixels=async()=>{
+   await a('earth-map:not([aria-busy])').waitFor({state:'visible',timeout:60000});
+   return preview.evaluate(c=>c.toDataURL());
+  };
+  const overviewView=async()=>{
+   if(await a('earth-local-close').isVisible())await a('earth-local-close').click();
+   await a('earth-fit').click();
+  };
+  const checked=async()=>{
+   const apply=a('earth-local-apply');
+   await apply.filter({hasText:'Apply preview'}).waitFor({state:'visible'});
+   assert(await apply.isEnabled());
+   assert.match(await a('earth-local-status').innerText(),/Proposed · Not applied/);
+  };
   const before=await pixels();
   const stageQuarter=async()=>{
    await a('earth-local-density').fill('25');
-   await a('earth-local-compare').waitFor({state:'visible'});
+   await checked();
    assert.match(await selection.innerText(),/^Proposed/);
    assert(await a('earth-undo-boundary').isHidden());
    assert(await pixels()!==before);
@@ -490,10 +508,8 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await density.focus();
   await density.fill('70');
   await stageQuarter();
-  assert.match(await a('earth-local-status').innerText(),/^18 homes/);
+  assert.equal(await density.inputValue(),'25');
   assert(await density.evaluate(el=>el.getRootNode().activeElement===el));
-  await a('earth-local-compare').click();
-  assert(await pixels()===before);
   await a('earth-local-discard').click();
   assert(await a('earth-undo-boundary').isHidden());
   assert(await pixels()===before);
@@ -504,7 +520,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await page.keyboard.press('Escape');
   assert(await root.isVisible()&&await a('earth-local-card').isHidden());
   assert(await pixels()===before);
-  await a('earth-focus').selectOption('0');
+  await overviewView();
   await at(85,-366);
   await stageQuarter();
   const staged=await pixels();
@@ -514,8 +530,8 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   assert(await pixels()===before);
   assert(await a('earth-undo-boundary').isHidden());
   assert.deepEqual(await map(),original);
-  await a('earth-focus').selectOption('0');
-  assert(await selection.isHidden());
+  await overviewView();
+  assert.match(await selection.textContent(),/^Selected · Settlement 2 /);
   // RGEO-27/28: each panel starts from the applied draft and accepts only
   // the latest slider value. Compare, discard, replay, apply and undo.
   for(const [kind,x,y,field,value] of [
@@ -530,7 +546,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
     await slider.focus();
     await slider.fill(kind==='road'?'6':'65');
     await slider.fill(value);
-    await a('earth-local-compare').waitFor({state:'visible'});
+    await checked();
     assert(await slider.evaluate(el=>el.getRootNode().activeElement===el));
     assert(await a('earth-undo-boundary').isHidden());
     assert.equal(Number(await slider.inputValue()),Number(value));
@@ -544,9 +560,8 @@ export async function qualifyStudioBrowser(browser,engine,directory){
    }
    const proposed=await update();
    assert(proposed!==initial);
-   await a('earth-local-compare').click();
-   assert(await pixels()===initial);
    await a('earth-local-discard').click();
+   assert(await pixels()===initial);
    assert.equal(await slider.inputValue(),originalValue);
    assert(await update()===proposed);
    await a('earth-local-apply').click();
@@ -555,7 +570,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
    assert(await pixels()===initial);
    assert(await a('earth-undo-boundary').isHidden());
    assert.deepEqual(await map(),original);
-   await a('earth-focus').selectOption('0');
+   await overviewView();
   }
   // RGEO-29: stack edits in one draft. Each automatic preview can reuse
   // its exact previous result without starting a second generation job.
@@ -563,52 +578,58 @@ export async function qualifyStudioBrowser(browser,engine,directory){
    ['local-density',85,-366,25],['forest-density',-50,325,15],
    ['lake-size',-335,-320,82],['road-width',347,-321,4],['river-width',510,141,92]
   ];
-  const overview=await pixels();
+  // Compare the same full-world projection after the worker refines it.
+  // Fit may reuse the initial overview, rendered before local edits.
+  const fullWorld=async()=>{
+   await overviewView();
+   await a('earth-out').click();
+   await preview.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await a('earth-motion[hidden]').waitFor({state:'attached'});
+   return pixels();
+  };
+  const overview=await fullWorld();
   for(const [control,x,y,value] of network){
    await at(x,y);
    const field=a('earth-'+control),start=await field.inputValue();
    await field.fill(String(value));
-   await a('earth-local-compare').waitFor({state:'visible'});
+   await checked();
    const result=await pixels();
    await field.fill(start);
-   assert(await a('earth-local-compare').isHidden());
+   assert.notEqual(await a('earth-local-apply').textContent(),'Apply preview');
    const reused=await field.evaluate((el,v)=>{
     el.value=v;
     el.dispatchEvent(new Event('input',{bubbles:true}));
-    return !!el.getRootNode().getElementById('earth-local-compare').offsetWidth;
+    return el.getRootNode().getElementById('earth-local-apply').textContent==='Apply preview';
    },value);
    assert(reused,control+' should reuse its last checked layout');
    assert(await pixels()===result);
    await a('earth-local-apply').click();
    assert(await pixels()===result);
-   await a('earth-focus').selectOption('0');
+   await overviewView();
   }
-  assert(await pixels()!==overview);
+  assert(await fullWorld()!==overview);
   for(const [control,x,y,value] of network){
    await at(x,y);
    assert.equal(Number(await a('earth-'+control).inputValue()),value);
-   await a('earth-focus').selectOption('0');
+   await overviewView();
   }
   for(const _ of network)await a('earth-undo-boundary').click();
   assert(await a('earth-undo-boundary').isHidden());
-  await a('earth-focus').selectOption('0');
-  assert(await pixels()===overview);
+  assert(await fullWorld()===overview);
   assert.deepEqual(await map(),original);
   assert.equal(await a('earth-build').locator('option').count(),6);
   for(const [width,height] of [[1600,900],[1366,768]]){
    await page.setViewportSize({width,height});
    assert(await a('earth-setup').evaluate(({parentNode:p})=>p.scrollHeight<=p.clientHeight&&p.scrollWidth<=p.clientWidth));
   }
-  for(const key of ['world','terrain','water','nature','civilization','advanced']){
+  for(const key of ['world','terrain','water','nature','civilization','seeds']){
    await a('earth-open-'+key).click();
    assert(await a('earth-page-'+key).isVisible());
    assert(await a('earth-quick').evaluate(el=>el.getRootNode().activeElement===el));
    await a('earth-quick').click();
    assert(await a('earth-open-'+key).evaluate(el=>el.getRootNode().activeElement===el));
   }
-  await a('studio-toggle').click();
-  assert(await a('earth-setup').isHidden()&&await a('earth-map').isVisible());
-  await a('studio-toggle').click();
+  assert(await a('earth-setup').isVisible()&&await a('earth-map').isVisible());
   assert.equal(await a('earth-quick').textContent(),'Back');
   assert.equal(await a('earth-water').locator('input:checked').count(),3);
   const originalForm=await a('earth-form').inputValue();
@@ -652,9 +673,10 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await a('earth-reset').click();
   await a('earth-in').click();await a('earth-fit').click();
   assert.deepEqual(await save('earth-save'),world);
-  await a('earth-open-advanced').click();
-  await a('earth-sculpt').focus();
-  assert(await a('earth-sculpt').evaluate(el=>el.getRootNode().activeElement===el));
+  assert.equal(await a('earth-open-advanced').count(),0);
+  await a('earth-open-seeds').click();
+  await a('earth-seed').focus();
+  assert(await a('earth-seed').evaluate(el=>el.getRootNode().activeElement===el));
   await page.screenshot({path:resolve(directory,'studio-'+engine+'.png')});
   const town={...nwCurrentTownContract().presets.village,name:'Stone Orchard',seed:736};
   assert.equal(await a('studio-earth').getAttribute('aria-label'),'World');
@@ -663,7 +685,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await load(tuned);
   const terrainOnly=await save('earth-save');
   await load(town);await a('studio-feedback').waitFor({state:'visible'});
-  assert.match(await a('studio-feedback').innerText(),/Settlement profiles require/);
+  assert.match(await a('studio-feedback').innerText(),/Could not open this preset/);
   assert.deepEqual(await save('earth-save'),terrainOnly);
   await load({...world,regionPlan:{...world.regionPlan,count:1}});
   const base=await save('earth-save');
@@ -680,7 +702,7 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   const terrain={...NW_MOUNTAIN_DEFAULTS,seed:89};
   for(const retired of [terrain,nwStudioDefaults()]){
    await load(retired);await a('studio-feedback').waitFor({state:'visible'});
-   assert.match(await a('studio-feedback').innerText(),/retired/);
+   assert.match(await a('studio-feedback').innerText(),/Could not open this preset/);
    await show('earth');assert.deepEqual(await save('earth-save'),profiled);
   }
   assert.equal(await a('studio-terrain').count(),0);
@@ -692,7 +714,9 @@ export async function qualifyStudioBrowser(browser,engine,directory){
   await load({...world,formatVersion:999});await a('studio-feedback').waitFor({state:'visible'});
   assert.deepEqual(await save('earth-save'),world);
   await a('earth-close').click();await root.waitFor({state:'hidden'});
-  await page.locator('#nw-generation-studio').click();await show('earth');assert.deepEqual(await save('earth-save'),world);
+  await page.locator('#nw-generation-studio').click();await show('earth');
+  assert.notEqual(await a('earth-seed').inputValue(),openingSeed);
+  await load(world);assert.deepEqual(await save('earth-save'),world);
   await a('earth-close').click();assert.deepEqual(await map(),original);
   assert.deepEqual(errors,[]);
   const r={source,sha256,engine,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,

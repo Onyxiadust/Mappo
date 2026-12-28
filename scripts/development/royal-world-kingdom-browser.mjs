@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -79,7 +80,7 @@ export async function qualifyKingdomBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'kingdom.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -96,7 +97,7 @@ export async function qualifyKingdomBrowser(browser,engine,directory){
   assert.match(await a('region-result').innerText(),/5 of 5 linked/);
   assert.match(await a('centers').innerText(),/Capital/);
   await page.screenshot({path:resolve(directory,'kingdom-'+engine+'.png')});
-  await a('focus').selectOption('1');
+  await selectSettlement(page,preset,1);
   assert.match(await a('service').innerText(),/m by road/);
   await page.screenshot({path:resolve(directory,'outpost-'+engine+'.png')});
   await a('use').click();

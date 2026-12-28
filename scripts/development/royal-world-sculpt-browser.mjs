@@ -8,7 +8,7 @@ import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 import {nwMountainWorld,nwMountainRecipe} from '../../src/native/mountains.js';
 import {nwSculptDraft} from '../../src/native/sculpt.js';
 
-const originalPreset={"format":"mappo-mountain-preset","formatVersion":28,"wildBase":27,"wild":{"seed":42,"cover":75,"farms":48},"name":"Offshore islands","seed":42,"form":"mixed","width":2000,"height":1600,"intensity":"medium","roughness":55,"locked":true,"water":{"mode":"mixed","seed":42,"width":12,"count":8,"lakes":10,"coasts":5,"shore":"islands","density":"exact","locked":false},"baseVersion":17,"regionPlan":{"seed":42,"count":5,"pin":[441,451.5],"locked":false,"streetSeed":42,"parcelSeed":42,"density":{"0":100},"buildingSeed":42,"architecture":{"family":"auto","complexity":75,"variety":85,"layout":"auto","trade":"auto","share":35,"stage":3,"profile":"auto","material":"auto","labels":true,"charter":null,"pack":null}},"stage":25};
+const originalPreset={"format":"mappo-mountain-preset","formatVersion":28,"wildBase":27,"wild":{"seed":42,"cover":75,"farms":0},"name":"Offshore islands","seed":42,"form":"mixed","width":2000,"height":1600,"intensity":"medium","roughness":55,"locked":true,"water":{"mode":"mixed","seed":42,"width":12,"count":8,"lakes":10,"coasts":5,"shore":"islands","density":"exact","locked":false},"baseVersion":17,"regionPlan":{"seed":42,"count":5,"pin":[441,451.5],"locked":false,"streetSeed":42,"parcelSeed":42,"density":{"0":100},"buildingSeed":42,"architecture":{"family":"auto","complexity":75,"variety":85,"layout":"auto","trade":"auto","share":35,"stage":3,"profile":"auto","material":"auto","labels":true,"charter":null,"pack":null}},"stage":25};
 const settings={height:5,area:100000,grade:8,water:false,protect:[],groves:{}};
 const preset={...originalPreset,formatVersion:29,sculptBase:28,sculpt:settings};
 const norm=o=>JSON.stringify(o).replace(/[0-9a-f]{32}/g,'namespace');
@@ -61,7 +61,7 @@ export async function qualifySculptBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'sculpt.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -70,21 +70,21 @@ export async function qualifySculptBrowser(browser,engine,directory){
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
   const initial=await save();assert.deepEqual(initial,preset);
-  await a('open-advanced').click();
-  await a('sculpt').uncheck();await ready();assert.deepEqual(await save(),originalPreset);
-  await a('sculpt').check();await ready();
-  assert.match(await a('sculpt-result').innerText(),/2300 m²/);
-  await a('contour').selectOption('Mixed 18');await a('protect').check();await ready();
-  assert.match(await a('sculpt-result').innerText(),/0 contours changed/);
-  await a('protect').uncheck();await ready();
-  await a('quick').click();await a('open-nature').click();
-  await a('grove').selectOption({index:1});await a('grove-roll').click();await ready();
-  const edited=await save();assert.equal(Object.keys(edited.sculpt.groves).length,1);
+  for(const id of ['open-advanced','sculpt','grove','grove-roll'])assert.equal(await a(id).count(),0);
+  const replay=async recipe=>{
+   await a('file').setInputFiles({name:'sculpt.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
+   await ready();assert.deepEqual(await save(),recipe);
+  };
+  await replay(originalPreset);
+  const base=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive),JSON.stringify(originalPreset));
+  await replay({...preset,sculpt:{...settings,protect:['Mixed 18']}});
+  await replay(preset);
+  const edited={...preset,sculpt:{...settings,groves:{[base.scatter.sources[0].key]:17}}};
   await a('file').setInputFiles({name:'edited.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(edited))});
   await ready();assert.deepEqual(await save(),edited);
   const reference=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive),JSON.stringify(edited));
-  await a('open-advanced').click();
-  await a('sculpt-result').scrollIntoViewIfNeeded();
+  await a('open-nature').click();
+  assert.equal(reference.scatter.sources[0].seed,17);
   await page.screenshot({path:resolve(directory,'sculpt-'+engine+'.png')});
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

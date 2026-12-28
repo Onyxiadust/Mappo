@@ -25,8 +25,12 @@ export function checkWild(){
  assert.equal(norm(doc.project),norm(before.project));
  assert.equal(norm(doc.canvas),norm(before.canvas));
  const {counts,instances}=city.summary.wild;
- assert(counts.wood&&counts.high&&counts.bank&&counts.scree&&instances>0);
- assert(counts.orchard&&counts.pasture&&counts.grain&&counts.meadow);
+ assert(counts.wood&&counts.high&&counts.bank&&instances>0);
+ assert.deepEqual(counts,{wood:8,high:1,bank:2,meadow:5});
+ for(const kind of ['orchard','pasture','grain']){
+  assert.equal(counts[kind]??0,0);
+  assert(!doc.palette.paintLayers[0].operations.some(o=>o.binding.recipeKey===kind));
+ }
  assert.throws(()=>nwMountainRecipe({...preset,wildBase:28}));
  assert.throws(()=>nwMountainRecipe({...preset,wild:{...wild,farms:101}}));
  const empty=nwWildCountry(physical,{...preset,wild:{...wild,farms:0,cover:0}});
@@ -59,7 +63,7 @@ export async function qualifyWildBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'wild.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -67,7 +71,7 @@ export async function qualifyWildBrowser(browser,engine,directory){
    const [file]=await Promise.all([page.waitForEvent('download'),a('save').click()]);
    return JSON.parse(await readFile(await file.path(),'utf8'));
   };
-  const initial=await save();assert.deepEqual(initial,preset);
+  const initial=await save();assert.deepEqual(initial,{...preset,wild:{...preset.wild,farms:0}});
   await a('open-nature').click();
   await a('wild').uncheck();await ready();
   const original=await save();assert.equal(original.formatVersion,27);
@@ -77,10 +81,12 @@ export async function qualifyWildBrowser(browser,engine,directory){
   const physical=await preview(original),reference=await preview(initial);
   assert.deepEqual(JSON.parse(norm(reference.project)),JSON.parse(norm(physical.project)));
   await a('wild').check();await ready();
+  await a('quick').click();await a('open-seeds').click();
   await a('wild-seed').fill('17');await ready();
   assert.equal((await save()).wild.seed,17);
   await a('wild-seed').fill('42');await ready();
   assert.deepEqual(await save(),initial);
+  await a('quick').click();await a('open-nature').click();
   assert.match(await a('wild-result').innerText(),/trees, shrubs and rocks/);
   await page.screenshot({path:resolve(directory,'wild-'+engine+'.png')});
   await a('use').click();

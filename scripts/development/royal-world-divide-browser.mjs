@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -37,10 +38,10 @@ export async function qualifyDivideBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'divide.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
-  await a('focus').selectOption('1');
+  await selectSettlement(page,preset,1);
   await page.screenshot({path:resolve(directory,'divide-'+engine+'.png')});
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();

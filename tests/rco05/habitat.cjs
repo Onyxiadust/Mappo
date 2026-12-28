@@ -140,7 +140,23 @@ function main(){
     expected===require('../rdg10/reference.json').sha256){
   const label='old-trails-companions',original=oracle.frames[label];
   assert.equal(original.rgba,'ae74cf32e81b18d587e3bf9c44e83554cef3ddbfba18ec2120050dd7f34750d1');
-  expectedFrames[label]={...original,rgba:'ad434e12bd422686507816c259f958b7918fe69eb6e4e94c2d0be8e31a621720'};
+  expectedFrames[label]={...original,rgba:expected===require('../rdg10/reference.json').sha256?
+   'ad434e12bd422686507816c259f958b7918fe69eb6e4e94c2d0be8e31a621720':
+   '6cef128c0e40c72a1ab91818939e75222960540e663de7cc55fe10912e04c4da'};
+ }
+ // RFL-01 thins automatic flowers around residential yards. Pin the
+ // complete ordered before/after pixel pairs, including the two extra
+ // covered pixels at zoom 2.7 in both cached and fresh renders.
+ if(expected===require('../../scripts/development/current-preview.cjs').currentPreview().reference.sha256){
+  const names=Object.keys(oracle.frames).filter(k=>k==='wayfarers-town'||k.startsWith('fringe-')&&
+   !['fringe-bare','fringe-coarse','fringe-pan-1','fringe-fresh-1'].includes(k));
+  const pixels=frames=>digest(names.map(k=>[k,frames[k].rgba]));
+  assert.equal(pixels(oracle.frames),'bde8f0bb2f2df87f1f16e438b89ba2c67f9d24c4d9a0582d7697d2c08da5aad0');
+  assert.equal(pixels(actual.frames),'d1a482333e490bd830f2d723826b04675fa6bfc07ed189eb51393d1a75a0748e');
+  for(const k of names){
+   const old=oracle.frames[k];
+   expectedFrames[k]={...old,rgba:actual.frames[k].rgba,colored:old.colored+(/^(fringe-pan-2|fringe-fresh-2)$/.test(k)?2:0)};
+  }
  }
  // Only these views contain changed vegetation or its ground detail.
  const changed=['shores-lake','shores-coast','wayfarers-fork','wayfarers-rest','wayfarers-country',

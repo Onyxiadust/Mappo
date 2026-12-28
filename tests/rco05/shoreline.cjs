@@ -33,9 +33,9 @@ if(shrubs){
     [row.x,row.y,row.turn]=pose;
   }
   const prior=state(api,open(api,Buffer.from(JSON.stringify({...doc,savedAt:'2026-12-25T00:00:00.000Z'}))));
-  assert.equal(prior.counts.free,1384);
+  assert.equal(prior.counts.free,1367);
   assert.equal(require('../rco01/common.cjs').sha(JSON.stringify(prior.values.free)),
-    '8ab80c61cc1bbea31f94f3e5f1d2147c03f79da15f600e42d62ff99a6f3961ba');
+    'd361cdf52575c9060fa5c8072dae6ccdac7d4ab6445e0a6d6a1e5dc7823c0928');
   assert.equal(counts.scatter,0);
   assert.equal(counts.savedFree,416);
   assert.equal(values.free.slice(0,106).filter(r=>r.kind==='shrub').length,22);

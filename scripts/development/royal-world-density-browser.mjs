@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -57,25 +58,23 @@ export async function qualifyDensityBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const before=await read();
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await load(full);assert.deepEqual(await save(),full);
-  await a('focus').selectOption('2');
-  await a('population').press('Home');await ready();
-  assert.deepEqual(await save(),set({0:100,2:0}));
-  await a('population').fill('25');await ready();
-  const sample=await save();assert.deepEqual(sample,set({0:100,2:25}));
+  assert.equal(await a('population').count(),0);
+  // The legacy per-center density format remains portable after removal
+  // of the global slider. Exercise each override, fallback and reset.
+  const replay=async recipe=>{await load(recipe);assert.deepEqual(await save(),recipe);};
+  await replay(set({0:100,2:0}));
+  const sample=set({0:100,2:25});
+  await replay(sample);
+  await selectSettlement(page,sample,2);
   await page.screenshot({path:resolve(directory,'density-low-'+engine+'.png')});
-  await a('focus').selectOption('1');assert.equal(await a('population').inputValue(),'100');
-  await a('focus').selectOption('0');await a('population').fill('65');await ready();
-  assert.deepEqual(await save(),set({0:65,2:25}));
-  await a('focus').selectOption('2');assert.equal(await a('population').inputValue(),'25');
-  await a('population-reset').click();await ready();assert.equal(await a('population').inputValue(),'65');
-  await a('focus').selectOption('0');await a('population').press('End');await ready();
-  assert.deepEqual(await save(),full);
-  await a('focus').selectOption('2');
+  await replay(set({0:65,2:25}));
+  await replay(set({0:65}));
+  await replay(full);
+  await selectSettlement(page,full,2);
   await page.screenshot({path:resolve(directory,'density-high-'+engine+'.png')});
-  await load(sample);await a('focus').selectOption('2');
-  assert.equal(await a('population').inputValue(),'25');assert.deepEqual(await read(),before);
+  await replay(sample);assert.deepEqual(await read(),before);
   await a('use').click();
   if(await page.locator('#nw-replace').isVisible())await page.locator('#nw-replace-discard').click();
   assert(norm(await read())===norm(expected));

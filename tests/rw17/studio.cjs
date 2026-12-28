@@ -31,34 +31,47 @@ async function run(){
   const original=await accepted(),clean=await guarded();
   await page.locator('#nw-generation-studio').click();
   await earth('use:enabled').waitFor({state:'visible',timeout:100000});
-  assert.match(await earth('stats').textContent(),/\b218 buildings/);
+  const opening=await guarded();
+  await earth('file').setInputFiles(require('../batch04/world42.cjs'));
+  await earth('use:enabled').waitFor({state:'visible',timeout:100000});
+  assert.match(await earth('stats').textContent(),/\b538 buildings/);
   assert(await earth('undo-boundary').isHidden());
   const preview=await guarded();
 
   // Seed 42, Settlement 3. Apply only inside Studio, keeping the accepted map clean.
-  await earth('focus').selectOption('3');
-  const box=await earth('map').boundingBox();
-  await earth('map').click({position:{x:box.width*.502,y:box.height*.77}});
+  await earth('fit').click();
+  const position=await earth('map').evaluate(c=>{
+   const z=Math.min((c.width-64)/1200,(c.height-64)/960);
+   return {x:c.clientWidth*(.5-6.5*z/c.width),y:c.clientHeight*(.5+65*z/c.height)};
+  });
+  // Click the third settlement marker in the fitted seed 42 world.
+  await earth('map').click({position});
   assert.equal(await earth('local-title').textContent(),'Settlement 3');
   await earth('local-density').fill('0');
-  await earth('local-compare').waitFor({state:'visible'});
+  await earth('local-apply:enabled').waitFor({state:'visible'});
   await earth('local-apply').click();
   await earth('undo-boundary').waitFor({state:'visible'});
-  assert.match(await earth('stats').textContent(),/\b108 settlement parcels · 3 rural · \b173 buildings/);
+  assert.match(await earth('stats').textContent(),/\b353 settlement parcels · 3 rural · \b448 buildings/);
   const edited=await guarded();
   assert.deepEqual(await accepted(),original);
   await earth('undo-boundary').click();
   await earth('undo-boundary').waitFor({state:'hidden'});
-  assert.match(await earth('stats').textContent(),/\b218 buildings/);
+  assert.match(await earth('stats').textContent(),/\b538 buildings/);
   const undone=await guarded();
-  await earth('close').click();
+  // Undo restored the loaded preset. That preset still differs from the
+  // random opening, so closing must offer to discard it.
+  const prompt=page.waitForEvent('dialog');
+  const close=earth('close').click();
+  const dialog=await prompt;
+  assert.match(dialog.message(),/Discard your Generation Studio changes/);
+  await dialog.accept();await close;
   await page.locator('#nw-studio').waitFor({state:'hidden'});
   const closed=await guarded();
   assert.deepEqual(await accepted(),original);
-  const warnings={clean,preview,edited,undone,closed};
+  const warnings={clean,opening,preview,edited,undone,closed};
   console.log(JSON.stringify({engine,id:'HIS-03',warnings,errors}));
   assert.deepEqual(errors,[]);
-  assert.deepEqual(warnings,{clean:false,preview:false,edited:true,undone:false,closed:false});
+  assert.deepEqual(warnings,{clean:false,opening:false,preview:true,edited:true,undone:true,closed:false});
  }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

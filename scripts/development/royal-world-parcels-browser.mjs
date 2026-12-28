@@ -1,3 +1,5 @@
+import {selectSettlement} from './royal-world-markers.mjs';
+import world42 from '../../tests/batch04/world42.cjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -91,7 +93,8 @@ export async function qualifyParcelBrowser(browser,engine,directory){
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
   const before=await read();
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
+  await a('file').setInputFiles(world42);await ready();
   assert.equal((await save()).formatVersion,28);await a('build').selectOption('4');await ready();
   assert.equal((await save()).stage,22);
   await a('file').setInputFiles({name:'streets.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(streets))});
@@ -99,10 +102,10 @@ export async function qualifyParcelBrowser(browser,engine,directory){
   await ready();assert.equal((await save()).formatVersion,21);
   await a('build').selectOption('4');await ready();
   const p=await save();assert.deepEqual(p,withLots(streets,42));
-  assert.match(await a('parcel-result').innerText(),/street-front parcels/);
-  await a('focus').selectOption('2');
+  assert.match(await a('stats').innerText(),/[1-9]\d* parcels/);
+  await selectSettlement(page,p,2);
   await page.screenshot({path:resolve(directory,'world-parcels-'+engine+'.png')});
-  await a('open-advanced').click();
+  await a('open-seeds').click();
   await a('parcel-roll').click();await ready();
   const changed=await save();assert.notEqual(changed.regionPlan.parcelSeed,42);
   assert.deepEqual(changed,withLots(streets,changed.regionPlan.parcelSeed));

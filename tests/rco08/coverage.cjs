@@ -104,7 +104,7 @@ assert.deepEqual(forest.added,additions);
 const verifyShell=require('../rw04/shell.cjs');
 const expected=current.sha256;
 const snapshot=opened(path.join(folder,'inventory.json'));
-assert.equal(snapshot.sha256,'84ec99e1481c50c7d192e3ad1df4621b987fae6963238551a825d5266ddf8f2b');
+assert.equal(snapshot.sha256,'0930b03ea030680cecea81bb1fb4e1f597f060accdb6fad14a29f46b50c8f33f');
 const inventory=JSON.parse(snapshot.bytes);
 const receipt=JSON.parse(opened(path.join(folder,'A/receipt.json')).bytes);
 assert.equal(receipt.sha256,expected);

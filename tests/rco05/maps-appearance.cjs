@@ -140,7 +140,7 @@ function settings(api,other,host,initial){
     assert.equal(cross.values.free[0].groundDetail,override);
     assert.equal(Object.hasOwn(cross.values.free[0],'groundDetail'),override!==undefined);
     assert.deepEqual(cross.values.lots.find(([id])=>id===parcel)[1],yard);
-    assert.equal(cross.counts.savedParcel,yard.length);
+    assert.equal(cross.counts.savedParcel,initial.counts.savedParcel+yard.length);
     assert.equal(cross.extra.owners.find(([id])=>id===parcel)[2],true);
     changes.push({map,coverage,override:override??null,parcel,saved:yard.length,
       document:digest(cross.values.doc),items:digest(cross.values.items)});
@@ -277,7 +277,14 @@ function checks(original,direct,candidate){
   // Retain the original 214-item ground test. Then hand both paint
   // engines the same 320-item scene with all 106 converted plants.
   const legacy=ground(original,original,source);
-  const bytes=open(direct,source.bytes).save();
+  // The reviewed automatic layout differs at parcel 227 only. Set that
+  // parcel explicitly to the historical sundial for both paint matrices.
+  const host=open(direct,source.bytes),view=host.view();
+  const [id,rows]=state(original,open(original,source.bytes)).values.lots.find(([id])=>id.endsWith(':227'));
+  assert.deepEqual(rows.map(r=>r.kind),['sundial']);
+  const text=JSON.stringify(direct.yardUpdate(view,id,rows));
+  host.applyMove(host.previewCanvasAppearance({expectedRevision:view.revision,text}),[]);
+  const bytes=host.save();
   const fixture={bytes,sha256:sha(bytes)};
   // The position and rotation of a test row depend on its ordinal. Supply
   // identical instructions to both versions and cross-open both layouts.

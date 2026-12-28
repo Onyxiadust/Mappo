@@ -1,3 +1,4 @@
+import {selectSettlement} from './royal-world-markers.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -19,8 +20,15 @@ const read=city=>JSON.parse(new TextDecoder().decode(city.bytes));
 export function checkCivil(){
  const before=read(nwMountainWorld({...preset,formatVersion:26}));
  const city=nwMountainWorld(preset),doc=read(city);
- const ground=d=>norm(d.project.world.entities.filter(e=>!['building','accessPath'].includes(e.kind)));
- assert.equal(ground(doc),ground(before));
+ // Civic use changes classification tags on parcels, never their geometry or ownership.
+ const ground=d=>norm(d.project.world.entities.filter(e=>!['building','accessPath'].includes(e.kind)).map(e=>{
+  if(e.kind!=='parcel')return e;
+  const {tags,...payload}=e.payload;
+  assert(tags.length&&tags.every(t=>typeof t==='string')&&new Set(tags).size===tags.length);
+  return {...e,payload};
+ }));
+ assert(doc.project.world.entities.some(e=>e.kind==='parcel'&&e.payload.tags.includes('temple')));
+ assert.deepEqual(JSON.parse(ground(doc)),JSON.parse(ground(before)));
  const towns=city.summary.buildings.civilization;
  assert(towns[2].landmarks.includes('Town hall'));
  assert(towns.some(t=>t.landmarks.includes('Waterside exchange')));
@@ -49,7 +57,7 @@ export async function qualifyCivilBrowser(browser,engine,directory){
  try{
   await page.goto(pathToFileURL(resolve(directory,'mappo-new-world.html')).href);
   await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
-  await page.locator('#nw-generation-studio').click();await ready();
+  await page.locator('#nw-generation-studio').click();
   await a('file').setInputFiles({name:'civil.mountain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(preset))});
   await ready();
   assert.equal(await a('build').inputValue(),'5');
@@ -65,7 +73,7 @@ export async function qualifyCivilBrowser(browser,engine,directory){
   assert.deepEqual(await save(),initial);
   assert.match(await a('region-result').innerText(),/5 of 5 linked/);
   assert.match(await a('centers').innerText(),/Capital/);
-  await a('focus').selectOption('3');
+  await selectSettlement(page,preset,3);
   assert.match(await a('civic').innerText(),/Town hall/);
   await page.screenshot({path:resolve(directory,'civil-'+engine+'.png')});
   await a('signs').check();
