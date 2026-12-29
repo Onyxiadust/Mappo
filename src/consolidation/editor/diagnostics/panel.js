@@ -116,10 +116,17 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
  get('clear').onclick=()=>{reset();store.clear();change();refresh();output.textContent='Diagnostics cleared.';};
  async function exportFile(options){
   const data=await report(options);
+  const name='MappoStudio-'+(options.feedback?'bug-report':'diagnostics')+'-'+data.exportedAt+'.json';
+  if(win.location.protocol==='mappo:'){
+   const result=await win.mappoFiles.exportAsset('diagnostics',name,new TextEncoder().encode(JSON.stringify(data)));
+   if(result?.cancelled)return false;
+   if(!result?.ok)throw Error('Report not saved');
+   return true;
+  }
   const a=doc.createElement('a');
   const url=win.URL.createObjectURL(new win.Blob([JSON.stringify(data)],{type:'application/json'}));
   try{
-   a.href=url;a.download='MappoStudio-'+(options.feedback?'bug-report':'diagnostics')+'-'+data.exportedAt+'.json';
+   a.href=url;a.download=name;
    doc.body.append(a);a.click();
   }finally{a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);}
  }
@@ -129,10 +136,11 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
   const options=choices.take();if(!options)return;
   button.disabled=true;choices.refresh(true);output.textContent='Preparing local file…';
   try{
-   await exportFile(options);
+   const saved=await exportFile(options);
+   if(saved===false){output.textContent='Save cancelled.';return}
    const extras=[options.includeSeeds?'seeds':'',options.includeMap?'current map':'',options.atFailure?'map at failure':'',
     options.historyVersion!==undefined?'failed actions':''].filter(Boolean);
-   output.textContent='Download prepared'+(extras.length?' with '+extras.join(', '):' without attachments')+'. Share only if you choose.';
+   output.textContent=(saved?'Diagnostics saved':'Download prepared')+(extras.length?' with '+extras.join(', '):' without attachments')+'. Share only if you choose.';
   }catch{
    output.textContent='Could not prepare this file. Try again without attachments. Your map is unchanged.';
   }finally{button.disabled=false;refresh();}

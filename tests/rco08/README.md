@@ -1,6 +1,6 @@
 # MappoStudio · Current local preview
 
-See [RST-05](../rst05/README.md) for the current build and desktop map files. See [RL-17](../rl17/README.md) for bug reports and failed-action replay.
+See [RST-09](../rst09/README.md) for the current build, desktop file dialogs and recovery. See [RL-17](../rl17/README.md) for bug reports and failed-action replay.
 
 See [RL-16](../rl16/README.md) for local alpha diagnostics.
 

@@ -53,4 +53,25 @@ module.exports=async({run,win,wait,get,dialog,folder,click,sleep})=>{
  await hotkey('s');await waitFor('Save cancelled');
  assert.deepEqual(saved,fs.readFileSync(c));assert(!win.isDestroyed());
  console.log('PASS replacement session cannot silently overwrite previous document');
+ const recent=async()=>{
+  await click('file');await click('file-recent');
+  await wait('document.querySelector("#nw-desktop-files[open] #nw-recent-clear")');
+ };
+ const choose=label=>run('[...document.querySelectorAll("#nw-desktop-files button")].find(b=>b.textContent==='+JSON.stringify(label)+').click()');
+ await recent();
+ const paths=await run('mappoFiles.recent("list")');
+ assert(paths.ok&&paths.items.every(r=>Object.keys(r).sort().join(',')==='id,name,previous'));
+ assert.equal(paths.items[0].name,path.basename(c));assert(paths.items[0].previous);
+ await choose('Previous copy');await waitFor('Previous copy opened');
+ assert.deepEqual(await get(),before);assert(await dirty());
+ await hotkey('s');await waitFor('Save cancelled');assert.deepEqual(saved,fs.readFileSync(c));
+ console.log('PASS previous copy detached and Save cannot replace its source');
+ const after=await get();
+ fs.unlinkSync(b);
+ await recent();await choose(path.basename(b));await waitFor('moved or deleted');
+ assert.deepEqual(await get(),after);
+ await recent();await click('recent-clear');await wait('!document.querySelector("#nw-recent-clear")');
+ assert.deepEqual((await run('mappoFiles.recent("list")')).items,[]);
+ await click('desktop-close');assert.deepEqual(fs.readFileSync(c),saved);
+ console.log('PASS missing recent map, clear history and current map integrity');
 };

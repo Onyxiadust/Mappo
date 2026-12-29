@@ -159,8 +159,54 @@ export function nwStudioDialog(doc,view,busy,install){
   install(bytes,text,true,selection,()=>dialog.close());
   return true;
  }
+ // Reuse the Studio reader, including its size checks, draft lock and stale-read guard.
+ const win=doc.defaultView,desktop=win.location.protocol==='mappo:';
+ let assetTicket=0;
+ if(desktop){
+  const picker=$('earth-file'),load=$('earth-load');
+  const invalidate=()=>{assetTicket++};
+  dialog.addEventListener('close',invalidate);
+  root.addEventListener('input',invalidate,true);
+  load.onclick=async()=>{
+   const ticket=++assetTicket;
+   try{
+    const result=await win.mappoFiles.importAsset('preset');
+    if(result?.cancelled||!dialog.open||ticket!==assetTicket)return;
+    if(!result?.ok||view()!==current||busy())throw Error();
+    const selection=new win.DataTransfer();
+    selection.items.add(new win.File([result.bytes],result.name,{type:'application/json'}));
+    picker.files=selection.files;
+    await picker.onchange();
+   }catch{
+    if(dialog.open&&ticket===assetTicket){
+     $('studio-feedback').textContent='Could not open this preset. Choose a World preset or settlement profile.';
+     $('studio-feedback').hidden=false;
+    }
+   }
+  };
+ }
+ function savePreset(parent,id,getRecipe){
+  if(!desktop)return studio.savePreset(parent,id,getRecipe);
+  return button(parent,id,'Save preset',async()=>{
+   const recipe=getRecipe();if(!recipe)return;
+   const note=$('studio-feedback'),ticket=++assetTicket;
+   try{
+    const bytes=new TextEncoder().encode(JSON.stringify(recipe));
+    if(bytes.length>(recipe.regionPlan?.town?.formatVersion===58?NW_ARCHIVE_LIMITS.bytes:NW_LANDSCAPE_BYTES)){
+     note.textContent='This preset is too large to save. Try a smaller world.';note.hidden=false;return;
+    }
+    const name=recipe.regionPlan?'Region-'+recipe.regionPlan.seed:recipe.name||'Terrain-'+recipe.seed;
+    const result=await win.mappoFiles.exportAsset('preset',name.replace(/[^a-z0-9_-]+/gi,'-')+'.mountain.json',bytes);
+    if(ticket!==assetTicket||!dialog.open)return;
+    if(!result?.ok&&!result?.cancelled)throw Error();
+    note.textContent=result.ok?'Saved '+result.name:'Save cancelled';note.hidden=false;
+   }catch{
+    if(ticket===assetTicket&&dialog.open){note.textContent='Could not save this preset. Try a new file name.';note.hidden=false}
+   }
+  });
+ }
  const earth=nwMountEarth({root,make,button,select,row,check,frame:studio.frame,actions:studio.actions,
-  savePreset:studio.savePreset,accept:installLandscape});
+  savePreset,accept:installLandscape});
  function readPreset(next){
   if(next?.format==='mappo-mountain-preset'){
    loadWorld(nwWorldPreset(next));

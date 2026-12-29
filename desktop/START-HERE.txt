@@ -1,27 +1,42 @@
-MappoStudio  |  Windows x64 prototype
+MappoStudio  |  Windows x64  |  RST-09 test build
 
-Close earlier versions. Use Extract All into a fresh folder and run MappoStudio.exe.
-Keep all application files together. Use a separate project folder and test with copies.
-This build is unsigned. Keep Windows security protections enabled.
+Close earlier versions. Choose Extract All in a fresh folder, then open
+MappoStudio.exe. Keep the files together. This local build is unsigned.
+Keep Windows protections enabled. Test with copies of your projects.
 
-File > Open map     Ctrl+O          Choose a saved map.
-File > Save map     Ctrl+S          Save applied changes to this file.
-File > Save As      Ctrl+Shift+S    Choose a new destination for future saves.
+File > Open map          Ctrl+O          Open an editable map.
+File > Recent maps                       Reopen a map or a previous copy.
+File > Save map          Ctrl+S          Save the applied revision.
+File > Save As           Ctrl+Shift+S    Choose a different destination.
+File > Export PNG                        Render a picture and choose Save PNG.
+File > View export                       Inspect a PNG or a diagnostics report.
 
-The first save of a new, generated, sample or recovered map asks for a location.
-Use a name ending in .mappo.json. Save As switches the active file only after success.
-Opening a map from disk makes that file the Save destination. Use Save As first to
-keep the original. Cancelling an Open or Save As keeps your previous file selected.
-If you choose Save As at a replacement prompt, repeat Open when you are ready.
+Keep your maps outside the application folder, preferably on local NTFS.
+Use a name ending in .mappo.json. Opening a map selects that file for Save.
+To keep the original, use Save As before editing. Wait for confirmation.
+Cancel leaves the current file selected. If a file changed outside the app,
+save under another name. Avoid simultaneous writers and synced folders.
 
-Wait for the save confirmation. Finish any pending edit and save again to include it.
-If another application changes the file, choose Save As and use a different name.
-Use a local NTFS folder. Avoid simultaneous writers and folders being synchronized.
-Checkpoints are separate. Settings > Map recovery must be enabled each session.
+Recent maps lists the last ten opened or saved maps. If a file moved, use
+Open map to find it and remove the old entry. Clear history removes the
+paths from the list and keeps your maps and previous copies.
+
+A replacement first backs up the map on disk. Use Previous copy beside
+a recent map to open that backup. It opens separately and asks for a save
+location. One previous version per path is stored in the profile's
+Previous maps folder under a generated name. Keep independent backups.
+
+Settings > Map recovery controls automatic checkpoints. On desktop this
+starts enabled for applied edits and remembers your choice. Recovery keeps
+the latest and previous completed checkpoints across all maps. After a crash,
+choose Review recovery or open Settings > Map recovery. Check the map name,
+confirm replacement and choose a checkpoint. Save the restored copy.
+Recent edits can be lost. Unapplied work and Studio drafts are excluded.
+
 The desktop profile remains under %APPDATA%\MappoStudio-RST-02.
-PNG, diagnostics and other exports still use downloads.
+Use Generation Studio to save or load a preset. Save a diagnostics or bug
+report from Settings and review its contents before sharing it. The app
+does not send it anywhere.
 
-This is a test build. Automated file tests use simulated dialog choices. Verify native
-dialogs and file replacement on a test copy before using a project you care about.
-Keep your backups. To roll back, close this build and open a map copy with the previous
-prototype or the standalone HTML. The browser version continues to download copies.
+To roll back, close this build and open a copy of a Schema 12 map in the
+previous prototype or the standalone HTML. Browser saves download copies.

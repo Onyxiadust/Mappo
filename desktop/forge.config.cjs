@@ -1,7 +1,7 @@
 'use strict';
 const path=require('node:path');
 const {identity,verifyInput}=require('./packaging/identity.cjs');
-const keep=new Set(['main.cjs','policy.cjs','lifecycle.cjs','files.cjs','preload.cjs','storage.cjs','package.json']);
+const keep=new Set(['main.cjs','policy.cjs','lifecycle.cjs','files.cjs','preload.cjs','recent.cjs','storage.cjs','package.json']);
 module.exports={
   packagerConfig:{
     name:'MappoStudio',tmpdir:false,executableName:'MappoStudio',asar:true,prune:false,

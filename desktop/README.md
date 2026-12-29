@@ -1,6 +1,6 @@
 # MappoStudio desktop development
 
-Build the offline editor once from the repository root. The browser opens the resulting HTML directly. The desktop app serves the identical bytes through its isolated local protocol and adds native Open, Save and Save As. See [Windows usage and recovery](START-HERE.txt).
+Build the offline editor once from the repository root. The browser opens the resulting HTML directly. The desktop app serves the identical bytes through its isolated local protocol and adds [recent maps, previous copies, recovery and native file dialogs](../tests/rst09/README.md). See [Windows usage and recovery](START-HERE.txt).
 
 ## Build locally
 

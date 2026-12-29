@@ -78,7 +78,8 @@ export function watchFeedback(settings,attachments,exportFile,build){
   const ticket=epoch;
   save.disabled=true;choices.refresh(true);status.textContent='Preparing report…';
   try{
-   await exportFile({...options,feedback:notes()});
+   const saved=await exportFile({...options,feedback:notes()});
+   if(saved===false){if(ticket===epoch)status.textContent='Save cancelled.';return}
    if(ticket===epoch)status.textContent='Report prepared. Review the JSON file before sharing it with the developer.';
   }catch{
    if(ticket===epoch)status.textContent='Could not prepare the report. Try again without attachments or copy the summary.';

@@ -236,10 +236,55 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  // Recovery describes accepted revisions only. No time or revision is stored
  // in either archive format. Keep those facts only for exact matches in this tab.
  let queued=null,inventory=null,knownRows=[],protectedRow=null,storageIssue='',lastFailure='',notice='';
+ // A desktop checkpoint belongs to the isolated desktop profile. Keep the
+ // browser's session-only consent and the two-generation archive unchanged.
+ const recoveryChoice='mappo.desktop.recovery',outstanding='mappo.desktop.unsaved';
+ function preference(key,value){
+  if(!desktop)return null;
+  try{
+   if(value===undefined)return win.localStorage.getItem(key);
+   if(value===null)win.localStorage.removeItem(key);
+   else win.localStorage.setItem(key,value);
+   return true;
+  }catch{return null}
+ }
+ const resume=preference(outstanding);
+ let resumePanel=null;
+ function acknowledgeCheckpoint(){
+  if(!desktop)return;
+  preference(outstanding,null);resumePanel?.remove();
+ }
+ function offerCheckpoint(){
+  if(!desktop||!resume)return;
+  const initial=host.view();
+  syncRecovery().then(state=>{
+   if(initial!==host.view()||preference(outstanding)!==resume||!state?.rows.length)return;
+   const row=state.rows.find(r=>String(r.generation)===resume);
+   const panel=doc.createElement('aside'),check=doc.createElement('button'),dismiss=doc.createElement('button');
+   panel.id='nw-resume';panel.setAttribute('role','status');
+   panel.style.cssText='display:flex;position:fixed;bottom:74px;left:50%;transform:translateX(-50%);align-items:center;gap:12px;background:#fffdf5;border:1px solid #a2b5a2;border-radius:12px;padding:12px 16px;box-shadow:0 4px 20px #112e282e;z-index:9;max-width:90vw;overflow-wrap:anywhere';
+   panel.append(doc.createTextNode(row?'Unsaved checkpoint · '+row.name:'An earlier checkpoint is available.'));
+   check.textContent='Review recovery';dismiss.textContent='Dismiss';
+   check.type=dismiss.type='button';
+   check.onclick=()=>{
+    panel.remove();
+    const settings=el('nw-settings-panel');
+    if(!settings.matches(':popover-open'))el('nw-settings').click();
+    el('nw-backups').open=true;
+    consent.focus();consent.scrollIntoView({block:'nearest'});
+   };
+   dismiss.onclick=acknowledgeCheckpoint;
+   panel.append(check,dismiss);doc.body.append(panel);resumePanel=panel;
+  });
+ }
  const recoveryPanel=el('nw-recovery-status');
  const recoveryHelp=el('nw-recovery-clear').nextElementSibling;
  function explainRecovery(){
   const capacity=recovery.mode()==='legacy'?'1 MiB each in limited storage':'up to '+NW_ARCHIVE_LIMITS.bytes/1048576+' MiB each in this browser';
+  if(desktop){
+   recoveryHelp.textContent='Two local checkpoints for applied edits. This setting is remembered on this device. A crash may lose recent changes. Restored maps open as copies. Save your map separately.';
+   return;
+  }
   recoveryHelp.textContent='Two local checkpoints, '+capacity+', subject to available space. Only applied changes are included. Use one tab. A crash can lose recent edits. Use Save map for a portable backup.';
  }
  recoveryPanel.setAttribute('role','status');
@@ -340,6 +385,10 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    if(!latest||latest.generation!==saved.generation||latest.text!==text)throw Error('Recovery verification failed');
    latest.revision=view.revision;latest.time=new Date().toLocaleTimeString();
    protectedRow=latest;lastFailure='';
+   if(desktop&&replacement.needsProtection(true)){
+    resumePanel?.remove();
+    preference(outstanding,String(latest.generation));
+   }
    recoveryStatus('Local checkpoint saved');
   }catch(error){
    if(!current())return;
@@ -359,7 +408,15 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   }
   recoveryStatus(message);
  }
- function downloadBytes(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type})),a=doc.createElement('a');a.href=url;a.download=name;a.click();win.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function downloadBytes(bytes,name,type){
+  if(desktop&&name==='mappo-bug-report.json'){
+   files.exportAsset('diagnostics',name,new TextEncoder().encode(bytes)).then(result=>{
+    if(result?.ok)success('Report saved','Report saved');
+    else if(!result?.cancelled)fileWarning('write');
+   }).catch(()=>fileWarning('write'));
+   return;
+  }
+  const url=URL.createObjectURL(new Blob([bytes],{type})),a=doc.createElement('a');a.href=url;a.download=name;a.click();win.setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function showRuntimeFault(error,fault){
   nwLedgerMeasure.watch?.failure(fault.stage,fault.diagnostic?.code,fault.committed);
   const prefix=fault.committed?'World accepted at revision '+fault.revision+' · '+fault.stage+' fault: ':'Application fault: ';
@@ -429,13 +486,17 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   if(reason==='open'||reason==='generate'){
    resetMapConsent();
    // Samples, generated worlds, repaired maps and recovery copies have no write destination.
+   if(desktop&&!starting&&!restoringRecovery)acknowledgeCheckpoint();
    if(files)files.bind(reason==='open'&&!restoringRecovery&&!openingGroveCopy&&!result.addedDomains?openingTarget:null);
   }
   replacement.accepted(result,reason,starting,restoringRecovery||openingGroveCopy);
   if(!starting)nwLedgerMeasure.watch?.accepted(reason,review?.intent?.operation);
   placement.clear();insertionDraft=null;stampDraft=null;review=null;nudge=null;vertexKeys=[];vertexBase=null;
   presenting=true;
-  try{return nwFinishAccepted(result,{present:presentation,repair:v=>{clearReview();show(v,true);},notify:()=>{integration.publish(reason);scheduleRecovery();},report:(e,c)=>integration.reportFault(e,c)});}
+  try{return nwFinishAccepted(result,{present:presentation,repair:v=>{clearReview();show(v,true);},notify:()=>{integration.publish(reason);
+   if(desktop&&(starting||reason==='open'&&!openingGroveCopy&&!restoringRecovery)){
+    cancelRecovery();protectedRow=null;recoveryStatus('');
+   }else scheduleRecovery();},report:(e,c)=>integration.reportFault(e,c)});}
   finally{presenting=false;syncLeaveGuard();}
  }
  function diagnosticOverlay(view){
@@ -3865,6 +3926,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  el('nw-report-download').addEventListener('click',()=>{try{const include=el('nw-report-world').checked,archive=include?JSON.parse(integration.api.world.exportArchive()):undefined;const report=integration.bugReport(archive);downloadBytes(JSON.stringify(report,null,2),'mappo-bug-report.json','application/json');}catch(error){reportError(error);}});
  el('nw-recovery-enable').addEventListener('change',async()=>{
   recoveryEnabled=el('nw-recovery-enable').checked;
+  if(desktop&&!preference(recoveryChoice,recoveryEnabled?'on':'off'))warn('Recovery preference could not be remembered.');
   cancelRecovery();
   const epoch=recoveryEpoch;
   recoveryStatus('');
@@ -3924,9 +3986,10 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  el('nw-recovery-previous').addEventListener('click',()=>restoreRecovery(true));
  el('nw-recovery-clear').addEventListener('click',async()=>{
   if(!win.confirm('Delete both local checkpoints? Your open map and downloaded files will stay unchanged.'))return;
+  if(desktop)preference(recoveryChoice,'off');
   cancelRecovery();recoveryEnabled=false;el('nw-recovery-enable').checked=false;clearRecoveryConsent();
   try{
-   await recovery.clear();lastFailure='';protectedRow=null;await syncRecovery();recoveryStatus('Local checkpoints cleared');
+   await recovery.clear();acknowledgeCheckpoint();lastFailure='';protectedRow=null;await syncRecovery();recoveryStatus('Local checkpoints cleared');
   }catch(error){await syncRecovery();recoveryStatus('Checkpoint clear incomplete');reportError(error)}
  });
  recovery.observe(()=>{clearRecoveryConsent();notice='';syncRecovery()});
@@ -3969,6 +4032,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  const picker=el('nw-open');
  function fileWarning(code){
   const message={
+   missing:'This file was moved or deleted. Use Open map to locate it or remove the recent entry.',
+   backup:'Could not verify a backup. The original was not replaced. Try Save As with a new name.',
    conflict:'This file changed outside MappoStudio. Use Save As to keep both versions.',
    invalid:'Choose a valid Schema 12 map. Your current map is unchanged.',
    limit:'This file is empty or exceeds the 20 MiB map limit.',
@@ -3999,6 +4064,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    if(!replacement.saved(snapshot))return;
    syncLeaveGuard();nwLedgerMeasure.watch?.accepted('save');
    const newer=host.view()!==snapshot;
+   if(!newer)acknowledgeCheckpoint();
    const note=newer?' Newer edits are still open.':excluded||pendingWork()?' Pending edits were excluded.':'';
    status('Saved revision '+revision+' to '+result.name+'.'+note,false,note?'warning':'success','Saved '+result.name+note);
   }catch{fileWarning('write');}
@@ -4017,18 +4083,18 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    else saveNative(event.shiftKey);
   },true);
  }
- async function openNative(){
+ async function openNative(id,previous=false){
   if(!files)return fileWarning('unavailable');
   if(nativeBusy)return fileWarning('busy');
   if(review||gesture)return blocked();
   nativeBusy=true;
   const request=replacement.begin();
   try{
-   const result=await files.open();
+   const result=await files.open(id,previous);
    if(!request.current())return warn('The map changed. Choose the file again.');
    if(result?.cancelled)return status('Open cancelled',false,'warning');
    if(!result?.ok)return fileWarning(result?.code||'read');
-   await readMap(new win.File([result.text],result.name),result.ticket,request);
+   await readMap(new win.File([result.text],result.name),result.ticket,request,result.copy===true);
   }catch{fileWarning('read');}
   finally{nativeBusy=false;}
  }
@@ -4048,7 +4114,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   const file=picker.files?.[0];picker.value='';
   return readMap(file,null,null);
  });
- async function readMap(file,ticket,nativeRequest){
+ async function readMap(file,ticket,nativeRequest,backup=false){
   if(!file){replacement.invalidate();stopReading();return;}
   if(review||gesture){replacement.invalidate();stopReading();blocked();return;}
   // A focused text field can still owe a change event for an earlier edit.
@@ -4076,10 +4142,11 @@ function paintRoadProfile(view,live,vertexLive,width,height){
      const selected=keepSites?prepare():bytes;
      const archive=keepSites?archiveText(selected):text;
      request.offer('Open '+file.name,()=>{
-      openingGroveCopy=keepSites;openingTarget=ticket;
+      openingGroveCopy=keepSites||backup;openingTarget=ticket;
       try{integration.api.world.importArchive({text:archive,replace:true});}
       finally{openingGroveCopy=false;openingTarget=null;}
-      if(keepSites)status('Original forest sites preserved. Save a copy to keep this layout.',false,'success','Forest copy opened');
+      if(backup)status('Previous copy opened. Use Save As to keep it.',false,'success','Previous copy opened');
+      else if(keepSites)status('Original forest sites preserved. Save a copy to keep this layout.',false,'success','Forest copy opened');
      },selected,failed);
     }catch(error){failed(error);}
    }
@@ -4418,7 +4485,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   }
  };
  if(!workbench.fullControls){
-  showControls=nwArrangeEditor(doc,name=>nwPreferenceLabel(editorPreferences.keys[name]));
+  showControls=nwArrangeEditor(doc,name=>nwPreferenceLabel(editorPreferences.keys[name]),openNative);
   if(desktop)el('nw-file-save-as').addEventListener('click',()=>{
    el('nw-file-panel').hidePopover();el('nw-file').focus();saveNative(true);
   });
@@ -4442,7 +4509,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   const backups=doc.createElement('details'),heading=doc.createElement('summary');
   backups.id='nw-backups';heading.textContent='Map recovery';
   const enable=el('nw-recovery-enable').closest('label');
-  enable.lastChild.textContent=' Save automatic checkpoints this session';
+  enable.lastChild.textContent=desktop?' Automatically checkpoint edits on this device':' Save automatic checkpoints this session';
   consent.closest('label').lastChild.textContent=' Replace my open map with a checkpoint';
   el('nw-recovery-restore').textContent='Restore latest';
   el('nw-recovery-previous').textContent='Restore previous';
@@ -4502,6 +4569,12 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  }
  requestPublicOpen(Uint8Array.from(atob(highPassProject),c=>c.charCodeAt(0)),'generate');
  starting=false;
+ if(desktop){
+  recoveryEnabled=preference(recoveryChoice)!=='off';
+  el('nw-recovery-enable').checked=recoveryEnabled;
+  if(resume&&!workbench.fullControls)offerCheckpoint();
+  else syncRecovery();
+ }
  {
  const original=host.view().document.project.world;
  const panel=doc.createElement('div');

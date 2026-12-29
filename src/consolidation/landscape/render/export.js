@@ -178,15 +178,30 @@ export function nwMountPngExport(doc,win,getView,viewport,allowPaint){
    frame=viewport();scene=bounds=null;draw();
   }catch{scene=null;render.disabled=true;problem('Map view unavailable. Close the window, use Fit world and reopen Export PNG.');}
  });
- save.addEventListener('click',()=>{
+ const desktop=win.location.protocol==='mappo:';
+ if(desktop)save.textContent='Save PNG…';
+ save.addEventListener('click',async()=>{
   if(!encoded||!current())return;
   if(!matches(ready)){invalidate();return;}
   try{
+   if(desktop){
+    const source=encoded;
+    save.disabled=true;
+    try{
+     const bytes=new Uint8Array(await source.arrayBuffer());
+     if(source!==encoded||!current())return;
+     const result=await win.mappoFiles.exportAsset('png','MappoStudio-'+extent.value+'.png',bytes);
+     if(source!==encoded||!dialog.open)return;
+     if(!result?.ok&&!result?.cancelled)throw Error();
+     status.dataset.error='false';status.textContent=result.ok?'Saved '+result.name:'Save cancelled';
+    }finally{if(source===encoded)save.disabled=false}
+    return;
+   }
    const url=win.URL.createObjectURL(encoded),link=make('a');
    link.href=url;link.download='MappoStudio-'+extent.value+'.png';
    try{link.click();}finally{win.setTimeout(()=>win.URL.revokeObjectURL(url),1000);}
    status.dataset.error='false';status.textContent='PNG download requested. Check your browser downloads.';
-  }catch{problem('Could not start the download. Check browser permissions and try again.');}
+  }catch{problem(desktop?'Could not save this PNG. Try a new file name.':'Could not start the download. Check browser permissions and try again.');}
  });
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{if(dialog.open)return;invalidate();accepted=frame=scene=bounds=null;});

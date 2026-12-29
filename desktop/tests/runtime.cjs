@@ -33,20 +33,19 @@ app.on('browser-window-created',(_,win)=>{
  };
  const click=k=>run('document.querySelector("#nw-'+k+'").click()');
  const get=()=>run('JSON.parse(Mappo.world.exportArchive()).project');
- async function take(id,cancel=false){
-   let resolve;
-   const ended=new Promise(r=>resolve=r);
-   page.session.once('will-download',(event,item)=>{
-     if(event.defaultPrevented)return resolve({state:'denied'});
-     const name=item.getFilename(),file=path.join(folder,name);
-     item.once('done',(_ev,state)=>resolve({state,name,file}));
-     if(cancel){item.cancel();return}
-     item.setSavePath(file);
-   });
-   await click(id);const res=await ended;
-   if(cancel)return res;
-   assert.equal(res.state,'completed');console.log('Downloaded',res.name,fs.statSync(res.file).size);
-   return fs.readFileSync(res.file);
+ async function take(id){
+   let output;
+   dialog.showSaveDialog=async(_,options)=>{
+    const name=path.basename(options.defaultPath);
+    assert.equal(path.extname(name),id==='png-save'?'.png':'.json');
+    output=path.join(folder,name);
+    return {filePath:output};
+   };
+   await click(id);
+   for(let n=0;n<180&&(!output||!fs.existsSync(output));n++)await sleep(80);
+   assert(output&&fs.existsSync(output),'Missing native export '+id);
+   console.log('Saved',path.basename(output),fs.statSync(output).size);
+   return fs.readFileSync(output);
  }
  async function input(id,filename,bytes){
    const code='(()=>{const find=(r)=>r.querySelector("#'+id+'")||[...r.querySelectorAll("*")].map(t=>t.shadowRoot).filter(Boolean).map(find).find(Boolean);const el=find(document);if(!el)throw Error("file input missing");const dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(atob("'+bytes.toString('base64')+'"),c=>c.charCodeAt(0))],'+JSON.stringify(filename)+',{type:"application/json"}));el.files=dt.files;el.dispatchEvent(new Event("change",{bubbles:true}))})()';
@@ -93,7 +92,7 @@ app.on('browser-window-created',(_,win)=>{
        console.log('PASS opened',name);
      }
      const original=await get();
-     assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','open','save']);
+     assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','exportAsset','importAsset','open','recent','save']);
      const dest=path.join(folder,'electron.json');
      dialog.showSaveDialog=async()=>({canceled:true});
      await click('file');await click('file-save');
@@ -114,17 +113,32 @@ app.on('browser-window-created',(_,win)=>{
      assert.equal(report.alpha.scriptSha256,Buffer.from(require('../packaging/identity.cjs').identity.scriptSha256,'base64').toString('hex'));
      assert(!report.archive&&!report.failedActions&&!report.reproduction);
      console.log('PASS diagnostics fingerprint and privacy');
+     for(const [idx,ext,selector] of [[0,'.png','img'],[1,'.json','pre']]){
+      const target=fs.readdirSync(folder).find(s=>s.startsWith('MappoStudio-')&&s.endsWith(ext));
+      dialog.showOpenDialog=async()=>({filePaths:[path.join(folder,target)]});
+      await click('file');await click('file-inspect');
+      await run('document.querySelectorAll("#nw-desktop-files button")['+idx+'].click()');
+      await wait('document.querySelector("#nw-desktop-files '+selector+'")');
+      await click('desktop-close');await sleep(80);
+      assert.deepEqual(await get(),original);
+     }
+     console.log('PASS native image and diagnostics preview retained open project');
      await run('document.querySelector("#nw-settings-panel").hidePopover()');
-     await checkpointPanel();await click('recovery-enable');
+     await checkpointPanel();
+     assert(await run('document.querySelector("#nw-recovery-enable").checked'));
+     await click('recovery-enable');
+     await click('recovery-enable');
      await wait('document.querySelector("#nw-recovery-status").textContent.includes("Local checkpoint saved")');
      console.log('PASS checkpoint saved');
    }else if(mode==='restore'){
-     await checkpointPanel(); assert.equal(await run('document.querySelector("#nw-recovery-enable").checked'),false);
+     const recents=await run('mappoFiles.recent("list")');
+     assert.equal(recents.items[0].name,'electron.json');
+     await checkpointPanel(); assert.equal(await run('document.querySelector("#nw-recovery-enable").checked'),true);
      await wait('document.querySelector("#nw-recovery-status").textContent.includes("Willowmere")');await click('recovery-consent');
      await wait('!document.querySelector("#nw-recovery-restore").disabled');await click('recovery-restore');
      await wait('document.querySelector("#nw-recovery-status").textContent.includes("Latest checkpoint restored")');
      assert.deepEqual(await get(),JSON.parse(fs.readFileSync(path.join(folder,'electron.json'))).project);
-     console.log('PASS restart, opt-in reset, checkpoint and restored project');
+     console.log('PASS restart, desktop automatic recovery, checkpoint and restored project');
    }
    if(mode==='camera'){
      const mouse=(type,x,y,extra={})=>debug.sendCommand('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1,...extra});
@@ -177,9 +191,22 @@ app.on('browser-window-created',(_,win)=>{
      await wait(find('file'));
      for(const seed of [123,456]){
        const target={...small,formatVersion:32,characterBase:28,settlementCharacter:{seed,locked:true}};
-       await input('earth-file','small.mountain.json',Buffer.from(JSON.stringify(target)));
+       if(seed===123)await input('earth-file','small.mountain.json',Buffer.from(JSON.stringify(target)));
+       else{
+        const preset=path.join(folder,'small.mountain.json');
+        fs.writeFileSync(preset,JSON.stringify(target));
+        dialog.showOpenDialog=async()=>({filePaths:[preset]});
+        await run(find('load')+'.click()');
+        await sleep(250);
+       }
        await wait(use+' && !'+use+'.disabled',55000);
      }
+     const saved=path.join(folder,'saved.mountain.json');
+     dialog.showSaveDialog=async()=>({filePath:saved});
+     await run(find('save')+'.click()');
+     for(let n=0;n<70&&!fs.existsSync(saved);n++)await sleep(80);
+     assert.equal(JSON.parse(fs.readFileSync(saved)).settlementCharacter.seed,456);
+     console.log('PASS native preset import and export');
      await confirmStay();
      console.log('PASS modified Studio draft close guard');
      await run('(()=>{const b='+use+';b.click();b.getRootNode().getElementById("earth-cancel").click()})()');

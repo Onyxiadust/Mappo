@@ -77,3 +77,94 @@ test('only the main frame can open or save and cancelled selection preserves its
  page.emit('render-process-gone');assert((await save(e,text,4,false)).cancelled);assert.equal(saves,3);
  owner.emit('closed');assert.deepEqual(handlers,{});
 });
+
+test('recent maps persist by last use, strip paths, reject stale keys and forget without deleting',async t=>{
+ const {dir,file}=await setup(t);
+ const create=()=>require('../recent.cjs').library(dir);
+ const recent=create();
+ await Promise.all(Array.from({length:12},(_,i)=>recent.remember(path.join(dir,i+'.json'))));
+ await recent.remember(file);await recent.remember(file);
+ const rows=await recent.list();
+ assert.equal(rows.length,10);assert.equal(rows[0].name,path.basename(file));
+ assert(!JSON.stringify(rows).includes(dir));
+ assert.equal(await recent.resolve(rows[0].id,false),file);
+ await assert.rejects(recent.resolve(file,false),/missing/);
+ const reloaded=create(),fresh=await reloaded.list();
+ assert.deepEqual(fresh.map(r=>r.name),rows.map(r=>r.name));
+ await assert.rejects(reloaded.resolve(rows[0].id,false),/missing/);
+ await reloaded.forget(fresh[0].id);assert.equal((await reloaded.list()).length,9);
+ await reloaded.forget(null);assert.deepEqual(await create().list(),[]);
+ assert.equal(await io.readFile(file,'utf8'),text);
+});
+
+test('Save As refuses an unconfirmed replacement, changed target, newer format and non-map',async t=>{
+ const {disk,file}=await setup(t);
+ const save=confirm=>disk.write(file,edit,null,()=>true,false,{confirm});
+ await assert.rejects(save(async()=>false),/cancelled/);
+ assert.equal(await io.readFile(file,'utf8'),text);
+ await assert.rejects(save(async()=>{await io.writeFile(file,edit);return true}),/conflict/);
+ assert.equal(await io.readFile(file,'utf8'),edit);
+ for(const bad of [text.replace('"formatVersion":11','"formatVersion":12'),'{}']){
+  await io.writeFile(file,bad);
+  await assert.rejects(save(async()=>true),/invalid/);
+  assert.equal(await io.readFile(file,'utf8'),bad);
+ }
+});
+
+test('backup rotates the exact prior bytes and a failed backup cannot replace a map',async t=>{
+ const {dir,file,disk}=await setup(t);
+ const recent=require('../recent.cjs').library(dir);
+ const options={backupPath:recent.backupPath};
+ const save=async data=>disk.write(file,data,await disk.read(file),()=>true,false,options);
+ await save(edit);
+ const copy=await recent.backupPath(file);
+ assert.equal(await disk.previous(copy),text);
+ await save(text);
+ assert.equal(await disk.previous(copy),edit);
+ await io.writeFile(copy,'broken');
+ await assert.rejects(save(edit),/backup/);
+ assert.equal(await io.readFile(file,'utf8'),text);
+ assert.equal(await io.readFile(copy,'utf8'),'broken');
+});
+
+test('refuse a change made during backup and keep the external copy',async t=>{
+ const {dir,file,disk}=await setup(t);
+ const before=await disk.read(file);
+ const backupPath=async()=>{await io.writeFile(file,'external');return path.join(dir,'prior.json')};
+ await assert.rejects(disk.write(file,edit,before,()=>true,false,{backupPath}),/conflict/);
+ assert.equal(await io.readFile(file,'utf8'),'external');
+});
+
+test('exports cannot replace maps, cross kinds, accept unknown types or clobber late arrivals',async t=>{
+ const {dir,file,disk}=await setup(t);
+ const preset=Buffer.from('{"format":"mappo-mountain-preset"}');
+ const target=path.join(dir,'world.json');
+ const write=(kind,f,data,confirm=async()=>true)=>disk.writeExport(kind,f,data,()=>true,confirm);
+ await assert.rejects(write('preset',file,preset),/target/);
+ await io.writeFile(target,text);
+ await assert.rejects(write('preset',target,preset),/invalid/);
+ assert.equal(await io.readFile(target,'utf8'),text);
+ await io.unlink(target);
+ assert.equal(await write('preset',target,preset),'world.json');
+ assert.deepEqual(await disk.readExport('preset',target),preset);
+ await assert.rejects(disk.readExport('diagnostics',target),/invalid/);
+ await assert.rejects(disk.readExport('__proto__',target),/invalid/);
+ await assert.rejects(write('png',path.join(dir,'test.png'),preset),/invalid/);
+ await assert.rejects(write('preset',target,preset,async()=>false),/cancelled/);
+ await assert.rejects(write('preset',target,preset,async()=>{await io.writeFile(target,'external');return true}),/conflict/);
+ assert.equal(await io.readFile(target,'utf8'),'external');
+});
+
+test('a failed map rename retains both the live project and its earlier backup',async t=>{
+ const {dir,file,disk}=await setup(t);
+ const options={backupPath:require('../recent.cjs').library(dir).backupPath};
+ const current=()=>true;
+ const before=await disk.write(file,edit,await disk.read(file),current,false,options);
+ const failing=store({io:{...io,async rename(a,b){
+  if(b===file)throw Error('locked');
+  await io.rename(a,b);
+ }}});
+ await assert.rejects(failing.write(file,text,before,current,false,options),/locked/);
+ assert.equal(await io.readFile(file,'utf8'),edit);
+ assert.equal(await disk.previous(await options.backupPath(file)),text);
+});

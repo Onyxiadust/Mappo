@@ -1,7 +1,7 @@
 // layout · preview-workbench.js
 
 
-export function nwArrangeEditor(doc,shortcut){
+export function nwArrangeEditor(doc,shortcut,openDesktop){
  const get=id=>doc.getElementById('nw-'+id),make=(tag,cls,text)=>{
   const el=doc.createElement(tag);el.className=cls;if(text)el.textContent=text;return el;
  };
@@ -256,6 +256,91 @@ export function nwArrangeEditor(doc,shortcut){
   as.title='Save this map to a new file and use it for future saves (Ctrl+Shift+S)';
   get('file-save').title='Save the current map (Ctrl+S)';
   get('file-open').title='Open a map from disk (Ctrl+O)';
+  const bridge=doc.defaultView.mappoFiles;
+  const recent=navButton('file-recent','Recent maps…'),inspect=navButton('file-inspect','View export…');
+  get('file-open').after(recent);files.append(inspect);
+  icon(recent,'open');icon(inspect,'png-open');
+  recent.setAttribute('aria-haspopup','dialog');inspect.setAttribute('aria-haspopup','dialog');
+  const panel=make('dialog','desktop-files'),heading=make('h2',''),body=make('div',''),note=make('p','');
+  panel.id='nw-desktop-files';heading.id='nw-desktop-files-title';
+  panel.setAttribute('aria-labelledby',heading.id);note.setAttribute('role','status');
+  panel.style.cssText='width:min(580px,90vw);border:1px solid #a4b2a5;border-radius:15px;background:#faf9f1;padding:22px;color:#193b34;max-height:80vh;overflow:auto';
+  heading.style.cssText='margin:0 0 16px;font-size:20px';
+  const close=navButton('desktop-close','Close');close.onclick=()=>panel.close();
+  panel.append(heading,body,note,close);doc.body.append(panel);
+  let serial=0,previewUrl=null;
+  panel.addEventListener('close',()=>{
+   serial++;body.replaceChildren();
+   if(previewUrl)doc.defaultView.URL.revokeObjectURL(previewUrl);
+   previewUrl=null;
+  });
+  function display(title){
+   files.hidePopover();get('file').focus();heading.textContent=title;
+   body.replaceChildren();note.textContent='';panel.showModal();
+  }
+  function action(parent,label,fn){
+   const b=make('button','',label);
+   b.type='button';b.onclick=fn;b.style.cssText='padding:7px 10px;border-radius:7px;overflow-wrap:anywhere';
+   parent.append(b);return b;
+  }
+  async function refresh(actionName='list',id){
+   const ticket=++serial;
+   try{
+    const result=await bridge.recent(actionName,id);
+    if(!panel.open||ticket!==serial)return;
+    if(!result?.ok)throw Error();
+    body.replaceChildren();
+    note.textContent=result.items.length?'Previous copies open separately. Clearing history keeps your maps and backups.':'No recent maps on this device.';
+    for(const item of result.items){
+     const row=make('div','');
+     row.style.cssText='display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #d5ddd5';
+     const open=previous=>{panel.close();openDesktop(item.id,previous)};
+     const file=action(row,item.name,()=>open(false));
+     file.style.cssText+=';flex:1;text-align:left;font-weight:600;min-width:0';
+     if(item.previous)action(row,'Previous copy',()=>open(true));
+     const remove=action(row,'Remove',()=>refresh('forget',item.id));
+     remove.setAttribute('aria-label','Remove '+item.name+' from recent maps');
+     body.append(row);
+    }
+    if(result.items.length){
+     const clear=action(body,'Clear history',()=>refresh('clear'));
+     clear.id='nw-recent-clear';clear.style.marginTop='14px';
+    }
+   }catch{if(panel.open&&ticket===serial)note.textContent='Recent maps unavailable. Use Open map to browse.'}
+  }
+  recent.onclick=()=>{display('Recent maps');refresh()};
+  inspect.onclick=()=>{
+   display('View an export');
+   note.textContent='Open a read-only preview. Your map stays open. Load presets in Generation Studio.';
+   const choose=async kind=>{
+    const ticket=++serial;
+    try{
+     const result=await bridge.importAsset(kind);
+     if(ticket!==serial||!panel.open||result?.cancelled)return;
+     if(!result?.ok)throw Error();
+     if(kind==='png'){
+      const image=make('img','');
+      image.alt=result.name;image.style.cssText='display:block;width:100%;max-height:50vh;object-fit:contain';
+      previewUrl=doc.defaultView.URL.createObjectURL(new Blob([result.bytes],{type:'image/png'}));
+      image.src=previewUrl;await image.decode();
+      if(!panel.open||ticket!==serial)return;
+      body.replaceChildren(image);
+      note.textContent=result.name+' · '+image.naturalWidth+' × '+image.naturalHeight+' px';
+     }else{
+      const report=JSON.parse(new TextDecoder().decode(result.bytes));
+      const summary=make('p','',result.name);
+      const description=make('p','',report.format==='mappo-bug-report'?'Map bug report · Schema '+Number(report.schemaVersion):
+       'Recorded incidents · '+(Array.isArray(report.incidents)?report.incidents.length:0));
+      body.replaceChildren(summary,description);
+      const raw=make('pre','',JSON.stringify(report,null,2).slice(0,12000));
+      raw.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto';
+      body.append(raw);note.textContent='Read-only excerpt · No maps or actions were imported.';
+     }
+    }catch{if(panel.open&&ticket===serial)note.textContent='Could not read this export. Check the file type and try again.'}
+   };
+   action(body,'Open PNG…',()=>choose('png'));
+   action(body,'Open diagnostics…',()=>choose('diagnostics')).style.marginLeft='8px';
+  };
  }
  const samples=navButton('file-samples','Sample worlds…');
  icon(samples,'samples');samples.setAttribute('aria-haspopup','dialog');
@@ -300,7 +385,7 @@ export function nwArrangeEditor(doc,shortcut){
    guide.append(make('h3','','Keep your work'));
    if(get('file-save-as'))hint('save',bold('File → Save map'),' writes your applied changes. Use ',bold('Save As…'),' to switch files.');
    else hint('save',bold('File → Save map'),' downloads an editable file. Reopen it with ',bold('File → Open map'),'.');
-   hint('png-open',bold('File → Export PNG'),' creates an image. Wait for the preview, then choose ',bold('Download PNG'),'.');
+   hint('png-open',bold('File → Export PNG'),' creates an image. Wait for the preview, then choose ',bold(get('file-save-as')?'Save PNG…':'Download PNG'),'.');
   }
   el.textContent=name;el.title=name;el.setAttribute('aria-label',el.title);
   icon(el,key);bar.append(el);

@@ -27,7 +27,7 @@ app.on('browser-window-created',(_,win)=>{
   await ready();const base=await get();
   const prefs=page.getLastWebPreferences();
   assert(prefs.sandbox&&prefs.contextIsolation&&prefs.webSecurity&&!prefs.devTools&&!prefs.nodeIntegration&&!prefs.nodeIntegrationInWorker&&!prefs.nodeIntegrationInSubFrames&&!prefs.webviewTag);
-  assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','open','save']);
+  assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','exportAsset','importAsset','open','recent','save']);
   assert.deepEqual(await run('[typeof ipcRenderer,typeof mappoFiles.readFile,typeof mappoFiles.writeFile]'),['undefined','undefined','undefined']);
   assert.deepEqual(await run('[typeof process,typeof require,typeof module,typeof Buffer,location.origin]'),['undefined','undefined','undefined','undefined','mappo://editor']);
   const res=await run('navigator.permissions.query({name:"geolocation"}).then(r=>r.state)');
@@ -59,6 +59,7 @@ app.on('browser-window-created',(_,win)=>{
   assert(await run('document.querySelector("#nw-studio").open'));
   assert.deepEqual(observed,['Unsaved work','Unsaved work']);
   console.log('PASS simultaneous draft and editor change prompted once and Stay preserved both');
+  await until(()=>run('document.querySelector("#nw-recovery-status").textContent.includes("Local checkpoint saved")'));
   // Terminate this disposable renderer through Electron's lifecycle test API.
   const reloaded=new Promise(r=>page.once('did-finish-load',r));
   queue.push(['Editor stopped',0]);page.forcefullyCrashRenderer();await reloaded;await ready();
@@ -67,6 +68,12 @@ app.on('browser-window-created',(_,win)=>{
   assert.equal(page.getURL(),home);assert.equal((await get()).world.name,'High Pass');
   assert.equal(BrowserWindow.getAllWindows().length,1);
   console.log('PASS renderer loss, explicit reopen and one verified editor');
+  await until(()=>run('!!document.querySelector("#nw-resume")'));
+  await run('document.querySelector("#nw-resume button").click()');
+  await run('document.querySelector("#nw-recovery-consent").click();document.querySelector("#nw-recovery-restore").click()');
+  await until(()=>run('document.querySelector("#nw-recovery-status").textContent.includes("Latest checkpoint restored")'));
+  assert.deepEqual(await get(),edited);
+  console.log('PASS crash reminder, explicit restore and only applied map changes');
   console.log('SUCCESS guard');app.exit(0);
  };
  page.once('did-finish-load',()=>test().catch(fail));

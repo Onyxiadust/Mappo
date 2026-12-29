@@ -1,11 +1,22 @@
 'use strict';
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
-const {home}=require('./policy.cjs');
+const {home,downloadName}=require('./policy.cjs');
 const {store,envelope,FileProblem,refuse}=require('./storage.cjs');
 const filters=[{name:'MappoStudio map',extensions:['json']}];
 function attach({app,ipcMain,owner,dialog,storage}){
  const page=owner.webContents;
+ const recent=require('./recent.cjs').library(app.getPath('userData'));
+ const remember=file=>recent.remember(file).catch(()=>{});
+ const channels=[];
+ async function confirm(file,map){
+  const {response}=await dialog.showMessageBox(owner,{type:'warning',title:'Replace existing file?',
+   message:'Replace “'+path.basename(file)+'”?',detail:map?
+    'MappoStudio will keep the previous map in this desktop profile. Choose Cancel to save under another name.':
+    'The previous export will be replaced. Choose Cancel to keep both.',
+   buttons:['Cancel','Replace'],defaultId:0,cancelId:0,noLink:true});
+  return response===1;
+ }
  const disk=storage||store({protectedFolders:[path.dirname(process.resourcesPath),app.getPath('userData')]});
  let active=null,candidate=null,epoch=0,busy=false;
  const valid=e=>!owner.isDestroyed()&&!page.isDestroyed()&&e.sender===page&&
@@ -15,8 +26,10 @@ function attach({app,ipcMain,owner,dialog,storage}){
   if(!valid(event))return;
   const next=ticket&&candidate?.ticket===ticket?candidate.target:null;
   reset();active=next;
+  if(active)void remember(active.file);
  }
  function handle(channel,job){
+  channels.push(channel);
   ipcMain.handle(channel,async(event,...args)=>{
    if(!valid(event))return {code:'unavailable'};
    if(busy)return {code:'busy'};
@@ -24,16 +37,37 @@ function attach({app,ipcMain,owner,dialog,storage}){
    busy=true;
    try{return await job(current,...args)}
    catch(e){
-    return {code:e instanceof FileProblem?e.message:channel==='map:open'?'read':'write'};
+    if(e instanceof FileProblem&&e.message==='cancelled')return {cancelled:true};
+    if(e.code==='ENOENT'&&channel==='map:open')return {code:'missing'};
+    return {code:e instanceof FileProblem?e.message:channel.endsWith(':open')?'read':'write'};
    }finally{busy=false}
   });
  }
- handle('map:open',async current=>{
+ handle('map:recent',async(current,action,id)=>{
+  if(action==='clear')await recent.forget(null);
+  else if(action==='forget'&&typeof id==='string')await recent.forget(id);
+  else if(action!=='list')refuse('invalid');
+  return {ok:true,items:await recent.list()};
+ });
+ handle('map:open',async(current,id,previous=false)=>{
   candidate=null;
-  const choice=await dialog.showOpenDialog(owner,{title:'Open map',filters,properties:['openFile']});
-  if(choice.canceled||!current())return {cancelled:true};
-  if(choice.filePaths.length!==1)refuse('read');
-  const {text,...target}=await disk.read(choice.filePaths[0]);
+  let file;
+  if(id===undefined){
+   if(previous)refuse('invalid');
+   const choice=await dialog.showOpenDialog(owner,{title:'Open map',filters,properties:['openFile']});
+   if(choice.canceled||!current())return {cancelled:true};
+   if(choice.filePaths.length!==1)refuse('read');
+   file=choice.filePaths[0];
+  }else{
+   if(typeof id!=='string'||typeof previous!=='boolean')refuse('invalid');
+   file=await recent.resolve(id,previous);
+   if(previous){
+    const text=await disk.previous(file);
+    return current()?{ok:true,text,name:'Previous map copy',copy:true}:{cancelled:true};
+   }
+  }
+  const {text,...target}=await disk.read(file);
+  if(id!==undefined)envelope(text);
   if(!current())return {cancelled:true};
   const ticket=randomUUID();
   // No target changes until the editor has fully admitted this file.
@@ -55,17 +89,40 @@ function attach({app,ipcMain,owner,dialog,storage}){
   }
   const same=active&&path.relative(active.file,file)==='';
   if(same&&active.id&&active.id!==id)refuse('conflict');
-  const result=await disk.write(file,text,same?active:null,current,newOnly);
+  const result=await disk.write(file,text,same?active:null,current,newOnly,
+   {backupPath:recent.backupPath,confirm:()=>confirm(file,true)});
   if(!current())return {cancelled:true};
   active={...result,id};
+  await remember(file);
   return {ok:true,revision,name:path.basename(file)};
+ });
+ handle('asset:open',async(current,kind)=>{
+  const {ext}=disk.spec(kind);
+  const label={png:'PNG image',preset:'Generation preset',diagnostics:'Diagnostics report'}[kind];
+  const choice=await dialog.showOpenDialog(owner,{title:'Open '+label,properties:['openFile'],
+    filters:[{name:label,extensions:[ext]}]});
+  if(choice.canceled||!current())return {cancelled:true};
+  if(choice.filePaths.length!==1)refuse('read');
+  const file=choice.filePaths[0],bytes=await disk.readExport(kind,file);
+  return current()?{ok:true,name:path.basename(file),bytes}:{cancelled:true};
+ });
+ handle('asset:save',async(current,kind,name,data)=>{
+  const {ext,max}=disk.spec(kind);
+  if(!downloadName(name)||!name.endsWith('.'+ext)||
+     !(data instanceof Uint8Array)||!data.byteLength||data.byteLength>max)refuse('invalid');
+  const label={png:'PNG image',preset:'Generation preset',diagnostics:'Diagnostics report'}[kind];
+  const choice=await dialog.showSaveDialog(owner,{title:'Save '+label,filters:[{name:label,extensions:[ext]}],
+   defaultPath:path.join(app.getPath('documents'),name),properties:['showOverwriteConfirmation','createDirectory']});
+  if(choice.canceled||!choice.filePath||!current())return {cancelled:true};
+  const saved=await disk.writeExport(kind,choice.filePath,Buffer.from(data),current,()=>confirm(choice.filePath,false));
+  return {ok:true,name:saved};
  });
  ipcMain.on('map:bind',bind);
  page.on('render-process-gone',reset);
  page.on('did-start-navigation',e=>{if(e.isMainFrame&&!e.isSameDocument)reset()});
  owner.once('closed',()=>{
   reset();ipcMain.removeListener('map:bind',bind);
-  for(const name of ['map:open','map:save'])ipcMain.removeHandler(name);
+  for(const name of channels)ipcMain.removeHandler(name);
  });
  return ()=>busy;
 }
