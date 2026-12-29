@@ -1,4 +1,4 @@
-MappoStudio  |  Windows x64  |  RST-12 test build
+MappoStudio  |  Windows x64  |  RST-12B test build
 
 Close earlier versions. Choose Extract All in a fresh folder, then open
 MappoStudio.exe. Keep the files together. This local build is unsigned.

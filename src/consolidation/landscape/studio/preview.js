@@ -70,7 +70,7 @@ export function nwDrawStudioScene(scene,ctx,camera,w,h,mode,density=70){
  return {wild,styled};
 }
 
-export function nwStudioOverview(scene,{w,h,mode,camera,density,detail=100,coverage=countryDefault,prepare=false,backdrop=false},timing={}){
+export function nwStudioOverview(scene,{w,h,mode,camera,density,detail=100,coverage=countryDefault,prepare=false,backdrop=false,handoff=false},timing={}){
  if(prepare)return decoratedWorld(scene.bytes,density,{groundCoverage:coverage,groundDetail:detail,bounds:scene.recipe});
  countryCoverage=coverage;
  vergeDensity=detail;
@@ -87,9 +87,9 @@ export function nwStudioOverview(scene,{w,h,mode,camera,density,detail=100,cover
  const first=!camera;
  camera??=nwFitCamera({minX:-x,maxX:x,minY:-y,maxY:y},w,h);
  nwDrawStudioScene(scene,image.getContext('2d'),camera,w,h,mode,density,timing);
- // Only the initial fitted overview can propose a handoff. The runner
- // sends display rows separately, after the bitmap, even on a quick click.
- const entry=first&&decorationPreview.get(scene);
+ // Local regeneration also surveys the entire draft before camera culling.
+ // Never attach the full survey to ordinary pan or zoom frames.
+ const entry=(first||handoff)&&!scene.forestDrafts?.size&&decorationPreview.get(scene);
  if(entry&&entry.density===density&&entry.plan===scene.plan&&entry.bytes===scene.bytes&&entry.yards?.hint)
   timing.hint=entry.yards.hint;
  return image.transferToImageBitmap();

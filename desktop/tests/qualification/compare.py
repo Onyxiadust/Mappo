@@ -13,7 +13,7 @@ def compare(root, mode, hz, host):
         raw = json.loads((root/name/(mode+'.json')).read_bytes())
         require(raw['complete'] and not raw.get('failed') and raw['mode'] == mode, 'Incomplete run')
         old = name.startswith('prior') or name.startswith('oldwarm')
-        require(raw['editor']['milestone'] == ('RST-09' if old else 'RST-12'), 'Build order')
+        require(raw['editor']['milestone'] == ('RST-09' if old else 'RST-12B'), 'Build order')
         motion = key in ('pan', 'zoom')
         # Use the first 90 consecutive active intervals, not the fastest 90.
         values = raw['samples'][key][:90] if motion else raw['samples'][key]

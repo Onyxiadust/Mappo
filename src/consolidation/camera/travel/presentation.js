@@ -194,7 +194,10 @@ export function nwTravelPresentation(ctx,frame,options){
   // above. Avoid downsampling it twice at an unchanged pose.
   watch?.count('cameraRepeat');
  }else{
-  const surface=sheet.near?.copy?sheet.near.surface:nwRenderBuffer(ctx.canvas.ownerDocument);
+  // A snapshot lent to history is immutable. Only recycle an evicted
+  // backing or a private snapshot that history never retained.
+  const spare=snap?.copy&&(snap.pinned?snap.spare:snap.surface);
+  const surface=spare&&!spare.getContext('2d')?.isContextLost?.()?spare:nwRenderBuffer(ctx.canvas.ownerDocument);
   const ratio=Math.min(dpr,8192/width,8192/height,Math.sqrt(3000000/(width*height)));
   const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
   if(surface.width!==w)surface.width=w;
@@ -202,7 +205,7 @@ export function nwTravelPresentation(ctx,frame,options){
   const c=surface.getContext('2d');
   if(c&&!c.isContextLost?.()){
    const token=watch?.begin('camera-snapshot');
-   try{c.drawImage(ctx.canvas,0,0,w,h)}finally{watch?.end(token)}
+   try{c.globalCompositeOperation='copy';c.drawImage(ctx.canvas,0,0,w,h)}finally{watch?.end(token)}
    sheet.near={surface,camera,w:width,h:height,ratio:w/width,ratioY:h/height,dpr,copy:true,stats};
   }else sheet.near=null;
  }

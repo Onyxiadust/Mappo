@@ -39,7 +39,7 @@ export const keyboardMotion=(()=>{
   return true;
  }
  canvas.addEventListener('contextlost',()=>{if(nudge){nudge.image=null;nudge.terrainStill=null}});
- let timer=null,settling=false,applying=false;
+ let timer=null,settling=null,applying=false;
  function current(){
   return nudge?.pending&&nudge.base===host.view()&&nudge.target===selectedIds&&!gesture&&!review?nudge:null;
  }
@@ -61,13 +61,13 @@ export const keyboardMotion=(()=>{
   royalWatch.count('nudgeFrames',row.frames);
   royalWatch.note('nudge');
   el('nw-dx').value=String(row.dx);el('nw-dy').value=String(row.dy);
-  settling=true;applying=apply;
+  settling=row;applying=apply;
   try{
    preview();
    if(review&&row.base===host.view()&&row.target===selectedIds)
     nudge={...row,checked:review,settings:settings(),taps:0,frames:0,dirty:false,schedule:false};
    return !!review;
-  }finally{settling=false;applying=false}
+  }finally{settling=null;applying=false}
  }
  function push(dx,dy){
   let row=current();
@@ -119,7 +119,10 @@ export const keyboardMotion=(()=>{
  for(const type of ['pointerdown','wheel','change','click'])doc.addEventListener(type,flush,true);
  win.addEventListener('blur',flush);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)flush()});
- const api={push,current,settle,painted,reuse,get applying(){return applying},get settling(){return settling}};
+ const api={push,current,settle,painted,reuse,get applying(){return applying},get settling(){return !!settling},
+  get acceptedGuide(){
+   return settling&&settling.base===host.view()&&settling.target===selectedIds?settling.terrainStill:null;
+  }};
  preview.keyboard=api;
  return api;
 })();

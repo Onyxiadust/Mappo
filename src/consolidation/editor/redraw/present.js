@@ -122,8 +122,8 @@ export function presentEditor(ctx,frame,options,navigating,ink){
       base.artwork===scene.artwork&&base.matching===scene.matching&&
       stillKey().every((v,i)=>!i||guide.key[i]===v)&&!ctx.isContextLost?.()&&
       !guide.surface.getContext('2d').isContextLost?.()){
-    // Detach the clean guide from accepted damage restoration. Rejection
-    // must repaint the normal diagnostic frame, including its stroke state.
+    // Keep the unmarked surface separate from the moving outline.
+    // It can return only through the exact accepted-scene check below.
     band.terrainStill=guide;
     stillArt=null;presentEditor.parked=null;presentEditor.origin=null;presentEditor.spare=null;
     ctx.save();
@@ -199,7 +199,13 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    stillArt=origin.image;
    if(ink)ink.previous=null;
   }
-  const saved=parked?.view===host.view()?parked.image:null;
+  // A refused keyboard move leaves the accepted scene unchanged. Replay
+  // its clean image in full, then draw current feedback and diagnostics.
+  // A validated review, rebase, lost surface or changed pose must miss.
+  const guide=!stillArt&&!scene.draft&&!review&&!options.restoring&&keyboardMotion.acceptedGuide;
+  const rejected=guide&&!guide.restored&&!guide.rebased&&key.every((v,i)=>guide.key[i]===v)&&
+   !guide.surface.getContext('2d').isContextLost?.();
+  const saved=rejected?guide:parked?.view===host.view()?parked.image:null;
   let image=stillArt??saved;
   if(saved&&ink)ink.previous=null;
   // Building names are drawn after this clean surface. Only the host's
@@ -229,6 +235,7 @@ export function presentEditor(ctx,frame,options,navigating,ink){
   }
   if(hit)royalWatch.route('still');
   if(hit&&saved)stillArt=image;
+  if(hit&&rejected){ctx.lineCap=image.cap;ctx.lineJoin=image.join;}
   if(hit&&acceptedLabel){
    image.key=key;
    // This is valid for the proven label transition and feedback. A
@@ -402,7 +409,7 @@ export function presentEditor(ctx,frame,options,navigating,ink){
    const copy=royalWatch.begin('cache-copy');
    try{back.drawImage(ctx.canvas,0,0)}finally{royalWatch.end(copy)}
    royalWatch.count('stillRebuilt');
-   image=stillArt={surface,key,stats,model:yardUI.model(),directYard:!!yardUI.motionModel(),restored:!!(options.restoring||resume)};
+   image=stillArt={surface,key,stats,cap:ctx.lineCap,join:ctx.lineJoin,model:yardUI.model(),directYard:!!yardUI.motionModel(),restored:!!(options.restoring||resume)};
   }
   if(ink)ink.current=editorInk(ctx,image,scene,options,navigating);
   if(hit){

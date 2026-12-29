@@ -287,6 +287,11 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
   if(returnView&&(returnView.revision!==revision||returnView.width!==current.width||
      returnView.height!==current.height||returnView.dpr!==current.dpr))forgetReturn();
   if(overviewTimer!=null)scheduleOverview();
+  // Keep a partially prepared view across duplicate settle callbacks.
+  if(pending&&pending.revision===revision&&settled?.width===current.width&&
+     settled.height===current.height&&settled.dpr===current.dpr&&
+     settled.camera.x===current.camera.x&&settled.camera.y===current.camera.y&&
+     settled.camera.zoom===current.camera.zoom)return;
   cancelPreparation();
   settled=current;
   const pose=covered(current);
@@ -296,7 +301,7 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
    const {x,y,scale}=pose,dx=current.width/scale,dy=current.height/scale;
    if(scale<=1.2&&x>=dx/10&&y>=dy/10&&x+dx*1.1<=buffer.w&&y+dy*1.1<=buffer.h)return;
   }
-  const task=pending={};
+  const task=pending={revision};
   function later(){
    if(win.requestIdleCallback)task.idle=win.requestIdleCallback(warm,{timeout:140});
    else task.timer=win.setTimeout(warm,8);
@@ -329,7 +334,7 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
   else later();
  }
 
- // Save immutable copies before the renderer can recycle its backing canvas.
+ // Save immutable snapshots. Padded renderer surfaces remain recyclable.
  // Scale storage with the active backing and available device class.
  // The original hard ceiling still bounds all full-detail history.
  function allowance(current){
@@ -356,13 +361,20 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
    if(back&&!back.isContextLost?.())spare=old.surface;
    else release(old);
   }
-  const copy=spare??nwRenderBuffer(doc);
-  if(copy.width!==surface.width)copy.width=surface.width;
-  if(copy.height!==surface.height)copy.height=surface.height;
-  const c=copy.getContext('2d');
-  if(!c||c.isContextLost?.())return;
-  if(spare){c.clearRect(0,0,copy.width,copy.height);zoomWatch?.count('warmSurfaceReuse')}
-  c.drawImage(surface,0,0);
+  let copy=surface;
+  if(image.copy){
+   // The unpadded travel snapshot already contains precisely these pixels.
+   // Hand it to history once and return the evicted slot for the next pose.
+   image.pinned=true;image.spare=spare;
+  }else{
+   copy=spare??nwRenderBuffer(doc);
+   if(copy.width!==surface.width)copy.width=surface.width;
+   if(copy.height!==surface.height)copy.height=surface.height;
+   const c=copy.getContext('2d');
+   if(!c||c.isContextLost?.())return;
+   c.globalCompositeOperation='copy';c.drawImage(surface,0,0);
+  }
+  if(spare)zoomWatch?.count('warmSurfaceReuse');
   history.push({surface:copy,camera:{...camera},w,h,ratio:surface.width/w});
   pixels+=amount;revision++;
   prepare(current);

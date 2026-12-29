@@ -12,7 +12,7 @@ export function nwStudioRunner(receive,observe=null){
  let resident=null,flight=null,latest=null,sequence=0;
  // A prepared archive is detached data, never editor authority. Match every
  // source byte and every appearance setting before giving it to normal open.
- let pendingWarm=null,warm=null,warmTimer,warmFrame=null,terrain=null,firstOverview=true;
+ let retryWarm=null,pendingWarm=null,warm=null,warmTimer,warmFrame=null,terrain=null,firstOverview=true;
  function same(a,b){
   if(!a||!b||a.length!==b.length)return false;
   for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
@@ -21,7 +21,7 @@ export function nwStudioRunner(receive,observe=null){
  const settings=view=>[view.density,view.detail,view.coverage];
  function discard(){
   if(warmFrame!==null)cancelAnimationFrame(warmFrame);
-  warmFrame=null;clearTimeout(warmTimer);pendingWarm=warm=null;
+  warmFrame=null;clearTimeout(warmTimer);retryWarm=pendingWarm=warm=null;
  }
  function prepare(scene,view,owner){
   if(!scene?.bytes||!view||scene.forestDrafts?.size||!scene.summary?.buildings)return;
@@ -41,7 +41,10 @@ export function nwStudioRunner(receive,observe=null){
    warmFrame=requestAnimationFrame(()=>{warmFrame=requestAnimationFrame(arm);});
   }else arm();
   function build(){
-   if(!worker||pending||flight||resident?.id!==owner||resident.scene!==scene)return;
+   if(!worker||pending||resident?.id!==owner||resident.scene!==scene)return;
+   // A camera request owns the port until the newest frame completes.
+   // Retain just this draft's timer, never queue work behind a pan.
+   if(flight){retryWarm=arm;return;}
    if(!warm||warm.scene!==scene||!same(warm.original,scene.bytes))return;
    const task=warm;
    task.start=performance.now();
@@ -153,7 +156,11 @@ export function nwStudioRunner(receive,observe=null){
      if(!data.image)resident=null;
      done(data.image??null,data.timing);
     }else data.image?.close();
-    pump();return;
+    pump();
+    if(!flight&&retryWarm){
+     const retry=retryWarm;retryWarm=null;retry();
+    }
+    return;
    }
    const task=pending;
    if(!task||data.id!==task.id){data.image?.close();return;}
@@ -173,7 +180,8 @@ export function nwStudioRunner(receive,observe=null){
      receive(scene,data.image,task.view);
     }
     if(task.kind==='terrain'&&scene?.bytes)terrain={scene,bytes:scene.bytes.slice()};
-    if(task.kind==='overview'&&data.owner&&data.image)prepare(scene,task.view,data.owner);
+    if(data.owner&&data.image&&(task.kind==='overview'||data.result?.city===scene))
+     prepare(scene,task.view,data.owner);
     task.resolve(data.result);
    }
   };
@@ -223,10 +231,11 @@ export function nwServeStudio(run,render,survey){
    let image;
    try{
     const timing={};
-    image=render(scene,view,timing);
+    const handoff=result===undefined||result?.city===scene;
+    image=render(scene,handoff?{...view,handoff}:view,timing);
     const hint=timing.hint;delete timing.hint;
     globalThis.postMessage({id,result,image,owner,timing,metrics},[image]);
-    if(hint&&owner&&result===undefined){
+    if(hint&&owner&&handoff&&recent.scene===scene){
      try{globalThis.postMessage({survey:owner,hint});}catch{/* The editor recomputes missing survey rows. */}
     }
     return;

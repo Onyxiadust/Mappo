@@ -1835,7 +1835,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
    if(proposal.target!==cardTarget||proposal.key!==JSON.stringify(settings)){dropProposal();return;}
    const {town,forest,lake,river,road}=cardTarget;
    let next=proposal.city;
-   if(town&&proposal.streetKey){
+   if(town&&proposal.streetKey&&JSON.stringify(next.settlementSettings?.get(cardTarget.entity))!==proposal.key){
     // Two slider positions can select the same geometry. Preserve the
     // actual value without mutating the source or a cached proposal.
     const settingsMap=new Map(next.settlementSettings).set(cardTarget.entity,{...settings});
