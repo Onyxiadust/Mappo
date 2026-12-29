@@ -89,7 +89,8 @@ def run(args, tmp):
         print('Passed',name,flush=True)
     if args.lane in ('smoke','launches'):
         for n in range(50 if args.lane=='launches' else 2):
-            launch(app/EXE, 'MappoStudio · RST-14C', second=n==0,
+            title = 'MappoStudio · RST-14C' if build['wrapper'] == '0.4.0-rst.14c' else 'MappoStudio'
+            launch(app/EXE, title, second=n==0,
                    on_visible=lambda ms: report['launchesMs'].append(round(ms,1)))
             log()
         if args.lane=='smoke':

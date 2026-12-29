@@ -1,0 +1,22 @@
+MappoStudio
+Third-party software notices
+
+This application includes Electron 45.8.2. Electron provides the desktop
+window and the Chromium and Node.js runtimes. Two files beside the
+application contain the upstream notices. Both can be read offline.
+
+  LICENSE
+    The Electron MIT license, copyright notices and warranty disclaimer.
+
+  LICENSES.chromium.html
+    The Chromium distribution credits, including Node.js, V8, ICU,
+    SwiftShader, DirectX Shader Compiler and FFmpeg. Open the file in a
+    browser and search for a component name to find its license text.
+
+Electron includes a separate FFmpeg library for media support. The credits
+under "ffmpeg" describe its licensing and include the GNU Lesser General
+Public License, version 2.1. FFmpeg is a trademark of Fabrice Bellard.
+Project information is available at https://ffmpeg.org/.
+
+The notices and license terms in these files apply to their respective
+components. Keep both files together with this notice.

@@ -14,7 +14,14 @@ async function run(){
  const {api}=await import('@electron-forge/core');
  await api.package({dir:path.resolve(__dirname,'..'),platform,arch:'x64',outDir:target,interactive:false});
  const win=platform==='win32';
- await require('./hardening.cjs').apply(path.join(appdir,win?'MappoStudio.exe':'MappoStudio'),win);
+ const exe=path.join(appdir,win?'MappoStudio.exe':'MappoStudio');
+ if(win)require('./branding/windows.cjs').apply(exe);
+ await require('./hardening.cjs').apply(exe,win);
+ for(const name of win?['THIRD-PARTY-NOTICES.txt','START-HERE.txt']:['THIRD-PARTY-NOTICES.txt']){
+  const source=path.join(__dirname,'..',name);
+  assert(fs.lstatSync(source).isFile(),name);
+  fs.copyFileSync(source,path.join(appdir,name),fs.constants.COPYFILE_EXCL);
+ }
  await require('./verify.cjs')(appdir,platform);
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

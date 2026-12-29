@@ -8,9 +8,10 @@ module.exports=async function verify(folder,platform){
  assert.deepEqual(names,['/files.cjs','/health.cjs','/lifecycle.cjs','/main.cjs','/package.json','/policy.cjs','/preload.cjs','/recent.cjs','/storage.cjs']);
  for(const n of ['main.cjs','policy.cjs','lifecycle.cjs','files.cjs','preload.cjs','recent.cjs','storage.cjs','health.cjs'])assert.deepEqual(asar.extractFile(archive,n),fs.readFileSync(path.join(__dirname,'..',n)));
  const manifest=JSON.parse(asar.extractFile(archive,'package.json'));
- assert.equal(manifest.main,'main.cjs');assert.equal(manifest.productName,'MappoStudio');
- assert.equal(manifest.version,require('../package.json').version);
- assert.deepEqual(manifest.editor,pol.editor,'Packaged editor identity');
+ const {name,productName,version,description,main}=require('../package.json');
+ assert.equal(main,'main.cjs');assert.equal(productName,'MappoStudio');
+ assert.deepEqual(manifest,{name,productName,version,description,main,editor:pol.editor},
+   'Unexpected packaged metadata or development fields');
  for(const name of names){
    const b=asar.extractFile(archive,name.slice(1)),entry=asar.statFile(archive,name.slice(1));
    if(name.endsWith('.cjs'))new (require('node:vm').Script)(b.toString('utf8'),{filename:name});
@@ -26,14 +27,21 @@ module.exports=async function verify(folder,platform){
  for(const n of ['LICENSE','LICENSES.chromium.html','version','icudtl.dat','resources.pak'])assert(fs.statSync(path.join(folder,n)).size>0,n);
  assert.equal(fs.readFileSync(path.join(folder,'version'),'utf8').trim(),require('./runtime.cjs').version);
  const win=platform==='win32';
+ require('./licensing/audit.cjs').verify(folder,platform);
  const executable=path.join(folder,win?'MappoStudio.exe':'MappoStudio');
  await require('./hardening.cjs').verify(executable,archive,win);
  const exe=fs.readFileSync(executable);
  if(win){
+   const guide=path.join(folder,'START-HERE.txt');
+   assert(fs.lstatSync(guide).isFile());
+   assert.deepEqual(fs.readFileSync(guide),fs.readFileSync(path.join(__dirname,'../START-HERE.txt')));
+   require('./branding/windows.cjs').verify(executable);
    assert.equal(exe.readUInt16LE(),0x5a4d);
    const offset=exe.readUInt32LE(0x3c);assert.equal(exe.readUInt32LE(offset),0x4550);
    assert.equal(exe.readUInt16LE(offset+4),0x8664);assert.equal(exe.readUInt16LE(offset+24),0x20b);
    assert.equal(exe.readUInt16LE(offset+24+68),2);
+   // PE32+ security directory. The unsigned distribution has no certificate table.
+   assert.equal(exe.readBigUInt64LE(offset+24+112+4*8),0n,'Unexpected certificate table');
  }else{assert.equal(exe.readUInt32BE(),0x7f454c46);assert.equal(exe.readUInt16LE(18),62)}
  console.log('PASS',platform,'x64, runtime, notices, allowlisted ASAR, editor',editor.length,pol.sha);
  console.log('Executable',pol.digest(exe),'ASAR',pol.digest(fs.readFileSync(archive)));

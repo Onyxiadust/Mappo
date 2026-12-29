@@ -14,7 +14,7 @@ module.exports={
       const p=require('./package.json');
       require('node:assert/strict').equal(verifyInput(path.dirname(process.env.RST_EDITOR)),process.env.RST_EDITOR);
       const {name,productName,version,description,main}=p;
-      fs.writeFileSync(path.join(build,'package.json'),JSON.stringify({name,productName,version,description,main,private:true,editor:identity},null,2)+'\n');
+      fs.writeFileSync(path.join(build,'package.json'),JSON.stringify({name,productName,version,description,main,editor:identity},null,2)+'\n');
     }
   }
 };

@@ -1,4 +1,5 @@
-"""Build and inspect a Windows test package. Only local files, no publishing."""
+"""Build and inspect an unsigned Windows distribution. Only local files, no publishing."""
+import argparse
 import hashlib
 import json
 import os
@@ -7,7 +8,6 @@ import re
 import shutil
 import stat
 import subprocess
-import sys
 import tempfile
 import zipfile
 
@@ -16,6 +16,7 @@ ZIP = ROOT + '.zip'
 EXE = 'MappoStudio.exe'
 ASAR = 'resources/app.asar'
 GUIDE = Path('desktop/START-HERE.txt')
+NOTICES = Path('desktop/THIRD-PARTY-NOTICES.txt')
 
 
 def require(ok, message):
@@ -97,9 +98,16 @@ def extract(artifact, folder, files):
     require(inventory(folder) == files, 'Extracted package changed')
 
 
-def build_identity():
+def build_identity(*, local=False):
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    require(re.fullmatch('[0-9a-f]{40}', source) and source == os.environ['GITHUB_SHA'], 'Wrong checkout')
+    require(re.fullmatch('[0-9a-f]{40}', source), 'Unknown source')
+    if local:
+        require(not os.getenv('GITHUB_ACTIONS'), 'Local distribution is unavailable in Actions')
+        require(not subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard',
+                                             '--', 'desktop', 'src', 'scripts/development']),
+                'Untracked local packaging inputs')
+    else:
+        require(source == os.environ['GITHUB_SHA'], 'Wrong checkout')
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'], check=True)
     editor = json.loads(node('-p', "JSON.stringify(require('./desktop/packaging/identity.cjs').identity)"))
     wrapper = json.loads(Path('desktop/package.json').read_text())
@@ -118,8 +126,9 @@ def runtime_files(archives):
 
 def verify_layout(files, identity, runtime):
     html = 'resources/' + identity['editor']['filename']
-    expected = {**runtime, html: identity['editor']['sha256'], 'START-HERE.txt': sha(GUIDE),
-                'BUILD.json': hashlib.sha256(json_bytes(identity)).hexdigest()}
+    require(identity['signed'] is False, 'Expected unsigned distribution')
+    expected = {**runtime, html: identity['editor']['sha256'], GUIDE.name: sha(GUIDE),
+                NOTICES.name: sha(NOTICES)}
     require(set(files) == set(expected) | {ASAR, EXE}, 'Unexpected distribution inventory')
     for name, value in expected.items():
         require(files[name] == value, 'Unexpected distribution bytes for ' + name)
@@ -127,8 +136,9 @@ def verify_layout(files, identity, runtime):
         require(re.fullmatch('[0-9a-f]{64}', files[name]), 'Missing application digest')
 
 
-def build(archives, output):
-    identity = build_identity()
+def build(archives, output, *, local=False):
+    identity = build_identity(local=local)
+    node('desktop/ci/dependencies.cjs')
     runtime = runtime_files(archives)
     output.mkdir()
     for index in range(2):
@@ -136,8 +146,6 @@ def build(archives, output):
             subprocess.run(['node', 'desktop/packaging/package.cjs', 'win32',
                             'artifacts/preview', archives, stage], check=True)
             app = Path(stage) / ROOT
-            shutil.copyfile(GUIDE, app / GUIDE.name)
-            (app / 'BUILD.json').write_bytes(json_bytes(identity))
             files = inventory(app)
             verify_layout(files, identity, runtime)
             dest = output / ZIP if index == 0 else Path(stage) / ZIP
@@ -150,10 +158,16 @@ def build(archives, output):
         app = Path(stage) / ROOT
         extract(output / ZIP, app, first)
         subprocess.run(['node', 'desktop/packaging/verify.cjs', app, 'win32'], check=True)
-    record = dict(format=1, build=identity, files=first, zipSha256=checksum,
-                  run=os.environ['GITHUB_RUN_ID'], producer=os.environ['GITHUB_RUN_ATTEMPT'],
-                  preview=os.environ['MAPPO_ARTIFACT_DIGEST'], builds=2)
+    record = dict(format=1, build=identity, files=first, zipSha256=checksum, builds=2)
     seal = output / 'distribution.json'
+    if local:
+        # No synthetic run IDs. A local receipt cannot satisfy hosted verification.
+        record['origin'] = 'local'
+        seal.write_bytes(json_bytes(record))
+        print('PASS two identical local Windows packages and verified extraction', len(first), checksum)
+        return
+    record.update(run=os.environ['GITHUB_RUN_ID'], producer=os.environ['GITHUB_RUN_ATTEMPT'],
+                  preview=os.environ['MAPPO_ARTIFACT_DIGEST'])
     seal.write_bytes(json_bytes(record))
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf8') as outputs:
         outputs.write('distribution=' + sha(seal) + '\nproducer=' + record['producer'] + '\n')
@@ -164,6 +178,7 @@ def verify(archives, output, dest):
     seal = output / 'distribution.json'
     require(sha(seal) == os.environ['DISTRIBUTION_DIGEST'], 'Wrong distribution receipt')
     record = json.loads(seal.read_bytes())
+    require('origin' not in record, 'Expected hosted distribution')
     require(record['format'] == 1 and record['builds'] == 2 and record['build'] == build_identity(),
             'Mismatched build identity')
     require(record['run'] == os.environ['GITHUB_RUN_ID'] and
@@ -178,4 +193,9 @@ def verify(archives, output, dest):
 
 
 if __name__ == '__main__':
-    build(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--local', action='store_true', help='Offline distribution with an independent local receipt')
+    parser.add_argument('archives', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    build(args.archives.resolve(), args.output.resolve(), local=args.local)

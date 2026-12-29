@@ -1,0 +1,81 @@
+'use strict';
+// Packaging only. A byte match is evidence of identity, not proof of rights.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+const {gunzipSync}=require('node:zlib');
+const desktop=path.resolve(__dirname,'../..');
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const notice='THIRD-PARTY-NOTICES.txt';
+const runtime={
+  linux:{
+    'LICENSES.chromium.html':'c53638bf45845d195cc3db2c21163eb4b515e7c8e4dd2d3637881d4be235f1b8',
+    'libffmpeg.so':'71e5e27f0baf928750b43fc00c9762270819ad54b67ca16dade21d4f7aa51939'
+  },
+  win32:{
+    'LICENSES.chromium.html':'438eec3367c72097014af514ec0b7ddb3c8cc0830f7f699ab396931ed96ee888',
+    'ffmpeg.dll':'267cb4e0f138e1461555f44030ee9a175fde05638ed9e106ca912bc3e4de4ad1'
+  }
+};
+
+function regular(root,name){
+  const file=path.join(root,name);
+  assert(fs.lstatSync(file).isFile(),'Expected a regular file '+name);
+  return fs.readFileSync(file);
+}
+
+function dependencies(packages){
+  const rows=Object.entries(packages).filter(([key])=>key).map(([key,p])=>{
+    assert(p.dev===true && p.license,'Review runtime dependency or missing license '+key);
+    return [key,p.version,p.license,p.integrity];
+  }).sort();
+  // A change in a dependency, license expression or tarball needs review.
+  assert.equal(sha(JSON.stringify(rows)),'c68065be4bf85f5cbb272064ce33ea32f2fb2adfd2faa740f9bbc188f6600f56',
+    'Review desktop dependency licenses');
+  return rows;
+}
+
+function assets(html){
+  assert.doesNotMatch(html,/@font-face|\bnew\s+FontFace\b|data:font\//i,'Review embedded font');
+  // The sealed editor contains one project and four WebP/gzip gallery pairs.
+  const blocks=html.match(/[A-Za-z0-9+/]{80,}={0,2}/g)??[];
+  assert.equal(blocks.length,9,'Review embedded resources');
+  assert.equal((html.match(/data:image\/webp;base64,/gi)??[]).length,4,'Review embedded images');
+  const reviewed=require('./assets.json');
+  return blocks.map((text,i)=>{
+    const bytes=Buffer.from(text,'base64'),asset=reviewed[i];
+    assert.equal(sha(bytes),asset.sha256,'Review embedded asset '+asset.name);
+    if(asset.type==='webp'){
+      assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    }else{
+      const data=asset.type==='gzip'?gunzipSync(bytes,{maxOutputLength:1024*1024}):bytes;
+      const map=JSON.parse(data);
+      assert.equal(map.format,'mappo-project');
+      assert.deepEqual(map.palette.libraries.map(({pack})=>[pack.name,pack.metadata.author,pack.resources]),
+        [['The Wild Kingdom','MappoStudio',[]]]);
+    }
+    return asset.name;
+  });
+}
+
+function verify(folder,platform){
+  assert(Object.hasOwn(runtime,platform),'Unknown target');
+  const upstream={LICENSE:'5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d',...runtime[platform]};
+  for(const [name,expected] of Object.entries(upstream)){
+    assert.equal(sha(regular(folder,name)),expected,'Review runtime file '+name);
+  }
+  const index=regular(folder,notice);
+  assert(index.equals(regular(desktop,notice)),'Changed packaged notices');
+  const version=require('../runtime.cjs').version;
+  assert.equal(version,'45.8.2','Review runtime notices after upgrade');
+  for(const text of ['Electron '+version,'LICENSES.chromium.html','FFmpeg','Node.js']){
+    assert(index.includes(text),'Missing attribution '+text);
+  }
+  const packages=dependencies(require('../../package-lock.json').packages);
+  const editor=regular(folder,path.join('resources',require('../../policy.cjs').file));
+  const names=assets(editor.toString('utf8'));
+  return {platform,version,developmentPackages:packages.length,assets:names,notices:[notice,'LICENSE','LICENSES.chromium.html']};
+}
+module.exports={verify,dependencies,assets};
+if(require.main===module)console.log(JSON.stringify(verify(...process.argv.slice(2))));

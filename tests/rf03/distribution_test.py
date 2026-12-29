@@ -74,14 +74,28 @@ class Distribution(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Wrong Windows archive'):
                 dist.verify(self.root, self.root, self.root / 'out')
 
+    def test_local_receipts_cannot_qualify_as_hosted(self):
+        path = self.root / 'distribution.json'
+        path.write_bytes(dist.json_bytes({'origin':'local'}))
+        with patch.dict(os.environ, {'DISTRIBUTION_DIGEST':dist.sha(path)}):
+            with self.assertRaisesRegex(ValueError, 'Expected hosted'):
+                dist.verify(self.root, self.root, self.root / 'out')
+
     def test_reject_extra_sidecar_and_modified_runtime(self):
-        identity = {'editor':{'filename':'editor.html','sha256':'a'*64}}
+        identity = {'signed':False, 'editor':{'filename':'editor.html','sha256':'a'*64}}
         runtime = {'LICENSE':'c'*64}
         files = {**self.files, **runtime, 'resources/editor.html':'a'*64,
                  'START-HERE.txt':dist.sha(dist.GUIDE),
-                 'BUILD.json':dist.hashlib.sha256(dist.json_bytes(identity)).hexdigest()}
+                 'THIRD-PARTY-NOTICES.txt':dist.sha(dist.NOTICES)}
         dist.verify_layout(files, identity, runtime)
-        for change in [{'profile.json':'bad'}, {'LICENSE':'bad'}, {'resources/editor.html':'bad'}]:
+        with self.assertRaisesRegex(ValueError, 'unsigned'):
+            dist.verify_layout(files, {**identity,'signed':True}, runtime)
+        for name in ('START-HERE.txt', 'THIRD-PARTY-NOTICES.txt', 'LICENSE'):
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                dist.verify_layout({n:v for n,v in files.items() if n!=name}, identity, runtime)
+        for change in [{'profile.json':'bad'}, {'BUILD.json':'bad'}, {'resources/driver.cjs':'bad'},
+                       {'LICENSE':'bad'}, {'resources/editor.html':'bad'}, {'START-HERE.txt':'bad'},
+                       {'THIRD-PARTY-NOTICES.txt':'bad'}]:
             with self.assertRaises(ValueError):
                 dist.verify_layout({**files, **change}, identity, runtime)
 

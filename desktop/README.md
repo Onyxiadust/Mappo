@@ -61,7 +61,7 @@ Run the routing and evidence checks with `node --test tests/rf02/*.test.mjs`. Fo
 
 ## Windows test distribution
 
-Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The archive contains the guide and BUILD.json with the source revision and editor identity. It is unsigned.
+Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The unsigned customer ZIP contains the guide and third-party notices. Source identifiers, per-file digests, build counts and ZIP checksums stay in the separate distribution receipt.
 
 The Windows worker checks the receipt digest, source, preview, run, producer attempt and Linux application archive hash before starting the EXE. It looks for the expected responsive window, launches a second instance, checks the first survives, closes it and opens it again. A separate stock runtime exercises the packaged ASAR with simulated dialogs. This driver has no entry point in the packaged product. It uses a disposable Windows profile and a separate folder for test maps. Only run it on a clean hosted Windows runner. Both Linux and Windows must reopen the saved copy in a fresh process.
 
@@ -78,4 +78,20 @@ For the complete packaging replay, use a clean checkout, Python 3.11 or later, t
 
 ## Release decision
 
-The one-day Windows input artifact is a draft test build. The Windows evidence contains the matching archive checksum, run and producer. Match these to the same candidate's Linux evidence, Security Sentinel and completed native qualification. A failed or absent check leaves the candidate unqualified. Before distribution, test installation, upgrade, native file dialogs, write conflicts, scaling and recovery on a supported Windows PC. Preserve a previous build and project backups. Roll back by closing the app and opening a map copy in the previous build. Signing, Steam upload and public release are separate owner decisions. These jobs have read-only repository permissions and perform no publishing.
+The one-day Windows input artifact is a draft test build. The Windows evidence contains the matching archive checksum, run and producer. Match these to the same candidate's Linux evidence, Security Sentinel and completed native qualification. A failed or absent check leaves the candidate unqualified. Before distribution, test installation, upgrade, native file dialogs, write conflicts, scaling and recovery on a supported Windows PC. Preserve a previous build and project backups. Roll back by closing the app and opening a map copy in the previous build. The Windows distribution stays unsigned. Steam upload and public release require separate owner decisions. These jobs have read-only repository permissions and perform no publishing.
+
+## Local Windows distribution
+
+The approved distribution model is unsigned Windows x64. The desktop wrapper has its own version and original multi-size map icon. The window title uses the product name. The desktop report identifies the wrapper separately from the sealed editor. Keep the existing application ID and recovery locations stable.
+
+Use a clean committed checkout with the verified preview, pinned runtime archive and desktop dependencies described above. Choose a fresh output path. From the repository root run
+
+```sh
+node --test desktop/packaging/branding/windows.test.cjs desktop/packaging/licensing/audit.test.cjs
+python3 -B tests/rf03/distribution_test.py
+python3 -B desktop/packaging/distribution.py --local desktop/archives desktop/out/windows
+```
+
+The packager creates the ZIP twice, compares every member and both ZIP digests, then verifies the extracted application. It checks the exact application manifest, resources, ten icon sizes, version, empty certificate directory, Electron fuses, archive integrity, runtime files, customer guide and [licensing inventory](packaging/licensing/README.md). Keep `distribution.json` with the source checkpoint. Only the ZIP contains the application. A local receipt cannot qualify a hosted run.
+
+The desktop package can be tested privately while rights review is open. Public distribution requires resolving the inventory's open items and completing the deferred hands-on Windows checks. Roll back by keeping a copy of each project and the previous application folder, closing the new build and reopening a copy with the previous version. Preserve the profile and backups.

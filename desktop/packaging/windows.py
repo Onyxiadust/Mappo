@@ -94,7 +94,7 @@ def run(archives, artifact, work):
     package = work / ROOT
     record = verify(archives, artifact, package)
     editor = record['build']['editor']
-    title = editor['name'] + ' · ' + editor['milestone']
+    title = editor['name']
     launch(package / EXE, title, second=True)
     launch(package / EXE, title)
     print('PASS packaged EXE startup, single instance, clean exit and relaunch')

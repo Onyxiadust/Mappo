@@ -26,7 +26,7 @@ function showExisting(){
 }
 function startFailed(){
  if(win?.isDestroyed())return;
- dialog.showErrorBox('MappoStudio could not start','The verified editor could not load. Extract the complete original ZIP into a new folder and try again.');
+ dialog.showErrorBox('MappoStudio could not start','The editor could not load. Verify the installed files or extract the complete original ZIP into a new folder, then try again.');
  app.exit(1);
 }
 function start() {
@@ -52,7 +52,7 @@ function start() {
   const {width,height}=screen.getPrimaryDisplay().workAreaSize;
   win=new BrowserWindow({
     width:Math.min(width,1500),height:Math.min(height,960),minWidth:720,minHeight:480,
-    title:policy.editor.name+' · '+policy.editor.milestone,backgroundColor:'#163c34',show:false,
+    title:policy.editor.name,backgroundColor:'#163c34',show:false,
     webPreferences:{session:ses,preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,
       nodeIntegrationInWorker:false,nodeIntegrationInSubFrames:false,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,navigateOnDragDrop:false,
       spellcheck:false,devTools:false}

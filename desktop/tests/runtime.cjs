@@ -79,8 +79,10 @@ app.on('browser-window-created',(_,win)=>{
    assert(prefs.sandbox&&prefs.contextIsolation&&!prefs.nodeIntegration&&prefs.webSecurity);
    assert.equal(page.getURL(),'mappo://editor/index.html');
    assert.equal(BrowserWindow.getAllWindows().length,1);
-   const {editor}=require(path.join(archive,'package.json'));
-   assert.equal(win.getTitle(),editor.name+' · '+editor.milestone);
+   const {editor,version}=require(path.join(archive,'package.json'));
+   // The historical wrapper is still exercised by the upgrade driver.
+   const current=version===require('../package.json').version;
+   assert.equal(win.getTitle(),current?editor.name:editor.name+' · '+editor.milestone);
    const env=await run('[location.origin,isSecureContext,typeof require,typeof process,typeof crypto.subtle,typeof indexedDB,typeof Worker,typeof OffscreenCanvas]');
    console.log('Runtime',process.versions.electron,process.versions.chrome,process.platform,mode,env);
    assert.deepEqual(env,['mappo://editor',true,'undefined','undefined','object','object','function','function']);
@@ -185,6 +187,7 @@ app.on('browser-window-created',(_,win)=>{
      await wait('document.querySelector("#nw-lag-output").textContent==="Desktop report saved."');
      const health=fs.readFileSync(reportFile,'utf8');
      assert.equal(health.split(/\r?\n/,1)[0],editor.name+' '+editor.version+' · '+editor.milestone+' · desktop session');
+     if(current)assert.equal(health.split(/\r?\n/)[1],'Desktop '+version);
      assert(health.includes(editor.sha256)&&health.includes('Working sets')&&health.includes('publish '));
      assert(!health.includes(folder)&&!health.includes('Willowmere')&&!health.includes('electron.json'));
      console.log('PASS path-free desktop report');

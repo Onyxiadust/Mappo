@@ -1,14 +1,14 @@
 {
   "name": "mappostudio-desktop",
   "productName": "MappoStudio",
-  "version": "0.4.0-rst.14c",
+  "version": "0.4.0-rst.16",
   "description": "Offline MappoStudio desktop editor",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "identity": "node packaging/identity.cjs",
     "package": "node packaging/package.cjs",
-    "test": "node --test tests/checks.cjs tests/files.test.cjs tests/identity.test.cjs"
+    "test": "node --test tests/checks.cjs tests/files.test.cjs tests/identity.test.cjs packaging/branding/windows.test.cjs packaging/licensing/audit.test.cjs"
   },
   "devDependencies": {
     "@electron-forge/core": "8.1.2",

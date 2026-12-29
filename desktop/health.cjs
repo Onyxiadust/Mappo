@@ -40,6 +40,7 @@ function monitor({app,owner,screen}){
   const latest=history.at(-1);
   const lines=[
    'MappoStudio '+editor.version+' · '+editor.milestone+' · desktop session',
+   'Desktop '+require('./package.json').version,
    editor.sha256,process.platform+' '+os.release()+' '+process.arch+' · Electron '+process.versions.electron,
    'Display '+width+' × '+height+' logical pixels · scale '+scale+' · '+display.displayFrequency+' Hz',
    'Hardware acceleration '+(app.isHardwareAccelerationEnabled()?'enabled':'disabled')+' · GPU compositing '+app.getGPUFeatureStatus().gpu_compositing,
