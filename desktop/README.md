@@ -61,7 +61,7 @@ Run the routing and evidence checks with `node --test tests/rf02/*.test.mjs`. Fo
 
 ## Windows test distribution
 
-Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The unsigned customer ZIP contains the guide and third-party notices. Source identifiers, per-file digests, build counts and ZIP checksums stay in the separate distribution receipt.
+Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The unsigned customer ZIP contains the guide, [commercial map usage terms](MAP-USAGE.txt) and third-party notices. The [asset record](packaging/licensing/provenance.md) and [Steam survey draft](packaging/licensing/steam-content-survey.md) stay outside the ZIP. Source identifiers, per-file digests, build counts and ZIP checksums stay in the separate distribution receipt.
 
 The Windows worker checks the receipt digest, source, preview, run, producer attempt and Linux application archive hash before starting the EXE. It looks for the expected responsive window, launches a second instance, checks the first survives, closes it and opens it again. A separate stock runtime exercises the packaged ASAR with simulated dialogs. This driver has no entry point in the packaged product. It uses a disposable Windows profile and a separate folder for test maps. Only run it on a clean hosted Windows runner. Both Linux and Windows must reopen the saved copy in a fresh process.
 
@@ -87,7 +87,7 @@ The approved distribution model is unsigned Windows x64. The desktop wrapper has
 Use a clean committed checkout with the verified preview, pinned runtime archive and desktop dependencies described above. Choose a fresh output path. From the repository root run
 
 ```sh
-node --test desktop/packaging/branding/windows.test.cjs desktop/packaging/licensing/audit.test.cjs
+node --test desktop/packaging/branding/windows.test.cjs desktop/packaging/licensing/*.test.cjs
 python3 -B tests/rf03/distribution_test.py
 python3 -B desktop/packaging/distribution.py --local desktop/archives desktop/out/windows
 ```

@@ -1,0 +1,167 @@
+{
+  "reviewDate": "2026-12-29",
+  "reviewedCommit": "537011487d119379f70b8a6894798abe60627dbe",
+  "reviewedWindowsZipSha256": "90677cb699cc005b9f408260fcb8db72d9921977684640fa04751f8d7226c68d",
+  "externalPermissions": {
+    "contributorAndPublisherRights": "awaiting-publisher-confirmation",
+    "commissionedAndReferenceInputs": "awaiting-publisher-confirmation",
+    "authorityForCC0Dedications": "awaiting-publisher-confirmation"
+  },
+  "starter": {
+    "name": "High Pass",
+    "projectSha256": "b3cfff1154d8a1708875f60b32e292999efe12eab3775848a51c570801f212fb",
+    "projectBytes": 202083,
+    "solidFills": 9
+  },
+  "generator": {
+    "editor": "MappoStudio-RL-14.html",
+    "editorSha256": "a2a20a9dbd8e0eec03cfaef037c171cc266a115c911ff369cf57413674e8ea9f",
+    "baseRecipeSha256": "4c7bcb4da97a39d7c7012883308fd2353299a9767972580713c93d0e3ca4fbc7",
+    "rl15ScriptSha256": {
+      "gen.cjs": "0db838b9d0dc51d4bbcaaabb6a64698ce8197326014f998499427dd84e7dbc7f",
+      "set.cjs": "81a5394d18496b641ca6fa3d4ae98336d0e092fcf3efc5ab09e4fdc61565dd85",
+      "assets.cjs": "ff3e6373f51f789395e427f2e3bc3b90f2f8ca2c40616f8e9c2346fd8c01eda1",
+      "curate.cjs": "fd8b1898520e4d05a024bfacb4de8602ee69201bec9c45e6d12cfe47cb48b43c",
+      "thumb.sh": "861c528cb74dc870b869a7c4abc087c3e13b26e93f21529a09f16bb625a45f1d"
+    }
+  },
+  "gallery": [
+    {
+      "name": "Willowmere",
+      "projectSha256": "1d24ba1ea26670d93a349b064ddea9e93f9a13361ded24f9a64f48be4c66ef62",
+      "projectBytes": 98980,
+      "solidFills": 5,
+      "recipe": {
+        "draft": "city2",
+        "form": "flat",
+        "landSeed": 345,
+        "width": 320,
+        "height": 270,
+        "towns": 1,
+        "rivers": 0,
+        "lakes": 1,
+        "coasts": 0,
+        "shore": "natural",
+        "cover": 87
+      },
+      "draftSha256": "3e79dd4cb8f2976a7f8b267155e4b99504c7e5e94407e50960bec4ff855a4979",
+      "camera": {
+        "x": 38,
+        "y": 19,
+        "zoom": 6.1
+      },
+      "capturePngSha256": "dc44dd5fca417480d9bb082fa637b60e7e1568b6a0fcc645ed8c4ffc8c128688",
+      "centerCropYOffset": 0,
+      "webpSha256": "46696828d263d927d4708f3d3f837b3eb5424b6a02a3f45fa59a018b50ec08b9"
+    },
+    {
+      "name": "Cairnwick",
+      "projectSha256": "2df6095c03a3128df8d0eb9bb8bbc6360ae959c6e924306d17dc783dafb5ac8f",
+      "projectBytes": 360581,
+      "solidFills": 5,
+      "recipe": {
+        "draft": "glass",
+        "form": "hills",
+        "landSeed": 3693,
+        "width": 360,
+        "height": 290,
+        "towns": 1,
+        "rivers": 0,
+        "lakes": 2,
+        "coasts": 0,
+        "shore": "natural",
+        "cover": 98
+      },
+      "draftSha256": "fdb517ad5fb9b426c8bfec05f798a9f5ce742a78bec4c122fef0e0febaf7cbc6",
+      "camera": {
+        "x": 0,
+        "y": -22,
+        "zoom": 3.8
+      },
+      "capturePngSha256": "0f39485c30a6efd98c9e58986f877346587360b0581111e0ed54e7a6a66b97e6",
+      "centerCropYOffset": 0,
+      "webpSha256": "c83cd8343d70b1bea711835ee3308e219975575214310d608ab26fef039c6f2f"
+    },
+    {
+      "name": "Stonefall Crossing",
+      "projectSha256": "7243552f1a166e6f806e54e44fcb18a93daca8e36c4cf061d713a8b5b559a81b",
+      "projectBytes": 270238,
+      "solidFills": 5,
+      "recipe": {
+        "draft": "rock",
+        "form": "fjords",
+        "landSeed": 1886,
+        "width": 590,
+        "height": 418,
+        "towns": 3,
+        "rivers": 1,
+        "lakes": 1,
+        "coasts": 1,
+        "shore": "islands",
+        "cover": 73
+      },
+      "draftSha256": "c415a9681d4b2f8189a6e2becc295fb9f16328e89e2260d6a567d2004c0fcf3c",
+      "camera": {
+        "x": -193,
+        "y": -55,
+        "zoom": 6.7
+      },
+      "capturePngSha256": "232ba6aa035397056e634a3412f5386aca0f42c051362320ad33eaa3c5df85b6",
+      "centerCropYOffset": 0,
+      "webpSha256": "3037040bfe2a6e393a6a404a68c6b66fef3d2ce020ae1f12f637f35ee93d1133"
+    },
+    {
+      "name": "Saltwind Bay",
+      "projectSha256": "7906b847c0cd1c5294ac681bbfcd05d29fcd324b74f590e1c9901da1e1595996",
+      "projectBytes": 477988,
+      "solidFills": 5,
+      "recipe": {
+        "draft": "haven3",
+        "form": "plains",
+        "landSeed": 92199,
+        "width": 546,
+        "height": 378,
+        "towns": 2,
+        "rivers": 0,
+        "lakes": 0,
+        "coasts": 2,
+        "shore": "islands",
+        "cover": 90
+      },
+      "draftSha256": "97749dccc04437a70ebdb7b2532ad9bac1ca2182c448d642df3c70756690be53",
+      "camera": {
+        "x": 77,
+        "y": 38,
+        "zoom": 2.65
+      },
+      "capturePngSha256": "9a4c5bad619ae0386cf3461cfecf30ddeb64b44dd7da08ca709fe4d3aa2cfeed",
+      "centerCropYOffset": -12,
+      "webpSha256": "bab68ae0f136a784975fddb39de6c453d66ff3f487675f6354a7e47a85c693f8"
+    }
+  ],
+  "icon": {
+    "artwork": "Artwork/mark.svg",
+    "aiAssisted": true,
+    "svgSha256": "8e2c9788da6ba8e4abdfc62be91557030aaa4b7f801d04c0307bcea1525a0ae5",
+    "icoSha256": "441451a825d90a22d75facacc2562ec23ed8c0e2170af7976f16ddeedd0ab603"
+  },
+  "drawing": {
+    "catalogEntries": 159,
+    "artModules": 20,
+    "artManifestSha256": "a516b763818cc5f73ee85d0d55fea7bbfe10b5636a041de7ca2ba59424347c36"
+  },
+  "cc0Metadata": {
+    "galleryMaterials": {
+      "Harbor Slate": 5,
+      "Sunbaked Borough": 4,
+      "Pine March": 4
+    },
+    "roofsPerTheme": 2,
+    "diagnosticRecipes": 16,
+    "referenceTopLevelLabels": [
+      "palette-1",
+      "theme-1",
+      "theme-2"
+    ]
+  }
+}

@@ -86,16 +86,17 @@ class Distribution(unittest.TestCase):
         runtime = {'LICENSE':'c'*64}
         files = {**self.files, **runtime, 'resources/editor.html':'a'*64,
                  'START-HERE.txt':dist.sha(dist.GUIDE),
+                 'MAP-USAGE.txt':dist.sha(dist.USAGE),
                  'THIRD-PARTY-NOTICES.txt':dist.sha(dist.NOTICES)}
         dist.verify_layout(files, identity, runtime)
         with self.assertRaisesRegex(ValueError, 'unsigned'):
             dist.verify_layout(files, {**identity,'signed':True}, runtime)
-        for name in ('START-HERE.txt', 'THIRD-PARTY-NOTICES.txt', 'LICENSE'):
+        for name in ('START-HERE.txt', 'MAP-USAGE.txt', 'THIRD-PARTY-NOTICES.txt', 'LICENSE'):
             with self.subTest(missing=name), self.assertRaises(ValueError):
                 dist.verify_layout({n:v for n,v in files.items() if n!=name}, identity, runtime)
         for change in [{'profile.json':'bad'}, {'BUILD.json':'bad'}, {'resources/driver.cjs':'bad'},
                        {'LICENSE':'bad'}, {'resources/editor.html':'bad'}, {'START-HERE.txt':'bad'},
-                       {'THIRD-PARTY-NOTICES.txt':'bad'}]:
+                       {'MAP-USAGE.txt':dist.sha(dist.NOTICES)}, {'THIRD-PARTY-NOTICES.txt':'bad'}]:
             with self.assertRaises(ValueError):
                 dist.verify_layout({**files, **change}, identity, runtime)
 

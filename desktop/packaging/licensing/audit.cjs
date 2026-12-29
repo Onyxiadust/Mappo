@@ -8,6 +8,7 @@ const {gunzipSync}=require('node:zlib');
 const desktop=path.resolve(__dirname,'../..');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const notice='THIRD-PARTY-NOTICES.txt';
+const usage='MAP-USAGE.txt';
 const runtime={
   linux:{
     'LICENSES.chromium.html':'c53638bf45845d195cc3db2c21163eb4b515e7c8e4dd2d3637881d4be235f1b8',
@@ -15,6 +16,8 @@ const runtime={
   },
   win32:{
     'LICENSES.chromium.html':'438eec3367c72097014af514ec0b7ddb3c8cc0830f7f699ab396931ed96ee888',
+    'd3dcompiler_47.dll':'f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56',
+    'dxcompiler.dll':'c1a1c8f26b93f7ad453c7b3ffbdf9ebb48c6f695f0665095f41eb502eaa7147e',
     'ffmpeg.dll':'267cb4e0f138e1461555f44030ee9a175fde05638ed9e106ca912bc3e4de4ad1'
   }
 };
@@ -59,7 +62,18 @@ function assets(html){
   });
 }
 
+function mapUsage(folder){
+  const bytes=regular(folder,usage);
+  assert(bytes.equals(regular(desktop,usage)),'Changed packaged map usage terms');
+  // Pin the reviewed grant separately from its copy in the build tree.
+  assert.equal(sha(bytes.toString('utf8').replace(/\r\n/g,'\n')),
+    '11c3a7039aacb5bde8e8304c1f0b586efa37e7b750d636cec8a29bfedebe3c52',
+    'Review changes to customer map usage terms');
+  assert(regular(desktop,'START-HERE.txt').includes(usage),'Missing guide link to map terms');
+}
+
 function verify(folder,platform){
+  mapUsage(folder);
   assert(Object.hasOwn(runtime,platform),'Unknown target');
   const upstream={LICENSE:'5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d',...runtime[platform]};
   for(const [name,expected] of Object.entries(upstream)){
@@ -75,7 +89,7 @@ function verify(folder,platform){
   const packages=dependencies(require('../../package-lock.json').packages);
   const editor=regular(folder,path.join('resources',require('../../policy.cjs').file));
   const names=assets(editor.toString('utf8'));
-  return {platform,version,developmentPackages:packages.length,assets:names,notices:[notice,'LICENSE','LICENSES.chromium.html']};
+  return {platform,version,developmentPackages:packages.length,assets:names,mapUsage:usage,notices:[notice,'LICENSE','LICENSES.chromium.html']};
 }
-module.exports={verify,dependencies,assets};
+module.exports={verify,dependencies,assets,mapUsage};
 if(require.main===module)console.log(JSON.stringify(verify(...process.argv.slice(2))));

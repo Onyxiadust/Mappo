@@ -17,6 +17,9 @@ Electron includes a separate FFmpeg library for media support. The credits
 under "ffmpeg" describe its licensing and include the GNU Lesser General
 Public License, version 2.1. FFmpeg is a trademark of Fabrice Bellard.
 Project information is available at https://ffmpeg.org/.
+You may modify or replace the shared FFmpeg library under its license.
+The map usage terms do not restrict these rights or reverse engineering
+for debugging such modifications.
 
 The notices and license terms in these files apply to their respective
 components. Keep both files together with this notice.

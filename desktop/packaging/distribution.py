@@ -15,6 +15,7 @@ ROOT = 'MappoStudio-win32-x64'
 ZIP = ROOT + '.zip'
 EXE = 'MappoStudio.exe'
 ASAR = 'resources/app.asar'
+USAGE = Path('desktop/MAP-USAGE.txt')
 GUIDE = Path('desktop/START-HERE.txt')
 NOTICES = Path('desktop/THIRD-PARTY-NOTICES.txt')
 
@@ -128,7 +129,7 @@ def verify_layout(files, identity, runtime):
     html = 'resources/' + identity['editor']['filename']
     require(identity['signed'] is False, 'Expected unsigned distribution')
     expected = {**runtime, html: identity['editor']['sha256'], GUIDE.name: sha(GUIDE),
-                NOTICES.name: sha(NOTICES)}
+                USAGE.name: sha(USAGE), NOTICES.name: sha(NOTICES)}
     require(set(files) == set(expected) | {ASAR, EXE}, 'Unexpected distribution inventory')
     for name, value in expected.items():
         require(files[name] == value, 'Unexpected distribution bytes for ' + name)

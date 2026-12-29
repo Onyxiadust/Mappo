@@ -21,6 +21,10 @@ To share an image, choose File > Export PNG, then Preview and Save PNG.
 Keep the .mappo.json file for editing. File > View export lets you inspect
 a PNG or a diagnostics report.
 
+You can sell finished maps, including maps in books, games and paid
+campaigns. Read MAP-USAGE.txt for the full terms and the rules for
+imported content and standalone artwork.
+
 If a save fails
 
 Keep the map open and use Save As with a new name in a writable local
