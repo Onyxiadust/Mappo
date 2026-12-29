@@ -68,7 +68,7 @@ export const nwStudioHints={
  "earth-fit":"Shows the whole map while keeping your selection.",
  "earth-prev":"Highlights the preceding site that matches the current survey filters.",
  "earth-next":"Highlights the next site that matches the current survey filters.",
- "earth-save":"Downloads a reusable recipe with settings and seeds. The editable map is saved separately.",
+ "earth-save":"Saves generation settings and seeds only. To keep local edits, choose Use world, then Save map.",
  "arch-weight":"Changes the chance of using the preferred footprint when it fits.",
  "arch-complexity":"Higher values favor more elaborate outlines and additional wings.",
  "arch-variety":"Higher values introduce more differences between neighboring buildings.",

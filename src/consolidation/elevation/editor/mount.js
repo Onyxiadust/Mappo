@@ -195,7 +195,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
  canvas.parentElement.append(quality);
  let lastSize=null;
  let navigatorUI=null,lastPick=null,hideCursorTip=null;
- const workbench=nwCreateWorkbench(doc,win,{busy:()=>!!gesture||!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft,onBlocked:blocked,onLayout:(preserve=false)=>{cancelGesture();if(bridgePick)cancelBridgePick();if(!preserve){mapFrames.cancel();layoutFitPending=true;}queuePaint();},onToolChange:()=>{moveKey=false;clearReview();el('nw-vertex-mode').value='off';el('nw-frontage-pick').checked=false;vertexKeys=[];syncVertexOptions();paint();}});
+ const workbench=nwCreateWorkbench(doc,win,{isFileError:error=>fileAdvice.has(error),busy:()=>!!gesture||!!roadDraft||!!landDraft||!!insertionDraft||!!stampDraft,onBlocked:blocked,onLayout:(preserve=false)=>{cancelGesture();if(bridgePick)cancelBridgePick();if(!preserve){mapFrames.cancel();layoutFitPending=true;}queuePaint();},onToolChange:()=>{moveKey=false;clearReview();el('nw-vertex-mode').value='off';el('nw-frontage-pick').checked=false;vertexKeys=[];syncVertexOptions();paint();}});
  const roadNotice=doc.createElement('p');
  roadNotice.id='nw-road-contact';roadNotice.hidden=true;roadNotice.setAttribute('role','status');
  roadNotice.style.cssText='border-left:3px solid #a76612;padding:5px 8px;background:#fff7e8;color:#543009;overflow-wrap:anywhere';
@@ -249,10 +249,10 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   }catch{return null}
  }
  const resume=preference(outstanding);
- let resumePanel=null;
+ let resumePanel=null,sessionReminder=null;
  function acknowledgeCheckpoint(){
   if(!desktop)return;
-  preference(outstanding,null);resumePanel?.remove();
+  sessionReminder=null;preference(outstanding,null);resumePanel?.remove();
  }
  function offerCheckpoint(){
   if(!desktop||!resume)return;
@@ -385,9 +385,14 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
    if(!latest||latest.generation!==saved.generation||latest.text!==text)throw Error('Recovery verification failed');
    latest.revision=view.revision;latest.time=new Date().toLocaleTimeString();
    protectedRow=latest;lastFailure='';
-   if(desktop&&replacement.needsProtection(true)){
-    resumePanel?.remove();
-    preference(outstanding,String(latest.generation));
+   // Checkpoints contain accepted work only. After verification, an exact
+   // Undo to the saved map also retires the previous dirty reminder.
+   if(desktop){
+    if(replacement.hasUnsavedMap()){
+     resumePanel?.remove();
+     sessionReminder=String(latest.generation);
+     preference(outstanding,sessionReminder);
+    }else acknowledgeCheckpoint();
    }
    recoveryStatus('Local checkpoint saved');
    if(desktop)files?.timing?.('checkpoint',win.performance.now()-checkpointStart);
@@ -2183,6 +2188,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   decide(button===copy?'save':button===discard?'discard':'cancel');
  },true);
  function pendingWork(){
+  const label=el('nw-card-label');
+  if(label&&label.value.trim()!==label.defaultValue)return true;
   const pack=artworkPacks?.open&&artworkPacks.ownership();
   return !!(pack?.reading||pack?.retained||review||gesture||roadDraft||landDraft||insertionDraft||stampDraft||bridgePick||weldPick||
    imagery?.drawing||collection?.placing||scatterEditor?.pending||matchingEditor?.dirty||appearanceEditor?.draftActive||
@@ -2204,7 +2211,11 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  // if a draft was cancelled or an Undo reached the saved map this turn.
  let guarding=false;
  function warnOnLeave(event){
-  if(!replacement.needsProtection())return;
+  if(!replacement.needsProtection()){
+   // A clean close can beat the Undo checkpoint. Retire only this session's reminder.
+   if(sessionReminder&&preference(outstanding)===sessionReminder)acknowledgeCheckpoint();
+   return;
+  }
   event.preventDefault();event.returnValue=true;
  }
  function syncLeaveGuard(){
@@ -2217,7 +2228,9 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  // Some tools consume the event before it bubbles. Check again after
  // their handler has staged or discarded its draft. Never poll on a frame.
  let guardTimer=null;
- function updateAfterInput(){
+ function updateAfterInput(event){
+  // A native close can precede both field blur and the scheduled check.
+  if(event.type==='input'&&event.target.id==='nw-card-label')syncLeaveGuard();
   if(guardTimer!==null)return;
   guardTimer=win.setTimeout(()=>{guardTimer=null;syncLeaveGuard();},0);
  }

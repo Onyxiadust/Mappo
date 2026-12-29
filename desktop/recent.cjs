@@ -51,6 +51,15 @@ function library(profile){
    return {id,name:path.basename(file),previous};
   }));
  }
+ // Keep folder names inside the main process, including on collisions.
+ async function confirmLocation(id,ask){
+  await pending;
+  const row=rows.find(r=>r.id===id);
+  if(!row)refuse('missing');
+  const label=file=>path.basename(file).normalize('NFC').toLowerCase();
+  if(rows.some(other=>other!==row&&label(other.file)===label(row.file))&&!await ask(row.file))
+   refuse('cancelled');
+ }
  async function resolve(id,previous){
   await pending;
   const row=rows.find(r=>r.id===id);
@@ -59,7 +68,7 @@ function library(profile){
   await readyFolder();
   return backup(row.file);
  }
- return {list,resolve,
+ return {list,resolve,confirmLocation,
   async backupPath(file){await readyFolder(true);return backup(file)},
   remember(file){return update(old=>old[0]?.file===file?old:[{file,id:randomUUID()},...old.filter(r=>key(r.file)!==key(file))].slice(0,10))},
   forget(id){return update(old=>id===null?[]:old.filter(r=>r.id!==id))}

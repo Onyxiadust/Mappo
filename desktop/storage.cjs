@@ -1,17 +1,30 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path');
 const {randomUUID}=require('node:crypto');
+const {isDeepStrictEqual}=require('node:util');
 const {digest,downloadName}=require('./policy.cjs');
 const limit=20*1024*1024;
 class FileProblem extends Error{}
 function refuse(code){throw new FileProblem(code)}
-function envelope(text){
+function readEnvelope(text){
  if(typeof text!=='string'||text.length>limit||Buffer.byteLength(text)>limit||/[\uD800-\uDFFF]/u.test(text))refuse('invalid');
  let d;
  try{d=JSON.parse(text)}catch{refuse('invalid')}
  if(d?.format!=='mappo-project'||d.project?.schemaVersion!==12||!Array.isArray(d.project?.world?.entities)||
     !/^d:[0-9a-f]{32}$/.test(d.documentId)||!Number.isSafeInteger(d.formatVersion)||d.formatVersion<1||d.formatVersion>11)refuse('invalid');
- return d.documentId;
+ return d;
+}
+function envelope(text){return readEnvelope(text).documentId}
+// Save always stamps the time and can move the camera without an edit.
+// Compare parsed, validated envelopes once. Preserve every other field,
+// including extensions and appearance outside the physical project.
+function mapContent({savedAt,...content}){
+ const workspace=content.workspace;
+ if(workspace?.schemaVersion===2&&workspace.view&&typeof workspace.view==='object'&&!Array.isArray(workspace.view)){
+  const {camera,...view}=workspace.view;
+  content.workspace={...workspace,view};
+ }
+ return content;
 }
 function utf8(bytes){
  try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{refuse('invalid')}
@@ -96,21 +109,21 @@ function store({io=fs,protectedFolders=[],observe=()=>{}}={}){
  }
  // Validate the exact immutable string once, before a native picker opens.
  function prepare(text){
-  const id=envelope(text);
+  const document=readEnvelope(text),id=document.documentId;
   return {id,write:(file,expected,current,newOnly=false,options={})=>
-   commit(file,text,id,expected,current,newOnly,options)};
+   commit(file,text,document,expected,current,newOnly,options)};
  }
  async function write(file,text,...args){return prepare(text).write(file,...args)}
- async function commit(file,text,id,expected,current,newOnly,options){
+ async function commit(file,text,document,expected,current,newOnly,options){
   if(await destination(file)!==file)refuse('target');
   const prior=await snapshot(file,true);
   if(prior&&newOnly)refuse('conflict');
   if(expected&&(!prior||prior.hash!==expected.hash||prior.stamp!==expected.stamp))refuse('conflict');
+  let before;
   if(prior){
    if(!prior.writable)refuse('target');
-   const original=utf8(prior.bytes);
-   const oldId=envelope(original);
-   if(expected&&id!==oldId)refuse('conflict');
+   before=readEnvelope(utf8(prior.bytes));
+   if(expected&&document.documentId!==before.documentId)refuse('conflict');
    if(!expected&&options.confirm&&!await options.confirm())refuse('cancelled');
   }
   let undoBackup;
@@ -120,7 +133,9 @@ function store({io=fs,protectedFolders=[],observe=()=>{}}={}){
     const copy=await options.backupPath(file);
     const old=await snapshot(copy,true);
     if(old)envelope(utf8(old.bytes));
-    if(old?.hash!==prior.hash){
+    // Still validate the previous slot and publish the new file through
+    // the same atomic, conflict-checked path even on a repeat save.
+    if(old?.hash!==prior.hash&&(!old||!isDeepStrictEqual(mapContent(before),mapContent(document)))){
      const staged=await publish(copy,prior.bytes,old,current);
      // If the final rename fails, keep the previous *successful* backup.
      // Never roll back over a backup that changed in the meantime.

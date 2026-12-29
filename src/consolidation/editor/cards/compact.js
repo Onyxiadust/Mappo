@@ -601,7 +601,9 @@ export function nwCompactSelection(doc,aside,api,close){
    fact('Length',fmt(length)+' m');fact('Width',fmt(p.width)+' m');
    shape('Edit path');hint='In vertex mode, click + along the path to add a bend.';
   }else if(kind==='building'){
-   const name=node('input');name.type='text';name.maxLength=80;name.placeholder='Add a map label';name.value=p.label||'';name.disabled=blocked;
+   const name=node('input');name.type='text';name.maxLength=80;name.placeholder='Add a map label';name.disabled=blocked;
+   // Keep the accepted value available to the leave guard until blur commits.
+   name.id='nw-card-label';name.defaultValue=p.label||'';
    let savedLabel=name.value;
    name.onchange=()=>{
     const label=name.value.trim();
@@ -610,7 +612,7 @@ export function nwCompactSelection(doc,aside,api,close){
      try{if(edit({operation:'building-label',targetId:id,label}))savedLabel=label;}
      finally{editingLabel=null;}
     }
-    name.value=savedLabel;
+    name.defaultValue=name.value=savedLabel;
    };
    name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();name.blur();}if(e.key==='Escape'){e.stopPropagation();name.value=savedLabel;}};
    field('Label',name);

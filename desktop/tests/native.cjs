@@ -47,6 +47,11 @@ module.exports=async({run,win,wait,get,dialog,folder,click,sleep})=>{
  await hotkey('s');await waitFor('Saved revision');await sleep(350);
  assert.deepEqual(project(c),await get());assert(!await dirty());
  console.log('PASS external conflict, frozen revision and dirty guard across a delayed save');
+ const inode=fs.statSync(c).ino;
+ await hotkey('s');
+ for(let i=0;i<120&&fs.statSync(c).ino===inode;i++)await sleep(50);
+ assert.notEqual(fs.statSync(c).ino,inode);
+ await waitFor('Saved revision');
  const saved=fs.readFileSync(c);
  await run('Mappo.world.importArchive({text:Mappo.world.exportArchive(),replace:true});true');
  dialog.showSaveDialog=async()=>({canceled:true});
@@ -74,4 +79,32 @@ module.exports=async({run,win,wait,get,dialog,folder,click,sleep})=>{
  assert.deepEqual((await run('mappoFiles.recent("list")')).items,[]);
  await click('desktop-close');assert.deepEqual(fs.readFileSync(c),saved);
  console.log('PASS missing recent map, clear history and current map integrity');
+ const pair=['north','south'].map(folderName=>{
+  const sub=path.join(folder,folderName);fs.mkdirSync(sub);
+  return path.join(sub,'shared.mappo.json');
+ });
+ for(const [index,dest] of pair.entries()){
+  await edit('Village '+index);
+  dialog.showSaveDialog=async()=>({filePath:dest});
+  await hotkey('s',true);await waitFor('shared.mappo.json');
+  assert.deepEqual(project(dest),await get());
+ }
+ const prompts=[];
+ let allow=false;
+ dialog.showMessageBox=async(_,options)=>{prompts.push(options);return {response:allow?1:0}};
+ const older=async()=>{
+  await recent();
+  assert.equal(await run('document.querySelector("#nw-desktop-files").textContent.includes("shared.mappo.json · Recent 1")'),true);
+  await choose('shared.mappo.json · Recent 2');
+ };
+ await older();await waitFor('Open cancelled');
+ assert.equal(prompts.length,1);assert.equal(prompts[0].cancelId,0);assert.equal(prompts[0].defaultId,0);
+ assert(prompts[0].detail.endsWith(path.dirname(pair[0])));
+ assert.deepEqual(await get(),project(pair[1]));
+ const north=fs.readFileSync(pair[0]);
+ await edit('Still south');await hotkey('s');await waitFor('Saved revision');
+ assert.deepEqual(await get(),project(pair[1]));assert.deepEqual(fs.readFileSync(pair[0]),north);
+ allow=true;await older();await waitFor('Native archive opened');
+ assert.equal(prompts.length,2);assert.deepEqual(await get(),project(pair[0]));
+ console.log('PASS same-name native confirmation, cancel kept save target, approved folder opened');
 };

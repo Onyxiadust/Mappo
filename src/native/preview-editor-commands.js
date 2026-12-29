@@ -120,7 +120,7 @@ export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProj
   const current=owner.document,prior=original.document;
   if(current===prior)return false;
   // Arming a navigation guard should never serialize the project. Only a
-  // real attempt to leave needs to distinguish an exact Undo from an edit.
+  // replacement, leave or verified checkpoint needs the exact comparison.
   if(quick)return true;
   // Replay can reorder records. Use the same indexed validation as Open.
   if(!matchesProject(prior.project))return true;
@@ -161,5 +161,7 @@ export function nwCreateReplacementCoordinator({view,pending,blocked,matchesProj
  // Opening a file establishes a clean reference. A requested download
  // and automatic checkpoints cannot confirm persistence to the user's disk.
  function needsProtection(quick=false){return protectedWork(view(),pending(),quick);}
- return Object.freeze({begin,accepted,supersede,invalidate,needsProtection,saved});
+ // Uncommitted forms must guard a close but cannot be in a checkpoint.
+ function hasUnsavedMap(){return protectedWork(view(),false);}
+ return Object.freeze({begin,accepted,supersede,invalidate,needsProtection,hasUnsavedMap,saved});
 }

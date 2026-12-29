@@ -5,7 +5,9 @@ import {nwPaletteRenderBounds,nwStudioBundle} from 'mappo:native';
 import {nwLedgerMeasure} from './ledger.js';
 
 export const royalWatch=(()=>{
- const build='RL-17';
+ // The packaged editor and the offline file share this identifier even
+ // after the file is renamed. Keep earlier values on restored incidents.
+ const build='RST-14C';
  const phases=new Set(['river-scope','history-before','public-space','shore-placement','bank-proof','yard-model','yard-count','yard-placement','yard-scatter','studio-view','studio-prepare','studio-plant','studio-yards','geometry','relationships','canonical','canonical-seal','coordinator-candidate',
   'coordinator-proof','review-candidate','review-proof','render-plan','apply-reconstruction','apply-proof',
   'history-review','review','transaction','undo','redo','open','generate','scene','presentation',
@@ -54,7 +56,7 @@ export const royalWatch=(()=>{
   if(!valid(r.at)||!valid(r.thresholdMs)||!valid(r.durationMs)||!valid(r.unaccountedMs)||!actions.has(r.action)||
    !Number.isInteger(r.level)||!levels[r.level]||typeof r.intensive!=='boolean'||
    !Array.isArray(r.recent)||!Array.isArray(r.trace)||r.recent.length>8||r.trace.length>96||
-   !['Firefox','Chromium','Safari','Other'].includes(r.browser)||!valid(r.major)||![build,'RL-16','RL-15','RL-14','RGS-02','RGS-01','RFOR-01','RBAR-01','RVXII-10','RVXI-10','RVX-10','RVIX-10','RVVIII-10','RVVII-10','RVVI-09','RVV-08','RWATCH-04'].includes(r.build))return null;
+   !['Firefox','Chromium','Safari','Other'].includes(r.browser)||!valid(r.major)||![build,'RL-17','RL-16','RL-15','RL-14','RGS-02','RGS-01','RFOR-01','RBAR-01','RVXII-10','RVXI-10','RVX-10','RVIX-10','RVVIII-10','RVVII-10','RVVI-09','RVV-08','RWATCH-04'].includes(r.build))return null;
   const out={index:r.index,at:r.at,build:r.build,render:cleanRender(r.render),browser:r.browser,major:r.major,level:r.level,
    thresholdMs:r.thresholdMs,action:r.action,durationMs:r.durationMs,unaccountedMs:r.unaccountedMs,intensive:r.intensive,
    map:{},selfMs:{},cache:{},recent:[],trace:[]};
@@ -153,7 +155,7 @@ export const royalWatch=(()=>{
     visualScale:win.visualViewport?.scale??null,canvasWidthPx:canvas.width,canvasHeightPx:canvas.height},
    map:{entities:world?.entities.length??0,relationships:world?.relations.length??0,byKind},
    operations:operations.slice(),errors:errors.slice(),render,
-   timingScope:'Editor draw elapsed time covers the last 120 scenes. Studio timings and actions cover this tab since Clear. Saved spikes may include other sessions.'
+   timingScope:'Editor draw elapsed time covers the last 120 scenes. Studio timings and actions cover this session since Clear. Saved spikes can include earlier sessions and their recent action names.'
   };
  }
  // Hash only the shipped inline program, on explicit export. The milestone

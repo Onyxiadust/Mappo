@@ -291,15 +291,23 @@ export function nwArrangeEditor(doc,shortcut,openDesktop){
     if(!result?.ok)throw Error();
     body.replaceChildren();
     note.textContent=result.items.length?'Previous copies open separately. Clearing history keeps your maps and backups.':'No recent maps on this device.';
-    for(const item of result.items){
+    // Use list order only for presentation. The original opaque ID still
+    // selects the file, and the native dialog alone shows its folder.
+    const names=result.items.map(item=>item.name.normalize('NFC').toLowerCase());
+    if(new Set(names).size!==names.length)
+     note.textContent+=' Matching names are numbered by last use, newest first. Check the folder when opening.';
+    for(const [index,item] of result.items.entries()){
+     const key=names[index],first=names.indexOf(key);
+     const number=names.slice(0,index+1).filter(name=>name===key).length;
+     const label=first===names.lastIndexOf(key)?item.name:item.name+' · Recent '+number;
      const row=make('div','');
      row.style.cssText='display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #d5ddd5';
      const open=previous=>{panel.close();openDesktop(item.id,previous)};
-     const file=action(row,item.name,()=>open(false));
+     const file=action(row,label,()=>open(false));
      file.style.cssText+=';flex:1;text-align:left;font-weight:600;min-width:0';
-     if(item.previous)action(row,'Previous copy',()=>open(true));
+     if(item.previous)action(row,'Previous copy',()=>open(true)).setAttribute('aria-label','Previous copy of '+label);
      const remove=action(row,'Remove',()=>refresh('forget',item.id));
-     remove.setAttribute('aria-label','Remove '+item.name+' from recent maps');
+     remove.setAttribute('aria-label','Remove '+label+' from recent maps');
      body.append(row);
     }
     if(result.items.length){

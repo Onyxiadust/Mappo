@@ -25,7 +25,7 @@ RUNTIME = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 def run(args, tmp):
     record = json.loads(args.receipt.read_bytes())
     build = record['build']
-    require(build['editor']['milestone'] == 'RST-12B' and build['platform'] == 'win32-x64', 'Wrong receipt')
+    require(build['editor']['milestone'] == 'RST-14C' and build['platform'] == 'win32-x64', 'Wrong receipt')
     require(sha(args.package) == record['zipSha256'], 'Candidate ZIP mismatch')
     app = tmp / 'candidate'
     extract(args.package, app, record['files'])
@@ -68,7 +68,7 @@ def run(args, tmp):
         if (data/(mode+'.json')).exists():
             raw = json.loads((data/(mode+'.json')).read_bytes())
             require(raw['complete'] and raw['mode'] == mode, 'Missing completion')
-            require(raw['platform']=='win32' and raw['editor']['milestone']==('RST-09' if old else 'RST-12B'),
+            require(raw['platform']=='win32' and raw['editor']['milestone']==('RST-09' if old else 'RST-14C'),
                     'Mismatched measurement host or editor')
             if not old:
                 require(raw['editor']==build['editor'], 'Wrong candidate')
@@ -89,7 +89,7 @@ def run(args, tmp):
         print('Passed',name,flush=True)
     if args.lane in ('smoke','launches'):
         for n in range(50 if args.lane=='launches' else 2):
-            launch(app/EXE, 'MappoStudio · RST-12B', second=n==0,
+            launch(app/EXE, 'MappoStudio · RST-14C', second=n==0,
                    on_visible=lambda ms: report['launchesMs'].append(round(ms,1)))
             log()
         if args.lane=='smoke':

@@ -82,6 +82,53 @@ app.on('browser-window-created',(_,win)=>{
    if(['probe','cycles','mixed','idle','bench','warm','upgradeSave','upgradeOpen'].includes(mode)){
      await require('./qualification/exercise.cjs')({app,mode,editor,win,page,debug,folder,run,wait,get,dialog,click,sleep,workers,errors});
    }
+   if(mode==='labelGuard'){
+    const target=path.join(folder,'Draft.mappo.json'),before=await get();
+    dialog.showSaveDialog=async()=>({filePath:target});
+    const label='document.getElementById("nw-card-label")';
+    const dirty=()=>run('!window.dispatchEvent(new Event("beforeunload",{cancelable:true}))');
+    async function typeLabel(text){
+     await wait(label);
+     await run(label+'.focus();'+label+'.select()');
+     await debug.sendCommand('Input.insertText',{text});
+    }
+    for(const type of ['mousePressed','mouseReleased'])
+      await debug.sendCommand('Input.dispatchMouseEvent',{type,x:505,y:242,button:'left',clickCount:1});
+    await wait(label);assert(!await dirty());
+    await typeLabel('Keenhouse');
+    assert(await dirty());await confirmStay();
+    assert.equal(await run(label+'.value'),'Keenhouse');assert.deepEqual(await get(),before);
+    await run(label+'.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))');
+    assert(!await dirty());assert.deepEqual(await get(),before);
+    await typeLabel('Keenhouse');
+    await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"s",ctrlKey:true,bubbles:true,cancelable:true}))');
+    await wait('document.querySelector("#nw-status").textContent.includes("Saved revision")');
+    const saved=await get();
+    assert(saved.world.entities.some(e=>e.kind==='building'&&e.payload.label==='Keenhouse'));
+    assert.deepEqual(JSON.parse(fs.readFileSync(target)).project,saved);assert(!await dirty());
+    await typeLabel('Northgate');
+    await run(label+'.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}))');
+    assert((await get()).world.entities.some(e=>e.kind==='building'&&e.payload.label==='Northgate'));
+    await wait('localStorage.getItem("mappo.desktop.unsaved")');assert(await dirty());
+    await run('Mappo.edit.undo();true');
+    await wait('!localStorage.getItem("mappo.desktop.unsaved")');assert(!await dirty());
+    const undone=await get();
+    for(const p of [saved,undone])p.world.entities.sort((a,b)=>a.id.localeCompare(b.id));
+    assert.deepEqual(undone,saved);
+    // Repeat and leave before the next checkpoint timer can fire.
+    await run('Mappo.edit.redo();true');
+    await wait('localStorage.getItem("mappo.desktop.unsaved")');
+    assert(await run('Mappo.edit.undo();window.dispatchEvent(new Event("beforeunload",{cancelable:true}))'));
+    assert.equal(await run('localStorage.getItem("mappo.desktop.unsaved")'),null);
+    console.log('PASS pending label, close/Stay, Escape, Ctrl+S, Enter and clean undo before and after checkpoint');
+   }
+   if(mode==='cleanRestart'){
+    await checkpointPanel();
+    await wait('document.querySelector("#nw-recovery-status").textContent.includes("Latest recoverable map")');
+    assert.equal(await run('localStorage.getItem("mappo.desktop.unsaved")'),null);
+    assert(!await run('!!document.getElementById("nw-resume")'));
+    console.log('PASS clean restart retains checkpoint without a false reminder');
+   }
    if(mode==='locked'){
     assert.equal(process.platform,'win32');
     const target=path.join(folder,'Locked map.mappo.json'),before=await get();
@@ -125,6 +172,7 @@ app.on('browser-window-created',(_,win)=>{
      console.log('PASS PNG',png.readUInt32BE(16),png.readUInt32BE(20));
      await click('settings');await run('document.querySelector("#nw-lag").open=true');
      const report=JSON.parse(await take('lag-export'));
+     assert.equal(report.build,editor.milestone);
      assert.equal(report.alpha.scriptSha256,Buffer.from(require('../packaging/identity.cjs').identity.scriptSha256,'base64').toString('hex'));
      const reportFile=path.join(folder,'Local report.txt');
      dialog.showSaveDialog=async()=>({filePath:reportFile});

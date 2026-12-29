@@ -1263,7 +1263,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   return value===previous?(value+1)>>>0:value;
  }
  const generate=button(actions,'earth-generate','Reroll world',()=>{
-  if(!syncRolls())return;
+  if(!syncRolls()||!allowReplacement())return;
   for(const field of worldSeeds)if(!field.disabled)field.value=newSeed(field.valueAsNumber);
   update();
  },'primary');
@@ -1449,6 +1449,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   card.inert=!!on&&on!=='live';
  }
  function cancelGeneration(){
+  replacementApproved=false;pendingOpening=null;
   if(rebuilding==='live'){discardLocal();return;}
   ++epoch;clearTimeout(timer);
   if(rebuilding){
@@ -1473,6 +1474,13 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  function finish(job,restore){
   const corrected=rejected;
+  replacementApproved=false;
+  if(!restore){
+   historyTrimmed=false;
+   if(pendingOpening)({opened,openingNature}=pendingOpening);
+  }
+  pendingOpening=null;
+  rememberControls();
   boundaryHistory.splice(0,boundaryHistory.length,...(restore?.history??[]));
   updateUndo();undoBoundary.disabled=false;
   paint();save.disabled=use.disabled=false;syncRolls();rejected=false;
@@ -1541,7 +1549,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   const hold=lockable?check(box,'earth-'+prefix+'lock','Lock'):null;
   hold?.setAttribute('aria-label','Lock '+title.toLowerCase()+' seed');
   const roll=button(box,'earth-'+prefix+'roll','Reroll',()=>{
-   if(!syncRolls()||roll.disabled)return;
+   if(!syncRolls()||roll.disabled||!allowReplacement())return;
    field.value=newSeed(field.valueAsNumber);refresh(0);
   });
   roll.setAttribute('aria-label','Reroll '+title.toLowerCase()+' seed');
@@ -1659,7 +1667,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  kingdom.onchange=()=>previewPlan();
  const places=number(quick,'places','Settlement count',1,Number.MAX_SAFE_INTEGER);
  places.placeholder='Automatic';
- const release=button(region,'earth-release','Unpin center',()=>{pin=null;previewPlan();});
+ const release=button(region,'earth-release','Unpin center',()=>{if(allowReplacement()){pin=null;previewPlan();}});
 
  // Keep preset density overrides independent of the current map selection.
  let levels={0:100},focusedTown=0,canFocusTown=false;
@@ -2365,7 +2373,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function hideMenu(){menu.hidden=true;menuTarget=null;}
  function remember(town,regenerated=false,forest=null,lake=null,river=null,road=null){
   boundaryHistory.push({source:candidate,town,regenerated,forest,lake,river,road});
-  if(boundaryHistory.length>8)boundaryHistory.shift();
+  if(boundaryHistory.length>8){boundaryHistory.shift();historyTrimmed=true;}
   updateUndo();
  }
  function updateUndo(){
@@ -2488,7 +2496,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   outlineView=null;undoBoundary.disabled=true;resume.hidden=true;clearInspection();
  }
  function resetBoundaries(){
-  suspendBoundaries();boundaryHistory.length=0;updateUndo();
+  suspendBoundaries();boundaryHistory.length=0;historyTrimmed=false;updateUndo();
  }
  function editableOutline(){return !!(!live&&!proposal&&!rebuilding&&inspection&&chosen&&(chosen.lake||chosen.forest||chosen.entity&&chosen.town));}
  function controls(){
@@ -2802,8 +2810,8 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  // Never silently swap it in over an edited world. Declining the change
  // restores the controls without interrupting any in-progress local edit.
  function previewVegetation(delay=0){
-  if(boundaryHistory.length||rebuilding){
-   if(!globalThis.confirm('Rebuild vegetation from the world preset? This will discard manual outlines, local regenerations and their undo history.')){
+  if(hasLocalWork()){
+   if(!allowReplacement()){
     const prior=completed.recipe;
     wildOn.checked=!!prior.wild;
     wildSeed.value=prior.wild?.seed??42;
@@ -2862,6 +2870,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   tuning.push(...controls);
   if(id==='woods')woodsControls.push(...controls);
   button(box,'earth-default-'+id,'Reset '+title.toLowerCase(),()=>{
+   if(!allowReplacement())return;
    for(const c of controls)c.set(0);
    redraw();
   });
@@ -2993,7 +3002,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   panelMode(true);previewPlan(0,job,restore);
  }
  function previewPlan(delay=0,parent=null,restore=null){
-  if(!base)return;
+  if(!base||!canRebuild(restore))return;
   supersedeLocal();
   const job=restore?null:parent??progress.start('Updating the world');
   clearTimeout(timer);const ticket=++epoch;
@@ -3120,14 +3129,59 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  function natureInputs(){
   return ['verge','coverage','decoration-density'].map(k=>root.getElementById('earth-'+k)).filter(Boolean);
  }
- let opened,initialRecipe=null;
+ let opened,initialRecipe=null,pendingOpening=null;
+ // One decision covers an entire debounced replacement, including any
+ // downstream planning job. Keep the last preview intact until success.
+ let historyTrimmed=false,replacementApproved=false;
+ function hasLocalWork(){
+  return !!(historyTrimmed||boundaryHistory.length||proposal||dragPoint||rebuilding);
+ }
+ function allowReplacement(){
+  if(replacementApproved||!hasLocalWork())return true;
+  replacementApproved=globalThis.confirm('Replace this draft? This discards local edits and their Undo history. Save preset keeps only generation settings and seeds. To keep your edits, cancel and choose Use world, then Save map.');
+  return replacementApproved;
+ }
+ // Intercept global controls before linked fields, labels or a preview
+ // change. A declined drag must not ask again for each input event.
+ const controlValues=new Map();
+ function rememberControls(){
+  controlValues.clear();
+  for(const container of [side,panel])for(const field of container.querySelectorAll('input,select')){
+   if(field.type!=='file')controlValues.set(field,field.type==='checkbox'?field.checked:field.value);
+  }
+ }
+ let declinedRange=null;
+ function protectControl(event){
+  const field=event.target;
+  if(!field['on'+event.type]||!controlValues.has(field)||field.onchange===syncLocks||
+   field===signPreview||field===overview||field.id==='earth-arch-district'||natureInputs().includes(field))return;
+  if(field!==declinedRange&&allowReplacement())return;
+  event.stopImmediatePropagation();
+  if(field.type==='range')declinedRange=field;
+  if(field.type==='checkbox')field.checked=controlValues.get(field);
+  else field.value=controlValues.get(field);
+ }
+ for(const container of [side,panel]){
+  container.addEventListener('input',protectControl,true);
+  container.addEventListener('change',protectControl,true);
+  container.addEventListener('change',e=>{if(e.target.id==='earth-arch-district')rememberControls();});
+  container.addEventListener('pointerdown',()=>{declinedRange=null;},true);
+  container.addEventListener('keydown',e=>{if(!e.repeat)declinedRange=null;},true);
+  container.addEventListener('change',()=>{declinedRange=null;},true);
+ }
+ // Also cover programmatic changes, including architecture imports.
+ function canRebuild(restore){
+  if(restore||allowReplacement())return true;
+  if(completed)load(completed.recipe,completed);
+  return false;
+ }
  const resume=button(bottom,'earth-resume','Restore last preview',()=>{
   if(rejected&&completed)load(completed.recipe,completed);
  });
  resume.hidden=true;
  resume.title='Return to the last valid preview with its local edits and Undo history.';
  button(bottom,'earth-reset','Reset draft',()=>{
-  if(!opened)return;
+  if(!opened||!allowReplacement())return;
   for(const [input,value] of openingNature)if(input.value!==value){
    input.value=value;input.oninput();
   }
@@ -3177,6 +3231,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   overview.checked=false;panelMode(true);previewTown(0,job,restore);
  }
  function previewTown(delay=0,parent=null,restore=null){
+  if(!canRebuild(restore))return;
   supersedeLocal();
   const job=restore?null:parent??progress.start('Planning a settlement');
   clearTimeout(timer);const ticket=++epoch;
@@ -3207,6 +3262,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   },delay);
  }
  function returnToSurvey(){
+  if(!canRebuild(null))return;
   supersedeLocal();progress.clear();cameraTools.reset();++epoch;clearTimeout(timer);candidate=base;base=site=null;regional=false;
   resetBoundaries();panelMode(false);
   [stats.textContent,legend.textContent,message.textContent]=original;
@@ -3305,6 +3361,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   return 'Try a smaller change or reroll the world.';
  }
  function fail(e){
+  replacementApproved=false;pendingOpening=null;
   nwLedgerMeasure.watch?.failure?.('studio',e?.code);
   progress.clear();rejected=true;resume.hidden=!completed;syncRolls();
   stats.textContent='Preview unavailable';
@@ -3312,6 +3369,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   paintPending(completed?.city??base);
  }
  function update(delay=0,restore=null){
+  if(!canRebuild(restore))return;
   // Changing land invalidates its survey and every downstream layer.
   // Never combine new controls with a stale terrain candidate.
   invalidate();
@@ -3721,6 +3779,7 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
  }
  const observer=new ResizeObserver(paint);
  function stop(){
+  replacementApproved=false;pendingOpening=null;
   nwLedgerMeasure.studioFrame=null;
   stopLive();clearPrevious();dropProposal(false);
   terrainCache.geography=null;streetDraft=null;
@@ -3734,16 +3793,16 @@ export function nwMountEarth({root,make,button,select,row,check,frame,actions,sa
   // Local changes live in the preview until Use world. Consult them on
   // exit without marking the underlying editor busy or retaining a city.
   hasDraft(){
-   return !!(boundaryHistory.length||proposal||dragPoint||rebuilding||rejected||
+   return !!(hasLocalWork()||rejected||
     (completed&&(!candidate||JSON.stringify(completed.recipe)!==initialRecipe)));
   },
   beginSession(){initialRecipe=opened=completed=null;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);},
   open(next){
+   if(next&&!allowReplacement())return;
    const p=next??freshWorld();
-   if(next||!opened){
-    opened=structuredClone(p);
-    openingNature=natureInputs().map(input=>[input,input.value]);
-   }
+   const opening={opened:structuredClone(p),openingNature:natureInputs().map(input=>[input,input.value])};
+   if(!opened)({opened,openingNature}=opening);
+   else if(next)pendingOpening=opening;
    observer.observe(canvas);load(p);generate.focus();side.scrollTop=0;
   }
  };

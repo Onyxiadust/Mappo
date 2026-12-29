@@ -1,4 +1,4 @@
-MappoStudio  |  Windows x64  |  RST-12B test build
+MappoStudio  |  Windows x64  |  RST-14C test build
 
 Close earlier versions. Choose Extract All in a fresh folder, then open
 MappoStudio.exe. Keep the files together. This local build is unsigned.
@@ -20,10 +20,12 @@ save under another name. Avoid simultaneous writers and synced folders.
 Recent maps lists the last ten opened or saved maps. If a file moved, use
 Open map to find it and remove the old entry. Clear history removes the
 paths from the list and keeps your maps and previous copies.
+If filenames match, check the folder in the confirmation before opening.
 
-A replacement first backs up the map on disk. Use Previous copy beside
-a recent map to open that backup. It opens separately and asks for a save
-location. One previous version per path is stored in the profile's
+Repeat saves and camera movement preserve the previous distinct map.
+Use Previous copy beside a recent map to open that backup.
+It opens separately and asks for a save location.
+One previous version per path is stored in the profile's
 Previous maps folder under a generated name. Keep independent backups.
 
 Settings > Map recovery controls automatic checkpoints. On desktop this
@@ -34,8 +36,11 @@ confirm replacement and choose a checkpoint. Save the restored copy.
 Recent edits can be lost. Unapplied work and Studio drafts are excluded.
 
 The desktop profile remains under %APPDATA%\MappoStudio-RST-02.
-Use Generation Studio to save or load a preset. Save a diagnostics or bug
-report from Settings and review its contents before sharing it. The app
+Studio presets keep settings and seeds. To keep local changes, choose
+Use world and save the resulting map. Diagnostics may include up to 500
+spikes with timestamps and action names from earlier sessions. Clear
+removes these records. Save a diagnostics or bug report from Settings
+and review its contents before sharing it. The app
 does not send it anywhere.
 
 To roll back, close this build and open a copy of a Schema 12 map in the

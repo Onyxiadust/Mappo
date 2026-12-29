@@ -62,6 +62,15 @@ function attach({app,ipcMain,owner,dialog,storage,health}){
    file=choice.filePaths[0];
   }else{
    if(typeof id!=='string'||typeof previous!=='boolean')refuse('invalid');
+   await recent.confirmLocation(id,async target=>{
+    const {response}=await dialog.showMessageBox(owner,{
+     type:'question',title:'Confirm map location',
+     message:previous?'Open the previous copy of “'+path.basename(target)+'”?':'Open “'+path.basename(target)+'”?',
+     detail:'Several recent maps share this name. Check the folder before opening.\n\n'+path.dirname(target),
+     buttons:['Cancel',previous?'Open previous copy':'Open map'],defaultId:0,cancelId:0,noLink:true});
+    return response===1;
+   });
+   if(!current())return {cancelled:true};
    file=await recent.resolve(id,previous);
    if(previous){
     const text=await disk.previous(file);

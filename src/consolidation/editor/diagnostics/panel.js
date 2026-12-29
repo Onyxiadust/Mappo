@@ -3,6 +3,7 @@ import {doc,el,watchFeedback,win} from 'mappo:context';
 export function watchPanel(store,change,report,owner,seedSource,failures,build){
  const settings=el('nw-settings-panel');
  if(!settings)return ()=>{};
+ const desktop=win.location.protocol==='mappo:';
  const section=doc.createElement('details');
  section.id='nw-lag';
  section.innerHTML=`<style>
@@ -29,8 +30,8 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
  <small>Adds a timeline of measured work. May slow the editor.</small>
  <small id="nw-lag-status"></small>
  <div class="share">
- <strong>Alpha diagnostics</strong>
- <small>Includes build, browser, OS, display, map counts, recent actions, error codes and timings. No typed text or map content by default.</small>
+ <strong>Diagnostics · ${build}</strong>
+ <small>Includes build, ${desktop?'runtime':'browser'}, OS, display, map counts, recent actions, error codes and timings. Your map, seeds and failed action details are optional.</small>
  </div>
  <button type="button" id="nw-lag-export">Export diagnostics</button>
  <button type="button" id="nw-lag-clear">Clear</button>
@@ -40,7 +41,7 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
  const state=store.state,enabled=get('enabled'),deep=get('intensive'),threshold=get('threshold');
  enabled.checked=state.enabled;deep.checked=state.intensive;threshold.value=String(state.threshold);
  const output=get('output'),button=get('export');
- if(win.location.protocol==='mappo:'&&win.mappoFiles?.desktopReport){
+ if(desktop&&win.mappoFiles?.desktopReport){
   const save=doc.createElement('button'),info=doc.createElement('small');
   save.type='button';save.id='nw-lag-desktop';save.textContent='Save desktop report…';
   info.textContent='Local text file with system, display, memory, save and recovery timings. No map data or file paths. Choose a new filename.';
@@ -93,10 +94,10 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
    if(stale())changed();
    const origin=seedSource(),state=failures.current();
    map.disabled=past.disabled=busy;history.disabled=busy||!state.count;seeds.disabled=busy||!origin;
-   const source=!origin?'No generation seeds available in this tab.':origin==='accepted'?
+   const source=!origin?'No generation seeds available in this session.':origin==='accepted'?
     'Original seeds for this map. Later edits and settings are excluded.':'Last completed Studio preview. This may differ from the open map.';
    const details=state.count?state.count+' rejected edit'+(state.count===1?'':'s')+' · May include text, IDs, coordinates and error details.':
-    'Up to 12 rejected edits stay in this tab while monitoring. None recorded for this map.';
+    'Up to 12 rejected edits stay in memory for this session while monitoring. None recorded for this map.';
    if(field('details').textContent!==details)field('details').textContent=details;
    if(field('source').textContent!==source)field('source').textContent=source;
   }
@@ -117,8 +118,10 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
   const list=store.history();
   get('count').textContent=String(list.length);
   get('worst').textContent=list.length?Math.round(Math.max(...list.map(r=>r.durationMs)))+' ms':'—';
-  get('status').textContent=(store.available()?'Up to 500 spikes saved in this browser. ':'Browser storage unavailable. Export before closing. ')+
-   'Activity stays in this tab. Nothing is uploaded.';
+  get('status').textContent=(store.available()?
+   'Up to 500 spikes are saved in this '+(desktop?'desktop profile':'browser')+', including timestamps and recent action names. Exports can include earlier sessions. Choose Clear to remove stored spikes. ':
+   'Local storage unavailable. Export before closing. ')+
+   'Nothing is uploaded.';
   choices.refresh(button.disabled);
   deep.disabled=threshold.disabled=!state.enabled;
  }
@@ -132,7 +135,7 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
  async function exportFile(options){
   const data=await report(options);
   const name='MappoStudio-'+(options.feedback?'bug-report':'diagnostics')+'-'+data.exportedAt+'.json';
-  if(win.location.protocol==='mappo:'){
+  if(desktop){
    const result=await win.mappoFiles.exportAsset('diagnostics',name,new TextEncoder().encode(JSON.stringify(data)));
    if(result?.cancelled)return false;
    if(!result?.ok)throw Error('Report not saved');
@@ -145,7 +148,7 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
    doc.body.append(a);a.click();
   }finally{a.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),30000);}
  }
- watchFeedback(settings,attachments,exportFile,build);
+ watchFeedback(settings,attachments,exportFile,build,desktop);
  button.onclick=async()=>{
   if(button.disabled)return;
   const options=choices.take();if(!options)return;

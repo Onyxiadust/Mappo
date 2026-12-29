@@ -8,7 +8,7 @@ import {
   nwEditorCard,
 } from "../cards/inspector.js";
 
-export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=()=>{}}){
+export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=()=>{},isFileError=()=>false}){
  const get=id=>doc.getElementById(id),tools=nwCreateWorkbenchTools();let commandSet=null;
  const make=(tag,id,text)=>{const node=doc.createElement(tag);if(id)node.id=id;if(text)node.textContent=text;return node;};
  const take=(id,to)=>{const node=get(id);to.append(node.closest('label')||node);};
@@ -174,7 +174,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
      if(access.parentElement===effects)effects.before(access);
     }
     const count=review?.effects.length;
-    caption=error?'Edit blocked':review?'Review '+count+(count===1?' change':' changes'):placement?'Place on map':buildingEdit?'Edit building':live?'Preview':'';
+    caption=error?(isFileError(error)?'File operation stopped':'Edit blocked'):review?'Review '+count+(count===1?' change':' changes'):placement?'Place on map':buildingEdit?'Edit building':live?'Preview':'';
     if(!error&&review?.intent.operation==='scatter-edit'&&review.scatterState.sources.at(-1)?.operations[0]?.key==='forest'){
      const trees=review.scatter.planted;
      caption='Review forest · '+trees+(trees===1?' tree':' trees');

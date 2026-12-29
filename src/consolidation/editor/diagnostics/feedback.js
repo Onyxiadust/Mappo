@@ -1,7 +1,7 @@
 import {doc,el,win} from 'mappo:context';
 
 // Both exports use the same attachment controls and one-use consent checks.
-export function watchFeedback(settings,attachments,exportFile,build){
+export function watchFeedback(settings,attachments,exportFile,build,desktop){
  const trigger=doc.createElement('button');
  trigger.type='button';trigger.id='nw-report-bug';trigger.textContent='Report a bug…';
  trigger.setAttribute('aria-haspopup','dialog');
@@ -31,13 +31,13 @@ export function watchFeedback(settings,attachments,exportFile,build){
  </style>
  <button type="button" id="nw-bug-close" aria-label="Close bug report">×</button>
  <h2 id="nw-bug-title">Report a bug</h2>
- <p>Describe the issue, then download one file to share. Nothing is sent automatically.</p>
+ <p>Describe the issue, then ${desktop?'save':'download'} a file to share. Nothing is sent automatically.</p>
  <label>What happened?<textarea id="nw-bug-actual" autocomplete="off" autofocus rows="2" maxlength="2000" placeholder="What went wrong, or what did the error say?"></textarea></label>
  <label>Steps to reproduce<textarea id="nw-bug-steps" autocomplete="off" rows="2" maxlength="3000" placeholder="Start with what you selected or moved."></textarea></label>
  <label>What did you expect?<textarea id="nw-bug-expected" autocomplete="off" rows="1" maxlength="1500"></textarea></label>
  <div class="share"><strong>Included · ${build} and diagnostics</strong>
- <small>Includes your notes, browser, OS, display, counts, actions, error codes and timings.</small></div>
- <footer><button type="button" id="nw-bug-download">Download report</button>
+ <small>Includes your notes, ${desktop?'runtime':'browser'}, OS, display, counts, actions, error codes and timings. Stored spikes can include timestamps and action names from earlier sessions.</small></div>
+ <footer><button type="button" id="nw-bug-download">${desktop?'Save report…':'Download report'}</button>
  <button type="button" id="nw-bug-copy">Copy summary</button></footer>
  <output id="nw-bug-status" role="status"></output>
  <textarea id="nw-bug-manual" readonly rows="4" aria-label="Summary to copy" hidden></textarea>`;
