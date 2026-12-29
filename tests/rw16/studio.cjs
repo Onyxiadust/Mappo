@@ -104,15 +104,29 @@ async function run(){
   }
   report('GEN-10',{exits},exits.length===3&&exits.every(retained));
   await earth('open-seeds').click();
-  await earth('building-seed').fill('4294967296');
+  // RST-14A asks before replacing local edits. Playwright otherwise
+  // dismisses the prompt and the invalid seed never reaches validation.
+  async function replaceDraft(change){
+   const prompts=[];
+   const confirm=dialog=>{
+    prompts.push([dialog.type(),dialog.message()]);
+    return dialog.accept();
+   };
+   page.on('dialog',confirm);
+   try{await change();}finally{page.off('dialog',confirm);}
+   assert.equal(prompts.length,1);
+   assert.equal(prompts[0][0],'confirm');
+   assert.match(prompts[0][1],/local edits and their Undo history/);
+  }
+  await replaceDraft(()=>earth('building-seed').fill('4294967296'));
   await settled();
   const rejected=await earth('message').innerText(),unavailable=await earth('use').isDisabled();
-  await earth('building-seed').fill('42');
+  await replaceDraft(()=>earth('building-seed').fill('42'));
   await ready();
   const corrected=await draft();
   let resumed=null;
   if(retained(corrected)){
-   await earth('parcel-seed').fill('4294967296');
+   await replaceDraft(()=>earth('parcel-seed').fill('4294967296'));
    await settled();
    assert.match(await earth('message').innerText(),/Restore last preview/);
    assert(await earth('parcel-seed').evaluate(f=>f.validity.rangeOverflow));
@@ -126,7 +140,7 @@ async function run(){
   report('GEN-12',{rejected,unavailable,corrected,resumed},unavailable&&retained(corrected)&&retained(resumed));
   if(await earth('quick').isVisible())await earth('quick').click();
   await edit();
-  await earth('build').selectOption('0');
+  await replaceDraft(()=>earth('build').selectOption('0'));
   await ready();
   const firstTerrain=await draft();
   if(firstTerrain.undo)await earth('undo-boundary').click();
@@ -197,6 +211,11 @@ async function run(){
   }
   report('GEN-13',{rolls},rolls.every(Boolean));
 
+  // Keep rerolls random, then isolate field validation and founding from
+  // the terrain and water chosen by the final random roll.
+  await earth('file').setInputFiles(require('../batch04/world42.cjs'));
+  await ready();
+  assert.match((await draft()).stats,/\b538 buildings/);
   const validation=[],guards=[];
   async function invalid(id,label,value='4294967296'){
    const field=earth(id),original=await field.inputValue();
