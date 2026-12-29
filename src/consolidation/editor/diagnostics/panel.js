@@ -40,6 +40,21 @@ export function watchPanel(store,change,report,owner,seedSource,failures,build){
  const state=store.state,enabled=get('enabled'),deep=get('intensive'),threshold=get('threshold');
  enabled.checked=state.enabled;deep.checked=state.intensive;threshold.value=String(state.threshold);
  const output=get('output'),button=get('export');
+ if(win.location.protocol==='mappo:'&&win.mappoFiles?.desktopReport){
+  const save=doc.createElement('button'),info=doc.createElement('small');
+  save.type='button';save.id='nw-lag-desktop';save.textContent='Save desktop report…';
+  info.textContent='Local text file with system, display, memory, save and recovery timings. No map data or file paths. Choose a new filename.';
+  output.before(save,info);
+  save.onclick=async()=>{
+   save.disabled=true;
+   try{
+    const snapshot=await report({});
+    const result=await win.mappoFiles.desktopReport(snapshot.studio?.worker?.count??0);
+    output.textContent=result?.ok?'Desktop report saved.':result?.cancelled?'Save cancelled.':'Choose a new filename in a writable folder.';
+   }catch{output.textContent='Could not save the desktop report.'}
+   finally{save.disabled=false}
+  };
+ }
  function attachments(box,prefix,notice){
   const id='nw-'+prefix+'-',field=name=>el(id+name);
   box.insertAdjacentHTML('beforeend',`

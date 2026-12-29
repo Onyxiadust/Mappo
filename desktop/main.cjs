@@ -3,10 +3,18 @@ const {app,BrowserWindow,dialog,Menu,ipcMain,protocol,session,screen} = require(
 const fs=require('node:fs'), path=require('node:path');
 const policy=require('./policy.cjs');
 // Keep the same profile, partition and app identity so existing checkpoints remain available.
-const profile=path.join(app.getPath('appData'),'MappoStudio-RST-02');
-fs.mkdirSync(profile,{recursive:true});
-app.setPath('userData',profile);
-app.setPath('sessionData',profile);
+let profileReady=false;
+try{
+ const profile=path.join(app.getPath('appData'),'MappoStudio-RST-02');
+ fs.mkdirSync(profile,{recursive:true});
+ app.setPath('userData',profile);
+ app.setPath('sessionData',profile);
+ profileReady=true;
+}catch{
+ // A temporary substitute would hide the user's recovery and recent maps.
+ dialog.showErrorBox('MappoStudio could not start',
+  'The desktop profile is unavailable. Check that your account can access its application data folder, then reopen MappoStudio.');
+}
 app.enableSandbox();
 app.setAppUserModelId('MappoStudio.Prototype.RST02');
 protocol.registerSchemesAsPrivileged([{scheme:'mappo',privileges:{standard:true,secure:true}}]);
@@ -55,14 +63,18 @@ function start() {
   for(const event of ['will-navigate','will-frame-navigate','will-redirect','will-attach-webview'])
     page.on(event,e=>e.preventDefault());
   owner.on('page-title-updated',e=>e.preventDefault());
-  const nativeBusy=require('./files.cjs').attach({app,ipcMain,owner,dialog});
+  const {monitor,displays}=require('./health.cjs');
+  const health=monitor({app,owner,screen});
+  displays({owner,screen,powerMonitor:require('electron').powerMonitor});
+  const nativeBusy=require('./files.cjs').attach({app,ipcMain,owner,dialog,health});
   require('./lifecycle.cjs').manage({app,owner,dialog,session:ses,startFailed,nativeBusy});
   owner.once('ready-to-show',()=>{if(!owner.isDestroyed())owner.show()});
   page.on('did-finish-load',()=>{if(focusWhenReady){focusWhenReady=false;showExisting()}});
   owner.once('closed',()=>{win=null});
   return owner.loadURL(policy.home);
 }
-if(process.platform==='win32' && !app.requestSingleInstanceLock())app.quit();
+if(!profileReady)app.exit(1);
+else if(process.platform==='win32' && !app.requestSingleInstanceLock())app.quit();
 else if(policy.disabledSwitches.some(flag=>app.commandLine.hasSwitch(flag))){
  app.whenReady().then(()=>{
   dialog.showErrorBox('Launch options blocked','Open MappoStudio directly without debugging, extension or sandbox overrides.');

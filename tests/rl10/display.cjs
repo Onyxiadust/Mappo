@@ -5,6 +5,8 @@ const pw=require('playwright'),assert=require('node:assert/strict'),fs=require('
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const [file,engine='firefox',map]=process.argv.slice(2);
 const profiles=[[1280,720,1],[1366,768,1.25],[1536,864,1.5],[1440,900,2],[3440,1440,1]];
+if(process.argv.includes('--desktop'))profiles.push([1920,1080,1],[2560,1440,1],[2560,1440,1.5],
+ [3840,1080,4/3],[3840,1080,2],[5120,1440,1],[7680,2160,1]);
 assert(['msedge','chromium','firefox'].includes(engine));
 (async()=>{
  const b=await pw[engine==='msedge'?'chromium':engine].launch(engine==='msedge'?{channel:'msedge'}:

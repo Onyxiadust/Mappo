@@ -2,7 +2,12 @@
 // Test-only host. The packaged renderer has no test bridge.
 const {app,dialog,BrowserWindow}=require('electron');
 const assert=require('node:assert/strict'),path=require('node:path');
-const [archive]=process.argv.slice(-1);
+const [archive,folder]=process.platform==='win32'?process.argv.slice(-3):process.argv.slice(-1);
+const fs=require('node:fs');
+if(process.platform==='win32'){
+ const profile=path.join(folder,'profile');
+ fs.mkdirSync(profile,{recursive:true});app.setPath('appData',profile);
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let opened=0;const queue=[],observed=[],errors=[];
 function fail(err){console.error('FAIL',err.stack||err);app.exit(1)}
@@ -27,7 +32,7 @@ app.on('browser-window-created',(_,win)=>{
   await ready();const base=await get();
   const prefs=page.getLastWebPreferences();
   assert(prefs.sandbox&&prefs.contextIsolation&&prefs.webSecurity&&!prefs.devTools&&!prefs.nodeIntegration&&!prefs.nodeIntegrationInWorker&&!prefs.nodeIntegrationInSubFrames&&!prefs.webviewTag);
-  assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','exportAsset','importAsset','open','recent','save']);
+  assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','desktopReport','exportAsset','importAsset','open','recent','save','timing']);
   assert.deepEqual(await run('[typeof ipcRenderer,typeof mappoFiles.readFile,typeof mappoFiles.writeFile]'),['undefined','undefined','undefined']);
   assert.deepEqual(await run('[typeof process,typeof require,typeof module,typeof Buffer,location.origin]'),['undefined','undefined','undefined','undefined','mappo://editor']);
   const res=await run('navigator.permissions.query({name:"geolocation"}).then(r=>r.state)');
@@ -74,6 +79,8 @@ app.on('browser-window-created',(_,win)=>{
   await until(()=>run('document.querySelector("#nw-recovery-status").textContent.includes("Latest checkpoint restored")'));
   assert.deepEqual(await get(),edited);
   console.log('PASS crash reminder, explicit restore and only applied map changes');
+  if(process.platform==='win32')fs.writeFileSync(path.join(folder,'guard.result'),
+   JSON.stringify({mode:'guard',platform:'win32',electron:process.versions.electron}),{flag:'wx'});
   console.log('SUCCESS guard');app.exit(0);
  };
  page.once('did-finish-load',()=>test().catch(fail));

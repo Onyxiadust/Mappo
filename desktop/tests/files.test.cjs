@@ -63,6 +63,7 @@ test('only the main frame can open or save and cancelled selection preserves its
  const dialog={showOpenDialog:async()=>({filePaths:[file]}),showSaveDialog:async()=>{saves++;return {canceled:true}}};
  const busy=require('../files.cjs').attach({owner,app:{getPath:()=>path.dirname(file)},ipcMain,dialog,storage:store()});
  const e={sender:page,senderFrame:page.mainFrame};
+ assert.equal((await handlers['desktop:report']({...e,senderFrame:{url:home}},5)).code,'unavailable');
  const open=handlers['map:open'],save=handlers['map:save'];
  assert.equal((await open({...e,senderFrame:{url:home}})).code,'unavailable');
  const r=await open(e);assert(!Object.hasOwn(r,'file'));assert.equal(r.text,text);
@@ -167,4 +168,87 @@ test('a failed map rename retains both the live project and its earlier backup',
  await assert.rejects(failing.write(file,text,before,current,false,options),/locked/);
  assert.equal(await io.readFile(file,'utf8'),edit);
  assert.equal(await disk.previous(await options.backupPath(file)),text);
+});
+
+
+// RST-10. Fault injection runs only in a fresh test directory.
+for(const failure of ['transient','persistent','outside edit','session replaced','staged file changed','disk full','permission changed']){
+ test('protected publication / '+failure,async t=>{
+  const {dir,file,disk}=await setup(t);
+  const opts={backupPath:require('../recent.cjs').library(dir).backupPath};
+  const current=await disk.write(file,edit,await disk.read(file),()=>true,false,opts);
+  const backup=await opts.backupPath(file);
+  let attempts=0,valid=true;
+  const injected=store({io:{...io,
+   async rename(a,b){
+    if(b!==file)return io.rename(a,b);
+    attempts++;
+    if(failure==='transient'&&attempts===2)return io.rename(a,b);
+    if(failure==='outside edit')await io.writeFile(file,'external');
+    if(failure==='session replaced')valid=false;
+    if(failure==='staged file changed')await io.writeFile(a,'changed');
+    if(failure==='permission changed')await io.chmod(file,0o400);
+    throw Object.assign(Error('sharing violation'),{code:'EBUSY'});
+   },
+   async open(name,mode,...rest){
+    if(failure==='disk full'&&mode==='wx')throw Object.assign(Error('out of space'),{code:'ENOSPC'});
+    return io.open(name,mode,...rest);
+   }
+  }});
+  const publish=injected.write(file,text,current,()=>valid,false,opts);
+  if(failure==='transient')await publish;else await assert.rejects(publish);
+  assert.equal(attempts,failure==='disk full'?0:failure==='persistent'?3:failure==='transient'?2:1);
+  assert.equal(await io.readFile(file,'utf8'),failure==='outside edit'?'external':failure==='transient'?text:edit);
+  assert.equal(await io.readFile(backup,'utf8'),failure==='transient'?edit:text);
+  assert(!(await io.readdir(dir)).some(n=>n.endsWith('.tmp')));
+ });
+}
+test('report can only create new text files outside the protected paths',async t=>{
+ const {dir,file}=await setup(t);
+ const disk=store({protectedFolders:[path.join(dir,'profile')]});
+ await io.mkdir(path.join(dir,'profile'));
+ const name=path.join(dir,'report.txt');
+ await disk.report(name,'snapshot',()=>true);
+ for(const p of [name,file,path.join(dir,'NUL.txt'),path.join(dir,'profile','file.txt')])
+  await assert.rejects(disk.report(p,'replacement',()=>true));
+ assert.equal(await io.readFile(file,'utf8'),text);
+ assert.equal(await io.readFile(name,'utf8'),'snapshot');
+});
+test('recent map IDs remain stable during repeated saves to the same path',async t=>{
+ const {dir,file}=await setup(t),list=require('../recent.cjs').library(dir);
+ await list.remember(file);
+ const rows=await list.list();
+ await list.remember(file);
+ assert.deepEqual(await list.list(),rows);
+});
+test('monitor removal restores an unreachable window without shifting a valid secondary display',()=>{
+ const {visibleBounds,displays}=require('../health.cjs');
+ const primary={workArea:{x:0,y:40,width:1280,height:680}},secondary={workArea:{x:-2560,y:0,width:2560,height:1440}};
+ const box={x:-2000,y:100,width:1510,height:850};
+ assert.equal(visibleBounds(box,[secondary,primary],primary),null);
+ const owner=new EventEmitter(),screen=new EventEmitter(),powerMonitor=new EventEmitter();
+ let positioned,redraw=0;
+ Object.assign(owner,{isDestroyed:()=>false,isMinimized:()=>false,isMaximized:()=>false,isFullScreen:()=>false,
+  getBounds:()=>box,setBounds:b=>{positioned=b},webContents:{invalidate:()=>redraw++}});
+ screen.getAllDisplays=()=>[primary];screen.getPrimaryDisplay=()=>primary;
+ displays({owner,screen,powerMonitor});
+ screen.emit('display-removed');assert.deepEqual(positioned,primary.workArea);
+ powerMonitor.emit('resume');assert.equal(redraw,1);
+ owner.emit('closed');assert.equal(screen.listenerCount('display-removed'),0);
+ assert.equal(powerMonitor.listenerCount('resume'),0);
+});
+test('desktop counters reject user strings and non-finite durations, retain only aggregates and detach',()=>{
+ const app=new EventEmitter(),owner=new EventEmitter(),screen={};
+ owner.webContents=new EventEmitter();owner.getBounds=()=>({});
+ screen.getDisplayMatching=()=>({size:{width:1200,height:800},scaleFactor:1.5,displayFrequency:60});
+ app.getAppMetrics=()=>[{type:'Tab',name:'SECRET',memory:{workingSetSize:2048}}];
+ app.getGPUFeatureStatus=()=>({gpu_compositing:'enabled'});app.isHardwareAccelerationEnabled=()=>true;
+ const h=require('../health.cjs').monitor({app,owner,screen});
+ h.timing('SECRET',2);h.timing('checkpoint',NaN);h.timing('ready','SECRET');
+ h.timing('checkpoint',12);h.timing('checkpoint',9);h.timing('checkpointFailed',0);
+ owner.webContents.emit('render-process-gone',{}, {reason:'SECRET'});
+ const report=h.report('SECRET');
+ assert.match(report,/checkpoint 9.0 \/ 12.0 \(2\)/);assert.match(report,/Failed checkpoints 1/);
+ assert.match(report,/Renderer losses 1/);assert(!report.includes('SECRET'));
+ owner.emit('closed');assert.equal(app.listenerCount('child-process-gone'),0);
 });

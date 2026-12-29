@@ -4,7 +4,7 @@ const {randomUUID}=require('node:crypto');
 const {home,downloadName}=require('./policy.cjs');
 const {store,envelope,FileProblem,refuse}=require('./storage.cjs');
 const filters=[{name:'MappoStudio map',extensions:['json']}];
-function attach({app,ipcMain,owner,dialog,storage}){
+function attach({app,ipcMain,owner,dialog,storage,health}){
  const page=owner.webContents;
  const recent=require('./recent.cjs').library(app.getPath('userData'));
  const remember=file=>recent.remember(file).catch(()=>{});
@@ -17,7 +17,7 @@ function attach({app,ipcMain,owner,dialog,storage}){
    buttons:['Cancel','Replace'],defaultId:0,cancelId:0,noLink:true});
   return response===1;
  }
- const disk=storage||store({protectedFolders:[path.dirname(process.resourcesPath),app.getPath('userData')]});
+ const disk=storage||store({observe:health?.record,protectedFolders:[path.dirname(process.resourcesPath),app.getPath('userData')]});
  let active=null,candidate=null,epoch=0,busy=false;
  const valid=e=>!owner.isDestroyed()&&!page.isDestroyed()&&e.sender===page&&
   !!e.senderFrame&&e.senderFrame===page.mainFrame&&e.senderFrame.url===home&&page.getURL()===home;
@@ -38,7 +38,9 @@ function attach({app,ipcMain,owner,dialog,storage}){
    try{return await job(current,...args)}
    catch(e){
     if(e instanceof FileProblem&&e.message==='cancelled')return {cancelled:true};
-    if(e.code==='ENOENT'&&channel==='map:open')return {code:'missing'};
+    if(e.code==='ENOENT')return {code:channel.endsWith(':open')?'missing':'folder'};
+    if(['ENOSPC','EDQUOT'].includes(e.code))return {code:'space'};
+    if(['EBUSY','EACCES','EPERM','EROFS'].includes(e.code))return {code:'locked'};
     return {code:e instanceof FileProblem?e.message:channel.endsWith(':open')?'read':'write'};
    }finally{busy=false}
   });
@@ -66,7 +68,9 @@ function attach({app,ipcMain,owner,dialog,storage}){
     return current()?{ok:true,text,name:'Previous map copy',copy:true}:{cancelled:true};
    }
   }
+  const start=performance.now();
   const {text,...target}=await disk.read(file);
+  health?.record('read',performance.now()-start);
   if(id!==undefined)envelope(text);
   if(!current())return {cancelled:true};
   const ticket=randomUUID();
@@ -76,7 +80,7 @@ function attach({app,ipcMain,owner,dialog,storage}){
  });
  handle('map:save',async(current,text,revision,as)=>{
   if(!Number.isSafeInteger(revision)||revision<0||typeof as!=='boolean')refuse('invalid');
-  const id=envelope(text);
+  const prepared=disk.prepare(text),id=prepared.id;
   let file=active?.file,newOnly=false;
   if(as||!active){
    const choice=await dialog.showSaveDialog(owner,{title:'Save map as',filters,
@@ -89,9 +93,11 @@ function attach({app,ipcMain,owner,dialog,storage}){
   }
   const same=active&&path.relative(active.file,file)==='';
   if(same&&active.id&&active.id!==id)refuse('conflict');
-  const result=await disk.write(file,text,same?active:null,current,newOnly,
+  const start=performance.now();
+  const result=await prepared.write(file,same?active:null,current,newOnly,
    {backupPath:recent.backupPath,confirm:()=>confirm(file,true)});
   if(!current())return {cancelled:true};
+  health?.record('publish',performance.now()-start);
   active={...result,id};
   await remember(file);
   return {ok:true,revision,name:path.basename(file)};
@@ -117,11 +123,22 @@ function attach({app,ipcMain,owner,dialog,storage}){
   const saved=await disk.writeExport(kind,choice.filePath,Buffer.from(data),current,()=>confirm(choice.filePath,false));
   return {ok:true,name:saved};
  });
+ const timing=(event,name,value)=>{if(valid(event))health?.timing(name,value)};
+ ipcMain.on('desktop:timing',timing);
+ handle('desktop:report',async(current,count)=>{
+  if(!health)refuse('unavailable');
+  const text=health.report(count);
+  const result=await dialog.showSaveDialog(owner,{title:'Save desktop report',
+   filters:[{name:'Text',extensions:['txt']}],defaultPath:path.join(app.getPath('documents'),'MappoStudio-desktop-'+Date.now()+'.txt')});
+  if(!current()||result.canceled||!result.filePath)return {cancelled:true};
+  await disk.report(result.filePath,text,current);
+  return {ok:true};
+ });
  ipcMain.on('map:bind',bind);
  page.on('render-process-gone',reset);
  page.on('did-start-navigation',e=>{if(e.isMainFrame&&!e.isSameDocument)reset()});
  owner.once('closed',()=>{
-  reset();ipcMain.removeListener('map:bind',bind);
+  reset();ipcMain.removeListener('map:bind',bind);ipcMain.removeListener('desktop:timing',timing);
   for(const name of channels)ipcMain.removeHandler(name);
  });
  return ()=>busy;

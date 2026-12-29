@@ -15,7 +15,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const errors=[],workers=new Set(),choices=[],closeEvents=[];
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const die=e=>{console.error('FAIL',e.stack?.slice(0,1150)||e,errors,[...workers]);app.exit(1)};
-const timer=setTimeout(()=>die(Error('Timeout '+mode)),125000);
+const durations={cycles:7200,mixed:15300,idle:29700};
+const timer=setTimeout(()=>die(Error('Timeout '+mode)),(durations[mode]||125)*1000);
 dialog.showErrorBox=(title,message)=>die(Error(title+' '+message));
 dialog.showMessageBox=async(_,o)=>{errors.push(o.message);console.error(o.message);return {response:0}};
 dialog.showMessageBoxSync=(_,o)=>{if(o.defaultId!==0||o.cancelId!==0||!choices.length)errors.push(o.message);closeEvents.push(o.message);return choices.shift()??0};
@@ -24,7 +25,7 @@ app.on('browser-window-created',(_,win)=>{
  page.on('console-message',(info)=>{if(info.level==='error'){console.error('Renderer:',info.message.slice(0,240));errors.push(info.message.slice(0,140))}});
  page.on('did-fail-load',(_,code,error)=>errors.push([code,error]));
  page.on('render-process-gone',(_,info)=>errors.push(info.reason));
- page.on('unresponsive',()=>console.error('Window unresponsive'));
+ page.on('unresponsive',()=>errors.push('Window unresponsive'));
  const run=code=>page.executeJavaScript(code,true);
  const wait=async(test,limit=18000)=>{
    const end=Date.now()+limit;
@@ -78,6 +79,20 @@ app.on('browser-window-created',(_,win)=>{
    const env=await run('[location.origin,isSecureContext,typeof require,typeof process,typeof crypto.subtle,typeof indexedDB,typeof Worker,typeof OffscreenCanvas]');
    console.log('Runtime',process.versions.electron,process.versions.chrome,process.platform,mode,env);
    assert.deepEqual(env,['mappo://editor',true,'undefined','undefined','object','object','function','function']);
+   if(['probe','cycles','mixed','idle','bench','warm','upgradeSave','upgradeOpen'].includes(mode)){
+     await require('./qualification/exercise.cjs')({app,mode,editor,win,page,debug,folder,run,wait,get,dialog,click,sleep,workers,errors});
+   }
+   if(mode==='locked'){
+    assert.equal(process.platform,'win32');
+    const target=path.join(folder,'Locked map.mappo.json'),before=await get();
+    dialog.showSaveDialog=async()=>({filePath:target});
+    await click('save');await wait('document.querySelector("#nw-status").textContent.includes("locked or access was denied")');
+    assert.deepEqual(await get(),before);
+    const restored=path.join(folder,'Alternate.mappo.json');
+    dialog.showSaveDialog=async()=>({filePath:restored});
+    await click('save');await wait('document.querySelector("#nw-status").textContent.includes("Saved revision")');
+    assert.deepEqual(JSON.parse(fs.readFileSync(restored)).project,before);
+   }
    if(mode==='compat'||mode==='reopen')
      await require('./compat.cjs')({mode,folder,run,wait,get,click,dialog});
    if(mode==='native')await require('./native.cjs')({run,win,wait,get,dialog,folder,click,sleep});
@@ -92,7 +107,7 @@ app.on('browser-window-created',(_,win)=>{
        console.log('PASS opened',name);
      }
      const original=await get();
-     assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','exportAsset','importAsset','open','recent','save']);
+     assert.deepEqual(await run('Object.keys(window.mappoFiles).sort()'),['bind','desktopReport','exportAsset','importAsset','open','recent','save','timing']);
      const dest=path.join(folder,'electron.json');
      dialog.showSaveDialog=async()=>({canceled:true});
      await click('file');await click('file-save');
@@ -111,6 +126,14 @@ app.on('browser-window-created',(_,win)=>{
      await click('settings');await run('document.querySelector("#nw-lag").open=true');
      const report=JSON.parse(await take('lag-export'));
      assert.equal(report.alpha.scriptSha256,Buffer.from(require('../packaging/identity.cjs').identity.scriptSha256,'base64').toString('hex'));
+     const reportFile=path.join(folder,'Local report.txt');
+     dialog.showSaveDialog=async()=>({filePath:reportFile});
+     await click('lag-desktop');
+     await wait('document.querySelector("#nw-lag-output").textContent==="Desktop report saved."');
+     const health=fs.readFileSync(reportFile,'utf8');
+     assert(health.includes(editor.sha256)&&health.includes('Working sets')&&health.includes('publish '));
+     assert(!health.includes(folder)&&!health.includes('Willowmere')&&!health.includes('electron.json'));
+     console.log('PASS path-free desktop report');
      assert(!report.archive&&!report.failedActions&&!report.reproduction);
      console.log('PASS diagnostics fingerprint and privacy');
      for(const [idx,ext,selector] of [[0,'.png','img'],[1,'.json','pre']]){

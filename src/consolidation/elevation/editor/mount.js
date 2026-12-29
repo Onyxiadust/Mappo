@@ -370,7 +370,7 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
   if(!task||task!==queued||task.paused)return;
   cancelRecovery();
   if(!recoveryEnabled||restoringRecovery)return;
-  const view=host.view(),epoch=recoveryEpoch;
+  const view=host.view(),epoch=recoveryEpoch,checkpointStart=win.performance.now();
   if(view.session!==task.session||view.revision!==task.revision){scheduleRecovery();return;}
   const current=()=>epoch===recoveryEpoch&&recoveryEnabled&&!restoringRecovery&&host.view()===view;
   try{
@@ -390,12 +390,14 @@ export async function nwMountPreview(doc=globalThis.document,win=globalThis.wind
     preference(outstanding,String(latest.generation));
    }
    recoveryStatus('Local checkpoint saved');
+   if(desktop)files?.timing?.('checkpoint',win.performance.now()-checkpointStart);
   }catch(error){
    if(!current())return;
    await syncRecovery();
    if(!current())return;
    const reason=error.message==='Recovery checkpoint exceeds local limit'?'Exceeds the '+(recovery.mode()==='legacy'?1:NW_ARCHIVE_LIMITS.bytes/1048576)+' MiB local recovery limit.':
     error.name==='QuotaExceededError'?'Local storage is full.':storageIssue||'Could not write and verify the checkpoint.';
+   if(desktop)files?.timing?.('checkpointFailed',0);
    lastFailure='Checkpoint failed for “'+view.document.project.world.name+'” · version '+view.revision+'. '+reason;
    recoveryStatus('');integration.recordObservation('checkpoint',error);
   }
@@ -4032,6 +4034,9 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  const picker=el('nw-open');
  function fileWarning(code){
   const message={
+   locked:'This file is locked or access was denied. Close other apps using it or use Save As in a writable folder.',
+   space:'Not enough disk space. Keep the map open and use Save As on another drive.',
+   folder:'The folder is no longer available. Use Save As in another folder.',
    missing:'This file was moved or deleted. Use Open map to locate it or remove the recent entry.',
    backup:'Could not verify a backup. The original was not replaced. Try Save As with a new name.',
    conflict:'This file changed outside MappoStudio. Use Save As to keep both versions.',
@@ -4049,7 +4054,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
   if(nativeBusy)return fileWarning('busy');
   if(!files)return fileWarning('unavailable');
   if(gesture)return blocked();
-  const snapshot=host.view(),revision=snapshot.revision,excluded=pendingWork();
+  const snapshot=host.view(),revision=snapshot.revision,excluded=pendingWork(),saveStart=win.performance.now();
   nativeBusy=true;
   try{
    if(layoutFitPending||!camera)paint();
@@ -4057,6 +4062,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
    host.checkArchive(new TextEncoder().encode(text));
    if(host.view()!==snapshot)return warn('The map changed. Save again.');
    reading('Saving map…');
+   files.timing?.('prepare',win.performance.now()-saveStart);
    const result=await files.save(text,revision,as);
    if(host.view().session!==snapshot.session)return;
    if(result?.cancelled)return status('Save cancelled',false,'warning');
@@ -4570,6 +4576,7 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  requestPublicOpen(Uint8Array.from(atob(highPassProject),c=>c.charCodeAt(0)),'generate');
  starting=false;
  if(desktop){
+  files?.timing?.('ready',win.performance.now());
   recoveryEnabled=preference(recoveryChoice)!=='off';
   el('nw-recovery-enable').checked=recoveryEnabled;
   if(resume&&!workbench.fullControls)offerCheckpoint();

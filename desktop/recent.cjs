@@ -27,6 +27,7 @@ function library(profile){
  function update(change){
   const result=pending.then(async()=>{
    const next=change(rows);
+   if(next===rows)return;
    const temp=index+'.'+randomUUID()+'.tmp';
    try{
     await fs.writeFile(temp,JSON.stringify(next.map(r=>r.file)),{mode:0o600,flag:'wx'});
@@ -60,7 +61,7 @@ function library(profile){
  }
  return {list,resolve,
   async backupPath(file){await readyFolder(true);return backup(file)},
-  remember(file){return update(old=>[{file,id:randomUUID()},...old.filter(r=>key(r.file)!==key(file))].slice(0,10))},
+  remember(file){return update(old=>old[0]?.file===file?old:[{file,id:randomUUID()},...old.filter(r=>key(r.file)!==key(file))].slice(0,10))},
   forget(id){return update(old=>id===null?[]:old.filter(r=>r.id!==id))}
  };
 }

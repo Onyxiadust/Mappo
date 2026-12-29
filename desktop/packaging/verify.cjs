@@ -5,8 +5,8 @@ module.exports=async function verify(folder,platform){
  const archive=path.resolve(folder,'resources','app.asar');
  const asar=await import('@electron/asar');
  const names=asar.listPackage(archive).map(n=>n.replaceAll('\\','/')).sort();
- assert.deepEqual(names,['/files.cjs','/lifecycle.cjs','/main.cjs','/package.json','/policy.cjs','/preload.cjs','/recent.cjs','/storage.cjs']);
- for(const n of ['main.cjs','policy.cjs','lifecycle.cjs','files.cjs','preload.cjs','recent.cjs','storage.cjs'])assert.deepEqual(asar.extractFile(archive,n),fs.readFileSync(path.join(__dirname,'..',n)));
+ assert.deepEqual(names,['/files.cjs','/health.cjs','/lifecycle.cjs','/main.cjs','/package.json','/policy.cjs','/preload.cjs','/recent.cjs','/storage.cjs']);
+ for(const n of ['main.cjs','policy.cjs','lifecycle.cjs','files.cjs','preload.cjs','recent.cjs','storage.cjs','health.cjs'])assert.deepEqual(asar.extractFile(archive,n),fs.readFileSync(path.join(__dirname,'..',n)));
  const manifest=JSON.parse(asar.extractFile(archive,'package.json'));
  assert.equal(manifest.main,'main.cjs');assert.equal(manifest.productName,'MappoStudio');
  assert.equal(manifest.version,require('../package.json').version);

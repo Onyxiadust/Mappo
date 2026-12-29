@@ -16,11 +16,11 @@ function envelope(text){
 function utf8(bytes){
  try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{refuse('invalid')}
 }
-function store({io=fs,protectedFolders=[]}={}){
+function store({io=fs,protectedFolders=[],observe=()=>{}}={}){
  async function destination(file,extension='json'){
   if(!path.isAbsolute(file))refuse('target');
   const name=path.basename(file);
-  if(!name.toLowerCase().endsWith('.'+extension)||!downloadName(name))refuse('target');
+  if(!name.toLowerCase().endsWith('.'+extension)||!downloadName(extension==='txt'?name.slice(0,-4)+'.json':name))refuse('target');
   const parent=await io.realpath(path.dirname(file));
   for(const folder of protectedFolders){
    const rel=path.relative(folder,parent);
@@ -59,6 +59,7 @@ function store({io=fs,protectedFolders=[]}={}){
   const temp=path.join(path.dirname(file),'.mappo-'+randomUUID()+'.tmp');
   async function unchanged(){
    const live=await snapshot(file,true,maximum);
+   if(live&&!live.writable)refuse('target');
    if(prior?.stamp!==live?.stamp||prior?.hash!==live?.hash||!current())refuse('conflict');
   }
   let owned=false;
@@ -74,13 +75,33 @@ function store({io=fs,protectedFolders=[]}={}){
     await unchanged();
    }
    // Never truncate the live file. A link cannot clobber a newly created target.
-   if(prior){await io.rename(temp,file);owned=false}
-   else await io.link(temp,file);
+   // A scanner may briefly hold a Windows sharing lock. Retry only the
+   // publication, never the prompt, backup or initial write. On every retry
+   // recheck both names and the caller's session before touching the target.
+   for(let attempt=0;;attempt++){
+    try{
+     if(prior){await io.rename(temp,file);owned=false}
+     else await io.link(temp,file);
+     break;
+    }catch(error){
+     if(attempt>=2||!['EBUSY','EACCES','EPERM'].includes(error.code))throw error;
+     await new Promise(resolve=>setTimeout(resolve,attempt===0?40:120));
+     const check=await snapshot(temp,false,maximum);
+     if(check.stamp!==staged.stamp||check.hash!==staged.hash)refuse('conflict');
+     await unchanged();
+    }
+   }
    return {file,hash:staged.hash,stamp:staged.stamp,writable:staged.writable};
   }finally{if(owned)await io.unlink(temp).catch(()=>{})}
  }
- async function write(file,text,expected,current,newOnly=false,options={}){
+ // Validate the exact immutable string once, before a native picker opens.
+ function prepare(text){
   const id=envelope(text);
+  return {id,write:(file,expected,current,newOnly=false,options={})=>
+   commit(file,text,id,expected,current,newOnly,options)};
+ }
+ async function write(file,text,...args){return prepare(text).write(file,...args)}
+ async function commit(file,text,id,expected,current,newOnly,options){
   if(await destination(file)!==file)refuse('target');
   const prior=await snapshot(file,true);
   if(prior&&newOnly)refuse('conflict');
@@ -95,6 +116,7 @@ function store({io=fs,protectedFolders=[]}={}){
   let undoBackup;
   const preserve=prior&&options.backupPath?async()=>{
    try{
+    const started=performance.now();
     const copy=await options.backupPath(file);
     const old=await snapshot(copy,true);
     if(old)envelope(utf8(old.bytes));
@@ -104,6 +126,7 @@ function store({io=fs,protectedFolders=[]}={}){
      // Never roll back over a backup that changed in the meantime.
      if(old)undoBackup=()=>publish(copy,old.bytes,staged,()=>true);
     }
+    observe('backup',performance.now()-started);
    }catch{refuse('backup')}
   }:null;
   try{return await publish(file,Buffer.from(text,'utf8'),prior,current,limit,preserve)}
@@ -157,7 +180,12 @@ function store({io=fs,protectedFolders=[]}={}){
   await publish(target,bytes,prior,current,max);
   return path.basename(target);
  }
- return {destination,read,write,readExport,writeExport,spec,
+ async function report(file,text,current){
+  const target=await destination(path.extname(file)?file:file+'.txt','txt');
+  if(await snapshot(target,true))refuse('conflict');
+  await publish(target,Buffer.from(text,'utf8'),null,current);
+ }
+ return {report,destination,read,prepare,write,readExport,writeExport,spec,
   async previous(file){const item=await snapshot(file);const text=utf8(item.bytes);envelope(text);return text}
  };
 }

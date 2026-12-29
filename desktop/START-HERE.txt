@@ -1,4 +1,4 @@
-MappoStudio  |  Windows x64  |  RST-09 test build
+MappoStudio  |  Windows x64  |  RST-12 test build
 
 Close earlier versions. Choose Extract All in a fresh folder, then open
 MappoStudio.exe. Keep the files together. This local build is unsigned.
@@ -40,3 +40,13 @@ does not send it anywhere.
 
 To roll back, close this build and open a copy of a Schema 12 map in the
 previous prototype or the standalone HTML. Browser saves download copies.
+
+RST-12  |  Desktop diagnostics
+Choose Settings > Diagnostics > Save desktop report. Choose a new text
+filename. This summary includes your OS, display and process timings.
+It leaves out map names, paths and contents. Review it before sharing.
+The separate Export diagnostics button still creates the Royal Watch file.
+
+If another app locks the map, MappoStudio briefly retries replacement.
+When a save fails, keep the project open and use Save As in a writable
+local folder. Keep an independent backup before trying this build.

@@ -1,4 +1,5 @@
 """Test the exact extracted EXE on a disposable GitHub-hosted Windows runner."""
+from contextlib import contextmanager, nullcontext
 import ctypes as ct
 from ctypes import wintypes as wt
 import json
@@ -38,7 +39,8 @@ def main_window(pid, title):
     return handles[0] if handles else None
 
 
-def launch(exe, title, second=False):
+def launch(exe, title, second=False, on_visible=None):
+    start = time.monotonic()
     app = subprocess.Popen([exe], cwd=exe.parent)
     try:
         deadline = time.monotonic() + 60
@@ -46,6 +48,8 @@ def launch(exe, title, second=False):
             require(app.poll() is None, 'Application exited during startup')
             window = main_window(app.pid, title)
             if window:
+                if on_visible:
+                    on_visible((time.monotonic() - start) * 1000)
                 break
             time.sleep(.25)
         else:
@@ -61,6 +65,24 @@ def launch(exe, title, second=False):
         if app.poll() is None:
             app.kill()
             app.wait(timeout=15)
+
+
+@contextmanager
+def sharing_lock(profile):
+    # Deny all file sharing on this one disposable fixture, never a user's map.
+    target = profile / 'Locked map.mappo.json'
+    original = (Path(__file__).resolve().parents[1] / 'tests/fixtures/rst04-willowmere.mappo.json').read_bytes()
+    target.write_bytes(original)
+    create = ct.windll.kernel32.CreateFileW
+    create.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, wt.LPVOID, wt.DWORD, wt.DWORD, wt.HANDLE]
+    create.restype = wt.HANDLE
+    handle = create(str(target), 0x80000000, 0, None, 3, 0, None)
+    require(handle != wt.HANDLE(-1).value, 'Windows lock fixture unavailable')
+    try:
+        yield
+    finally:
+        require(ct.windll.kernel32.CloseHandle(wt.HANDLE(handle)), 'Cannot release test lock')
+    require(target.read_bytes() == original, 'Locked original changed')
 
 
 def run(archives, artifact, work):
@@ -86,12 +108,15 @@ def run(archives, artifact, work):
     shutil.copyfile(resources / editor['filename'], host / 'resources' / editor['filename'])
     driver = Path('desktop/tests/runtime.cjs').resolve()
     cases = {'native':'File operations', 'compat':'Map upgrade', 'reopen':'Map upgrade',
-             'first':'Recovery', 'restore':'Recovery'}
+             'first':'Recovery', 'restore':'Recovery', 'locked':'Sharing', 'probe':'Mixed',
+             'studio':'Preset', 'guard':'Crash'}
     for mode, subdir in cases.items():
         profile = work / subdir
         profile.mkdir(exist_ok=True)
-        result = subprocess.run([host / 'electron.exe', driver, resources / 'app.asar', profile, mode],
-                                capture_output=True, encoding='utf-8', errors='replace', timeout=155)
+        entry = driver.with_name('guard.cjs') if mode == 'guard' else driver
+        with sharing_lock(profile) if mode == 'locked' else nullcontext():
+            result = subprocess.run([host / 'electron.exe', entry, resources / 'app.asar', profile, mode],
+                                    capture_output=True, encoding='utf-8', errors='replace', timeout=155)
         require(result.returncode == 0, 'Electron scenario failed: ' + mode)
         # A GUI subsystem executable need not inherit a console on Windows.
         evidence = json.loads((profile / (mode + '.result')).read_bytes())

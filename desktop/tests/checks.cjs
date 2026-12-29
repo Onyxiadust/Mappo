@@ -107,3 +107,18 @@ test('renderer loss offers the verified editor or close, never automatic recover
  page.emit('render-process-gone',{},{reason:'crashed'});assert.deepEqual(loads,[p.home]);assert(!owner.isDestroyed());
  page.emit('render-process-gone',{},{reason:'oom'});assert(owner.isDestroyed());assert.deepEqual(loads,[p.home]);
 });
+
+test('inaccessible profile stops startup without changing profile or exposing a path',()=>{
+ const vm=require('node:vm'),source=fs.readFileSync(require.resolve('../main.cjs'),'utf8');
+ for(const failure of ['getPath','mkdirSync','setPath']){
+  const calls=[];
+  const fault=name=>()=>{if(name===failure)throw Error('C:/private');return 'test'};
+  const app={enableSandbox(){},setAppUserModelId(){},getPath:fault('getPath'),setPath:fault('setPath'),exit:code=>calls.push(code)};
+  const electron={app,protocol:{registerSchemesAsPrivileged(){}},dialog:{showErrorBox:(title,body)=>calls.push([title,body])}};
+  const load=name=>name==='./policy.cjs'?p:name==='electron'?electron:name==='node:fs'?{mkdirSync:fault('mkdirSync')}:require(name);
+  vm.compileFunction(source,['require'])(load);
+  assert.equal(calls[0][0],'MappoStudio could not start');
+  assert(!calls[0][1].includes('private'));
+  assert.deepEqual(calls.slice(1),[1]);
+ }
+});
