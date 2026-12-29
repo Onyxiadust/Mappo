@@ -108,6 +108,7 @@ def run(archives, artifact, work):
     shutil.copyfile(resources / editor['filename'], host / 'resources' / editor['filename'])
     driver = Path('desktop/tests/runtime.cjs').resolve()
     cases = {'native':'File operations', 'compat':'Map upgrade', 'reopen':'Map upgrade',
+             'labelGuard':'Labels', 'cleanRestart':'Labels',
              'first':'Recovery', 'restore':'Recovery', 'locked':'Sharing', 'probe':'Mixed',
              'studio':'Preset', 'guard':'Crash'}
     for mode, subdir in cases.items():

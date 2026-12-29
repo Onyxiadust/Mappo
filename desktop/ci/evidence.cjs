@@ -19,7 +19,7 @@ function results(read) {
   assert.equal(units,count('pass'));
   for(const key of ['fail','skipped','cancelled','todo'])assert.equal(count(key),0,key);
   assert.match(read('boot.log'),/^PASS packaged Linux runtime launched a renderer with the expected isolated session$/m);
-  const tasks=['first','restore','import','edit','camera','studio','native','guard','compat','reopen'];
+  const tasks=['first','restore','import','edit','camera','studio','native','guard','compat','reopen','labelGuard','cleanRestart'];
   for(const task of tasks) {
     const lines=read('runs/'+task+'.log').split(/\r?\n/).filter(s=>s.startsWith('SUCCESS '));
     assert.deepEqual(lines,['SUCCESS '+task]);

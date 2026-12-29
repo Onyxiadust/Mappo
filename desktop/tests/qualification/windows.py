@@ -95,6 +95,8 @@ def run(args, tmp):
         if args.lane=='smoke':
             test('probe','probe')
             test('native','documents')
+            test('labelGuard','labelGuard',profile='labels')
+            test('cleanRestart','cleanRestart',profile='labels')
             test('studio','studio')
             lock = tmp/'sharing'
             lock.mkdir()

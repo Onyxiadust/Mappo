@@ -84,9 +84,10 @@ test('no missing, duplicate, skipped or substituted desktop results earn credit'
   const logs={'unit.tap':'# tests 27\n# pass 27\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0',
     'boot.log':'PASS packaged Linux runtime launched a renderer with the expected isolated session',
     'runs/standalone.log':'PASS offline standalone Chromium 1.2 read the Electron save, edited and saved a changed project'};
-  for(const task of ['first','restore','import','edit','camera','studio','native','guard','compat','reopen'])
+  for(const task of ['first','restore','import','edit','camera','studio','native','guard','compat','reopen','labelGuard','cleanRestart'])
     logs['runs/'+task+'.log']='SUCCESS '+task;
-  assert.equal(evidence.results(p=>logs[p]).tasks.length,10);
+  assert.equal(evidence.results(p=>logs[p]).tasks.length,12);
+  assert.throws(()=>evidence.results(p=>logs[p].replace('SUCCESS cleanRestart','SUCCESS labelGuard')));
   for(const file of Object.keys(logs))assert.throws(()=>evidence.results(p=>p===file?'':logs[p]));
   for(const field of ['todo','skipped','fail','cancelled'])
     assert.throws(()=>evidence.results(p=>logs[p].replace(field+' 0',field+' 1')));

@@ -142,6 +142,7 @@ The earlier guides describe each checkpoint at the time of its approval. This gu
 
 Use Linux, Node 24.24.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions enabled, Playwright 1.62.0, Pillow 13.0.0 and psutil 7.2.2. Install both Playwright browsers. Keep test dependencies outside the clean source export. Only execute these tests on trusted local source. Run `bash tests/rco08/ci.sh SUITE` for one dedicated job. Local runs create a fresh source export and remove their temporary directory on exit. Hosted runs use the [RDG-05 verified builds](../rdg05/README.md). The current browser checks test observable behavior. The historical paired comparison scripts remain available for investigation.
 
+- rst14c-browser-firefox and rst14c-browser-chromium check Studio replacement, Undo, file failures and local diagnostics against the current editor.
 - batch16-bounds checks visible extents and crop policy. batch16-export-firefox and batch16-export-chromium exercise PNG pixels, camera fits and the ruler with minimap.
 - batch15-placement checks footprint dimensions and signed poses. batch15-cards-firefox and batch15-cards-chromium exercise placement, touch previews, bridge reviews and fractional elevations.
 - batch14-routing checks shortcut assignments and layer admission. batch14-controls-firefox and batch14-controls-chromium exercise focus, shortcuts, forest drafts, export and placement.

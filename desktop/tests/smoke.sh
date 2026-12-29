@@ -22,6 +22,8 @@ runElectronCase restore common
 node "$here/roundtrip.cjs" "$pack/resources/$html" "$out/common" > "$out/standalone.log"
 runElectronCase import common
 runElectronCase edit movement
+runElectronCase labelGuard labels
+runElectronCase cleanRestart labels
 runElectronCase camera travel
 runElectronCase studio draft
 runElectronCase native documents

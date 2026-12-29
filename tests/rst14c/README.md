@@ -8,15 +8,19 @@ Local development build, 0.4.0-dev and Schema 12. No changes to project, preset 
 
 ## Focused checks
 
-Run npm run build:preview and npm run verify:preview. Set CHROMIUM to an installed Chromium executable for Playwright. Run the following from the source root with Playwright available.
+RST-15 adds two independent direct-preview jobs. Each runs Studio and diagnostics against the same verified current editor. Both scripts check the selected editor digest before launch. A failure stops the job. No frozen reference build is needed.
+
+For a focused run, use npm run build:preview and npm run verify:preview. Run the following from the source root with Playwright and both browsers installed. CHROMIUM optionally selects a local Chromium executable.
 
 ```sh
-app=artifacts/preview/MappoStudio-RST-14C.html
-node tests/rst14c/studio.cjs chromium "$app"
-node tests/rst14c/diagnostics.cjs "$app"
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+for engine in firefox chromium; do
+  node tests/rst14c/studio.cjs "$engine" "$app" || exit 1
+  node tests/rst14c/diagnostics.cjs "$app" "$engine" || exit 1
+done
 npm --prefix desktop test
 ```
 
-In the full checkout use the desktop Linux checks with pinned Electron. The native case covers repeat Save, detached previous copies and same-name confirmation. Run the additional runtime.cjs modes labelGuard then cleanRestart with the same fresh profile, using the command from desktop/tests/smoke.sh. The first mode also verifies the desktop diagnostics export.
+In the full checkout use the desktop Linux checks with pinned Electron. The native case covers repeat Save, detached previous copies and same-name confirmation. Linux smoke and Windows qualification each run labelGuard then cleanRestart with the same isolated profile. The separate `first` scenario checks the build identity in desktop text and JSON reports, retention disclosure and default attachment exclusions.
 
 Windows x64 is an unsigned test package. RST-13 hardware qualification remains deferred. Use disposable maps and a fresh extraction folder. Keep independent copies outside the build folder.

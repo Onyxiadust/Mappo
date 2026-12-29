@@ -101,6 +101,11 @@ case "$suite" in
     node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"
     node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"
     exit 0 ;;
+  rst14c-browser-firefox|rst14c-browser-chromium)
+    engine=${suite#rst14c-browser-}
+    node tests/rst14c/studio.cjs "$engine" "$app"
+    node tests/rst14c/diagnostics.cjs "$app" "$engine"
+    exit 0 ;;
   batch16-bounds)
     node --expose-internals tests/batch16/world.cjs "$app" "$pin"
     exit 0 ;;

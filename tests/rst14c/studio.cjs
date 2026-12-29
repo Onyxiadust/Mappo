@@ -1,11 +1,10 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
-const {sha}=require('../rco01/common.cjs');
+const {launch}=require('./browser.cjs');
 const [engine,file]=process.argv.slice(2);
-assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
 (async()=>{
- const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const {browser}=await launch(engine,file);
  try{
  const p=await browser.newPage({offline:true,viewport:{width:1366,height:768}});
  p.setDefaultTimeout(60000);
@@ -13,6 +12,8 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
 
  await p.goto(pathToFileURL(file).href);
  await p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup')&&document.querySelector('#nw-map').dataset.rwMotion==='false');
+ const project=()=>p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project);
+ const original=await project();
  await p.click('#nw-generation-studio');
  const studio=p.locator('#nw-studio'),map=studio.locator('#earth-map');
  const rec=structuredClone(require('../rdensity01/world.json'));
@@ -30,9 +31,12 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
   crypto.getRandomValues=a=>a instanceof Uint32Array&&a.length===1?a.fill(3726):gen(a);
  });
 
- await studio.locator('#earth-fit').click();
- await map.click({position:await point(-186,138)});
- assert.equal(await studio.locator('#earth-local-title').textContent(),'Settlement 2');
+ async function inspectSecond(){
+  await studio.locator('#earth-fit').click();
+  await map.click({position:await point(-186,138)});
+  assert.equal(await studio.locator('#earth-local-title').textContent(),'Settlement 2');
+ }
+ await inspectSecond();
 
  const apply=studio.locator('#earth-local-apply');
  for(const key of ['density','roads']){
@@ -56,6 +60,7 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  const check=async n=>{
   await studio.locator('#earth-use:enabled').waitFor();
   assert.equal(prompts.length,n);
+  assert.deepEqual(await project(),original);
   assert.match(prompts.at(-1),/local edits and their Undo history/);
   assert.equal(await rough.inputValue(),'55');
   assert(await undo.isVisible()&&await undo.isEnabled());
@@ -76,6 +81,10 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  await change(true);await check(5);
  await studio.locator('#earth-seed').evaluate(e=>{e.value='-1';e.dispatchEvent(new Event('input',{bubbles:true}));});
  await studio.locator('#earth-resume').click();await check(6);
+ await inspectSecond();
+ assert.equal(await studio.locator('#earth-local-density').inputValue(),'0');
+ assert.equal(await studio.locator('#earth-local-roads').inputValue(),'0');
+ await studio.locator('#earth-local-close').click();
  await undo.click();
  assert(await undo.isVisible());
  await studio.locator('#earth-reset').click();
@@ -83,6 +92,7 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  assert.equal(prompts.length,7);
  assert.equal(await rough.inputValue(),'55');
  assert(await undo.isHidden());
+ assert.deepEqual(await project(),original);
  assert.deepEqual(errors,[]);
  console.log('PASS',engine,'Studio protects edits and Undo through declined, cancelled and failed replacements. Confirmed reset clears history.');
  }finally{await browser.close();}

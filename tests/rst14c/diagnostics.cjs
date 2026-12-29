@@ -1,12 +1,10 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),{createHash}=require('node:crypto');
-const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
-const [file]=process.argv.slice(2);
-const {milestone}=require('../current-preview.json');
-const pin=require('../'+milestone.toLowerCase().replace('-','')+'/reference.json');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {pathToFileURL}=require('node:url');
+const {launch}=require('./browser.cjs');
+const [file,engine='chromium']=process.argv.slice(2);
 (async()=>{
- assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),pin.sha256);
- const b=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const {browser:b,milestone}=await launch(engine,file);
  try{
   const p=await b.newPage({offline:true,viewport:{width:1366,height:768}}),faults=[];
   p.setDefaultTimeout(15000);
@@ -66,6 +64,6 @@ const pin=require('../'+milestone.toLowerCase().replace('-','')+'/reference.json
   await click('lag-clear');assert.equal(await p.evaluate(()=>localStorage.getItem('mappo.royal-watch.v1.0')),null);await p.goto(pathToFileURL(file).href);await ready();await diagnostics();
   assert.equal((await download('lag-export')).incidents.length,0);
   assert.deepEqual(faults,[]);
-  console.log('PASS',milestone,'file heading, build identity, report defaults, historical incidents and clearing');
+  console.log('PASS',engine,milestone,'file heading, build identity, report defaults, historical incidents and clearing');
  }finally{await b.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

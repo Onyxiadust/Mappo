@@ -26,11 +26,17 @@ test('full draft coverage uses the existing sealed editor with read-only pinned 
 
 test('both desktop hosts require the older save, restart, and native file cases',()=>{
   const script=read('desktop/tests/smoke.sh');
-  for(const mode of ['native','compat','reopen','first','restore']){
+  const windows=read('desktop/packaging/windows.py');
+  for(const mode of ['native','compat','reopen','first','restore','labelGuard','cleanRestart']){
     assert(script.includes('runElectronCase '+mode+' '));
-    assert(read('desktop/packaging/windows.py').includes("'"+mode+"':"));
+    assert(windows.includes("'"+mode+"':"));
     assert(read('desktop/ci/evidence.cjs').includes("'"+mode+"'"));
   }
+  // A fresh profile for the second launch could hide a stale recovery reminder.
+  assert.match(script,/^runElectronCase labelGuard (\S+)\s+runElectronCase cleanRestart \1$/m);
+  assert.match(windows,/'labelGuard':'([^']+)',\s*'cleanRestart':'\1'/);
+  assert.match(read('desktop/tests/qualification/windows.py'),
+    /test\('labelGuard','labelGuard',profile='([^']+)'\)\s+test\('cleanRestart','cleanRestart',profile='\1'\)/);
   assert(!read('desktop/main.cjs').includes('tests/'));
   assert(!read('desktop/forge.config.cjs').includes('runtime.cjs'));
 });

@@ -42,6 +42,8 @@ node desktop/tests/roundtrip.cjs "artifacts/preview/$html" artifacts/desktop-smo
 
 The boot probe requires Python with psutil. The upgrade driver uses separate historical fixtures. Keep profiles, archives, installed packages and build outputs outside Git.
 
+For [RST-15](../tests/rst14c/README.md), the Linux and Windows drivers run `labelGuard` followed by `cleanRestart` on the same disposable profile. This exercises close with a focused label, keyboard Save, Undo before and after a checkpoint, and a restart without a stale recovery prompt. Keep the recovery files between the two launches. The driver waits for the renderer's close decision with a six-second timeout and requires exactly one prompt. Missing scenarios or unknown modes fail verification.
+
 ## Draft CI
 
 Royal Restoration reuses the same sealed preview for direct browser suites and the Linux Electron worker. The desktop worker checks the exact commit, run, producer attempt, toolchain, inputs and artifact before installing the pinned tools. It uses isolated profiles and publishes only desktop.json with the verified identity, dependency digest, application archive hash and test totals. No profile, map or executable is uploaded by this worker.
