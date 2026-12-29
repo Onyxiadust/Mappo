@@ -11,7 +11,7 @@ import sys
 import time
 import zipfile
 
-from distribution import EXE, ROOT, inventory, json_bytes, node, require, verify
+from distribution import EXE, FFMPEG, ROOT, inventory, json_bytes, node, require, sha, verify
 
 
 def main_window(pid, title):
@@ -99,11 +99,13 @@ def run(archives, artifact, work):
     launch(package / EXE, title)
     print('PASS packaged EXE startup, single instance, clean exit and relaunch')
 
-    # Dialog automation belongs only to the separate stock Electron host.
+    # Dialog automation belongs only to a separate host with the same FFmpeg DLL.
     # Run the unmodified ASAR and HTML from the actual package on Windows.
     host = work / 'host'
     with zipfile.ZipFile(node('desktop/packaging/runtime.cjs', 'win32', archives)) as z:
         z.extractall(host)
+    node('desktop/packaging/runtime.cjs', 'win32', archives, 'install-ffmpeg', host)
+    require(sha(host / FFMPEG['member']) == record['files'][FFMPEG['member']], 'Wrong host FFmpeg')
     resources = package / 'resources'
     shutil.copyfile(resources / editor['filename'], host / 'resources' / editor['filename'])
     driver = Path('desktop/tests/runtime.cjs').resolve()

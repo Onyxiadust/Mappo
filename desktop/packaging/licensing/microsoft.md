@@ -4,7 +4,7 @@
 
 ## What ships
 
-All six DLLs in the local Windows ZIP match the [pinned Electron 45.8.2 archive](../runtime.cjs) byte for byte. Two have Microsoft company information in their Windows version resources.
+Five DLLs in the Windows ZIP match the [pinned Electron 45.8.2 archive](../runtime.cjs) byte for byte. The sixth, `ffmpeg.dll`, matches the [separate Chromium FFmpeg archive](../ffmpeg.json). Two have Microsoft company information in their Windows version resources.
 
 | File | Version and description | Bytes | SHA-256 |
 | --- | --- | ---: | --- |

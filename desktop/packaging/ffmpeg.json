@@ -1,0 +1,19 @@
+{
+  "version": "45.8.2",
+  "linux": {
+    "filename": "ffmpeg-v45.8.2-linux-x64.zip",
+    "member": "libffmpeg.so",
+    "bytes": 4530464,
+    "sha256": "65ff7234ca4d1e75eac7b188fb02c055b5b502b05b6c5ee4a7b4da250471de17",
+    "stockSha256": "71e5e27f0baf928750b43fc00c9762270819ad54b67ca16dade21d4f7aa51939",
+    "librarySha256": "3e3c1777b268e76a7433e778f0a0e9668e468f70368f5efc0f64266d1f1d587c"
+  },
+  "win32": {
+    "filename": "ffmpeg-v45.8.2-win32-x64.zip",
+    "member": "ffmpeg.dll",
+    "bytes": 1676288,
+    "sha256": "4b751554d9d914290c8292622df5997cfa8fd5055b63d1704b601bcf051418f1",
+    "stockSha256": "267cb4e0f138e1461555f44030ee9a175fde05638ed9e106ca912bc3e4de4ad1",
+    "librarySha256": "22996d33741bc8eeea2417d739d22b73fe810647303c14b5843196268c8ba4d7"
+  }
+}

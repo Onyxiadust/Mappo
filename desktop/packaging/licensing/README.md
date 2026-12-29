@@ -1,4 +1,4 @@
-# RST-16C distribution inventory and rights review
+# RST-16E distribution inventory and rights review
 
 **Local distribution candidate only.** The package checks verify file identity. Public commercial clearance remains open. This review covers the Windows x64 application and the Linux verification build. It excludes store art, trailers, music, user imports and other files supplied separately.
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | Electron 45.8.2 | The original Electron MIT notice is in `LICENSE`. The packaged executable receives application resources and fuse changes. The runtime archive digests in [runtime.cjs](../runtime.cjs) identify the upstream inputs. |
 | Chromium and embedded runtime components | Preserve `LICENSES.chromium.html` byte for byte. The Windows file has 503 product entries and Linux has 501. Entries include Node.js, V8, ICU, SwiftShader, Vulkan Loader Components, DirectX Shader Compiler and FFmpeg. An entry can cover multiple platforms or alternative licenses. Counts describe notices, not independent linked binaries. |
-| FFmpeg | The runtime includes a separate `ffmpeg.dll` on Windows and `libffmpeg.so` on Linux. [audit.cjs](audit.cjs) compares their SHA-256 digests and both notice files with the reviewed upstream files. The FFmpeg entry contains the LGPL 2.1 text. |
+| FFmpeg | The [separate Chromium build](../ffmpeg.json) supplies `ffmpeg.dll` on Windows and `libffmpeg.so` for Linux verification. Both omit the H.264 and AAC FFmpeg decoders. [audit.cjs](audit.cjs) compares their SHA-256 digests and both notice files with the reviewed upstream files. The FFmpeg entry contains the LGPL 2.1 text. |
 | Windows graphics support | The runtime also supplies `d3dcompiler_47.dll`, `dxcompiler.dll`, `vk_swiftshader.dll` and `vulkan-1.dll`. The audit pins the first two binaries. See the [Microsoft review](microsoft.md) for their separate origins and conditions. |
 | Application and editor | [verify.cjs](../verify.cjs) checks the allowed files inside the ASAR, excludes development packages, and checks the offline editor. [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt) locates the full notices outside the ASAR. |
 | Artwork and maps | [assets.json](assets.json) records the exact decoded payloads in the editor. The four project streams retain their gzip encoding for hashing. The project checks decompress and inspect them. |

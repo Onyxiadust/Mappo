@@ -8,7 +8,7 @@
   "scripts": {
     "identity": "node packaging/identity.cjs",
     "package": "node packaging/package.cjs",
-    "test": "node --test tests/checks.cjs tests/files.test.cjs tests/identity.test.cjs packaging/branding/windows.test.cjs packaging/licensing/audit.test.cjs packaging/licensing/provenance.test.cjs"
+    "test": "node --test tests/checks.cjs tests/files.test.cjs tests/identity.test.cjs packaging/runtime.test.cjs packaging/branding/windows.test.cjs packaging/licensing/audit.test.cjs packaging/licensing/provenance.test.cjs"
   },
   "devDependencies": {
     "@electron-forge/core": "8.1.2",

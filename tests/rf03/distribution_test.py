@@ -1,4 +1,5 @@
 """Offline distribution tests, without executing Windows binaries."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -81,21 +82,55 @@ class Distribution(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Expected hosted'):
                 dist.verify(self.root, self.root, self.root / 'out')
 
+    def test_runtime_inventory_replaces_only_verified_ffmpeg(self):
+        def digest(data):
+            return hashlib.sha256(data).hexdigest()
+        stock = self.root / 'stock.zip'
+        media = self.root / 'media.zip'
+        with zipfile.ZipFile(stock, 'w') as z:
+            z.writestr('ffmpeg.dll', b'original')
+            z.writestr('other.dll', b'unchanged')
+        with zipfile.ZipFile(media, 'w') as z:
+            z.writestr('ffmpeg.dll', b'updated')
+        pin = dict(member='ffmpeg.dll', stockSha256=digest(b'original'), bytes=7,
+                   sha256=dist.sha(media), librarySha256=digest(b'updated'))
+        with patch.object(dist, 'FFMPEG', pin):
+            self.assertEqual(dist.runtime_inventory(stock, media),
+                             {'ffmpeg.dll': digest(b'updated'), 'other.dll': digest(b'unchanged')})
+            for field, value in [('stockSha256', 'wrong'), ('sha256', 'wrong'),
+                                 ('bytes', 8), ('librarySha256', 'wrong')]:
+                with self.subTest(field=field), patch.dict(pin, {field:value}), self.assertRaises(ValueError):
+                    dist.runtime_inventory(stock, media)
+            with zipfile.ZipFile(media, 'a') as z:
+                z.writestr('extra.dll', b'unreviewed')
+            with patch.dict(pin, {'sha256':dist.sha(media)}), self.assertRaisesRegex(ValueError, 'layout'):
+                dist.runtime_inventory(stock, media)
+            media.unlink()
+            with self.assertRaises(ValueError):
+                dist.runtime_inventory(stock, media)
+
     def test_reject_extra_sidecar_and_modified_runtime(self):
-        identity = {'signed':False, 'editor':{'filename':'editor.html','sha256':'a'*64}}
-        runtime = {'LICENSE':'c'*64}
+        identity = {'signed':False, 'editor':{'filename':'editor.html','sha256':'a'*64},
+                    'electron':dist.MEDIA['version'], 'ffmpeg':dist.FFMPEG}
+        runtime = {'LICENSE':'c'*64, 'ffmpeg.dll':dist.FFMPEG['librarySha256']}
         files = {**self.files, **runtime, 'resources/editor.html':'a'*64,
                  'START-HERE.txt':dist.sha(dist.GUIDE),
                  'MAP-USAGE.txt':dist.sha(dist.USAGE),
                  'DXC-ThirdPartyNotices.txt':dist.sha(dist.DXC_NOTICES),
                  'THIRD-PARTY-NOTICES.txt':dist.sha(dist.NOTICES)}
         dist.verify_layout(files, identity, runtime)
+        for wrong in (None, {**dist.FFMPEG, 'sha256':'changed'}):
+            with self.assertRaisesRegex(ValueError, 'FFmpeg identity'):
+                dist.verify_layout(files, {**identity, 'ffmpeg':wrong}, runtime)
+        reverted = {'ffmpeg.dll':dist.FFMPEG['stockSha256']}
+        with self.assertRaisesRegex(ValueError, 'runtime FFmpeg'):
+            dist.verify_layout({**files, **reverted}, identity, {**runtime, **reverted})
         with self.assertRaisesRegex(ValueError, 'unsigned'):
             dist.verify_layout(files, {**identity,'signed':True}, runtime)
-        for name in ('START-HERE.txt', 'MAP-USAGE.txt', 'THIRD-PARTY-NOTICES.txt', 'DXC-ThirdPartyNotices.txt', 'LICENSE'):
+        for name in ('ffmpeg.dll', 'START-HERE.txt', 'MAP-USAGE.txt', 'THIRD-PARTY-NOTICES.txt', 'DXC-ThirdPartyNotices.txt', 'LICENSE'):
             with self.subTest(missing=name), self.assertRaises(ValueError):
                 dist.verify_layout({n:v for n,v in files.items() if n!=name}, identity, runtime)
-        for change in [{'profile.json':'bad'}, {'BUILD.json':'bad'}, {'resources/driver.cjs':'bad'},
+        for change in [reverted, {'profile.json':'bad'}, {'BUILD.json':'bad'}, {'resources/driver.cjs':'bad'},
                        {'LICENSE':'bad'}, {'resources/editor.html':'bad'}, {'START-HERE.txt':'bad'},
                        {'DXC-ThirdPartyNotices.txt':dist.sha(dist.NOTICES)},
                        {'MAP-USAGE.txt':dist.sha(dist.NOTICES)}, {'THIRD-PARTY-NOTICES.txt':'bad'}]:

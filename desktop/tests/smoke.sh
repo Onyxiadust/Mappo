@@ -7,6 +7,7 @@ pack=$(realpath "$2")
 out=$(realpath -m "$3")
 mkdir "$out"
 html=$(node "$here/../../scripts/development/current-preview.cjs" filename)
+cmp "$runtime/libffmpeg.so" "$pack/libffmpeg.so"
 test -f "$runtime/resources/default_app.asar"
 test ! -e "$runtime/resources/app.asar"
 if [ ! -e "$runtime/resources/$html" ];then cp "$pack/resources/$html" "$runtime/resources/$html";fi

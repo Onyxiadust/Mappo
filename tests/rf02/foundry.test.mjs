@@ -105,6 +105,11 @@ test('Linux consumes the verified artifact with read-only pinned actions and pub
   const restore=linux.indexOf('preview-evidence.mjs restore preview artifacts/preview');
   assert(restore>0&&restore<linux.indexOf('npm ci'));
   assert(linux.includes('desktop/desktop.json'));
+  const host=read('desktop/ci/linux.sh');
+  const install=host.indexOf('install-ffmpeg "$out/host"');
+  assert(install>host.indexOf('unzip -q') && install<host.indexOf('desktop/tests/smoke.sh'));
+  assert(host.includes('cmp "$pack/libffmpeg.so" "$out/host/libffmpeg.so"'));
+  assert(read('desktop/ci/evidence.cjs').includes('ffmpeg:mediaEvidence(folder)'));
   assert(!/build:preview|--no-sandbox|continue-on-error|upload-release/.test(linux+read('desktop/ci/linux.sh')));
   assert(read('scripts/development/native-security-sentinel.mjs').includes("'royal-restoration.yml'"));
 });

@@ -14,7 +14,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'desktop/packaging'))
-from distribution import EXE, extract, require, sha
+from distribution import EXE, FFMPEG, extract, require, runtime_inventory, sha, verify_layout
 from windows import launch, sharing_lock
 from compare import compare
 
@@ -27,12 +27,23 @@ def run(args, tmp):
     build = record['build']
     require(build['editor']['milestone'] == 'RST-14C' and build['platform'] == 'win32-x64', 'Wrong receipt')
     require(sha(args.package) == record['zipSha256'], 'Candidate ZIP mismatch')
+    require(sha(args.runtime) == RUNTIME, 'Expected the pinned Electron 45.8.2 Windows x64 ZIP')
+    ffmpeg = args.runtime.with_name(FFMPEG['filename'])
+    verify_layout(record['files'], build, runtime_inventory(args.runtime, ffmpeg))
     app = tmp / 'candidate'
     extract(args.package, app, record['files'])
-    require(sha(args.runtime) == RUNTIME, 'Expected the pinned Electron 45.8.2 Windows x64 ZIP')
     host = tmp / 'runtime'
+    old_host = tmp / 'prior-runtime'
     with zipfile.ZipFile(args.runtime) as archive:
         archive.extractall(host)
+        if args.baseline and args.lane in ('compare', 'upgrade'):
+            archive.extractall(old_host)
+    # Use the verified candidate DLL only in the candidate test host.
+    # The frozen RST-09 reference keeps the original Electron runtime.
+    member = FFMPEG['member']
+    require(sha(host/member) == FFMPEG['stockSha256'], 'Unexpected stock host DLL')
+    shutil.copyfile(app/member, host/member)
+    require(sha(host/member) == FFMPEG['librarySha256'], 'Unexpected test host DLL')
     if args.baseline:
         require(sha(args.baseline) == BASE, 'Expected the frozen RST-09 ZIP')
         with zipfile.ZipFile(args.baseline) as archive:
@@ -56,12 +67,15 @@ def run(args, tmp):
     def test(mode, name, old=False, profile=None, timeout=180):
         resource = (previous if old else app)/'resources'
         html = 'MappoStudio-RST-09.html' if old else build['editor']['filename']
-        shutil.copyfile(resource/html, host/'resources'/html)
+        runtime = old_host if old else host
+        require(sha(runtime/member) == FFMPEG['stockSha256' if old else 'librarySha256'],
+                'Mismatched test host DLL')
+        shutil.copyfile(resource/html, runtime/'resources'/html)
         data = tmp/(profile or name)
         data.mkdir(exist_ok=True)
         driver = HERE.parent / ('guard.cjs' if mode == 'guard' else 'runtime.cjs')
         start = time.monotonic()
-        subprocess.run([host/'electron.exe', driver, resource/'app.asar', data, mode],
+        subprocess.run([runtime/'electron.exe', driver, resource/'app.asar', data, mode],
                        check=True, timeout=timeout, cwd=ROOT)
         result = json.loads((data/(mode+'.result')).read_bytes())
         require(result == dict(mode=mode,platform='win32',electron='45.8.2'), 'Incomplete scenario')

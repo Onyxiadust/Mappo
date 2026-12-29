@@ -9,16 +9,15 @@ const desktop=path.resolve(__dirname,'../..');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const notice='THIRD-PARTY-NOTICES.txt';
 const usage='MAP-USAGE.txt';
+const {version,ffmpeg}=require('../runtime.cjs');
 const runtime={
   linux:{
-    'LICENSES.chromium.html':'c53638bf45845d195cc3db2c21163eb4b515e7c8e4dd2d3637881d4be235f1b8',
-    'libffmpeg.so':'71e5e27f0baf928750b43fc00c9762270819ad54b67ca16dade21d4f7aa51939'
+    'LICENSES.chromium.html':'c53638bf45845d195cc3db2c21163eb4b515e7c8e4dd2d3637881d4be235f1b8'
   },
   win32:{
     'LICENSES.chromium.html':'438eec3367c72097014af514ec0b7ddb3c8cc0830f7f699ab396931ed96ee888',
     'd3dcompiler_47.dll':'f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56',
-    'dxcompiler.dll':'c1a1c8f26b93f7ad453c7b3ffbdf9ebb48c6f695f0665095f41eb502eaa7147e',
-    'ffmpeg.dll':'267cb4e0f138e1461555f44030ee9a175fde05638ed9e106ca912bc3e4de4ad1'
+    'dxcompiler.dll':'c1a1c8f26b93f7ad453c7b3ffbdf9ebb48c6f695f0665095f41eb502eaa7147e'
   }
 };
 
@@ -88,17 +87,20 @@ function compilerNotices(folder,platform,index){
 function verify(folder,platform){
   mapUsage(folder);
   assert(Object.hasOwn(runtime,platform),'Unknown target');
-  const upstream={LICENSE:'5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d',...runtime[platform]};
+  const {member,librarySha256}=ffmpeg(platform);
+  const upstream={[member]:librarySha256,LICENSE:'5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d',...runtime[platform]};
   for(const [name,expected] of Object.entries(upstream)){
     assert.equal(sha(regular(folder,name)),expected,'Review runtime file '+name);
   }
   const index=regular(folder,notice);
   assert(index.equals(regular(desktop,notice)),'Changed packaged notices');
-  const version=require('../runtime.cjs').version;
   assert.equal(version,'45.8.2','Review runtime notices after upgrade');
   for(const text of ['Electron '+version,'LICENSES.chromium.html','FFmpeg','Node.js']){
     assert(index.includes(text),'Missing attribution '+text);
   }
+  const sources=index.toString('utf8').split(/\r?\n/).filter(line=>line.startsWith('MappoStudio-FFmpeg-'));
+  assert.deepEqual(sources,['MappoStudio-FFmpeg-'+version+'-win32-x64-chromium-source.zip'],
+    'Expected one matching Windows FFmpeg companion');
   const notices=[notice,'LICENSE','LICENSES.chromium.html',...compilerNotices(folder,platform,index)];
   const packages=dependencies(require('../../package-lock.json').packages);
   const editor=regular(folder,path.join('resources',require('../../policy.cjs').file));

@@ -15,10 +15,13 @@ ROOT = 'MappoStudio-win32-x64'
 ZIP = ROOT + '.zip'
 EXE = 'MappoStudio.exe'
 ASAR = 'resources/app.asar'
-USAGE = Path('desktop/MAP-USAGE.txt')
-GUIDE = Path('desktop/START-HERE.txt')
-NOTICES = Path('desktop/THIRD-PARTY-NOTICES.txt')
-DXC_NOTICES = Path('desktop/DXC-ThirdPartyNotices.txt')
+DESKTOP = Path(__file__).resolve().parents[1]
+USAGE = DESKTOP / 'MAP-USAGE.txt'
+GUIDE = DESKTOP / 'START-HERE.txt'
+NOTICES = DESKTOP / 'THIRD-PARTY-NOTICES.txt'
+DXC_NOTICES = DESKTOP / 'DXC-ThirdPartyNotices.txt'
+MEDIA = json.loads(Path(__file__).with_name('ffmpeg.json').read_bytes())
+FFMPEG = MEDIA['win32']
 
 
 def require(ok, message):
@@ -113,22 +116,41 @@ def build_identity(*, local=False):
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'], check=True)
     editor = json.loads(node('-p', "JSON.stringify(require('./desktop/packaging/identity.cjs').identity)"))
     wrapper = json.loads(Path('desktop/package.json').read_text())
-    return dict(source=source, editor=editor, wrapper=wrapper['version'],
+    media = json.loads(node('desktop/packaging/runtime.cjs', 'win32', '.', 'ffmpeg-info'))
+    require(media == FFMPEG, 'Inconsistent FFmpeg pins')
+    return dict(source=source, editor=editor, wrapper=wrapper['version'], ffmpeg=media,
                 electron=wrapper['devDependencies']['electron'], platform='win32-x64', signed=False)
 
 
+def runtime_inventory(electron, ffmpeg):
+    # The caller authenticates Electron before opening it. Replace only its
+    # stock FFmpeg digest with the independently verified Chromium build.
+    with zipfile.ZipFile(electron) as z:
+        files = {n: digest(z.open(n)) for n in z.namelist()
+                 if not n.endswith('/') and n not in ('electron.exe', 'resources/default_app.asar')}
+    member = FFMPEG['member']
+    require(files.get(member) == FFMPEG['stockSha256'], 'Unexpected stock FFmpeg library')
+    require(sha(ffmpeg) == FFMPEG['sha256'], 'Wrong FFmpeg archive')
+    with zipfile.ZipFile(ffmpeg) as z:
+        require(z.namelist() == [member] and z.getinfo(member).file_size == FFMPEG['bytes'],
+                'Wrong FFmpeg archive layout')
+        files[member] = digest(z.open(member))
+    require(files[member] == FFMPEG['librarySha256'], 'Wrong FFmpeg library')
+    return files
+
+
 def runtime_files(archives):
-    # Trust only the verified upstream distribution for unmodified DLLs,
-    # language packs, licenses and data. Forge replaces the EXE and default app.
-    path = node('desktop/packaging/runtime.cjs', 'win32', archives)
-    with zipfile.ZipFile(path) as z:
-        return {n: digest(z.open(n)) for n in z.namelist()
-                if not n.endswith('/') and n not in ('electron.exe', 'resources/default_app.asar')}
+    electron = node('desktop/packaging/runtime.cjs', 'win32', archives)
+    ffmpeg = node('desktop/packaging/runtime.cjs', 'win32', archives, 'ffmpeg')
+    return runtime_inventory(electron, Path(ffmpeg))
 
 
 def verify_layout(files, identity, runtime):
     html = 'resources/' + identity['editor']['filename']
     require(identity['signed'] is False, 'Expected unsigned distribution')
+    require(identity.get('electron') == MEDIA['version'] and identity.get('ffmpeg') == FFMPEG,
+            'Wrong FFmpeg identity')
+    require(runtime.get(FFMPEG['member']) == FFMPEG['librarySha256'], 'Wrong runtime FFmpeg library')
     expected = {**runtime, html: identity['editor']['sha256'], GUIDE.name: sha(GUIDE),
                 USAGE.name: sha(USAGE), NOTICES.name: sha(NOTICES), DXC_NOTICES.name: sha(DXC_NOTICES)}
     require(set(files) == set(expected) | {ASAR, EXE}, 'Unexpected distribution inventory')

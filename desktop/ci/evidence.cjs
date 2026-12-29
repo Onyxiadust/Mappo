@@ -4,7 +4,7 @@ const {execFileSync} = require('node:child_process');
 const {readFileSync,writeFileSync,appendFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {digest,editor} = require('../policy.cjs');
-const {version,runtime} = require('../packaging/runtime.cjs');
+const {version,runtime,ffmpeg} = require('../packaging/runtime.cjs');
 const {check} = require('./dependencies.cjs');
 
 function results(read) {
@@ -28,6 +28,15 @@ function results(read) {
   return {units,tasks,boot:true,chromiumRoundTrip:true};
 }
 
+function mediaEvidence(folder) {
+  const pin=ffmpeg('linux');
+  for(const runtimeDir of ['host','MappoStudio-linux-x64']){
+    assert.equal(digest(readFileSync(join(folder,runtimeDir,pin.member))),pin.librarySha256,
+      'Unexpected FFmpeg library in '+runtimeDir);
+  }
+  return pin;
+}
+
 async function report(folder,env) {
   const {identity,seal,verifyPreview}=await import('../../scripts/development/preview-evidence.mjs');
   const exec=(command,...args)=>execFileSync(command,args,{encoding:'utf8'}).trim();
@@ -42,10 +51,11 @@ async function report(folder,env) {
   assert.equal(digest(readFileSync(join(resources,editor.filename))),editor.sha256);
   const data={format:1,...context,attempt:env.GITHUB_RUN_ATTEMPT,
     previewDigest:env.MAPPO_ARTIFACT_DIGEST,editor,dependencies:check(),
-    electron:version,runtime:runtime('linux'),asarSha256:digest(readFileSync(join(resources,'app.asar'))),passed};
+    electron:version,runtime:runtime('linux'),ffmpeg:mediaEvidence(folder),
+    asarSha256:digest(readFileSync(join(resources,'app.asar'))),passed};
   writeFileSync(join(folder,'desktop.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
   if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'asar='+data.asarSha256+'\n');
   console.log('Verified Linux desktop',JSON.stringify(passed));
 }
-module.exports={results};
+module.exports={results,mediaEvidence};
 if(require.main===module)report(process.argv[2],process.env).catch(e=>{console.error(e);process.exitCode=1});

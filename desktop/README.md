@@ -6,14 +6,14 @@ Build the offline editor once from the repository root. The browser opens the re
 
 ## Build locally
 
-Use Linux x64 with Node 24.24.0 and npm 11.21.3. Keep the wrapper's dependencies in this directory. Place the official [Electron 45.8.2 x64 archives](https://github.com/electron/electron/releases/tag/v45.8.2) for the desired platforms in desktop/archives. The packager verifies the archive digest before use. Each target needs a fresh output directory.
+Use Linux x64 with Node 24.24.0 and npm 11.21.3. Keep the wrapper's dependencies in this directory. Place the official [Electron 45.8.2 x64 archives](https://github.com/electron/electron/releases/tag/v45.8.2) for the desired platforms in desktop/archives. Use both `electron-v45.8.2-PLATFORM-x64.zip` and `ffmpeg-v45.8.2-PLATFORM-x64.zip`, where PLATFORM is `linux` or `win32`. The packager checks each archive independently. It replaces the verified original FFmpeg library with the pinned Chromium configuration and verifies the result. A missing or mismatched input stops packaging. See the [FFmpeg pins](packaging/ffmpeg.json). Each target needs a fresh output directory.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 npm --prefix desktop ci --ignore-scripts --no-fund --no-audit
 npm --prefix desktop run identity
-npm --prefix desktop test
+MAPPO_RUNTIME_ARCHIVES="$PWD/desktop/archives" npm --prefix desktop test
 node desktop/packaging/package.cjs linux artifacts/preview desktop/archives desktop/out
 node desktop/packaging/package.cjs win32 artifacts/preview desktop/archives desktop/out
 cmp desktop/out/MappoStudio-linux-x64/resources/app.asar desktop/out/MappoStudio-win32-x64/resources/app.asar
@@ -29,10 +29,11 @@ For a new editor, follow the [preview guide](../tests/rco08/README.md). Review t
 
 ## Local runtime checks
 
-Use a disposable Linux Electron runtime with its original default_app.asar, a separate test output folder and Playwright 1.62.1 available to Node. Set CHROMIUM and FIREFOX to matching browser executables. Run from the repository root with RUNTIME pointing to the extracted host. The smoke driver copies the editor into that host and exercises the actual packaged app archive with simulated dialogs.
+Use a freshly extracted Linux Electron runtime with its original default_app.asar, a separate test output folder and Playwright 1.62.1 available to Node. Set CHROMIUM and FIREFOX to matching browser executables. Run from the repository root with RUNTIME pointing to the extracted host. The smoke driver copies the editor into that host and exercises the actual packaged app archive with simulated dialogs.
 
 ```sh
 pack=desktop/out/MappoStudio-linux-x64
+node desktop/packaging/runtime.cjs linux desktop/archives install-ffmpeg "$RUNTIME"
 python3 desktop/tests/boot.py "$pack/MappoStudio"
 bash desktop/tests/smoke.sh "$RUNTIME" "$pack" artifacts/desktop-smoke
 bash desktop/tests/guard.sh "$RUNTIME" "$pack" artifacts/desktop-smoke
@@ -40,13 +41,13 @@ html=$(node scripts/development/current-preview.cjs filename)
 node desktop/tests/roundtrip.cjs "artifacts/preview/$html" artifacts/desktop-smoke/common firefox
 ```
 
-The boot probe requires Python with psutil. The upgrade driver uses separate historical fixtures. Keep profiles, archives, installed packages and build outputs outside Git.
+Use both pairs of archives for a full runtime replay. With only one platform, also set MAPPO_RUNTIME_PLATFORM to linux or win32 for the matching archive tests. The boot probe requires Python with psutil. The upgrade driver uses separate historical fixtures. Keep profiles, archives, installed packages and build outputs outside Git.
 
 For [RST-15](../tests/rst14c/README.md), the Linux and Windows drivers run `labelGuard` followed by `cleanRestart` on the same disposable profile. This exercises close with a focused label, keyboard Save, Undo before and after a checkpoint, and a restart without a stale recovery prompt. Keep the recovery files between the two launches. The driver waits for the renderer's close decision with a six-second timeout and requires exactly one prompt. Missing scenarios or unknown modes fail verification.
 
 ## Draft CI
 
-Royal Restoration reuses the same sealed preview for direct browser suites and the Linux Electron worker. The desktop worker checks the exact commit, run, producer attempt, toolchain, inputs and artifact before installing the pinned tools. It uses isolated profiles and publishes only desktop.json with the verified identity, dependency digest, application archive hash and test totals. No profile, map or executable is uploaded by this worker.
+Royal Restoration reuses the same sealed preview for direct browser suites and the Linux Electron worker. The desktop worker checks the exact commit, run, producer attempt, toolchain, inputs and artifact before installing the pinned tools. It uses isolated profiles and publishes only desktop.json with the verified identity, dependency digest, application archive hash, FFmpeg identity and test totals. No profile, map or executable is uploaded by this worker.
 
 | Push range | Linux Electron | Existing coverage |
 | --- | --- | --- |
@@ -61,9 +62,9 @@ Run the routing and evidence checks with `node --test tests/rf02/*.test.mjs`. Fo
 
 ## Windows test distribution
 
-Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify unmodified binaries and notices against the pinned Electron download, and reopen the extracted package to check its ASAR, executable and fuses. The unsigned customer ZIP contains the guide, [commercial map usage terms](MAP-USAGE.txt) and third-party notices. The [asset record](packaging/licensing/provenance.md) and [Steam survey draft](packaging/licensing/steam-content-survey.md) stay outside the ZIP. Source identifiers, per-file digests, build counts and ZIP checksums stay in the separate distribution receipt.
+Full restoration plans also build the Windows x64 package twice on Linux. Both builds use the shared preview. Distribution checks compare every file and the ZIP bytes, verify the runtime binaries and notices against the two pinned upstream downloads, and reopen the extracted package to check its ASAR, executable and fuses. The unsigned customer ZIP contains the guide, [commercial map usage terms](MAP-USAGE.txt) and third-party notices. The [asset record](packaging/licensing/provenance.md) and [Steam survey draft](packaging/licensing/steam-content-survey.md) stay outside the ZIP. Source identifiers, per-file digests, build counts and ZIP checksums stay in the separate distribution receipt.
 
-The Windows worker checks the receipt digest, source, preview, run, producer attempt and Linux application archive hash before starting the EXE. It looks for the expected responsive window, launches a second instance, checks the first survives, closes it and opens it again. A separate stock runtime exercises the packaged ASAR with simulated dialogs. This driver has no entry point in the packaged product. It uses a disposable Windows profile and a separate folder for test maps. Only run it on a clean hosted Windows runner. Both Linux and Windows must reopen the saved copy in a fresh process.
+The Windows worker checks the receipt digest, source, preview, run, producer attempt and Linux application archive hash before starting the EXE. It looks for the expected responsive window, launches a second instance, checks the first survives, closes it and opens it again. A separate Electron test host with the packaged FFmpeg configuration exercises the packaged ASAR with simulated dialogs. This driver has no entry point in the packaged product. It uses a disposable Windows profile and a separate folder for test maps. Only run it on a clean hosted Windows runner. Both Linux and Windows must reopen the saved copy in a fresh process.
 
 The Willowmere fixture is an unedited Schema 12 export from the RST-04 desktop wrapper using RL-17. Its SHA-256 is checked before testing. Saving a copy must retain the entire archive except savedAt. Schema 11 and 13 variants must leave the project and save destination intact. This is a compatibility test, with no migration or schema change.
 
@@ -74,7 +75,7 @@ node --test tests/rf02/*.test.mjs tests/rf03/*.test.mjs
 python3 -B tests/rf03/distribution_test.py
 ```
 
-For the complete packaging replay, use a clean checkout, Python 3.11 or later, the verified restored editor and the workflow environment. Install desktop dependencies as above and supply the pinned Windows archive in desktop/archives. Run `python3 -B desktop/packaging/distribution.py desktop/archives artifacts/windows` with a fresh output directory. Reproducibility is checked within the same toolchain.
+For the complete packaging replay, use a clean checkout, Python 3.11 or later, the verified restored editor and the workflow environment. Install desktop dependencies as above and supply both pinned Windows archives in desktop/archives. Run `python3 -B desktop/packaging/distribution.py desktop/archives artifacts/windows` with a fresh output directory. Reproducibility is checked within the same toolchain.
 
 ## Release decision
 
@@ -84,7 +85,7 @@ The one-day Windows input artifact is a draft test build. The Windows evidence c
 
 The approved distribution model is unsigned Windows x64. The desktop wrapper has its own version and original multi-size map icon. The window title uses the product name. The desktop report identifies the wrapper separately from the sealed editor. Keep the existing application ID and recovery locations stable.
 
-Use a clean committed checkout with the verified preview, pinned runtime archive and desktop dependencies described above. Choose a fresh output path. From the repository root run
+Use a clean committed checkout with the verified preview, pinned runtime and FFmpeg archives and desktop dependencies described above. Choose a fresh output path. From the repository root run
 
 ```sh
 node --test desktop/packaging/branding/windows.test.cjs desktop/packaging/licensing/*.test.cjs
@@ -96,6 +97,8 @@ The packager creates the ZIP twice, compares every member and both ZIP digests, 
 
 The desktop package can be tested privately while rights review is open. Public distribution requires resolving the inventory's open items and completing the deferred hands-on Windows checks. Roll back by keeping a copy of each project and the previous application folder, closing the new build and reopening a copy with the previous version. Preserve the profile and backups.
 
-## RST-16C source companion
+## Chromium FFmpeg source companion
 
-Keep the reviewed [FFmpeg source companion](packaging/licensing/ffmpeg/README.md) with the Windows distribution. Run the pair verification after package checks and against retrieved copies before public delivery. The Windows ZIP includes the [compiler notices](DXC-ThirdPartyNotices.txt), the source filename, and the confirmed application copyright. The [distribution terms draft](packaging/licensing/terms-review.md) stays in the private source handoff. The editor and file format are unchanged.
+Keep the reviewed [Chromium FFmpeg source companion](packaging/licensing/ffmpeg/README.md) with the Windows distribution. Run the pair verification after package checks and against retrieved copies before public delivery. The Windows ZIP includes the [compiler notices](DXC-ThirdPartyNotices.txt), the source filename, and the confirmed application copyright. The [distribution terms draft](packaging/licensing/terms-review.md) stays in the private source handoff. The editor and file format are unchanged.
+
+The previous RST-16C stock package, its receipt and its source archive form a separate rollback set. Restore the complete set together. The newer Windows package uses `MappoStudio-FFmpeg-45.8.2-win32-x64-chromium-source.zip`. A receipt or companion from the stock configuration cannot qualify this build.

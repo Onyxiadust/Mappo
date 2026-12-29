@@ -6,11 +6,15 @@ out=$(realpath -m "$2")
 mkdir "$out"
 node desktop/ci/dependencies.cjs
 node desktop/packaging/identity.cjs
-node --test --test-reporter=tap desktop/tests/{checks,files.test,identity.test}.cjs | tee "$out/unit.tap"
+MAPPO_RUNTIME_PLATFORM=linux MAPPO_RUNTIME_ARCHIVES="$archives" \
+  node --test --test-reporter=tap desktop/tests/{checks,files.test,identity.test}.cjs \
+    desktop/packaging/runtime.test.cjs | tee "$out/unit.tap"
 node desktop/packaging/package.cjs linux artifacts/preview "$archives" "$out"
 pack="$out/MappoStudio-linux-x64"
 archive=$(node desktop/packaging/runtime.cjs linux "$archives")
 unzip -q "$archive" -d "$out/host"
+node desktop/packaging/runtime.cjs linux "$archives" install-ffmpeg "$out/host"
+cmp "$pack/libffmpeg.so" "$out/host/libffmpeg.so"
 # Hosted Ubuntu restricts unprivileged user namespaces. Install only
 # Electron's pinned setuid helper in these two disposable test runtimes.
 if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && ${RUNNER_OS:-} == Linux ]]; then

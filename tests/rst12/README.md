@@ -12,13 +12,13 @@ Timing labels cover process start to first window, renderer navigation to initia
 
 ## Local Windows runs
 
-Use a disposable standard Windows x64 account on a quiet PC, Python 3.11 or newer, the trusted source checkpoint and the matching candidate ZIP. Keep Windows protections on. The test host also needs the unmodified **electron-v45.8.2-win32-x64.zip** from the pinned Electron release. The runner checks both ZIP digests. RST-09 comparison needs the frozen owner ZIP with SHA-256 3c81754d11ad7a3f32152554d2500c91112e7ec02661f9a99231df9d25c76f5a. Use the RST-12 checkpoint's own Evidence/distribution.json. When running from a repository, pass --receipt with the matching trusted distribution record.
+Use a disposable standard Windows x64 account on a quiet PC, Python 3.11 or newer, the trusted source checkpoint and the matching candidate ZIP. Keep Windows protections on. The test host also needs the unmodified **electron-v45.8.2-win32-x64.zip** from the pinned Electron release. For the Chromium FFmpeg candidate, put **ffmpeg-v45.8.2-win32-x64.zip** from the same release beside that runtime ZIP. The runner verifies the candidate and both inputs. RST-09 comparison needs the frozen owner ZIP with SHA-256 3c81754d11ad7a3f32152554d2500c91112e7ec02661f9a99231df9d25c76f5a. Use the candidate checkpoint's own Evidence/distribution.json. When running from a repository, pass --receipt with the matching trusted distribution record.
 
 From the extracted Source folder, adjust paths for your local copies.
 
 ```powershell
 $test = 'desktop/tests/qualification/windows.py'
-$zip = 'C:\QA\MappoStudio-RST-12-Windows-x64.zip'
+$zip = 'C:\QA\MappoStudio-RST-16E-Windows-x64.zip'
 $runtime = 'C:\QA\electron-v45.8.2-win32-x64.zip'
 $prior = 'C:\QA\MappoStudio-RST-09-Windows-x64.zip'
 py -3 -B $test verify $zip $runtime --baseline $prior
@@ -28,7 +28,7 @@ py -3 -B $test compare $zip $runtime --baseline $prior --hz 60 --output Compare
 py -3 -B $test cycles $zip $runtime --output Cycles
 ```
 
-Use a new output folder for each run. Set the actual refresh target before measuring. Use the same command with recovery, launches, mixed or idle for the remaining tests. The smoke and launches cases start the actual executable. Each needs a fresh account or a restored clean VM snapshot, since they refuse an existing MappoStudio profile. Do not remove your own profile. The executable can leave its disposable profile behind. The other cases use the packaged main archive and exact HTML inside stock Electron with scripted dialogs. No test controls are compiled into the product.
+Use a new output folder for each run. Set the actual refresh target before measuring. Use the same command with recovery, launches, mixed or idle for the remaining tests. The smoke and launches cases start the actual executable. Each needs a fresh account or a restored clean VM snapshot, since they refuse an existing MappoStudio profile. Do not remove your own profile. The executable can leave its disposable profile behind. The other cases use the packaged main archive and exact HTML inside the matching Electron test host with scripted dialogs. No test controls are compiled into the product.
 
 | Case | Evidence |
 | --- | --- |

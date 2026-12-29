@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {runtime,verifyArchive}=require('./runtime.cjs');
+const {runtime,verifyArchive,verifyFFmpegArchive,installFFmpeg}=require('./runtime.cjs');
 async function run(){
  const [platform,editor,archives,output]=process.argv.slice(2);
  if(!output)throw Error('Expected win32 or linux, preview directory, archive directory and output directory');
@@ -11,8 +11,10 @@ async function run(){
  process.env.RST_EDITOR=require('./identity.cjs').verifyInput(editor);
  process.env.RST_ZIPS=path.resolve(archives);
  verifyArchive(platform,archives);
+ verifyFFmpegArchive(platform,archives);
  const {api}=await import('@electron-forge/core');
  await api.package({dir:path.resolve(__dirname,'..'),platform,arch:'x64',outDir:target,interactive:false});
+ installFFmpeg(platform,archives,appdir);
  const win=platform==='win32';
  const exe=path.join(appdir,win?'MappoStudio.exe':'MappoStudio');
  if(win)require('./branding/windows.cjs').apply(exe);

@@ -24,8 +24,10 @@ version 2.1 or later. The FFmpeg entry in LICENSES.chromium.html includes
 the license text. FFmpeg is a trademark of Fabrice Bellard.
 Project information is available at https://ffmpeg.org/.
 
-For this Windows x64 build, the companion source archive is
-MappoStudio-FFmpeg-45.8.2-win32-x64-source.zip
+MappoStudio uses Electron's separate Chromium FFmpeg build. Its FFmpeg
+decoder list excludes H.264 and AAC. For Windows x64 the matching
+source archive is
+MappoStudio-FFmpeg-45.8.2-win32-x64-chromium-source.zip
 Look beside the Windows download for the archive. Open BUILD.txt in it
 for the source revisions, changes and instructions for building the DLL.
 
