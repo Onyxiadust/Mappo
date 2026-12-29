@@ -2,24 +2,34 @@ MappoStudio
 Third-party software notices
 
 This application includes Electron 45.8.2. Electron provides the desktop
-window and the Chromium and Node.js runtimes. Two files beside the
-application contain the upstream notices. Both can be read offline.
+window and the Chromium and Node.js runtimes. Keep the following notices
+beside the application. You can read them offline.
 
   LICENSE
     The Electron MIT license, copyright notices and warranty disclaimer.
 
   LICENSES.chromium.html
-    The Chromium distribution credits, including Node.js, V8, ICU,
-    SwiftShader, DirectX Shader Compiler and FFmpeg. Open the file in a
-    browser and search for a component name to find its license text.
+    Chromium distribution credits including Node.js, V8, ICU, SwiftShader,
+    DirectX Shader Compiler and FFmpeg. Open the file in a browser and
+    search for a component name to find its license text.
 
-Electron includes a separate FFmpeg library for media support. The credits
-under "ffmpeg" describe its licensing and include the GNU Lesser General
-Public License, version 2.1. FFmpeg is a trademark of Fabrice Bellard.
+  DXC-ThirdPartyNotices.txt (Windows only)
+    Additional third-party attributions for the DirectX Shader Compiler
+    used by Dawn. Read these together with the Chromium credits.
+
+FFmpeg
+
+This software uses FFmpeg under the GNU Lesser General Public License,
+version 2.1 or later. The FFmpeg entry in LICENSES.chromium.html includes
+the license text. FFmpeg is a trademark of Fabrice Bellard.
 Project information is available at https://ffmpeg.org/.
-You may modify or replace the shared FFmpeg library under its license.
-The map usage terms do not restrict these rights or reverse engineering
-for debugging such modifications.
 
-The notices and license terms in these files apply to their respective
-components. Keep both files together with this notice.
+For this Windows x64 build, the companion source archive is
+MappoStudio-FFmpeg-45.8.2-win32-x64-source.zip
+Look beside the Windows download for the archive. Open BUILD.txt in it
+for the source revisions, changes and instructions for building the DLL.
+
+You may modify or replace the shared FFmpeg library under its license.
+MappoStudio's map terms do not restrict modification for your own use
+or reverse engineering to debug such modifications. Each component
+retains its own license terms.

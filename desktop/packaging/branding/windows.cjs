@@ -33,10 +33,11 @@ function metadata() {
     fileFlagsMask:63, fileFlags:2, // VS_FF_PRERELEASE
     fileOS:0x40004, fileType:1, fileSubtype:0, fileDateMS:0, fileDateLS:0
   };
-  // No publisher claim. The runtime's own copyright stays in LICENSE.
+  // Publisher-supplied application notice. Electron retains its own LICENSE.
   const values = {
     FileDescription:productName, InternalName:productName, OriginalFilename:productName+'.exe',
-    ProductName:productName, ProductVersion:version, FileVersion:parts.join('.')
+    ProductName:productName, ProductVersion:version, FileVersion:parts.join('.'),
+    LegalCopyright:'Copyright © 2026 Jeremy Europe'
   };
   return {fixedInfo,values};
 }

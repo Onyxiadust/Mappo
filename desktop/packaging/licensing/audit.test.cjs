@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {test}=require('node:test');
-const {dependencies,assets,mapUsage}=require('./audit.cjs');
+const {dependencies,assets,mapUsage,compilerNotices}=require('./audit.cjs');
 const lock=require('../../package-lock.json').packages;
 
 test('dependency review covers license drift, extra runtime modules and changed packages',()=>{
@@ -36,4 +36,19 @@ test('map grant accompanies the app and rejects missing, swapped or altered term
   mapUsage(folder);
   fs.appendFileSync(file,'Credit required.');
   assert.throws(()=>mapUsage(folder),/Changed packaged map usage/);
+});
+
+test('the pinned DXC notice must accompany the Windows compiler and appear in the index',t=>{
+  const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'mappo-dxc-'));
+  t.after(()=>fs.rmSync(folder,{recursive:true,force:true}));
+  const name='DXC-ThirdPartyNotices.txt',file=path.join(folder,name);
+  const index=Buffer.from(name);
+  assert.deepEqual(compilerNotices(folder,'linux',index),[]);
+  assert.throws(()=>compilerNotices(folder,'win32',index),{code:'ENOENT'});
+  fs.copyFileSync(path.join(__dirname,'../..',name),file);
+  assert.deepEqual(compilerNotices(folder,'win32',index),[name]);
+  assert.throws(()=>compilerNotices(folder,'linux',index),/Unexpected Windows compiler/);
+  assert.throws(()=>compilerNotices(folder,'win32',Buffer.alloc(0)),/Missing link/);
+  fs.appendFileSync(file,'\n');
+  assert.throws(()=>compilerNotices(folder,'win32',index),/Review Windows compiler/);
 });

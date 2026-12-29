@@ -72,6 +72,19 @@ function mapUsage(folder){
   assert(regular(desktop,'START-HERE.txt').includes(usage),'Missing guide link to map terms');
 }
 
+function compilerNotices(folder,platform,index){
+  const name='DXC-ThirdPartyNotices.txt';
+  if(platform!=='win32'){
+    assert(!fs.lstatSync(path.join(folder,name),{throwIfNoEntry:false}),'Unexpected Windows compiler notices');
+    return [];
+  }
+  // Dawn's pinned DirectXShaderCompiler revision and source URL are recorded in microsoft.md.
+  assert.equal(sha(regular(folder,name)),'19512a5d0a015ef16d167272c164da49a604614a786206212a80ad486ed0be6d',
+    'Review Windows compiler notices');
+  assert(index.includes(name),'Missing link to Windows compiler notices');
+  return [name];
+}
+
 function verify(folder,platform){
   mapUsage(folder);
   assert(Object.hasOwn(runtime,platform),'Unknown target');
@@ -86,10 +99,11 @@ function verify(folder,platform){
   for(const text of ['Electron '+version,'LICENSES.chromium.html','FFmpeg','Node.js']){
     assert(index.includes(text),'Missing attribution '+text);
   }
+  const notices=[notice,'LICENSE','LICENSES.chromium.html',...compilerNotices(folder,platform,index)];
   const packages=dependencies(require('../../package-lock.json').packages);
   const editor=regular(folder,path.join('resources',require('../../policy.cjs').file));
   const names=assets(editor.toString('utf8'));
-  return {platform,version,developmentPackages:packages.length,assets:names,mapUsage:usage,notices:[notice,'LICENSE','LICENSES.chromium.html']};
+  return {platform,version,developmentPackages:packages.length,assets:names,mapUsage:usage,notices};
 }
-module.exports={verify,dependencies,assets,mapUsage};
+module.exports={verify,dependencies,assets,mapUsage,compilerNotices};
 if(require.main===module)console.log(JSON.stringify(verify(...process.argv.slice(2))));

@@ -37,6 +37,8 @@ test('Windows product resources reproduce and preserve ASAR metadata',t=>{
   const [info] = Resource.VersionInfo.fromEntries(entries);
   const strings = info.getStringValues({lang:1033,codepage:1200});
   assert.equal(strings.CompanyName,undefined);
+  assert.equal(strings.LegalCopyright,'Copyright © 2026 Jeremy Europe');
+  assert(fs.readFileSync(path.join(__dirname,'../../START-HERE.txt'),'utf8').includes(strings.LegalCopyright));
   assert.equal(strings.ProductName,'MappoStudio');
   assert.equal(strings.ProductVersion,require('../../package.json').version);
   assert.equal(strings.FileVersion,strings.ProductVersion.replace('-rst.','.'));
@@ -47,6 +49,7 @@ test('Windows verification rejects stale names and icon substitutions',t=>{
   apply(file);
   const bytes = fs.readFileSync(file);
   for (const [signature,error] of [
+    [Buffer.from('Copyright © 2026 Jeremy Europe','utf16le'),/product identity/],
     [Buffer.from('MappoStudio.exe','utf16le'),/product identity/],
     [Buffer.from('89504e470d0a1a0a','hex'),/icon differs/]
   ]) {

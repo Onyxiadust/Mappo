@@ -1,6 +1,6 @@
 # Microsoft runtime distribution review for Windows x64
 
-**Hold public distribution.** The legacy shader compiler matches a Microsoft redistributable. Confirm the publisher's SDK rights, copyright display and distribution terms. The newer compiler is a Dawn build with a separate notice gap. This review records evidence and recommended actions for the local RST-16 candidate. It grants no rights and changes no package files.
+**Hold public distribution.** The legacy shader compiler matches a Microsoft redistributable. Confirm the publisher's SDK rights, copyright display and distribution terms. The RST-16C package includes the separate notices for Dawn’s compiler. See the [internal terms draft](terms-review.md) for outstanding decisions.
 
 ## What ships
 
@@ -22,7 +22,7 @@ The package manifest requires license acceptance and points to the [Windows SDK 
 Before public distribution under these terms, the publisher should record the following evidence.
 
 1. Confirm the publishing entity holds the applicable SDK license and accepts the obligations, including defense and indemnity. Retain the applicable terms and evidence of acceptance.
-2. Display a valid publisher copyright notice on the program. Verify it on the packaged application. The runtime's own copyright identifies a different work. Confirm the rights holder and year before adding any claim.
+2. The owner confirmed “Copyright © 2026 Jeremy Europe”. The executable's LegalCopyright field and START-HERE.txt display it. Confirm installed visibility and legal sufficiency separately.
 3. Verify that the Steam distributor agreement and accepted end-user terms protect the SDK code at least as strongly as required. Obtain review of any gaps, including how acceptance is recorded. A text notice alone cannot demonstrate assent. Scope terms to respect the separate [FFmpeg obligations](ffmpeg.md).
 4. Keep the unmodified binary with the Windows editor, which supplies substantial independent functionality. Preserve attribution and other proprietary notices, avoid implying Microsoft endorsement and respect the platform and licensing restrictions in section 2(a). Reassess before changing targets, installers or distribution channels.
 
@@ -35,4 +35,4 @@ The [compiler README](https://chromium.googlesource.com/external/github.com/micr
 - [LICENSE.TXT](https://chromium.googlesource.com/external/github.com/microsoft/DirectXShaderCompiler/+/f869e9f3ec345874890bd724d6ecb518a8a522cb/LICENSE.TXT) matches the packaged `DirectX-Shader-Compiler` entry after decoding HTML, normalizing line endings and trimming outer whitespace. Keep `LICENSES.chromium.html` intact. The Illinois/NCSA terms require binary distributions to retain the copyright, conditions and disclaimers in accompanying materials and restrict endorsements.
 - [ThirdPartyNotices.txt](https://chromium.googlesource.com/external/github.com/microsoft/DirectXShaderCompiler/+/f869e9f3ec345874890bd724d6ecb518a8a522cb/ThirdPartyNotices.txt) includes additional notices, including the 2007–2015 Clang copyright and eXtensible Systems attribution. Neither appeared verbatim in the packaged Chromium credits. The exact set retained by the linker has yet to be proven.
 
-**Recommended follow-up** — include the complete upstream notices as a separate `DXC-ThirdPartyNotices.txt` beside the Windows licenses. Index it in the customer notice file and check its presence and hash in the application ZIP and final Steam depot. The [base64 source](https://chromium.googlesource.com/external/github.com/microsoft/DirectXShaderCompiler/+/f869e9f3ec345874890bd724d6ecb518a8a522cb/ThirdPartyNotices.txt?format=TEXT) decodes to 11,256 bytes with SHA-256 `19512a5d0a015ef16d167272c164da49a604614a786206212a80ad486ed0be6d`. Preserve those bytes. Review the final notices against the selected build inputs and repeat the review when the runtime changes.
+**Implemented in RST-16C.** Windows packages include the complete upstream [DXC-ThirdPartyNotices.txt](../../DXC-ThirdPartyNotices.txt). The notice index points to it and the Windows package verifier checks its digest. Repeat the check against the final Steam depot. The [base64 source](https://chromium.googlesource.com/external/github.com/microsoft/DirectXShaderCompiler/+/f869e9f3ec345874890bd724d6ecb518a8a522cb/ThirdPartyNotices.txt?format=TEXT) decodes to 11,256 bytes with SHA-256 `19512a5d0a015ef16d167272c164da49a604614a786206212a80ad486ed0be6d`. Preserve those bytes. Review the final notices against the selected build inputs and repeat the review when the runtime changes.

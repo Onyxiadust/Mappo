@@ -95,3 +95,7 @@ python3 -B desktop/packaging/distribution.py --local desktop/archives desktop/ou
 The packager creates the ZIP twice, compares every member and both ZIP digests, then verifies the extracted application. It checks the exact application manifest, resources, ten icon sizes, version, empty certificate directory, Electron fuses, archive integrity, runtime files, customer guide and [licensing inventory](packaging/licensing/README.md). Keep `distribution.json` with the source checkpoint. Only the ZIP contains the application. A local receipt cannot qualify a hosted run.
 
 The desktop package can be tested privately while rights review is open. Public distribution requires resolving the inventory's open items and completing the deferred hands-on Windows checks. Roll back by keeping a copy of each project and the previous application folder, closing the new build and reopening a copy with the previous version. Preserve the profile and backups.
+
+## RST-16C source companion
+
+Keep the reviewed [FFmpeg source companion](packaging/licensing/ffmpeg/README.md) with the Windows distribution. Run the pair verification after package checks and against retrieved copies before public delivery. The Windows ZIP includes the [compiler notices](DXC-ThirdPartyNotices.txt), the source filename, and the confirmed application copyright. The [distribution terms draft](packaging/licensing/terms-review.md) stays in the private source handoff. The editor and file format are unchanged.

@@ -18,6 +18,7 @@ ASAR = 'resources/app.asar'
 USAGE = Path('desktop/MAP-USAGE.txt')
 GUIDE = Path('desktop/START-HERE.txt')
 NOTICES = Path('desktop/THIRD-PARTY-NOTICES.txt')
+DXC_NOTICES = Path('desktop/DXC-ThirdPartyNotices.txt')
 
 
 def require(ok, message):
@@ -129,7 +130,7 @@ def verify_layout(files, identity, runtime):
     html = 'resources/' + identity['editor']['filename']
     require(identity['signed'] is False, 'Expected unsigned distribution')
     expected = {**runtime, html: identity['editor']['sha256'], GUIDE.name: sha(GUIDE),
-                USAGE.name: sha(USAGE), NOTICES.name: sha(NOTICES)}
+                USAGE.name: sha(USAGE), NOTICES.name: sha(NOTICES), DXC_NOTICES.name: sha(DXC_NOTICES)}
     require(set(files) == set(expected) | {ASAR, EXE}, 'Unexpected distribution inventory')
     for name, value in expected.items():
         require(files[name] == value, 'Unexpected distribution bytes for ' + name)

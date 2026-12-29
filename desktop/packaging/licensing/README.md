@@ -1,4 +1,4 @@
-# RST-16B distribution inventory and rights review
+# RST-16C distribution inventory and rights review
 
 **Local distribution candidate only.** The package checks verify file identity. Public commercial clearance remains open. This review covers the Windows x64 application and the Linux verification build. It excludes store art, trailers, music, user imports and other files supplied separately.
 
@@ -28,8 +28,8 @@ The High Pass map comes from `src/consolidation/elevation/examples/high-pass.js`
 ## Open before public distribution
 
 1. Use the [provenance record](provenance.md) to confirm publisher rights, any outside contributions and the authority for specific CC0 dedications. Check the [Steam disclosure draft](steam-content-survey.md) against the final app and store assets before submission.
-2. Complete the [FFmpeg review](ffmpeg.md) with tested access to matching patched source, a compatible-library replacement test, terms and codec review.
-3. Follow the [Microsoft review](microsoft.md) for SDK redistribution conditions and separate shader compiler notices. Confirm remaining applicable third-party obligations and check that final customer terms preserve library rights. These local checks establish file identity only.
+2. Keep the [FFmpeg source archive](ffmpeg/README.md) beside the Windows download. Complete the [FFmpeg review](ffmpeg.md) with customer retrieval, a Windows replacement test and codec review.
+3. Follow the [Microsoft review](microsoft.md) and [component terms draft](terms-review.md) for SDK redistribution conditions. The separate shader compiler notices are bundled. Confirm remaining applicable third-party obligations and check that final customer terms preserve library rights. These local checks establish file identity only.
 
 ## Recheck locally
 

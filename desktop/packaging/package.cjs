@@ -17,7 +17,7 @@ async function run(){
  const exe=path.join(appdir,win?'MappoStudio.exe':'MappoStudio');
  if(win)require('./branding/windows.cjs').apply(exe);
  await require('./hardening.cjs').apply(exe,win);
- for(const name of ['THIRD-PARTY-NOTICES.txt','MAP-USAGE.txt',...(win?['START-HERE.txt']:[])]){
+ for(const name of ['THIRD-PARTY-NOTICES.txt','MAP-USAGE.txt',...(win?['START-HERE.txt','DXC-ThirdPartyNotices.txt']:[])]){
   const source=path.join(__dirname,'..',name);
   assert(fs.lstatSync(source).isFile(),name);
   fs.copyFileSync(source,path.join(appdir,name),fs.constants.COPYFILE_EXCL);

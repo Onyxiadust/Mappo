@@ -1,4 +1,5 @@
 MappoStudio  |  Windows x64
+Copyright © 2026 Jeremy Europe
 
 If you received a ZIP, use Extract All in a new folder. Keep the files
 together and open MappoStudio.exe to edit maps offline. This Windows
@@ -85,4 +86,5 @@ Review each file before sending it.
 Third-party software
 
 Open THIRD-PARTY-NOTICES.txt in the application folder for a guide to
-the included licenses and credits.
+the included licenses and credits. MappoStudio uses FFmpeg. The notice
+lists its companion source archive and where to find the license text.
