@@ -13,10 +13,8 @@ set -eu
 after=artifacts/preview/MappoStudio-RVIV-15C.html
 tests=tests/rviv15c
 node "$tests/guards.cjs" "$after"
-for browser in firefox chromium; do
-  node "$tests/scenery.cjs" "$BEFORE" "$after" "$browser"
-  node --expose-internals "$tests/controls.cjs" "$after" "$browser" labels
-done
+node "$tests/scenery.cjs" "$BEFORE" "$after" "chromium"
+node --expose-internals "$tests/controls.cjs" "$after" "chromium" labels
 node --test tests/native-world-{land,structure,archive}.test.js tests/native-public-api-history.test.js
 ```
 

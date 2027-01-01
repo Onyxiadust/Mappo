@@ -51,10 +51,9 @@ Install the optional test dependencies separately. The example installs the canv
 ```sh
 npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
 python -m pip install playwright==1.62.0
-python -m playwright install firefox chromium
+python -m playwright install chromium
 npm run build:history
 npm run test:rrs
-python -Bu tests/rrs/browser/editor.py firefox artifacts/rrs/MappoStudio-RRS-05.html tests/rrs/fixtures
 python -Bu tests/rrs/browser/editor.py chromium artifacts/rrs/MappoStudio-RRS-05.html tests/rrs/fixtures
 python -B tests/rrs/performance/run.py artifacts/rrs/MappoStudio-RDA-20.html artifacts/rrs/MappoStudio-RRS-05.html artifacts/rrs/performance.json
 ```

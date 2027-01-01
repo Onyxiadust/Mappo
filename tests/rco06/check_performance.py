@@ -54,7 +54,7 @@ def resolve(folder):
     serial = json.loads((folder/'memory.json').read_bytes())
     assert serial['hashes']['candidate']['sha256'] == CAMERA
     assert serial['hashes']['reference']['sha256'] == original['reference'] == memory.perf.REFERENCE
-    memory.verify(serial, serial['hashes'])
+    memory.verify(serial, serial['hashes'], historical=True)
     current = check_builds(folder)
     # Fixed historical ceilings are additional context, separate from the paired decision.
     frozen = {stat:min(s['summary']['reference']['buildMs'][stat+'Ceiling'] for s in old['sessions'])

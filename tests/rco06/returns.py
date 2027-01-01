@@ -3,12 +3,13 @@ import base64
 from hashlib import sha256
 from io import BytesIO
 import json
-import os
 from pathlib import Path
 import runpy
 import sys
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright, expect
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[1]/'rdg05/browser_policy.py'))
 
 TESTS = Path(__file__).resolve().parents[1]
 hill = runpy.run_path(str(TESTS/'rco03/browser.py'))
@@ -121,8 +122,7 @@ def run(ref, candidate, digest):
     assert sha256(candidate.read_bytes()).hexdigest() == digest != REFERENCE
     report = dict(reference=REFERENCE, candidate=digest)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
-                                     args=['--disable-gpu','--disable-dev-shm-usage'])
+        browser = BROWSER_POLICY['launch'](pw.chromium)
         report['chromium'] = browser.version
         for case in ('slope','nonAdaptiveTextures'):
             pairs = [scenario(browser, path, case) for path in (ref, candidate)]

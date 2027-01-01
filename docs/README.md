@@ -9,10 +9,11 @@
 | Current campaign | [Great Reconciliation](plans/0.4x/great-reconciliation.md) · [Royal Cartography (proposed)](plans/0.4x/royal-cartography.md) |
 | Organization | [Operation Housekeeping](plans/0.4x/operation-housekeeping.md) |
 | Architecture and engineering | [Open Kingdom developer charter](plans/0.4x/open-kingdom-developer-charter.md) · [Operation Fireproof](plans/0.4x/operation-fireproof.md) |
-| Public API | [Version 0.43.0 reference](api/0.43.0/reference.md) · [Manifest](api/0.43.0/manifest.json) · [Changelog](api/CHANGELOG.md) |
+| Public API | [Version 0.75.0 reference](api/0.75.0/reference.md) · [Manifest](api/0.75.0/manifest.json) · [Changelog](api/CHANGELOG.md) |
 | Native editor handbook | [Current Schema 12 controls](guides/native-editor.md) · [Manual inspection](guides/native-inspection.md) |
 | Native editing | [Royal Instruments II](plans/0.4x/royal-instruments-ii.md) · [Royal Renaissance](plans/0.4x/royal-renaissance.md) |
 | Network work | [Connected road width reconciliation](plans/0.4x/connected-road-width-reconciliation.md) |
+| Preview and desktop | [Chromium checks](contributing/ci-guide.md) · [Electron](../desktop/README.md) · [Separate Rust trial](../ROX-LOCAL.md) |
 | Governance and CI | [Development rules](contributing/development-rules.md) · [CI policy](contributing/ci-policy.md) · [Bounded work cycle](contributing/dev-opt-work-cycle.md) |
 
 ## Historical / legacy reference
@@ -23,8 +24,8 @@ Historical material remains available, but legacy schema, UI and build instructi
 | --- | --- |
 | Historical user guide and gallery | [User guide](guides/user-guide.md) · [Gallery](guides/gallery.md) |
 | Legacy development | [Developer guide](contributing/developer-guide.md) · [Technical references](reference/README.md) |
-| Earlier plans | [0.2.x index](plans/0.2x/README.md) · [0.2.x status](plans/0.2x/ROADMAP_0_2X.md) |
-| Research and archives | [History](history/README.md) · [Build retention](maintenance/BUILD_RETENTION_POLICY.md) · [Historical repository atlas](architecture/Mappo_Repository_Atlas.md) |
+| Earlier plans | [0.2.x index](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.2x/README.md) · [0.2.x status](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.2x/ROADMAP_0_2X.md) |
+| Research and archives | [History](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/README.md) · [Build retention](maintenance/BUILD_RETENTION_POLICY.md) · [Historical repository atlas](architecture/Mappo_Repository_Atlas.md) |
 | Published builds | [v0.2.0](releases/v0.2.0.md) · [v0.1.0](releases/v0.1.0.md) · [GitHub releases](https://github.com/Onyxiadust/Mappo/releases) |
 
 New World is development-only until its complete release gate is authorized. Git history and legacy main remain preserved.

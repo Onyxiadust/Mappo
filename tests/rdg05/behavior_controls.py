@@ -34,6 +34,12 @@ def navigation(row):
     def frame(key):
         return lambda run: run['workers']['live']['frames'][key].update(rgba='0'*64)
 
+    def wrong_browser(run):
+        for page in [run['studio'],run['worlds'],*run['workers'].values()]:
+            page['browser'] = 'unsupported'
+
+    reject(row, verify, wrong_browser, 'Unexpected browser identity')
+
     reject(row, verify, lambda r: r['workers']['live']['frames'].pop('restart'),
            'Incomplete camera observations')
     reject(row, verify, frame('wheelBack'), 'View did not return exactly')
@@ -62,6 +68,7 @@ def artistic(row):
         for probe in run['probes']:
             probe['texturesOff'] = probe['full']
 
+    reject(row, verify, lambda r:r.update(browser='unsupported'), 'Unexpected browser identity')
     reject(row, verify, broken_textures, 'Control had no effect')
     reject(row, verify, lambda r: r['probes'][1]['artistic']['stats'].update(different=1),
            'Visible frame failed to return')

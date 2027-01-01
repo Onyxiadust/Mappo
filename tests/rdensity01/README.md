@@ -10,19 +10,16 @@ The parcel pass fits varied lots first. Narrower frontage and compact homes can 
 
 ## Local checks
 
-Use Node 24 and a clean source extraction. Browser checks also require Playwright with Firefox and Chromium. Set CHROMIUM if using a separate Chromium executable.
+Use Node 24 and a clean source extraction. Browser checks also require Playwright with Chromium. Set CHROMIUM if using a separate Chromium executable.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RDENSITY-01.html
 node tests/rdensity01/probe.cjs "$app" full
-for engine in firefox chromium
-do
-  node tests/rdensity01/studio.cjs "$engine" "$app"
-  node tests/rdensity01/survey.cjs "$engine" "$app"
-  node tests/rdensity01/browser.cjs "$engine" "$app"
-done
+node tests/rdensity01/studio.cjs "chromium" "$app"
+node tests/rdensity01/survey.cjs "chromium" "$app"
+node tests/rdensity01/browser.cjs "chromium" "$app"
 ```
 
 The probe runs the standalone's worker handler under Node. It verifies ownership counts and road access for the principal buildings, checks that secondary streets reach the existing network and tests the global and local density controls on the first world. Returning to full occupancy restores the home footprints. The explicit regeneration check uses seed 3726. The Studio test exercises the real controls, accepts the result and compares exported world data after reopening.

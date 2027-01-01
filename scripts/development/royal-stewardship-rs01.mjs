@@ -1,19 +1,23 @@
+import {observeNativeBrowser} from './native-browser-runtime.mjs';
+import {browserArgument} from './native-browser-policy.mjs';
 import {nwCanonicalWorldBytes} from '../../src/native/engine/world-archive.js';
 const sameProject=(a,b)=>assert.deepEqual(nwCanonicalWorldBytes(a),nwCanonicalWorldBytes(b));
 // Run after npm run build. Real offline file, real downloads, no host hooks.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {rcv07Fixture} from './royal-canvas-rcv07.mjs';
 import {rcv08cState} from './royal-canvas-rcv08c.mjs';
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href+'?layout=full-controls';
 const file=(name,text)=>({name,mimeType:'application/json',buffer:Buffer.from(text)});
 const transfers=[];
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch();
  try{
+  observeNativeBrowser(browser);
   const p=await browser.newPage({viewport:{width:1600,height:950},offline:true,acceptDownloads:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
   const get=id=>p.locator('#nw-'+id),click=id=>get(id).click(),dialog=()=>get('replace').isVisible();
@@ -103,19 +107,20 @@ for(const engine of [chromium,firefox]){
   const text=await save();await click('undo');await click('redo');
   const again=JSON.parse(await save()),accepted=JSON.parse(text);
   for(const k of ['project','scatter','artwork']){assert(accepted[k]);assert.deepEqual(again[k],accepted[k]);}
-  transfers.push({text,engine:engine===chromium?firefox:chromium});
+  transfers.push({text,engine:chromium});
   assert.deepEqual(errors,[]);console.log(engine.name(),browser.version(),build.sha256,edited.selection,'Q01 Q02 continuous edits passed');
  }finally{await browser.close();}
 }
 for(const {engine,text} of transfers){
  const browser=await engine.launch();
  try{
+  observeNativeBrowser(browser);
   const p=await browser.newPage({offline:true,viewport:{width:1600,height:950}});await p.goto(url);
-  await p.locator('#nw-open').setInputFiles(file('cross-browser.json',text));
+  await p.locator('#nw-open').setInputFiles(file('fresh-process.json',text));
   await p.waitForFunction(()=>document.querySelector('#nw-status').textContent==='Native archive opened');
   const actual=await p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()));
   for(const k of ['project','scatter','artwork'])assert.deepEqual(actual[k],JSON.parse(text)[k]);
   assert(await p.locator('#nw-map').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x!==0)));
-  console.log(engine.name(),'Q12 cross-browser reopen passed');
+  console.log(engine.name(),'Q12 fresh-process reopen passed');
  }finally{await browser.close();}
 }

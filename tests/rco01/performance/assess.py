@@ -4,24 +4,28 @@ import json
 import math
 from pathlib import Path
 
-from baseline import REFERENCE, OLD_TRAILS, VIEW, CAMERA, summarize
+from baseline import BROWSER_POLICY, REFERENCE, OLD_TRAILS, VIEW, CAMERA, summarize
 
 
 MATCH = ['format','fixtureSha256','camera','importSha256','viewport','scale','rounds',
          'system','python','playwright','psutil','logicalCpus','hostMemoryBytes','samplesColumns']
 
 
-def validate(report):
+def validate(report, *, historical=False):
     rounds = report['rounds']
     assert report['format']==1 and rounds >= 4, 'Collect at least four pairs'
     assert report['fixtureSha256']==OLD_TRAILS and report['camera']==CAMERA
     assert report['viewport']==VIEW and report['scale']==1
-    assert len(report['trials'])==2*rounds
+    # The archived RCO-01 reader requires its original complete pair.
+    engines = ('firefox','chromium') if historical else BROWSER_POLICY['SUPPORTED']
+    assert len(report['trials']) == len(engines)*rounds
+    assert set(report['summary']) == set(engines)
     summary, versions = {}, {}
-    for engine in ('firefox','chromium'):
+    for engine in engines:
         pairs = [p for p in report['trials'] if p['engine']==engine]
         assert [p['round'] for p in pairs]==list(range(1, rounds+1))
         versions[engine] = pairs[0]['version']
+        assert versions[engine]
         assert all(p['version']==versions[engine] for p in pairs)
         assert all(p['warm']['revision'] > p['cold']['revision'] for p in pairs)
         summary[engine] = {}

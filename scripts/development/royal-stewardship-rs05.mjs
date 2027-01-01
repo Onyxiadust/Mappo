@@ -1,13 +1,15 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Local RS-05 browser qualification. No test hooks in the shipped HTML.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {nwCaptureCameraFrame,nwFramePoint,nwReadMountedArchive} from './native-browser-helpers.mjs';
 import {rs05Illustrated} from './royal-stewardship-rs05-city.mjs';
 import {nwEvaluateScatter} from '../../src/native/engine/world-scatter.js';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const html=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const original=JSON.parse(await readFile(new URL('../../tests/fixtures/royal-stewardship/rs05-original.json',import.meta.url)));
@@ -61,7 +63,7 @@ async function isolated(browser){
  await p.close();console.log('Isolated RGBA',JSON.stringify(samples));
 }
 const city=rs05Illustrated(),transfers=[];
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch();
  try{
   console.log(engine.name(),browser.version(),build.sha256);
@@ -121,7 +123,7 @@ for(const engine of [chromium,firefox]){
   await get('undo').click();assert.deepEqual(await rows(),fresh);
   await get('redo').click();assert.deepEqual(await rows(),masked);
   const current=await save();await load(current);assert.deepEqual(await rows(),masked);
-  transfers.push({engine:engine===chromium?firefox:chromium,old,current,masked});
+  transfers.push({engine:chromium,old,current,masked});
   console.log('Mounted white, legacy, fresh, excluded, Undo, Redo and reopen passed',target.id);
   const start=performance.now(),memory=[rss()];
   await load(city.bytes);const opened=performance.now();memory.push(rss());
@@ -151,6 +153,6 @@ for(const {engine,old,current,masked} of transfers){
    assert.deepEqual(await p.evaluate(()=>Mappo.world.inspectScatter({sourceKey:'forest-west'}).instances),expected);
    assert.deepEqual(stable(JSON.parse(await p.evaluate(()=>Mappo.world.exportArchive()))),stable(JSON.parse(file)));
   }
-  console.log(engine.name(),'legacy and current cross-browser exchange passed');
+  console.log(engine.name(),'legacy and current fresh-process exchange passed');
  }finally{await browser.close();}
 }

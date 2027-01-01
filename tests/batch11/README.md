@@ -10,7 +10,7 @@ Property surveys include the actual swept width and endpoints of each bridge int
 
 ## Local checks
 
-Run in the checkout or the extracted Source directory with Node 24.24.0. Browser checks require Playwright 1.62.1 and Firefox and Chromium. CHROMIUM can point to a local Chromium executable.
+Run in the checkout or the extracted Source directory with Node 24.24.0. Browser checks require Playwright 1.62.1 and Chromium. CHROMIUM can point to a local Chromium executable.
 
 ```sh
 npm run build:preview
@@ -18,7 +18,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-11.html
 pin=$(node -p 'require("./tests/batch11/reference.json").sha256')
 node --expose-internals tests/batch11/world.cjs "$app" "$pin"
-node --expose-internals tests/batch11/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch11/browser.cjs "$app" "$pin" chromium
 ```
 
@@ -34,4 +33,4 @@ The tests use the offline editor and compare the accepted archive, revision and 
 
 The full checkout also checks the Batch 10 connections and bridges. Historical reconstruction uses the original two survey modules at their previous hashes. Neither enters the playable build. The water checks verify Batch 07’s exact work allowance from the prior flat world while retaining the earlier ceilings on actual work of 2 million for Review, 4 million for Apply and 6 million for independent admission.
 
-Direct jobs are batch11-survey, batch11-terrain-firefox and batch11-terrain-chromium. Full qualification is routed on a separately authorized submission.
+Direct jobs are batch11-survey and batch11-terrain-chromium. Full qualification is routed on a separately authorized submission.

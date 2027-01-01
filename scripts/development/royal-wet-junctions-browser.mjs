@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -12,7 +13,7 @@ import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js
 export function wetJunctionInputs(){const document=automaticBridgesInputs().repairDocument;return {document,inputSha256:createHash('sha256').update(JSON.stringify(document)).digest('hex')};}
 const labels=['wet-split','wet-branch','wet-junction-move','appearance','width','path-dead-end','road-dead-end'];
 export function verifyWetJunctionReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-wet-junctions');for(const k of ['source','sha256','runId','attempt','engine','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),labels);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-wet-junctions');for(const k of ['source','sha256','runId','attempt','engine','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),labels);
  for(const p of r.proofs)for(const [k,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[k].success,true);assert.equal(p[k].limit,limit);assert(Number.isSafeInteger(p[k].spent)&&p[k].spent>=0&&p[k].spent<=limit);}
  for(const k of ['wetSplit','branchCoverage','terminalCoverage','customization','cancel','history','saveOpen','deliveredCoordinates','interiorEndRefusal'])assert.equal(r[k],true);assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }

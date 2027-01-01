@@ -29,7 +29,7 @@ The source order and list of differences from the historical application are rec
 
 ## Reproduce the evidence
 
-Use the Linux setup in ../rco01/README.md with Node 24.24.0, bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Pillow 13.0.0 and Playwright 1.62.0. Set CHROMIUM or FIREFOX if using alternate browser executables. The supplied source subset supports these local checks. For the full repository apply the numbered patches in order on the stated revision. For the prior local checkpoint apply only RCO-05.patch. Reverse that patch to recover the previous profile. Never edit generated HTML.
+Use the Linux setup in ../rco01/README.md with Node 24.24.0, bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Pillow 13.0.0 and Playwright 1.62.0. Set CHROMIUM if using alternate browser executables. The supplied source subset supports these local checks. For the full repository apply the numbered patches in order on the stated revision. For the prior local checkpoint apply only RCO-05.patch. Reverse that patch to recover the previous profile. Never edit generated HTML.
 
 Use two clean copies of the source, with the second at ../Source-B. Run from the first copy with a new output directory. The in-memory probes execute trusted project code. The browsers open untouched offline files. Run browser jobs sequentially.
 
@@ -71,11 +71,9 @@ done
 node --expose-internals --expose-gc "$T/habitat.cjs" "$R" "$C" "$H" "$E/habitat.json" "$E/frames.json"
 node --expose-internals "$T/capacity.cjs" "$D" "$C" "$H" "$E/capacity.json"
 python3 -Bu "$T/controls.py" "$E/controls.json"
-for engine in firefox chromium; do
-  python3 -Bu "$T/browser.py" "$engine" "$R" f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a "$E/$engine-reference.json"
-  python3 -Bu "$T/browser.py" "$engine" "$C" "$H" "$E/$engine-direct.json"
-  python3 -B "$T/browser_compare.py" "$E/$engine-reference.json" "$E/$engine-direct.json" "$H" "$E/$engine-pair.json"
-done
+python3 -Bu "$T/browser.py" "chromium" "$R" f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a "$E/chromium-reference.json"
+python3 -Bu "$T/browser.py" "chromium" "$C" "$H" "$E/chromium-direct.json"
+python3 -B "$T/browser_compare.py" "$E/chromium-reference.json" "$E/chromium-direct.json" "$H" "$E/chromium-pair.json"
 python3 -B "$T/check_evidence.py" "$E"
 ```
 

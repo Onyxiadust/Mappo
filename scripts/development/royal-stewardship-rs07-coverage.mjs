@@ -1,3 +1,4 @@
+import {NATIVE_BROWSER, RUNTIME_FILE, verifyNativeRuntime} from './native-browser-runtime.mjs';
 // Called only after the tier's existing producer-specific reducers. Their
 // semantic checks remain mandatory. This layer binds the individual claims.
 import assert from 'node:assert/strict';
@@ -52,6 +53,11 @@ function readReceipts(directory,requirements,build){
    const m=JSON.parse(readFileSync(resolve(dir,'manifest.json')));
    assert.equal(m.source,source);assert.equal(m.sha256,sha256);
    assert.equal(hashFile(resolve(dir,'mappo-new-world.html')),sha256,'foreign worker HTML');
+   const runtime=JSON.parse(readFileSync(resolve(dir,RUNTIME_FILE)));
+   verifyNativeRuntime(runtime.runtime);
+   assert.equal(runtime.slot,'browser:'+r.lane);
+   assert.equal(runtime.source,source);assert.equal(runtime.build,sha256);
+   assert.equal(runtime.runId,runId);assert.equal(runtime.planAttempt,Number(attempt));
    dirs.add(dir);
   }
   const bytes=readFileSync(resolve(dir,r.file)),data=JSON.parse(bytes);
@@ -132,8 +138,11 @@ async function fromWorkers(directory,identity,manifest){
   }
   return {receiptSha256,...observation(r,data)};
  });
- const versions={};
- for(const {data} of files.values())if(data.browserVersion)versions[data.engine]=data.browserVersion;
+ const versions={[NATIVE_BROWSER.engine]:NATIVE_BROWSER.browserVersion};
+ for(const {data} of files.values())if(Object.hasOwn(data,'browserVersion')){
+  assert.equal(data.engine,NATIVE_BROWSER.engine);
+  assert.equal(data.browserVersion,versions[data.engine]);
+ }
  return {index,parity,versions,browserSha256:hashFile(output(tier))};
 }
 export async function sealBrowser(directory,identity,manifest){

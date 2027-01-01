@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {automaticBridgesInputs} from './royal-automatic-bridges-browser.mjs';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ export function waterUsabilityInputs(){
  return {document,chainDocument,joinId,chainBridgeId:cb.id,roadId:road.id,endId:b.id,waterId:water.id,neighborId:neighbor.id,bridgeIds:[bridge.id,footbridge.id],dryId:dry.id,inputSha256:createHash('sha256').update(JSON.stringify({document,chainDocument})).digest('hex')};
 }
 export function verifyWaterUsabilityReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-water-usability');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(x=>x.label),WATER_USABILITY_ACTIONS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-water-usability');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(x=>x.label),WATER_USABILITY_ACTIONS);
  for(const flag of ['ringPreservation','newWidthOnly','bankControls','zoomLevels','cancel','conflictAtomic','history','saveOpen','dryDeckPreserved','carrierPreservation'])assert.equal(r[flag],true);
  for(const p of r.proofs)for(const [stage,limit] of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -52,4 +53,4 @@ export async function qualifyWaterUsabilityBrowser(browser,engine,directory='art
   r.elapsedMs=performance.now()-start;verifyWaterUsabilityReceipt(r,{...manifest,engine,inputSha256:input.inputSha256,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-water-usability-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_WATER_USABILITY '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await writeFile(resolve(directory,'royal-water-usability-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(e.stack??e)},null,2));await page.screenshot({path:resolve(directory,'royal-water-usability-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2],types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyWaterUsabilityBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyWaterUsabilityBrowser(browser,engine);}finally{await browser.close();}}

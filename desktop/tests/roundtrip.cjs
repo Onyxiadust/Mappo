@@ -1,12 +1,14 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {pathToFileURL}=require('node:url'),{chromium,firefox}=require('playwright');
-const [editor,folder]=process.argv.slice(2);
+const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const {chromiumExecutable}=require('../../scripts/development/native-browser-policy.mjs');
+const [editor,folder,engine='chromium',...extra]=process.argv.slice(2);
+assert(engine==='chromium'&&!extra.length,'Expected Chromium for the standalone round trip');
 (async()=>{
- const ff=process.argv[4]==='firefox';
- const b=await (ff?firefox:chromium).launch({executablePath:ff?process.env.FIREFOX:process.env.CHROMIUM});
+ const b=await chromium.launch({headless:true,executablePath:chromiumExecutable(process.env.CHROMIUM)});
  try{
-  const p=await b.newPage({offline:true,viewport:{width:1366,height:768}});
+  assert.equal(b.browserType().name(),'chromium');
+  const p=await b.newPage({offline:true,serviceWorkers:'block',viewport:{width:1366,height:768}});
   const faults=[];p.on('pageerror',e=>faults.push(e.message));
   await p.goto(pathToFileURL(editor).href);await p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup'));
   assert(await p.evaluate(()=>!window.mappoFiles&&!document.getElementById('nw-file-save-as')));
@@ -23,8 +25,8 @@ const [editor,folder]=process.argv.slice(2);
   await p.click('#nw-file');
   const [d]=await Promise.all([p.waitForEvent('download'),p.click('#nw-file-save')]);
   const updated=fs.readFileSync(await d.path());assert(JSON.parse(updated).project.world.entities.some(e=>e.payload?.label==='Browser Cottage'));
-  fs.writeFileSync(path.join(folder,ff?'firefox.json':'browser.json'),updated);
+  fs.writeFileSync(path.join(folder,'browser.json'),updated);
   assert.deepEqual(faults,[]);
-  console.log('PASS offline standalone',ff?'Firefox':'Chromium',b.version(),'read the Electron save, edited and saved a changed project');
+  console.log('PASS offline standalone','Chromium',b.version(),'read the Electron save, edited and saved a changed project');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

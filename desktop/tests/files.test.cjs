@@ -45,8 +45,22 @@ test('refuse non-map data, protected destinations, links and invalid UTF-8',asyn
  const {dir,file,disk}=await setup(t);
  await assert.rejects(store({protectedFolders:[dir]}).destination(file));
  await assert.rejects(disk.destination(path.join(dir,'bad.exe')));
- const link=path.join(dir,'link.json');await io.symlink(file,link);
- await assert.rejects(disk.read(link));await assert.rejects(disk.write(link,text,null,()=>true));
+ const link=path.join(dir,'link.json');
+ try{await io.symlink(file,link)}
+ catch(error){
+  // Windows can forbid file symlinks without Developer Mode. Still exercise
+  // a real NTFS reparse point and independently test the link bit below.
+  if(process.platform!=='win32'||error.code!=='EPERM')throw error;
+  const target=path.join(dir,'target');
+  await io.mkdir(target);await io.symlink(target,link,'junction');
+ }
+ assert((await io.lstat(link)).isSymbolicLink());
+ await assert.rejects(disk.read(link),/target/);
+ await assert.rejects(disk.write(link,text,null,()=>true),/target/);
+ const flagged=store({io:{...io,lstat:async()=>({isFile:()=>true,isSymbolicLink:()=>true})}});
+ await assert.rejects(flagged.read(file),/target/);
+ await assert.rejects(flagged.write(file,text,null,()=>true),/target/);
+ assert.equal(await io.readFile(file,'utf8'),text);
  await io.writeFile(file,'{"a":1}');
  await assert.rejects(disk.write(file,text,null,()=>true));
  await io.writeFile(file,Buffer.from([0xff]));await assert.rejects(disk.read(file));

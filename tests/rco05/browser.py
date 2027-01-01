@@ -4,7 +4,6 @@ from collections import Counter
 from hashlib import sha256
 from io import BytesIO
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -323,10 +322,7 @@ def run(args, report):
     with TemporaryDirectory() as folder, sync_playwright() as pw:
         path = Path(folder).resolve()/'landscape.html'
         path.write_bytes(data)
-        opts = dict(executable_path=os.getenv(args.browser.upper()))
-        if args.browser=='chromium':
-            opts.update(args=['--disable-gpu','--disable-dev-shm-usage'])
-        browser = getattr(pw,args.browser).launch(**opts)
+        browser = common['launch'](pw,args.browser)
         report['version'] = browser.version
         context = browser.new_context(offline=True,service_workers='block',viewport=dict(width=1432,height=1000),
                                       device_scale_factor=1)
@@ -344,8 +340,7 @@ def run(args, report):
                              +common['WORKER_OBSERVER'].read_text(encoding='utf8'))
         try:
             response = page.goto(url)
-            if args.browser=='chromium':
-                require(response.body()==data,'Wrong navigation bytes')
+            require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
             exercise(page,report,args.captures)
             report.update(page.evaluate(common['LOADED']))
@@ -363,7 +358,7 @@ def run(args, report):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser',choices=['firefox','chromium'])
+    parser.add_argument('browser',choices=['chromium'])
     parser.add_argument('html',type=Path)
     parser.add_argument('sha256')
     parser.add_argument('output',type=Path)

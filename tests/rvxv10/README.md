@@ -1,5 +1,7 @@
 # Royal Velocity XV · Generation Studio
 
+The [current Chromium replay guide](../rdg05/chromium.md#fixtures-and-worker-starts) includes the equivalent on the selected editor.
+
 The build uses the existing Studio worker, with a cooperative fallback. One port holds at most one finished recipe. Terrain bytes, layout ownership and settings determine reuse. A prepared decorated archive can be consumed once. Opening it still goes through the normal editor checks. Save formats and geometry limits stay unchanged.
 
 ## Local verification
@@ -19,12 +21,10 @@ node "$t/reuse.cjs" "$PREVIOUS" baseline
 node "$t/pairs.cjs" "$PREVIOUS" "$app"
 node "$t/matched.cjs" "$PREVIOUS" "$app"
 node "$t/startup.cjs" "$app"
-for b in firefox chromium; do
-  node "$t/browser.cjs" "$b" "$app"
-  node "$t/survey.cjs" "$b" "$app"
-  node "$t/interaction.cjs" "$b" "$PREVIOUS" baseline
-  node "$t/interaction.cjs" "$b" "$app" candidate
-done
+node "$t/browser.cjs" "chromium" "$app"
+node "$t/survey.cjs" "chromium" "$app"
+node "$t/interaction.cjs" "chromium" "$PREVIOUS" baseline
+node "$t/interaction.cjs" "chromium" "$app" candidate
 ```
 
 Use a quiet machine for timings. The matched test alternates the order of ten fresh processes per build on the same 296-home map. RSS is the process high-water mark in KiB and includes the harness. The three-map run compares content on four passes through the same ordered sequence. Use totals for that workload and keep individual maps separate. The worker harness includes cloning the result, excluding browser drawing and editor startup. Cover changes use a single warm worker. Vegetation fingerprints normalize transient references to their corresponding definitions.

@@ -36,14 +36,11 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RVV-08.html
 node tests/rvv08/recorder.cjs "$app"
 node tests/rvv08/habitat.cjs "$BEFORE" "$app"
-for b in firefox chromium
-do
-  node tests/rvv08/browser.cjs "$b" "$app"
-  node tests/rvv08/interaction.cjs "$b" "$app"
-  node tests/rvv08/replay.cjs "$b" "$BEFORE" "before-$b.json"
-  node tests/rvv08/replay.cjs "$b" "$app" "after-$b.json"
-done
-node tests/rvv08/compare-trace.cjs "$TRACE" before-firefox.json after-firefox.json before-chromium.json after-chromium.json
+node tests/rvv08/browser.cjs "chromium" "$app"
+node tests/rvv08/interaction.cjs "chromium" "$app"
+node tests/rvv08/replay.cjs "chromium" "$BEFORE" "before-chromium.json"
+node tests/rvv08/replay.cjs "chromium" "$app" "after-chromium.json"
+node tests/rvv08/compare-trace.cjs "$TRACE" before-chromium.json after-chromium.json
 ```
 
 The final comparison is specific to the original recording. The replay uses a 2046 × 998 CSS window at 1.25 device scale, 4.76 px/m, 268 entities and an access-preserving building translation. A real middle-button press anchors the pointer. Synthetic moves advance 4 CSS pixels per animation callback. Four initial intervals are warm-up. The next 60 are scored. Separate interaction checks force delays for diagnostics and compare exact canvas fingerprints with the direct path. Their timings are excluded.

@@ -1,9 +1,9 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
-const [file,engine='firefox']=process.argv.slice(2);
+const [file,engine='chromium']=process.argv.slice(2);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  console.log(engine,b.version(),sha(fs.readFileSync(file)));
  try{
   const p=await b.newPage({offline:true,viewport:{width:1280,height:720},deviceScaleFactor:1.25});

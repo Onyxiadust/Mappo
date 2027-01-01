@@ -1,12 +1,12 @@
 'use strict';
-const pw=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {read,pin}=require('./maps.cjs'),{sha}=require('../rco01/common.cjs');
 // Alternate every world pair, and counterbalance the first build between
 // fresh launches. Keep this diagnosis separate from the two scored series.
 const [a,b,engine,order,repeat='5',map='Aurelis']=process.argv.slice(2);
 const inputs={A:pin(a,'A'),B:pin(b,'B')};
 (async()=>{
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
  for(let i=0;i<+repeat;i++)for(const side of (i%2?order[1]+order[0]:order)){
   const file=side==='A'?a:b,input=inputs[side],round=order;

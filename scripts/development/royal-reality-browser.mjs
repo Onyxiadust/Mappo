@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Actual mounted editing checks, retained in the existing Scout worker.
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
@@ -12,7 +13,7 @@ import {nwReadMountedArchive,nwCaptureCameraFrame,nwFramePoint} from './native-b
 const hash=x=>createHash('sha256').update(x).digest('hex');
 export const REALITY_CONTROL_IDS=Object.freeze(['numeric-rotation','numeric-resize','parcel-vertex','road-width']);
 export function verifyRealityReceipt(r,m){
- assert.equal(r.version,1);for(const key of ['source','runId','attempt','engine','sha256','inputSha256'])assert.equal(r[key],m[key]);assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256)&&/^[a-f0-9]{64}$/.test(r.inputSha256));assert(['firefox','chromium'].includes(r.engine));assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);
+ assert.equal(r.version,1);for(const key of ['source','runId','attempt','engine','sha256','inputSha256'])assert.equal(r[key],m[key]);assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256)&&/^[a-f0-9]{64}$/.test(r.inputSha256));assert(SUPPORTED_BROWSERS.includes(r.engine));assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);
  const input=buildUnitedCityDocument(4,{columns:4,capacityAudit:true});assert.deepEqual(r.trials.map(x=>x.id),realityCases(input).map(x=>x.id));for(const x of r.trials){assert.equal(x.status,'passed');for(const k of ['cancel','exactReplay'])assert.equal(x[k],true);for(const [stage,limit]of [['review',2000000],['apply',4000000]]){assert.equal(x.work[stage].limit,limit);assert.equal(x.work[stage].success,true);assert(Number.isSafeInteger(x.work[stage].spent)&&x.work[stage].spent>0&&x.work[stage].spent<=limit);}}
  const c=r.controls;assert.equal(c.chainEdits,4);assert.equal(c.chainReplays,8);assert.equal(c.chainBranch,true);assert.equal(c.chainReopened,true);assert.equal(c.buildings,2048);assert.equal(c.entities,8191);for(const key of ['canvasSelection','pan','zoom','keyboardCancel','keyboardApply','keyboardUndoRedo','reviewAtomic','cancelAtomic','focusReviewPreserved'])assert.equal(c[key],true);assert.deepEqual(c.focusActual,c.focusExpected);assert.equal(c.focusExpected.x-c.focusAccepted.x,5000);assert.equal(c.focusExpected.y,c.focusAccepted.y);assert.deepEqual(c.lifecycles.map(x=>x.id),REALITY_CONTROL_IDS);for(const x of c.lifecycles){assert.equal(x.status,'passed');for(const key of ['reviewAtomic','cancelAtomic','undoExact','redoExact','reopened'])assert.equal(x[key],true);}return true;
 }

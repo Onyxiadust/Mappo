@@ -3,7 +3,7 @@
 (() => {
   const trace = window.workerTrace = {
     batches: [], opened: 0, revoked: 0, terminated: 0, held: 0, wheel: [],
-    stale: 0, accepted: 0, errors: [], warms: 0, layers: 0, denied: 0
+    stale: 0, accepted: 0, errors: [], warms: 0, denied: 0
   };
   const urls = new Set(), pending = [], old = new WeakSet(), fresh = new WeakSet();
   let hold = true, idle, active, previous;
@@ -30,7 +30,7 @@
   };
   new MutationObserver(entries => {
     for (const e of entries) for (const node of e.addedNodes) {
-      if (node.classList?.contains('nw-camera-layer')) trace.layers++;
+      if (node.classList?.contains('nw-camera-layer')) trace.errors.push('Unexpected camera layer');
     }
   }).observe(document, {childList:true, subtree:true});
 

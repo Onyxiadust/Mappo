@@ -1,5 +1,5 @@
-// node browser.cjs before.html candidate.html firefox|chromium new-output-directory
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+// node browser.cjs before.html candidate.html chromium new-output-directory
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{join}=require('node:path');
 const [before,after,engine,out]=process.argv.slice(2);
 const src=fs.readFileSync(join(__dirname,'../../src/consolidation/elevation/examples/high-pass.js'),'utf8');
@@ -43,7 +43,7 @@ async function run(br,file,id){
  assert.deepEqual(errors,[]);await p.close();return samples;
 }
 (async()=>{
- const br=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
   const a=await run(br,before,'before'),b=await run(br,after,'after');
   for(const key of ['earth','paved','vertical'])assert.notEqual(a[key],b[key],key);

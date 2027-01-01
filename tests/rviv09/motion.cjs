@@ -55,7 +55,7 @@ async function gesture(p,map,kind,cache){
    const p=await page(br,file,viewport,mode==='trace');
    const captures=[];
    let cd;
-   if(engine==='chromium'&&mode==='trace'){
+   if(mode==='trace'){
     cd=await p.context().newCDPSession(p);
     cd.on('Tracing.dataCollected',e=>{for(const v of e.value)if(/GC|RasterTask|CompositeLayers|DrawFrame|Paint|Layout|TimeStamp|AnimationFrame|UpdateLayerTree|PrePaint/.test(v.name)&&((v.dur||0)>2000||v.name==='TimeStamp'))captures.push([v.name,v.ts,v.dur,v.pid,v.tid,v.args?.data?.message])});
     await cd.send('Tracing.start',{categories:'devtools.timeline,v8,blink.user_timing,cc,disabled-by-default-devtools.timeline',transferMode:'ReportEvents'});

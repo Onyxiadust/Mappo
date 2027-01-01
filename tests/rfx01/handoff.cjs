@@ -3,7 +3,10 @@ const assert=require('node:assert/strict');
 const {opened}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
 const file=opened(process.argv[2]);
-assert.equal(file.sha256,require('./reference.json').sha256);
+const mode=process.argv[3];
+assert(process.argv.length===3||process.argv.length===4&&mode==='--current');
+const pin=mode?require('../../scripts/development/current-preview.cjs').currentPreview().reference:require('./reference.json');
+assert.equal(file.sha256,pin.sha256);
 const {prefix,suffix}=select(file).cuts;
 const factory=new Function('globalThis','document','window','Worker','OffscreenCanvas',
  'setTimeout','clearTimeout',prefix+'return {nwTravelPyramid};'+suffix);

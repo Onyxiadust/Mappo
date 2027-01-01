@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Only the pinned Actions job runs the browser/benchmark matrix.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,appendFileSync,readFileSync,readdirSync} from 'node:fs';
@@ -10,7 +11,7 @@ import {rdEditorBuild} from './royal-dispatch-editor.mjs';
 import {rdPoolSource} from './royal-dispatch-pool.mjs';
 const env=process.env,[engine,mode]=process.argv.slice(2),out='artifacts/rd08';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-assert(['firefox','chromium'].includes(engine)&&/^pool-(scale[0-3]|controls|editor|memory)$/.test(mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&/^pool-(scale[0-3]|controls|editor|memory)$/.test(mode));
 mkdirSync(out,{recursive:true});
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
@@ -19,7 +20,7 @@ const city=waters2kInputs().document,entities=city.project.world.entities;
 const buildings=entities.filter(e=>e.kind==='building');assert.equal(buildings.length,2048);
 const sample=JSON.stringify(city),code=rdPoolSource();
 const read=path=>{try{return readFileSync(path,'utf8').trim();}catch{return null;}};
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const faults=[];
 async function tab(f){
  const p=await browser.newPage({viewport:{width:1600,height:1000},offline:true});

@@ -12,7 +12,7 @@ An edit keeps two independently restorable canvas states. For a large decoration
 
 ## Reproduce the checks
 
-Run from the source root with Node 24.24.0. The two offline browser checks also need Playwright 1.62.0 and its Firefox and Chromium installations. Set CHROMIUM to select an installed Chromium executable if needed.
+Run from the source root with Node 24.24.0. The two offline browser checks also need Playwright 1.62.0 and its Chromium installation. Set CHROMIUM to select an installed Chromium executable if needed.
 
 ```sh
 npm run build:preview
@@ -26,10 +26,8 @@ done
 for fixture in dense legacy; do
   node --expose-internals tests/rdg08/depth.cjs "$app" "$pin" "$fixture"
 done
-for engine in firefox chromium; do
-  node --expose-internals tests/rdg08/browser.cjs "$app" "$pin" "$engine"
-  node --expose-internals tests/rdg07/browser.cjs "$app" "$pin" "$engine"
-done
+node --expose-internals tests/rdg08/browser.cjs "$app" "$pin" "chromium"
+node --expose-internals tests/rdg07/browser.cjs "$app" "$pin" "chromium"
 ```
 
 The depth checks move an automatic decoration in a dense Studio world and a saved oak on the RW-14 Wildmere fixture. They test the first Undo before eviction, make 33 changes, check all 32 retained states in each direction, compare fixed-clock archives at selected steps and exercise Cancel, branching and reopen. Steps 2 through 32 must each use less than a tenth of the corresponding full endpoint. Generated map IDs and item counts can vary.

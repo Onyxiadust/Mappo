@@ -1,10 +1,11 @@
+import {NATIVE_BROWSER} from './native-browser-runtime.mjs';
 import {desktopWork,draftDocument,reviewedPreview,reviewedTool,writePreviewRoute} from './preview-push-routing.mjs';
 import {pathToFileURL} from 'node:url';
 import {fastBrowserScope} from './native-fast-scope.mjs';
 // Draft scheduling only. Fast evidence never earns native qualification credit.
 import assert from 'node:assert/strict';
 import {readFileSync,lstatSync,realpathSync} from 'node:fs';
-import {resolve,dirname,posix} from 'node:path';
+import {resolve,dirname,posix,sep} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
@@ -96,7 +97,7 @@ function routineStampUiUpdate({paths,read,readBefore,catalog}){
  }catch{return null;}
 }
 export function derivePushRoute({source,before,runId,attempt,message,paths,rangeComplete=true,catalog,read,readBefore=null,addedPaths=[]}){
- assert(sha(source));assert(typeof runId==='string'&&/^[1-9]\d*$/.test(runId));assert(typeof attempt==='string'&&/^[1-9]\d*$/.test(attempt));assert.equal(typeof message,'string');assert(Array.isArray(paths)&&paths.every(safe));assert.equal(typeof read,'function');assert.equal(catalog.version,1);const changed=[...new Set(paths)].sort(),base={version:1,kind:'native-push-route',source,before,runId,attempt,paths:changed,qualification:false},complete=reason=>({...base,mode:'complete',currentProfiles:!message.includes('[native-successor-full]'),reason,browser:false,selections:[]});
+ assert(sha(source));assert(typeof runId==='string'&&/^[1-9]\d*$/.test(runId));assert(typeof attempt==='string'&&/^[1-9]\d*$/.test(attempt));assert.equal(typeof message,'string');assert(Array.isArray(paths)&&paths.every(safe));assert.equal(typeof read,'function');assert.equal(catalog.version,1);const changed=[...new Set(paths)].sort(),base={version:2,runtime:NATIVE_BROWSER,kind:'native-push-route',source,before,runId,attempt,paths:changed,qualification:false},complete=reason=>({...base,mode:'complete',currentProfiles:!message.includes('[native-successor-full]'),reason,browser:false,selections:[]});
  if(completeQualificationRequested(message))return complete('explicit completed-batch or qualification request');
  if(!rangeComplete||!sha(before))return complete('missing or non-ancestral push comparison');
  const desktop=changed.some(desktopWork)&&changed.every(p=>desktopWork(p)||draftDocument(p));
@@ -135,7 +136,7 @@ export function derivePushRoute({source,before,runId,attempt,message,paths,range
 export function inspectPushRoute(env=process.env,root=process.cwd()){
  assert.equal(env.GITHUB_EVENT_NAME,'push');assert.equal(env.GITHUB_REF_NAME,'feature/new-world-native-foundation');const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),git=args=>execFileSync('git',['-c','safe.directory='+resolve(root),...args],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();assert.equal(event.after,env.GITHUB_SHA);assert.equal(event.ref,'refs/heads/feature/new-world-native-foundation');assert.equal(git(['rev-parse','HEAD']),env.GITHUB_SHA);assert.equal(event.head_commit.id,env.GITHUB_SHA);const message=git(['show','-s','--format=%B','HEAD']);assert.equal(message.trim(),event.head_commit.message.trim());let rangeComplete=sha(event.before),paths=[];
  if(rangeComplete)try{git(['merge-base','--is-ancestor',event.before,env.GITHUB_SHA]);paths=parseChangedPaths(execFileSync('git',['-c','safe.directory='+resolve(root),'diff','--name-status','-z','--find-renames',event.before,env.GITHUB_SHA],{cwd:root,encoding:'utf8'}));}catch{rangeComplete=false;}
- const read=p=>{assert(safe(p));assert(realpathSync(resolve(root,p)).startsWith(realpathSync(root)+'/'),'Escaped route dependency');assert(lstatSync(resolve(root,p)).isFile(),'Non-file route dependency');return readFileSync(resolve(root,p),'utf8');},catalog=JSON.parse(read('scripts/development/native-fast-catalog.json'));const readBefore=p=>{assert(safe(p));const row=git(['ls-tree',event.before,'--',p]);assert(/^100644 blob [a-f0-9]{40}\t/.test(row),'Before metadata is not a regular tracked blob');return execFileSync('git',['-c','safe.directory='+resolve(root),'show',event.before+':'+p],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});};let addedPaths=[];if(rangeComplete)try{addedPaths=git(['diff','--name-only','--diff-filter=A','-z',event.before,env.GITHUB_SHA]).split('\0').filter(Boolean);}catch{rangeComplete=false;}return derivePushRoute({source:env.GITHUB_SHA,before:event.before,runId:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,message,paths,rangeComplete,catalog,read,readBefore,addedPaths});
+ const read=p=>{assert(safe(p));assert(realpathSync(resolve(root,p)).startsWith(realpathSync(root)+sep),'Escaped route dependency');assert(lstatSync(resolve(root,p)).isFile(),'Non-file route dependency');return readFileSync(resolve(root,p),'utf8');},catalog=JSON.parse(read('scripts/development/native-fast-catalog.json'));const readBefore=p=>{assert(safe(p));const row=git(['ls-tree',event.before,'--',p]);assert(/^100644 blob [a-f0-9]{40}\t/.test(row),'Before metadata is not a regular tracked blob');return execFileSync('git',['-c','safe.directory='+resolve(root),'show',event.before+':'+p],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});};let addedPaths=[];if(rangeComplete)try{addedPaths=git(['diff','--name-only','--diff-filter=A','-z',event.before,env.GITHUB_SHA]).split('\0').filter(Boolean);}catch{rangeComplete=false;}return derivePushRoute({source:env.GITHUB_SHA,before:event.before,runId:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,message,paths,rangeComplete,catalog,read,readBefore,addedPaths});
 }
 
 export function currentProfilesRequested(env=process.env){return inspectPushRoute(env).currentProfiles===true;}

@@ -2,7 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -300,10 +299,7 @@ def run(args, report):
         historical = args.reference_html.read_bytes()
         require(sha256(historical).hexdigest()==REFERENCE,'Wrong historical HTML')
     with TemporaryDirectory() as folder, sync_playwright() as pw:
-        opts = dict(executable_path=os.getenv(args.browser.upper()))
-        if args.browser=='chromium':
-            opts.update(args=['--disable-gpu','--disable-dev-shm-usage'])
-        browser = getattr(pw,args.browser).launch(**opts)
+        browser = common['launch'](pw,args.browser)
         report['version'] = browser.version
         errors = report['errors'] = []
         requests = report['externalRequests'] = []
@@ -327,8 +323,7 @@ def run(args, report):
             page.add_init_script(script=common['OBSERVE_MOUNT']+init)
             try:
                 response = page.goto(url)
-                if args.browser=='chromium':
-                    require(response.body()==content,'Wrong navigation bytes')
+                require(response.body()==content,'Wrong navigation bytes')
                 require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
                 check(page, row)
                 row.update(page.evaluate(common['LOADED']))
@@ -356,8 +351,6 @@ def run(args, report):
                 visit('blocked' if blocked else 'live', data,
                       'window.denyGround='+json.dumps(blocked)+';\n'+init,
                       lambda page,row:exercise(page,row,blocked,args.sha256))
-            if args.browser=='firefox':
-                require(report['live']['trace']['layers']>0, 'No live transform layer')
             for field in ('frames','camera'):
                 for label,value in report['blocked'][field].items():
                     require(report['live'][field][label]==value, 'Fallback diverged at '+label)
@@ -367,7 +360,7 @@ def run(args, report):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser',choices=['firefox','chromium'])
+    parser.add_argument('browser',choices=['chromium'])
     parser.add_argument('html',type=Path)
     parser.add_argument('sha256')
     parser.add_argument('output',type=Path)

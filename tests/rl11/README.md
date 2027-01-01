@@ -30,11 +30,9 @@ set -eu
 npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-11.html
-for e in firefox chromium; do
-  node tests/rl11/journey.cjs "$f" "$e"
-  node tests/rl11/layout.cjs "$f" "$e"
-  ENGINE="$e" node tests/rl10/editing.cjs "$f"
-done
+node tests/rl11/journey.cjs "$f" "chromium"
+node tests/rl11/layout.cjs "$f" "chromium"
+ENGINE="chromium" node tests/rl10/editing.cjs "$f"
 ```
 
 The journey uses visible controls and read-only public state checks. It verifies a moved building, vertex mode and context actions, a new terrain band, an exact project round trip across fresh profiles, a PNG download, remapping Q/V to J/K and using a freshly generated world. Layout coverage spans 390 to 3440 CSS pixels at an emulated 1.25 pixel ratio. Short windows allow vertical scrolling inside the guide. Narrow-window checks cover guide and header access only. The editing suite separately checks cancellation and undo/redo. These were automated Linux checks in Firefox and Chromium.

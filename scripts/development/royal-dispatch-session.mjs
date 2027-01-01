@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // RD-03D is run only on the approved GitHub Actions branch.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,appendFileSync,mkdirSync} from 'node:fs';
@@ -16,7 +17,7 @@ const env=process.env;
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
 const [engine,mode]=process.argv.slice(2);
-assert(['firefox','chromium'].includes(engine)&&['direct','edit'].includes(mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&['direct','edit'].includes(mode));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 const out=authority?'artifacts/rd04d':'artifacts/rd03d';
 mkdirSync(out,{recursive:true});
@@ -37,7 +38,7 @@ const sequence=[
  [0,'fit',.25,true],[1,'focus-selection',.25,true],[2,'pan',.25,true],
  [3,'zoom-out',.25,true],[4,'fit',.25,true],[5,'zoom-in',.25,true]
 ];
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
  engine,mode,version:browser.version(),standard:rdBaseline,pilot:hash(html),fixture:hash(doc),ids};
 const candidate=out+'/MappoStudio-RD04D.html',city=out+'/Mappo-RD04D-City.mappo.json';

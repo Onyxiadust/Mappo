@@ -2,7 +2,7 @@
 
 Use Node 24 with the same pinned parser and canvas dependencies as RCO-05. These tests execute the selected local editor in memory. Supply only trusted, independently verified files.
 
-Run from the repository root. Set `RDA20` and `REF` to the sealed RDA-20 and RRS-05 editors. Set `C` to the private camera build, `H` to its verified SHA-256 and `E` to a fresh evidence directory. Run one editor at a time.
+Run from the repository root. Set `RDA20` and `REF` to the sealed RDA-20 and RRS-05 editors. Keep the verified MappoStudio-RRS-05.html beside RDA-20. Set `C` to the camera build or the selected preview, `H` to its verified SHA-256 and `E` to a fresh evidence directory. Run one editor at a time.
 
 ```sh
 REFERENCE_SHA=f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a
@@ -10,13 +10,13 @@ node --expose-internals tests/rco06/rv4.cjs "$RDA20" "$REF" "$REFERENCE_SHA" "$E
 node --expose-internals tests/rco06/rv4.cjs "$RDA20" "$C" "$H" "$E/rv4-candidate.json"
 ```
 
-The first report calibrates the test adapter. The second exercises the direct build. The two reports should match apart from the mode and candidate digest. The runner rejects any other historical stage and refuses to overwrite evidence.
+The first report calibrates the test adapter. The second exercises the direct build. Both reports must produce the same frozen transcript. The active report additionally identifies eleven live probes and two historical controls. The runner rejects any other historical stage and refuses to overwrite evidence.
 
 ## Why an adapter is necessary
 
-The thirteen RV4 probes in the maintained performance regression suite use old comment markers, whitespace and a single function wrapper to extract the code under test. Those boundaries disappear during consolidation. The adapter resolves actual declarations by scope and name in the inline editor. Navigation and cliff rendering still execute inside the application factory with its original startup order. The camera layer must match the complete syntax tree of the old fixture before its emitted code runs.
+The thirteen RV4 probes in the maintained performance regression suite use old comment markers, whitespace and a single function wrapper to extract the code under test. Those boundaries disappear during consolidation. The adapter resolves actual declarations by scope and name in the inline editor. Navigation and cliff rendering still execute inside the application factory with its original startup order. Historical layer code must match the complete syntax tree of the old fixture before it runs. The current editor has no such layer. Its movement probe observes real foreground and background document copies. The two absent controls, boundary-check and layer, run only on the separately authenticated RRS-05 file. The report labels those observations as historical.
 
-Each original probe runs in a separate process. Only its candidate code selectors change in memory. The tests verify the suite digest and every assertion expression. The RV4 transcript must match the original RDA-20 versus RRS-05 output byte for byte, including conditional checks. To reproduce that transcript, run `node tests/rrs/performance/regression.cjs "$RDA20" "$REF"` and take the bytes from the start of the `rv4/spike-check` line up to the start of the `rv5/compare-ink` line. The two RV5 probes are outside this stage.
+Each original probe runs in a separate process. The adapter selects the relevant code and binds the document-copy observer in memory. The tests verify the suite digest and every assertion expression. The RV4 transcript must match the original RDA-20 versus RRS-05 output byte for byte, including conditional checks. To reproduce that transcript, run `node tests/rrs/performance/regression.cjs "$RDA20" "$REF"` and take the bytes from the start of the `rv4/spike-check` line up to the start of the `rv5/compare-ink` line. The two RV5 probes are outside this stage.
 
 ## Additional checks
 

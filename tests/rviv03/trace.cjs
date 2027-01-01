@@ -1,11 +1,11 @@
 // Count clean captures on the verified file. Pixel reads are excluded from timing trials.
 'use strict';
-const assert=require('node:assert/strict'),pw=require('playwright'),{pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs'),{pathToFileURL}=require('node:url');
 const [file,engine,side]=process.argv.slice(2);
 const pin=side==='A'?require('../rviv02/reference.json').sha256:require('./reference.json').sha256;
 assert.equal(require('../rco01/common.cjs').opened(file).sha256,pin);
 (async()=>{
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
   const p=await br.newPage({offline:true,deviceScaleFactor:side==='matrix'?1.25:1,viewport:{width:1440,height:900}});
   const errors=[];p.on('crash',()=>errors.push('crash'));p.on('pageerror',e=>errors.push(e.message));

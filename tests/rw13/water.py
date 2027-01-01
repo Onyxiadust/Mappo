@@ -19,12 +19,12 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         path = Path(tmp)/'blank.html'
         path.write_text('<!doctype html><title>Water test</title>')
-        for engine in ('chromium','firefox'):
-            b = launch(pw, engine)
-            try:
-                page = b.new_page(offline=True,service_workers='block')
-                page.goto(path.as_uri())
-                results[engine] = dict(version=b.version, **page.evaluate(run, source))
-            finally:
-                b.close()
+        engine = 'chromium'
+        b = launch(pw, engine)
+        try:
+            page = b.new_page(offline=True,service_workers='block')
+            page.goto(path.as_uri())
+            results[engine] = dict(version=b.version, **page.evaluate(run, source))
+        finally:
+            b.close()
     print(json.dumps(results))

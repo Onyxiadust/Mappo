@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/native/**'
       - 'scripts/development/native-standalone.mjs'
+      - 'scripts/development/native-browser-policy.mjs'
+      - 'scripts/development/native-browser-runtime.mjs'
       - 'scripts/development/native-browser-qa.mjs'
       - 'scripts/development/native-browser-helpers.mjs'
       - 'scripts/development/native-browser-scout.mjs'

@@ -142,13 +142,13 @@ def replay(folder):
     initial=read('initial/performance')
     assert digest((folder/'initial/performance.json').read_bytes())=='5b58260d2fb36fbe65d2598792ae40a9574ba983b6d49fc84ac228184c634072'
     assert initial['hashes']['candidate']['sha256']==repair['before']
-    perf['verify'](initial,initial['hashes'])
+    perf['verify'](initial,initial['hashes'],historical=True)
     assert not initial['passed'] and len(initial['blocked'])==4
     assert read('initial/steady')['incomplete']
     import qualification
     timing=read('qualification')
     assert timing['hashes']['candidate']['sha256']==H and timing['hashes']['reference']['sha256']==OLD
-    qualification.verify(timing,timing['hashes'],dict(sha256=H,bytes=receipt['bytes']),folder/'qualification.arms')
+    qualification.verify(timing,timing['hashes'],dict(sha256=H,bytes=receipt['bytes']),folder/'qualification.arms',historical=True)
     print('Initial Firefox flags preserved. Repaired product checked separately.')
     resource=runpy.run_path(str(HERE/'build_resources.py'))
     builds=read('build-resources')

@@ -67,7 +67,42 @@ const split=[
  ['tests/native-workbench-kingdoms.test.js',1],
  ['tests/native-workbench-serpentine.test.js',1],
 ];
+// Preserve the same file, position, and Fast/deferred policy for each
+// renamed Chromium test when checking the fixed and push-parent catalogs.
+const chromiumTitles=[
+ ['tests/native-browser-tiers.test.js',
+  'Scout evidence requires both actual browser identities and every explicit witness',
+  'Scout evidence requires one Chromium result and every explicit witness'],
+ ['tests/native-current-engine.test.js',
+  'Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates',
+  'Current browser gate retains three core workers and requires all Chromium lanes without omissions or duplicates'],
+ ['tests/native-current-engine.test.js',
+  'Current aggregate binds all five active receipts and rejects false green substitutions',
+  'Current aggregate binds all three active receipts and rejects false green substitutions'],
+ ['tests/native-workbench.test.js',
+  'Firefox placement | cancel during startup reuses the worker and checks only the latest tool',
+  'Worker placement | cancel during startup reuses the worker and checks only the latest tool'],
+ ['tests/native-workbench.test.js',
+  'Firefox placement | map changes reload the isolated host and ignore old collision results',
+  'Worker placement | map changes reload the isolated host and ignore old collision results'],
+ ['tests/native-palette-rp10.test.js',
+  'RE-14 preserves the 13 original and 10 RP-10 lanes within 100 workers',
+  'RE-14 preserves seven core and session lanes and all five RP-10 lanes'],
+ ['tests/native-palette-rp10.test.js',
+  'RP-10 report counts272 actual transactions separately from pressure physics and refusals',
+  'RP-10 report counts 136 actual transactions separately from pressure physics and refusals'],
+];
 function redistribute(catalog){
+ for(const [file,before,after] of chromiumTitles){
+  const suite=catalog.suites.find(s=>s.file===file);
+  if(!suite)continue;
+  for(const names of [suite.fast,suite.deferred]){
+   const index=names.indexOf(before);
+   if(index<0)continue;
+   assert(!names.includes(after),'Duplicate renamed test in '+file);
+   names[index]=after;
+  }
+ }
  if(catalog.suites.some(s=>s.file===split[0][0]))return catalog;
  const work=catalog.suites.find(s=>s.file==='tests/native-workbench.test.js');
  const titles=work.fast.splice(222);

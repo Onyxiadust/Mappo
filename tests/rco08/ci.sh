@@ -2,6 +2,12 @@
 # generated in the harness, outside the exported product build tree.
 set -euo pipefail
 suite=${1:?supply a suite}
+[[ $# == 1 ]] || { echo "Expected one direct suite" >&2; exit 2; }
+# Reject retired, malformed and unregistered selections before running a build.
+node --input-type=module -e '
+  import {directSuites} from "./scripts/development/preview-push-routing.mjs";
+  if (!directSuites.includes(process.argv[1])) throw Error("Unknown direct preview suite");
+' -- "$suite"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 out="$work/evidence"
@@ -44,20 +50,20 @@ case "$suite" in
       node --expose-internals tests/rdg06/depth.mjs "$app" 2048 "$digit"
     done
     exit 0 ;;
-  undo-firefox|undo-chromium)
+  undo-chromium)
     node --expose-internals tests/rdg06/browser.cjs "$app" "$pin" "${suite#undo-}"
     exit 0 ;;
   scatter)
     node --expose-internals tests/rdg06b/scatter.cjs "$app" "$pin"
     exit 0 ;;
-  scatter-firefox|scatter-chromium)
+  scatter-chromium)
     node tests/rdg06b/browser.cjs "$app" "$pin" "${suite#scatter-}"
     exit 0 ;;
   props)
     node --expose-internals tests/rdg07/storage.cjs "$app" "$pin"
     node --expose-internals tests/rdg07/props.cjs "$app" "$pin"
     exit 0 ;;
-  props-firefox|props-chromium)
+  props-chromium)
     node --expose-internals tests/rdg07/browser.cjs "$app" "$pin" "${suite#props-}"
     exit 0 ;;
   history-dense|history-legacy)
@@ -67,13 +73,13 @@ case "$suite" in
     node --test tests/rdg08/accounting.mjs
     node --expose-internals tests/rdg08/mixed.cjs "$app" "$pin"
     exit 0 ;;
-  history-firefox|history-chromium)
+  history-chromium)
     node --expose-internals tests/rdg08/browser.cjs "$app" "$pin" "${suite#history-}"
     exit 0 ;;
   rdg10-brush-wild|rdg10-brush-harvest)
     node --expose-internals tests/rdg10/brush.cjs "$app" "$pin" "${suite#rdg10-brush-}"
     exit 0 ;;
-  rdg10-brush-firefox|rdg10-brush-chromium)
+  rdg10-brush-chromium)
     node --expose-internals tests/rdg10/brush-browser.cjs "$app" "$pin" "${suite#rdg10-brush-}"
     exit 0 ;;
   rdg10-capacity)
@@ -88,7 +94,7 @@ case "$suite" in
   rdg11-crown)
     node --expose-internals tests/rdg11/crown.cjs "$app" "$pin"
     exit 0 ;;
-  rw16-studio-firefox|rw16-studio-chromium)
+  rw16-studio-chromium)
     node --test tests/rw16/recipe.test.mjs
     node --expose-internals tests/rw16/studio.cjs "$app" "$pin" "${suite#rw16-studio-}"
     exit 0 ;;
@@ -97,79 +103,80 @@ case "$suite" in
     node --expose-internals tests/rw17/name.cjs "$app" "$pin"
     node --expose-internals tests/rw17/capacity.cjs "$app" "$pin"
     exit 0 ;;
-  rw17-save-firefox|rw17-save-chromium)
+  rw17-save-chromium)
     node --expose-internals tests/rw17/browser.cjs "$app" "$pin" "${suite#rw17-save-}"
     node --expose-internals tests/rw17/studio.cjs "$app" "$pin" "${suite#rw17-save-}"
     exit 0 ;;
-  rst14c-browser-firefox|rst14c-browser-chromium)
+  rst14c-browser-chromium)
     engine=${suite#rst14c-browser-}
     node tests/rst14c/studio.cjs "$engine" "$app"
     node tests/rst14c/diagnostics.cjs "$app" "$engine"
+    node tests/rsc01/browser.cjs "$engine" "$app" --current
     exit 0 ;;
   batch16-bounds)
     node --expose-internals tests/batch16/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch16-export-firefox|batch16-export-chromium)
+  batch16-export-chromium)
     node --expose-internals tests/batch16/browser.cjs "$app" "$pin" "${suite#batch16-export-}"
     exit 0 ;;
   batch15-placement)
     node --expose-internals tests/batch15/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch15-cards-firefox|batch15-cards-chromium)
+  batch15-cards-chromium)
     node --expose-internals tests/batch15/browser.cjs "$app" "$pin" "${suite#batch15-cards-}"
     exit 0 ;;
   batch14-routing)
     node --expose-internals tests/batch14/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch14-controls-firefox|batch14-controls-chromium)
+  batch14-controls-chromium)
     node --expose-internals tests/batch14/browser.cjs "$app" "$pin" "${suite#batch14-controls-}"
     exit 0 ;;
   batch13-appearance)
     node --expose-internals tests/batch13/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch13-themes-firefox|batch13-themes-chromium)
+  batch13-themes-chromium)
     node --expose-internals tests/batch13/browser.cjs "$app" "$pin" "${suite#batch13-themes-}"
     exit 0 ;;
   batch12-history)
     node --expose-internals tests/batch12/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch12-images-firefox|batch12-images-chromium)
+  batch12-images-chromium)
     node --expose-internals tests/batch12/browser.cjs "$app" "$pin" "${suite#batch12-images-}"
     exit 0 ;;
   batch11-survey)
     node --expose-internals tests/batch11/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch11-terrain-firefox|batch11-terrain-chromium)
+  batch11-terrain-chromium)
     node --expose-internals tests/batch11/browser.cjs "$app" "$pin" "${suite#batch11-terrain-}"
     exit 0 ;;
   batch10-sites)
     node --expose-internals tests/batch10/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch10-roads-firefox|batch10-roads-chromium)
+  batch10-roads-chromium)
     node --expose-internals tests/batch10/browser.cjs "$app" "$pin" "${suite#batch10-roads-}"
     exit 0 ;;
   batch09-trees)
     node --expose-internals tests/batch09/world.cjs "$app" "$pin"
     exit 0 ;;
-  batch09-grove-firefox|batch09-grove-chromium)
+  batch09-grove-chromium)
     node --expose-internals tests/batch09/browser.cjs "$app" "$pin" "${suite#batch09-grove-}"
     exit 0 ;;
   batch08-census|batch08-markers|batch08-water)
     node --expose-internals tests/batch08/world.cjs "$app" "$pin" "${suite#batch08-}"
     exit 0 ;;
-  batch08-studio-firefox|batch08-studio-chromium)
+  batch08-studio-chromium)
     node --expose-internals tests/batch08/browser.cjs "$app" "$pin" "${suite#batch08-studio-}"
     exit 0 ;;
   batch07-small|batch07-1024|batch07-2048)
     node --expose-internals tests/batch07/crown.cjs "$app" "$pin" "${suite#batch07-}"
     exit 0 ;;
-  batch07-packs-firefox|batch07-packs-chromium)
+  batch07-packs-chromium)
     node --expose-internals tests/batch07/browser.cjs "$app" "$pin" "${suite#batch07-packs-}"
     exit 0 ;;
   batch06-transport)
     node --expose-internals tests/batch06/transport.cjs "$app" "$pin"
     exit 0 ;;
-  batch06-yards-firefox|batch06-yards-chromium)
+  batch06-yards-chromium)
     node --expose-internals tests/batch06/browser.cjs "$app" "$pin" "${suite#batch06-yards-}"
     exit 0 ;;
   batch05-towns)
@@ -179,46 +186,51 @@ case "$suite" in
   batch05-lake)
     node --expose-internals tests/batch05/bounds.cjs "$app" "$pin" lake
     exit 0 ;;
-  batch05-geometry-firefox|batch05-geometry-chromium)
+  batch05-geometry-chromium)
     node --expose-internals tests/batch05/browser.cjs "$app" "$pin" "${suite#batch05-geometry-}"
     exit 0 ;;
   batch04-water|batch04-sequence|batch04-plateaus)
     node --expose-internals tests/batch04/world.cjs "$app" "$pin" "${suite#batch04-}"
     exit 0 ;;
-  batch04-studio-firefox|batch04-studio-chromium)
+  batch04-studio-chromium)
     node --expose-internals tests/batch04/browser.cjs "$app" "$pin" "${suite#batch04-studio-}"
     exit 0 ;;
   batch03-history)
     node --expose-internals tests/batch03/history.cjs "$app" "$pin"
     node --expose-internals tests/batch03/groves.cjs "$app" "$pin"
     exit 0 ;;
-  batch03-groves-firefox|batch03-groves-chromium)
+  batch03-groves-chromium)
     node --expose-internals tests/batch03/browser.cjs "$app" "$pin" "${suite#batch03-groves-}"
     node --expose-internals tests/batch03/birch.cjs "$app" "$pin" "${suite#batch03-groves-}"
     exit 0 ;;
-  decor-firefox|decor-chromium)
+  decor-chromium)
     python3 -Bu tests/rw08/browser.py "${suite#decor-}" "$app" "$out/$suite"
+    python3 -Bu tests/rco04/tiles.py "$app" "$pin" "$out/$suite/browser.json" "$out/$suite/tiles.json"
     exit 0 ;;
-  valleys-firefox|valleys-chromium)
+  valleys-chromium)
     python3 -Bu tests/rw07/valleys.py "${suite#valleys-}" "$app" "$out/$suite"
     exit 0 ;;
-  contours-firefox|contours-chromium)
+  contours-chromium)
     python3 -Bu tests/rw06/open.py "${suite#contours-}" "$app" "$out/$suite.json"
     python3 -Bu tests/rw06/loaded.py "${suite#contours-}" "$app" "$out/$suite"
     exit 0 ;;
-  layers-firefox|layers-chromium)
+  layers-chromium)
     python3 -Bu tests/rw05/layers.py "${suite#layers-}" "$app" "$out/$suite"
     python3 -Bu tests/rw05/pan.py "${suite#layers-}" "$app" "$out/$suite/pan.json"
     exit 0 ;;
-  startup-firefox|startup-chromium)
-    flags=()
-    if [[ "$suite" == startup-firefox ]]; then flags=(--blocked); fi
-    python3 -Bu tests/rw04/startup.py "${suite#startup-}" "$app" "$out/$suite.json" "${flags[@]}"
+  startup-chromium)
+    python3 -Bu tests/rw04/startup.py chromium "$app" "$out/$suite-worker.json"
+    python3 -Bu tests/rw04/startup.py chromium "$app" "$out/$suite-idle.json" --blocked
+    python3 -B tests/rw04/evidence.py "$app" "$pin" "$out/$suite-worker.json" "$out/$suite-idle.json"
     exit 0 ;;
-  rivers-firefox|rivers-chromium)
+  rivers-chromium)
     python3 -Bu tests/rw03/rivers.py "${suite#rivers-}" "$app" "$out/$suite.json"
     exit 0 ;;
-  zoom-firefox|zoom-chromium)
+  zoom-chromium)
+    python3 -Bu tests/rw09/first-motion.py chromium "$app" "$out/first-motion.json"
+    python3 -Bu tests/rw10/settle.py chromium "$app" "$out/settle.json" --current
+    python3 -Bu tests/rw11/priority.py "$app" "$out/priority.json" --current
+    python3 -Bu tests/rw12/artwork.py chromium "$app" "$out/artwork.json" --current
     python3 -Bu tests/rw02/zoom.py "${suite#zoom-}" "$app" "$pin" "$out/$suite.json"
     exit 0 ;;
   isolation)
@@ -236,7 +248,7 @@ case "$suite" in
     python3 -Bu tests/rco08/build_resources.py "$src" "$out/build-resources.json"
     python3 -Bu tests/rco08/build_resources.py "$src" "$out/build-resources.json" --verify
     exit 0 ;;
-  firefox|chromium)
+  chromium)
     python3 -Bu tests/rco08/browser.py "$suite" "$app" "$pin" "$out/A/browser-$suite.json" --behavior
     python3 -B tests/rdg05/behavior_controls.py "$out/A/browser-$suite.json"
     exit 0 ;;

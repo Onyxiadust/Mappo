@@ -31,15 +31,16 @@ def flags_for(group, alerts):
     return [dict(f, scope=group) for f in alerts]
 
 
-def score(engine, arms, n, marks):
+def score(engine, arms, n, marks, *, historical=False):
+    transition_engine = steady.HISTORICAL_ENGINE if historical else steady.ENGINE
     for arm in arms:
         for name, case in arm['cases'].items():
-            assert ('transition' in case) == (engine == steady.ENGINE and name == steady.CASE)
-    if engine == steady.ENGINE:
+            assert ('transition' in case) == (engine == transition_engine and name == steady.CASE)
+    if engine == transition_engine:
         # The matched view also contains both wheel-to-switch totals. The
         # inclusive view adds the transition observations exactly once.
-        summary, alerts = steady.assess(arms, n, marks)
-        inclusive, extra_alerts = combined.inclusive(arms)
+        summary, alerts = steady.assess(arms, n, marks, historical=historical)
+        inclusive, extra_alerts = combined.inclusive(arms, historical=historical)
         flags = []
         for f in alerts:
             scope = 'mixed' if f['case'] != steady.CASE else (
@@ -47,11 +48,11 @@ def score(engine, arms, n, marks):
             flags.append(dict(f, scope=scope))
         flags.extend(flags_for('inclusive', extra_alerts))
     else:
-        summary, alerts = mixed.aggregate(engine, arms, n, marks)
+        summary, alerts = mixed.aggregate(engine, arms, n, marks, historical=historical)
         flags = flags_for('mixed', alerts)
         inclusive = None
     for case, data in summary.items():
-        transition = engine == steady.ENGINE and case == steady.CASE
+        transition = engine == transition_engine and case == steady.CASE
         for build in APPS:
             stats = data[build]
             assert set(stats) == set(METRICS).union(EXTRA if transition else ())
@@ -74,11 +75,12 @@ def failures(sessions):
     return [list(key) for key, count in counts.items() if count >= 2]
 
 
-def engines_for(n, sessions):
+def engines_for(n, sessions, *, historical=False):
+    roster = tuple(mixed.HISTORICAL_VERSIONS) if historical else ENGINES
     if n == 1:
-        return ENGINES
+        return roster
     names = {f['engine'] for f in sessions[0]['flags']}
-    return tuple(e for e in (ENGINES[::-1] if n == 2 else ENGINES) if e in names)
+    return tuple(e for e in (roster[::-1] if n == 2 else roster) if e in names)
 
 
 def arm_name(n, engine, index, arm):
@@ -91,7 +93,10 @@ def arm_digest(arm):
     return camera.digest(data.encode())
 
 
-def prerequisite(arms, n, engine, pair, attempt, marks):
+def prerequisite(arms, n, engine, pair, attempt, marks, *, historical=False):
+    versions = mixed.HISTORICAL_VERSIONS if historical else mixed.VERSIONS
+    transition_engine = steady.HISTORICAL_ENGINE if historical else steady.ENGINE
+    assert engine in versions, 'Unexpected browser'
     """Only raw presentation counts can invalidate a pair. Never inspect timing flags here."""
     assert 1 <= attempt <= MAX_ATTEMPTS and pair in (0,1)
     expected = mixed.order(n)[2*pair:2*pair+2]
@@ -99,14 +104,14 @@ def prerequisite(arms, n, engine, pair, attempt, marks):
     poses, switches, counts, differences = {}, {}, {}, []
     for a in arms:
         build = a['build']
-        assert a['terminated'] is True and a['version'] == mixed.VERSIONS[engine]
+        assert a['terminated'] is True and a['version'] == versions[engine]
         assert a['pair'] == pair and a['attempt'] == attempt
         assert a['sha256'] == marks[build]['sha256'] and a['startupMs'] > 0
         mixed.memory(a)
         assert list(a['cases']) == list(mixed.FIXTURES)
         assert a['cases']['west']['revision'] > a['cases']['old']['revision']
         for name, case in a['cases'].items():
-            special = engine == steady.ENGINE and name == steady.CASE
+            special = engine == transition_engine and name == steady.CASE
             assert ('transition' in case) == special
             mixed.samples(case, name, pair, poses, switches)
             if not special:
@@ -180,7 +185,7 @@ def make_report(apps, marks, preview, folder):
             with camera.sync_playwright() as pw:
                 driver, = camera.psutil.Process().children()
                 for pair in (0,1):
-                    arms.extend(collect_pair(driver, getattr(pw, engine), n, pair,
+                    arms.extend(collect_pair(driver, pw.chromium, n, pair,
                                              apps, marks, folder, report, session))
             summary, inclusive, flags = score(engine, arms, n, marks)
             session['arms'][engine] = arms
@@ -195,10 +200,11 @@ def make_report(apps, marks, preview, folder):
     return dict(report, finished=camera.now(), blocked=blocked, passed=not blocked)
 
 
-def verify(report, marks, preview, folder):
+def verify(report, marks, preview, folder, *, historical=False):
+    versions = mixed.HISTORICAL_VERSIONS if historical else mixed.VERSIONS
     assert report['format'] == 1 and report['preview'] == preview and report['hashes'] == marks
     assert report['fixtures'] == mixed.INFO and report['targetHash'] == mixed.POINT_HASH
-    assert report['versions'] == mixed.VERSIONS and report['probe'] == camera.digest(camera.PROBE.read_bytes())
+    assert report['versions'] == versions and report['probe'] == camera.digest(camera.PROBE.read_bytes())
     assert report['rounds'] == 4 and report['warmupsPerLaunch'] == 1
     settings = camera.settings()
     for k in ('viewport','dpr','events','spacingSeconds','samples'):
@@ -208,7 +214,7 @@ def verify(report, marks, preview, folder):
     expected, reasons, processes = {}, {}, set()
     previous = None
     for n, session in enumerate(sessions, 1):
-        names = engines_for(n, sessions)
+        names = engines_for(n, sessions, historical=historical)
         assert session['number'] == n and tuple(session['arms']) == names
         results, inclusive, alerts = {}, {}, []
         rejected = iter(session['unmatched'])
@@ -221,7 +227,7 @@ def verify(report, marks, preview, folder):
                 for attempt in range(1,last+1):
                     failed = next(rejected) if attempt < last else None
                     both = failed['arms'] if failed is not None else accepted
-                    why = prerequisite(both,n,engine,pair,attempt,marks)
+                    why = prerequisite(both,n,engine,pair,attempt,marks,historical=historical)
                     if failed is None:
                         assert why is None
                     else:
@@ -235,7 +241,7 @@ def verify(report, marks, preview, folder):
                         assert start < previous and process not in processes
                         processes.add(process)
                         expected[arm_name(n,engine,i,arm)] = arm_digest(arm)
-            results[engine], extra, flags = score(engine, arms, n, marks)
+            results[engine], extra, flags = score(engine, arms, n, marks, historical=historical)
             if extra is not None:
                 inclusive[engine] = {steady.CASE: extra}
             alerts.extend(flags)

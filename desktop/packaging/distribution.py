@@ -40,8 +40,15 @@ def digest(stream):
     return h.hexdigest()
 
 
+def is_link(file):
+    # A directory junction is a reparse point but not a Windows symlink.
+    info = file.lstat()
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def sha(file):
-    require(file.is_file() and not file.is_symlink(), 'Not a regular file')
+    require(file.is_file() and not is_link(file), 'Not a regular file')
     with file.open('rb') as stream:
         return digest(stream)
 
@@ -61,8 +68,9 @@ def clean_name(name):
 
 def inventory(folder):
     files = {}
+    require(not is_link(folder), 'Link in distribution')
     for file in folder.rglob('*'):
-        require(not file.is_symlink(), 'Link in distribution')
+        require(not is_link(file), 'Link in distribution')
         if file.is_dir():
             continue
         name = file.relative_to(folder).as_posix()

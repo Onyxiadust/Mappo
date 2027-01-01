@@ -1,10 +1,10 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 const [engine,file]=process.argv.slice(2);
 assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true,viewport:{width:1366,height:860}});
   const errors=[];
@@ -51,13 +51,11 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
   await el('local-summary').filter({hasText:'×'}).waitFor();
   console.log('Studio',await el('local-summary').textContent());
   await el('local-close').click();
-  if(engine==='chromium'){
-   assert(await p.evaluate(saved=>{
-    const preview=Mappo.world.previewLandscape({text:JSON.stringify(saved)});
-    const tags=d=>d.project.world.entities.filter(e=>['building','parcel'].includes(e.kind)).map(e=>e.payload.tags);
-    return JSON.stringify(tags(JSON.parse(preview.archive)))===JSON.stringify(tags(JSON.parse(new TextDecoder().decode(last.bytes))));
-   },saved));
-  }
+  assert(await p.evaluate(saved=>{
+   const preview=Mappo.world.previewLandscape({text:JSON.stringify(saved)});
+   const tags=d=>d.project.world.entities.filter(e=>['building','parcel'].includes(e.kind)).map(e=>e.payload.tags);
+   return JSON.stringify(tags(JSON.parse(preview.archive)))===JSON.stringify(tags(JSON.parse(new TextDecoder().decode(last.bytes))));
+  },saved));
   await el('use').click();
   if(await p.locator('#nw-replace').isVisible())await p.click('#nw-replace-discard');
   await studio.waitFor({state:'hidden'});

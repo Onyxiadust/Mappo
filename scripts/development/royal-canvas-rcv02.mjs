@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 // Focused local Canvas witnesses; never substitutes for the retained full gate.
 import assert from 'node:assert/strict';
@@ -62,7 +63,7 @@ export async function rcv02Measure(browser,engine,directory,counts=RCV01_COUNTS)
  }return result;
 }
 export async function rcv02Run(engine='chromium',mode='ui'){
- assert(['chromium','firefox'].includes(engine));const directory=resolve(root,'artifacts/royal-canvas-rcv02');await mkdir(directory,{recursive:true});const manifest=await writeNativePreview(directory),pw=await import('playwright'),browser=await pw[engine].launch({headless:true}),deadline=setTimeout(()=>{void browser.close();},900000);
+ assert(SUPPORTED_BROWSERS.includes(engine));const directory=resolve(root,'artifacts/royal-canvas-rcv02');await mkdir(directory,{recursive:true});const manifest=await writeNativePreview(directory),pw=await import('playwright'),browser=await pw.chromium.launch({headless:true}),deadline=setTimeout(()=>{void browser.close();},900000);
  try{assert(['ui','measure'].includes(mode));const result=mode==='ui'?await rcv02UiWitness(browser,engine,directory):await rcv02Measure(browser,engine,directory,process.argv[4]?[Number(process.argv[4])]:RCV01_COUNTS);result.source=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();result.standalone=manifest;result.producerSha256=hash(await readFile(new URL(import.meta.url)));await writeFile(resolve(directory,(mode==='ui'?'rcv02-ui-':'rcv02-overhead-')+engine+'.json'),JSON.stringify(result,null,2)+'\n');return result;}finally{clearTimeout(deadline);await browser.close();}
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)await rcv02Run(process.argv[2]??'chromium',process.argv[3]??'ui');

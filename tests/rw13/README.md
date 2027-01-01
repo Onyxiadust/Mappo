@@ -1,6 +1,8 @@
 # RW-13 · Water rendering
 
-Use the archived RW-13 handoff for the original comparisons below. The [current preview](../rw15/README.md) uses RW-15. With current tests, pass `--rw13` to water.cjs to verify an archived RW-13 build.
+For the [current editor](../rst17/README.md), run `bash tests/rco08/ci.sh zoom-chromium`. It runs first movement, settling, priority and artwork directly on the selected preview. The latter three standalone commands take `--current`. The archived examples below require their original source and matching HTML files.
+
+Use the archived RW-13 handoff for the original comparisons below. With current tests, pass `--rw13` to water.cjs to verify an archived RW-13 build.
 
 Open High Pass in Artistic view. Zoom out until several lakes and rivers are visible, let the overview finish, then pan back and forth. Shorelines, islands, currents, river crossings and cliff edges should keep their previous appearance. Change the style of a single water body and revisit it. Its texture should follow the edit.
 
@@ -36,17 +38,14 @@ node --expose-internals tests/rw12/shadows.cjs "$app"
 node --expose-internals tests/rw09/cache.cjs "$app" "$pin"
 node --expose-internals tests/rw10/restore.cjs "$app" "$pin"
 node --expose-internals tests/rw06/geometry.cjs "$app" "$pin" "$out/geometry.json"
-for b in firefox chromium
-do
-  python3 -Bu tests/rw12/artwork.py "$b" "$app" "$out/artwork-$b.json" --reference "$ref/RW12-artwork-$b.json"
-  python3 -Bu tests/rw10/settle.py "$b" "$app" "$out/settle-$b.json" --reference "$ref/RW12-settle-$b.json"
-  python3 -Bu tests/rw02/zoom.py "$b" "$app" "$pin" "$out/zoom-$b.json" --reference "$ref/baseline-$b.json"
-  python3 -Bu tests/rw09/first-motion.py "$b" "$app" "$out/first-$b.json"
-done
+python3 -Bu tests/rw12/artwork.py "chromium" "$app" "$out/artwork-chromium.json" --reference "$ref/RW12-artwork-chromium.json"
+python3 -Bu tests/rw10/settle.py "chromium" "$app" "$out/settle-chromium.json" --reference "$ref/RW12-settle-chromium.json"
+python3 -Bu tests/rw02/zoom.py "chromium" "$app" "$pin" "$out/zoom-chromium.json" --reference "$ref/baseline-chromium.json"
+python3 -Bu tests/rw09/first-motion.py "chromium" "$app" "$out/first-chromium.json"
 python3 -Bu tests/rw11/priority.py "$app" "$out/priority.json"
-python3 -Bu tests/rw05/pan.py firefox "$app" "$out/pan-firefox.json"
+python3 -Bu tests/rw05/pan.py chromium "$app" "$out/pan-chromium.json"
 python3 -Bu tests/rw05/layers.py chromium "$app" "$out/layers-chromium"
-python3 -Bu tests/rw04/startup.py firefox "$app" "$out/launch-firefox.json" --blocked
+python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-idle.json" --blocked
 python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-chromium.json"
 ```
 

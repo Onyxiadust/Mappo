@@ -1,4 +1,4 @@
-// node --expose-internals tests/rdg08/browser.cjs HTML SHA256 firefox|chromium [new-report-directory]
+// node --expose-internals tests/rdg08/browser.cjs HTML SHA256 chromium [new-report-directory]
 // Time real keyboard edits and toolbar clicks through the frame following the
 // editor response. Assertions and archive comparisons run outside the interval.
 'use strict';
@@ -8,10 +8,11 @@ const {readFileSync,writeFileSync,mkdirSync}=require('node:fs');
 const {join}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const os=require('node:os');
+assert([5,6].includes(process.argv.length));
 const [file,expected,engine,dir]=process.argv.slice(2);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 assert.equal(hash(readFileSync(file)),expected);
-assert(['chromium','firefox'].includes(engine));
+assert.equal(engine,'chromium');
 const viewport={width:1100,height:740};
 async function exercise(page){
  const ui=id=>page.locator('#nw-'+id);
@@ -80,8 +81,7 @@ async function exercise(page){
 }
 
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const page=await browser.newPage({offline:true,serviceWorkers:'block',viewport,deviceScaleFactor:1});
   const failures=[],url=pathToFileURL(file).href;

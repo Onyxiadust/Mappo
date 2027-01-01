@@ -23,14 +23,12 @@ npm run build:preview
 npm run verify:preview
 node tests/rvxiv01/worker.mjs
 html=artifacts/preview/MappoStudio-RVXIV-01.html
-for browser in firefox chromium; do
-  node tests/rvxiv01/resize.cjs "$browser" "$RVXIII" baseline
-  node tests/rvxiv01/resize.cjs "$browser" "$html" candidate
-  node tests/rvxiv01/resize.cjs "$browser" "$html" fallback
-  node tests/rvxiv01/fields.cjs "$browser" "$RVXIII" "$html"
-  node tests/rvxiv01/survey.cjs "$browser" "$html"
-  node tests/rvxiv01/browser.cjs "$browser" "$html"
-done
+node tests/rvxiv01/resize.cjs "chromium" "$RVXIII" baseline
+node tests/rvxiv01/resize.cjs "chromium" "$html" candidate
+node tests/rvxiv01/resize.cjs "chromium" "$html" fallback
+node tests/rvxiv01/fields.cjs "chromium" "$RVXIII" "$html"
+node tests/rvxiv01/survey.cjs "chromium" "$html"
+node tests/rvxiv01/browser.cjs "chromium" "$html"
 ```
 
 The paired resize sequence loads the same 264-building world at 2046 × 998 and device scale 1.25. It changes canvas height by 78 backing pixels, matching the observed change. Each step records animation-frame intervals for at least 400 ms and through any pending sharp render. Compare the worst gap per action within a browser. The deliberate recorder stall follows all timed steps. These are individual local observations. The original diagnostic file contains no seed or settlement geometry, so this fixture cannot reconstruct the pictured settlement.

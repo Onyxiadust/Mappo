@@ -5,8 +5,8 @@ from html.parser import HTMLParser
 import importlib.metadata
 import json
 import math
-import os
 from pathlib import Path
+import runpy
 import platform
 from statistics import median
 import sys
@@ -15,6 +15,8 @@ import time
 
 import psutil
 from playwright.sync_api import sync_playwright
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'rdg05/browser_policy.py'))
 
 
 REFERENCE = 'f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a'
@@ -165,11 +167,7 @@ def exercise(page, text, name):
 
 def trial(driver, engine, app, script_sha, text, map_name):
     errors, workers = [], []
-    options = {'executable_path': os.getenv('FIREFOX')}
-    if engine.name == 'chromium':
-        options = {'executable_path': os.getenv('CHROMIUM'),
-                   'args': ['--disable-gpu', '--disable-dev-shm-usage']}
-    browser = engine.launch(**options)
+    browser = BROWSER_POLICY['launch'](engine)
     try:
         roots = driver.children()
         assert len(roots) == 1, 'Expected one browser child of Playwright'
@@ -245,18 +243,15 @@ def main():
     with sync_playwright() as pw:
         drivers = psutil.Process().children()
         assert len(drivers)==1
-        engines = [pw.firefox, pw.chromium]
         for i in range(args.rounds):
-            for eng in (engines if i%2==0 else engines[::-1]):
-                pair = trial(drivers[0],eng,app,script_sha,text,doc['project']['world']['name'])
-                result['trials'].append(dict(round=i+1, **pair))
-                assert digest(app.read_bytes()) == args.sha256
-        for eng in engines:
-            pairs = [p for p in result['trials'] if p['engine']==eng.name]
-            result['summary'][eng.name] = {
-                state:{k:summarize([p[state][k] for p in pairs],k.endswith('MiB'))
-                    for k in pairs[0][state] if k.endswith(('Ms','MiB'))}
-                for state in ('cold','warm')}
+            pair = trial(drivers[0],pw.chromium,app,script_sha,text,doc['project']['world']['name'])
+            result['trials'].append(dict(round=i+1, **pair))
+            assert digest(app.read_bytes()) == args.sha256
+        pairs = result['trials']
+        result['summary']['chromium'] = {
+            state:{k:summarize([p[state][k] for p in pairs],k.endswith('MiB'))
+                for k in pairs[0][state] if k.endswith(('Ms','MiB'))}
+            for state in ('cold','warm')}
     with args.output.open('x',encoding='utf8') as out:
         json.dump(result,out,indent=2,allow_nan=False)
         out.write('\n')

@@ -1,7 +1,7 @@
 // Observe committed yard models in the exact offline editor. No clocks here.
 // The RVIV-14 side forces a full survey on every number undo and redo.
 'use strict';
-const fs=require('node:fs'),assert=require('node:assert/strict'),pw=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const [reference,candidate,engine]=process.argv.slice(2);
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -123,7 +123,7 @@ async function run(br,file,side){
  }finally{await p.close()}
 }
 (async()=>{
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
   const baseline=await run(br,reference,'A'),next=await run(br,candidate,'B');
   assert.deepEqual(next,baseline);

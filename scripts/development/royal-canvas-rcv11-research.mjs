@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Detached feasibility probe only. Never linked to the playable.
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
@@ -115,8 +116,8 @@ async function compare(boxes){
  }
  return result;
 }
-for(const engine of ['chromium','firefox']){
- const browser=await (await import('playwright'))[engine].launch();
+for(const engine of SUPPORTED_BROWSERS){
+ const browser=await (await import('playwright')).chromium.launch();
  try{
   const page=await browser.newPage({offline:true});
   report.browsers.push({engine,version:browser.version(),...await page.evaluate(compare,boxes)});

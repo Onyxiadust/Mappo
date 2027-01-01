@@ -1,3 +1,4 @@
+import {browserArgument} from './native-browser-policy.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,basename} from 'node:path';
@@ -112,4 +113,4 @@ export async function rcv06RoofWitness(browser,engine,directory){
  }finally{await page.close();}
 }
 export function verifyRcv06Roof(r,e){assert.equal(r.version,1);assert.equal(r.kind,'royal-canvas-rcv06-roof');for(const k of ['source','sha256','bytes','engine','runId','attempt','inputSha256','producerSha256'])assert.equal(r[k],e[k],k);for(const k of ['toggleAtomic','profiles','rotated','fallback','holes','imagePrecedence','lighting','shadows','worldAnchors','highDpr','physicalModeExact','pickingExact','history','saveOpen','inputExact'])assert.equal(r[k],true,k);for(const k of ['probeSha256','beforeSha256','afterSha256'])assert.match(r[k],/^[a-f0-9]{64}$/);assert.notEqual(r.beforeSha256,r.afterSha256);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);for(const key of ['warmTechnical','warmDetail']){assert.equal(r.timings[key].length,3);assert(r.timings[key].every(t=>Number.isFinite(t)&&t>=0));}return true;}
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',directory=resolve(root,'artifacts/royal-canvas-rcv06');await mkdir(directory,{recursive:true});await writeNativePreview(directory);const pw=await import('playwright'),browser=await pw[engine].launch({headless:true});try{await rcv06RoofWitness(browser,engine,directory);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),directory=resolve(root,'artifacts/royal-canvas-rcv06');await mkdir(directory,{recursive:true});await writeNativePreview(directory);const pw=await import('playwright'),browser=await pw.chromium.launch({headless:true});try{await rcv06RoofWitness(browser,engine,directory);}finally{await browser.close();}}

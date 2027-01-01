@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Shared, offline, CI-only browser instrumentation. No probes in the downloads.
 import os from 'node:os';
 import assert from 'node:assert/strict';
@@ -13,12 +14,12 @@ import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 const env=process.env;
 export const [engine,route]=process.argv.slice(2);
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-assert(['firefox','chromium'].includes(engine));
+assert(SUPPORTED_BROWSERS.includes(engine));
 export const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
 export const source=readFileSync('artifacts/native-preview/mappo-new-world.html','utf8');
 assert.equal(hash(source),'b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756');
 export const build=v=>rdEditorBuild(source,false,'combined',{reuse:'rd15',transfer:v==='rd15'?null:v});
-export const launch=async()=> (await import('playwright'))[engine].launch({headless:true});
+export const launch=async()=> (await import('playwright')).chromium.launch({headless:true});
 export const worker=b=>!['standard','off'].includes(b);
 export const errors=[];
 export function fixture(layout,mode){

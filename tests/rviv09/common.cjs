@@ -13,7 +13,7 @@ function pin(file,side){
  const hash=opened(file).sha256;
  assert.equal(hash,require(side==='A'?'../rviv08/reference.json':'./reference.json').sha256);return hash;
 }
-const launch=engine=>require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+const launch=engine=>require('../../scripts/development/preview-browser.cjs').launch(engine);
 async function page(browser,file,viewport,trace=false,mode="worker"){
  const p=await browser.newPage({offline:true,serviceWorkers:'block',viewport,deviceScaleFactor:1}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

@@ -1,8 +1,8 @@
-const pw=require('playwright'),{pathToFileURL}=require('url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),{pathToFileURL}=require('url');
 const url=pathToFileURL(process.env.APP).href;
-const engine=process.argv[2]||'chromium';
+const engine=process.argv[2]??'chromium';
 async function boot(f,w=1440,h=900){
- const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
  const p=await b.newPage({viewport:{width:w,height:h},offline:true,acceptDownloads:true});
  p.setDefaultTimeout(50000);

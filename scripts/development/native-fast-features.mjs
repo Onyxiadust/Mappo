@@ -1,3 +1,5 @@
+import {verifyNativeRuntime} from './native-browser-runtime.mjs';
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Producer and independent verifier use the existing feature contracts.
 // No browser dependencies are loaded in the evidence verification job.
 import assert from 'node:assert/strict';
@@ -64,19 +66,25 @@ export function verifyFastFeatures(plan,browser,manifest,checks){
  assert(scope);
  assert.deepEqual(plan.browserScope,scope);
  assert.equal(browser.mode,scope.mode);
+ verifyNativeRuntime(browser.runtime);
+ const fields=['version','runtime','tier','mode','source','runId','attempt','manifest','results','representativeRotation'];
+ if(scope.mode!=='scout')fields.push('qualification','paths','features');
+ assert.deepEqual(Object.keys(browser).sort(),fields.sort());
  if(scope.mode==='scout'){
-  assert.equal(browser.version,3);
+  assert.equal(browser.version,4);
   assert.equal(browser.tier,'scout');
   return;
  }
- assert.equal(browser.version,1);
+ assert.equal(browser.version,2);
  assert.equal(browser.tier,'fast');
  assert.equal(browser.qualification,false);
  assert.deepEqual(browser.paths,plan.paths);
  assert.deepEqual([...checks.keys()],scope.profiles);
- const expected=['chromium','firefox'].flatMap(engine=>scope.profiles.map(profile=>({engine,profile})));
+ const expected=SUPPORTED_BROWSERS.flatMap(engine=>scope.profiles.map(profile=>({engine,profile})));
  assert.deepEqual(browser.features.map(({engine,profile})=>({engine,profile})),expected);
- for(const {engine,profile,receipt} of browser.features){
+ for(const feature of browser.features){
+  assert.deepEqual(Object.keys(feature).sort(),['engine','profile','receipt']);
+  const {engine,profile,receipt}=feature;
   const check=checks.get(profile);
   check.verify(receipt,{...manifest,...check.identity,engine,runId:plan.runId,attempt:plan.attempt});
  }

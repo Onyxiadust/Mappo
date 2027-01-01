@@ -1,10 +1,12 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
-const [engine,file]=process.argv.slice(2);
-assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
+const [engine,file,mode]=process.argv.slice(2);
+assert(process.argv.length===4||process.argv.length===5&&mode==='--current');
+const pin=mode?require('../../scripts/development/current-preview.cjs').currentPreview().reference:require('./reference.json');
+assert.equal(sha(fs.readFileSync(file)),pin.sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true,viewport:{width:1366,height:860}});
   const errors=[];
@@ -93,7 +95,7 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
   const values=async()=>Promise.all(['density','roads','commerce','wealth'].map(k=>el('local-'+k).evaluate(e=>e.valueAsNumber)));
   assert.deepEqual(await values(),profiles[3]);
   console.log('PASS preset validation, reload and town controls');
-  if(engine==='firefox'){
+  {
    const range=el('local-wealth');
    await range.evaluate(e=>{
     e.value='78';
@@ -105,10 +107,11 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
    await el('local-reset').click();
    assert.deepEqual(await values(),profiles[3]);
    await apply.filter({hasText:'Apply preview'}).click();
+   assert.deepEqual(await values(),profiles[3]);
    console.log('PASS manual wealth override and seeded defaults');
   }
   await el('local-close').click();
-  if(engine==='chromium'){
+  {
    const result=await p.evaluate(saved=>{
     const api=Mappo.world,preview=api.previewLandscape({text:JSON.stringify(saved)});
     const w=JSON.parse(preview.archive).project.world;

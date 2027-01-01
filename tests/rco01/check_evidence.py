@@ -74,7 +74,7 @@ def verify(folder):
             assert row['candidate']==row['expectedCandidate']!=REF
     print('PASS 22 cross-reader comparisons, 168 catalog entries, six identity and behavior controls')
     perf=result('perf/browser.json')
-    validate(perf)
+    validate(perf,historical=True)
     assert perf['sha256']==REF
     for engine in ['firefox','chromium']:
         worker=result('worker/'+engine+'.json')

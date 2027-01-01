@@ -1,13 +1,14 @@
 'use strict';
 // Audit a matched pair of local replays. The timings are observations,
 // while exact movement, work counts, browser versions and build pins are gates.
+const {requireIdentity}=require('../../scripts/development/preview-browser.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict'),{join}=require('node:path');
 const root=process.argv[2],round=n=>Math.round(n*10)/10;
-for(const engine of ['firefox','chromium']){
+for(const engine of ['chromium']){
  let version;
  function read(name,prior=false){
   const d=JSON.parse(fs.readFileSync(join(root,name+(prior?'-before':'')+'-'+engine+'.json')));
-  assert.equal(d.engine,engine);
+  requireIdentity(d.engine,d.version);
   assert.equal(d.hash,require(prior?'../rvvi09/reference.json':'./reference.json').sha256);
   version??=d.version;
   assert.equal(d.version,version);

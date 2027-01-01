@@ -1,19 +1,21 @@
 # RCO-08 paired editor timings and browser memory
 
+For the selected editor, use [the current memory and steady-state comparison](../rdg03/README.md#large-map-memory-and-repeated-card-selection). The commands below use historical HTML files. A new run exercises those inputs in Chromium. The preserved reports and original acceptance decisions retain their original browser identities.
+
 ## Repaired preview at the RCO-08 digest
 
-Use the Linux prerequisites below and a new output folder. Run from the project root. REF is the verified RRS-05 file and C is the archived RCO-08 standalone. Verify the captured measurements against the other independent copy of RCO-08. These commands reproduce the historical measurements and require that checkpoint's exact bytes.
+Use the Linux prerequisites below and a new output folder. Run from the project root. REF is the verified RRS-05 file and C is the archived RCO-08 standalone. Verify the captured measurements against the other independent copy of RCO-08. These checks require that checkpoint's exact bytes.
 
 ```sh
 python3 -Bu tests/rco08/qualification.py "$REF" "$C" "$E/qualification.json"
 python3 -B tests/rco08/qualification.py "$REF" "$SECOND_COPY" "$E/qualification.json" --verify
 ```
 
-This runner retains the original target checks and metric limits. It records each completed browser launch separately. It checks both the matched-cache and inclusive views for Firefox Westmarch. It also checks the interval from the last wheel event through each switch. Other browsers and maps use the same initial protocol. No result from the pre-repair build scores the repaired editor.
+This runner retains the original target checks and metric limits. It records each Chromium launch separately. The additional matched-cache review below belongs to the original Westmarch evidence. Keep that review separate from new captures.
 
 ## Initial editor at the RCO-07 digest
 
-Run on a quiet Linux host with Python 3.12, Playwright 1.62.0, psutil 7.2.2, Firefox 153.0 and Chromium 158.0.8127.0. Set FIREFOX or CHROMIUM to specific executables if required. From the source root, point REF to the sealed RRS-05 standalone and C to the cleanly built preview. E must have an unused report path. A live measurement takes several minutes and automatically rechecks initial flags. The second command verifies the recorded evidence without launching a browser.
+Run on a quiet Linux host with Python 3.12, psutil 7.2.2 and the Chromium build bundled with Playwright 1.62.0. Set CHROMIUM only to select a local copy of that exact build. From the source root, point REF to the sealed RRS-05 standalone and C to the cleanly built preview. E must have an unused report path. A live measurement takes several minutes and automatically rechecks initial flags. The second command verifies the recorded evidence without launching a browser.
 
 ```sh
 python3 -Bu tests/rco08/performance.py "$REF" "$C" "$E/performance.json"
@@ -39,7 +41,7 @@ Each scored trial uses two opening targets from the frozen RV5 list. The paired 
 
 Any initial overage triggers two new sessions for the affected engines, reversing launch order in the second session and restoring it in the third. Repetition of the same browser, map, metric and statistic in at least two sessions blocks acceptance and exits with code 2. A functional failure stops qualification. Replay recomputes every score and decision, including controls for missing trials, process reuse, failed shutdown, wrong browser versions, false PSS, failed restoration, missing targets, hidden cards, stale revisions and a synthetic switch slowdown.
 
-## Firefox Westmarch control review
+## Historical Firefox Westmarch control review
 
 Preserve the original mixed-run report and its exit code 2. Its four repeated p95 overages were hover, open, switch and pan settling on Firefox Westmarch. The cold-to-warm transition did not give the two browsers the same starting state. All six historical launches recorded full native wheel paints on the warmup and the first scored trial, then a hit. All six candidate launches recorded one native paint followed by two hits. The first scored pointer sequence began 1,176–1,835 ms after the last wheel event in the reference and 673–825 ms after that event in the candidate. Those intervals did not overlap. The second trial also starts with different recent rendering workloads.
 

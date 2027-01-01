@@ -1,11 +1,11 @@
 'use strict';
-const fs=require('node:fs'),pw=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
 const [engine,file,mapFile,width='1707',height='1020',ratio='1.5',samples='12']=process.argv.slice(2);
 const pin=require(file.includes('RPC-01')?'../rpc01/reference.json':'./reference.json');
 assert.equal(sha(fs.readFileSync(file)),pin.sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true,viewport:{width:+width,height:+height},deviceScaleFactor:+ratio});
   const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('crash',()=>errors.push('crash'));

@@ -129,7 +129,7 @@ assert len({z[i]['rgba'] for i in (0,1,2,3,7,8)})==1
 assert len({z[i]['rgba'] for i in (0,4,5,6)})==4
 perf=read('performance')
 reports=[read(p.stem) for p in sorted(folder.glob('perf-[123].json'))]
-assert decision(reports,expected)==perf
+assert decision(reports,expected,historical=True)==perf
 build=read('perf-build')
 assert len(build['sessions'])==(3 if build['sessions'][0]['flags'] else 1)
 counts=Counter()

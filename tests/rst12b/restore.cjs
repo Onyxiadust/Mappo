@@ -1,11 +1,11 @@
 'use strict';
 // Observe work at the real canvas boundary. No product hooks or timing gates.
-const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 const file=process.argv[2],baseline=file.endsWith('RST-12.html');
 assert.equal(sha(fs.readFileSync(file)),require(baseline?'../rst12/reference.json':'./reference.json').sha256);
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const browser=await previewBrowser.launch('chromium');
  try{
   const p=await browser.newPage({offline:true,viewport:{width:1707,height:996},deviceScaleFactor:1.5});
   const errors=[];

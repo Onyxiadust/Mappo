@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Batch IX. Detached from normal pushes. Each line is an independently admitted Studio preview.
 import {nwStudioDefaults,nwStudioTown} from '../../src/native/preview-generation.js';
 import {NW_ROAD_PATTERNS,NW_TOWN_CONTROLS,nwGenerateCrownTown} from '../../src/native/engine/town-generator.js';
@@ -130,7 +131,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const expected=new Map([matrix,scale].flatMap(text=>text.trim().split('\n').map(line=>{const r=JSON.parse(line);return [key(r),r.replay];})));
   const rows=JSON.parse(results);
   assert.equal(rows.length,50);
-  for(const engine of ['chromium','firefox']){
+  for(const engine of SUPPORTED_BROWSERS){
    const selected=rows.filter(r=>r.engine===engine);
    assert.equal(selected.length,25);
    const keys=[...NW_ROAD_PATTERNS.map(id=>id+'/72/0'),...[1,2,3].map(i=>'organic/72/'+i),
@@ -157,7 +158,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
 export async function censusBrowser(page,engine,directory){
  const path=resolve(directory,'mappo-new-world.html');
  const rows=[];
- assert(['chromium','firefox'].includes(engine));
+ assert(SUPPORTED_BROWSERS.includes(engine));
  const instrumented=resolve(directory,'census-'+engine+'.html');
  const html=await readFile(path,'utf8');
  assert.equal(html.split('nwMountPreview();').length,2);

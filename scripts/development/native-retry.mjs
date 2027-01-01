@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {join, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectRetryJobs} from './native-retry-jobs.mjs';
+import {RUNTIME_FILE, verifyNativeRuntime, verifyRuntimeReceipt} from './native-browser-runtime.mjs';
+import {timingRoster} from './royal-express-timing.mjs';
 
 const sidecar = 'rdg-proof.json';
 const preview = 'artifacts/native-preview';
@@ -24,6 +26,7 @@ export function readPlans(dir, {source, runId, planAttempt}) {
   function read(name) {
     const bytes = readFileSync(join(dir, name));
     const plan = JSON.parse(bytes);
+    assert.equal(plan.version, 2, 'Unexpected native plan version');
     assert.equal(plan.source, source);
     assert.equal(plan.runId, runId);
     assert.equal(plan.attempt, String(planAttempt));
@@ -32,14 +35,26 @@ export function readPlans(dir, {source, runId, planAttempt}) {
   }
   const route = read('native-fast-plan.json');
   assert(['fast','complete'].includes(route.mode));
+  verifyNativeRuntime(route.runtime);
   const plan = route.mode === 'complete' ? read('successor-plan.json') : route;
+  if (route.mode === 'complete') {
+    verifyNativeRuntime(plan.browser.runtime);
+    checkBrowserLanes(plan.tier, plan.browser.lanes);
+  } else {
+    assert.equal(typeof route.browser, 'boolean');
+  }
   return {plan, digest:sha(JSON.stringify(files))};
 }
 
 function runner() {
   const {RUNNER_OS, RUNNER_ARCH, ImageOS, ImageVersion} = process.env;
+  // Windows installs npm.cmd. Ask the same package manager on PATH for its
+  // version without opening a terminal or interpreting any caller input.
+  const npm = process.platform === 'win32'
+    ? execFileSync('cmd.exe', ['/d','/s','/c','npm --version'], {encoding:'utf8', windowsHide:true})
+    : execFileSync('npm', ['--version'], {encoding:'utf8'});
   return {os:RUNNER_OS, arch:RUNNER_ARCH, image:ImageOS, revision:ImageVersion, node:process.version,
-    npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim()};
+    npm:npm.trim()};
 }
 
 export function checkRunner(actual, planned) {
@@ -68,28 +83,44 @@ function inventory(root) {
       if (stat.isDirectory()) visit(file);
       else {
         assert(stat.isFile(), 'Unexpected worker file');
-        files.push([file,sha(readFileSync(join(root,file)))]);
+        files.push([file.split(sep).join('/'),sha(readFileSync(join(root,file)))]);
       }
     }
   }
   visit('');
-  assert(files.length, 'Missing worker evidence');
+  assert(files.some(([file]) => file !== RUNTIME_FILE), 'Missing worker evidence');
   return sha(JSON.stringify(files));
 }
 
+function runtimeFields(dir, context, slot) {
+  if (slot !== 'fast-browser' && !slot.startsWith('browser:')) return {};
+  const file = join(dir, RUNTIME_FILE);
+  assert(lstatSync(file).isFile(), 'Missing Chromium runtime');
+  return {runtime:verifyRuntimeReceipt(json(file), context, slot)};
+}
+
 export function seal(directory, context, slot) {
-  write(join(directory,sidecar), {...context, slot, payload:inventory(directory)});
+  write(join(directory,sidecar), {...context, slot, payload:inventory(directory), ...runtimeFields(directory, context, slot)});
+}
+
+function checkBrowserLanes(tier, lanes) {
+  assert(['grand','scout'].includes(tier));
+  const required = tier === 'grand' ? ['chromium-core','chromium-large'] : Object.keys(timingRoster());
+  assert.deepEqual([...lanes].sort(), required.sort(), 'Wrong native browser inventory');
 }
 
 // Derive the expected set from the pinned plan, never from uploaded filenames.
 export function workers(plan, lanes) {
   if (plan.mode === 'fast') {
+    assert.equal(typeof plan.browser, 'boolean');
+    assert(!lanes || lanes.length === 0, 'Unexpected Fast lane matrix');
     const jobs = [{slot:'fast-node', name:'Build and change-relevant unit checks'}];
     if (plan.browser) jobs.push({slot:'fast-browser', name:'Relevant runtime offline browser smoke'});
     return jobs;
   }
   const {tier} = plan;
-  assert(['grand','scout'].includes(tier) && lanes.length);
+  checkBrowserLanes(tier, lanes);
+  if (plan.browser) assert.deepEqual(plan.browser.lanes, lanes, 'Browser plan changed');
   const jobs = plan.execution.groups.map(({shard}) => ({
     slot:'node:'+shard, name:'Successor '+tier+' Node (shard '+shard+')'
   }));
@@ -111,6 +142,7 @@ function paths(root, slot, runId, planAttempt, attempt) {
 
 export function stage({root, context, jobs, pages, reference, record}) {
   const {source, runId, planAttempt, executionAttempt, planner, environment} = context;
+  assert.equal(context.version, 2, 'Unexpected proof version');
   const retry = executionAttempt !== planAttempt;
   const names = jobs.map(job => job.name);
   assert(jobs.length && new Set(names).size === jobs.length);
@@ -133,7 +165,8 @@ export function stage({root, context, jobs, pages, reference, record}) {
     assert(lstatSync(join(dir,sidecar)).isFile(), 'Invalid receipt');
     const receipt = json(join(dir,sidecar));
     if (retry) checkRunner(receipt.environment, planner);
-    assert.deepEqual(receipt, {...expected, environment:receipt.environment, payload:inventory(dir)}, artifact);
+    const runtime = runtimeFields(dir, expected, slot);
+    assert.deepEqual(receipt, {...expected, environment:receipt.environment, payload:inventory(dir), ...runtime}, artifact);
     selected.push({name,id,artifact,...receipt});
     accepted.add(artifact);
     // A separate directory per browser lane is required by the strict verifier.
@@ -173,12 +206,12 @@ async function cli([mode, arg]) {
   if (mode === 'plan') {
     const planAttempt = executionAttempt;
     const {digest} = readPlans('.', {source,runId,planAttempt});
-    output('proof', {version:1,source,runId,planAttempt,digest,planner:environment});
+    output('proof', {version:2,source,runId,planAttempt,digest,planner:environment});
     output('plan_attempt',planAttempt);
     return;
   }
   const proof = JSON.parse(env.MAPPO_PLAN_PROOF);
-  assert.equal(proof.version, 1);
+  assert.equal(proof.version, 2);
   assert.equal(proof.source, source);
   assert.equal(proof.runId, runId);
   assert.equal(proof.planAttempt,number(env.MAPPO_PLAN_ATTEMPT));

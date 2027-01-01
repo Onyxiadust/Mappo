@@ -20,7 +20,7 @@ For **Batch 04**, compare the exact mixed distribution at Studio handoff before 
 
 ## Run the focused checks
 
-From a checkout or the supplied Source directory, use Node 24.24.0. Browser tests require Playwright with installed Firefox and Chromium. Set CHROMIUM to a local Chromium executable when needed. No network or server is required at runtime.
+From a checkout or the supplied Source directory, use Node 24.24.0. Browser tests require Playwright with installed Chromium. Set CHROMIUM to a local Chromium executable when needed. No network or server is required at runtime.
 
 ```sh
 set -eu
@@ -30,11 +30,8 @@ app=artifacts/preview/MappoStudio-BATCH-03.html
 pin=$(node -p 'require("./tests/batch03/reference.json").sha256')
 node --expose-internals tests/batch03/history.cjs "$app" "$pin"
 node --expose-internals tests/batch03/groves.cjs "$app" "$pin"
-for engine in firefox chromium
-do
-  node --expose-internals tests/batch03/browser.cjs "$app" "$pin" "$engine"
-  node --expose-internals tests/batch03/birch.cjs "$app" "$pin" "$engine"
-done
+node --expose-internals tests/batch03/browser.cjs "$app" "$pin" "chromium"
+node --expose-internals tests/batch03/birch.cjs "$app" "$pin" "chromium"
 ```
 
-The standard tests use a deterministic forest and the included Wildmere file. To replay the original comparison, set MAPPO_AURELIS to the path of the untouched Aurelis.mappo.json before running the checks. The tests verify its digest. The source package omits that private map. The full workflow includes batch03-history, batch03-groves-firefox and batch03-groves-chromium.
+The standard tests use a deterministic forest and the included Wildmere file. To replay the original comparison, set MAPPO_AURELIS to the path of the untouched Aurelis.mappo.json before running the checks. The tests verify its digest. The source package omits that private map. The full workflow includes batch03-history and batch03-groves-chromium.

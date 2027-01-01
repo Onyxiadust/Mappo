@@ -18,41 +18,60 @@ Check for `world.generationStudio`, `world.generationPresets` and `world.generat
 | `world.getGenerationPreset` | None | Accepted Studio recipe JSON text, or null |
 | `world.reset` | {replace:true} | Rebuild the last accepted generation with fresh identities |
 
-Pass UTF-8 generation preset JSON as text. Requests use exact fields. Read numeric field triples as minimum, maximum and default. String lists give choices with the default first. Standard presets contain format mappo-generation-preset, formatVersion 1, generator 2, name, seed, settings, places, labels, locks and stamps. The seed and each locked seed are unsigned 32-bit integers. Locks are optional entries such as `{"roads":42}`. Use action `reroll` with layer `all`, or `shuffle` with an unlocked layer or `all`. Locks preserve settings and random inputs. Upstream changes can still affect physical placement.
+### Current town presets
 
-Royal Guilds also accepts self-contained version 2 generation presets. These add exactly one field, `pack`, containing a [generation pack](../../plans/0.4x/royal-guilds.md) object. Use the same preset methods with version 2 text. The contract reports built-in choices only. A raw pack goes through Generation Studio's **Import pack** control. Earlier builds may refuse version 2 presets. Generated maps require no pack.
+Pass UTF-8 generation preset JSON as text. Start with a copy of a preset from `world.getGenerationContract()`. The current preset file uses `format: "mappo-generation-preset"` and **`formatVersion: 58`**. Keep the complete `landscape` object. The separate **`townVersion`** field selects the town recipe inside the file. The API refuses older preset files. Existing editable maps still open.
 
-Version 3 generation presets use the standard fields and a required `advanced` object. Include the same optional `pack` object as version 2 when using a pack. The existing contract describes version 1. To build a 2,048-building preview, start with this example.
+The built-in starters use `townVersion: 1` and `generator: 2`. Read numeric field triples as minimum, maximum and default. String lists give choices with the default first. The seed and each locked seed are unsigned 32-bit integers. Locks are optional entries such as `{"roads":42}`. Use action `reroll` with layer `all`, or `shuffle` with an unlocked layer or `all`. Locks preserve settings and random inputs. Upstream changes can still affect physical placement.
 
+### Town recipe versions 1–18
+
+All version numbers in this section refer to `townVersion`. Keep `formatVersion` at 58 throughout.
+
+Version 2 adds one field to version 1. The `pack` field contains a [generation pack](../../plans/0.4x/royal-guilds.md) object. The contract reports built-in choices only. To load a raw pack, use **Import pack** in Generation Studio. Generated maps require no pack.
+
+Version 3 requires an `advanced` object and allows an optional `pack`. This example inspects a village recipe, previews it and cancels the preview. The accepted city stays unchanged.
+
+<!-- town-example:advanced -->
 ```js
 const w = Mappo.world;
-const town = structuredClone(w.getGenerationContract().presets.hearth);
-town.formatVersion = 3;
-town.settings.target = 2048;
+const town = structuredClone(w.getGenerationContract().presets.village);
+town.townVersion = 3;
+town.locks.roads = town.seed;
+town.settings.pattern = 'radial';
 town.advanced = {
   shape: 'natural', outline: [], compactness: 50, scale: 100,
   districts: {}, forms: {}, streets: null
 };
-const preview = w.previewGeneration({text: JSON.stringify(town)});
+const inspected = w.inspectGenerationPreset({text: JSON.stringify(town)});
+const preview = w.previewGeneration({text: inspected.text});
+console.log(preview.summary.principalBuildings);
+w.cancelGeneration({previewId: preview.previewId});
 ```
+
+To request 2,048 main buildings, set `town.settings.target = 2048` before inspection. A valid recipe can still exceed geometry or work limits during generation.
 
 Use shape natural, circle, long, crescent, clusters, sprawl or drawn. For drawn, supply 3–32 integer [x,y] coordinates in 0–100 with origin at the top left. Otherwise leave outline empty. Compactness accepts 0–100 and scale 60–120. Districts and forms map eligible IDs to integer weights 1–100 with mode and form respectively set to mixed. Omit zero weights. Street overrides use all five keys, for example `{"main":8,"local":5,"alley":3,"intersections":55,"deadEnds":40}`. Their integer ranges are 6–8, 4–6, 2–3 metres and 0–100 for both probabilities. See the [planning rules](../../plans/0.4x/royal-diversity.md) for supported combinations.
 
-Version 4 generation presets require generator 3, the same `advanced` object as v3 and a `hearts` array with exactly `settings.centers` entries (one to three). The optional `pack` works as in v3. Generator 2 presets do not accept `hearts`. The default contract still returns generator 2 starters. Set the following fields on a copy of a v3 preset before previewing.
+Version 4 requires `generator: 3`, the same `advanced` object as version 3 and a `hearts` array with exactly `settings.centers` entries (one to three). The optional `pack` works as in version 3. Generator 2 refuses `hearts`. Continue in the same console scope with the `town` and `w` variables from the previous example.
 
+<!-- town-example:anchors -->
 ```js
 town.generator = 3;
-town.formatVersion = 4;
+town.townVersion = 4;
 town.settings.centers = 2;
 town.hearts = [
   {kind:'market', strength:120, position:[25,50]},
   {kind:'castle', strength:90, position:null}
 ];
+const anchored = w.previewGeneration({text: JSON.stringify(town)});
+console.log(anchored.summary.centers);
+w.cancelGeneration({previewId: anchored.previewId});
 ```
 
 Each entry requires exactly `kind` (market, crossroads, green, temple, hall or castle), `strength` (integer 25–200) and `position` (null for automatic or two integer percentages 0–100 from west and north across available frontage). Positions snap to distinct legal sites with manual requests first. In a generator 3 preview, each summary center includes its `kind` and `population` (assigned building count). Shuffling retains explicitly configured anchors and their count. Apply and reset use the ordinary recipe flow. Maps do not embed the generation recipe.
 
-Version 5 is reserved for King’s Highways. Take a generator 3 version 4 preset with anchors, change `formatVersion` to 5 and add exactly one top-level field, for example `highways: {exits: ['east','west'], alignment: 60}`. The exits array accepts up to four distinct lowercase cardinal directions (north, east, south, west), including an empty array. Alignment is an integer from 0 to 100. Existing `advanced.streets` settings control widths. Remove `highways` and restore version 4 for anchors alone.
+Version 5 adds King’s Highways. Continue with the anchored recipe, set `town.townVersion = 5` and add `town.highways = {exits: ['east','west'], alignment: 60}`. The exits array accepts up to four distinct lowercase cardinal directions (north, east, south, west), including an empty array. Alignment is an integer from 0 to 100. Existing `advanced.streets` settings control widths. Remove `highways` and restore `townVersion` to 4 for anchors alone.
 
 Versions 5–11 with highways add `summary.highways` to the preview response. Its `lines` array contains world-space polyline points, width and an optional exit direction. Each `centers` entry is a path of zero-based line indices from the first center street to that center's street. Each `exits` entry has `direction` and `path`. Paths follow connected streets and may traverse a line in reverse. These indices are preview-local. The map stores ordinary roads and junctions.
 
@@ -97,6 +116,10 @@ Version 16 requires household fields `kind`, `share`, `labels`, `driveway` and `
 Version 17 adds a required `charter` keyed by every active district ID. Each rule contains `family` (a Master Masons family), integer percentages `weight`, `complexity`, `wealth` and `share`, `material` (auto, tile, slate, stone or thatch), `profile` (auto, hipped or gabled) and `trade` (inherit, auto or a Guilds type). The optional household follows the applicable v12–16 rules. Standalone charter files use format `mappo-architecture-charter`, formatVersion 1 and `districts` containing the same rules. Import requires a matching set of district IDs.
 
 `summary.charter` lists district, principalId, memberIds (outbuildings), x, y and styled for each eligible property. A false styled flag means the native appearance budget could not fit the entire group. Map archives contain editable Canvas roof overrides and generated geometry. Only recipes and charter files store the rules.
+
+Version 18 requires the charter and `expansion: true` for The Great Expansion.
+
+### Stamp assignments and preview lifetime
 
 A stamp assignment has asset pack JSON text, percent from 0 to 100 and choice (0 for the whole pack, otherwise a one-based design index). Use district keys or civic building keys from stampTargets. Civic assignments try the design whenever that building is enabled. The planner falls back to a fitting shape if needed. Labels apply to civic buildings and use the existing format 11. Preview-only public space markers do not persist.
 
@@ -463,7 +486,9 @@ Development local-control correction: an incident bent road can retain nearby in
 
 Capability `edit.roadDraw`: `edit.preview({operation:'road-draw',nodes:[{x:300,y:300},{junctionId:existingId}],width:6})`. One to twelve distinct nodes, each an exact XY coordinate in meters or an existing junction ID; one new node alone creates an isolated junction. Consecutive nodes create roads. Existing IDs remain; no global connectivity requirement. Exact/bounded proper X and exact T contacts reuse the Crossroads Forge, preserving existing start-side road identity and eligible access station bindings. Review contains all new records and required companion effects. Reject ambiguous overlaps, unresolved contacts, protected records and infeasible geometry; no partial apply. Undo retains allocation high water.
 
-Editor: right-click Start road here, click to extend, E reviews then E applies, Esc cancels; Backspace removes the last node. Existing junction attraction ends drawing. A refused draft stays editable while the accepted base is current. Interior road clicks are not projected to a T site; exact T remains supported by API. Mounted RB-3A witness passed in both browsers on `c93fc47b8791847db333504d8a3b1a1c188c222c` (Scout 47184041225). API 0.75.0 version closeout pending exact-head qualification. Owner hands-on acceptance is separate.
+In the editor, right-click and choose **Start road here**, then click to extend the road. Press E to review and E again to apply. Esc cancels, and Backspace removes the last node. Snapping to an existing junction ends drawing. A refused draft stays editable while its base revision is current. Clicking a road interior does not project the point to a T junction. The API accepts an exact T junction.
+
+The mounted RB-3A check passed on `c93fc47b8791847db333504d8a3b1a1c188c222c` (Scout 47184041225). That result applies to that revision. API 0.75.0 still needs qualification on the current build and separate hands-on acceptance.
 
 
 ### RL-1 — New Settlements
@@ -616,9 +641,11 @@ Rotation/scaling that would change a bridged carrier or bound crossing access pa
 
 Automatic road/path drawing may end over water. Bridge intervals may end wet only at exact actual carrier terminals; interior wet ends and exposed wet gaps refuse. Road drawing may form shared wet T/X junctions through the existing exact crossroads constructor, with independent bridge coverage per incident arm. End caps form the shared planar deck; there is no separate platform record, inferred connection, elevation or new asset type. Wet pedestrian endpoints are supported, but mixed road/path chains and implicit road/path connections remain unsupported. Original authority, topology/contact laws, work, structure, history and archive limits remain. Small mounted acceptance journeys do not establish cumulative2K water qualification.
 
-### Royal Waters RW-05 — measured2K acceptance
+### Royal Waters RW-05 — historical waterfront test
 
-The current implementation is locally tested in Chromium and Firefox on a cumulative2,048-building waterfront session, including automatic crossings, appearance/dimensions, islands/banks, carrier bends/wet splits, diagnostic recovery, dry-deck retirement and exact history/offline Save/Open. See [bounded evidence and measured timing](../../development/checkpoints/royal-waters-rw05.md). No command fields, domain versions or limits changed. Full-width/shoreline/authority rules remain exact, history chunk sharing remains lossless, and unsupported geometry or exhausted work still refuses atomically. Hosted qualification is pending; these cases do not guarantee arbitrary2K edits or target latency.
+The [RW-05 test report](../../development/checkpoints/royal-waters-rw05.md) records a local session on a waterfront map with 2,048 buildings. It covers automatic crossings, bridge appearance and dimensions, islands and banks, road bends and splits over water, diagnostic recovery, dry-deck retirement, history and offline Save/Open. The timings apply to the tested build and cases. They do not establish current performance or guarantee that every edit on a map of this size will succeed.
+
+The command fields, domain versions and work limits remain unchanged. Full-width coverage, shoreline and authority checks still apply. History sharing is lossless. If geometry is unsupported or a work limit is reached, the operation leaves the accepted map unchanged.
 
 ### Water deletion and bank editing follow-up
 

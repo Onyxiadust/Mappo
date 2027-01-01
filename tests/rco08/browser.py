@@ -4,7 +4,6 @@ from collections import Counter
 from hashlib import sha256
 from io import BytesIO
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -81,6 +80,8 @@ def script_digest(data):
 
 
 def visit(browser,engine,path,digest,exercise,init=''):
+    require(engine == browser.browser_type.name == 'chromium' and browser.version,
+            'Unexpected browser identity')
     data = path.read_bytes()
     require(sha256(data).hexdigest()==digest,'Unexpected editor bytes')
     expected = script_digest(data)
@@ -100,8 +101,7 @@ def visit(browser,engine,path,digest,exercise,init=''):
             page.set_default_timeout(150000)
             page.add_init_script(script=COMMON['OBSERVE_MOUNT']+init)
             response = page.goto(url)
-            if engine=='chromium':
-                require(response.body()==data,'Wrong navigation bytes')
+            require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(COMMON['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
             page.locator('#nw-startup').wait_for(state='detached')
             exercise(page,row)
@@ -197,11 +197,7 @@ def worlds(page,row,behavior=False):
             row.setdefault('planted',{})[key] = dict(planted,count=len(plants))
 
 
-def launch(pw,engine):
-    opts = dict(executable_path=os.getenv(engine.upper()))
-    if engine=='chromium':
-        opts.update(args=['--disable-gpu','--disable-dev-shm-usage'])
-    return getattr(pw,engine).launch(**opts)
+launch = COMMON['launch']
 
 
 def workers(browser,engine,path,digest,behavior=False):
@@ -212,8 +208,6 @@ def workers(browser,engine,path,digest,behavior=False):
             page,row,blocked,fixture_control=shared_landscape,historical_view=not behavior)
         init = 'window.denyGround='+json.dumps(blocked)+';\n'+observer
         report['blocked' if blocked else 'live'] = visit(browser,engine,path,digest,exercise,init)
-    if engine=='firefox':
-        require(report['live']['trace']['layers']>0,'Missing live transform layer')
     for field in ('camera','frames'):
         for label,value in report['blocked'][field].items():
             require(value==report['live'][field][label],'Worker fallback differs at '+label)
@@ -364,6 +358,7 @@ def report(studio_run,world_run,motion,native=None):
 
 
 def behavior_report(direct):
+    require(direct['browser']=='chromium' and direct['version'], 'Unexpected browser identity')
     motion = direct['workers']
     live,blocked,control = (motion[k] for k in ('live','blocked','control'))
     poses,frames = live['camera'],live['frames']
@@ -527,7 +522,7 @@ def assemble(args):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser',choices=('chromium','firefox'))
+    parser.add_argument('browser',choices=['chromium'])
     parser.add_argument('html',type=Path)
     parser.add_argument('sha256')
     parser.add_argument('output',type=Path)

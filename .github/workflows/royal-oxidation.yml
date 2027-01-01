@@ -1,0 +1,72 @@
+name: Mappo Royal Oxidation
+# The experimental HTML has its own gate. No packaged application consumes it.
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+permissions:
+  contents: read
+concurrency:
+  group: royal-oxidation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rox:
+    name: Reproduce Rust kernel and qualify offline Chromium modes
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Verify qualified Node and npm toolchain
+        run: |
+          test "$(node --version)" = v24.24.0
+          test "$(npm --version)" = 11.21.3
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Select the Rust trial from the complete push range
+        id: route
+        run: |
+          node --test tests/rox01/evidence.test.mjs
+          node tests/rox01/evidence.mjs route
+      - name: Install pinned Rust toolchain
+        if: steps.route.outputs.selected == 'true'
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          echo 'RUSTUP_TOOLCHAIN=1.101.0' >> "$GITHUB_ENV"
+      - name: Verify source, offline kernel, both editors and recorded answers
+        if: steps.route.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          test "$(rustc --version | cut -d' ' -f2)" = 1.101.0
+          cargo fmt --manifest-path rox/Cargo.toml --all -- --check
+          cargo test --manifest-path rox/Cargo.toml --workspace --all-targets --offline --locked
+          cargo clippy --manifest-path rox/Cargo.toml --workspace --all-targets --offline --locked -- -D warnings
+          node --test tests/rox01/portable.test.mjs
+          npm run verify:trial -- --build
+          node tests/rox01/replay-port.mjs "$RUNNER_TEMP/rox-replay"
+      - name: Install and independently verify Chromium
+        if: steps.route.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+          bash scripts/development/native-browser-install.sh
+      - name: Exercise original, JavaScript, Rust and fallback from offline files
+        if: steps.route.outputs.selected == 'true'
+        run: |
+          export NODE_PATH="$GITHUB_WORKSPACE/scripts/development/native-browser-deps/node_modules"
+          npm run test:rox -- "$RUNNER_TEMP/rox-proof"
+          node tests/rox01/evidence.mjs seal
+      - name: Keep the verified Rust and Chromium summary
+        if: steps.route.outputs.selected == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rox-proof-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rox-proof.json
+          if-no-files-found: error
+          retention-days: 7

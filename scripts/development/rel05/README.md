@@ -10,13 +10,15 @@ A cliff adds a signed step across the entire rectangle, preserving independent h
 
 The accepted state retains separate vertex changes and per-cell steps. Preview builds an immutable mesh. Apply recomputes from the accepted state and compares every coordinate and support before replacing the state. Cancel discards the draft. Undo rebuilds from earlier operations and redo reapplies them. A different accepted edit removes redo. A stale or foreign draft cannot be applied.
 
-## Evidence and limits
+## Historical evidence and limits
 
 Nine new tests and 27 prior test executions passed. The REL-04 replay matched its 32,217 recorded comparisons and 29,137 edit and restore samples. Those earlier recordings cover flat and stepped World terrain. The new tests cover a narrow valley beside a plateau, road and foundation queries, overlap, smoothing, nested cliffs, cancellation, failed requests, mutation, and exact history replay. All six illustrated cases individually checked preview, Apply, Undo and Redo. Firefox opened the standard build and all six figures without page errors. No CI, live integration or GitHub submission.
 
 This is a small-fixture implementation. The entire triangle index is rebuilt after each edit. Undo replays prior operations. The 16 MiB raw coordinate estimate bounds fixture allocation only and excludes object and index overhead. No production speed or memory guarantee follows from that check. Arbitrary contours, partial-metre control spacing, large-map incremental rebuilds, operation history limits and occupancy validation require future design.
 
 ## Reproduce
+
+For a new browser check, open the generated figures in Chromium and retain the browser version with the results. The original browser observation above belongs to the December 2026 run.
 
 Use the included development files in a scratch copy of Mappo at the current New World worktree, based on e4197266. The code imports the native coordinate limit and native reference geometry. From scripts/development/rel05 in that copy, run with Node 24.24.0.
 

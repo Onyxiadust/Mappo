@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
 const [engine,before,after]=process.argv.slice(2);
@@ -53,7 +53,7 @@ async function capture(browser,file,current){
  return {geometry,fit,zoom};
 }
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const a=await capture(b,before,false),z=await capture(b,after,true);
   assert.equal(a.geometry,z.geometry);

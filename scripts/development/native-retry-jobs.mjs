@@ -30,7 +30,12 @@ export function selectRetryJobs({pages, runId, source, planAttempt, executionAtt
       assert(typeof job.name === 'string' && job.name.trim(), 'Missing job name');
       const attempts = byName.get(job.name);
       // A new plan invalidates every result from the previous qualification.
-      if (!attempts || job.run_attempt < planAttempt) continue;
+      if (job.run_attempt < planAttempt) continue;
+      if (!attempts) {
+        assert(!/^Successor (?:scout|grand) offline browser witnesses \([^)]+\)$/.test(job.name),
+          'Unexpected browser worker '+job.name);
+        continue;
+      }
       assert(!attempts.has(job.run_attempt), `Duplicate ${job.name} on attempt ${job.run_attempt}`);
       attempts.set(job.run_attempt, job);
     }

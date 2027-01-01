@@ -10,7 +10,7 @@ The admission profile also identified repeated tree placement inside long painte
 
 ## Verification
 
-Use Node 24.24.0, Playwright 1.62.1, Firefox and Chromium. Run these from the extracted package root with Bash. Adjust CHROMIUM for your machine. The reconstruction uses a new directory and verifies the hashes before applying the reverse patch to a separate copy.
+Use Node 24.24.0, Playwright 1.62.1, Chromium. Run these from the extracted package root with Bash. Adjust CHROMIUM for your machine. The reconstruction uses a new directory and verifies the hashes before applying the reverse patch to a separate copy.
 
 ```sh
 bash Evidence/tools/reconstruct.sh

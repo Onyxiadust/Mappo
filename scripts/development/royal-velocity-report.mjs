@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Pass an entry-only JSONL or a paired ten-round JSONL per engine.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ assert([1,2].includes(builds.length));
 const n=builds.length===1?1:10;
 const q=(values,p)=>[...values].sort((a,b)=>a-b)[Math.ceil(p*values.length)-1];
 const results=[];
-for(const engine of ['chromium','firefox'])for(const id of ['capital','hamlet','township','metropolis','sparse','irregular','connected','illustrated'])for(const dpr of [1,2]){
+for(const engine of SUPPORTED_BROWSERS)for(const id of ['capital','hamlet','township','metropolis','sparse','irregular','connected','illustrated'])for(const dpr of [1,2]){
  const all=data.filter(r=>r.engine===engine&&r.id===id&&r.dpr===dpr);
  assert.equal(all.length,n*builds.length);
  for(const key of ['version','input','png'])assert.equal(new Set(all.map(r=>r[key])).size,1,key);

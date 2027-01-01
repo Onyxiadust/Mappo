@@ -1,3 +1,4 @@
+import {requireSupportedBrowser} from './native-browser-policy.mjs';
 // Offline comparison of the standalone build. No editor test hooks.
 import assert from 'node:assert/strict';
 import {appendFileSync,readFileSync,existsSync} from 'node:fs';
@@ -8,8 +9,9 @@ import {rs11ActiveDraw} from './royal-stewardship-rs11-frames.mjs';
 import {nwReadMountedArchive} from './native-browser-helpers.mjs';
 
 const [dir,html,engine,output,mode='check']=process.argv.slice(2);
+requireSupportedBrowser(engine);
 assert(!existsSync(output),'Choose a fresh observation file for each run');
-const browser=await (await import('playwright'))[engine].launch();
+const browser=await (await import('playwright')).chromium.launch();
 const log=row=>appendFileSync(output,JSON.stringify(row)+'\n');
 const errors=[];
 log({engine,version:browser.version(),sha256:hash(readFileSync(html)),mode});

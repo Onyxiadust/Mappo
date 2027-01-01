@@ -7,7 +7,7 @@ import {nwLedgerMeasure} from './ledger.js';
 export const royalWatch=(()=>{
  // The packaged editor and the offline file share this identifier even
  // after the file is renamed. Keep earlier values on restored incidents.
- const build='RST-14C';
+ const build='RST-17';
  const phases=new Set(['river-scope','history-before','public-space','shore-placement','bank-proof','yard-model','yard-count','yard-placement','yard-scatter','studio-view','studio-prepare','studio-plant','studio-yards','geometry','relationships','canonical','canonical-seal','coordinator-candidate',
   'coordinator-proof','review-candidate','review-proof','render-plan','apply-reconstruction','apply-proof',
   'history-review','review','transaction','undo','redo','open','generate','scene','presentation',
@@ -52,11 +52,12 @@ export const royalWatch=(()=>{
  const round=n=>Math.round(n*100)/100;
  // Reconstruct only the closed numeric schema on recovery. Never export
  // arbitrary text, object identifiers or fields from browser storage.
+ // Preserve the original browser, build and layer counters on old reports.
  function restore(r){
   if(!valid(r.at)||!valid(r.thresholdMs)||!valid(r.durationMs)||!valid(r.unaccountedMs)||!actions.has(r.action)||
    !Number.isInteger(r.level)||!levels[r.level]||typeof r.intensive!=='boolean'||
    !Array.isArray(r.recent)||!Array.isArray(r.trace)||r.recent.length>8||r.trace.length>96||
-   !['Firefox','Chromium','Safari','Other'].includes(r.browser)||!valid(r.major)||![build,'RL-17','RL-16','RL-15','RL-14','RGS-02','RGS-01','RFOR-01','RBAR-01','RVXII-10','RVXI-10','RVX-10','RVIX-10','RVVIII-10','RVVII-10','RVVI-09','RVV-08','RWATCH-04'].includes(r.build))return null;
+   !['Firefox','Chromium','Safari','Other'].includes(r.browser)||!valid(r.major)||![build,'RST-14C','RL-17','RL-16','RL-15','RL-14','RGS-02','RGS-01','RFOR-01','RBAR-01','RVXII-10','RVXI-10','RVX-10','RVIX-10','RVVIII-10','RVVII-10','RVVI-09','RVV-08','RWATCH-04'].includes(r.build))return null;
   const out={index:r.index,at:r.at,build:r.build,render:cleanRender(r.render),browser:r.browser,major:r.major,level:r.level,
    thresholdMs:r.thresholdMs,action:r.action,durationMs:r.durationMs,unaccountedMs:r.unaccountedMs,intensive:r.intensive,
    map:{},selfMs:{},cache:{},recent:[],trace:[]};
@@ -214,9 +215,9 @@ export const royalWatch=(()=>{
   studioRuns.push(run);
   if(studioRuns.length>32)studioRuns.shift();
  }
- const ua=win.navigator.userAgent.match(/(Firefox|Chrome|Version)\/(\d+)/);
- const browser=ua?({Chrome:'Chromium',Firefox:'Firefox',Version:'Safari'})[ua[1]]:'Other';
- const major=ua?Number(ua[2]):0;
+ const ua=win.navigator.userAgent.match(/(?:Chrome|Chromium)\/(\d+)/);
+ const browser=ua?'Chromium':'Other';
+ const major=ua?Number(ua[1]):0;
  const clock=()=>win.performance.now();
  let recent=[],times={},cache={},trace=[],last=null,raf=null,active=false,refresh=()=>{};
  let top=null,segment=0,render={},first=null,finished=null;

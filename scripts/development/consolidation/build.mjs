@@ -13,19 +13,22 @@ const root = resolve(import.meta.dirname,'../../..');
 const compiler = 'scripts/development/consolidation/compile.mjs';
 const shell = 'scripts/development/native-standalone.mjs';
 const digest = data => createHash('sha256').update(data).digest('hex');
+const rox = process.argv.includes('--rox');
 const preview = process.argv.includes('--preview');
+assert(!(preview && rox), 'Choose the reference or the ROX trial');
 const selector = preview ? (await import('../current-preview.cjs')).default : null;
 const current = selector?.locatePreview();
-const interactive = preview || process.argv.includes('--editor');
+const interactive = preview || rox || process.argv.includes('--editor');
 const camera = interactive || process.argv.includes('--camera');
 const landscape = camera || process.argv.includes('--landscape');
 const decorations = landscape || process.argv.includes('--decorations');
 const elevation = decorations || process.argv.includes('--elevation');
 const profile = interactive ? ['--editor'] : camera ? ['--camera'] : landscape ? ['--landscape'] : decorations ? ['--decorations'] : elevation ? ['--elevation'] : [];
-const output = join(root,preview?'artifacts/preview':interactive?'artifacts/consolidation-editor':camera?'artifacts/consolidation-camera':landscape?'artifacts/consolidation-landscape':decorations?'artifacts/consolidation-decorations':elevation?'artifacts/consolidation-elevation':'artifacts/consolidation');
+if (rox) profile.push('--rox');
+const output = join(root,rox?'artifacts/rox':preview?'artifacts/preview':interactive?'artifacts/consolidation-editor':camera?'artifacts/consolidation-camera':landscape?'artifacts/consolidation-landscape':decorations?'artifacts/consolidation-decorations':elevation?'artifacts/consolidation-elevation':'artifacts/consolidation');
 const extraTools = ['link.mjs','bindings.mjs'].map(name=>'scripts/development/consolidation/'+name);
 if (decorations) extraTools.push('scripts/development/consolidation/slots.mjs');
-const editor = preview?current.filename:interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
+const editor = rox?'MappoStudio-ROX-01.html':preview?current.filename:interactive?'MappoStudio-RCO-07-private.html':camera?'MappoStudio-RCO-06-private.html':landscape?'MappoStudio-RCO-05-private.html':decorations?'MappoStudio-RCO-04-private.html':elevation?'MappoStudio-RCO-03-private.html':'MappoStudio-RCO-02-private.html';
 
 export function stageSources(destination) {
   const files = {};
@@ -42,6 +45,7 @@ export function stageSources(destination) {
     for (const tool of extraTools) copy(tool);
     copy('src/consolidation/elevation/profile.json');
     if (interactive) copy('src/consolidation/editor/profile.json');
+    if (rox) copy('src/consolidation/rox/profile.json');
     if (camera) copy('src/consolidation/camera/profile.json');
     if (landscape) copy('src/consolidation/landscape/profile.json');
     if (decorations) copy('src/consolidation/decorations/profile.json');
@@ -57,6 +61,7 @@ export function stageSources(destination) {
     for (const path of paths.sort()) {
       if (dir==='src/consolidation') {
         const domain=path.split(sep)[0];
+        if (!rox && domain==='rox') continue;
         if (!interactive && domain==='editor') continue;
         if (!camera && domain==='camera') continue;
         if (landscape && path==='entry.js') continue;
@@ -98,6 +103,14 @@ export async function assemble() {
       receipt.milestone=current.milestone;
       for (const path of ['scripts/development/current-preview.cjs',selector.locatorPath])
         receipt.tooling[path]=digest(readFileSync(join(root,path)));
+      receipt.tooling['scripts/development/consolidation/build.mjs']=digest(readFileSync(import.meta.filename));
+      receipt.tooling['scripts/development/native-playable.mjs']=digest(readFileSync(join(root,'scripts/development/native-playable.mjs')));
+    }
+    if (rox) {
+      assert.equal(receipt.milestone,'RCO-07');
+      assert.equal(receipt.native.editor.providers,72);
+      assert(receipt.native.rox?.providers>0,'ROX profile is missing');
+      receipt.milestone='ROX-01';
       receipt.tooling['scripts/development/consolidation/build.mjs']=digest(readFileSync(import.meta.filename));
       receipt.tooling['scripts/development/native-playable.mjs']=digest(readFileSync(join(root,'scripts/development/native-playable.mjs')));
     }

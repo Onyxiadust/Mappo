@@ -2,19 +2,16 @@
 
 Use these paired comparisons to investigate differences with the frozen renderer. For current offline tests and their acceptance criteria, see [RDG-05](../rdg05/README.md).
 
-Use Python 3, Playwright Chromium and Firefox, and Pillow. Set `CHROMIUM` or `FIREFOX` for compatible executables outside the usual installation. Run from the repository root. Set `REF` to the verified RRS-05 HTML. Set `A` and `B` to the independently built standalone HTMLs from clean source and the separately extracted source archive. Set `H` to their independently verified shared digest and `E` to an existing evidence directory outside the checked source.
+Use Python 3, Playwright Chromium, and Pillow. Set `CHROMIUM` for compatible executables outside the usual installation. Run from the repository root. Set `REF` to the verified RRS-05 HTML. Set `A` and `B` to the independently built standalone HTMLs from clean source and the separately extracted source archive. Set `H` to their independently verified shared digest and `E` to an existing evidence directory outside the checked source.
 
 ```bash
 set -e
 old=f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a
 mkdir -p "$E/A" "$E/B"
-for engine in chromium firefox
-do
-  base="$E/browser-reference-$engine.json"
-  python3 -Bu tests/rco08/browser.py "$engine" "$REF" "$old" "$base"
-  python3 -Bu tests/rco08/browser.py "$engine" "$A" "$H" "$E/A/browser-$engine.json" --reference "$base"
-  python3 -Bu tests/rco08/browser.py "$engine" "$B" "$H" "$E/B/browser-$engine.json" --reference "$base"
-done
+base="$E/browser-reference-chromium.json"
+python3 -Bu tests/rco08/browser.py "chromium" "$REF" "$old" "$base"
+python3 -Bu tests/rco08/browser.py "chromium" "$A" "$H" "$E/A/browser-chromium.json" --reference "$base"
+python3 -Bu tests/rco08/browser.py "chromium" "$B" "$H" "$E/B/browser-chromium.json" --reference "$base"
 ```
 
 The runner requires fresh output paths. Use the same browser version, operating environment, fonts, 1432 × 1000 viewport and device scale 1 throughout. Allow time for multiple real browser launches. Run separately from timing trials.

@@ -14,7 +14,7 @@ After 650 ms of quiet, an edited close-up without a current full-map image can r
 
 ## Focused verification
 
-Use Node 24, Playwright and local Firefox and Chromium. Set CHROMIUM for a custom executable. Start in Source.
+Use Node 24, Playwright and local Chromium. Set CHROMIUM for a custom executable. Start in Source.
 
 ```sh
 npm run build:preview
@@ -22,9 +22,8 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RPC-01.html
 node tests/rpc01/queue.mjs
 node tests/rvxiv01/worker.mjs
-node tests/rpc01/browser.cjs firefox "$app"
 node tests/rpc01/browser.cjs chromium "$app"
-node tests/rpc01/browser.cjs firefox "$app" candidate 3440x1440
+node tests/rpc01/browser.cjs chromium "$app" candidate 3440x1440
 node tests/rpc01/browser.cjs chromium "$app" fallback 1920x1080
 ```
 

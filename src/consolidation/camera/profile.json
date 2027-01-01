@@ -169,7 +169,6 @@
     "modules": [
       "editor/workbench.js",
       "navigation/scheduler.js",
-      "navigation/wheel.js",
       "editor/tooltip.js"
     ],
     "provide": [
@@ -177,22 +176,13 @@
       "nwCreateMapFrames",
       "nwCursorTooltip"
     ],
-    "declare": [
-      {
-        "before": "nwMapBacking",
-        "add": [
-          "nwWheelCadence"
-        ]
-      }
-    ]
+    "declare": []
   },
   {
     "native": "src/native/preview-app.js",
     "modules": [
-      "editor/firefox-layer.js",
       "navigation/queue.js",
       "editor/sync.js",
-      "editor/borders.js",
       "editor/redraw.js",
       "labels/measurement.js",
       "editor/scene.js",
@@ -222,26 +212,9 @@
         ]
       },
       {
-        "before": "nwMountPreview/budget",
-        "add": [
-          "nwMountPreview/cameraLayer",
-          "nwMountPreview/dropCameraLayer",
-          "nwMountPreview/presentCameraLayer",
-          "nwMountPreview/cameraPresenter"
-        ]
-      },
-      {
-        "before": "nwMountPreview/mapFrames",
-        "add": [
-          "nwMountPreview/scrollPace"
-        ]
-      },
-      {
         "before": "nwMountPreview/renderMap",
         "add": [
-          "nwMountPreview/navigationUI",
-          "nwMountPreview/panInk",
-          "nwMountPreview/movePanInk"
+          "nwMountPreview/navigationUI"
         ]
       },
       {

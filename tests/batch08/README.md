@@ -14,7 +14,7 @@ Older ambiguous presets retain their amounts and display a warning. Check the th
 
 ## Reproduce
 
-Run from the project root or extracted Source directory with Node 24.24.0. Browser checks use Playwright 1.62.1 and its Firefox and Chromium installations. CHROMIUM can point to a local Chromium executable.
+Run from the project root or extracted Source directory with Node 24.24.0. Browser checks use Playwright 1.62.1 and its Chromium installation. CHROMIUM can point to a local Chromium executable.
 ```sh
 npm run build:preview
 npm run verify:preview
@@ -23,8 +23,7 @@ pin=$(node -p 'require("./tests/batch08/reference.json").sha256')
 node --expose-internals tests/batch08/world.cjs "$app" "$pin" census
 node --expose-internals tests/batch08/world.cjs "$app" "$pin" markers
 node --expose-internals tests/batch08/world.cjs "$app" "$pin" water
-node --expose-internals tests/batch08/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch08/browser.cjs "$app" "$pin" chromium
 ```
 
-The census test covers GEN-11, GEN-17 and GEN-18 on Random, Flat, Fjords and Hills. The markers test checks GEN-22 and GEN-23 on all three settlements, a concave outline and an outline with a hole. The water test checks GEN-15 including tuning, rerolls and invalid combinations. Both browsers exercise the local preview, Undo, GEN-14 Reset, GEN-15 file handling and layout visibility at three viewport sizes.
+The census test covers GEN-11, GEN-17 and GEN-18 on Random, Flat, Fjords and Hills. The markers test checks GEN-22 and GEN-23 on all three settlements, a concave outline and an outline with a hole. The water test checks GEN-15 including tuning, rerolls and invalid combinations. Chromium exercises the local preview, Undo, GEN-14 Reset, GEN-15 file handling and layout visibility at three viewport sizes.

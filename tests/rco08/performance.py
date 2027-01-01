@@ -29,7 +29,9 @@ INFO = {c: dict({k:v for k,v in d.items() if k != 'raw'}, pointer=camera.CASES[c
         for c,d in FIXTURES.items()}
 APPS = camera.APPS
 ENGINES = camera.ENGINES
-VERSIONS = dict(firefox='153.0', chromium='158.0.8127.0')
+VERSIONS = dict(chromium=camera.BASE['BROWSER_POLICY']['bundled_version']())
+# Only the immutable RCO-08 evidence reader can request the original roster.
+HISTORICAL_VERSIONS = dict(firefox='153.0', chromium='158.0.8127.0')
 METRICS = ('hoverMs','openMs','switchMs','panDrawMs','wheelDrawMs','panSettleMs','wheelSettleMs','peakPssMiB')
 
 
@@ -207,7 +209,9 @@ def samples(row, case, pair, poses, switches):
     return values
 
 
-def aggregate(engine, arms, number, hashes):
+def aggregate(engine, arms, number, hashes, *, historical=False):
+    versions = HISTORICAL_VERSIONS if historical else VERSIONS
+    assert engine in versions, 'Unexpected browser'
     assert [a['build'] for a in arms] == list(order(number))
     assert len({tuple(a['process']) for a in arms}) == 4
     sets = {case:{build:{k:[] for k in METRICS} for build in APPS} for case in FIXTURES}
@@ -215,7 +219,7 @@ def aggregate(engine, arms, number, hashes):
     previous = None
     for i,arm in enumerate(arms):
         build = arm['build']
-        assert arm['terminated'] is True and arm['version'] == VERSIONS[engine]
+        assert arm['terminated'] is True and arm['version'] == versions[engine]
         assert arm['pair'] == i//2 and arm['sha256'] == hashes[build]['sha256']
         assert arm['startupMs'] > 0
         start = datetime.fromisoformat(arm['started'])
@@ -249,10 +253,12 @@ def blocked(sessions):
     return [list(k) for k,n in counts.items() if n >= 2]
 
 
-def verify(report, hashes):
+def verify(report, hashes, *, historical=False):
+    versions = HISTORICAL_VERSIONS if historical else VERSIONS
+    roster = tuple(versions)
     assert report['format'] == 1 and report['hashes'] == hashes
     assert report['fixtures'] == INFO and report['targetHash'] == POINT_HASH
-    assert report['probe'] == camera.digest(camera.PROBE.read_bytes()) and report['versions'] == VERSIONS
+    assert report['probe'] == camera.digest(camera.PROBE.read_bytes()) and report['versions'] == versions
     assert report['rounds'] == 4 and report['warmupsPerLaunch'] == 1
     recorded = report['environment']
     local = camera.settings()
@@ -262,24 +268,24 @@ def verify(report, hashes):
     flagged = {f['engine'] for f in sessions[0]['flags']}
     for n,s in enumerate(sessions,1):
         assert s['number'] == n
-        engines = ENGINES[::-1] if n == 2 else ENGINES
+        engines = roster[::-1] if n == 2 else roster
         assert list(s['arms']) == [e for e in engines if n == 1 or e in flagged]
         results, flags = {}, []
         for engine, arms in s['arms'].items():
-            results[engine], alerts = aggregate(engine, arms, n, hashes)
+            results[engine], alerts = aggregate(engine, arms, n, hashes, historical=historical)
             flags.extend(alerts)
         assert (results, flags) == (s['summary'], s['flags'])
     assert report['blocked'] == blocked(sessions) and report['passed'] is (not report['blocked'])
 
 
 def controls(report, hashes):
-    source = report['sessions'][0]['arms']['firefox']
+    source = report['sessions'][0]['arms']['chromium']
     def reject(change):
         arms = deepcopy(source)
         trial = arms[0]['cases']['old']['trials'][1]
         change(arms, trial)
         try:
-            aggregate('firefox', arms, 1, hashes)
+            aggregate('chromium', arms, 1, hashes)
         except AssertionError:
             return
         raise AssertionError('Corrupted sample accepted')
@@ -298,9 +304,9 @@ def controls(report, hashes):
             for t in a['cases']['old']['trials'][1:]:
                 for p in t['pointer']:
                     p['switch']['card']['done'] += 100000
-    _, alarms = aggregate('firefox', slow, 1, hashes)
+    _, alarms = aggregate('chromium', slow, 1, hashes)
     assert {f['stat'] for f in alarms if f['metric']=='switchMs' and f['case']=='old'} == {'median','p95'}
-    assert ['firefox','old','switchMs','p95'] in blocked([dict(flags=alarms)]*2)
+    assert ['chromium','old','switchMs','p95'] in blocked([dict(flags=alarms)]*2)
     print('PASS sampling, process, version, restore, target, card, revision and slowdown controls')
 
 
@@ -314,7 +320,8 @@ def measure(apps, hashes):
         for name in (engines[::-1] if n == 2 else engines):
             with camera.sync_playwright() as pw:
                 driver, = camera.psutil.Process().children()
-                engine = getattr(pw,name)
+                assert name == 'chromium'
+                engine = pw.chromium
                 arms = [launch(driver, engine, b, i//2, apps[b], hashes[b])
                         for i,b in enumerate(order(n))]
             summary, flags = aggregate(name, arms, n, hashes)

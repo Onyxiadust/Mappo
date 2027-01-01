@@ -1,4 +1,4 @@
-// node tests/rw16/studio.cjs HTML SHA256 firefox|chromium
+// node tests/rw16/studio.cjs HTML SHA256 chromium
 // Drive the offline editor and its public controls. No private draft hooks.
 'use strict';
 const assert=require('node:assert/strict');
@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {opened}=require('../rco01/common.cjs');
 const [file,expected,engine]=process.argv.slice(2);
 assert.equal(process.argv.length,5);
-assert(['chromium','firefox'].includes(engine));
+assert.equal(engine,'chromium');
 const app=opened(file);
 assert.equal(app.sha256,expected);
 const failures=[],passed=[];
@@ -16,8 +16,7 @@ function report(id,evidence,ok){
  (ok?passed:failures).push(id);
 }
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const errors=[];
  try{
   let page;

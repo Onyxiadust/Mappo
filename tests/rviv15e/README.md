@@ -12,18 +12,18 @@ Engine F retains all three geometry checks. Relationships, appearance, archive l
 
 ## Focused reproduction
 
-Start with the [preview guide](../rco08/README.md). Use Node 24.24.0, Playwright 1.62.1, Firefox 153 and Chromium 158 on a quiet machine. Supply the original RVIV-15D HTML as BEFORE and set CHROMIUM to your browser executable. Run the timing commands separately from profiling, builds and functional tests.
+Start with the [preview guide](../rco08/README.md). Use Node 24.24.0, Playwright 1.62.1 and its matching Chromium on a quiet machine. Supply the original RVIV-15D HTML as BEFORE and set CHROMIUM to your browser executable. Run the timing commands separately from profiling, builds and functional tests.
 
 ```bash
 set -eu
 after=artifacts/preview/MappoStudio-RVIV-15E.html
 tests=tests/rviv15e
-for browser in firefox chromium; do
+for browser in chromium; do
   for first in A B; do
     node "$tests/interleave.cjs" "$BEFORE" "$after" "$browser" "$first" West
   done
 done
-node "$tests/interleave.cjs" "$BEFORE" "$after" firefox A Fernford
+node "$tests/interleave.cjs" "$BEFORE" "$after" chromium A Fernford
 node "$tests/interleave.cjs" "$BEFORE" "$after" chromium B Fernford
 node --expose-internals "$tests/compare.cjs" "$BEFORE" "$after" timing West
 node --expose-internals "$tests/compare.cjs" "$BEFORE" "$after" repeat West Fernford
@@ -35,10 +35,10 @@ node --expose-internals "$tests/terrain.cjs" "$after"
 node --expose-internals "$tests/failure.cjs" "$BEFORE" "$after"
 node --expose-internals "$tests/compare.cjs" "$BEFORE" "$after" verify Fernford Small Old West
 node --test tests/native-world-{land,structure,archive}.test.js
-for browser in firefox chromium; do
+for browser in chromium; do
   node "$tests/pixels.cjs" "$BEFORE" "$after" "$browser"
   node --expose-internals "$tests/controls.cjs" "$after" "$browser" labels
 done
 ```
 
-The timing driver alternates real Tab commits between separate processes on the same fixture. A is RVIV-15D and B is RVIV-15E. Building selection, accepted label, history and a trusted key event are required. Each browser pair reports all 40 actions per side, median, nearest-rank p95 and the number strictly below 50 ms. Host measurements use separate clocks for Review and Apply. A 50 ms reading misses the goal. Scope checks and pixel comparisons use independent processes outside the scored intervals.
+The timing driver alternates real Tab commits between separate processes on the same fixture. A is RVIV-15D and B is RVIV-15E. Building selection, accepted label, history and a trusted key event are required. Each paired Chromium run reports all 40 actions per side, median, nearest-rank p95 and the number strictly below 50 ms. Host measurements use separate clocks for Review and Apply. A 50 ms reading misses the goal. Scope checks and pixel comparisons use independent processes outside the scored intervals.

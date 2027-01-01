@@ -1,4 +1,4 @@
-"""Firefox Westmarch control study. Preserve the mixed run and measure its transition separately."""
+"""Chromium Westmarch control study. Preserve the mixed run and measure its transition separately."""
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,23 +7,27 @@ import performance as mixed
 from performance import camera, APPS, order, aggregate, blocked, launch
 
 CASE='west'
-ENGINE='firefox'
+ENGINE='chromium'
+HISTORICAL_ENGINE='firefox'
 DISPUTED={'openMs','switchMs','hoverMs','panSettleMs'}
 
 
-def origins(original):
-    mixed.verify(original,original['hashes'])
-    assert original['passed'] is False
-    assert {tuple(x) for x in original['blocked']}=={(ENGINE,CASE,k,'p95') for k in DISPUTED}
+def origins(original, *, historical=False):
+    mixed.verify(original,original['hashes'],historical=historical)
+    engine = HISTORICAL_ENGINE if historical else ENGINE
+    if historical:
+        # The old follow-up was specifically triggered by four disputed tails.
+        assert original['passed'] is False
+        assert {tuple(x) for x in original['blocked']}=={(engine,CASE,k,'p95') for k in DISPUTED}
     records=[]
     for session in original['sessions']:
-        for arm in session['arms'][ENGINE]:
+        for arm in session['arms'][engine]:
             trials=arm['cases'][CASE]['trials']
             native=[len(t['wheel']['native']) for t in trials]
             assert native==[1,int(arm['build']=='reference'),0],native
             records.append(dict(number=session['number'],build=arm['build'],pair=arm['pair'],
                                 native=native,**endpoints(trials[1])))
-    assert len(records)==12
+    assert len(records) == (12 if historical else 4*len(original['sessions']))
     return records
 
 
@@ -39,8 +43,9 @@ def endpoints(t):
                 lastSwitchMs=elapsed(clicks[-1]['switch']['card']))
 
 
-def assess(arms,number,hashes):
-    summary,flags=aggregate(ENGINE,arms,number,hashes)
+def assess(arms,number,hashes, *, historical=False):
+    engine = HISTORICAL_ENGINE if historical else ENGINE
+    summary,flags=aggregate(engine,arms,number,hashes,historical=historical)
     poses,switches={},{}
     combined={b:[] for b in APPS}
     for a in arms:
@@ -62,7 +67,7 @@ def assess(arms,number,hashes):
             limit=summary[CASE]['reference'][k][stat+'Ceiling']
             actual=summary[CASE]['candidate'][k][stat]
             if actual>limit:
-                flags.append(dict(engine=ENGINE,case=CASE,metric=k,stat=stat,actual=actual,limit=limit))
+                flags.append(dict(engine=engine,case=CASE,metric=k,stat=stat,actual=actual,limit=limit))
     return summary,flags
 
 
@@ -74,7 +79,7 @@ def measure(files,marks,original):
         with camera.sync_playwright() as pw:
             driver,=camera.psutil.Process().children()
             for i,build in enumerate(order(n)):
-                arms.append(launch(driver,pw.firefox,build,i//2,files[build],marks[build],prime_west=True))
+                arms.append(launch(driver,pw.chromium,build,i//2,files[build],marks[build],prime_west=True))
         summary,flags=assess(arms,n,marks)
         report['sessions'].append(dict(number=n,arms={ENGINE:arms},summary={ENGINE:summary},flags=flags))
         print('Session',n,'flags',flags,flush=True)
@@ -83,8 +88,9 @@ def measure(files,marks,original):
     return dict(report,finished=camera.now(),blocked=result,passed=not result)
 
 
-def verify(data,original):
-    assert data['transition']==origins(original)
+def verify(data,original, *, historical=False):
+    engine = HISTORICAL_ENGINE if historical else ENGINE
+    assert data['transition']==origins(original,historical=historical)
     assert data['hashes']==original['hashes'] and data['versions']==original['versions']
     assert data['probe']==original['probe']
     assert all(data['environment'][k]==original['environment'][k] for k in
@@ -92,8 +98,8 @@ def verify(data,original):
     sessions=data['sessions']
     assert len(sessions)==(3 if sessions[0]['flags'] else 1)
     for n,s in enumerate(sessions,1):
-        assert s['number']==n and list(s['arms'])==[ENGINE]
-        assert assess(s['arms'][ENGINE],n,data['hashes'])==(s['summary'][ENGINE],s['flags'])
+        assert s['number']==n and list(s['arms'])==list(s['summary'])==[engine]
+        assert assess(s['arms'][engine],n,data['hashes'],historical=historical)==(s['summary'][engine],s['flags'])
     assert blocked(sessions)==data['blocked'] and data['passed']==(not data['blocked'])
 
 
@@ -122,4 +128,4 @@ if __name__=='__main__':
     if not data['passed']:
         print('BLOCKED',data['blocked'])
         raise SystemExit(2)
-    print('PASS paired Firefox controls, matched caches, wheel through both card switches')
+    print('PASS paired Chromium controls, matched caches, wheel through both card switches')

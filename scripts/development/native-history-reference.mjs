@@ -9,6 +9,17 @@ export const NATIVE_HISTORY_ANCHOR='a3a336266f4729358dd95a8a96e72f2ed9e9c131';
 const root=resolve(import.meta.dirname,'../..'),cache=new Map(),hash=s=>createHash('sha256').update(s).digest('hex');
 export function historySource(path){assert(/^(?:src\/native|tests|scripts\/development|docs\/development)\/[a-zA-Z0-9_./-]+$/.test(path)&&!path.split('/').includes('..'));if(!cache.has(path))cache.set(path,execFileSync('git',['-c','safe.directory='+root,'show',NATIVE_HISTORY_ANCHOR+':'+path],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024}));return cache.get(path);}
 export function archivedEInventory(){const m=JSON.parse(historySource('src/native/inactive-2k/manifest.json'));for(const r of m.modules)assert.equal(hash(historySource('src/native/inactive-2k/'+r.name)),r.sha256);return m;}
+async function publishCache(stage,dir){
+ try{await rename(stage,dir);}
+ catch(error){
+  // On Windows rename reports EPERM when a concurrent worker already
+  // published this directory. Only accept a real directory here. The callers
+  // independently verify the archived files before importing any source.
+  const existing=['EEXIST','ENOTEMPTY'].includes(error.code)||
+   (process.platform==='win32'&&error.code==='EPERM');
+  if(!existing||!(await lstat(dir)).isDirectory())throw error;
+ }
+}
 async function archivedDirectory(){
  const m=archivedEInventory(),parent=join(root,'.cache/native-history',NATIVE_HISTORY_ANCHOR),dir=join(parent,'e'),link=join(root,'src/native/inactive-2k'),files=[...m.modules.map(r=>r.name),'manifest.json','package.json'];
  await mkdir(parent,{recursive:true});
@@ -17,14 +28,16 @@ async function archivedDirectory(){
   await writeFile(join(stage,'package.json'),'{"type":"module"}');
   for(const name of files.filter(n=>n!=='package.json'))await writeFile(join(stage,name),historySource('src/native/inactive-2k/'+name));
   // Publish a complete graph atomically; parallel test processes share one URL.
-  try{await rename(stage,dir);}catch(e){if(!['EEXIST','ENOTEMPTY'].includes(e.code))throw e;}
+  await publishCache(stage,dir);
  }finally{await rm(stage,{recursive:true,force:true});}
  assert.deepEqual((await readdir(dir)).sort(),files.sort());
  for(const row of m.modules)assert.equal(hash(await readFile(join(dir,row.name))),row.sha256);
  assert.equal(await readFile(join(dir,'manifest.json'),'utf8'),historySource('src/native/inactive-2k/manifest.json'));
  assert.equal(await readFile(join(dir,'package.json'),'utf8'),'{"type":"module"}');
  // Frozen tests retain their original import/read paths, backed only by cache.
- try{await symlink(dir,link,'dir');}catch(e){if(e.code!=='EEXIST')throw e;}
+ // Junctions allow the same directory binding on Windows without privileged
+ // symlink creation. Both paths still require the exact verified cache.
+ try{await symlink(dir,link,process.platform==='win32'?'junction':'dir');}catch(e){if(e.code!=='EEXIST')throw e;}
  assert((await lstat(link)).isSymbolicLink(),'Historical test path must be the generated cache link');
  assert.equal(resolve(await readlink(link)),dir);
  return dir;
@@ -45,7 +58,7 @@ export function loadFrozenF(){if(!frozenFRuntime)frozenFRuntime=(async()=>{
  const m=frozenFInventory(),parent=join(root,'.cache/native-history',FLUENCY_BASELINE),dir=join(parent,'f');await mkdir(parent,{recursive:true});const stage=await mkdtemp(join(parent,'f-stage-'));
  const clock=join(root,'src/native/engine/acceleration-clock.js');assert.equal(hash(await readFile(clock)),hash(frozenFSource('acceleration-clock.js')),'Frozen test observer must stay byte-identical');
  const text=name=>name==='acceleration-clock.js'?'export * from '+JSON.stringify(pathToFileURL(clock).href)+';\n':frozenFSource(name);
- try{await writeFile(join(stage,'package.json'),'{"type":"module"}');for(const row of m.modules)await writeFile(join(stage,row.name),text(row.name));try{await rename(stage,dir);}catch(e){if(!['EEXIST','ENOTEMPTY'].includes(e.code))throw e;}}finally{await rm(stage,{recursive:true,force:true});}
+ try{await writeFile(join(stage,'package.json'),'{"type":"module"}');for(const row of m.modules)await writeFile(join(stage,row.name),text(row.name));await publishCache(stage,dir);}finally{await rm(stage,{recursive:true,force:true});}
  for(const row of m.modules)assert.equal(await readFile(join(dir,row.name),'utf8'),text(row.name));
  const url=name=>pathToFileURL(join(dir,name)).href,[runtime,diagnostic]=await Promise.all([import(url('preview-host.js')),import(url('world-diagnostic.js'))]);return {...runtime,nwCreateInactiveFHost:runtime.nwCreateEditorHost,NW_INACTIVE_F_PROFILE:m.profile,nwGetDiagnostic:diagnostic.nwGetDiagnostic};
 })();return frozenFRuntime;}
@@ -56,7 +69,7 @@ export function frozenFluencyInventory(){const m=JSON.parse(frozenFluencySource(
 let frozenFluencyRuntime=null;
 export function loadFrozenFluency(){if(!frozenFluencyRuntime)frozenFluencyRuntime=(async()=>{
  const inventory=frozenFluencyInventory(),parent=join(root,'.cache/native-history',RESPONSIVENESS_BASELINE),dir=join(parent,'fluency');await mkdir(parent,{recursive:true});const stage=await mkdtemp(join(parent,'stage-')),clock=join(root,'src/native/engine/acceleration-clock.js');assert.equal(hash(await readFile(clock)),hash(frozenFluencySource('acceleration-clock.js')));const text=name=>name==='acceleration-clock.js'?'export * from '+JSON.stringify(pathToFileURL(clock).href)+';\n':frozenFluencySource(name);
- try{await writeFile(join(stage,'package.json'),'{"type":"module"}');for(const row of inventory.modules)await writeFile(join(stage,row.name),text(row.name));try{await rename(stage,dir);}catch(e){if(!['EEXIST','ENOTEMPTY'].includes(e.code))throw e;}}finally{await rm(stage,{recursive:true,force:true});}for(const row of inventory.modules)assert.equal(await readFile(join(dir,row.name),'utf8'),text(row.name));const [runtime,diagnostic]=await Promise.all([import(pathToFileURL(join(dir,'preview-host.js')).href),import(pathToFileURL(join(dir,'world-diagnostic.js')).href)]);return {...runtime,nwGetDiagnostic:diagnostic.nwGetDiagnostic};
+ try{await writeFile(join(stage,'package.json'),'{"type":"module"}');for(const row of inventory.modules)await writeFile(join(stage,row.name),text(row.name));await publishCache(stage,dir);}finally{await rm(stage,{recursive:true,force:true});}for(const row of inventory.modules)assert.equal(await readFile(join(dir,row.name),'utf8'),text(row.name));const [runtime,diagnostic]=await Promise.all([import(pathToFileURL(join(dir,'preview-host.js')).href),import(pathToFileURL(join(dir,'world-diagnostic.js')).href)]);return {...runtime,nwGetDiagnostic:diagnostic.nwGetDiagnostic};
 })();return frozenFluencyRuntime;}
 
 // Freeze presentation dependencies as well as engine modules for historical builds.

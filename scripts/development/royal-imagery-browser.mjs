@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {checkFlatProof,imageryRecords} from './flat-work.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ async function worldPixel(page,get,point){
 }
 export const IMAGERY_ACTIONS=Object.freeze(['attach-png','replace-jpeg','replace-webp','create-triangle','move-facade','rotate-facade','resize-facade','remove-facade','functional-facade']);
 export function imageryBrowserIdentity(){return {inputSha256:createHash('sha256').update(JSON.stringify(royalAssetsFixture())).digest('hex')};}
-export function verifyImageryReceipt(r,m){assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri01');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),IMAGERY_ACTIONS);for(const f of ['png','jpeg','webp','transparent','physicalPicking','overhang','renderedFacade','cancel','invalid','stale','history','saveOpen','functionalAccess','deliveredCoordinates'])assert.equal(r[f],true);for(const p of r.proofs)for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;}
+export function verifyImageryReceipt(r,m){assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri01');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),IMAGERY_ACTIONS);for(const f of ['png','jpeg','webp','transparent','physicalPicking','overhang','renderedFacade','cancel','invalid','stale','history','saveOpen','functionalAccess','deliveredCoordinates'])assert.equal(r[f],true);for(const p of r.proofs)for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;}
 export async function qualifyImageryBrowser(browser,engine,directory='artifacts/native-preview'){
  const manifest=await verifyNativePreview(directory),page=await browser.newPage({viewport:{width:1800,height:1100},offline:true}),start=performance.now(),r={version:1,kind:'royal-imagery-ri01',...manifest,...imageryBrowserIdentity(),engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,offline:true,errors:[],network:[],proofs:[]};page.setDefaultTimeout(15000);page.on('pageerror',e=>r.errors.push(e.message));page.on('request',q=>{if(/^https?:/.test(q.url()))r.network.push(q.url());});
  const get=id=>page.locator('#'+id),snapshot=()=>page.evaluate(()=>window.Mappo.world.getSnapshot()),logical=s=>{const {allocation,...world}=s.project.world;return {...s.project,world};};
@@ -45,13 +46,13 @@ export async function qualifyImageryBrowser(browser,engine,directory='artifacts/
   await page.screenshot({path:resolve(directory,'royal-imagery-'+engine+'.png')});r.elapsedMs=performance.now()-start;verifyImageryReceipt(r,{...manifest,...imageryBrowserIdentity(),engine,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-imagery-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_IMAGERY '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await page.screenshot({path:resolve(directory,'royal-imagery-'+engine+'-failed.png')});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyImageryBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyImageryBrowser(browser,engine);}finally{await browser.close();}}
 
 export const ARTWORK_ACTIONS=Object.freeze(['attach-aligned','clip-courtyard','unclip-courtyard','offset-artwork','rotate-artwork','size-artwork','fade-artwork','edit-physical-vertex','move-whole','rotate-whole','scale-whole','refit-artwork']);
 function artworkInput(){const d=royalAssetsFixture();d.project.world.entities[0].geometry.transform={x:0,y:0,z:0,rotation:0};d.workspace={schemaVersion:2,view:{camera:{x:10,y:6,zoom:8},fitOnLoad:false}};return d;}
 export function artworkBrowserIdentity(){return {inputSha256:createHash('sha256').update(JSON.stringify(artworkInput())).digest('hex')};}
 export function verifyArtworkReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri02');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),ARTWORK_ACTIONS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri02');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),ARTWORK_ACTIONS);
  for(const f of ['physicalPicking','holeClipping','renderedOpacity','independentGeometry','boundaryLinkedArtwork','wholeTransforms','cancel','invalid','history','saveOpen','hoverPreview','deliveredCoordinates'])assert.equal(r[f],true,f);
  for(const p of r.proofs)for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -86,7 +87,7 @@ export const ILLUSTRATED_ACTIONS=Object.freeze(['attach-decorative','capture-dec
 async function illustratedInput(){const d=await functionalAssetsFixture();d.createdAt='2026-12-09T00:00:00.000Z';d.savedAt=d.createdAt;d.workspace={schemaVersion:2,view:{camera:{x:50,y:25,zoom:3},fitOnLoad:false}};return d;}
 export async function illustratedBrowserIdentity(){return {inputSha256:createHash('sha256').update(JSON.stringify(await illustratedInput())).digest('hex')};}
 export function verifyIllustratedReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri03');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),ILLUSTRATED_ACTIONS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri03');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),ILLUSTRATED_ACTIONS);
  for(const f of ['renderedThumbnail','renderedGhost','renderedCopies','sharedPixels','alignmentPreserved','independentCopy','functionalAccess','safeResourceOwnership','explicitUnusedRemoval','exportSafety','cancel','history','saveOpen','deliveredCoordinates'])assert.equal(r[f],true,f);
  for(const p of r.proofs)for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -123,7 +124,7 @@ export const PORTABLE_ACTIONS=Object.freeze(['attach-portable-artwork','align-po
 async function portableInputs(){const source=await illustratedInput(),destination=await illustratedInput();source.project.world.name='Portable source';destination.project.world.name='Portable receiver';return {source,destination};}
 export async function portableBrowserIdentity(){return {inputSha256:createHash('sha256').update(JSON.stringify(await portableInputs())).digest('hex')};}
 export function verifyPortableReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri04');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),PORTABLE_ACTIONS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri04');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),PORTABLE_ACTIONS);
  for(const f of ['singleDownload','mixedDownload','exactPixels','sharedOnce','freshIdentities','destinationPreserved','appearancePreserved','renderedImportedArtwork','functionalAccess','independentCopy','repeatImport','invalidAtomic','staleRead','cancel','history','saveOpen','deliveredCoordinates'])assert.equal(r[f],true,f);
  for(const p of r.proofs)for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -159,18 +160,14 @@ import {nwImageryFromPixels} from '../../src/native/preview-imagery.js';
 import {nwImagePlacement} from '../../src/native/engine/world-structure.js';
 import {waters2kPaintProbe,waters2kSummary} from './royal-waters-2k-browser.mjs';
 export const IMAGERY_2K_ACTIONS=Object.freeze(['attach-source','align-source','capture-source','import-painted','place-one','place-two','align-copy','move-copy','rotate-copy','detach-copy','height-copy','resize-copy','physical-vertex','remove-copy-artwork','replace-copy-artwork','repeat-import','retire-unused-template','retire-unused-resource']);
-export const IMAGERY_2K_LANES=Object.freeze([
- {lane:'current-imagery-chromium-connected',engine:'chromium',layout:'connected'},
- {lane:'current-imagery-firefox-connected',engine:'firefox',layout:'connected'},
- {lane:'current-imagery-firefox-sparse',engine:'firefox',layout:'sparse'},
- {lane:'current-imagery-chromium-sparse',engine:'chromium',layout:'sparse'},
- {lane:'current-imagery-chromium-irregular',engine:'chromium',layout:'irregular'},
- {lane:'current-imagery-firefox-irregular',engine:'firefox',layout:'irregular'}
-].map(Object.freeze));
+export const IMAGERY_2K_LANES=Object.freeze(SUPPORTED_BROWSERS.flatMap(engine=>
+ ['connected','sparse','irregular'].map(layout=>Object.freeze({
+  lane:'current-imagery-'+engine+'-'+layout,engine,layout
+ }))));
 export const IMAGERY_2K_FLAGS=Object.freeze(['originalsPreserved','exactPixels','sharedOnce','freshIds','destinationAccess','independentCopy','boundaryLinkedArtwork','renderedArtwork','physicalPicking','cancel','invalidAtomic','staleRead','liveOwnerRefusal','history','saveOpen','deliveredCoordinates','nodeMirrorExact']);
 export function imagery2kIdentity(){return {inputSha256:createHash('sha256').update(JSON.stringify(FUNCTIONAL_ASSET_LAYOUTS.map(l=>functionalAssets2kInput(l).inputSha256))).digest('hex')};}
 export function verifyImagery2kReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri05');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.sessions.map(s=>s.layout),m.layouts??FUNCTIONAL_ASSET_LAYOUTS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-imagery-ri05');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.sessions.map(s=>s.layout),m.layouts??FUNCTIONAL_ASSET_LAYOUTS);
  for(const s of r.sessions){const input=functionalAssets2kInput(s.layout);assert.equal(s.inputSha256,input.inputSha256);assert.deepEqual(s.counts,input.counts);assert.equal(s.buildings,2050);assert.deepEqual(s.proofs.map(p=>p.label),IMAGERY_2K_ACTIONS);for(const f of IMAGERY_2K_FLAGS)assert.equal(s[f],true,f);assert.equal(s.undoActions,18);assert.equal(s.redoActions,18);assert.equal(s.finalResources,2);assert.equal(s.decodedBytes,6144);
   for(const [i,p] of s.proofs.entries()){checkFlatProof(p,imageryRecords[i]);for(const k of ['nodeReviewMs','nodeApplyMs','independentMs','hostActionMs'])assert(Number.isFinite(p[k])&&p[k]>=0);assert(/^[a-f0-9]{64}$/.test(p.projectSha256));}
   assert.equal(s.paint.length,2);for(const p of s.paint){assert.equal(p.trusted,true);for(const k of ['eventToCanvasMs','eventToFrameOpportunityMs','hostMs'])assert(Number.isFinite(p[k])&&p[k]>=0);assert(p.eventToFrameOpportunityMs>=p.eventToCanvasMs);}assert.deepEqual(s.presentation,waters2kSummary(s.paint.map(p=>p.eventToFrameOpportunityMs)));assert(Number.isFinite(s.elapsedMs)&&s.elapsedMs>0);

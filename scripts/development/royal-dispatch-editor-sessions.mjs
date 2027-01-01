@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // RD-04E — only GitHub Actions launches a browser or builds these contenders.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,appendFileSync,readFileSync} from 'node:fs';
@@ -20,7 +21,7 @@ const compare=batch&&/^compare[0-3]$/.test(arm);
 const audit=batch&&['audit','unavailable','sequence','recover','group','copy','delete','rotate','resize','direct'].includes(arm);
 const mode=trial||contention||compare||['audit','unavailable'].includes(arm)||isolated||['pause','sequence','boundary'].includes(arm)?'move':arm;
 const actions={move:'preview',direct:'preview',group:'preview',rotate:'rotate',resize:'resize',delete:'retire',copy:'duplicate',cache:'preview',recover:'preview',wheel:'preview'};
-assert(['firefox','chromium'].includes(engine)&&Object.hasOwn(actions,mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&Object.hasOwn(actions,mode));
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const file='artifacts/native-preview/mappo-new-world.html',source=readFileSync(file,'utf8');
@@ -52,7 +53,7 @@ const target=buildings.at(-1),id=target.id,t=target.geometry.transform,dx=t.x>35
 const other=buildings.filter(e=>e.id!==id&&e.geometry.transform.y===t.y).sort((a,b)=>Math.abs(a.geometry.transform.x-t.x)-Math.abs(b.geometry.transform.x-t.x))[0];
 let text=JSON.stringify(city);
 const meta={source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,engine,mode,arm,variant,reuseMode,transferVersion:version,verifyReuse,standard:hash(source),worker:hash(html),fixture:hash(text)};
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const errors=[];let count=0;
 async function open(build){
  const p=await browser.newPage({viewport:{width:1600,height:1000},offline:true});

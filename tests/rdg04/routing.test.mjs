@@ -29,12 +29,12 @@ function integration(paths,extra){
  const plan=native(paths,extra);
  assert.equal(plan.mode,'fast',plan.reason);
  assert.equal(plan.qualification,false);
- assert.equal(plan.browser,false); // both mounted engines run in the direct workflow
+ assert.equal(plan.browser,false); // mount checks run in the direct workflow
  assert.deepEqual(plan.selections.map(s=>s.file),[fixture]);
  const result=previewRoute(plan);
  assert.equal(result.tier,'integration');
  const chosen=result.direct;
- for(const suite of ['isolation','inventory','input','firefox','chromium','interaction','redraw']){
+ for(const suite of ['isolation','inventory','input','chromium','interaction','redraw']){
   assert(chosen.includes(suite),suite);
  }
  assert(chosen.length<directSuites.length);
@@ -52,7 +52,7 @@ test('ordinary documents and isolated assessment controls keep fast evidence onl
  full(['tests/rdg03/new.py']);
 });
 
-test('reviewed owners get paired feature checks and preserve multi-feature work',()=>{
+test('reviewed owners get Chromium feature checks and preserve multi-feature work',()=>{
  for(const [file,feature] of [
   [camera,'zoom'],[cliff,'valleys'],[decor,'decor'],
   ['src/consolidation/editor/startup/screen.js','startup'],
@@ -61,12 +61,12 @@ test('reviewed owners get paired feature checks and preserve multi-feature work'
   ['src/consolidation/camera/labels/contours.js','contours']
  ]){
   const chosen=integration([file]);
-  for(const engine of ['firefox','chromium'])assert(chosen.includes(feature+'-'+engine));
+  assert(chosen.includes(feature+'-chromium'));
  }
  const left=integration([camera]),right=integration([decor]);
  const union=directSuites.filter(s=>left.includes(s)||right.includes(s));
  assert.deepEqual(integration([decor,camera,decor,'docs/notes.md']),union);
- assert(!left.includes('decor-firefox'));
+ assert(!left.includes('decor-chromium'));
  assert(!right.includes('zoom-chromium'));
  assert(integration([camera,'tests/rw03/rivers.py']).includes('rivers-chromium'));
 });
@@ -78,7 +78,7 @@ test('a camera repair can carry its tests, documentation and exact reference upd
  for(const name of ['sha256','cliffStamps','travelRestore'])previous[name]='0'.repeat(64);
  previous.bytes--;
  const readBefore=p=>p===pin?JSON.stringify(previous):read(p);
- assert.equal(integration(paths,{readBefore}).length,23);
+ assert.equal(integration(paths,{readBefore}).length,15);
  for(const marker of BATCH_MARKERS)full(paths,{readBefore,message:'repair '+marker});
 });
 
@@ -140,7 +140,7 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
   'src/consolidation/landscape/placement/identity.js','src/consolidation/landscape/placement/survey-cache.js',
   'src/consolidation/decorations/editing/commit.js','src/consolidation/camera/navigation/drag.js',
   'src/consolidation/camera/travel/unknown.js','scripts/development/consolidation/build.mjs',
-  'tests/rco08/ci.sh','tests/rw14/reference.json','tests/rdg04/routing.test.mjs',
+  'tests/rco08/ci.sh','tests/rw04/test_evidence.py','tests/rdg05/behavior_controls.py','tests/rw14/reference.json','tests/rdg04/routing.test.mjs',
   'docs/api/contract.md','docs/development/checkpoints/royal-consolidation-08-v1.json',
   '.github/workflows/royal-restoration.yml','package.json','AGENTS.md'
  ]){
@@ -151,7 +151,17 @@ test('unknown, sensitive, mixed and workflow changes always require complete cov
  assert.deepEqual(previewRoute({mode:'fast',paths:['src/native/preview-handles.js']}),{tier:'full',direct:directSuites});
 });
 
-test('invalid planner output cannot yield an empty or one-engine integration matrix',()=>{
+test('promotion to full qualification rejects stale or incomplete supplied browser rosters',()=>{
+ for(const plan of [{mode:'complete',paths:[camera]}, {mode:'fast',paths:['src/native/preview-handles.js']}]){
+  assert.deepEqual(previewRoute({...plan,preview:[...directSuites]}),{tier:'full',direct:directSuites});
+  for(const preview of [[],[...directSuites,'firefox'],directSuites.filter(k=>k!=='startup-chromium'),
+      directSuites.map(k=>k.replace('chromium','firefox'))]){
+   assert.throws(()=>previewRoute({...plan,preview}));
+  }
+ }
+});
+
+test('invalid planner output cannot yield an empty or incomplete integration matrix',()=>{
  const plan=native([camera]);
  const history=directSuites.filter(s=>s.startsWith('history-'));
  const save=directSuites.filter(s=>s.startsWith('rw17-'));
@@ -172,10 +182,13 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
  const groves=directSuites.filter(s=>s.startsWith('batch03-'));
  const capacity=directSuites.filter(s=>s.startsWith('rdg10-')||s==='rdg11-crown');
  for(const preview of [undefined,[],['chromium'],[...plan.preview,'forged'],
-     [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-firefox'),
+     [...plan.preview,'input'],plan.preview.filter(s=>s!=='zoom-chromium'),
+     plan.preview.filter(s=>s!=='chromium'),plan.preview.filter(s=>!s.endsWith('-chromium')),
+     plan.preview.map(s=>s.replace('chromium','firefox')),
+     [...plan.preview,'firefox'],[...plan.preview,'zoom-firefox'],
      ...history.map(omitted=>[...plan.preview,...history.filter(s=>s!==omitted)]),
      ...save.map(omitted=>[...plan.preview,...save.filter(s=>s!==omitted)]),
-     ...release.map(omitted=>[...plan.preview,...release.filter(s=>s!==omitted)]),
+     ...release.map(s=>[...plan.preview,s.replace('-chromium','-firefox')]),
      ...extents.map(omitted=>[...plan.preview,...extents.filter(s=>s!==omitted)]),
      ...placements.map(omitted=>[...plan.preview,...placements.filter(s=>s!==omitted)]),
      ...commands.map(omitted=>[...plan.preview,...commands.filter(s=>s!==omitted)]),
@@ -192,7 +205,7 @@ test('invalid planner output cannot yield an empty or one-engine integration mat
      ...groves.map(omitted=>[...plan.preview,...groves.filter(s=>s!==omitted)]),
      ...capacity.map(omitted=>[...plan.preview,...capacity.filter(s=>s!==omitted)]),
      ...['scatter','props'].flatMap(name=>[
-       [...plan.preview,name],[...plan.preview,name,name+'-firefox'],[...plan.preview,name,name+'-chromium'],
+       [...plan.preview,name],[...plan.preview,name,name+'-firefox'],[...plan.preview,name+'-chromium'],
        [...plan.preview,name+'-firefox',name+'-chromium']
      ])]){
   assert.throws(()=>previewRoute({...plan,preview}));
@@ -231,30 +244,30 @@ test('the required planner owns both matrices and retains all historical and dir
  }
  assert(workflow.includes('suite: [integrity, decor, history, maps, velocity, world, browsers]'));
  const runner=read('tests/rco08/ci.sh');
- const expected='isolation inventory builds maps input firefox chromium artistic interaction redraw '+
-  'zoom-firefox zoom-chromium rivers-firefox rivers-chromium startup-firefox startup-chromium '+
-  'layers-firefox layers-chromium contours-firefox contours-chromium valleys-firefox valleys-chromium decor-firefox decor-chromium '+
-  'undo-accounting undo-depth undo-firefox undo-chromium scatter scatter-firefox scatter-chromium '+
-  'props props-firefox props-chromium history-dense history-legacy history-mixed history-firefox history-chromium '+
-  'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-firefox rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown '+
-  'rdg11-crown rw16-studio-firefox rw16-studio-chromium rw17-capacity rw17-save-firefox rw17-save-chromium '+
-  'batch03-history batch03-groves-firefox batch03-groves-chromium '+
-  'batch04-water batch04-sequence batch04-plateaus batch04-studio-firefox batch04-studio-chromium '+
-  'batch05-towns batch05-lake batch05-geometry-firefox batch05-geometry-chromium '+
-  'batch06-transport batch06-yards-firefox batch06-yards-chromium '+
-  'batch07-small batch07-1024 batch07-2048 batch07-packs-firefox batch07-packs-chromium '+
-  'batch08-census batch08-markers batch08-water batch08-studio-firefox batch08-studio-chromium '+
-  'batch09-trees batch09-grove-firefox batch09-grove-chromium '+
-  'batch10-sites batch10-roads-firefox batch10-roads-chromium '+
-  'batch11-survey batch11-terrain-firefox batch11-terrain-chromium '+
-  'batch12-history batch12-images-firefox batch12-images-chromium '+
-  'batch13-appearance batch13-themes-firefox batch13-themes-chromium '+
-  'batch14-routing batch14-controls-firefox batch14-controls-chromium '+
-  'batch15-placement batch15-cards-firefox batch15-cards-chromium '+
-  'batch16-bounds batch16-export-firefox batch16-export-chromium '+
-  'rst14c-browser-firefox rst14c-browser-chromium';
+ const expected='isolation inventory builds maps input chromium artistic interaction redraw '+
+  'zoom-chromium rivers-chromium startup-chromium '+
+  'layers-chromium contours-chromium valleys-chromium decor-chromium '+
+  'undo-accounting undo-depth undo-chromium scatter scatter-chromium '+
+  'props props-chromium history-dense history-legacy history-mixed history-chromium '+
+  'rdg10-brush-wild rdg10-brush-harvest rdg10-brush-chromium rdg10-capacity rdg10-scenery rdg10-crown '+
+  'rdg11-crown rw16-studio-chromium rw17-capacity rw17-save-chromium '+
+  'batch03-history batch03-groves-chromium '+
+  'batch04-water batch04-sequence batch04-plateaus batch04-studio-chromium '+
+  'batch05-towns batch05-lake batch05-geometry-chromium '+
+  'batch06-transport batch06-yards-chromium '+
+  'batch07-small batch07-1024 batch07-2048 batch07-packs-chromium '+
+  'batch08-census batch08-markers batch08-water batch08-studio-chromium '+
+  'batch09-trees batch09-grove-chromium '+
+  'batch10-sites batch10-roads-chromium '+
+  'batch11-survey batch11-terrain-chromium '+
+  'batch12-history batch12-images-chromium '+
+  'batch13-appearance batch13-themes-chromium '+
+  'batch14-routing batch14-controls-chromium '+
+  'batch15-placement batch15-cards-chromium '+
+  'batch16-bounds batch16-export-chromium '+
+  'rst14c-browser-chromium';
  assert.deepEqual(directSuites,expected.split(' '));
  for(const suite of directSuites)assert(runner.includes(suite));
- assert(workflow.includes('undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium|batch08-studio-firefox|batch08-studio-chromium|batch09-grove-firefox|batch09-grove-chromium|batch10-roads-firefox|batch10-roads-chromium|batch11-terrain-firefox|batch11-terrain-chromium|batch12-images-firefox|batch12-images-chromium|batch13-themes-firefox|batch13-themes-chromium|batch14-controls-firefox|batch14-controls-chromium|batch15-cards-firefox|batch15-cards-chromium|batch16-export-firefox|batch16-export-chromium|rst14c-browser-firefox|rst14c-browser-chromium)'));
- assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"'));
+ assert(workflow.includes('undo-chromium|scatter-chromium|props-chromium|history-chromium|rdg10-brush-chromium|rw16-studio-chromium|rw17-save-chromium|batch03-groves-chromium|batch04-studio-chromium|batch05-geometry-chromium|batch06-yards-chromium|batch07-packs-chromium|batch08-studio-chromium|batch09-grove-chromium|batch10-roads-chromium|batch11-terrain-chromium|batch12-images-chromium|batch13-themes-chromium|batch14-controls-chromium|batch15-cards-chromium|batch16-export-chromium|rst14c-browser-chromium)'));
+ assert(workflow.includes('node "$deps/node_modules/playwright/cli.js" install --with-deps chromium'));
 });

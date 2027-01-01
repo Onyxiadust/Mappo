@@ -1,13 +1,14 @@
-// node --expose-internals tests/batch12/browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/batch12/browser.cjs HTML SHA256 chromium
 'use strict';
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const {opened}=require('../rco01/common.cjs');
+assert.equal(process.argv.length,5);
 const [file,pin,engine]=process.argv.slice(2);
 assert.equal(opened(file).sha256,pin);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 async function run(){
- const browser=await require('playwright')[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   console.log(engine,browser.version(),pin);
   const p=await browser.newPage({offline:true}),errors=[];

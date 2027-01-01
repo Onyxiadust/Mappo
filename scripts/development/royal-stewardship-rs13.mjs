@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 
 // Pass HTML and a new output filename, then optionally a prior trace.
 // To time two builds pass entry HTML, output filename, --pair, candidate HTML.
@@ -182,7 +182,7 @@ async function pair(engine){
  }finally{await browser.close();}
 }
 if(prior==='--pair')trace.candidate=hash(readFileSync(candidate));
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  if(prior==='--pair'){
   trace.browsers[engine.name()]=await pair(engine);
   continue;

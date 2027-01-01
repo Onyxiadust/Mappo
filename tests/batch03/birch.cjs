@@ -1,4 +1,4 @@
-// node --expose-internals tests/batch03/birch.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/batch03/birch.cjs HTML SHA256 chromium
 // MAPPO_AURELIS selects the original private fixture. CI uses checked-in Wildmere.
 'use strict';
 const assert=require('node:assert/strict');
@@ -9,7 +9,7 @@ const {opened}=require('../rco01/common.cjs');
 const {isDeepStrictEqual}=require('node:util');
 const [file,expected,engine]=process.argv.slice(2);
 assert.equal(process.argv.length,5);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const app=opened(file);
 assert.equal(app.sha256,expected);
 const aurelis=!!process.env.MAPPO_AURELIS;
@@ -26,8 +26,7 @@ function same(a,b){
 }
 const append=(d,...rows)=>({...d,canvas:{...d.canvas,decorations:[...d.canvas.decorations,...rows]}});
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const page=await browser.newPage({offline:true,serviceWorkers:'block',acceptDownloads:true,viewport:{width:1312,height:896}});
   const errors=[];

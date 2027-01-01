@@ -99,7 +99,7 @@ def check(page, report):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine', choices=['chromium', 'firefox'])
+    parser.add_argument('engine', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()

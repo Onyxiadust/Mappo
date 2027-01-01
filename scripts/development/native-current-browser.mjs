@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, completedBrowserRow} from './native-browser-policy.mjs';
 import {referenceProperties,referenceAdmission} from './property-reference.mjs';
 // Maintained F API/control qualification; no earlier-engine execution.
 import assert from 'node:assert/strict';
@@ -19,6 +20,7 @@ export async function runCurrentPublicOperation(a,spec,decode){
  return {id:spec.id,status:'passed',times,cancel:true,consent:true,stale:true,exactReplay:true,reopened:true,archiveBytes:new TextEncoder().encode(text).length,work:receipt.work,independent:{status:'passed',work:independent.work},replayMeter:'not exposed by public API;4M enforced by exact native code and measured by Node profile qualification'};
 }
 export async function qualifyCurrentApi(browser,engine,dir,profile=null,preparedMixed=null,part='all'){
+ assert(SUPPORTED_BROWSERS.includes(engine));
  assert(['all','base','remaining'].includes(part));
  assert(!profile||part==='all');
  const baseOnly=part==='base';
@@ -52,7 +54,7 @@ export async function qualifyCurrentApi(browser,engine,dir,profile=null,prepared
   }else{
    verifyReceipt(result,{...manifest,engine,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,baseInputSha256:hash(JSON.stringify(input.document)),mixedInputSha256:hash(mixed.archive),targetId:mixed.spec.request.targetId});
   }
-  await page.screenshot({path:new URL(filename+'-'+engine+'.png',dir).pathname});await writeFile(new URL(filename+'-'+engine+'.json',dir),JSON.stringify(result,null,2)+'\n');console.log((profile?'NATIVE_F_BROWSER ':'CURRENT_F_API ')+JSON.stringify(result));
+  await page.screenshot({path:fileURLToPath(new URL(filename+'-'+engine+'.png',dir))});await writeFile(new URL(filename+'-'+engine+'.json',dir),JSON.stringify(result,null,2)+'\n');console.log((profile?'NATIVE_F_BROWSER ':'CURRENT_F_API ')+JSON.stringify(result));
  }catch(e){await writeFile(new URL(filename+'-'+engine+'-failed.json',dir),JSON.stringify({...result,failure:String(e.message),errors,network},null,2)+'\n');throw e;}finally{await page.close();}
  await verifyPreview(fileURLToPath(dir));assert.equal(hash(await readFile(new URL('mappo-new-world.html',dir))),manifest.playableSha256);return result;
 }
@@ -71,11 +73,15 @@ export function joinCurrentApi(base,remaining){
 
 export function verifyCurrentApiReceipt(r,m){
  const fail=()=>{throw Error('Incomplete current native2K receipt');},within=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
- if(!m||r?.rollbackSha256!==m.rollbackSha256||r?.version!==1||r.baseInputSha256!==m.baseInputSha256||r.mixedInputSha256!==m.mixedInputSha256||!['baseInputSha256','mixedInputSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.targetId!==m.targetId||r.targetId!=='e:00000000000000000000000000000002:16713'||r.source!==m.source||r.engine!==m.engine||!['chromium','firefox'].includes(r.engine)||r.runId!==m.runId||r.attempt!==m.attempt||!r.source?.match(/^[a-f0-9]{40}$/)||!r.runId?.match(/^[1-9][0-9]*$/)||!r.attempt?.match(/^[1-9][0-9]*$/)||r.artifactSha256!==m.sha256||r.playableSha256!==m.playableSha256||r.inventorySha256!==m.inventorySha256||!['artifactSha256','playableSha256','inventorySha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.artifactSha256!==r.playableSha256||r.profile!==CURRENT_PROFILE||r.active!==true||r.rectangles!==false||r.offline!==true||r.errors?.length!==0||r.network?.length!==0||r.counts?.buildings!==2048||r.counts.entities!==8191||r.counts.relations!==8448||r.mixedCounts?.buildings!==2049||r.mixedCounts.entities!==8201||r.mixedCounts.relations!==8451)fail();
+ if(!completedBrowserRow(r)||!Array.isArray(r.errors)||!Array.isArray(r.network))fail();
+ for(const rows of [r.workflows,r.mixed,r.controls]){
+  if(!Array.isArray(rows)||rows.some(row=>!completedBrowserRow(row)||!completedBrowserRow(row.independent)))fail();
+ }
+ if(!m||r?.rollbackSha256!==m.rollbackSha256||r?.version!==1||r.baseInputSha256!==m.baseInputSha256||r.mixedInputSha256!==m.mixedInputSha256||!['baseInputSha256','mixedInputSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.targetId!==m.targetId||r.targetId!=='e:00000000000000000000000000000002:16713'||r.source!==m.source||r.engine!==m.engine||!SUPPORTED_BROWSERS.includes(r.engine)||r.runId!==m.runId||r.attempt!==m.attempt||!r.source?.match(/^[a-f0-9]{40}$/)||!r.runId?.match(/^[1-9][0-9]*$/)||!r.attempt?.match(/^[1-9][0-9]*$/)||r.artifactSha256!==m.sha256||r.playableSha256!==m.playableSha256||r.inventorySha256!==m.inventorySha256||!['artifactSha256','playableSha256','inventorySha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||r.artifactSha256!==r.playableSha256||r.profile!==CURRENT_PROFILE||r.active!==true||r.rectangles!==false||r.offline!==true||r.errors?.length!==0||r.network?.length!==0||r.counts?.buildings!==2048||r.counts.entities!==8191||r.counts.relations!==8448||r.mixedCounts?.buildings!==2049||r.mixedCounts.entities!==8201||r.mixedCounts.relations!==8451)fail();
  const ids=['direct-near','direct-middle','direct-far','copy-functional','access-repair','group-buildings-2','group-copy-parcels-2','group-buildings-8','group-copy-parcels-8','group-buildings-32','group-copy-parcels-32','rotate-parcel-90','rotate-parcel-180','rotate-parcel-270','rotate-parcel-15','rotate-building-90','resize-parcel','vertex-parcel','edge-parcel','corner-parcel','split-local','split-connector','road-width','road-bend','junction-create','road-draw','land-create','move-region','move-settlement','container-create'];
  if(r.workflows?.length!==30||r.workflows.some((x,i)=>x.id!==ids[i])||r.mixed?.length!==2||r.controls?.length!==2)fail();
  for(const x of [...r.workflows,...r.mixed]){
-  if(x.status!=='passed'||!['cancel','consent','stale','exactReplay','reopened'].every(k=>x[k]===true)||!within(x.archiveBytes,20971520)||x.independent?.status!=='passed'||x.independent.work?.limit!==6000000||!within(x.independent.work.spent,6000000))fail();
+  if(x.status!=='passed'||!['cancel','consent','stale','exactReplay','reopened'].every(k=>x[k]===true)||x.archiveBytes===0||!within(x.archiveBytes,20971520)||x.independent?.status!=='passed'||x.independent.work?.limit!==6000000||!within(x.independent.work.spent,6000000))fail();
   // Each base workflow opens the same 8,191 entities and 8,448 relations.
   // Mixed operations and all other edits keep the fixed budget.
   const land=x.id==='land-create'||x.id==='container-create';

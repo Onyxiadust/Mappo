@@ -8,12 +8,12 @@ Advanced, grading controls and the grove picker and its two buttons have been re
 
 ## Local verification
 
-Use Node 24, Playwright, Firefox and Chromium. CHROMIUM can specify a local executable. Start with an empty preview output directory.
+Use Node 24, Playwright and Chromium. CHROMIUM can specify a local executable. Start with an empty preview output directory.
 
 ```sh
 npm run build:preview
 npm run verify:preview
-for browser in firefox chromium; do
+for browser in chromium; do
   for suite in studio survey browser; do
     node "tests/rgs02/$suite.cjs" "$browser" artifacts/preview/MappoStudio-RGS-02.html
   done

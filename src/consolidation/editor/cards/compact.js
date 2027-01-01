@@ -500,8 +500,8 @@ export function nwCompactSelection(doc,aside,api,close){
   entry.append(number,' '+unit);line.insertBefore(entry,up);field(label,line,parent);parent.append(slider);
   for(const control of [slider,number,down,up])control.disabled=blocked;
   function resetField(){api.cancel();slider.value=number.value=value;readout(value);}
-  // Firefox may send one more input/change on mouse release after
-  // Escape. Ignore that gesture until a new visual-height edit starts.
+  // Escape cancels the whole drag, including any input/change event
+  // queued for release. A new visual-height edit clears that cancellation.
   const visual=id==='nw-building-height-range';
   let canceled=false;
   if(visual)slider.onpointerdown=()=>{canceled=false;};

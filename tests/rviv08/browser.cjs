@@ -3,7 +3,7 @@ const {input,read,assert,workspace,fixed}=require('./common.cjs');
 const {pathToFileURL}=require('node:url');
 const [a,b,engine,round='AB',n='5',...maps]=process.argv.slice(2);
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   for(const map of maps.length?maps:['Small','Aurelis','Crownreach']){
    const env={},errors=[];

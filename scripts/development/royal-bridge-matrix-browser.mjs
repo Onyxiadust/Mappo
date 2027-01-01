@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -18,7 +19,7 @@ export function bridgeMatrixBrowserCases(){
 }
 export function bridgeMatrixBrowserIdentity(){const cases=bridgeMatrixBrowserCases();return {inputSha256:hash(cases.map(c=>({id:c.id,fixture:c.fixture.inputSha256}))),cases:cases.map(c=>({id:c.id,inputSha256:c.fixture.inputSha256,actions:c.steps.filter(s=>!s.refusal).length,refusals:c.steps.filter(s=>s.refusal).length}))};}
 export function verifyBridgeMatrixBrowserReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-bridge-lifecycle-browser');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);const expected=bridgeMatrixBrowserIdentity();assert.equal(r.inputSha256,expected.inputSha256);assert.deepEqual(r.rows.map(c=>c.id),expected.cases.map(c=>c.id));
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-bridge-lifecycle-browser');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);const expected=bridgeMatrixBrowserIdentity();assert.equal(r.inputSha256,expected.inputSha256);assert.deepEqual(r.rows.map(c=>c.id),expected.cases.map(c=>c.id));
  for(let k=0;k<r.rows.length;k++){const row=r.rows[k],want=expected.cases[k];assert.equal(row.inputSha256,want.inputSha256);assert.equal(row.proofs.length,want.actions);assert.equal(row.refusals.length,want.refusals);assert.deepEqual(row.proofs.map(x=>x.step),Array.from({length:want.actions},(_,i)=>i));for(const flag of ['preservation','cancel','history','saveOpen'])assert.equal(row[flag],true);for(const p of row.proofs){for(const [stage,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[stage].success,true);assert.equal(p[stage].limit,limit);assert(Number.isSafeInteger(p[stage].spent)&&p[stage].spent>=0&&p[stage].spent<=limit);}}for(const refusal of row.refusals){assert.equal(refusal.success,false);assert.equal(refusal.limit,2000000);assert(Number.isSafeInteger(refusal.spent)&&refusal.spent>=0&&refusal.spent<=2000000);}}
  assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -60,4 +61,4 @@ export async function qualifyBridgeMatrixBrowser(browser,engine,directory='artif
   r.elapsedMs=performance.now()-start;verifyBridgeMatrixBrowserReceipt(r,{...manifest,...identity,engine,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'bridge-lifecycle-matrix-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('BRIDGE_MATRIX_BROWSER '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await writeFile(resolve(directory,'bridge-lifecycle-matrix-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(e.stack??e)},null,2));await page.screenshot({path:resolve(directory,'bridge-lifecycle-matrix-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2],types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyBridgeMatrixBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyBridgeMatrixBrowser(browser,engine);}finally{await browser.close();}}

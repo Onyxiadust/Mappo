@@ -1,10 +1,11 @@
 'use strict';
+const {requireIdentity}=require('../../scripts/development/preview-browser.cjs');
 const fs=require('node:fs'),{join}=require('node:path'),assert=require('node:assert/strict');
 const root=process.argv[2],round=x=>Math.round(x*10)/10;
-for(const engine of ['firefox','chromium']){
+for(const engine of ['chromium']){
  function read(tag,ref){
   const d=JSON.parse(fs.readFileSync(join(root,tag+'-'+engine+'.json')));
-  assert.equal(d.engine,engine);assert.equal(d.hash,ref.sha256);
+  requireIdentity(d.engine,d.version);assert.equal(d.hash,ref.sha256);
   assert.equal(d.result.frames.length,60);assert.equal(d.result.delta,.02);
   assert(d.result.disabled);assert.match(d.result.status,/river crosses this cliff/i);
   return d;

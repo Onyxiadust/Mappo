@@ -116,7 +116,7 @@ def exercise(page, label, gesture, baseline):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('engine',choices=['firefox','chromium'])
+    ap.add_argument('engine',choices=['chromium'])
     ap.add_argument('html',type=Path)
     ap.add_argument('output',type=Path)
     previous = ap.add_mutually_exclusive_group()
@@ -142,7 +142,11 @@ def main():
                     page=context.new_page()
                     page.on('pageerror', lambda e:errors.append(str(e)))
                     page.add_init_script(script=PROBE)
-                    page.goto(args.html.resolve().as_uri(), timeout=60000)
+                    url = args.html.resolve().as_uri()
+                    page.on('request', lambda r: errors.append(r.url) if r.url!=url and
+                            not r.url.startswith(('blob:', 'data:')) else None)
+                    response = page.goto(url, timeout=60000)
+                    require(page.url == url and sha256(response.body()).hexdigest() == pin, 'Wrong navigation')
                     page.locator('#nw-startup').wait_for(state='detached',timeout=60000)
                     for name in ('High Pass','Fernford'):
                         if name=='Fernford':

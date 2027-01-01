@@ -4,15 +4,12 @@ In Select, click a decoration to open its card. Dragging normally pans the map. 
 
 ## Regression checks
 
-Use Node 24.24.0 with Playwright and its Firefox and Chromium browser engines. CHROMIUM can point to a custom executable.
+Use Node 24.24.0 with Playwright and its Chromium browser. CHROMIUM can point to a custom executable.
 
 ```sh
 npm run build:preview
 npm run verify:preview
-for browser in firefox chromium
-do
-  node tests/rdm01/browser.cjs "$browser" artifacts/preview/MappoStudio-RDM-01.html
-done
+node tests/rdm01/browser.cjs "chromium" artifacts/preview/MappoStudio-RDM-01.html
 ```
 
 The test opens the pinned offline editor and imports High Pass with a bench, a surveyed oak or a rail fence at the camera centre. It checks card selection and pan displacement, compares serialized positions and Undo availability, tests pressing Move too late, and cancels by key release, Escape and simulated focus loss. A full Move drag must produce the expected displacement and round-trip through Undo and Redo. Additional checks cover a fence vertex and reassignment of the Move shortcut.

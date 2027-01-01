@@ -1,4 +1,6 @@
-# Serial Firefox memory qualification
+# Serial Chromium memory checks
+
+Use [the current large-map diagnostic](../rdg03/README.md#large-map-memory-and-repeated-card-selection) for fresh RST-14C and selected-editor measurements. The rest of this page describes the older RRS-05 and RCO-06 inputs.
 
 ## Why repeat the original measurement
 
@@ -14,7 +16,7 @@ The [RCO-01 procedure](../rco01/performance/README.md) calls for fresh same-host
 
 ## Protocol
 
-Use the [camera test environment](perf.md) on a quiet Linux host with Firefox 153.0. The script checks the sealed RRS-05 hash, the RCO-06 checkpoint digest, Old Trails and the browser-loaded script in each temporary instrumented copy. The original HTML files must stay unchanged. Set REF and C to the reference and candidate HTML paths and E to a new evidence directory. Run from the repository root.
+Use the [camera test environment](perf.md) on a quiet Linux host with Chromium. The script checks the sealed RRS-05 hash, the RCO-06 checkpoint digest, Old Trails and the browser-loaded script in each temporary instrumented copy. The original HTML files must stay unchanged. Set REF and C to the reference and candidate HTML paths and E to a new evidence directory. Run from the repository root.
 
 ```sh
 python3 -Bu tests/rco06/memory.py "$REF" "$C" "$E/memory.json"
@@ -31,4 +33,4 @@ Each build contributes four trial peaks per block and eight per session. For eac
 
 Any overage starts two more complete, serial sessions automatically. Session two runs BAAB then ABBA. Session three restores the initial order. Overages for the same statistic and scope (ABBA, BAAB or combined) in two sessions block acceptance and exit with code 2. No measurements are removed. Startup, import and warmup are diagnostics only.
 
-The verification command recomputes the instrumented hashes, trial checks, summaries, flags and decision without opening Firefox. It also runs in-memory negative controls for missing trials, incomplete sampling, process reuse, failed shutdown, version changes, forged peaks, unrestored camera and synthetic pressure. A failed functional or evidence check stops qualification.
+The verification command recomputes the instrumented hashes, trial checks, summaries, flags and decision without launching Chromium. It also runs in-memory negative controls for missing trials, incomplete sampling, process reuse, failed shutdown, version changes, forged peaks, unrestored camera and synthetic pressure. A failed functional or evidence check stops qualification.

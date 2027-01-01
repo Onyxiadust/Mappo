@@ -6,11 +6,11 @@ import {
 } from "mappo:native";
 import {
   adminAllowed, alignCamera, appearanceEditor, artworkEditor, artworkImporter, artworkPacks, artworkUpdatesEditor,
-  bridgePick, budget, buildingGesture, camera, cameraPresenter, canvas, cardDraft, collection,
+  bridgePick, budget, buildingGesture, camera, canvas, cardDraft, collection,
   compactPlan, ctx, decorations, diagnosticError, diagnosticOverlay, disconnectedIds, displayUI,
   doc, drawBuildingGesture, drawBuildingLabels, el, frontageGuide, gesture, guidesVisible, host,
   hoverFrame, hoverId, hoverPoint, imagery, insertionDraft, inspectorInfo, inspectorRoots, landDraft,
-  keyboardMotion, lastInk, lastSize, stillArt, layerPlan, layers, matchingEditor, movePanInk, moveSelection, navigatorUI,
+  keyboardMotion, lastInk, lastSize, stillArt, layerPlan, layers, matchingEditor, moveSelection, navigatorUI,
   paintBridgePick, paintInsertionDraft, paintLandDraft, paintRoadDraft, paintRoadProfile, paintStampDraft,
   panBorders, placement, presentEditor, presentation, presetEditor, presetUpdatesEditor, quality,
   royalWatch, review, roadDraft, roadSizing, ruler, scatterEditor, selectedFrontageEdge, selectedId, selectedIds,
@@ -157,10 +157,7 @@ export function paintScene(navigating,queued,restoring,repeat){
   royalWatch.describe(displayMode,keyboard?'keyboard':live?'live':review?'review':scene.draft?'draft':'accepted',
    restoring?'restore':navigating?'navigate':'stationary',keyboard||keyboardMotion.settling?'nudge':vertexAction??review?.intent?.operation??(review||live?'move':null));
   royalWatch.step(drawTime,'presentation');
-  const roofStats=presentEditor(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:layers.solo==='decor'||!layers.solo&&el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{temporary,yardPlan,bank:vertexLive&&vertexKind?.kind==='waterBody'?vertexKind:null,allowPreview:el('nw-adaptive-navigation').checked&&!review,restoring,motion:adaptive&&navigating&&!restoring,zoomWatch:royalWatch,presentLayer:cameraPresenter?(...args)=>{
-   const span=royalWatch.begin('camera-layer');
-   try{return cameraPresenter(...args)}finally{royalWatch.end(span)}
-  }:null,yardUI,overview,contrastOutlines:!workbench.fullControls,roofDraft,roadFinishDraft,mountainDraft:cardDraft?.view===view&&cardDraft.id===selectedId&&!review?cardDraft.mountain:null,lighting:displayUI?.lighting,terrainMode:displayUI?.terrainMode,keepRoofs:detail===1,selected:live?null:moveSelection(),live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null},navigating,ink);
+  const roofStats=presentEditor(ctx,nwComposePresentation(scene,{camera,width,height,dpr,quality:el('nw-render-quality').value,mode:el('nw-display-mode').value,groundDetail:el('nw-ground-detail').checked,waterDetail:el('nw-water-detail').checked,roadDetail:el('nw-road-detail').checked,previewArchitecture:el('nw-preview-architecture')?.checked??false,scatterDetail:layers.solo==='decor'||!layers.solo&&el('nw-scatter-detail').checked,architecture:{roofDetail:el('nw-roof-detail').checked,roofProfile:el('nw-roof-profile').value,roofMaterial:el('nw-roof-material').value,roofHeight:Number(el('nw-roof-height').value),lightAngle:Number(el('nw-light-angle').value),lightIntensity:Number(el('nw-light-intensity').value),lightColor:el('nw-light-color').value,roofShadows:el('nw-roof-shadows').checked}}),{temporary,yardPlan,bank:vertexLive&&vertexKind?.kind==='waterBody'?vertexKind:null,allowPreview:el('nw-adaptive-navigation').checked&&!review,restoring,motion:adaptive&&navigating&&!restoring,zoomWatch:royalWatch,yardUI,overview,contrastOutlines:!workbench.fullControls,roofDraft,roadFinishDraft,mountainDraft:cardDraft?.view===view&&cardDraft.id===selectedId&&!review?cardDraft.mountain:null,lighting:displayUI?.lighting,terrainMode:displayUI?.terrainMode,keepRoofs:detail===1,selected:live?null:moveSelection(),live,hover:gesture?null:hoverId,marquee:gesture?.box&&gesture.moved?{start:gesture.start,end:gesture.end}:null},navigating,ink);
   royalWatch.step(drawTime,'decorations');
   yardUI.finish();decorations.paintGhost();
   if(adaptive&&restoring)budget.rememberFull(performance.now()-started);
@@ -196,9 +193,7 @@ export function paintScene(navigating,queued,restoring,repeat){
   else if(gesture?.geometryMode&&!gesture.geometryInventory)el('nw-live-feedback').textContent+=' · invalid geometry snapping settings';
   if(!repeat||!gesture?.cameraPan||panBorders?.zoom!==camera.zoom||
      panBorders.width!==width||panBorders.height!==height)panBorders=null;
-  const retained=adaptive&&navigating&&!restoring&&!live&&!vertexLive&&!limited&&
-   !shownStubFollowers.length&&movePanInk(view,layerPlan(view.plan),width,height,dpr);
-  if(!ink.local&&!retained&&!live&&surveyMode==='off'&&vertexMode()==='off'&&settlementPicking()){
+  if(!ink.local&&!live&&surveyMode==='off'&&vertexMode()==='off'&&settlementPicking()){
    if(adaptive&&navigating&&!restoring&&gesture?.cameraPan&&!review&&!panBorders)
     panBorders={zoom:camera.zoom,width,height,paths:new WeakMap()};
    nwDrawSettlementBorders(ctx,layerPlan(review?.plan||view.plan).areas,adminAllowed(view),selectedId,hoverId,camera,width,height,panBorders?.paths);

@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {referenceAdmission} from './property-reference.mjs';
 import {checkFlatWork} from './flat-work.mjs';
 // Actual mouse/keyboard evidence, scoped to the approved Hands-On batch.
@@ -181,7 +182,7 @@ export const HANDS_ON_TASKS=Object.freeze([
 ].map(Object.freeze));
 const handsOnFunctions={handsOnMovement,handsOnRevisedMove,handsOnGroups,handsOnRotation,handsOnRotationRevision,handsOnResize,handsOnVertices,handsOnEdge,handsOnRoads,handsOnPaste};
 export function verifyHandsOnReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.part,m.part);const specs=handsOnTasks(r.part);for(const key of ['source','runId','attempt','engine','sha256'])assert.equal(r[key],m[key]);assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert(['chromium','firefox'].includes(r.engine));assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.trials.length,specs.length);
+ assert.equal(r.version,1);assert.equal(r.part,m.part);const specs=handsOnTasks(r.part);for(const key of ['source','runId','attempt','engine','sha256'])assert.equal(r[key],m[key]);assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert(SUPPORTED_BROWSERS.includes(r.engine));assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.trials.length,specs.length);
  for(const [i,t]of r.trials.entries()){
   const spec=specs[i];assert.equal(t.scene,spec.scene);assert.equal(t.task,spec.task);assert.equal(t.inputSha256,m.inputs[spec.scene]);assert(/^[a-f0-9]{64}$/.test(t.inputSha256));assert.equal(t.buildings,2048);assert.equal(t.rows.length,spec.rows);assert.equal(t.proofs.length,spec.applies);assert(Number.isFinite(t.elapsedMs)&&t.elapsedMs>=0);
   for(const row of t.rows){assert.equal(row.status,'passed');assert.equal(row.exactReplay,true);}
@@ -203,6 +204,6 @@ export async function qualifyHandsOnBrowser(browser,engine,directory='artifacts/
 
 export function handsOnTasks(part){assert(['all','direct','editing'].includes(part));return HANDS_ON_TASKS.filter((_,i)=>part==='all'||(part==='direct'?i<4:i>=4));}
 export function verifyHandsOnWorkers(workers,manifest,identity,inputs){
- assert.deepEqual(workers.map(w=>w.engine+':'+w.part).sort(),['chromium:direct','chromium:editing','firefox:direct','firefox:editing']);
+ assert.deepEqual(workers.map(w=>w.engine+':'+w.part).sort(),['chromium:direct','chromium:editing']);
  for(const r of workers)verifyHandsOnReceipt(r,{...identity,sha256:manifest.sha256,engine:r.engine,part:r.part,inputs});return true;
 }

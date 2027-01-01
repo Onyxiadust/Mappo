@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 import importlib.metadata
 import json
 import math
-import os
 from pathlib import Path
 import platform
 import runpy
@@ -25,7 +24,9 @@ SUMMARY = BASE['summarize']
 VIEW = BASE['VIEW']
 PROBE = LEGACY/'probe.js'
 POSES = dict(old=[249,-55,8], west=CASES['west'][1])
-ENGINES = ('firefox','chromium')
+ENGINES = BASE['BROWSER_POLICY']['SUPPORTED']
+# Only read by the original RCO-06 evidence decoder.
+HISTORICAL_ENGINES = ('firefox', 'chromium')
 APPS = ('reference','candidate')
 ACTIONS = ('pan','wheel')
 # Match the archived 11B gestures. Both use the same trusted browser input stream.
@@ -68,10 +69,7 @@ def fixtures():
 
 def launch(stack, engine, driver, app, marks, faults):
     old = set(driver.children())
-    options = dict(executable_path=os.getenv(engine.name.upper()))
-    if engine.name=='chromium':
-        options['args']=['--disable-gpu','--disable-dev-shm-usage']
-    browser = stack.enter_context(engine.launch(**options))
+    browser = stack.enter_context(BASE['BROWSER_POLICY']['launch'](engine))
     root, = set(driver.children())-old
     page = browser.new_page(offline=True, viewport=VIEW, device_scale_factor=1)
     page.set_default_timeout(120000)
@@ -199,18 +197,21 @@ def memory(row):
     return row['peakPssMiB']
 
 
-def aggregate(report):
+def aggregate(report, *, historical=False):
+    assert report['runs'], 'Missing camera runs'
     result,flags={},[]
     start=int(report['session']==2)
     rounds=report['rounds']
     for item in report['runs']:
         engine=item['engine']
+        assert engine in (HISTORICAL_ENGINES if historical else ENGINES), 'Unexpected camera browser'
         assert item['terminated'] and engine not in result
         expected_order=[[k,n,b] for i,k in enumerate(CASES) for n in range(rounds+1)
                         for b in pass_order(start+i,n)]
         assert item['order']==expected_order
         builds=item['builds']
         assert set(builds)==set(APPS) and len(set(row['version'] for row in builds.values()))==1
+        assert builds['reference']['version']
         result[engine]={}
         for case in CASES:
             stats=result[engine][case]={}
@@ -263,10 +264,8 @@ def bench(a):
         apps={key:Path(d,key+'.html') for key in APPS}
         marks=result['hashes']={key:timing_copy(files[key].read_bytes(),apps[key]) for key in APPS}
         driver,=psutil.Process().children()
-        engines=ENGINES[::-1] if a.session==2 else ENGINES
-        for name in engines:
-            if a.engine in ('both',name):
-                result['runs'].append(run_engine(getattr(pw,name),driver,apps,data,marks,a.rounds,a.session))
+        assert a.engine == 'chromium'
+        result['runs'].append(run_engine(pw.chromium,driver,apps,data,marks,a.rounds,a.session))
     result['finished']=now()
     assert all(digest(p.read_bytes())==marks[k]['sha256'] for k,p in files.items())
     result['summary'],result['flags']=aggregate(result)
@@ -284,7 +283,7 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--session',type=int,choices=[1,2,3],default=1)
     parser.add_argument('--rounds',type=int,default=4)
-    parser.add_argument('--engine',choices=['both',*ENGINES],default='both')
+    parser.add_argument('--engine',choices=ENGINES,default='chromium')
     args=parser.parse_args()
     if not __debug__ or args.rounds<4 or platform.system()!='Linux':
         parser.error('Use Linux with assertions enabled and four or more paired rounds')

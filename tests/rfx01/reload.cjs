@@ -4,15 +4,15 @@ const {readFileSync}=require('node:fs');
 const {resolve,join}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {createHash}=require('node:crypto');
-const [file,engine]=process.argv.slice(2);
-const pin=require('./reference.json').sha256;
+const [file,engine,mode]=process.argv.slice(2);
+assert(process.argv.length===4||process.argv.length===5&&mode==='--current');
+const pin=(mode?require('../../scripts/development/current-preview.cjs').currentPreview().reference:require('./reference.json')).sha256;
 const check=()=>assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),pin);
 check();
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const fixture=join(__dirname,'../batch04/plateaus.json');
 (async()=>{
- const browser=await require('playwright')[engine].launch(engine==='chromium'&&process.env.CHROMIUM?
-  {executablePath:process.env.CHROMIUM}:{});
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const errors=[];
  try{
   for(const [width,height,stay] of [[1280,800,false],[1440,900,true],[3440,1440,false]]){

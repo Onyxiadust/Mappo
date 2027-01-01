@@ -2,14 +2,12 @@
 // Royal Launch 05, 06 and 10. Drive the unmodified, offline preview in
 // a disposable browser profile. The blank fixture is derived in memory.
 const {pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),fs=require('node:fs');
-const {createHash}=require('node:crypto'),pw=require('playwright');
-const [file]=process.argv.slice(2),engine=process.env.ENGINE||(process.env.CHROMIUM?'chromium':'firefox');
+const {createHash}=require('node:crypto'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
+const [file]=process.argv.slice(2),engine=process.env.ENGINE??'chromium';
 const seed=Number(process.env.EDIT_SEED||27122026);
 assert(Number.isSafeInteger(seed));
 (async()=>{
- const chromium=process.env.CHROMIUM;
- const opts=engine==='chromium'&&chromium?{executablePath:chromium}:{};
- const browser=await pw[engine].launch(opts);
+ const browser=await previewBrowser.launch(engine);
  try{
   const p=await browser.newPage({offline:true,viewport:{width:1366,height:768}});
   console.log('Editing',engine,browser.version(),createHash('sha256').update(fs.readFileSync(file)).digest('hex'),'seed',seed);

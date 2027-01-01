@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable} from './native-browser-policy.mjs';
 // Opt-in diagnostics. Never imported by the application or a CI worker.
 import assert from 'node:assert/strict';
 import {readFileSync,appendFileSync,existsSync} from 'node:fs';
@@ -11,10 +12,10 @@ const session=Number(index),out=resolve(dir,[kind,engine,index].join('-')+'.json
 const html=resolve('artifacts/native-preview/mappo-new-world.html');
 const manifest=await verifyNativePreview();
 const viewport={width:1600,height:1000};
-const engineType=(await import('playwright'))[engine];
-assert(['chromium','firefox'].includes(engine)&&[0,1,2].includes(session));
+const engineType=(await import('playwright')).chromium;
+assert(SUPPORTED_BROWSERS.includes(engine)&&[0,1,2].includes(session));
 assert(!existsSync(out),'use a clean output directory');
-const browser=await engineType.launch({headless:true,...(engine==='chromium'&&process.env.RS08_CHROMIUM?{executablePath:process.env.RS08_CHROMIUM}:{})});
+const browser=await engineType.launch({headless:true,...(chromiumExecutable(process.env.RS08_CHROMIUM)?{executablePath:process.env.RS08_CHROMIUM}:{})});
 const write=row=>appendFileSync(out,JSON.stringify(row)+'\n');
 const probe=()=>{
  // Capture before the application listener, bubble after synchronous submission.

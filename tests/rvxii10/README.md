@@ -15,31 +15,27 @@ MappoStudio 0.4.0-dev, Schema 12. This is a local development preview. No editor
 | 07 | Compare ordered habitat influences, including both old and new bounds, holes and cliff direction. Reuse columns beyond their reach. Restrict partial samples to the same density. Full and partial tile retention share the existing ceiling. |
 | 08 | Reuse pre-relaxation samples when nesting and the contributing distances are equivalent, including the saturated tails beyond 37 m. Always relax the complete plane. Compare grades, contours, faces, shading and model samples under edits and reversals. |
 | 09 | Recycle compatible evicted camera canvases, retain the two-view budget and release abandoned warm surfaces. Count reuse separately. No increase to the history allowance. |
-| 10 | Compare the exact local builds offline in Firefox and Chromium, plus deterministic timing, camera, habitat and elevation checks. Rebuild from the exported source and exercise both directions of rollback. |
+| 10 | Compare the exact local builds offline in Chromium, plus deterministic timing, camera, habitat and elevation checks. Rebuild from the exported source and exercise both directions of rollback. |
 
 ## Reproduction
 
-Use Node 24, Playwright with Firefox and Chromium, and @napi-rs/canvas. CHROMIUM may select the local executable. Set BEFORE to a verified RVXI-10 standalone file and OUT to an empty result directory. The supplied rollback patch can produce the earlier source in a separate copy. Run timing pairs serially on a quiet host.
+Use Node 24, Playwright with Chromium, and @napi-rs/canvas. CHROMIUM may select the local executable. Set BEFORE to a verified RVXI-10 standalone file and OUT to an empty result directory. The supplied rollback patch can produce the earlier source in a separate copy. Run timing pairs serially on a quiet host.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RVXII-10.html
 for test in taps wide mountain pose pan sweep modes; do
-  for browser in firefox chromium; do
-    node tests/rvxii10/$test.cjs "$browser" "$BEFORE" "$OUT/$test-before-$browser.json"
-    node tests/rvxii10/$test.cjs "$browser" "$app" "$OUT/$test-verified-$browser.json"
-  done
+  node tests/rvxii10/$test.cjs "chromium" "$BEFORE" "$OUT/$test-before-chromium.json"
+  node tests/rvxii10/$test.cjs "chromium" "$app" "$OUT/$test-verified-chromium.json"
 done
 node tests/rvxii10/compare.cjs "$OUT"
 for test in surfaces camera habitat; do
   node tests/rvxii10/$test.cjs "$BEFORE" "$app"
 done
 node tests/rvxii10/recorder.cjs "$app"
-for browser in firefox chromium; do
-  node tests/rvxii10/interaction.cjs "$browser" "$app"
-  node tests/rvxii10/browser.cjs "$browser" "$app"
-done
+node tests/rvxii10/interaction.cjs "chromium" "$app"
+node tests/rvxii10/browser.cjs "chromium" "$app"
 ```
 
 Taps time ten successive 0.01 m steps on the western High Pass mountain at 1.23× on a 2046 × 998 viewport at 125% scale. They include input settling through enabled Apply. Royal Watch separately measures each review interval. Wide and mountain check 60 intervals each at 1.23× and 3.09×. Pose checks 60 wheel intervals and exact restored pixels. Pan measures 16 wide pointer reversals at 3.84× including two frame callbacks per command and automation overhead. Its duration is not a single-frame time. These synthetic fixtures approximate the supplied RVXI-10 diagnostics. No user map, machine or exact gesture sequence is assumed.

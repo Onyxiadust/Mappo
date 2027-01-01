@@ -8,7 +8,7 @@ Build with Node 24.24.0 using `npm run build:preview` and `npm run verify:previe
 
 ## Focused regression checks
 
-Run from the repository root with Playwright and Chromium. Set CHROMIUM to the executable if needed. Run the two browser checks again with the original RST-12 file to exercise the baseline assertions.
+Run from the repository root with Playwright and Chromium. Set CHROMIUM to the executable if needed. Run the Chromium check again with the original RST-12 file to exercise the baseline assertions.
 
 ```sh
 app=artifacts/preview/MappoStudio-RST-12B.html

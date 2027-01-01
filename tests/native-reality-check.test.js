@@ -7,7 +7,7 @@ test('Reality audit declares twenty-two editing trials and executes complete sma
 });
 test('Reality reproduces the distant pending-Review focus defect on the actual 2K render plan',()=>{assert.equal(auditRealityFocus().buildings,2048);});
 test('Reality browser evidence cannot omit actual controls or substitute source, build, trial or camera',()=>{
- const m={source:'a'.repeat(40),runId:'42',attempt:'1',engine:'firefox',sha256:'b'.repeat(64),inputSha256:'c'.repeat(64)},r=realityFixture(m);assert(verifyRealityReceipt(r,m));
+ const m={source:'a'.repeat(40),runId:'42',attempt:'1',engine:'chromium',sha256:'b'.repeat(64),inputSha256:'c'.repeat(64)},r=realityFixture(m);assert(verifyRealityReceipt(r,m));
  for(const mutate of [x=>x.source='d'.repeat(40),x=>x.sha256='d'.repeat(64),x=>x.trials.pop(),x=>x.trials[0].status='refused',x=>x.controls.keyboardApply=false,x=>x.controls.focusExpected.x++,x=>x.controls.buildings=32,x=>x.errors.push('failure'),x=>x.controls.reviewAtomic=false]){const x=structuredClone(r);mutate(x);assert.throws(()=>verifyRealityReceipt(x,m));}
 });
 

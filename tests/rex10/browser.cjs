@@ -1,11 +1,14 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
-const [engine,file]=process.argv.slice(2);
-assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
-(async()=>{
- const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+const [engine,file,...options]=process.argv.slice(2);
+const allowed=['--current'];
+assert(options.every(key=>allowed.includes(key))&&new Set(options).size===options.length);
+const pin=options.includes('--current')?require('../../scripts/development/current-preview.cjs').currentPreview().reference:require('./reference.json');
+assert.equal(sha(fs.readFileSync(file)),pin.sha256);
+async function exercise(journey){
+ const browser=await previewBrowser.launch(engine);
  try{
  const p=await browser.newPage({offline:true,viewport:{width:1366,height:768}});
  p.setDefaultTimeout(60000);
@@ -75,7 +78,7 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  assert(result.homes>0);
  assert.equal(parseInt(grown[3]),parseInt(original[3])+result.homes);
  assert.deepEqual(await p.evaluate(()=>jobs),['boundary']);
- if(engine==='chromium'){
+ if(journey==='handoff'){
   await studio.locator('#earth-use').click();
   if(await p.locator('#nw-replace').isVisible())await p.click('#nw-replace-discard');
   await studio.waitFor({state:'hidden'});
@@ -97,6 +100,11 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  console.log('PASS one release, automatic growth, single undo');
  }
  assert.deepEqual(errors,[]);
- console.log('PASS',engine,browser.version());
+ console.log('PASS',engine,browser.version(),journey);
  }finally{await browser.close()}
+}
+(async()=>{
+ // Each journey starts with its own browser, Studio and worker history.
+ await exercise('undo');
+ await exercise('handoff');
 })().catch(e=>{console.error(e);process.exitCode=1});

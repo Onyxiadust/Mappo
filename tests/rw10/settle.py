@@ -164,7 +164,7 @@ def exercise(page, name, baseline):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('engine',choices=('firefox','chromium'))
+    ap.add_argument('engine',choices=['chromium'])
     ap.add_argument('html', type=Path)
     ap.add_argument('output', type=Path)
     ap.add_argument('--size', choices=(*SIZES,'both'),default='both')
@@ -176,6 +176,7 @@ def main():
     archived.add_argument('--rw14',action='store_true',help='Verify archived RW-14 against RW-13')
     archived.add_argument('--rw15',action='store_true',help='Verify archived RW-15 against RW-14')
     mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--current',action='store_true',help='Check the verified current preview independently')
     mode.add_argument('--baseline',action='store_true')
     mode.add_argument('--reference',type=Path)
     args=ap.parse_args()
@@ -183,6 +184,7 @@ def main():
     versions = {'rw10':'rw09', 'rw11':'rw10', 'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', 'rdg06':'rw14', 'rdg06b':'rw14', 'rdg07':'rw14', 'rdg08':'rw14', None:'rw14'}
     candidate = next((k for k in versions if k and getattr(args,k,False)), None)
     require(not args.baseline or candidate is None, 'Use --reference for archived comparisons')
+    require(not args.current or candidate is None, 'Current checks cannot select archived versions')
     prior = versions[candidate]
     expected=pin('rw09' if args.baseline else candidate)
     require(digest(args.html)==expected, 'Wrong build')
@@ -201,7 +203,8 @@ def main():
                     page.on('pageerror', lambda e:errors.append(str(e)))
                     page.on('request',lambda r:errors.append(r.url) if r.url!=url and
                             not r.url.startswith(('blob:','data:')) else None)
-                    page.goto(url,timeout=45000)
+                    response = page.goto(url,timeout=45000)
+                    require(page.url == url and sha256(response.body()).hexdigest() == expected, 'Wrong navigation')
                     page.locator('#nw-startup').wait_for(state='detached',timeout=45000)
                     for name in ('High Pass','Fernford'):
                         report['results'][size+' '+name]=exercise(page,name,args.baseline)
@@ -219,6 +222,8 @@ def main():
                 require(step['frame']==ref['results'][key]['steps'][label]['frame'],
                         prior+' pixel mismatch: '+key+' '+label)
         report['reference']=digest(args.reference)
+    if args.current and args.size in ('wide','both'):
+        require('interrupt' in report['results']['wide High Pass'], 'Missing interruption')
     report['passed']=True
     with args.output.open('x') as file:
         json.dump(report,file,indent=2)

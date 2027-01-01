@@ -51,19 +51,26 @@ function select(input){
  const travelNames=['nwTravelLand','nwTravelSheets','nwTravelPose','nwTravelCopy','nwTravelMotion','nwTravelPresentation'];
  const travel=global(...travelNames);
  const world=global('nwWorldToScreen');
- const layer=source.slice(one(preview,'cameraLayer').start,one(preview,'presentCameraLayer').end);
+ // Historical editors have all of these declarations. The document-only
+ // editor must have none. Never silently accept an incomplete migration.
+ const has=(list,name)=>list.some(n=>(n.id||n.declarations?.[0]?.id)?.name===name);
+ const legacy=has(app,'nwWheelCadence');
+ for(const key of ['cameraLayer','presentCameraLayer','panInk','movePanInk']){
+  assert.equal(has(preview,key),legacy,'Partial retired camera presenter: '+key);
+ }
+ const layer=legacy?source.slice(one(preview,'cameraLayer').start,one(preview,'presentCameraLayer').end):null;
  // layer.cjs originally ran a file fixture after checking its inclusion in
  // the editor. Compare complete syntax, then run the actual editor fragment.
  const syntax=text=>sha(JSON.stringify(parseJS(text),(k,v)=>['start','end','raw'].includes(k)?undefined:v));
- assert.equal(syntax(layer),syntax(opened(join(suite,'rv4/layer.js')).bytes.toString()),'Camera layer changed');
+ if(legacy)assert.equal(syntax(layer),syntax(opened(join(suite,'rv4/layer.js')).bytes.toString()),'Camera layer changed');
  const country=global('countryPaint');
  const result={
-  'spike-check':{signs,frames:global('nwCreateMapFrames','nwWheelCadence')},
-  'boundary-check':{parts:{
+  'spike-check':{signs,frames:global('nwCreateMapFrames')},
+  'boundary-check':legacy?{parts:{
    'function nwWheelCadence(':global('nwWheelCadence'),
    ' let panInk=null,inkShown=false;':locals('panInk','movePanInk')
-  }},
-  'travel-check':{travel,parts:{
+  }}:null,
+  'travel-check':{travel,documentCopy:!legacy,parts:{
    'function nwRenderBuffer(':global('nwRenderBuffer'),
    'function nwFitCamera(':global('nwFitCamera'),
    'function nwPaletteRenderBounds(':global('nwPaletteRenderBounds'),
@@ -73,7 +80,7 @@ function select(input){
   'base-check':{code:global('nwStillBases','nwStillBase'),land:!!one(app,'r19LandCache')},
   'pan-check':{code:global('nwPreviewCrop','nwSlowPreviewMiss','nwPanArtwork',...travelNames,
     'nwDrawCameraFrame','nwStillBases','nwStillBase')},
-  layer:{code:layer,crop},
+  layer:legacy?{code:layer,crop}:null,
   check:{prefix,suffix,parts:{
    ' let cached=null,scale':group(nav,'cached'),
    ' function move(next':group(nav,'move'),

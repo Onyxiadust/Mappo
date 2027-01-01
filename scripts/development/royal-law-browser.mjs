@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -19,7 +20,7 @@ export function lawBrowserInput(){
 export function verifyRoyalLawReceipt(r,m,{local=false}={}){
  assert.equal(r.version,1);assert.equal(r.kind,'royal-law-ii');for(const key of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[key],m[key]);assert.equal(r.status,'passed');assert.equal(r.qualification,false);assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.initialImports,1);
  if(local){assert.equal(r.source,null);assert.equal(r.runId,null);assert.equal(r.attempt,null);}else{assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));}
- assert(['chromium','firefox'].includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256)&&/^[a-f0-9]{64}$/.test(r.inputSha256));
+ assert(SUPPORTED_BROWSERS.includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256)&&/^[a-f0-9]{64}$/.test(r.inputSha256));
  for(const key of ['impactReadOnly','cancelExact','transferExact','historyExact','presets','lineageSplit','lineageMerge','hardLockPreserved','savedReopened'])assert.equal(r[key],true);
  assert.equal(r.proofs.length,6);for(const p of r.proofs){assert.equal(p.review.limit,2000000);assert.equal(p.apply.limit,4000000);for(const k of ['review','apply']){assert.equal(p[k].success,true);assert(Number.isSafeInteger(p[k].spent)&&p[k].spent>=0&&p[k].spent<=p[k].limit);}assert.equal(p.independent.status,'passed');assert.equal(p.independent.limit,6000000);assert(Number.isSafeInteger(p.independent.spent)&&p.independent.spent<=6000000);}
  assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
@@ -45,4 +46,4 @@ export async function qualifyRoyalLawBrowser(browser,engine,directory='artifacts
   r.status='passed';r.elapsedMs=performance.now()-start;verifyRoyalLawReceipt(r,{source:manifest.source,sha256:manifest.sha256,engine,runId:r.runId,attempt:r.attempt,inputSha256:input.inputSha256},{local:manifest.source===null});await writeFile(resolve(directory,'royal-law-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_LAW_BROWSER '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(error){await writeFile(resolve(directory,'royal-law-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(error.stack??error)},null,2)+'\n');await page.screenshot({path:resolve(directory,'royal-law-'+engine+'-failed.png')}).catch(()=>{});throw error;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2];assert(['chromium','firefox'].includes(engine));const engines=await import('playwright'),browser=await engines[engine].launch({headless:true});try{await qualifyRoyalLawBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument();const engines=await import('playwright'),browser=await engines.chromium.launch({headless:true});try{await qualifyRoyalLawBrowser(browser,engine);}finally{await browser.close();}}

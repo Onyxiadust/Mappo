@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, completedBrowserRow} from './native-browser-policy.mjs';
 // Shared existing rotation oracle. Grand retains its exact three-world corpus.
 import assert from 'node:assert/strict';
 import {nwValidateRelationships} from '../../src/native/world-relationships.js';
@@ -95,16 +96,41 @@ export async function qualifyRotationApi(page,browser,scope='grand'){
  assert.equal(rows.length,cases.length);return {browser,trials:rows};
 }
 
+// A representative pass needs the mounted effect and work receipt. Apply the
+// same bound to Fast, Scout and the independently rechecked successor report.
+function verifyRepresentative(row){
+ const fields=(object,keys)=>assert.deepEqual(Object.keys(object).sort(),keys.sort());
+ fields(row,['browser','trials']);
+ const trial=row.trials[0];
+ assert.equal(trial.accepted,true,'Representative mounted building rotation must succeed');
+ fields(trial,['preset','seed','group','angleDegrees','accepted','strategy','effects','reviewWork','applyWork','elapsedMs']);
+ assert(typeof trial.strategy==='string'&&trial.strategy.length);
+ assert(Array.isArray(trial.effects)&&trial.effects.length);
+ for(const effect of trial.effects){
+  fields(effect,['kind','action']);
+  assert([effect.kind,effect.action].every(value=>typeof value==='string'&&value.length));
+  assert(!['retire','create'].includes(effect.action));
+ }
+ for(const [work,cap] of [[trial.reviewWork,2000000],[trial.applyWork,4000000]]){
+  assert(Number.isSafeInteger(work)&&work>=0&&work<=cap,'Missing or over-budget rotation work');
+ }
+ assert(Number.isFinite(trial.elapsedMs)&&trial.elapsedMs>=0);
+}
+
 export function verifyRotationWitnesses(results,scope){
  const expected=rotationCases(scope);
- assert.deepEqual(results.map(r=>r.browser),['chromium','firefox'],'Rotation browser inventory differs');
+ assert.deepEqual(results.map(r=>r.browser),SUPPORTED_BROWSERS,'Rotation browser inventory differs');
  const keys=({preset,seed,group,angleDegrees})=>({preset,seed,group,angleDegrees});
- const outcomes=({preset,seed,group,angleDegrees,accepted,code,strategy,effects})=>({preset,seed,group,angleDegrees,accepted,code,strategy,effects});
  for(const r of results){
+  assert(completedBrowserRow(r)&&Array.isArray(r.trials),'Invalid rotation receipt');
   assert.deepEqual(r.trials.map(keys),expected,'Rotation trial inventory differs');
-  assert(r.trials.every(t=>typeof t.accepted==='boolean'),'Missing rotation outcome');
-  if(scope==='scout')assert.equal(r.trials[0].accepted,true,'Representative mounted building rotation must succeed');
+  assert(r.trials.every(t=>completedBrowserRow(t)&&typeof t.accepted==='boolean'),'Missing rotation outcome');
+  if(scope!=='scout')for(const t of r.trials){
+   if(t.group==='parcels'||(t.preset==='small'&&t.group==='first-building'&&t.angleDegrees===90)){
+    assert.equal(t.accepted,true,'Required rotation must succeed');
+   }
+  }
+  if(scope==='scout')verifyRepresentative(r);
  }
- assert.deepEqual(results[0].trials.map(outcomes),results[1].trials.map(outcomes),'rotation outcomes differ between browsers');
  return expected.length*results.length;
 }

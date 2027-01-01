@@ -1,10 +1,10 @@
 'use strict';
 // Exercise the public, offline UI. Read the API only to check map and history.
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
-const [file,engine='firefox']=process.argv.slice(2);
+const [file,engine='chromium']=process.argv.slice(2);
 (async()=>{
- const browser=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const browser=await previewBrowser.launch(engine);
  try{
   console.log(engine,browser.version(),sha(fs.readFileSync(file)));
   const p=await browser.newPage({offline:true,viewport:{width:1366,height:768}});

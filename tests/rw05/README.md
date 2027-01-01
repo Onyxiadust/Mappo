@@ -19,12 +19,9 @@ Decor covers editable attached and freestanding items, including generated decor
 Use the [clean preview guide](../rco08/README.md) and run from the source root. The output paths must be new.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-09.html
-for engine in firefox chromium
-do
-  python3 -Bu tests/rw05/layers.py "$engine" "$app" "layers-$engine"
-  python3 -Bu tests/rw05/pan.py "$engine" "$app" "pan-$engine.json"
-done
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+python3 -Bu tests/rw05/layers.py "chromium" "$app" "layers-chromium"
+python3 -Bu tests/rw05/pan.py "chromium" "$app" "pan-chromium.json"
 ```
 
 The browser checks use the actual offline editor. The High Pass fixture covers the three cliffs around River 2. Old Trails uses the farm cart in the field and the shrub above Gatehouse to test independent picking, locking, isolation and visibility. To reproduce the baseline separately, pass the verified RW-04 HTML with `--rw04` at the end of either command. The local source archive includes the checkpoint hashes, test reports and original browser screenshots. Use `python3 -B Evidence/views/compare.py a` from the extracted archive root to check the screenshot pairs. The tests record concurrent functional runs. They do not rate performance.

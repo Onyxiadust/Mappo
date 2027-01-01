@@ -14,7 +14,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-13.html
 pin=$(node -p 'require("./tests/batch13/reference.json").sha256')
 node --expose-internals tests/batch13/world.cjs "$app" "$pin"
-node --expose-internals tests/batch13/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch13/browser.cjs "$app" "$pin" chromium
 ```
 
@@ -29,4 +28,4 @@ node --expose-internals tests/batch13/browser.cjs "$app" "$pin" chromium
 | HIS-17 | Check multiline author, license and description in all three downloads, then edit and repeat. Export leaves the city untouched. |
 | HIS-18 | Choose valid, rejected and valid files in the same dialog. Check the title and available actions each time. |
 
-The full repository includes the Batch 07 import accounting regression. Direct jobs are batch13-appearance, batch13-themes-firefox and batch13-themes-chromium. Historical reconstruction uses frozen copies of the previous five modules.
+The full repository includes the Batch 07 import accounting regression. Direct jobs are batch13-appearance and batch13-themes-chromium. Historical reconstruction uses frozen copies of the previous five modules.

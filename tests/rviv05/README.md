@@ -1,5 +1,7 @@
 # RVIV-05 · Reviews, road tools and cancellation
 
+The [current Chromium replay guide](../rdg05/chromium.md#fixtures-and-worker-starts) includes the equivalent on the selected editor.
+
 RVIV-05 covers findings 05 and 06 after the RVIV-03 clean-map work and RVIV-04 roof controls. This is a local development checkpoint. Use the standalone HTML to check a road in vertex mode, drag its interior point, and press Escape at review. The original road and history should remain. A width change can commit directly when it reshapes only the selected road sections and their automated driveway followers. A bridge, slope or width operation with additional effects still needs the normal review.
 
 ## What changed
@@ -14,7 +16,7 @@ This change retains at most the existing single editor surface of 8,388,608 back
 
 ## Reproduction
 
-Use Node 24 with Playwright, Firefox and Chromium. Set REF to the verified RVIV-04 standalone HTML and CHROMIUM if using a custom binary. Use an offline browser context. Run the timing commands on their own. The other commands collect instrumentation separately.
+Use Node 24 with Playwright and Chromium. Set REF to the verified RVIV-04 standalone HTML and CHROMIUM if using a custom binary. Use an offline browser context. Run the timing commands on their own. The other commands collect instrumentation separately.
 
 ```sh
 set -eu
@@ -23,14 +25,14 @@ npm run verify:preview
 APP="$PWD/artifacts/preview/MappoStudio-RVIV-05.html"
 S=tests/rviv05
 node "$S/guards.cjs" "$APP"
-for b in firefox chromium;do
+for b in chromium;do
  for s in A B B A;do
   file=$REF
   if [ "$s" = B ];then file=$APP;fi
   node "$S/perf.cjs" "$file" "$s" "$b" 10
  done
 done
-for b in firefox chromium;do
+for b in chromium;do
  for s in A B;do
   file=$REF
   if [ "$s" = B ];then file=$APP;fi
@@ -41,7 +43,7 @@ for b in firefox chromium;do
  node "$S/controls.cjs" "$APP" "$b" labels
  node "$S/controls.cjs" "$APP" "$b" reload
 done
-node "$S/controls.cjs" "$APP" firefox handoff
+node "$S/controls.cjs" "$APP" chromium handoff
 ```
 
 The fixed cases file came from the public RVIV-04 editor using fixtures.cjs. It uses seed 42 for Small and seed 17 for the other generated test projects. Preserve the checked-in identities when comparing builds. Running the fixture generator in a disposable directory creates fresh IDs. The separate Aurelis file matches the one in the audit evidence. The visual driver compares the complete RGBA buffer, accepted project, canvas, scatter, palette, selection, feedback, revision and history. Undoing a crossing retains the allocation high-water mark for created IDs. The test verifies that exact increase and the entire remaining project.

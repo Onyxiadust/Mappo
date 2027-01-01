@@ -1,3 +1,4 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Focused offline ground witnesses. New graphics and technical compatibility
 // are separate proof domains; neither can change accepted city data.
 import assert from 'node:assert/strict';
@@ -45,4 +46,4 @@ export async function rcv03GroundWitness(browser,engine,directory){
  }finally{await page.close();}
 }
 export function verifyRcv03Ground(r,e){assert.equal(r.version,1);assert.equal(r.kind,'royal-canvas-rcv03-ground');for(const k of ['source','sha256','bytes','engine','runId','attempt','inputSha256','producerSha256'])assert.equal(r[k],e[k],k);for(const k of ['toggleAtomic','worldAnchors','zoomReturn','opaquePaint','eraseExact','holesAndConcavity','waterAndRoadExact','importedOpacityExact','physicalModeExact','inputExact','saveOpen'])assert.equal(r[k],true,k);assert.match(r.probeSha256,/^[a-f0-9]{64}$/);assert.match(r.producerSha256,/^[a-f0-9]{64}$/);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert(Number.isSafeInteger(r.cache.entries)&&r.cache.entries>=1&&r.cache.entries<=8);assert.equal(r.cache.rgbaBytes,r.cache.entries*128*128*4);assert(r.cache.rgbaBytes<=524288);assert.match(r.beforeSha256,/^[a-f0-9]{64}$/);assert.match(r.afterSha256,/^[a-f0-9]{64}$/);assert.notEqual(r.beforeSha256,r.afterSha256);return true;}
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',directory=resolve(root,'artifacts/royal-canvas-rcv03');await mkdir(directory,{recursive:true});await writeNativePreview(directory);const pw=await import('playwright'),browser=await pw[engine].launch({headless:true});try{await rcv03GroundWitness(browser,engine,directory);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),directory=resolve(root,'artifacts/royal-canvas-rcv03');await mkdir(directory,{recursive:true});await writeNativePreview(directory);const pw=await import('playwright'),browser=await pw.chromium.launch({headless:true});try{await rcv03GroundWitness(browser,engine,directory);}finally{await browser.close();}}

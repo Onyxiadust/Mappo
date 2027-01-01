@@ -1,11 +1,11 @@
 'use strict';
 // Abruptly stop only the renderer owned by a temporary offline test context.
 // Do not connect to a running browser or reuse a user's profile.
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 const [file,fixture]=process.argv.slice(2),data=JSON.parse(fs.readFileSync(fixture));
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const browser=await previewBrowser.launch('chromium');
  try{
   console.log('Chromium renderer interruption',browser.version(),sha(fs.readFileSync(file)));
   const c=await browser.newContext({offline:true,viewport:{width:1366,height:768}});

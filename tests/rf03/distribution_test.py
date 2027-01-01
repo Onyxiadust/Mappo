@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,7 +53,16 @@ class Distribution(unittest.TestCase):
     def test_duplicate_case_and_links(self):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):
             dist.extract(self.package, self.root / 'out', {**self.files, 'mappostudio.exe':'bad'})
-        (self.app / 'shortcut').symlink_to(self.app / dist.EXE)
+        shortcut = self.app / 'shortcut'
+        try:
+            shortcut.symlink_to(self.app / dist.EXE)
+        except OSError as error:
+            if os.name != 'nt' or getattr(error, 'winerror', None) != 1314:
+                raise
+            # Windows without developer mode still permits real NTFS junctions.
+            subprocess.run(['node', '-e',
+                            "require('node:fs').symlinkSync(process.argv[1],process.argv[2],'junction')",
+                            self.app / 'resources', shortcut], check=True)
         with self.assertRaisesRegex(ValueError, 'Link'):
             dist.inventory(self.app)
 
@@ -140,6 +150,30 @@ class Distribution(unittest.TestCase):
     def test_no_windows_evidence_on_wrong_host(self):
         with patch.dict(os.environ, {'RUNNER_ENVIRONMENT':'self-hosted'}), self.assertRaises(ValueError):
             windows.run(self.root, self.root, self.root)
+
+
+class QualificationIdentity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[2]
+        sys.path.insert(0, str(cls.root / 'desktop/tests/qualification'))
+        import compare
+        cls.reader = compare
+
+    def test_exact_current_identity(self):
+        editor = self.reader.current_editor()
+        self.reader.check_editor(editor, False)
+        for key in ('milestone', 'sha256', 'bytes', 'receiptSha256', 'scriptSha256', 'filename'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'Wrong candidate editor'):
+                self.reader.check_editor({**editor, key: None}, False)
+
+    def test_historical_bytes_cannot_use_current_or_altered_identity(self):
+        editor = json.loads((self.root / 'tests/rst09/reference.json').read_bytes())
+        self.reader.check_editor(editor, True)
+        for changed in (self.reader.current_editor(), {**editor, 'bytes': 0},
+                        {**editor, 'sha256': '0' * 64}, {'milestone': 'RST-09'}):
+            with self.assertRaisesRegex(ValueError, 'Wrong historical editor'):
+                self.reader.check_editor(changed, True)
 
 
 if __name__ == '__main__':

@@ -10,7 +10,7 @@ Artwork packs show the entry size including tracking data. Review also shows the
 
 ## Reproduce
 
-Run in the project root or the extracted Source directory using Node 24.24.0. The browser commands use Playwright 1.62.1 with Firefox and Chromium. CHROMIUM may point to a local Chromium executable.
+Run in the project root or the extracted Source directory using Node 24.24.0. The browser commands use Playwright 1.62.1 with Chromium. CHROMIUM may point to a local Chromium executable.
 
 ```sh
 npm run build:preview
@@ -20,8 +20,7 @@ pin=$(node -p 'require("./tests/batch07/reference.json").sha256')
 node --expose-internals tests/batch07/crown.cjs "$app" "$pin" small
 node --expose-internals tests/batch07/crown.cjs "$app" "$pin" 1024
 node --expose-internals tests/batch07/crown.cjs "$app" "$pin" 2048
-node --expose-internals tests/batch07/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch07/browser.cjs "$app" "$pin" chromium
 ```
 
-The small control and 1,024-lot city exercise HIS-01, including 32 complete reversals each way, eviction, refusing incorrect consent and branching after Undo. The 2,048-lot case exercises HIS-02, including removal and restoration of the distant terrace, identical reopened data, and a separate copy that exhausts its original meter without losing Redo. Both browser cases exercise HIS-20 through the pack importer with empty and full history.
+The small control and 1,024-lot city exercise HIS-01, including 32 complete reversals each way, eviction, refusing incorrect consent and branching after Undo. The 2,048-lot case exercises HIS-02, including removal and restoration of the distant terrace, identical reopened data, and a separate copy that exhausts its original meter without losing Redo. The Chromium case exercises HIS-20 through the pack importer with empty and full history.

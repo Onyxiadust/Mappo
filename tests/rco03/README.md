@@ -16,7 +16,7 @@ The parent verifies the 57 protected engine files and pre-F rollback, then stage
 
 ## Reproduce locally
 
-Use the same Linux and Node 24.24.0 configuration as RCO-02. Node supplies Acorn 8.19.0 and acorn-walk through the explicit compiler flag. Use Git, Python 3.12 with assertions enabled, @napi-rs/canvas 0.1.100 and Playwright 1.62.0 with Firefox and Chromium. Preserve LF line endings. See [pilot setup](../rco02/README.md) and [test dependencies](../rco01/README.md). Run from the project root or extracted Source folder. The tests execute trusted local project code.
+Use the same Linux and Node 24.24.0 configuration as RCO-02. Node supplies Acorn 8.19.0 and acorn-walk through the explicit compiler flag. Use Git, Python 3.12 with assertions enabled, @napi-rs/canvas 0.1.100 and Playwright 1.62.0 with Chromium. Preserve LF line endings. See [pilot setup](../rco02/README.md) and [test dependencies](../rco01/README.md). Run from the project root or extracted Source folder. The tests execute trusted local project code.
 
 ```sh
 set -eu
@@ -45,11 +45,8 @@ node --expose-internals "$T/structure.cjs" "$E/rel16e.html" "$C" "$H" "$E/direct
 node --expose-internals "$T/ownership.cjs" "$R" "$P/receipt.json" "$E/ownership.json"
 node --expose-internals "$T/compare.cjs" "$R" "$C" "$H" "$E/paired.json" "$E/frames.json"
 python3 -Bu "$T/controls.py" "$E/controls.json"
-for b in firefox chromium
-do
-  python3 -Bu "$T/browser.py" "$b" "$E/rel16e.html" "$L" "$E/history-$b.json"
-  python3 -Bu "$T/browser.py" "$b" "$C" "$H" "$E/direct-$b.json"
-done
+python3 -Bu "$T/browser.py" "chromium" "$E/rel16e.html" "$L" "$E/history-chromium.json"
+python3 -Bu "$T/browser.py" "chromium" "$C" "$H" "$E/direct-chromium.json"
 ```
 
 Use fresh output paths. The browser script accepts the same executable overrides as RCO-02. Repeat the build and verification commands in a fresh independent copy at ../Source-B, including the historical outputs. Then run the following checks from the first tree.

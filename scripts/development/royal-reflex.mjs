@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable} from './native-browser-policy.mjs';
 // Opt-in diagnostics. Never imported by the application or a CI worker.
 import assert from 'node:assert/strict';
 import {readFileSync,appendFileSync,existsSync} from 'node:fs';
@@ -11,10 +12,10 @@ const [dir,engine,kind,entry,candidate,out,limit='10']=process.argv.slice(2);
 const builds=[entry,candidate].map(file=>({file:resolve(file),sha256:hash(readFileSync(file))}));
 const count=Number(limit);
 assert(Number.isSafeInteger(count)&&count>0&&['direct','edit'].includes(kind));
-assert(['chromium','firefox'].includes(engine)&&!existsSync(out));
+assert(SUPPORTED_BROWSERS.includes(engine)&&!existsSync(out));
 const viewport={width:1600,height:1000};
-const engineType=(await import('playwright'))[engine];
-const browser=await engineType.launch({headless:true,...(engine==='chromium'&&process.env.RS08_CHROMIUM?{executablePath:process.env.RS08_CHROMIUM}:{})});
+const engineType=(await import('playwright')).chromium;
+const browser=await engineType.launch({headless:true,...(chromiumExecutable(process.env.RS08_CHROMIUM)?{executablePath:process.env.RS08_CHROMIUM}:{})});
 const write=row=>appendFileSync(out,JSON.stringify(row)+'\n');
 const probe=()=>{
  // Capture before the application listener, bubble after synchronous submission.

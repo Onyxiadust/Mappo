@@ -3,13 +3,15 @@ import argparse
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
+import runpy
 from statistics import median
 from tempfile import TemporaryDirectory
 import time
 
 from playwright.sync_api import sync_playwright
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'rdg05/browser_policy.py'))
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = 'cc1eaec0656c092d9d19e2e389f6c098bf0be4ec9605f9fc11a87237cd8e5b33'
@@ -89,9 +91,7 @@ def point(page, q, rev, switch=False):
 
 def bench(engine, paths, fixtures, rounds):
     errors, tabs, samples = [], {}, {}
-    options = {'args':['--disable-gpu', '--disable-dev-shm-usage'],
-               'executable_path':os.getenv('CHROMIUM')} if engine.name == 'chromium' else {}
-    browser = engine.launch(**options)
+    browser = BROWSER_POLICY['launch'](engine)
     print(engine.name, browser.version, flush=True)
     try:
         ctx = browser.new_context(viewport={'width':1280,'height':800}, device_scale_factor=1, offline=True)
@@ -180,7 +180,7 @@ def main():
     parser.add_argument('candidate', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--fixtures', type=Path, default=HERE.parent/'fixtures')
-    parser.add_argument('--browser', choices=['firefox','chromium','both'], default='both')
+    parser.add_argument('--browser', choices=['chromium'], default='chromium')
     parser.add_argument('--rounds', type=int, default=2)
     args = parser.parse_args()
     if not __debug__ or args.rounds < 1:
@@ -191,13 +191,10 @@ def main():
     results = dict(sha256=hashes, viewport=[1280,800], trials=args.rounds, runs=[])
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         paths = {k: instrument(p, Path(tmp, k+'.html')) for k,p in builds.items()}
-        for name in ['firefox','chromium']:
-            if args.browser not in [name, 'both']:
-                continue
-            data = bench(getattr(pw, name), paths, args.fixtures, args.rounds)
-            data['summary'] = summarize(data)
-            results['runs'].append(data)
-            print(name, json.dumps(data['summary']), flush=True)
+        data = bench(pw.chromium, paths, args.fixtures, args.rounds)
+        data['summary'] = summarize(data)
+        results['runs'].append(data)
+        print(args.browser, json.dumps(data['summary']), flush=True)
     args.output.write_text(json.dumps(results, indent=2)+'\n', encoding='utf-8')
 
 

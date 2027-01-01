@@ -158,9 +158,13 @@ function inspect(file,original){
 const before=inspect(ref,true),after=inspect(preview,false);
 const shell=verifyShell(before.shell,after.shell);
 const added=[...after.index.keys()].filter(k=>!before.index.has(k));
+const removed=[...before.index.keys()].filter(k=>!after.index.has(k));
+assert.deepEqual(current.removed,['nwWheelCadence']);
+assert.deepEqual(removed,current.removed);
+assert.equal(after.index.size,before.index.size+added.length-removed.length);
 const different=[];
 for(const [k,row] of before.index){
- assert(after.index.has(k),k);
+ if(removed.includes(k))continue;
  if(after.index.get(k).hash!==row.hash)different.push(k);
 }
 // Preserve the original ordered inventory. Require an independently reviewed
@@ -362,6 +366,6 @@ assert.equal(stages.length,78);
 assert.equal(stages.reduce((total,row)=>total+row.changes,0),2142);
 assert.equal(inventory.summary.unclassifiedChanges,0);
 writeNew(out,{passed:true,reference,candidate:expected,shell,original:before.index.size,direct:after.index.size,
- identical:before.index.size-different.length,different,added,stages,bindings:Object.fromEntries(bindings),
+ identical:before.index.size-different.length-removed.length,different,added,removed,stages,bindings:Object.fromEntries(bindings),
  inventory:inventory.summary});
-console.log('PASS',before.index.size,'original statements,',different.length,'reviewed edits,',added.length,'additions');
+console.log('PASS',before.index.size,'original statements,',different.length,'reviewed edits,',added.length,'additions, removed',removed);

@@ -1,14 +1,14 @@
 # RCO-01 · Browser timing and memory baseline
 
-This diagnostic opens an unmodified standalone from disk in offline Firefox and Chromium. It stores the exact file hash, checks the inline script digest in each browser, and verifies that the file hash stayed unchanged after every pair. The test opens the Old Trails fixture at the same fixed camera as the existing pointer tests. The fixture is hash checked before adjusting its in-memory camera. The file on disk stays unchanged.
+This diagnostic opens an unmodified standalone from disk in offline Chromium. It stores the exact file hash, checks the inline script digest in each browser, and verifies that the file hash stayed unchanged after every pair. The test opens the Old Trails fixture at the same fixed camera as the existing pointer tests. The fixture is hash checked before adjusting its in-memory camera. The file on disk stays unchanged.
 
 ## Repeat the measurement
 
-Run from the repository root on quiet Linux with readable process memory statistics. The recorded run used Python 3.12.16, Playwright 1.62.0 and psutil 7.2.2. Use the same browser binaries, viewport and machine when comparing results. Playwright's installed browsers work by default. Set FIREFOX or CHROMIUM to specific executables when necessary. Keep the result filenames unique.
+Run from the repository root on quiet Linux with readable process memory statistics. The recorded run used Python 3.12.16, Playwright 1.62.0 and psutil 7.2.2. Use the same browser binaries, viewport and machine when comparing results. Playwright's installed browsers work by default. Set CHROMIUM to specific executables when necessary. Keep the result filenames unique.
 
 ```sh
 python -m pip install playwright==1.62.0 psutil==7.2.2
-python -m playwright install firefox chromium
+python -m playwright install chromium
 python -Bu tests/rco01/performance/baseline.py \
     artifacts/rrs/MappoStudio-RRS-05.html \
     tests/rrs/fixtures/Old-Trails-RDA-15A.mappo.json \

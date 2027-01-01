@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Detached matched-browser measurement. The two production files are untouched.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -8,12 +9,12 @@ import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 import {buildPlayable} from './native-playable.mjs';
 
 const [engine,dir,base,candidate,out,scene='illustrated']=process.argv.slice(2);
-assert(['chromium','firefox'].includes(engine));
+assert(SUPPORTED_BROWSERS.includes(engine));
 const input=loadScene(dir,scene).bytes,viewport={width:1600,height:1000};
 const source=hash(readFileSync(base)),target=hash(readFileSync(candidate));
 assert.equal(source,'41cad1ca12d761db7a72496bcfdce305a48b82e2cb0d8e7e8ad00cb84670af78');
 assert.equal(target,hash(await buildPlayable()));
-const browser=await (await import('playwright'))[engine].launch();
+const browser=await (await import('playwright')).chromium.launch();
 const report={engine,version:browser.version(),cpu:cpus()[0].model,source,target,scene,input:hash(input),viewport,dpr:1,rows:[],checks:[]};
 const problems=[];
 try{

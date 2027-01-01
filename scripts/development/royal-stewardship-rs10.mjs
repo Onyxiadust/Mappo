@@ -1,10 +1,12 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Opt-in offline checks for the public movement API in the distributed HTML.
 import assert from 'node:assert/strict';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {buildUnitedCityDocument} from './royal-connected-fixture.mjs';
 import {waters2kCanonicalProject as canonical} from './royal-waters-2k-browser.mjs';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const fixture=n=>buildUnitedCityDocument(n,{capacityAudit:true}).document;
@@ -89,7 +91,7 @@ async function refusals(page){
  assert.equal(result.project.world.entities.find(e=>e.id===q.targetId).geometry.transform.y,target(doc).geometry.transform.y+3);
  console.log('Refusals and recovery',codes.join(' '));
 }
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch();
  try{
   console.log(engine.name(),browser.version(),build.sha256);

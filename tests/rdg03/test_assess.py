@@ -11,7 +11,7 @@ from assess import assess
 
 
 def pair(delta=0, n=10, hz=None):
-    conditions = dict(browser='firefox', version='test', fixture='map', viewport=[1536, 838],
+    conditions = dict(browser='chromium', version='test', fixture='map', viewport=[1536, 838],
                       dpr=1, scenario='open', cache='warm', host='test', kind='latency')
     if hz:
         conditions.update(scenario='pan', kind='motion', hz=hz)
@@ -86,8 +86,16 @@ class DecisionTests(unittest.TestCase):
             p[1].update(failures=[reason], samplesMs=[])
             self.assertEqual(assess([p])['action'], 'block')
 
+    def test_retired_or_absent_browser_never_qualifies(self):
+        for browser in ('firefox', 'webkit', '', None):
+            with self.subTest(browser=browser), self.assertRaisesRegex(ValueError, 'Unsupported browser'):
+                p = pair()
+                for row in p:
+                    row['conditions']['browser'] = browser
+                assess([p])
+
     def test_unmatched_conditions_are_rejected(self):
-        for k, v in dict(browser='chromium', version='different', host='elsewhere', scenario='zoom',
+        for k, v in dict(browser='unsupported', version='different', host='elsewhere', scenario='zoom',
                          fixture='other', cache='cold', viewport=[800,600], dpr=2, hz=120).items():
             with self.subTest(k=k), self.assertRaises(ValueError):
                 p = pair(hz=60)

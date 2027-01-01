@@ -1,12 +1,14 @@
+import {requireSupportedBrowser, chromiumExecutable} from './native-browser-policy.mjs';
 // Exercise motion decisions on the real mounted app. Synthetic wheel sequence
 // is for state assertions only. Latency is measured by royal-velocity.mjs.
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const [engine,html,save]=process.argv.slice(2);
+requireSupportedBrowser(engine);
 const density=Number(process.env.RV_DPR||1);
-const browser=await ({chromium,firefox})[engine].launch({executablePath:process.env.RV_BROWSER||undefined});
+const browser=await chromium.launch({executablePath:chromiumExecutable(process.env.RV_BROWSER)});
 try{
  const p=await browser.newPage({offline:true,deviceScaleFactor:density,viewport:{width:1440,height:960}});
  const errors=[];

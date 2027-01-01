@@ -2,13 +2,14 @@
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import runpy
 import shutil
 import subprocess
 import tempfile
 from playwright.sync_api import sync_playwright
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[1]/'rdg05/browser_policy.py'))
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILDER = 'scripts/development/consolidation/build.mjs'
@@ -109,8 +110,7 @@ def run(directory):
     check(altered != base, 'Source change did not reach the output')
     command('edited build verified',verify=True)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
-                                     args=['--disable-gpu','--disable-dev-shm-usage'])
+        browser = BROWSER_POLICY['launch'](pw.chromium)
         try:
             page = browser.new_page(offline=True)
             pair = []

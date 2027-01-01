@@ -1,11 +1,14 @@
+import {browserArgument} from './native-browser-policy.mjs';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {observeNativeBrowser, recordNativeBrowser} from './native-browser-runtime.mjs';
 import {browserClock} from './royal-express-timing.mjs';
 import {openReplacingCity,clickReplacingCity} from './native-replacement-actions.mjs';
 import {qualifyRealityBrowser} from './royal-reality-browser.mjs';
 import {unitedCityFixture} from './royal-connected-fixture.mjs';
-// Swift Preview Scout: independent mounted smoke in both offline browsers.
+// Swift Preview Scout: independent mounted smoke in offline Chromium.
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {nwExpectedApiInventory,nwCaptureCameraFrame,nwFramePoint,nwExpectedEffectText,nwDc5Fixture} from './native-browser-helpers.mjs';
 import {nwRenderPlan} from '../../src/native/preview-renderer.js';
 import {nwAreaHandleLayout,nwBoundaryHandleLayout} from '../../src/native/preview-handles.js';
@@ -16,6 +19,9 @@ import {verifyNativePreview} from './native-playable.mjs';
 import {nwCanonicalWorldBytes} from '../../src/native/engine/world-archive.js';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 import {RC_COHORT,rcFixture} from './native-cartography-cohort.mjs';
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ browserArgument();
+}
 const dir=new URL('../../artifacts/native-preview/',import.meta.url);
 const manifest=await verifyNativePreview();
 // Test-only oracle from the exact verified artifact. Never modify or upload
@@ -38,24 +44,29 @@ globalThis.__royalRatificationOracle=({bytes,intent})=>['scan','adaptive-seal'].
 })();`;
 const apiContract=JSON.parse(await readFile(new URL('../../docs/api/0.75.0/manifest.json',import.meta.url),'utf8'));
 const inventory=nwExpectedApiInventory(apiContract),results=[],rotation=[],representative=[];
-const mode=process.env.MAPPO_PREVIEW_MODE||'scout';
+const mode=process.env.MAPPO_PREVIEW_MODE??'scout';
 if(!['scout','vanguard-rotation'].includes(mode))throw Error('Invalid bounded browser mode');
 // Reality overlaps the main browser. Measure each engine's wall time once.
 const lane=process.env.MAPPO_BROWSER_LANE;
-const split=mode==='scout'&&['scout','scout-firefox'].includes(lane);
-const selected=split?[lane==='scout'?chromium:firefox]:[chromium,firefox];
+if(lane!==undefined&&(mode!=='scout'||lane!=='scout'))throw Error('Invalid Scout browser lane');
+const split=lane==='scout';
 const timing=split?browserClock(lane,manifest):null;
-let timingPassed=false;
+let timingPassed=false,runtime;
 try{
-for(const engine of selected){
+for(const engine of [chromium]){
  const session=async()=>{
  const browser=await engine.launch({headless:true});
- const realityBrowser=split?await engine.launch({headless:true}):null;
- // The same retained Reality evidence moves here from the overloaded API lane.
- // Separate browsers preserve Firefox focus; settle failures immediately and
- // rethrow before this worker can publish successful evidence.
- const reality=realityBrowser?qualifyRealityBrowser(realityBrowser,engine.name(),new URL('.',dir).pathname).then(value=>({value}),error=>({error})):null;
+ let realityBrowser;
  try{
+  runtime=recordNativeBrowser(dir,browser,split?'browser:scout':process.env.MAPPO_PLAN_PROOF?'fast-browser':'preview');
+  if(split){
+   realityBrowser=await engine.launch({headless:true});
+   observeNativeBrowser(realityBrowser);
+  }
+ // The same retained Reality evidence moves here from the overloaded API lane.
+ // Keep focus independent by running Reality in its own process. Settle errors and
+ // rethrow before this worker can publish successful evidence.
+ const reality=realityBrowser?qualifyRealityBrowser(realityBrowser,engine.name(),fileURLToPath(dir)).then(value=>({value}),error=>({error})):null;
   const page=await browser.newPage({viewport:{width:1600,height:900},offline:true,acceptDownloads:true});
   page.setDefaultTimeout(15000);
   const errors=[],network=[];
@@ -637,7 +648,7 @@ for(const engine of selected){
   await get('nw-undo').click();assert.deepEqual((await snapshot()).project,weldBase.project);
   await get('nw-redo').click();assert.deepEqual((await snapshot()).project,weldAfter.project);
   console.log('ROYAL_DRAG_WELD '+JSON.stringify({engine:engine.name(),apiParity:true,liveImmutable:true,cancel:true,keyboardApply:true,undoRedo:true}));
-  // RB-3A: actual right-click menu and pointer construction in both browsers.
+  // RB-3A: actual right-click menu and pointer construction in Chromium.
   // Reimport the independent unserved network for each bounded witness.
   const drawArchive=JSON.stringify(weldArchive),drawWidth=6;
   // Camera witnesses need the actual mounted Save payload, not dozens of
@@ -1368,7 +1379,7 @@ for(const engine of selected){
    representative.push({browser:result.browser,trials:result.trials.filter(t=>t.group==='first-building'&&t.angleDegrees===90)});
   }else representative.push(await qualifyRotationApi(page,engine.name(),'scout'));
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
-  await page.screenshot({path:new URL(engine.name()+'-scout.png',dir).pathname});
+  await page.screenshot({path:fileURLToPath(new URL(engine.name()+'-scout.png',dir))});
   results.push({engine:engine.name(),offline:true,generation:true,render:true,publicApi:true,review:true,history:true,archive:true,invalidPreserved:true,rotation:true});
   if(reality){const result=await reality;if(result.error)throw result.error;}
  }finally{await browser.close();if(realityBrowser)await realityBrowser.close();}
@@ -1376,24 +1387,18 @@ for(const engine of selected){
  if(timing)await timing.measure('scoutSession',engine.name(),session);
  else await session();
 }
-// Cross-engine equality is checked on the joined result by the verifier.
-if(split){
- assert.deepEqual(results.map(r=>r.engine),[selected[0].name()]);
- assert.deepEqual(representative.map(r=>r.browser),[selected[0].name()]);
-}else{
- verifyScoutWitnesses(results);
- verifyRotationWitnesses(representative,'scout');
-}
+verifyScoutWitnesses(results);
+verifyRotationWitnesses(representative,'scout');
 if(mode==='vanguard-rotation'){
  const totalTrials=verifyRotationWitnesses(rotation,'vanguard');
  await writeFile(new URL('browser-vanguard-rotation.json',dir),JSON.stringify({version:1,tier:'vanguard',category:'rotation',manifest,totalTrials,browsers:rotation},null,2)+'\n');
  console.log('NATIVE_BROWSER_VANGUARD_ROTATION '+JSON.stringify({totalTrials,browsers:rotation.map(r=>({engine:r.browser,accepted:r.trials.filter(t=>t.accepted).length,refused:r.trials.filter(t=>!t.accepted).length}))}));
 }
-if(split&&lane==='scout')await timing.measure('royalStewardship01','both',()=>import('./royal-stewardship-rs01.mjs'));
+if(split)await timing.measure('royalStewardship01','chromium',()=>import('./royal-stewardship-rs01.mjs'));
 else if(!split&&mode==='scout')await import('./royal-stewardship-rs01.mjs');
 assert.deepEqual(await verifyNativePreview(),manifest);
 await writeFile(new URL('browser-results.json',dir),JSON.stringify(results,null,2)+'\n');
-await writeFile(new URL('browser-scout-evidence.json',dir),JSON.stringify({version:3,tier:'scout',...(split?{part:lane}:{}),mode,source:manifest.source,runId:process.env.GITHUB_RUN_ID||null,attempt:process.env.GITHUB_RUN_ATTEMPT||null,manifest,results,representativeRotation:representative},null,2)+'\n');
+await writeFile(new URL('browser-scout-evidence.json',dir),JSON.stringify({version:4,runtime,tier:'scout',mode,source:manifest.source,runId:process.env.GITHUB_RUN_ID||null,attempt:process.env.GITHUB_RUN_ATTEMPT||null,manifest,results,representativeRotation:representative},null,2)+'\n');
 console.log('NATIVE_BROWSER_SCOUT '+JSON.stringify(results));
 timingPassed=true;
 }finally{timing?.publish(timingPassed);}

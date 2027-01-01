@@ -1,6 +1,6 @@
 # RVIV-07E · Detailed map rendering and opening
 
-Build and verify with the [preview guide](../rco08/README.md). Use Node 24.24.0. For the tests use Playwright with Firefox and Chromium, and @napi-rs/canvas. Keep both input previews immutable. Use absolute paths for PRIOR (the accepted RVIV-06 preview) and CURRENT (the RVIV-07E preview in this tree). The tests check the exact HTML digests. The current preview receipt identifies all current source inputs.
+Build and verify with the [preview guide](../rco08/README.md). Use Node 24.24.0. For the tests use Playwright with Chromium, and @napi-rs/canvas. Keep both input previews immutable. Use absolute paths for PRIOR (the accepted RVIV-06 preview) and CURRENT (the RVIV-07E preview in this tree). The tests check the exact HTML digests. The current preview receipt identifies all current source inputs.
 
 ## Focused tests
 
@@ -10,7 +10,7 @@ Run these from the Source directory in Bash. Set CHROMIUM when using a separate 
 set -eu
 node --expose-internals tests/rviv07e/scheduler.cjs "$CURRENT"
 node --expose-internals tests/rviv07e/tiles.cjs "$PRIOR" "$CURRENT"
-for browser in firefox chromium; do
+for browser in chromium; do
   for mode in normal wide idle; do
     node tests/rviv07e/camera.cjs "$PRIOR" A "$browser" "$mode" > "$mode-$browser-A"
     node tests/rviv07e/camera.cjs "$CURRENT" B "$browser" "$mode" > "$mode-$browser-B"

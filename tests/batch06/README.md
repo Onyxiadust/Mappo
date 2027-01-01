@@ -6,7 +6,7 @@ Merging combines the lists in order, including coincident and identical records.
 
 ## Reproduce
 
-Run from the repository or the exported Source directory with Node 24.24.0. Browser checks use Playwright 1.62.1 with Firefox and Chromium installed. CHROMIUM can specify a local executable.
+Run from the repository or the exported Source directory with Node 24.24.0. Browser checks use Playwright 1.62.1 with Chromium installed. CHROMIUM can specify a local executable.
 
 ```sh
 npm run build:preview
@@ -14,7 +14,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-06.html
 pin=$(node -p 'require("./tests/batch06/reference.json").sha256')
 node --expose-internals tests/batch06/transport.cjs "$app" "$pin"
-node --expose-internals tests/batch06/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch06/browser.cjs "$app" "$pin" chromium
 ```
 

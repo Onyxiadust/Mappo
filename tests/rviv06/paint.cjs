@@ -1,7 +1,7 @@
 // A detached, offline experiment. Do not count a repeated identical frame
 // as a placement. Seed and draw using the pinned editor's own functions.
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {opened}=require('../rco01/common.cjs'),{select}=require('../rco06/rv4-select.cjs');
 const [file,side,engine,n='10',...maps]=process.argv.slice(2);
 const input=opened(file),pin=input.sha256;
@@ -9,7 +9,7 @@ assert.equal(pin,require(side==='A'?'../rviv05/reference.json':'./reference.json
 const {prefix,suffix}=select(input).cuts;
 const code=prefix+'return {nwCreateEditorHost,nwFitCamera,nwComposePresentation,nwCreatePresentation,drawParcelYards,nwScatterPresentation,styledDecoration,nwEmptyCanvas,yardModel};'+suffix;
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
  for(const map of maps.length?maps:['Small','Aurelis','Crownreach']){
   const page=await b.newPage({offline:true,viewport:{width:1440,height:900}});

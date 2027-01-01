@@ -7,7 +7,7 @@ const [file,side,engine,mode='normal']=process.argv.slice(2),input=pin(file,side
 const fallback=mode==='idle',wide=mode==='wide';
 const viewport=wide?{width:2560,height:720}:fallback?{width:1440,height:900}:{width:1280,height:800};
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
  const p=await br.newPage({offline:true,viewport,deviceScaleFactor:1,reducedMotion:'reduce'});
  const errors=[];

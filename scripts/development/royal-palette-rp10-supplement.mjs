@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import assert from 'node:assert/strict';
 import {qualifyRp10RenderParity,verifyRp10RenderParity} from './royal-palette-rp10-render-parity.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -15,7 +16,7 @@ const content=d=>({project:waters2kCanonicalProject(d.project),palette:d.palette
 export const RP10_PRESSURE=Object.freeze(['editable-1.5m','high-pixel-refusal','archive-93-percent','records-92-percent']);
 export const RP10_NEGATIVES=Object.freeze(['future-domain','missing-resource','wrong-slot','bad-number','duplicate-key','unsafe-key','script','external-url','executable-svg','archive-overflow','stale-file','stale-desk','locked-physical']);
 export function verifyRp10Supplement(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-palette-rp10-supplement');for(const k of ['source','sha256','runId','attempt','engine'])assert.equal(r[k],m[k]);assert(['firefox','chromium'].includes(r.engine));
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-palette-rp10-supplement');for(const k of ['source','sha256','runId','attempt','engine'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));
  verifyRp10RenderParity(r.renderParity);for(const k of ['source','sha256','engine','runId','attempt'])assert.equal(r.renderParity[k],r[k]);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.offline,true);assert.deepEqual(r.pressure.map(p=>p.id),RP10_PRESSURE);assert.deepEqual(r.negatives.map(p=>p.id),RP10_NEGATIVES);
  for(const p of r.pressure){assert.equal(p.open,true);assert.equal(p.saveOpen,true);assert.equal(p.sharedOwnership,true);assert.equal(p.edit,p.id==='editable-1.5m'||p.id==='records-92-percent'?'applied':'refused');assert.equal(p.atomic,true);assert(p.archiveBytes>0&&p.archiveBytes<=20971520);assert(p.decodedPixels<=4194304);}
  for(const n of r.negatives){assert.equal(n.atomic,true);assert.equal(n.expectedRefusal,true);}
@@ -76,4 +77,4 @@ export async function qualifyRp10Supplement(browser,engine,directory='artifacts/
   r.renderParity=await qualifyRp10RenderParity(browser,engine,directory);r.elapsedMs=performance.now()-started;verifyRp10Supplement(r,{...manifest,engine,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-palette-rp10-supplement-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');return r;
  }catch(e){await writeFile(resolve(directory,'royal-palette-rp10-supplement-'+engine+'-failed.json'),JSON.stringify({...r,message:e.message,stack:e.stack},null,2));await page?.screenshot({path:resolve(directory,'royal-palette-rp10-supplement-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page?.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyRp10Supplement(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyRp10Supplement(browser,engine);}finally{await browser.close();}}

@@ -1,12 +1,12 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {opened,sha}=require('../rco01/common.cjs');
 const [file,side,engine,mode='score',n='10',...names]=process.argv.slice(2);
 const pin=opened(file).sha256;
 assert.equal(pin,require(side==='A'?'../rviv05/reference.json':side==='H'?'./engine.json':'./reference.json').sha256);
 const maps={Small:()=>JSON.stringify(require('../rviv05/cases.json').Small.doc),Aurelis:()=>fs.readFileSync(__dirname+'/../rviv05/Aurelis.mappo.json','utf8'),Crownreach:()=>fs.readFileSync(__dirname+'/Crownreach.json','utf8')};
 (async()=>{
-const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+const br=await previewBrowser.launch(engine);
 try{
 for(const map of names.length?names:Object.keys(maps)){
  const p=await br.newPage({offline:true,viewport:map==='Small'?{width:1440,height:900}:{width:1280,height:800},deviceScaleFactor:1});

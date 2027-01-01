@@ -257,7 +257,7 @@ def inspect(page, row, target, baseline):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine',choices=['firefox','chromium'])
+    parser.add_argument('engine',choices=['chromium'])
     parser.add_argument('html',type=Path)
     parser.add_argument('output',type=Path)
     archived=parser.add_mutually_exclusive_group()

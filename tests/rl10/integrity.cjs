@@ -1,14 +1,14 @@
 'use strict';
 // RL-01, RL-03 and RL-04. Run in a fresh, offline browser profile.
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
-const [file,mapFile,engine='firefox']=process.argv.slice(2);
+const [file,mapFile,engine='chromium']=process.argv.slice(2);
 const html=fs.readFileSync(file),fixture=fs.readFileSync(mapFile),data=JSON.parse(fixture);
 const payload=text=>({name:'fixture.mappo.json',mimeType:'application/json',buffer:Buffer.isBuffer(text)?text:Buffer.from(text)});
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const clean=d=>{const {savedAt,...rest}=d;return rest};
 (async()=>{
- const browser=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const browser=await previewBrowser.launch(engine);
  try{
   const open=async()=>{
    const p=await browser.newPage({offline:true,viewport:{width:1366,height:768},acceptDownloads:true});

@@ -1,4 +1,4 @@
-// node --expose-internals tests/rw17/browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/rw17/browser.cjs HTML SHA256 chromium
 'use strict';
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {opened}=require('../rco01/common.cjs');
 const [file,hash,engine]=process.argv.slice(2);
 assert.equal(process.argv.length,5);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const app=opened(file);
 assert.equal(app.sha256,hash);
 const failures=[],passed=[];
@@ -24,8 +24,7 @@ function artwork(){
    anchor:{u:.5,v:.5},quarterTurns:[0,1,2,3],attribution:{author:'',license:''}}]};
 }
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const launch=()=>require('playwright')[engine].launch(config);
+ const launch=()=>require('../../scripts/development/preview-browser.cjs').launch(engine);
  let browser=await launch();
  const errors=[];
  try{

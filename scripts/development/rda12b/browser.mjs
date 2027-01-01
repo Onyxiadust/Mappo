@@ -1,10 +1,11 @@
-import {firefox,chromium} from 'playwright';
+import previewBrowser from '../preview-browser.cjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-for(const engine of [firefox,chromium]){
- const browser=await engine.launch({headless:true});
+assert.equal(process.argv.length,3,'Expected one historical HTML file');
+{
+ const browser=await previewBrowser.launch('chromium');
  try{
-  const page=await browser.newPage({viewport:{width:1440,height:960}});
+  const page=await browser.newPage({offline:true,viewport:{width:1440,height:960}});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL(process.argv[2]).href);
@@ -13,6 +14,6 @@ for(const engine of [firefox,chromium]){
   await page.locator('#earth-decoration-density').waitFor({state:'attached'});
   assert.equal(await page.locator('#earth-decoration-density').count(),1);
   assert.deepEqual(errors,[]);
-  console.log(engine.name(),'mounted the standalone editor and density control');
+  console.log(browser.browserType().name(),browser.version(),'mounted the standalone editor and density control');
  }finally{await browser.close()}
 }

@@ -112,10 +112,6 @@ export function nwDrawCameraFrame(ctx,frame,options){
  function show(image,x,y,scale){
   const {surface,ratio,model}=image;
   if(model)yardUI?.frame(model);
-  if(options.presentLayer?.(image,x,y,scale,width,height)){
-   image.paintContours?.(ctx,x,y,scale,width,height,false);
-   return image.stats;
-  }
   ctx.save();
   ctx.imageSmoothingEnabled=true;
   ctx.drawImage(surface,x*ratio,y*ratio,width*ratio/scale,height*ratio/scale,0,0,width,height);

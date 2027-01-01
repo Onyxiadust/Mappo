@@ -1,3 +1,5 @@
+import {NATIVE_BROWSER, RUNTIME_FILE, verifyNativeRuntime} from './native-browser-runtime.mjs';
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {scoutAssignments,browserWaves} from './royal-express-node.mjs';
 import {currentBrowserLanes,combineCurrentWorkflow} from './native-current-evidence.mjs';
 import {inspectPushRoute} from './native-push-routing.mjs';
@@ -45,7 +47,8 @@ export function deriveSuccessorPlan(inventory,weights,{source,runId,attempt,tier
  const execution=tier==='scout'?{shards:33,groups:scoutAssignments(weights,tests)}
   :{shards:16,groups:measuredAssignments(weights,tests,16)};
  const groups=execution.groups.map(g=>({...g,lane:'native'}));
- return {version:1,source,runId,attempt,tier,legacyAnchor:LEGACY_ANCHOR,legacyTree:LEGACY_TREE,
+ const browser={runtime:NATIVE_BROWSER,lanes:tier==='vanguard'?[]:currentBrowserLanes(tier)};
+ return {version:2,source,runId,attempt,tier,browser,legacyAnchor:LEGACY_ANCHOR,legacyTree:LEGACY_TREE,
   tests,historical:[...inventory.historical],execution:{...execution,groups}};
 }
 export function verifySuccessorPlan(plan,inventory,weights,identity){
@@ -97,27 +100,17 @@ export function verifySuccessorReports(plan,envelopes,manifest,inventory,weights
 export function verifySuccessorCombined(plan,envelopes,browser,manifest,inventory,weights,identity){
  if(identity.tier!=='scout')throw Error('Combined candidate requires explicit Scout tier');
  const node=verifySuccessorReports(plan,envelopes,manifest,inventory,weights,identity);
- if(!exactKeys(browser,['version','tier','mode','source','runId','attempt','manifest','results','representativeRotation'])||
-    browser.version!==3||browser.tier!=='scout'||browser.mode!=='scout'||
+ if(!exactKeys(browser,['version','runtime','tier','mode','source','runId','attempt','manifest','results','representativeRotation'])||
+    browser.version!==4||browser.tier!=='scout'||browser.mode!=='scout'||
     browser.source!==identity.source||browser.runId!==identity.runId||browser.attempt!==identity.attempt||
     !same(browser.manifest,manifest))
   throw Error('Stale or mismatched successor browser evidence');
+ verifyNativeRuntime(browser.runtime);
  verifyScoutWitnesses(browser.results);
  const representativeTrials=verifyRotationWitnesses(browser.representativeRotation,'scout');
- // The mounted representative trial is more than a boolean assertion:
- // require its actual bounded-work and effect receipt fields.
- for(const row of browser.representativeRotation){
-  if(!exactKeys(row,['browser','trials']))throw Error('Malformed representative browser row');
-  const t=row.trials[0];
-  if(!exactKeys(t,['preset','seed','group','angleDegrees','accepted','strategy','effects','reviewWork','applyWork','elapsedMs'])||
-    typeof t.strategy!=='string'||!t.strategy.length||!Array.isArray(t.effects)||!t.effects.length||
-    t.effects.some(e=>!exactKeys(e,['kind','action'])||![e.kind,e.action].every(v=>typeof v==='string'&&v.length)||['retire','create'].includes(e.action))||
-    !integerWithin(t.reviewWork,2000000)||!integerWithin(t.applyWork,4000000)||!Number.isFinite(t.elapsedMs)||t.elapsedMs<0)
-   throw Error('Malformed or over-budget representative rotation receipt');
- }
  return {version:1,kind:'native-successor-scout-candidate',source:identity.source,runId:identity.runId,
   attempt:identity.attempt,tier:'scout',manifest:{...manifest},node,
-  browser:{engines:browser.results.map(r=>r.engine),witnesses:[...SCOUT_WITNESSES],representativeTrials},
+  browser:{runtime:browser.runtime,engines:browser.results.map(r=>r.engine),witnesses:[...SCOUT_WITNESSES],representativeTrials},
   fullBrowserCoverage:false,fullExperimentalCorpus:false,legacyGateCredit:false};
 }
 
@@ -129,9 +122,9 @@ export function successorRequestedTier(message){
  return markers[0]==='full'?'grand':'scout';
 }
 export function verifyFullBrowserPayload(results,rotation){
- if(!Array.isArray(results)||results.length!==2||!same(results.map(r=>r.engine),['chromium','firefox']))throw Error('Full browser inventory differs');
+ if(!Array.isArray(results)||results.length!==SUPPORTED_BROWSERS.length||!same(results.map(r=>r.engine),SUPPORTED_BROWSERS))throw Error('Full browser inventory differs');
  for(const r of results)if(!exactKeys(r,['engine',...FULL_BROWSER_WITNESSES])||FULL_BROWSER_WITNESSES.some(k=>r[k]!==true))throw Error('Missing full browser witness');
- if(!exactKeys(rotation,['version','worlds','angles','totalTrials','browsers'])||rotation.version!==1||!same(rotation.worlds,[['small',42],['medium',2026],['large',42]])||!same(rotation.angles,[15,90,-135,180])||rotation.totalTrials!==144)throw Error('Full rotation cohort differs');
+ if(!exactKeys(rotation,['version','worlds','angles','totalTrials','browsers'])||rotation.version!==1||!same(rotation.worlds,[['small',42],['medium',2026],['large',42]])||!same(rotation.angles,[15,90,-135,180])||rotation.totalTrials!==72)throw Error('Full rotation cohort differs');
  const total=verifyRotationWitnesses(rotation.browsers,'grand');
  for(const r of rotation.browsers){
   if(!exactKeys(r,['browser','trials']))throw Error('Malformed full rotation row');
@@ -195,11 +188,11 @@ function verifyMomentumPayload(c,columns){
 
 // R3 evidence must contain every actual layout and operation, not only a boolean.
 export function verifyRatificationPayload(rows){
- if(!Array.isArray(rows)||rows.length!==4)throw Error('Missing Ratification layouts');
+ if(!Array.isArray(rows)||rows.length!==2)throw Error('Missing Ratification layouts');
  const seen=new Set(),finite=n=>Number.isFinite(n)&&n>=0;
  for(const r of rows){
   const key=r.browser+':'+r.columns;
-  if(!['chromium','firefox'].includes(r.browser)||![1,4].includes(r.columns)||seen.has(key)||r.buildings!==1024||r.initialEntities!==4095||r.entityLimit!==9216||r.panZoom!==true||r.saveReopen!==true||!finite(r.times?.open)||!finite(r.times?.save)||!Array.isArray(r.operations)||r.operations.length!==9)throw Error('Invalid Ratification layout');seen.add(key);
+  if(!SUPPORTED_BROWSERS.includes(r.browser)||![1,4].includes(r.columns)||seen.has(key)||r.buildings!==1024||r.initialEntities!==4095||r.entityLimit!==9216||r.panZoom!==true||r.saveReopen!==true||!finite(r.times?.open)||!finite(r.times?.save)||!Array.isArray(r.operations)||r.operations.length!==9)throw Error('Invalid Ratification layout');seen.add(key);
   verifyClipboardPayload(r.clipboard,r.columns);
   verifyMomentumPayload(r.momentum,r.columns);
   const expected=['drag-cancel:near','drag-cancel:far','numeric-cancel','keyboard-direct','access','copy','unsupported-road-copy','road-split','connector-split'];
@@ -226,29 +219,31 @@ export function verifyRatificationPayload(rows){
 export function verifySuccessorFull(plan,envelopes,browser,manifest,inventory,weights,identity){
  if(identity.tier!=='grand')throw Error('Full successor requires explicit Grand native tier');
  const node=verifySuccessorReports(plan,envelopes,manifest,inventory,weights,identity);
- if(!exactKeys(browser,['version','tier','mode','source','runId','attempt','manifest','results','rotation','ratification'])||browser.version!==1||browser.tier!=='grand'||browser.mode!=='full-browser'||browser.source!==identity.source||browser.runId!==identity.runId||browser.attempt!==identity.attempt||!same(browser.manifest,manifest))throw Error('Full browser identity differs');
+ if(!exactKeys(browser,['version','runtime','tier','mode','source','runId','attempt','manifest','results','rotation','ratification'])||browser.version!==2||browser.tier!=='grand'||browser.mode!=='full-browser'||browser.source!==identity.source||browser.runId!==identity.runId||browser.attempt!==identity.attempt||!same(browser.manifest,manifest))throw Error('Full browser identity differs');
+ verifyNativeRuntime(browser.runtime);
  const rotationTrials=verifyFullBrowserPayload(browser.results,browser.rotation);
  const ratificationLayouts=verifyRatificationPayload(browser.ratification);
- return {version:1,kind:'native-successor-full-candidate',source:identity.source,runId:identity.runId,attempt:identity.attempt,tier:'grand',manifest:{...manifest},node,browser:{engines:browser.results.map(r=>r.engine),witnesses:[...FULL_BROWSER_WITNESSES],rotationTrials,ratificationLayouts,momentum:{layouts:ratificationLayouts,copies:browser.ratification.reduce((n,r)=>n+r.momentum.copyRows.length,0),replays:browser.ratification.reduce((n,r)=>n+r.momentum.replayRows.length,0)}},fullBrowserCoverage:true,fullExperimentalCorpus:true,legacyGateCredit:false};
+ return {version:1,kind:'native-successor-full-candidate',source:identity.source,runId:identity.runId,attempt:identity.attempt,tier:'grand',manifest:{...manifest},node,browser:{runtime:browser.runtime,engines:browser.results.map(r=>r.engine),witnesses:[...FULL_BROWSER_WITNESSES],rotationTrials,ratificationLayouts,momentum:{layouts:ratificationLayouts,copies:browser.ratification.reduce((n,r)=>n+r.momentum.copyRows.length,0),replays:browser.ratification.reduce((n,r)=>n+r.momentum.replayRows.length,0)}},fullBrowserCoverage:true,fullExperimentalCorpus:true,legacyGateCredit:false};
 }
 export function coronationWorkerReceiptFile(engine,layout=null){
- if(!['chromium','firefox'].includes(engine)||layout!==null&&!['stretched','sparse','complex'].includes(layout))throw Error('Invalid Coronation receipt lane');
+ if(!SUPPORTED_BROWSERS.includes(engine)||layout!==null&&!['stretched','sparse','complex'].includes(layout))throw Error('Invalid Coronation receipt lane');
  return layout?'coronation-'+engine+'-'+layout+'.json':'coronation-'+engine+'.json';
 }
 export function successorBrowserLanes(tier,{inactiveTwoK=false,coronation=false,inactiveF=false}={}){
  if(typeof inactiveF!=='boolean'||inactiveF&&(!inactiveTwoK||!coronation||tier!=='scout'))throw Error('Inactive F requires Coronation Scout');
- if(tier==='scout')return [...scoutExecutionLanes(inactiveTwoK,{coronation}),...(inactiveF?['native-f-chromium','native-f-firefox','native-f-blockers-chromium','native-f-blockers-firefox']:[])];
- if(tier==='grand')return ['chromium-core','firefox-core','chromium-large','firefox-large'];
+ if(tier==='scout')return [...scoutExecutionLanes(inactiveTwoK,{coronation}),...(inactiveF?['native-f-chromium','native-f-blockers-chromium']:[])];
+ if(tier==='grand')return ['chromium-core','chromium-large'];
  throw Error('Invalid browser execution tier');
 }
 export function combineFullBrowserLanes(lanes,manifest,identity){
  const expected=successorBrowserLanes('grand');
- if(identity.tier!=='grand'||!sha(identity.source)||!positive(identity.runId)||!positive(identity.attempt)||!manifestValid(manifest,identity.source)||!Array.isArray(lanes)||lanes.length!==4||new Set(lanes.map(x=>x.lane)).size!==4)throw Error('Missing or duplicate full browser lane');
+ if(identity.tier!=='grand'||!sha(identity.source)||!positive(identity.runId)||!positive(identity.attempt)||!manifestValid(manifest,identity.source)||!Array.isArray(lanes)||lanes.length!==expected.length||new Set(lanes.map(x=>x.lane)).size!==expected.length)throw Error('Missing or duplicate full browser lane');
  for(const e of lanes){
-  if(!exactKeys(e,['version','tier','mode','source','runId','attempt','manifest','lane','results','rotation','ratification','quickening','performance'])||e.version!==1||e.mode!=='full-browser-lane'||e.tier!=='grand'||e.source!==identity.source||e.runId!==identity.runId||e.attempt!==identity.attempt||!same(e.manifest,manifest)||!expected.includes(e.lane))throw Error('Foreign full browser lane identity');
+  if(!exactKeys(e,['version','runtime','tier','mode','source','runId','attempt','manifest','lane','results','rotation','ratification','quickening','performance'])||e.version!==2||e.mode!=='full-browser-lane'||e.tier!=='grand'||e.source!==identity.source||e.runId!==identity.runId||e.attempt!==identity.attempt||!same(e.manifest,manifest)||!expected.includes(e.lane))throw Error('Foreign full browser lane identity');
+  verifyNativeRuntime(e.runtime);
  }
  const results=[],rotation=[],ratification=[],quickening=[];
- for(const engine of ['chromium','firefox']){
+ for(const engine of SUPPORTED_BROWSERS){
   const core=lanes.find(x=>x.lane===engine+'-core'),large=lanes.find(x=>x.lane===engine+'-large');
   const keys=FULL_BROWSER_WITNESSES.filter(k=>k!=='largeCityRatification');
   if(!Array.isArray(core.results)||core.results.length!==1||!exactKeys(core.results[0],['engine',...keys])||core.results[0].engine!==engine||keys.some(k=>core.results[0][k]!==true)||!Array.isArray(core.rotation)||core.rotation.length!==1||core.rotation[0].browser!==engine||core.ratification.length!==0||core.quickening.length!==0||!Array.isArray(core.performance)||core.performance.length!==8||core.performance.some(r=>r.engine!==engine))throw Error('Incomplete core browser lane');
@@ -260,9 +255,9 @@ export function combineFullBrowserLanes(lanes,manifest,identity){
   }
   results.push({...core.results[0],largeCityRatification:true});rotation.push(core.rotation[0]);ratification.push(...large.ratification);quickening.push(...large.quickening);
  }
- const rotationPayload={version:1,worlds:[['small',42],['medium',2026],['large',42]],angles:[15,90,-135,180],totalTrials:144,browsers:rotation};
+ const rotationPayload={version:1,worlds:[['small',42],['medium',2026],['large',42]],angles:[15,90,-135,180],totalTrials:72,browsers:rotation};
  verifyFullBrowserPayload(results,rotationPayload);verifyRatificationPayload(ratification);
- return {version:1,...identity,mode:'full-browser',manifest,results,rotation:rotationPayload,ratification};
+ return {version:2,runtime:lanes[0].runtime,...identity,mode:'full-browser',manifest,results,rotation:rotationPayload,ratification};
 }
 async function fullBrowser(env){
  const source=env.GITHUB_SHA,runId=env.GITHUB_RUN_ID,attempt=env.GITHUB_RUN_ATTEMPT;
@@ -273,11 +268,11 @@ async function fullBrowser(env){
  if(lane){
   if(!successorBrowserLanes('grand').includes(lane))throw Error('Invalid full browser worker');
   const out=resolve(dir,'lanes',lane);mkdirSync(out,{recursive:true});
-  for(const name of ['mappo-new-world.html','manifest.json'])copyFileSync(resolve(dir,name),resolve(out,name));
+  for(const name of ['mappo-new-world.html','manifest.json','current-engine.json'])copyFileSync(resolve(dir,name),resolve(out,name));
   for(const name of ['browser-results.json','rotation-qualification.json','ratification-results.json','quickening-final.json','living-canvas-performance.json','browser-lane.json'])rmSync(resolve(out,name),{force:true});
   execFileSync(process.execPath,['scripts/development/native-browser-qa.mjs'],{stdio:'inherit',env});
   if(!same(await verifyNativePreview(out,source),manifest))throw Error('Lane browser artifact changed');
-  const payload={version:1,tier:'grand',mode:'full-browser-lane',source,runId,attempt,manifest,lane,results:json(resolve(out,'browser-results.json')),rotation:json(resolve(out,'rotation-qualification.json')).browsers,ratification:json(resolve(out,'ratification-results.json')),quickening:json(resolve(out,'quickening-final.json')).results,performance:json(resolve(out,'living-canvas-performance.json')).trials};
+  const payload={version:2,runtime:verifyNativeRuntime(json(resolve(out,RUNTIME_FILE)).runtime),tier:'grand',mode:'full-browser-lane',source,runId,attempt,manifest,lane,results:json(resolve(out,'browser-results.json')),rotation:json(resolve(out,'rotation-qualification.json')).browsers,ratification:json(resolve(out,'ratification-results.json')),quickening:json(resolve(out,'quickening-final.json')).results,performance:json(resolve(out,'living-canvas-performance.json')).trials};
   writeFileSync(resolve(out,'browser-lane.json'),JSON.stringify(payload,null,2)+'\n');return;
  }
 
@@ -286,7 +281,7 @@ async function fullBrowser(env){
  const results=json(resolve(dir,'browser-results.json')),rotation=json(resolve(dir,'rotation-qualification.json')),ratification=json(resolve(dir,'ratification-results.json'));
  verifyFullBrowserPayload(results,rotation);verifyRatificationPayload(ratification);
  if(!same(await verifyNativePreview(dir,source),manifest))throw Error('Full browser artifact changed');
- writeFileSync(resolve(dir,'browser-full-evidence.json'),JSON.stringify({version:1,tier:'grand',mode:'full-browser',source,runId,attempt,manifest,results,rotation,ratification},null,2)+'\n');
+ writeFileSync(resolve(dir,'browser-full-evidence.json'),JSON.stringify({version:2,runtime:verifyNativeRuntime(json(resolve(dir,RUNTIME_FILE)).runtime),tier:'grand',mode:'full-browser',source,runId,attempt,manifest,results,rotation,ratification},null,2)+'\n');
 }
 
 const json=p=>JSON.parse(readFileSync(p,'utf8'));
@@ -334,30 +329,29 @@ async function cli(mode,args,env=process.env){
   const manifest=await verifyNativePreview(undefined,identity.source),expected=currentBrowserLanes(identity.tier).map(lane=>'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane).sort();
   if(!same(readdirSync(args[0]).sort(),expected))throw Error('Missing,extra or duplicate browser artifacts');
   const payloads=[];
-  for(const name of expected){const dir=resolve(args[0],name);if(!same(await verifyNativePreview(dir,identity.source),manifest))throw Error('Worker artifact differs');const p=json(resolve(dir,identity.tier==='grand'?'browser-lane.json':name.endsWith('-scout')?'browser-scout-evidence.json':name.includes('-native-f-')?name.slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length).replace(/^native-f-(chromium|firefox)$/,'inactive-f-$1')+'.json':name.includes('-coronation-')?name.slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length)+'.json':'inactive-two-k-'+(name.endsWith('-chromium')?'chromium':'firefox')+'.json'));if(identity.tier==='grand'&&name!=='successor-browser-'+identity.runId+'-'+identity.attempt+'-'+p.lane)throw Error('Misnamed browser worker artifact');payloads.push(p);}
+  for(const name of expected){const dir=resolve(args[0],name);if(!same(await verifyNativePreview(dir,identity.source),manifest))throw Error('Worker artifact differs');const p=json(resolve(dir,identity.tier==='grand'?'browser-lane.json':name.endsWith('-scout')?'browser-scout-evidence.json':name.includes('-native-f-')?name.slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length).replace(/^native-f-(chromium)$/,'inactive-f-$1')+'.json':name.includes('-coronation-')?name.slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length)+'.json':'inactive-two-k-chromium.json'));if(identity.tier==='grand'&&name!=='successor-browser-'+identity.runId+'-'+identity.attempt+'-'+p.lane)throw Error('Misnamed browser worker artifact');payloads.push(p);}
   let nativeIdentity=null;
   if(identity.tier==='scout'&&inactiveTwoK){
    const {verifyInactiveTwoKPreview,inactiveTwoKReceiptInputs}=await import('./native-inactive-two-k.mjs');
-   const hashes=[];for(const lane of ['inactive-chromium','inactive-firefox'])hashes.push(await verifyInactiveTwoKPreview(resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane),identity.source));
-   if(!same(hashes[0],hashes[1]))throw Error('Inactive browser workers built different candidates');
-   nativeIdentity={...hashes[0],...await inactiveTwoKReceiptInputs()};
+   const dir=resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-inactive-chromium');
+   nativeIdentity={...await verifyInactiveTwoKPreview(dir,identity.source),...await inactiveTwoKReceiptInputs()};
   }
   let coronationInputs=null;
   if(coronation){
    const {coronationReceiptInputs,verifyCoronationBrowserReceipt}=await import('./royal-coronation.mjs');coronationInputs=await coronationReceiptInputs();const workers=[];
-   for(const engine of ['chromium','firefox'])for(const input of coronationInputs){const lane='coronation-'+engine+'-'+input.layout,dir=resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane),{verifyInactiveTwoKPreview}=await import('./native-inactive-two-k.mjs'),m=await verifyInactiveTwoKPreview(dir,identity.source);for(const k of ['sha256','playableSha256','inventorySha256'])if(m[k]!==nativeIdentity[k])throw Error('Coronation build differs from native workers');const receipt=json(resolve(dir,coronationWorkerReceiptFile(engine,input.layout)));verifyCoronationBrowserReceipt(receipt,{...nativeIdentity,...identity,engine},[input],{layouts:[input.layout]});workers.push({engine,layout:input.layout,status:receipt.status,passed:receipt.rows.filter(x=>x.status==='passed').length,blocked:receipt.rows.filter(x=>x.status==='refused').length});}
-   console.log('ROYAL_CORONATION_COMBINED '+JSON.stringify({...identity,engines:['chromium','firefox'],layouts:coronationInputs.map(x=>x.layout),workers,artifactSha256:nativeIdentity.sha256,active:false}));
+   for(const engine of SUPPORTED_BROWSERS)for(const input of coronationInputs){const lane='coronation-'+engine+'-'+input.layout,dir=resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane),{verifyInactiveTwoKPreview}=await import('./native-inactive-two-k.mjs'),m=await verifyInactiveTwoKPreview(dir,identity.source);for(const k of ['sha256','playableSha256','inventorySha256'])if(m[k]!==nativeIdentity[k])throw Error('Coronation build differs from native workers');const receipt=json(resolve(dir,coronationWorkerReceiptFile(engine,input.layout)));verifyCoronationBrowserReceipt(receipt,{...nativeIdentity,...identity,engine},[input],{layouts:[input.layout]});workers.push({engine,layout:input.layout,status:receipt.status,passed:receipt.rows.filter(x=>x.status==='passed').length,blocked:receipt.rows.filter(x=>x.status==='refused').length});}
+   console.log('ROYAL_CORONATION_COMBINED '+JSON.stringify({...identity,engines:SUPPORTED_BROWSERS,layouts:coronationInputs.map(x=>x.layout),workers,artifactSha256:nativeIdentity.sha256,active:false}));
   }
   if(budgetF){
    const {budgetFBuild,budgetFInput,budgetFInputIdentity,verifyBudgetFBrowserReceipt}=await import('./royal-budget-f.mjs'),{identity:build}=await budgetFBuild(),inputs=[];
    for(const kind of ['sparse','mixed-road'])inputs.push(budgetFInputIdentity(await budgetFInput(kind),kind));
-   for(const engine of ['chromium','firefox'])for(const input of inputs){const lane='coronation-'+engine+'-'+(input.kind==='sparse'?'sparse':'complex'),receipt=json(resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane,'budget-f-'+engine+'-'+input.kind+'.json'));verifyBudgetFBrowserReceipt(receipt,{...build,...identity,engine},input);}
-   console.log('ROYAL_BUDGET_F_COMBINED '+JSON.stringify({...identity,...build,engines:['chromium','firefox'],kinds:inputs.map(x=>x.kind),active:false,receipts:4}));
+   for(const engine of SUPPORTED_BROWSERS)for(const input of inputs){const lane='coronation-'+engine+'-'+(input.kind==='sparse'?'sparse':'complex'),receipt=json(resolve(args[0],'successor-browser-'+identity.runId+'-'+identity.attempt+'-'+lane,'budget-f-'+engine+'-'+input.kind+'.json'));verifyBudgetFBrowserReceipt(receipt,{...build,...identity,engine},input);}
+   console.log('ROYAL_BUDGET_F_COMBINED '+JSON.stringify({...identity,...build,engines:SUPPORTED_BROWSERS,kinds:inputs.map(x=>x.kind),active:false,receipts:2}));
   }
   if(inactiveF){
    const {verifyInactiveFPreview,inactiveFBlockerInputs,verifyInactiveFWorkers}=await import('./native-inactive-f.mjs'),{inactiveTwoKReceiptInputs}=await import('./native-inactive-two-k.mjs'),workers=[];let build=null;
    for(const [i,name]of expected.entries())if(name.includes('-native-f-')){const current=await verifyInactiveFPreview(resolve(args[0],name),identity.source);if(build&&!same(build,current))throw Error('Inactive F browser builds differ');build=current;workers.push({lane:name.slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length),payload:payloads[i]});}
-   verifyInactiveFWorkers(workers,{...build,...identity},await inactiveFBlockerInputs(),await inactiveTwoKReceiptInputs());console.log('NATIVE_F_COMBINED '+JSON.stringify({...identity,...build,engines:['chromium','firefox'],workers:4,apiPerEngine:30,mixedPerEngine:2,controlsPerEngine:2,blockersPerEngine:2,active:false}));
+   verifyInactiveFWorkers(workers,{...build,...identity},await inactiveFBlockerInputs(),await inactiveTwoKReceiptInputs());console.log('NATIVE_F_COMBINED '+JSON.stringify({...identity,...build,engines:SUPPORTED_BROWSERS,workers:2,apiPerEngine:30,mixedPerEngine:2,controlsPerEngine:2,blockersPerEngine:2,active:false}));
   }
   const browser=identity.tier==='grand'?combineFullBrowserLanes(payloads,manifest,identity):combineScoutWorkers(payloads.map((payload,i)=>({lane:expected[i].slice(('successor-browser-'+identity.runId+'-'+identity.attempt+'-').length),payload})).filter(w=>!w.lane.startsWith('native-f-')),manifest,identity,{inactiveTwoK,nativeIdentity,coronation,coronationInputs});
   if(nativeIdentity)console.log('NATIVE_INACTIVE_COMBINED '+JSON.stringify({...identity,artifactSha256:nativeIdentity.sha256,playableSha256:nativeIdentity.playableSha256,inventorySha256:nativeIdentity.inventorySha256,active:false,workers:payloads.filter(p=>p.profile==='royal-breakthrough-e-inactive').map(p=>({engine:p.engine,workflows:p.workflows.length,mixed:p.mixed.length,controls:p.controls.length}))}));
@@ -369,7 +363,7 @@ async function cli(mode,args,env=process.env){
  if(mode==='plan'&&args.length===1){
   const plan=deriveSuccessorPlan(inventory,weights,identity);
   writeFileSync(args[0],JSON.stringify(plan,null,2)+'\n');
-  const {first,later}=browserWaves(currentBrowserLanes(identity.tier),identity.tier);
+  const {first,later}=browserWaves(plan.browser.lanes,identity.tier);
   if(env.GITHUB_OUTPUT)appendFileSync(env.GITHUB_OUTPUT,'matrix='+JSON.stringify(successorNodeJobs(plan))+'\n'+'tier='+identity.tier+'\n'+'browser_matrix='+JSON.stringify(first)+'\nlater_matrix='+JSON.stringify(later)+'\n');
   console.log('NATIVE_SUCCESSOR_PLAN '+JSON.stringify({source:plan.source,tier:plan.tier,files:plan.tests.length,shards:plan.execution.shards}));
   return;

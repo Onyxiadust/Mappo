@@ -21,17 +21,15 @@ The render summary measures elapsed time in the editor scene pass, including nes
 
 ## Targeted checks
 
-Use Node 24.24.0 and Playwright 1.62.1 with the corresponding Firefox and Chromium browsers. Set CHROMIUM to use a separate binary. Run from Source after extraction.
+Use Node 24.24.0 and Playwright 1.62.1 with the corresponding Chromium browser. Set CHROMIUM to use a separate binary. Run from Source after extraction.
 
 ```bash
 set -eu
 npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-16.html
-for engine in firefox chromium; do
-  node tests/rl16/diagnostics.cjs "$f" "$engine"
-  node tests/rl14/feedback.cjs "$f" "$engine"
-done
+node tests/rl16/diagnostics.cjs "$f" "chromium"
+node tests/rl14/feedback.cjs "$f" "chromium"
 ```
 
 These checks use offline Linux browser sessions. They compare the fingerprint and current counts, exercise editing and errors with private test values, force a slow frame, check eight exact generation seeds and Studio timings, open an exported attachment and check single-use permission on success, failure, replacement and reload. The feedback regression checks startup, rejected file reads, stale callbacks, PNG preparation and preset failures.

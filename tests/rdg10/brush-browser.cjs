@@ -1,4 +1,4 @@
-// node --expose-internals tests/rdg10/brush-browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/rdg10/brush-browser.cjs HTML SHA256 chromium
 // Exact RDG-09 coordinates via the mounted public API, then real toolbar actions.
 // The desktop pointer, forest panel, deletion and hide/restore journey lives in RDG-06B.
 'use strict';
@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
 const {load,brush}=require('./brush.cjs');
 const [file,pin,engine]=process.argv.slice(2);
-assert(process.argv.length===5&&['firefox','chromium'].includes(engine));
+assert(process.argv.length===5&&engine==='chromium');
 
 async function exercise(page,{api,fixture,normalized}){
  const initial=JSON.parse(normalized);
@@ -85,8 +85,7 @@ async function exercise(page,{api,fixture,normalized}){
 
 async function run(){
  const setup=load(file,pin,'wild');
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const page=await browser.newPage({offline:true,serviceWorkers:'block',viewport:{width:1366,height:900}});
   const errors=[],url=pathToFileURL(file).href;

@@ -1,12 +1,15 @@
+import {observeNativeBrowser} from './native-browser-runtime.mjs';
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 // RE-7G: actual compiled offline application. No native-engine or host
 // imports; all world reads and mutations use window.Mappo public API.
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
+if(import.meta.main)browserArgument();
 const spec=JSON.parse(await readFile(new URL('../../docs/development/checkpoints/schema-12-royal-procession-cohort-v1.json',import.meta.url),'utf8'));
-const tier=process.env.MAPPO_GROUP_TIER||'calibration',engineName=process.env.MAPPO_GROUP_BROWSER||'firefox';
-if(!Object.hasOwn(spec.cohorts,tier)||!['firefox','chromium'].includes(engineName))throw Error('Invalid Royal Procession tier or browser');
+const tier=process.env.MAPPO_GROUP_TIER??'calibration',engineName=process.env.MAPPO_GROUP_BROWSER??'chromium';
+if(!Object.hasOwn(spec.cohorts,tier)||!SUPPORTED_BROWSERS.includes(engineName))throw Error('Invalid Royal Procession tier or browser');
 const byId=new Map(spec.cases.map(c=>[c.id,c]));
 assert.equal(byId.size,spec.cases.length);
 const levels=['calibration','scout','vanguard','grand'];
@@ -29,7 +32,7 @@ for(const line of ledgerText.split('\n')){
 }
 assert.equal(ledger.size,432);
 const baselineCell=row=>row.outcome==='refused'?'refused':row.strategy+' ('+row.retiredBuildings+'/'+row.retiredPaths+')';
-const browser=await ({firefox,chromium})[engineName].launch({headless:true});
+const browser=await chromium.launch({headless:true});
 const dir=new URL('../../artifacts/royal-procession/',import.meta.url);
 await mkdir(dir,{recursive:true});
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -84,6 +87,7 @@ function verify(t,c,division){
  return {outcome:'committed',strategy:review.strategy,attempts:review.attempts,reviewWork:receipt.work.review,applyWork:receipt.work.apply,effects:review.effects.length,retiredBuildings:retired.filter(e=>e.kind==='building').length,retiredPaths:retired.filter(e=>e.kind==='accessPath').length};
 }
 try{
+ const runtime=observeNativeBrowser(browser);
  const page=await browser.newPage({viewport:{width:1280,height:800},offline:true});
  const errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
  await page.goto(new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href);
@@ -128,7 +132,7 @@ try{
   }
  }
  assert.deepEqual(rows.map(r=>r.id),expected);assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
- const summary={tier,engine:engineName,baselineMatched:rows.length,expected:expected.length,executed:rows.length,elapsedMs:rows.reduce((n,r)=>n+r.elapsedMs,0),divisions:Object.fromEntries(spec.divisions.map(d=>{const rs=rows.filter(r=>r.division===d);return [d,{accepted:rs.filter(r=>r.outcome==='committed').length,refused:rs.filter(r=>r.outcome==='refused').length,retiredBuildings:rs.reduce((n,r)=>n+r.retiredBuildings,0),reviewWork:rs.reduce((n,r)=>n+r.reviewWork.spent,0),applyWork:rs.reduce((n,r)=>n+(r.applyWork?.spent||0),0)}];}))};
+ const summary={tier,engine:engineName,runtime,source:process.env.GITHUB_SHA??null,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,baselineMatched:rows.length,expected:expected.length,executed:rows.length,elapsedMs:rows.reduce((n,r)=>n+r.elapsedMs,0),divisions:Object.fromEntries(spec.divisions.map(d=>{const rs=rows.filter(r=>r.division===d);return [d,{accepted:rs.filter(r=>r.outcome==='committed').length,refused:rs.filter(r=>r.outcome==='refused').length,retiredBuildings:rs.reduce((n,r)=>n+r.retiredBuildings,0),reviewWork:rs.reduce((n,r)=>n+r.reviewWork.spent,0),applyWork:rs.reduce((n,r)=>n+(r.applyWork?.spent||0),0)}];}))};
  await writeFile(new URL(engineName+'-'+tier+'.json',dir),JSON.stringify({summary,expected,rows},null,2)+'\n');
  console.log('ROYAL_PROCESSION_SUMMARY '+JSON.stringify(summary));
 }finally{await browser.close();}

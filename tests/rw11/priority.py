@@ -1,4 +1,4 @@
-"""Trace real Firefox camera gestures while the 8192-pixel base is building and after it finishes.
+"""Trace real Chromium camera gestures while the 8192-pixel base is building and after it finishes.
 
 The timing breakdown starts at the wheel event or middle-button release.
 Elapsed time is diagnostic. Event ordering and the finished view determine success.
@@ -53,7 +53,7 @@ def check(events, run, warm):
     require(initial['rwReady'] == str(warm).lower() and initial['rwSource'] == 'worker',
             'Wrong base state for this sample')
     require(max(map(int, initial['rwBase'].split('x'))) == 8192, 'Lost the 8192-pixel base')
-    require(final['rwRestore'] == 'ready' and final['rwBackend'] == 'worker'
+    require(final['rwRestore'] == 'ready' and final['rwBackend'] == 'document'
             and final['rwApplied'] == '1' and int(final.get('rwDiscarded', 0)) == 0,
             'Expected exactly one successful foreground redraw')
     pan = run['gesture'] == 'pan'
@@ -66,34 +66,32 @@ def check(events, run, warm):
         return matches[0]
 
     anchor = one('pointerup' if pan else 'wheel')['at']
-    sent, reply = one('dispatch'), one('reply')
-    require(sent['id'] == reply['id'] and abs(sent['zoom'] - final['zoom']) < .006
-            and (reply['w'], reply['h']) == (initial['width'], initial['height']),
-            'The worker did not return the requested full-size view')
-    require(not any(e['kind'] == 'tile' for e in active[:active.index(reply)]),
-            'Background tile launched while the camera needed the worker')
+    require(not any(e['kind'] in ('dispatch', 'reply') for e in active),
+            'A document redraw must not send the foreground view to a worker')
+    require((initial['width'],initial['height']) == (final['width'],final['height']),
+            'Viewport changed during redraw')
     tiles = [e for e in active if e['kind'] == 'tile']
     require(bool(tiles) == (not warm), 'Unexpected background work or base failed to resume')
     if tiles:
         require(tiles[0]['applied'] == 1, 'Base resumed before the new artwork was applied')
-    # An idle worker can receive the request synchronously, before DOM observers run.
-    requested = min(one('pending')['at'], sent['at'])
+    requested = one('pending')['at']
     end = run['input'] + run['settled']['endMs']
-    require(anchor <= requested <= sent['at'] <= reply['at'] <= end, 'Unexpected camera event order')
-    return dict(input=run['input'], anchor=anchor, request=requested, dispatch=sent['at'],
-                reply=reply['at'], completed=end, settleMs=requested-anchor,
-                queueMs=sent['at']-requested, workerMs=reply['at']-sent['at'],
-                presentMs=end-reply['at'], totalMs=end-anchor)
+    require(anchor <= requested <= end, 'Unexpected camera event order')
+    return dict(input=run['input'], anchor=anchor, request=requested, completed=end,
+                settleMs=requested-anchor, presentMs=end-requested, totalMs=end-anchor)
 
 
-def sample(browser, url, gesture, warm, quick):
+def sample(browser, url, digest, gesture, warm, quick):
     with browser.new_context(offline=True, service_workers='block', viewport=MOTION['VIEWPORT'],
                              device_scale_factor=1) as context:
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script(script=MOTION['PROBE'] + OBSERVE)
-        page.goto(url, timeout=60000)
+        page.on('request', lambda r: errors.append(r.url) if r.url!=url and
+                not r.url.startswith(('blob:', 'data:')) else None)
+        response = page.goto(url, timeout=60000)
+        require(page.url == url and sha256(response.body()).hexdigest() == digest, 'Wrong navigation')
         page.locator('#nw-startup').wait_for(state='detached', timeout=60000)
         require(page.locator('#nw-map-name').inner_text().strip() == 'High Pass', 'Wrong fixture')
         if warm:
@@ -119,6 +117,7 @@ def main():
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     archived = parser.add_mutually_exclusive_group()
+    archived.add_argument('--current', action='store_true', help='Check the verified current preview')
     archived.add_argument('--rw11', action='store_true', help='Check the archived RW-11 build')
     archived.add_argument('--rw12', action='store_true', help='Check the archived RW-12 build')
     archived.add_argument('--rw13', action='store_true', help='Check the archived RW-13 build')
@@ -127,22 +126,21 @@ def main():
                         help='Check both first gestures through base resumption without the warm case')
     args = parser.parse_args()
     version = next((tag for tag in ('11', '12', '13', '14') if getattr(args, 'rw'+tag)), '15')
-    checkpoint = HERE.parent / ('rw' + version)
-    pin = json.loads((checkpoint / 'reference.json').read_bytes())
+    pin = runpy.run_path(str(HERE.parent/'current_preview.py'))['preview_pin']
     digest = sha256(args.html.read_bytes()).hexdigest()
-    require(pin['milestone'] == 'RW-' + version and digest == pin['sha256'], 'Wrong editor')
+    require(digest == pin(None if args.current else 'rw'+version), 'Wrong editor')
     require(not args.output.exists(), 'Use a fresh output path')
     cases = [('zoom', False), ('pan', False)]
     if not args.cold_only:
         cases.append(('zoom', True))
     with sync_playwright() as pw:
-        browser = MOTION['BROWSER']['launch'](pw, 'firefox')
-        report = dict(browser='firefox', version=browser.version, sha256=digest,
+        browser = MOTION['BROWSER']['launch'](pw, 'chromium')
+        report = dict(browser='chromium', version=browser.version, sha256=digest,
                       viewport=MOTION['VIEWPORT'], coldOnly=args.cold_only, results={})
         try:
             for gesture, warm in cases:
                 key = ('warm-' if warm else 'cold-') + gesture
-                result = sample(browser, args.html.resolve().as_uri(), gesture, warm, args.cold_only)
+                result = sample(browser, args.html.resolve().as_uri(), digest, gesture, warm, args.cold_only)
                 report['results'][key] = result
                 print(key, {k:round(v,1) for k,v in result['timing'].items() if k.endswith('Ms')}, flush=True)
         finally:

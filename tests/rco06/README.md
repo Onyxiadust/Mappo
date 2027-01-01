@@ -2,7 +2,9 @@
 
 This is a local development checkpoint on branch `feature/new-world-native-foundation` after RCO-05. The source revision is `09bf4802d06791925ef13eab1246653d3fbb6b73` with the six numbered local patches. Version 0.4.0-dev, Schema 12, the protected engine, rollback and standalone RRS-05 delivery path are unchanged. The private camera build is for qualification. Keep the standalone editor on the verified path in AGENTS.md until the switch is separately approved.
 
-## Source and execution order
+## Historical source and execution order
+
+This table describes RCO-06. For the selected camera profile and Chromium behavior see [RST-17](../rst17/README.md) and the [current probe guide](rv4.md).
 
 The compiler reads `src/consolidation/camera/profile.json` and 41 named JavaScript modules. The profile selects 61 declarations or initializers from ten original owners, including 21 confined to the preview editor. The linker resolves named imports and lexical positions before emitting one classic script. It distinguishes the wheel handler with passive events disabled from the bridge capture guard. A missing import, source file, owner or insertion point, duplicate binding, unregistered module or unconsumed retirement fails the build. For a routine code change, edit the supplying module. Update the reviewed inventory and profile digest only when changing membership. The private graph accepts no historical HTML inputs.
 
@@ -30,7 +32,7 @@ The live checks retain raw warm views as well as fresh reference renders. Both b
 
 ## Reproduce
 
-Use the Linux setup in [RCO-01](../rco01/README.md) with Node 24.24.0 and bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Pillow 13, psutil and Playwright 1.62.0. Set CHROMIUM or FIREFOX to an alternate browser executable if needed. Tests execute trusted project code. Never rely on a delivered HTML file as feature source. Create two clean source copies without outputs and run these commands from the first, with the second at ../Source-B. Keep reports outside both trees. Run browser checks serially.
+Use the Linux setup in [RCO-01](../rco01/README.md) with Node 24.24.0 and bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Pillow 13, psutil and Playwright 1.62.0. Set CHROMIUM to an alternate browser executable if needed. Tests execute trusted project code. Never rely on a delivered HTML file as feature source. Create two clean source copies without outputs and run these commands from the first, with the second at ../Source-B. Keep reports outside both trees. Run browser checks serially.
 
 ```sh
 set -eu
@@ -75,12 +77,10 @@ done
 node --expose-internals --expose-gc tests/rco05/habitat.cjs "$REF" "$C" "$H" "$E/habitat.json" "$E/frames.json"
 node --expose-internals tests/rco05/capacity.cjs "$D" "$C" "$H" "$E/capacity.json"
 mkdir -p "$E/reference-exports" "$E/exports"
-for b in chromium firefox; do
-  python3 -B tests/rco05/browser.py "$b" "$REF" "$REFERENCE_SHA" "$E/$b-reference.json" --captures "$E/reference-exports/$b"
-  python3 -B tests/rco05/browser.py "$b" "$C" "$H" "$E/$b-direct.json" --captures "$E/exports/$b"
-  python3 -B tests/rco05/browser_compare.py "$E/$b-reference.json" "$E/$b-direct.json" "$H" "$E/$b-pair.json"
-  python3 -B tests/rco03/browser.py "$b" "$C" "$H" "$E/$b-hill.json"
-done
+python3 -B tests/rco05/browser.py "chromium" "$REF" "$REFERENCE_SHA" "$E/chromium-reference.json" --captures "$E/reference-exports/chromium"
+python3 -B tests/rco05/browser.py "chromium" "$C" "$H" "$E/chromium-direct.json" --captures "$E/exports/chromium"
+python3 -B tests/rco05/browser_compare.py "$E/chromium-reference.json" "$E/chromium-direct.json" "$H" "$E/chromium-pair.json"
+python3 -B tests/rco03/browser.py "chromium" "$C" "$H" "$E/chromium-hill.json"
 python3 -B "$T/returns.py" "$REF" "$C" "$H" "$E/returns.json"
 ```
 
@@ -90,7 +90,7 @@ Follow [live.md](live.md) for worker, input and full-render checks with CANDIDAT
 
 Apply RCO-06A.patch after RCO-06.patch. The maintained compiler now keeps a compact index of the 179 native modules during inspection. It shares the syntax tree and free names for an identical factory passed to the next profile. It still validates the exports of every file, native combined declarations, all profile-specific bindings, the linked body and the final script. No state survives a build.
 
-Use [the serial Firefox protocol](memory.md) for the disputed Old Trails memory measurement. The original comparison remains the source of evidence for gestures, timings and other scenarios. For compilation, run the existing [paired clean-build test](perf.md) without options so the same compiler builds both profiles. Collect the build and memory results separately on a quiet host. Keep the original evidence under History, including the blocked results. The comparison script checks the source identity and recomputes the new decisions. It also prints the strictest original build limits for context.
+Use [the serial Chromium protocol](memory.md) for the disputed Old Trails memory measurement. The original comparison remains the source of evidence for gestures, timings and other scenarios. For compilation, run the existing [paired clean-build test](perf.md) without options so the same compiler builds both profiles. Collect the build and memory results separately on a quiet host. Keep the original evidence under History, including the blocked results. The comparison script checks the source identity and recomputes the new decisions. It also prints the strictest original build limits for context.
 
 From the source root, set E to the new evidence directory, REF and C to the rebuilt HTML files and PRIOR to the unchanged RCO-06 source root. Use the independent clean builds, matching verifiers and controls above. The audit preloads a parser counter in separate diagnostic processes only. Each must reproduce the entire uninstrumented compiler result.
 

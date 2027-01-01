@@ -87,7 +87,7 @@ def opens(page, doc, count, x, y):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('engine', choices=['firefox','chromium'])
+    ap.add_argument('engine', choices=['chromium'])
     ap.add_argument('scenario', choices=['pan','zoom','open'])
     ap.add_argument('html', type=Path)
     ap.add_argument('output', type=Path)

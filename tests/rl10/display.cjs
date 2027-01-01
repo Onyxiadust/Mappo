@@ -1,16 +1,15 @@
 'use strict';
 // RL-09. Test logical CSS sizes and emulated device pixel ratios separately
-// from physical Windows scaling. msedge uses an installed branded channel.
-const pw=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+// from physical Windows scaling. All automated profiles use Chromium.
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
-const [file,engine='firefox',map]=process.argv.slice(2);
+const [file,engine='chromium',map]=process.argv.slice(2);
 const profiles=[[1280,720,1],[1366,768,1.25],[1536,864,1.5],[1440,900,2],[3440,1440,1]];
 if(process.argv.includes('--desktop'))profiles.push([1920,1080,1],[2560,1440,1],[2560,1440,1.5],
  [3840,1080,4/3],[3840,1080,2],[5120,1440,1],[7680,2160,1]);
-assert(['msedge','chromium','firefox'].includes(engine));
+assert.equal(engine,'chromium');
 (async()=>{
- const b=await pw[engine==='msedge'?'chromium':engine].launch(engine==='msedge'?{channel:'msedge'}:
-  engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   console.log(engine,b.version(),process.platform,createHash('sha256').update(fs.readFileSync(file)).digest('hex'));
   for(const [width,height,deviceScaleFactor] of profiles){

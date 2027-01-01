@@ -98,8 +98,8 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
   clearTimeout(timer);clearTimeout(guard);guard=null;reserved=false;busy=false;
   if(idle!=null)globalThis.cancelIdleCallback?.(idle);
   if(port){
-   // Firefox must finish its in-flight OffscreenCanvas paint. Detach the
-   // old scene and let the worker exit at the next message boundary.
+   // Detach the old scene and release any in-flight bitmap before the
+   // worker exits at the next message boundary.
    port.onmessage=({data})=>data.bitmap?.close();
    port.onerror=port.onmessageerror=null;
    try{port.postMessage({stop:true})}catch{}
@@ -389,7 +389,6 @@ export function nwTravelPyramid(ctx,frame,options,world,handoff=null){
   settled=null;
   const {camera,width,height,dpr}=current;
   // Use a previously visited sharp view directly when it covers the screen.
-  // Keep the CSS motion transform on Firefox, with no tile upload per tick.
   let best=null,match=Infinity;
   for(let i=history.length-1;i>=0;i--){
    const row=history[i],pose=nwTravelPose(row,current);

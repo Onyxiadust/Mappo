@@ -1,8 +1,8 @@
 'use strict';
-const pw=require('playwright'),{pathToFileURL}=require('url'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),{pathToFileURL}=require('url'),assert=require('node:assert/strict');
 (async()=>{
-const engine=process.argv[3]||'chromium';
-const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+const engine=process.argv[3]??'chromium';
+const b=await previewBrowser.launch(engine);
 console.log(engine,b.version(),require('../rco01/common.cjs').sha(require('fs').readFileSync(process.argv[2])));
 try{
 const p=await b.newPage({offline:true,viewport:{width:1366,height:768}});p.setDefaultTimeout(45000);

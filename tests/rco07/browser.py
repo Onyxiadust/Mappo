@@ -2,7 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -312,8 +311,7 @@ def visit(browser,engine,path,digest,control=None,behavior=False):
             page.set_default_timeout(90000)
             page.add_init_script(script=common['OBSERVE_MOUNT'])
             response = page.goto(url)
-            if engine=='chromium':
-                require(response.body()==data,'Wrong navigation bytes')
+            require(response.body()==data,'Wrong navigation bytes')
             require(page.evaluate(common['LOADED'])['scriptSha256']==expected,'Wrong loaded script')
             page.locator('#nw-startup').wait_for(state='detached')
             exercise(page,row,control,behavior)
@@ -328,11 +326,7 @@ def visit(browser,engine,path,digest,control=None,behavior=False):
             context.close()
 
 
-def launch(pw,engine):
-    opts = dict(executable_path=os.getenv(engine.upper()))
-    if engine=='chromium':
-        opts.update(args=['--disable-gpu','--disable-dev-shm-usage'])
-    return getattr(pw,engine).launch(**opts)
+launch = common['launch']
 
 
 def main(args,report):
@@ -347,29 +341,29 @@ def main(args,report):
     if args.sha256 == current:
         control = runpy.run_path(str(TESTS/'rco08/browser.py'))['shared_landscape']
     with sync_playwright() as pw:
-        for engine in ('chromium','firefox'):
-            browser = launch(pw,engine)
-            try:
-                result = report[engine] = dict(version=browser.version)
-                if not args.behavior:
-                    result['reference'] = visit(browser,engine,args.reference,REFERENCE,control)
-                print(engine,'candidate',flush=True)
-                result['candidate'] = visit(browser,engine,args.candidate,args.sha256,control,args.behavior)
-                if not args.behavior:
-                    for field in ('events','frames','saves'):
-                        old,new = result['reference'][field],result['candidate'][field]
-                        diff = [k for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
-                        require(not diff,engine+' '+field+' differ at '+str(diff))
-                if control:
-                    full = result['planted'] = visit(browser,engine,args.candidate,args.sha256,behavior=args.behavior)
-                    if args.behavior:
-                        require(full['events']['fitted']==result['candidate']['events']['fitted'],
-                                'Vegetation altered the bridge refit')
-                    for key in ('wayfarers','bank'):
-                        require(full['saves'][key]!=result['candidate']['saves'][key],key+' missing vegetation')
-                result['passed'] = True
-            finally:
-                browser.close()
+        engine = 'chromium'
+        browser = launch(pw,engine)
+        try:
+            result = report[engine] = dict(version=browser.version)
+            if not args.behavior:
+                result['reference'] = visit(browser,engine,args.reference,REFERENCE,control)
+            print(engine,'candidate',flush=True)
+            result['candidate'] = visit(browser,engine,args.candidate,args.sha256,control,args.behavior)
+            if not args.behavior:
+                for field in ('events','frames','saves'):
+                    old,new = result['reference'][field],result['candidate'][field]
+                    diff = [k for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
+                    require(not diff,engine+' '+field+' differ at '+str(diff))
+            if control:
+                full = result['planted'] = visit(browser,engine,args.candidate,args.sha256,behavior=args.behavior)
+                if args.behavior:
+                    require(full['events']['fitted']==result['candidate']['events']['fitted'],
+                            'Vegetation altered the bridge refit')
+                for key in ('wayfarers','bank'):
+                    require(full['saves'][key]!=result['candidate']['saves'][key],key+' missing vegetation')
+            result['passed'] = True
+        finally:
+            browser.close()
 
 
 if __name__=='__main__':

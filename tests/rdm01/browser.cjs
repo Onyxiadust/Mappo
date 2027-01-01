@@ -1,5 +1,5 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {join}=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const [engine,filename]=process.argv.slice(2);
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -14,7 +14,7 @@ const tree={...pos,points:[],scale:1,turn:0,kind:'oak',size:1.6,variant:38};
 const fence={...common,kind:'rail',size:8,closed:false,points:[{x:-4,y:0},{x:4,y:0}]};
 base.canvas.landscapeEdited=true;
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

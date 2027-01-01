@@ -6,7 +6,7 @@ Closing Forest leaves Resume forest and Discard draft available. Add brings unfi
 
 ## Regression checks
 
-Run in the checkout or the extracted Source directory with Node 24.24.0 and Playwright 1.62.1. CHROMIUM can specify the installed executable. Each browser uses the verified offline editor.
+Run in the checkout or the extracted Source directory with Node 24.24.0 and Playwright 1.62.1. CHROMIUM can specify the installed executable. Chromium uses the verified offline editor.
 
 ```sh
 npm run build:preview
@@ -14,7 +14,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-14.html
 pin=$(node -p 'require("./tests/batch14/reference.json").sha256')
 node --expose-internals tests/batch14/world.cjs "$app" "$pin"
-node --expose-internals tests/batch14/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch14/browser.cjs "$app" "$pin" chromium
 ```
 
@@ -29,4 +28,4 @@ node --expose-internals tests/batch14/browser.cjs "$app" "$pin" chromium
 | UI-06 | A Decor lock blocks individual planting, Add Forest and creating a source through Tools. Verify the unlocked control and Undo. |
 | UI-20 | Block creation when locked, hidden or isolated to Roads. A direct creation request cannot bypass the lock. Normal placement selects the ninth building. |
 
-The browser cases use 1440 × 900, 3440 × 1440 and 1100 × 740 viewports. The full checkout also exercises the mixed forest regression. The three direct jobs are batch14-routing, batch14-controls-firefox and batch14-controls-chromium.
+The browser cases use 1440 × 900, 3440 × 1440 and 1100 × 740 viewports. The full checkout also exercises the mixed forest regression. The two direct jobs are batch14-routing and batch14-controls-chromium.

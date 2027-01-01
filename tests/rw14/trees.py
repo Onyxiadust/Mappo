@@ -209,7 +209,7 @@ def appearance(record):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine', choices=['chromium', 'firefox'])
+    parser.add_argument('engine', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--rw13', action='store_true', help='Verify the historical scatter-only controls')

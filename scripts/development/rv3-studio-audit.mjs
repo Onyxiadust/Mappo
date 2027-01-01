@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable, browserArgument} from './native-browser-policy.mjs';
 // Disposable offline map. Observe the existing worker protocol, including
 // draft replacement and undo state after a seed-lock change.
 import {createRequire} from 'node:module';
@@ -6,13 +7,14 @@ import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+if(import.meta.main)browserArgument();
 const require=createRequire(new URL('./native-browser-deps/package.json',import.meta.url));
-const {chromium,firefox}=require('playwright');
+const {chromium}=require('playwright');
 const url=pathToFileURL(resolve('artifacts/native-preview/mappo-new-world.html'));
 const html=createHash('sha256').update(readFileSync(url)).digest('hex');
-for(const engine of ['firefox','chromium']){
- const browser=await (engine==='firefox'?firefox.launch():chromium.launch(process.env.CHROME_BIN?
-  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{}));
+for(const engine of SUPPORTED_BROWSERS){
+ const browser=await chromium.launch(chromiumExecutable(process.env.CHROME_BIN)?
+  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{});
  try{
   const page=await browser.newPage({offline:true,viewport:{width:1600,height:945}});
   page.setDefaultTimeout(90000);

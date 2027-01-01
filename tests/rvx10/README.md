@@ -17,26 +17,22 @@ MappoStudio 0.4.0-dev, schema 12. This is a local editor preview. The review eng
 
 ## Running the focused suite
 
-Use Node 24, Playwright with Firefox and Chromium, and @napi-rs/canvas. CHROMIUM optionally selects a Chromium executable. BEFORE should be the verified RVIX-10 HTML, obtainable by rebuilding a separate copy with the supplied reverse patch. OUT should be a fresh results directory. Run the motion benchmarks serially on a quiet host.
+Use Node 24, Playwright with Chromium, and @napi-rs/canvas. CHROMIUM optionally selects a Chromium executable. BEFORE should be the verified RVIX-10 HTML, obtainable by rebuilding a separate copy with the supplied reverse patch. OUT should be a fresh results directory. Run the motion benchmarks serially on a quiet host.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RVX-10.html
 for test in taps wide mountain pose modes; do
-  for browser in firefox chromium; do
-    node tests/rvx10/$test.cjs "$browser" "$BEFORE" "$OUT/$test-before-$browser.json"
-    node tests/rvx10/$test.cjs "$browser" "$app" "$OUT/$test-verified-$browser.json"
-  done
+  node tests/rvx10/$test.cjs "chromium" "$BEFORE" "$OUT/$test-before-chromium.json"
+  node tests/rvx10/$test.cjs "chromium" "$app" "$OUT/$test-verified-chromium.json"
 done
 node tests/rvx10/compare.cjs "$OUT"
 node tests/rvx10/surfaces.cjs "$BEFORE" "$app"
 node tests/rvx10/habitat.cjs "$BEFORE" "$app"
 node tests/rvx10/recorder.cjs "$app"
-for browser in firefox chromium; do
-  node tests/rvx10/interaction.cjs "$browser" "$app"
-  node tests/rvx10/browser.cjs "$browser" "$app"
-done
+node tests/rvx10/interaction.cjs "chromium" "$app"
+node tests/rvx10/browser.cjs "chromium" "$app"
 ```
 
 Wide and taps use the large western High Pass mountain at 1.23×, a 2046 × 998 viewport, device pixel ratio 1.25 and 0.01 m nudges. The diagnostic export identifies neither the exact selected object nor the saved world. This fixture matches its map scale and closely reproduces the affected cell count. Mountain uses the smaller 3.09× fixture. Pose uses the fixed wheel input sequence at 1364 × 998. Timings for discrete taps cover ten validated reviews per build and browser. The interval marked ready includes the wait from input to enabled Apply. Royal Watch measures a separate interval containing the review. Each continuous motion run has 60 intervals. Its 95th percentile is the 57th sorted interval. These samples do not establish a global maximum or an end-user frame rate.

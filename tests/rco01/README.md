@@ -18,7 +18,7 @@ npm run verify:history
 (cd ../Source-B && npm run build:history && npm run verify:history)
 npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 acorn@8.19.0
 python -m pip install playwright==1.62.0 psutil==7.2.2
-python -m playwright install firefox chromium
+python -m playwright install chromium
 A=artifacts/rrs
 B=../Source-B/artifacts/rrs
 F=MappoStudio-RRS-05.html
@@ -36,14 +36,11 @@ Keep the frozen history checks available separately. The two HTML files supplied
 ```sh
 NODE_V8_COVERAGE="$E/v8" node --expose-internals --expose-gc "$T/compare.cjs" "$A/$F" "$B/$F" "$S" "$E/comparison.json"
 node "$T/controls.cjs" "$A/$F" "$B/$F" "$A/MappoStudio-RDA-20.html" "$E/controls.json"
-for engine in firefox chromium
-do
-  python -Bu "$T/browser.py" "$engine" "$A/$F" "$B/$F" "$S" "$E/$engine-ui.json"
-  python -Bu "$T/workers/check.py" --browser "$engine" --sha256 "$S" --output "$E/worker/$engine.json" "$A/$F"
-done
+python -Bu "$T/browser.py" "chromium" "$A/$F" "$B/$F" "$S" "$E/chromium-ui.json"
+python -Bu "$T/workers/check.py" --browser "chromium" --sha256 "$S" --output "$E/worker/chromium.json" "$A/$F"
 ```
 
-The browser tools honor FIREFOX, CHROMIUM and PLAYWRIGHT_BROWSERS_PATH. For a new implementation repeat the worker check against the candidate and its expected digest. A and B at this checkpoint have identical bytes. Both browser contexts operate offline with a single unmodified file. The worker check monitors live message replies and blocks the Placement worker in a separate page. See [workers](workers/README.md) for its scope.
+The browser tools honor CHROMIUM and PLAYWRIGHT_BROWSERS_PATH. For a new implementation repeat the worker check against the candidate and its expected digest. A and B at this checkpoint have identical bytes. Both browser contexts operate offline with a single unmodified file. The worker check monitors live message replies and blocks the Placement worker in a separate page. See [workers](workers/README.md) for its scope.
 
 The Node reader compares the live native plan, the entire document and serialized save except the top-level save time, all scatter and parcel placements, independent row order, the catalog, sizes and schema. It cross-opens each map's saved output in the other editor. Old Trails adds an edited group, deletion, undo, redo and explicit clearing. Reports include zero-based positions. The negative control deletes one result only inside an isolated throwaway test case. A second fixture differs in formatting but preserves behavior. Neither file is a release input.
 

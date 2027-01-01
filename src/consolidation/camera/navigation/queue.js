@@ -12,13 +12,7 @@ import {
 import {
   nwSlowPreviewMiss,
 } from "../camera/crop.js";
-import {
-  nwWheelCadence,
-} from "./wheel.js";
-
 import {nwTravelSheets} from '../travel/pose.js';
-
-export const scrollPace=nwWheelCadence();
 
 export const mapFrames=nwCreateMapFrames(win,(moving,restore,wait)=>{
   nwLedgerMeasure.watch?.queued(wait);

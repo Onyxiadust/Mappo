@@ -2,7 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -16,7 +15,7 @@ BASE = runpy.run_path(str(HERE.parent/'rco01/performance/baseline.py'))
 RRS = runpy.run_path(str(LEGACY/'run.py'))
 PROBE = HERE/'redraw.js'
 CASES = RRS['CASES']
-ENGINES = ('firefox', 'chromium')
+ENGINES = ('chromium',)
 STEPS = [('hover',[0]), ('leave',[]), ('select',[0]), ('road',[1]),
          ('dismiss',[]), ('group',[0,2]), ('clear',[])]
 
@@ -66,10 +65,7 @@ def validate(row, fixture):
 
 def observe(engine, app, inline, data, original_digest, behavior=False):
     failures = []
-    options = dict(executable_path=os.getenv(engine.name.upper()))
-    if engine.name == 'chromium':
-        options['args'] = ['--disable-gpu','--disable-dev-shm-usage']
-    with engine.launch(**options) as browser:
+    with BASE['BROWSER_POLICY']['launch'](engine) as browser:
         page = browser.new_page(offline=True, viewport=BASE['VIEW'], device_scale_factor=1)
         page.set_default_timeout(120000)
         page.on('pageerror', lambda e: failures.append(str(e)))
@@ -117,11 +113,11 @@ def evaluate(pw, archive, editor, expected, data, directory, full=None):
     app = directory/'redraw.html'
     app.write_bytes(instrumented)
     inline = BASE['InlineScript'](instrumented).sha
-    browsers = {e:observe(getattr(pw,e),app,inline,data,expected,archive is None) for e in ENGINES}
+    browsers = {e:observe(pw.chromium,app,inline,data,expected,archive is None) for e in ENGINES}
     planted = {}
     if full and expected!=BASE['REFERENCE']:
         for e in ENGINES:
-            planted[e]=observe(getattr(pw,e),app,inline,full,expected,archive is None)
+            planted[e]=observe(pw.chromium,app,inline,full,expected,archive is None)
             for key, row in planted[e]['cases'].items():
                 # Even where planting lies outside this viewport, the restored
                 # regions, pose and highlighted objects must stay unchanged.
@@ -181,6 +177,7 @@ def main():
             prior = json.loads(args.reference_report.read_bytes())
             assert prior['calibration'] and prior['archive'] == RRS['ARCHIVE']
             ref = prior['reference']
+            assert set(ref['browsers']) == set(ENGINES), 'Unexpected reference browser roster'
             assert ref['sha256'] == BASE['REFERENCE'] and ref['probe'] == digest(PROBE.read_bytes())
             hook = b'starting=false;'
             copy = args.reference.read_bytes().replace(hook, PROBE.read_bytes()+hook)

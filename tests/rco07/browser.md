@@ -1,6 +1,6 @@
 # RCO-07 browser interaction checks
 
-Run from the repository root with Python 3, Playwright, Chromium, Firefox and Pillow for the shared RCO-05 canvas helper. Set `CHROMIUM` or `FIREFOX` for a compatible executable outside Playwright's normal installation.
+Run from the repository root with Python 3, Playwright, Chromium and Pillow for the shared RCO-05 canvas helper. Set `CHROMIUM` for a compatible executable outside Playwright's normal installation.
 
 Set `REF` to the independently reproduced RRS-05 HTML, `C` to the new standalone build, `H` to the new build's externally verified SHA-256 and `E` to an existing evidence directory. Use a fresh output path.
 

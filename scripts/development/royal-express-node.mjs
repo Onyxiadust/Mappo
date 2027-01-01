@@ -1,3 +1,4 @@
+import {CHROMIUM} from './native-browser-policy.mjs';
 import {timingRoster} from './royal-express-timing.mjs';
 import assert from 'node:assert/strict';
 import {currentWeights,proposeBalanced} from '../ci-node-timing.mjs';
@@ -10,18 +11,23 @@ import sample from './royal-express-re15.json' with {type:'json'};
 // Prioritize the slower of two observations so a single fast run cannot
 // demote a long session. Never use timing data to remove a lane.
 export function browserDispatch(lanes,tier){
- if(tier==='grand')return [...lanes];
+ if(tier==='grand'){
+  assert.deepEqual([...lanes].sort(),['chromium-core','chromium-large']);
+  return [...lanes];
+ }
  assert.equal(tier,'scout');
  const times={};
  for(const {browserSeconds} of [latest,sample]){
   assert.equal(Object.keys(browserSeconds).length,76);
   for(const [lane,t] of Object.entries(browserSeconds)){
    assert(Number.isSafeInteger(t)&&t>0);
+   if(lane!=='scout'&&!lane.split('-').includes(CHROMIUM))continue;
    times[lane]=Math.max(times[lane]??0,t);
   }
  }
+ assert.equal(Object.keys(times).length,38);
  // Split workers inherit their parent's dispatch priority until remeasured.
- for(const lane of lanes)if(/^current-law-.+-(chromium|firefox)$/.test(lane))
+ for(const lane of lanes)if(/^current-law-.+-chromium$/.test(lane))
   times[lane]=/^current-law-(deluge|waterways|world-survey|world-village|world-region|world-highways|world-streets|world-parcels|world-density|world-divide|world-buildings|world-populated|world-properties|world-kingdom|world-civil|world-wild|world-sculpt|world-studio|terrain)-/.test(lane)?0:times['current-law-'+lane.split('-').at(-1)];
  assert.deepEqual([...lanes].sort(),Object.keys(timingRoster()).sort());
  assert.deepEqual([...lanes].sort(),Object.keys(times).sort());
@@ -31,9 +37,9 @@ export function browserDispatch(lanes,tier){
 export function browserWaves(lanes,tier){
  const ordered=browserDispatch(lanes,tier);
  if(tier==='grand')return {first:ordered,later:[]};
- // 82 browser sessions + 33 Node shards + the independent reference job.
- assert.equal(ordered.length,172);
- return {first:ordered.slice(0,82),later:ordered.slice(82)};
+ // Retain the same first-wave Chromium workers from the measured 82/90 split.
+ assert.equal(ordered.length,86);
+ return {first:ordered.slice(0,32),later:ordered.slice(32)};
 }
 
 // Freeze the three hosted samples for reproducible planning on every worker.

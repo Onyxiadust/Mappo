@@ -27,7 +27,7 @@ These are local review thresholds. They assess browser callback cadence. They ca
 
 ## Collect only what is needed
 
-Use the [offline browser prerequisites](../rco08/README.md) and a quiet host. Keep the exact trusted reference and candidate HTML, their verified build receipts and the raw reports. Run one browser at a time. Match the browser version, device, viewport, pixel ratio, map, pose, gesture, cache state and sample count. Measure Firefox and Chromium separately. Keep profilers, instrumented canvas timings and concurrent CI work out of these measurements.
+Use the [offline browser prerequisites](../rco08/README.md) and a quiet host. Keep the exact trusted reference and candidate HTML, their verified build receipts and the raw reports. Run one browser at a time. Match the browser version, device, viewport, pixel ratio, map, pose, gesture, cache state and sample count. Use fresh Chromium measurements. Keep profilers, instrumented canvas timings and concurrent CI work out of these measurements.
 
 The [collector](measure.py) opens the pinned Fernford map offline with the overview and motion cache ready. Use `open` for a trusted building click through the frame callback following detection of the correct visible card. It discards one warmup and measures 20 actions by default at 1536 × 1080. Request 40 when the tail matters. Use `pan` or `zoom` for 120 active animation-frame intervals by default at 1536 × 838. The motion option `--hz` declares the target and defaults to 60. It cannot change the actual browser refresh rate.
 
@@ -36,18 +36,18 @@ Run from the repository root. Set `REF` and `APP` to the two verified files and 
 ```sh
 set -eu
 mkdir "$OUT"
-python3 -B tests/rdg03/measure.py firefox open "$REF" "$OUT/ref1.json"
-python3 -B tests/rdg03/measure.py firefox open "$APP" "$OUT/app1.json"
+python3 -B tests/rdg03/measure.py chromium open "$REF" "$OUT/ref1.json"
+python3 -B tests/rdg03/measure.py chromium open "$APP" "$OUT/app1.json"
 python3 -B tests/rdg03/assess.py "$OUT/ref1.json" "$OUT/app1.json"
 ```
 
-Substitute `chromium` or the affected gesture as needed. A collector error, timeout or incomplete gesture yields no valid report. Investigate the failure before continuing. A smoke run can use fewer samples to verify collection.
+Use the affected gesture in place of `open` when needed. A collector error, timeout or incomplete gesture yields no valid report. Investigate the failure before continuing. A smoke run can use fewer samples to verify collection.
 
 For a credible material signal, use a second independent pair, reversing launch order. Keep baseline first in the **assessment** arguments. A third pair can resolve disagreement. There is no automatic retry loop.
 
 ```sh
-python3 -B tests/rdg03/measure.py firefox open "$APP" "$OUT/app2.json"
-python3 -B tests/rdg03/measure.py firefox open "$REF" "$OUT/ref2.json"
+python3 -B tests/rdg03/measure.py chromium open "$APP" "$OUT/app2.json"
+python3 -B tests/rdg03/measure.py chromium open "$REF" "$OUT/ref2.json"
 python3 -B tests/rdg03/assess.py "$OUT/ref1.json" "$OUT/app1.json" "$OUT/ref2.json" "$OUT/app2.json"
 ```
 
@@ -65,3 +65,20 @@ The [assessor](assess.py) recomputes each pair independently. A material signal 
 For other actions use the same JSON contract as the collector. Each report contains `format` set to `rdg-03-v1`, a unique `runId`, the build `sha256`, raw `samplesMs`, a `failures` array of descriptions and a `conditions` object. Include browser, version, host, viewport as [width, height], dpr, fixture, scenario, cache (`cold` or `warm`) and kind (`latency` or `motion`). Include `hz` for motion. Identify any additional input, pose or endpoint in the scenario. Never invent missing conditions for historical data.
 
 Run `python3 -B tests/rdg03/test_assess.py` for the synthetic controls. This procedure leaves all functional tests, resource and memory limits, CI deadlines, qualification rules and [historical RCO-08 decisions](../rco08/performance.md) intact.
+
+## Large-map memory and repeated card selection
+
+Use [large_map.py](large_map.py) for the current Chromium diagnostic. Use the authenticated RST-14C file as REF, the selected verified preview as APP and a fresh path as OUT. Install the dependencies from the [preview guide](../rco08/README.md). Keep the same host, browser version, viewport and display scale throughout the comparison.
+
+```sh
+python3 -Bu tests/rdg03/large_map.py "$REF" "$APP" "$OUT"
+python3 -B tests/rdg03/large_map.py "$REF" "$APP" "$OUT" --verify
+```
+
+- Old Trails and Westmarch contain 107 and 894 buildings. Each uses the recorded pointer camera and two building hits from the pinned RV5 target list. The viewport is 1432 × 1000 at DPR 1. Each map runs in reference, candidate, candidate, reference order, with a fresh offline Chromium process per launch.
+- The test pans out and back, zooms in and out and saves through the editor to verify each camera endpoint. The allowed numerical error in camera coordinates is less than 10⁻⁸. Each paired initial view and paired final view must have identical RGBA bytes and project content.
+- A trusted click opens the first building card and a second click switches to the other building. Timing starts at pointerdown and ends on the callback following the first animation frame with the expected selected object and visible card. The first complete pair is the recorded transition. Ten steady repetitions follow by default. Use `--rounds 40` for a per-launch p95. Median and p95 stay separate for each launch. Navigation times include the scripted input sequence and settling checks.
+- Memory observations cover the browser and its descendants after opening, after navigation and after each card pair. Linux uses proportional set size. Other hosts sum resident memory, which can count shared pages more than once. The series records sampled points and cannot establish the true peak or rule out a leak.
+- Each completed launch writes its own file. The final comparison requires all launches, the expected IDs, trusted events, matching scripts, mount counts and equal pixels. Verification checks these properties again and compares the raw files to the report. Keep failed attempts in their own directories.
+
+For a functional rehearsal use `--functional` with a different output path. It runs each editor once per map and omits timings. These local diagnostics provide fresh observations for review. They do not alter historical memory, steady-state or release decisions.

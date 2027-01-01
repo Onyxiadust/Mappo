@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {nwBridgeHandleLayout} from '../../src/native/preview-bridge-handles.js';
 import {nwBridgeDecks} from '../../src/native/engine/world-water.js';
@@ -24,7 +25,7 @@ export function automaticBridgesInputs(){
  return {document:base.document,approachDocument,stationDocument,repairDocument,chainDocument,pathDocument,inputSha256:createHash('sha256').update(JSON.stringify({document:base.document,approachDocument,stationDocument,repairDocument,chainDocument,pathDocument})).digest('hex')};
 }
 export function verifyAutomaticBridgesReceipt(r,m){
- assert.equal(r.kind,'royal-automatic-bridges');assert.equal(r.version,1);for(const k of ['source','runId','attempt','sha256','inputSha256','engine'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.proofs.length,9);
+ assert.equal(r.kind,'royal-automatic-bridges');assert.equal(r.version,1);for(const k of ['source','runId','attempt','sha256','inputSha256','engine'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.proofs.length,9);
  for(const k of ['automaticRoad','automaticPath','waterUnderRoad','appearance','width','length','preservedCustomization','noManualSetup','boundsRefusal','cancel','history','saveOpen','deliveredCoordinates','connectedApproach','stationMoved','bridgeMoveRepaired','invalidMoveRefused','widgets','widgetCancel','widgetRefusal','widgetRecovery','widgetChain','widgetPath','widgetMiddle','widgetMiddleHistory','widgetMiddleSaveOpen'])assert.equal(r[k],true);
  assert.equal(r.widgetProofs.length,7);for(const p of r.widgetProofs)for(const [k,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[k].success,true);assert.equal(p[k].limit,limit);assert(Number.isSafeInteger(p[k].spent)&&p[k].spent>=0&&p[k].spent<=limit);}assert(r.approachProof);assert(r.stationMoveProof);assert(r.bridgeMoveRepairProof);for(const p of [...r.proofs,r.approachProof,r.stationMoveProof,r.bridgeMoveRepairProof])for(const [k,limit]of [['review',2000000],['apply',4000000],['independent',6000000]]){assert.equal(p[k].success,true);assert.equal(p[k].limit,limit);assert(Number.isSafeInteger(p[k].spent)&&p[k].spent>=0&&p[k].spent<=limit);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -76,4 +77,4 @@ export async function qualifyAutomaticBridgesBrowser(browser,engine,directory='a
   r.elapsedMs=performance.now()-start;verifyAutomaticBridgesReceipt(r,{...m,engine,inputSha256:input.inputSha256,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-automatic-bridges-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_AUTOMATIC_BRIDGES '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await writeFile(resolve(directory,'royal-automatic-bridges-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(e.stack??e)},null,2));await page.screenshot({path:resolve(directory,'royal-automatic-bridges-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2],types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyAutomaticBridgesBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyAutomaticBridgesBrowser(browser,engine);}finally{await browser.close();}}

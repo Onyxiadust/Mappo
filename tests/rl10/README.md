@@ -31,7 +31,7 @@ These results support local evaluation. No hosted qualification or publication w
 
 ## Reproduce
 
-Use Node 24.24.0 and Playwright 1.62.1 with local Firefox and Chromium binaries. Run from Source in the delivered archive. Set CHROMIUM if a custom Chromium executable is needed. EDIT_SEED varies the randomized sequence. SOAK_CYCLES accepts 3 through 40 per run.
+Use Node 24.24.0 and Playwright 1.62.1 with local Chromium binary. Run from Source in the delivered archive. Set CHROMIUM if a custom Chromium executable is needed. EDIT_SEED varies the randomized sequence. SOAK_CYCLES accepts 3 through 40 per run.
 
 ```bash
 set -eu
@@ -40,24 +40,22 @@ npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-10.html
 m=../Evidence/river.json
 node tests/rl10/generation.cjs "$f"
-for e in firefox chromium; do
-  node tests/rl10/integrity.cjs "$f" "$m" "$e"
-  node tests/rl10/recovery.cjs "$f" "$m" "$e"
-  node tests/rl10/tabs.cjs "$f" "$e"
-  node tests/rl10/studio.cjs "$f" "$e"
-  ENGINE="$e" node tests/rl10/editing.cjs "$f"
-  node tests/rl10/display.cjs "$f" "$e" "$m"
-done
+node tests/rl10/integrity.cjs "$f" "$m" "chromium"
+node tests/rl10/recovery.cjs "$f" "$m" "chromium"
+node tests/rl10/tabs.cjs "$f" "chromium"
+node tests/rl10/studio.cjs "$f" "chromium"
+ENGINE="chromium" node tests/rl10/editing.cjs "$f"
+node tests/rl10/display.cjs "$f" "chromium" "$m"
 node tests/rl10/soak.cjs "$f" "$m"
 node tests/rl10/interruption.cjs "$f" "$m"
 ```
 
 The last command deliberately stops a single test renderer in a new disposable Chromium instance. It never attaches to an existing user browser.
 
-On a Windows host with Edge installed, use the same verified HTML and fixture. Run the following from Source in PowerShell.
+On a Windows host with Playwright Chromium installed, use the same verified HTML and fixture. Run the following from Source in PowerShell.
 
 ```powershell
-node tests/rl10/display.cjs artifacts/preview/MappoStudio-RL-10.html msedge ../Evidence/river.json
+node tests/rl10/display.cjs artifacts/preview/MappoStudio-RL-10.html chromium ../Evidence/river.json --desktop
 ```
 
 For physical scaling, open the HTML on Windows at 100%, 125%, 150% and 200%. Move the editor between monitors while a building is selected. Check selection alignment, Fit, keyboard focus and touchpad zoom, then save, reopen and confirm the selected building's attributes. Repeat the recovery and interrupted-edit journey during a multi-hour session. Record browser version, display scale, candidate hash and any diagnostics before public distribution.

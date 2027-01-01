@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Planning only: no engine execution on import.
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -14,7 +15,7 @@ export function plan(profile){
   const lane=[...engine].sort((a,b)=>a.weight-b.weight||a.lane-b.lane)[0];lane.cases.push(i);lane.weight+=weight(i);
  }
  const browsers=[];
- for(const engine of ['chromium','firefox']){
+ for(const engine of SUPPORTED_BROWSERS){
   const groups=browserCount===1?1:2;
   for(let lane=0;lane<groups;lane++)browsers.push({lane:browsers.length+1,engine,cases:Array.from({length:browserCount},(_,i)=>i).filter(i=>i%groups===lane)});
  }

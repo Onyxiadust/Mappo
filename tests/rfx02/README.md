@@ -6,7 +6,7 @@ A text-only change keeps the clean artwork for the precise transition between th
 
 ## Reproduction
 
-Use Node 24.24.0, Playwright 1.62.1 and its Firefox and Chromium browsers with test dependencies outside the export. CHROMIUM may point to a local Chromium binary. From the maintained root or extracted Source directory run the following commands.
+Use Node 24.24.0, Playwright 1.62.1 and its Chromium browser with test dependencies outside the export. CHROMIUM may point to a local Chromium binary. From the maintained root or extracted Source directory run the following commands.
 
 ```sh
 set -eu
@@ -14,12 +14,12 @@ npm run build:preview
 npm run verify:preview
 export APP="$PWD/artifacts/preview/MappoStudio-RFX-02.html"
 pin=$(node -p "require('./tests/rfx02/reference.json').sha256")
-for engine in firefox chromium
+for engine in chromium
 do
  node tests/rfx02/profile.cjs "$engine" timing 40
  node tests/rfx02/profile.cjs "$engine" plain 40
 done
-for engine in firefox chromium
+for engine in chromium
 do
  node tests/rfx02/profile.cjs "$engine" paints 5
  node tests/rfx02/labels.cjs "$APP" "$engine"

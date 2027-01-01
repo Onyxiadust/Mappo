@@ -4,7 +4,7 @@ import {selectRetryJobs} from '../../scripts/development/native-retry-jobs.mjs';
 
 const plan = 'Plan exact native qualification';
 const node = 'Successor scout Node (shard 3)';
-const browser = 'Successor scout offline browser witnesses (scout-firefox)';
+const browser = 'Successor scout offline browser witnesses (scout)';
 const source = 'a'.repeat(40);
 const runId = '12345678901';
 function job(id, name, run_attempt, changes = {}) {
@@ -44,7 +44,7 @@ test('RDG-04 rejects failed, missing or superseded plans and requires exact work
   assert.throws(() => selectRetryJobs(options(baseline.slice(1))), /Missing job/);
   assert.throws(() => selectRetryJobs(options([job(1, plan, 1, {conclusion: 'failure'}), ...baseline.slice(1)])), /Unsuccessful/);
   assert.throws(() => selectRetryJobs(options([...baseline, job(4, plan, 3, {conclusion: 'failure'})])), /superseded/);
-  assert.throws(() => selectRetryJobs(options(baseline, {names: [node.toLowerCase()]})), /Missing job/);
+  assert.throws(() => selectRetryJobs(options(baseline, {names: [node.toLowerCase(), browser]})), /Missing job/);
 });
 
 test('RDG-04 a later unfinished or unsuccessful worker blocks an earlier success', () => {
@@ -87,5 +87,14 @@ test('RDG-04 rejects ambiguous or invalid expectations', () => {
     {planAttempt: 0}, {executionAttempt: 0}, {planAttempt: 4}, {executionAttempt: '3'},
     {names: []}, {names: [node, node]}, {names: [plan]}, {names: ['']}, {names: [null]}]) {
     assert.throws(() => selectRetryJobs(options(baseline, changes)), /run ID|source|attempt|worker/);
+  }
+});
+
+test('RDG-04 rejects unexpected browser workers for this plan and ignores superseded attempts', () => {
+  for (const lane of ['scout-firefox', 'current-api-webkit', 'invented']) {
+    const extra = job(4, 'Successor scout offline browser witnesses ('+lane+')', 1);
+    assert.throws(() => selectRetryJobs(options([...baseline, extra])), /Unexpected browser worker/);
+    const current = baseline.map(row => ({...row, run_attempt:2}));
+    assert.equal(selectRetryJobs(options([extra, ...current], {planAttempt:2})).size, 2);
   }
 });

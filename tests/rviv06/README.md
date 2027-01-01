@@ -18,7 +18,7 @@ The existing yard survey compares complete plan, project, evaluated obstacles, f
 
 ## Reproduction
 
-Use Node 24.24.0 with its bundled Acorn, Playwright and installed Firefox and Chromium. Use the offline RVIV-05 HTML for REF. CHROMIUM can specify a custom executable. Run the scored commands sequentially on a quiet host. The source pack includes the verified Small seed 42 fixture, the audit Aurelis map and the audit Crownreach Max map. Browser state and timings use different rows. The three build pins in the tests correspond to RVIV-05, engine-only and delivered RVIV-06.
+Use Node 24.24.0 with its bundled Acorn, Playwright and installed Chromium. Use the offline RVIV-05 HTML for REF. CHROMIUM can specify a custom executable. Run the scored commands sequentially on a quiet host. The source pack includes the verified Small seed 42 fixture, the audit Aurelis map and the audit Crownreach Max map. Browser state and timings use different rows. The three build pins in the tests correspond to RVIV-05, engine-only and delivered RVIV-06.
 
 ```sh
 set -eu
@@ -38,10 +38,8 @@ for side in A B; do
   node --expose-internals "$S/survey.cjs" "$f" "$side"
   node --expose-internals "$S/host.cjs" "$f" "$side" trace 10
   node --expose-internals --expose-gc "$S/host.cjs" "$f" "$side" memory 10
-  for b in firefox chromium; do
-    node "$S/browser.cjs" "$f" "$side" "$b" pixels 2
-    node --expose-internals "$S/paint.cjs" "$f" "$side" "$b" 10
-  done
+  node "$S/browser.cjs" "$f" "$side" "chromium" pixels 2
+  node --expose-internals "$S/paint.cjs" "$f" "$side" "chromium" 10
 done
 ```
 
@@ -54,10 +52,10 @@ cmp artifacts/preview/receipt.json ../Evidence/engine-receipt.json
 cp artifacts/preview/MappoStudio-RVIV-06.html "$ENGINE"
 ```
 
-Back in the original extracted source, run each browser in the two opposite orders. Keep the instrumentation modes out of these timings.
+Back in the original extracted source, run Chromium in the two opposite orders. Keep the instrumentation modes out of these timings.
 
 ```sh
-for b in firefox chromium; do
+for b in chromium; do
   for side in H B A A B H; do
     case "$side" in
       A) f=$REF ;;

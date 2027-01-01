@@ -12,7 +12,7 @@ Open the standalone editor offline. Keep adaptive navigation on in Artistic view
 | RVVI-06 | Run the full review once after the burst, or on a tool transition. Discard obsolete timers on selection or view changes. A zero total or Escape cancels the pending draft. The host still checks effects, authority, revision, dependencies and geometry on Apply. |
 | RVVI-07 | Reproject a covered wheel image up to 2.25×. Bound a new wheel composition to about 2.25 million pixels before rounding. Motion surfaces remain temporary. Still preparation uses its original quality. Record layer, compose and reuse timings separately from event age and callback delay. |
 | RVVI-08 | For an immediate routine Apply, omit the redundant intermediate paint after validation. Transfer matching habitat artwork between foreground plans with a single owner. Check density, cliff depth, zoom and surface health when restoring. Preserve the 288-tile limit per field. |
-| RVVI-09 | Replay pending pan, repeated keyboard movement and zoom in offline Firefox and Chromium. Compare fixed poses, history, recorder recovery and vegetation against RVV-08. |
+| RVVI-09 | Replay pending pan, repeated keyboard movement and zoom in offline Chromium. Compare fixed poses, history, recorder recovery and vegetation against RVV-08. |
 
 Royal Watch still stores only slow intervals. Counts for a whole burst are attached to its review when recorded. Silent fast frames do not appear in totals. The camera timings measure browser-side calls and cannot separate GPU scheduling from browser composition. The existing project schema and storage format stay unchanged.
 
@@ -26,7 +26,7 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RVVI-09.html
 node tests/rvvi09/recorder.cjs "$app"
 node tests/rvvi09/habitat.cjs "$BEFORE" "$app"
-for b in firefox chromium
+for b in chromium
 do
   node tests/rvvi09/browser.cjs "$b" "$app"
   node tests/rvvi09/interaction.cjs "$b" "$app"

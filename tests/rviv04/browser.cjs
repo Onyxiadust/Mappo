@@ -1,10 +1,10 @@
 'use strict';
-const pw=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{opened}=require('../rco01/common.cjs');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{opened}=require('../rco01/common.cjs');
 const fixtures={Fernford:require('../rrs/fixtures/Fernford-RDA-20.mappo.json')};
 async function launch(file,side,engine,map,probe=null,dpr=1){
  const pin=(side==='A'?require('../rviv03/reference.json'):require('./reference.json')).sha256;
  assert.equal(opened(file).sha256,pin);
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
  const small=map==='Small',doc=small?null:structuredClone(fixtures[map]);
  const b=doc?.project.world.entities.find(e=>e.kind==='building'&&!e.payload.label);

@@ -13,7 +13,7 @@ MappoStudio 0.4.0-dev still uses Schema 12. This patch changes no portable field
 
 ## Checks from the maintained source
 
-Use Node 24.24.0. The browser checks require Playwright and its Firefox and Chromium installations. Set CHROMIUM to an installed Chromium executable if needed. Run from the source root.
+Use Node 24.24.0. The browser checks require Playwright and its Chromium installation. Set CHROMIUM to an installed Chromium executable if needed. Run from the source root.
 
 ```sh
 set -eu
@@ -27,9 +27,7 @@ done
 for test in crown survey capacity; do
   node --expose-internals "tests/rdg10/$test.cjs" "$app" "$pin"
 done
-for browser in firefox chromium; do
-  node --expose-internals tests/rdg10/brush-browser.cjs "$app" "$pin" "$browser"
-done
+node --expose-internals tests/rdg10/brush-browser.cjs "$app" "$pin" "chromium"
 ```
 
 The browser test imports the audited Wildmere map through the mounted editor API, reviews and applies the exact stroke, then operates the toolbar and compares downloaded and reopened archives. RDG-06B and RDG-07 cover pointer editing. The independent RDG-08 tests cover mixed transaction types and retained history on large decorations.

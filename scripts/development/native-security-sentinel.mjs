@@ -1,8 +1,9 @@
 // RG-06: bounded draft security checks, not a complete vulnerability audit.
 import {execFileSync,spawnSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {gunzipSync} from 'node:zlib';
 import {LEGACY_ANCHOR} from './native-successor-inventory.mjs';
 
 const patterns=[
@@ -17,6 +18,35 @@ const patterns=[
 export function credentialKinds(text){
  if(typeof text!=='string')throw Error('Invalid secret scan input');
  return patterns.filter(([,re])=>re.test(text)).map(([kind])=>kind);
+}
+// Keep required workflows explicit so a missing file still fails inspection.
+// Include every added YAML workflow, even before it joins the named roster.
+export function workflowNames(){
+ const required=['ci.yml','current-world-census.yml','geography-census.yml','mountain-reclamation.yml',
+  'native-preview.yml','native-security-sentinel.yml','native-successor.yml','residential-preview.yml',
+  'royal-dispatch.yml','royal-inquisition.yml','royal-oxidation.yml','royal-procession.yml','royal-restoration.yml'];
+ return [...new Set([...required,...readdirSync('.github/workflows').filter(name=>/\.ya?ml$/i.test(name))])].sort();
+}
+const recordingLimit=24*1024*1024;
+const ordinaryLimit=2*1024*1024;
+const isRecording=path=>/^rox\/(?:evidence|kit)\/.*\.gz$/.test(path)||
+ /^rust\/household-vacancy-rs\/(?:cases|test-inputs)\.jsonl$/.test(path);
+export function candidateKinds(path,size,read){
+ if(!Number.isSafeInteger(size)||size<0)throw Error('Invalid candidate blob size');
+ const recording=isRecording(path);
+ if(recording&&size>recordingLimit)throw Error('Oversize recording');
+ if(!recording&&size>ordinaryLimit)return null;
+ const blob=read();
+ if(blob.length!==size)throw Error('Incomplete candidate blob');
+ const bytes=recording&&path.endsWith('.gz')?gunzipSync(blob,{maxOutputLength:recordingLimit}):blob;
+ const text=bytes.toString('utf8');
+ if(text.includes('\0')||text.includes('\ufffd')){
+  if(recording)throw Error('Invalid recording text');
+  return null;
+ }
+ const kinds=credentialKinds(text);
+ if(recording&&/(?:[A-Z]:[\\/]+(?:Users|Documents and Settings)[\\/]+|\/(?:home|Users)\/)[^\\/"\s]+/i.test(text))kinds.push('local-profile');
+ return kinds;
 }
 export function workflowFindings(text){
  const findings=[];
@@ -38,7 +68,7 @@ export function auditCounts(report){
   throw Error('Dependency audit unavailable or invalid');
  return Object.fromEntries([...keys,'total'].map(k=>[k,v[k]]));
 }
-const git=(args,opts={})=>execFileSync('git',args,{maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe'],...opts});
+const git=(args,opts={})=>execFileSync('git',args,{maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe'],...opts});
 function main(){
  const source=git(['rev-parse','HEAD'],{encoding:'utf8'}).trim();
  if(process.env.GITHUB_REF_NAME!=='feature/new-world-native-foundation'||source!==process.env.GITHUB_SHA)throw Error('Sentinel requires exact hosted draft checkout');
@@ -48,17 +78,14 @@ function main(){
  for(const path of paths){
   const spec=source+':'+path;
   const size=Number(git(['cat-file','-s',spec],{encoding:'utf8'}).trim());
-  if(!Number.isSafeInteger(size)||size<0)throw Error('Invalid candidate blob size');
   const nameKinds=credentialKinds(path);
   if(nameKinds.length)secrets.push({path:'[redacted filename]',kinds:nameKinds});
-  if(size>2*1024*1024){excluded++;continue;}
-  const bytes=git(['show',spec]),text=bytes.toString('utf8');
-  if(text.includes('\0')||text.includes('\ufffd')){excluded++;continue;}
+  const kinds=candidateKinds(path,size,()=>git(['show',spec]));
+  if(!kinds){excluded++;continue;}
   scanned++;
-  const kinds=credentialKinds(text);
   if(kinds.length)secrets.push({path:nameKinds.length?'[redacted filename]':path,kinds});
  }
- const workflows=['ci.yml','native-preview.yml','native-successor.yml','native-security-sentinel.yml','royal-procession.yml','royal-dispatch.yml','royal-inquisition.yml','royal-restoration.yml'];
+ const workflows=workflowNames();
  const policy=workflows.flatMap(name=>workflowFindings(readFileSync('.github/workflows/'+name,'utf8')).map(kind=>({workflow:name,kind})));
  console.log('NATIVE_SECURITY_LOCAL '+JSON.stringify({source,scanned,excluded,credentialFindings:secrets,workflowFindings:policy}));
  const reports=['scripts/development/native-browser-deps','desktop'].map(cwd=>{

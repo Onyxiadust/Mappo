@@ -1,11 +1,10 @@
-const fs=require('fs'),assert=require('node:assert/strict'),pw=require('playwright'),{pathToFileURL}=require('url'),hash=b=>require('crypto').createHash('sha256').update(b).digest('hex');
+const fs=require('fs'),assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs'),{pathToFileURL}=require('url'),hash=b=>require('crypto').createHash('sha256').update(b).digest('hex');
 const engine=process.argv[2],file=process.env.APP,log=x=>console.log(JSON.stringify({engine,...x}));
 assert.equal(hash(fs.readFileSync(file)),process.env.PIN);
-const config=engine==='chromium'?{executablePath:process.env.CHROMIUM}:{};
 const maps={Fernford:'Fernford-RDA-20',Old:'Old-Trails-RDA-15A',West:'Westmarch-RV5-06'};
 const input=k=>{const bytes=fs.readFileSync(require('path').join(__dirname,'../rrs/fixtures',maps[k]+'.mappo.json'));assert.equal(hash(bytes),require('./fixtures.json')[maps[k]+'.mappo.json']);return JSON.parse(bytes)};
 (async()=>{
- const br=await pw[engine].launch(config),errors=[];
+ const br=await previewBrowser.launch(engine),errors=[];
  try{
  const p=await br.newPage({offline:true,viewport:{width:1280,height:800}}); p.setDefaultTimeout(65000);
  p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));
@@ -65,7 +64,7 @@ const input=k=>{const bytes=fs.readFileSync(require('path').join(__dirname,'../r
  }
  const mem=async i=>{
  const rss=require('child_process').execFileSync('python3',['-c','import psutil;print(sum(p.memory_info().rss for p in psutil.Process('+process.pid+').children(recursive=True) if p.is_running() and "python" not in p.name()))'],{encoding:'utf8'});
- let heap;if(engine==='chromium'){const c=await p.context().newCDPSession(p);await c.send('HeapProfiler.collectGarbage');heap={...await c.send('Runtime.getHeapUsage'),...await c.send('Memory.getDOMCounters')};await c.detach()}
+ let heap;{const c=await p.context().newCDPSession(p);await c.send('HeapProfiler.collectGarbage');heap={...await c.send('Runtime.getHeapUsage'),...await c.send('Memory.getDOMCounters')};await c.detach()}
  log({map,task:'mem',i,rss:+rss,heap,history:await p.evaluate(()=>Mappo.edit.history())})};
  const count=keys.length===1?10:40;
  if(map==='Memory')await mem(0);

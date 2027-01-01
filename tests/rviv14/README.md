@@ -15,12 +15,12 @@ set -eu
 D=tests/rviv14
 A="$PREVIOUS/artifacts/preview/MappoStudio-RVIV-13B.html"
 B="$PWD/artifacts/preview/MappoStudio-RVIV-14.html"
-for engine in firefox chromium;do
+for engine in chromium;do
   node "$D/measure.cjs" "$A" "$engine" A
   node "$D/measure.cjs" "$B" "$engine" B
 done
 node "$D/edges.cjs" "$PREVIOUS"
-for engine in firefox chromium;do
+for engine in chromium;do
   for suite in pixels lifecycle;do
     node "$D/$suite.cjs" "$A" "$engine" A
     node "$D/$suite.cjs" "$B" "$engine" B

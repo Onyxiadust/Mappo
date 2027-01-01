@@ -1,7 +1,7 @@
 // Single-browser, foreground-only cost probe. Paired High Pass label
 // previews and a separate recorder microbenchmark with a 60 Hz budget.
 'use strict';
-const fs=require('node:fs'),assert=require('node:assert/strict'),pw=require('playwright');
+const fs=require('node:fs'),assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha,script}=require('../rco01/common.cjs');
 const [engine,file]=process.argv.slice(2),bytes=fs.readFileSync(file);
 assert.equal(sha(bytes),require('./reference.json').sha256);
@@ -9,7 +9,7 @@ const {source}=script(bytes.toString());
 const code=source.slice(source.indexOf('function watchStorage('),source.indexOf('function watchPanel('))+
  source.slice(source.indexOf('const royalWatch=(()=>'),source.indexOf('})();',source.indexOf('const royalWatch=(()=>'))+5);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true,viewport:{width:1366,height:768}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));

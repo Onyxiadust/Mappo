@@ -2,7 +2,7 @@
 const {pin,read}=require('./maps.cjs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const [file,side,engine,...selected]=process.argv.slice(2),input=pin(file,side);
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
  const errors=[];
  for(const map of selected.length?selected:['Small','Trails','Aurelis','Crownreach']){

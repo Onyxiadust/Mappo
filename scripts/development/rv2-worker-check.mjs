@@ -1,15 +1,17 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable, browserArgument} from './native-browser-policy.mjs';
 // Run against the ordinary, offline playable. Messages are observed only
 // for timing and lifecycle checks. No worker or generated data is stubbed.
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+if(import.meta.main)browserArgument();
 const require=createRequire(new URL('./native-browser-deps/package.json',import.meta.url));
-const {chromium,firefox}=require('playwright');
+const {chromium}=require('playwright');
 const url=pathToFileURL(resolve('artifacts/native-preview/mappo-new-world.html')).href;
-for(const engine of ['firefox','chromium']){
- const b=await (engine==='firefox'?firefox.launch():chromium.launch(process.env.CHROME_BIN?
-  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{}));
+for(const engine of SUPPORTED_BROWSERS){
+ const b=await chromium.launch(chromiumExecutable(process.env.CHROME_BIN)?
+  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{});
  try{
   const page=await b.newPage({viewport:{width:1600,height:945},offline:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);

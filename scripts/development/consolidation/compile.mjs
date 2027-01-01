@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
 import {join, relative, resolve, dirname, basename, sep} from 'node:path';
 import {Script} from 'node:vm';
 import {collectNativeSources, renderNativeDocument} from '../native-standalone.mjs';
 
 const editor = process.argv[2]==='--editor';
+const rox = process.argv[3]==='--rox';
+assert(!rox || editor, 'ROX requires the complete offline editor');
 const camera = editor || process.argv[2]==='--camera';
 const landscape = camera || process.argv[2]==='--landscape';
 const decorations = landscape || process.argv[2]==='--decorations';
@@ -135,7 +138,7 @@ const nativeReceipt = {modules:rows.size, enginePins:pins.size,
 
 if (elevation) {
   assert.equal(nativeReceipt.bodySha256,
-    '75ab8d67e9acf56cb6ba17342ddf2c3b22bf2e0438b4b97beb396c427d62bc61','Native body changed');
+    '05422ade17b3ad34535e1151b4e12babc8269f589242bd65354ce9a1904365e0','Native body changed');
   // Pin the selection contract separately from its editable implementations.
   // A consistent but empty or partial profile cannot become the candidate.
   assert.equal(hash(source(join(pilot,'elevation/profile.json'))),
@@ -146,11 +149,11 @@ if (decorations) assert.equal(hash(source(join(pilot,'decorations/profile.json')
 if (landscape) assert.equal(hash(source(join(pilot,'landscape/profile.json'))),
   '6ff3be594f083095629f101c0f20327a3a0b360585a8f9c8bfd3fb3f39ac5fa6','Incomplete landscape profile');
 if (camera) assert.equal(hash(source(join(pilot,'camera/profile.json'))),
-  'd634289ea35524eda5a5b16edc0153a8dd64d86a364cbdaa994065eb3ea4b2e2','Incomplete camera profile');
+  '49df074a4579b1eeb7b8bf3b9e702db459cff6cb2115297d6e6e7a5ac9ef44eb','Incomplete camera profile');
 if (editor) assert.equal(hash(source(join(pilot,'editor/profile.json'))),
   '73f49fc3e34e9309b3e32629328cfa069eb55a016f9a7ff77470595f07bee8e7','Incomplete editor profile');
 const profile = elevation ? linker.linkProfile({
-  root,source,order,nativeUnits,acorn,landscape,camera,editor,
+  root,source,order,nativeUnits,acorn,landscape,camera,editor,rox,
   slots:decorations?(await import('./slots.mjs')).sourceSlots:null
 }) : null;
 if (profile) {
@@ -172,8 +175,8 @@ if (profile) {
   }
   if (camera) {
     assert.equal(profile.camera.owners,10);
-    assert.equal(profile.camera.providers,66);
-    assert.equal(Object.keys(profile.camera.modules).length,45);
+    assert.equal(profile.camera.providers,58);
+    assert.equal(Object.keys(profile.camera.modules).length,42);
     assert.deepEqual(profile.camera.retired,['landscapePoses','drawSettledLandscape']);
     nativeReceipt.camera=profile.camera;
   }
@@ -182,6 +185,12 @@ if (profile) {
     assert.equal(profile.editor.providers,72);
     assert.equal(Object.keys(profile.editor.modules).length,47);
     nativeReceipt.editor=profile.editor;
+    if (rox) {
+      assert.equal(profile.rox?.owners,3);
+      assert.equal(profile.rox.providers,7);
+      assert.equal(Object.keys(profile.rox.modules).length,7);
+      nativeReceipt.rox=profile.rox;
+    }
   }
   nativeReceipt.previewBodySha256=hash(profile.body);
 }
@@ -222,7 +231,7 @@ let opening='';
 if(editor){
   const file=join(pilot,'editor/startup/screen.js');
   source(file);
-  opening=(await import(file)).startupScreen;
+  opening=(await import(pathToFileURL(file).href)).startupScreen;
   assert.equal(typeof opening,'string');
   assert(opening.length&&!/<script\b/i.test(opening),'Expected static startup markup');
 }

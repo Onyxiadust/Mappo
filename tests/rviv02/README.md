@@ -14,7 +14,7 @@ An exception before commit leaves the previous state and history available. The 
 
 ## Focused verification
 
-Use Node 24.24.0 and Playwright with Firefox and Chromium. REF points to the verified RVIV-01 file. Set CHROMIUM for a custom executable. Use a quiet host, run scored actions sequentially and collect the Chromium profile separately.
+Use Node 24.24.0 and Playwright with Chromium. REF points to the verified RVIV-01 file. Set CHROMIUM for a custom executable. Use a quiet host, run scored actions sequentially and collect the Chromium profile separately.
 
 ```sh
 set -eu
@@ -28,7 +28,7 @@ node --expose-internals "$suite/replay.cjs" "$REF" "$APP" verify Fernford Small 
 for first in A B
 do
   node --expose-internals "$suite/replay.cjs" "$REF" "$APP" "$first" West Fernford Small Old
-  for browser in firefox chromium
+  for browser in chromium
   do
     for map in Westmarch Fernford Small
     do
@@ -37,13 +37,10 @@ do
   done
 done
 node "$suite/profile.cjs" "$APP"
-node "$suite/controls.cjs" "$APP" firefox handoff
-for browser in firefox chromium
-do
-  node "$suite/controls.cjs" "$APP" "$browser" labels
-  node "$suite/controls.cjs" "$APP" "$browser" reload
-  node "$suite/pixels.cjs" "$REF" "$APP" "$browser"
-done
+node "$suite/controls.cjs" "$APP" chromium handoff
+node "$suite/controls.cjs" "$APP" "chromium" labels
+node "$suite/controls.cjs" "$APP" "chromium" reload
+node "$suite/pixels.cjs" "$REF" "$APP" "chromium"
 ```
 
 The differential host test compares the complete revision chain, deterministic save bytes, project values, raw document order between builds, render plan and work receipts. It drains the work meter on the second independent geometry pass in both directions and tests a successful retry. It also requires one fewer intrinsic check per unchanged terrain ring on each replay. A missed optimization fails that assertion. The long sequence checks the audit's final project digest. Timing uses a warm-up at index zero and ten measured actions in each direction per side. A identifies RVIV-01 and B identifies RVIV-02. The click handler and second animation callback are separate endpoints. Neither establishes physical monitor latency. Use settled pixel checks separately.

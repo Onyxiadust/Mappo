@@ -1,9 +1,9 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
-const [file,engine='firefox']=process.argv.slice(2);
+const [file,engine='chromium']=process.argv.slice(2);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const html=fs.readFileSync(file);
   console.log(engine,b.version(),sha(html));assert.equal(sha(html),require('./reference.json').sha256);
@@ -47,7 +47,7 @@ const [file,engine='firefox']=process.argv.slice(2);
   });
   await idle();const current=await project();await show();
   const report=await read(),a=report.alpha;clean(report);
-  assert.equal(a.environment.browser,engine==='firefox'?'Firefox':'Chromium');
+  assert.equal(a.environment.browser,'Chromium');
   assert(a.environment.major>0&&a.environment.viewportWidthCssPx>0&&a.environment.devicePixelRatio>1);
   assert.equal(a.map.entities,current.world.entities.length);
   assert.equal(a.map.relationships,current.world.relations.length);

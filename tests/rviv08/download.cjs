@@ -2,7 +2,7 @@ const {input,read,sha,assert,fixed}=require('./common.cjs');
 const fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const [file,engine]=process.argv.slice(2),pin=input(file,'B').sha256;
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const errors=[];
   async function create(){

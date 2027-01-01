@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Swift Preview: explicit, independently named preview qualification levels.
 import {appendFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -23,7 +24,7 @@ export function nativePreviewRoute(message){
  return {tier,category,mode:nativePreviewMode(tier,category)};
 }
 export function verifyScoutWitnesses(results){
- if(!Array.isArray(results)||results.length!==2||results.map(x=>x?.engine).join(',')!=='chromium,firefox')throw Error('Incomplete Scout browser inventory');
+ if(!Array.isArray(results)||results.length!==SUPPORTED_BROWSERS.length||results.some((x,i)=>x?.engine!==SUPPORTED_BROWSERS[i]))throw Error('Incomplete Scout browser inventory');
  for(const row of results){
   if(Object.keys(row).sort().join(',')!==['engine',...SCOUT_WITNESSES].sort().join(',')||
      SCOUT_WITNESSES.some(k=>row[k]!==true))throw Error('Incomplete Scout witness: '+row.engine);

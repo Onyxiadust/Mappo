@@ -1,6 +1,6 @@
 # RCO-06 camera comparison
 
-Run from the repository root on a quiet Linux host with readable process PSS, Python 3.12, Playwright 1.62.0, psutil 7.2.2, Firefox and Chromium. Playwright locates installed browsers by default. Set FIREFOX or CHROMIUM for specific executables. Use the independently verified RCO-06 SHA-256, the sealed RRS-05 HTML and a new output directory.
+Run from the repository root on a quiet Linux host with readable process PSS, Python 3.12, Playwright 1.62.0, psutil 7.2.2, Chromium. Playwright locates installed browsers by default. Set CHROMIUM for specific executables. Use the independently verified RCO-06 SHA-256, the sealed RRS-05 HTML and a new output directory.
 
 ```sh
 python3 -Bu tests/rco06/perf.py "$REF" "$C" "$H" "$E/perf-1.json"

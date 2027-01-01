@@ -29,7 +29,9 @@ For a new editor, follow the [preview guide](../tests/rco08/README.md). Review t
 
 ## Local runtime checks
 
-Use a freshly extracted Linux Electron runtime with its original default_app.asar, a separate test output folder and Playwright 1.62.1 available to Node. Set CHROMIUM and FIREFOX to matching browser executables. Run from the repository root with RUNTIME pointing to the extracted host. The smoke driver copies the editor into that host and exercises the actual packaged app archive with simulated dialogs.
+Chromium is the sole standalone browser target. The packaged application is tested on Electron itself. Keep its normal JavaScript build and exact security policy. The optional ROX WebAssembly experiment and separate Tauri lab are outside the desktop package.
+
+Use a freshly extracted Linux Electron runtime with its original default_app.asar, a separate test output folder and the Playwright version from the locked native browser dependencies available to Node. Install its matching Chromium headless shell. Use the default managed executable or set CHROMIUM to that matching binary. Run from the repository root with RUNTIME pointing to the extracted host. The smoke driver copies the editor into that host and exercises the actual packaged app archive with simulated dialogs.
 
 ```sh
 pack=desktop/out/MappoStudio-linux-x64
@@ -38,7 +40,7 @@ python3 desktop/tests/boot.py "$pack/MappoStudio"
 bash desktop/tests/smoke.sh "$RUNTIME" "$pack" artifacts/desktop-smoke
 bash desktop/tests/guard.sh "$RUNTIME" "$pack" artifacts/desktop-smoke
 html=$(node scripts/development/current-preview.cjs filename)
-node desktop/tests/roundtrip.cjs "artifacts/preview/$html" artifacts/desktop-smoke/common firefox
+node desktop/tests/roundtrip.cjs "artifacts/preview/$html" artifacts/desktop-smoke/common chromium
 ```
 
 Use both pairs of archives for a full runtime replay. With only one platform, also set MAPPO_RUNTIME_PLATFORM to linux or win32 for the matching archive tests. The boot probe requires Python with psutil. The upgrade driver uses separate historical fixtures. Keep profiles, archives, installed packages and build outputs outside Git.

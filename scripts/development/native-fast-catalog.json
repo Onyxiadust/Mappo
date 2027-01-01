@@ -136,7 +136,7 @@
       "file": "tests/native-browser-tiers.test.js",
       "fast": [
         "Swift Preview defaults to Scout; explicit tiers are distinct and invalid markers fail closed",
-        "Scout evidence requires both actual browser identities and every explicit witness",
+        "Scout evidence requires one Chromium result and every explicit witness",
         "Preview trigger distinguishes runtime and browser inputs from generic Node tests",
         "Vanguard rotation is explicit and never silently substitutes for full browser coverage",
         "Scout rotation is exactly the previously mandatory accepted building witness, not a tournament",
@@ -167,8 +167,8 @@
       "file": "tests/native-current-engine.test.js",
       "fast": [
         "Default F is the exact qualified candidate, with frozen rollback and substitution rejection",
-        "Current browser gate retains five core workers and requires all thirteen isolated lanes without omissions or duplicates",
-        "Current aggregate binds all five active receipts and rejects false green substitutions",
+        "Current browser gate retains three core workers and requires all Chromium lanes without omissions or duplicates",
+        "Current aggregate binds all three active receipts and rejects false green substitutions",
         "Archived E keeps exact source paths, shared fault scope and its own trusted diagnostic identity",
         "RS-12 active imports exclude domain-to-view edges and split the 23-member cycle",
         "RS-12 archive and water preserve shared serialized data boundaries and work charges",
@@ -612,8 +612,8 @@
         "RI-04E | preview and saved roof inherit each untouched field from the current region",
         "RI-05A | building movement, rotation and resize checks never commit a preview",
         "RI-05D | quick copy validates collisions, preserves rotated footprint and roof, and undoes in one step",
-        "Firefox placement | cancel during startup reuses the worker and checks only the latest tool",
-        "Firefox placement | map changes reload the isolated host and ignore old collision results",
+        "Worker placement | cancel during startup reuses the worker and checks only the latest tool",
+        "Worker placement | map changes reload the isolated host and ignore old collision results",
         "RI-07B | view lighting preserves saved roof height and shading and reset restores the original",
         "RI-10A | public placement hints explain nested failures without exposing engine output"
       ],
@@ -1318,8 +1318,8 @@
         "RP-10 history boundary evicts only according to retained32-entry policy without inventing infinite Undo",
         "RP-10 receipts fail closed on missing reordered duplicated foreign stale and falsely successful evidence",
         "RP-10 supplement receipts cannot turn an omitted visual pressure or refusal case into acceptance",
-        "RE-14 preserves the 13 original and 10 RP-10 lanes within 100 workers",
-        "RP-10 report counts272 actual transactions separately from pressure physics and refusals",
+        "RE-14 preserves seven core and session lanes and all five RP-10 lanes",
+        "RP-10 report counts 136 actual transactions separately from pressure physics and refusals",
         "RP-10 renderer omits only offscreen ordinary work while wide edges junctions and overlays remain drawable",
         "RP-10 renderer parity requires immutable reference and every DPR case before accepting pixel evidence"
       ],

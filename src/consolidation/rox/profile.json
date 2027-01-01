@@ -1,0 +1,24 @@
+[
+  {
+    "native": "src/native/studio-worker.js",
+    "modules": ["kernel.js", "engine.js", "worker.js"],
+    "provide": ["nwStudioBundle"],
+    "declare": [
+      {"before": "nwStudioBundle", "add": ["roxKernel", "roxEngine"]}
+    ]
+  },
+  {
+    "native": "src/native/preview-scatter.js",
+    "modules": ["placement/batch.js", "placement/households.js", "placement/parcels.js"],
+    "provide": ["placeHousehold", "placeYards"],
+    "declare": [
+      {"before": "placeHousehold", "add": ["roxPrepareHousehold"]}
+    ]
+  },
+  {
+    "native": "src/native/preview-app.js",
+    "modules": ["diagnostics/recorder.js"],
+    "provide": ["nwMountPreview/royalWatch"],
+    "declare": []
+  }
+]

@@ -6,7 +6,7 @@ Studio checks the proposed assignment changes and the new shape on a private dra
 
 ## Reproduce
 
-Build with Node 24.24.0 from the project root or extracted Source folder. Browser tests use Playwright and its Firefox and Chromium installations. CHROMIUM can specify a local executable.
+Build with Node 24.24.0 from the project root or extracted Source folder. Browser tests use Playwright and its Chromium installation. CHROMIUM can specify a local executable.
 
 ```sh
 set -eu
@@ -19,10 +19,7 @@ for scenario in towns lake
 do
   node --expose-internals tests/batch05/bounds.cjs "$app" "$pin" "$scenario"
 done
-for engine in firefox chromium
-do
-  node --expose-internals tests/batch05/browser.cjs "$app" "$pin" "$engine"
-done
+node --expose-internals tests/batch05/browser.cjs "$app" "$pin" "chromium"
 ```
 
 - GEO-01 and GEO-02 use the seed 17 small town with eight functional buildings. The checks cover a 100 m translation, reshape, 0.1× resize, half-turn, last occupant, joint relocation, transfers, replacements, history and reopen.

@@ -1538,7 +1538,7 @@ function nwEditorCard(doc,aside,canvas,button,strip,selectionMask,roadWidth,sele
  .ri #nw-editor-card .ri-width button:enabled:hover{background:#e0efe8}
  .ri #nw-editor-card .ri-width .rstep button{padding:0;width:32px;height:32px;font-size:19px}
  .ri #nw-editor-card .ri-width .rstep span{display:flex;align-items:center;gap:3px;border:1px solid #cad7ce;background:white;border-radius:7px;padding:4px 8px;color:#597069}
- .ri #nw-editor-card .ri-width input[type=number]{appearance:textfield;-moz-appearance:textfield;min-width:0;width:43px;text-align:right;font:650 15px system-ui;border:0;padding:0;color:#183a32}
+ .ri #nw-editor-card .ri-width input[type=number]{appearance:textfield;min-width:0;width:43px;text-align:right;font:650 15px system-ui;border:0;padding:0;color:#183a32}
  .ri #nw-editor-card .ri-width input::-webkit-inner-spin-button{display:none!important}
  .ri #nw-editor-card .ri-width input[type=range]{margin:13px 0 0;cursor:pointer}
  .ri #nw-editor-card .ri-width .rscale{font-size:11px;color:#5b7069}

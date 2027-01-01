@@ -1,3 +1,4 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Mounted pixel/physical comparison against the immutable pre-repair renderer.
 // Reference bytes never come from the candidate implementation.
 import assert from 'node:assert/strict';
@@ -92,4 +93,4 @@ export async function qualifyRp10RenderParity(browser,engine,directory='artifact
  }
  verifyRp10RenderParity(r);await writeFile(resolve(directory,'royal-palette-rp10-render-parity-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');return r;
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyRp10RenderParity(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyRp10RenderParity(browser,engine);}finally{await browser.close();}}

@@ -1,7 +1,7 @@
 'use strict';
 // Standalone comparisons in isolated, offline Chromium contexts. Heap
 // samples describe the page only. Worker memory is accounted separately.
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 async function exercise(browser,file,index){
  const pin=require(index===1?'./reference.json':'../rvxvi10/reference.json');
@@ -112,7 +112,7 @@ async function exercise(browser,file,index){
  }finally{await page.close();}
 }
 (async()=>{
- const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--disable-accelerated-2d-canvas']});
+ const b=await previewBrowser.launch('chromium',{softwareCanvas:true});
  try{
   const images=await Promise.all(process.argv.slice(2).map((f,i)=>exercise(b,f,i)));
   if(process.env.PIXELS){

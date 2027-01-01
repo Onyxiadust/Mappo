@@ -6,7 +6,7 @@ An empty Undo or Redo keeps the original review available for Apply. A successfu
 
 ## Local checks
 
-Run in the checkout or the extracted Source directory with Node 24.24.0. Browser checks require Playwright 1.62.1 and Firefox and Chromium. CHROMIUM can point to a local Chromium executable.
+Run in the checkout or the extracted Source directory with Node 24.24.0. Browser checks require Playwright 1.62.1 and Chromium. CHROMIUM can point to a local Chromium executable.
 
 ```sh
 npm run build:preview
@@ -14,7 +14,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-12.html
 pin=$(node -p 'require("./tests/batch12/reference.json").sha256')
 node --expose-internals tests/batch12/world.cjs "$app" "$pin"
-node --expose-internals tests/batch12/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch12/browser.cjs "$app" "$pin" chromium
 ```
 
@@ -27,4 +26,4 @@ node --expose-internals tests/batch12/browser.cjs "$app" "$pin" chromium
 | HIS-07 | Immediately apply the original review after each empty stack refusal. Reject old reviews after successful Undo and Redo. |
 | HIS-09 | Reject displacements of ±1e-18 m on the fixture. Accept a 0.1 m displacement, including one with a sub-precision component on the other axis. |
 
-The full checkout uses batch12-history, batch12-images-firefox and batch12-images-chromium. Historical reconstruction reads the prior versions of four affected modules from the frozen archive. Only maintained modules enter the playable editor.
+The full checkout uses batch12-history and batch12-images-chromium. Historical reconstruction reads the prior versions of four affected modules from the frozen archive. Only maintained modules enter the playable editor.

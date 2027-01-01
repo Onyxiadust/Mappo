@@ -12,7 +12,7 @@ Direct moves on eligible flat maps use the same spatial preparation and independ
 
 ## Reproduce
 
-Use Node 24.24.0 from the repository or the extracted Source directory. The two browser commands require Playwright and its installed Firefox and Chromium binaries. Set CHROMIUM to a local executable if needed. Development checks can also run in the checkout with the four dedicated undo suites in tests/rco08/ci.sh.
+Use Node 24.24.0 from the repository or the extracted Source directory. The browser command requires Playwright and its installed Chromium binary. Set CHROMIUM to a local executable if needed. Development checks can also run in the checkout with the four dedicated undo suites in tests/rco08/ci.sh.
 
 ```sh
 set -eu
@@ -25,7 +25,6 @@ node --expose-internals tests/rdg06/movement.mjs "$app" "$pin"
 node --expose-internals tests/rdg06/depth.mjs "$app" 1536 f
 node --expose-internals tests/rdg06/depth.mjs "$app" 2048 0
 node --expose-internals tests/rdg06/depth.mjs "$app" 2048 f
-node --expose-internals tests/rdg06/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/rdg06/browser.cjs "$app" "$pin" chromium
 ```
 

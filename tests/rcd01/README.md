@@ -1,6 +1,8 @@
 # RCD-01 · Commercial districts and wealth
 
-Run from Source under Node 24 with Playwright, Firefox and Chromium for the browser checks. Each worker and browser check compares the standalone digest with the current checkpoint before exercising the editor.
+For [the current Chromium checks](../rdg05/chromium.md#additional-studio-replays), add `--current` to the browser command and use the selected preview. Each invocation runs both local Undo and editor handoff in separate browser processes. The following examples use this historical checkpoint.
+
+Run from Source under Node 24 with Playwright and Chromium for the browser checks. Each worker and browser check compares the standalone digest with the current checkpoint before exercising the editor.
 
 ```bash
 npm run build:preview
@@ -8,8 +10,7 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RCD-01.html
 node tests/rcd01/character.cjs "$app"
 node tests/rcd01/character.cjs "$app" large
-node tests/rcd01/browser.cjs firefox "$app"
-CHROMIUM=/path/to/chromium node tests/rcd01/browser.cjs chromium "$app"
+node tests/rcd01/browser.cjs chromium "$app"
 bash tests/rcd01/regress.sh
 ```
 

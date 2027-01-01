@@ -6,16 +6,13 @@ Only the painted map changes. The renderer keeps its intersection cache on the r
 
 ## Local checks
 
-Use Node 24.24.0 and the normal preview commands. The two optional test tools use @napi-rs/canvas and Playwright with Firefox and Chromium. BEFORE points to the verified RVIV-15H HTML. The scripts check the file digests before use.
+Use Node 24.24.0 and the normal preview commands. The two optional test tools use @napi-rs/canvas and Playwright with Chromium. BEFORE points to the verified RVIV-15H HTML. The scripts check the file digests before use.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 node tests/rhc01/banks.cjs
-for browser in firefox chromium
-do
-  node tests/rhc01/browser.cjs "$BEFORE" artifacts/preview/MappoStudio-RHC-01.html "$browser" "../samples-$browser"
-done
+node tests/rhc01/browser.cjs "$BEFORE" artifacts/preview/MappoStudio-RHC-01.html "chromium" "../samples-chromium"
 ```
 
-The browser test imports High Pass at the same coordinates for both versions, changes only the ramp finish for the paved comparison, checks the flat control, and exercises selection, Escape and zoom at ultrawide size. Compare image hashes within each browser. The geometry test covers the cutoff, automatic and overridden surfaces, reversed and diagonal segments, tangency, bridge exclusion, and drawing state.
+The browser test imports High Pass at the same coordinates for both versions, changes only the ramp finish for the paved comparison, checks the flat control, and exercises selection, Escape and zoom at ultrawide size. Compare image hashes on the same Chromium version. The geometry test covers the cutoff, automatic and overridden surfaces, reversed and diagonal segments, tangency, bridge exclusion, and drawing state.

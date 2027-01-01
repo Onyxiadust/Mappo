@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseTiming, verifyTimingReports, proposeBalanced, validateBalancedManifest, nodeInventory, measuredAssignments, currentWeights } from '../scripts/ci-node-timing.mjs';
 const files=['tests/a.test.js','tests/b.test.js','tests/c.test.js','tests/d.test.js'];
@@ -51,7 +50,7 @@ test('native reporter preserves TAP and records real per-file summaries under No
     const env={...process.env};
     delete env.NODE_TEST_CONTEXT;
     for(const p of files.slice(0,2)) writeFileSync(resolve(dir,p),"const {test}=require('node:test'); test('fixture',()=>{});\n");
-    const reporter=fileURLToPath(new URL('../scripts/ci-node-timing-reporter.mjs',import.meta.url));
+    const reporter=new URL('../scripts/ci-node-timing-reporter.mjs',import.meta.url).href;
     const raw=resolve(dir,'timing.ndjson');
     const r=spawnSync(process.execPath,['--test','--test-reporter=tap','--test-reporter-destination=stdout',
       '--test-reporter='+reporter,'--test-reporter-destination='+raw,...files.slice(0,2)],{cwd:dir,encoding:'utf8',env});

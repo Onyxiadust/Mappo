@@ -2,11 +2,11 @@
 const {pin,read}=require('./maps.cjs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const [file,side,engine]=process.argv.slice(2),input=pin(file,side);
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
  const ctx=await br.newContext({offline:true,viewport:{width:1280,height:800}}),p=await ctx.newPage();
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));
- const cdp=engine==='chromium'?await ctx.newCDPSession(p):null;
+ const cdp=await ctx.newCDPSession(p);
  p.setDefaultTimeout(90000);
  await p.goto(pathToFileURL(file).href);
  await p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup')&&document.querySelector('#nw-map').dataset.rwPrimed==='true');
@@ -21,8 +21,8 @@ const [file,side,engine]=process.argv.slice(2),input=pin(file,side);
   },map);
   await p.waitForFunction(()=>document.querySelector('#nw-map').dataset.rwPrimed==='true');
   await p.requestGC();
-  const heap=cdp?await cdp.send('Runtime.getHeapUsage'):null;
-  const counters=cdp?await cdp.send('Memory.getDOMCounters'):null;
+  const heap=await cdp.send('Runtime.getHeapUsage');
+  const counters=await cdp.send('Memory.getDOMCounters');
   console.log(JSON.stringify({pin:input.sha256,engine,side,map,n,...state,heap,counters}));
   assert.equal(state.rev,2+n);assert.equal(state.history.bytes,0);assert.deepEqual(errors,[]);
  }

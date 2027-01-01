@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Replay an archived benchmark without running a browser or changing CI.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -6,7 +7,8 @@ import {pathToFileURL} from 'node:url';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {hash} from './royal-stewardship-rs08-fixtures.mjs';
 
-const engines=['chromium','firefox'];
+// The original v1 archive contains both engines. New recordings use v2.
+const legacyEngines=['chromium','firefox'];
 export const profiles=['connected-local-artistic-1','connected-fit-artistic-1','illustrated-local-artistic-1',
  'illustrated-fit-artistic-1','flat-local-artistic-1','flat-fit-artistic-1','illustrated-fit-physical-1',
  ...['ground','water','road','roof','scatter'].map(x=>'illustrated-fit-'+x+'-1'),'illustrated-fit-artistic-2'];
@@ -78,6 +80,9 @@ function validate(set,source,sha256,engine,kind){
  }
 }
 export function summarize(raw){
+ assert([1,2].includes(raw.version));
+ const engines=raw.version===1?legacyEngines:SUPPORTED_BROWSERS;
+ assert.deepEqual(Object.keys(raw).sort(),['version','fixtures','controls','ci','hosted','packs','stress','source','sha256',...engines].sort());
  const {source,sha256}=raw,summary={source,sha256};
  assert.match(source,/^[0-9a-f]{40}$/);assert.match(sha256,/^[0-9a-f]{64}$/);
  for(const fixture of Object.values(raw.fixtures)){
@@ -124,8 +129,8 @@ export function summarize(raw){
 }
 export function collect(dir){
  const read=name=>readFileSync(resolve(dir,name),'utf8').trim(),get=name=>JSON.parse(read(name+'.json'));
- const result={version:1,...Object.fromEntries(['fixtures','controls','ci','hosted','packs','stress'].map(k=>[k,get(k)]))};
- for(const engine of engines){
+ const result={version:2,...Object.fromEntries(['fixtures','controls','ci','hosted','packs','stress'].map(k=>[k,get(k)]))};
+ for(const engine of SUPPORTED_BROWSERS){
   result[engine]={};
   for(const kind of ['edit','nav'])result[engine][kind]=[0,1,2].map(i=>read([kind,engine,i].join('-')+'.jsonl').split('\n').map(line=>JSON.parse(line)));
  }

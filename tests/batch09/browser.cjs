@@ -1,13 +1,14 @@
-// node --expose-internals tests/batch09/browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/batch09/browser.cjs HTML SHA256 chromium
 'use strict';
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const {join}=require('node:path');
 const {opened,sha}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
+assert.equal(process.argv.length,5);
 const [file,pin,engine]=process.argv.slice(2),input=opened(file);
 assert.equal(input.sha256,pin);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const fixture=opened(process.env.MAPPO_AURELIS||join(__dirname,'../rrs/fixtures/Wildmere-RDA-20.mappo.json'));
 assert.equal(fixture.sha256,process.env.MAPPO_AURELIS?
  '06c2a80bccc80a5d4a625f6b16f37fbc8deffb0f4e9ac665154782f1579714c9':
@@ -91,8 +92,7 @@ async function worlds(page){
  assert.equal(ids.size,5);
 }
 (async()=>{
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const b=await require('playwright')[engine].launch(config),errors=[];
+ const b=await require('../../scripts/development/preview-browser.cjs').launch(engine),errors=[];
  try{
   const page=await b.newPage({offline:true,viewport:{width:1440,height:900}});
   page.setDefaultTimeout(45000);

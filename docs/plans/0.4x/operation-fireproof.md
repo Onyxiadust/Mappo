@@ -1,5 +1,7 @@
 # Operation Fireproof — integration reliability
 
+For current submissions, apply F1 and F4 with the [current Chromium checks](../../contributing/ci-guide.md) and the packaged Electron tests where applicable. Historical campaigns below retain their original browser scope.
+
 Owner authorization: “all green onwards with operation fireproof then back to operation transformer”, 2026-12-02 Pacific. Branch feature/new-world-native-foundation, draft PR165. Starting qualification: `18bc49c1e579b238631e84ae11870c00a6e5e7a5`, isolated Scout 18/18, mounted Native Preview and draft routing passed. No application runtime, schema, safety, workflow routing, CI jobs, test coverage or budget changes authorized. Continue I3 after exact-head Fireproof qualification; no unattended polling or publishing.
 
 ## F1 and F4 — mandatory before each feature push

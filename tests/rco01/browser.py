@@ -4,11 +4,13 @@ import hashlib
 import importlib.util
 import io
 import json
-import os
 from contextlib import redirect_stdout
 from pathlib import Path
+import runpy
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[1]/'rdg05/browser_policy.py'))
 
 RRS = Path(__file__).resolve().parents[1]/'rrs'
 REF = 'f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a'
@@ -57,7 +59,7 @@ def run(app, expected, browser, exercise):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser',choices=['chromium','firefox'])
+    parser.add_argument('browser',choices=['chromium'])
     parser.add_argument('reference',type=Path)
     parser.add_argument('candidate',type=Path)
     parser.add_argument('expected')
@@ -67,10 +69,7 @@ if __name__=='__main__':
         parser.error('Enable assertions and provide two distinct files plus a new report path')
     exercise=load_test()
     with sync_playwright() as pw:
-        options={'executable_path':os.getenv(args.browser.upper())}
-        if args.browser=='chromium':
-            options['args']=['--disable-gpu','--disable-dev-shm-usage']
-        browser=getattr(pw,args.browser).launch(**options)
+        browser=BROWSER_POLICY['launch'](pw.chromium)
         try:
             a=run(args.reference,REF,browser,exercise)
             print('PASS reference',a['actions'])

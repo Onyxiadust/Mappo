@@ -1,20 +1,21 @@
+import {requireSupportedBrowser} from './native-browser-policy.mjs';
 // Opt-in offline regression. Pass the RS-08 fixture directory and built HTML.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 
 const [dir,file,origin='chromium']=process.argv.slice(2);
+requireSupportedBrowser(origin);
 const {bytes}=loadScene(dir,'illustrated'),url=pathToFileURL(file).href;
 const targetId='e:00000000000000000000000000000002:72';
 const lake={operation:'automatic-crossing',edit:{operation:'container-create',containerKind:'waterBody',
  waterKind:'lake',name:'Lake 0',minX:5000,minY:5000,maxX:5010,maxY:5010}};
-const browsers={chromium,firefox},other=origin==='chromium'?'firefox':'chromium';
 let browser,page;
-async function open(engine,buffer){
+async function open(buffer){
  await browser?.close();
- browser=await browsers[engine].launch();
+ browser=await chromium.launch();
  page=await browser.newPage({offline:true,viewport:{width:1600,height:1000}});
  await page.goto(url);
  await page.locator('#nw-open').setInputFiles({name:'city.mappo.json',mimeType:'application/json',buffer});
@@ -56,19 +57,19 @@ async function move(label,operation,dy=1){
 }
 try{
  for(const mode of ['translate-access','translate-direct','translate']){
-  await open(origin,bytes);
+  await open(bytes);
   await move('original',mode);
-  await open(origin,bytes);
+  await open(bytes);
   await page.evaluate(q=>{const r=Mappo.edit.preview(q);Mappo.edit.apply(r.reviewId,r.effects.map(e=>e.id));},lake);
   const source=await state(),five=await save(),live=await move('live',mode);
-  await open(origin,five);
+  await open(five);
   assert.deepEqual(await state(),source);
   assert.deepEqual(await move('reopened',mode),live);
   const second=await save();
-  await open(other,five);
+  await open(five);
   assert.deepEqual(await state(),source);
-  assert.deepEqual(await move('other-browser',mode),live);
-  await open(origin,second);
+  assert.deepEqual(await move('fresh-process',mode),live);
+  await open(second);
   assert.deepEqual(await state(),live);
   assert.deepEqual(await move('second-open',mode,-1),source);
  }

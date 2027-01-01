@@ -1,11 +1,11 @@
 'use strict';
 // Put the guide and the normal drawing path under identical display settings.
-const assert=require('node:assert/strict'),pw=require('playwright'),fs=require('node:fs');
+const assert=require('node:assert/strict'),previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 const [engine,file]=process.argv.slice(2);
 assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const p=await b.newPage({offline:true,viewport:{width:2046,height:998},deviceScaleFactor:1.25});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

@@ -6,7 +6,7 @@ The separate farm plot decorator skips retired orchard and enclosure templates, 
 
 ## Reproduce
 
-Use Node 24, Playwright and installed Firefox and Chromium. Set CHROMIUM if using an alternate Chromium executable. Set PREVIOUS to the absolute path of the prior RDENSITY-01 standalone. The package README gives rollback instructions for producing it in another clean extraction.
+Use Node 24, Playwright and installed Chromium. Set CHROMIUM if using an alternate Chromium executable. Set PREVIOUS to the absolute path of the prior RDENSITY-01 standalone. The package README gives rollback instructions for producing it in another clean extraction.
 
 ```sh
 npm run build:preview
@@ -16,11 +16,8 @@ t=tests/rcountry01
 node "$t/timing.cjs" "$PREVIOUS" baseline >before.log
 node "$t/timing.cjs" "$app" >after.log
 node "$t/compare.cjs" before.log after.log
-for b in firefox chromium
-do
-  node "$t/country.cjs" "$b" "$PREVIOUS" "$app"
-  node "$t/browser.cjs" "$b" "$app"
-done
+node "$t/country.cjs" "chromium" "$PREVIOUS" "$app"
+node "$t/browser.cjs" "chromium" "$app"
 ```
 
 The first browser check loads the archived 100% farmland and zero wild cover preset on both builds. It verifies old paint and trees existed, the new preset cannot create them, the retired slider is absent, the reserved preset value exports as zero and old archives retain their paint and oaks. The separate editor smoke test checks diagnostics, editing, undo, redo and reopening. The survey smoke is available separately.

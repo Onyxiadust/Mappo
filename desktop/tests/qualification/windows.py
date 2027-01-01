@@ -16,7 +16,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'desktop/packaging'))
 from distribution import EXE, FFMPEG, extract, require, runtime_inventory, sha, verify_layout
 from windows import launch, sharing_lock
-from compare import compare
+from compare import check_editor, compare
 
 BASE = '3c81754d11ad7a3f32152554d2500c91112e7ec02661f9a99231df9d25c76f5a'
 RUNTIME = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
@@ -25,7 +25,8 @@ RUNTIME = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 def run(args, tmp):
     record = json.loads(args.receipt.read_bytes())
     build = record['build']
-    require(build['editor']['milestone'] == 'RST-14C' and build['platform'] == 'win32-x64', 'Wrong receipt')
+    require(build['platform'] == 'win32-x64', 'Wrong receipt')
+    check_editor(build['editor'], False)
     require(sha(args.package) == record['zipSha256'], 'Candidate ZIP mismatch')
     require(sha(args.runtime) == RUNTIME, 'Expected the pinned Electron 45.8.2 Windows x64 ZIP')
     ffmpeg = args.runtime.with_name(FFMPEG['filename'])
@@ -82,8 +83,8 @@ def run(args, tmp):
         if (data/(mode+'.json')).exists():
             raw = json.loads((data/(mode+'.json')).read_bytes())
             require(raw['complete'] and raw['mode'] == mode, 'Missing completion')
-            require(raw['platform']=='win32' and raw['editor']['milestone']==('RST-09' if old else 'RST-14C'),
-                    'Mismatched measurement host or editor')
+            require(raw['platform']=='win32', 'Mismatched measurement host')
+            check_editor(raw['editor'], old)
             if not old:
                 require(raw['editor']==build['editor'], 'Wrong candidate')
             if mode in ('idle','cycles','mixed'):
@@ -103,7 +104,7 @@ def run(args, tmp):
         print('Passed',name,flush=True)
     if args.lane in ('smoke','launches'):
         for n in range(50 if args.lane=='launches' else 2):
-            title = 'MappoStudio · RST-14C' if build['wrapper'] == '0.4.0-rst.14c' else 'MappoStudio'
+            title = build['editor']['name']
             launch(app/EXE, title, second=n==0,
                    on_visible=lambda ms: report['launchesMs'].append(round(ms,1)))
             log()

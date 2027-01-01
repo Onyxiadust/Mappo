@@ -6,7 +6,7 @@ The live editor now passes the existing renderer to its successor. The worker pr
 
 ## Local checks
 
-Use the current source tree or the extracted Source directory. Use Node 24.24.0, Playwright 1.62.1 and its Firefox and Chromium browsers. CHROMIUM can point to the local Chromium executable. The browser test accepts reload prompts in disposable offline pages.
+For the original checkpoint use the extracted RFX-01 Source directory. Use Node 24.24.0, Playwright 1.62.1 and its Chromium browser. CHROMIUM can point to the local Chromium executable. The browser test accepts reload prompts in disposable offline pages.
 
 ```sh
 set -eu
@@ -17,8 +17,15 @@ pin=$(node -p 'require("./tests/rfx01/reference.json").sha256')
 node --expose-internals tests/rfx01/handoff.cjs "$app"
 node --expose-internals tests/rw09/cache.cjs "$app" "$pin"
 node --expose-internals tests/rw10/restore.cjs "$app" "$pin"
-node tests/rfx01/reload.cjs "$app" firefox
 node tests/rfx01/reload.cjs "$app" chromium
+```
+
+For the [current verified preview](../rst17/README.md), run the following from the maintained source root after building and verifying it.
+
+```sh
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+node --expose-internals tests/rfx01/handoff.cjs "$app" --current
+node tests/rfx01/reload.cjs "$app" chromium --current
 ```
 
 The browser check starts from High Pass and loads Plateaus through Generation Studio. At 1280 × 800 and 3440 × 1440 it resets the world and accepts reload immediately. At 1440 × 900 it stays on the page, verifies the worker finishes the correct map and accepts a second reload. It checks one camera worker, the warning, the initial map after reloading and the absence of page errors. Keep the immediate navigation cases separate from the existing settled camera checks.

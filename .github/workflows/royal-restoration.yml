@@ -33,6 +33,8 @@ jobs:
           node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs tests/rf03/*.test.mjs
           python3 -B tests/rf03/distribution_test.py
           python3 -B tests/rdg03/test_assess.py
+          python3 -B tests/rw04/test_evidence.py
+          python3 -B tests/rdg05/test_browser_policy.py
       - name: Verify the current preview locator
         run: node --test tests/rdg11/locator.test.mjs
       - name: Verify work and history bounds
@@ -178,7 +180,7 @@ jobs:
           install_canvas_package canvas 'xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA=='
           install_canvas_package canvas-linux-x64-gnu '1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg=='
           npm run test:rrs -- "$SUITE"
-      - name: Install and verify the repository's pinned Playwright browsers
+      - name: Install and verify the repository's pinned Chromium
         if: matrix.suite == 'browsers'
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -186,7 +188,7 @@ jobs:
           npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
           ln -s native-browser-deps/node_modules scripts/development/node_modules
           bash scripts/development/native-browser-install.sh
-      - name: Open RRS-05 and its Studio density control in Firefox and Chromium
+      - name: Open RRS-05 and its Studio density control in Chromium
         if: matrix.suite == 'browsers'
         run: node scripts/development/rda12b/browser.mjs artifacts/rrs/MappoStudio-RRS-05.html
 
@@ -227,20 +229,13 @@ jobs:
           source "$RUNNER_TEMP/rco-python/bin/activate"
           echo "$RUNNER_TEMP/rco-python/bin" >> "$GITHUB_PATH"
           case "$SUITE" in
-            firefox|chromium|artistic|interaction|redraw|zoom-firefox|zoom-chromium|rivers-firefox|rivers-chromium|startup-firefox|startup-chromium|layers-firefox|layers-chromium|contours-firefox|contours-chromium|valleys-firefox|valleys-chromium|decor-firefox|decor-chromium)
+            chromium|artistic|interaction|redraw|zoom-chromium|rivers-chromium|startup-chromium|layers-chromium|contours-chromium|valleys-chromium|decor-chromium)
               python3 -m pip install playwright==1.62.0 Pillow==13.0.0 psutil==7.2.2
-              browser=${SUITE##*-}
-              if [[ "$SUITE" == artistic ]]; then
-                python3 -m playwright install --with-deps chromium
-              elif [[ "$browser" == firefox || "$browser" == chromium ]]; then
-                python3 -m playwright install --with-deps "$browser"
-              else
-                python3 -m playwright install --with-deps firefox chromium
-              fi ;;
-            undo-firefox|undo-chromium|scatter-firefox|scatter-chromium|props-firefox|props-chromium|history-firefox|history-chromium|rdg10-brush-firefox|rdg10-brush-chromium|rw16-studio-firefox|rw16-studio-chromium|rw17-save-firefox|rw17-save-chromium|batch03-groves-firefox|batch03-groves-chromium|batch04-studio-firefox|batch04-studio-chromium|batch05-geometry-firefox|batch05-geometry-chromium|batch06-yards-firefox|batch06-yards-chromium|batch07-packs-firefox|batch07-packs-chromium|batch08-studio-firefox|batch08-studio-chromium|batch09-grove-firefox|batch09-grove-chromium|batch10-roads-firefox|batch10-roads-chromium|batch11-terrain-firefox|batch11-terrain-chromium|batch12-images-firefox|batch12-images-chromium|batch13-themes-firefox|batch13-themes-chromium|batch14-controls-firefox|batch14-controls-chromium|batch15-cards-firefox|batch15-cards-chromium|batch16-export-firefox|batch16-export-chromium|rst14c-browser-firefox|rst14c-browser-chromium)
+              python3 -m playwright install --with-deps chromium ;;
+            undo-chromium|scatter-chromium|props-chromium|history-chromium|rdg10-brush-chromium|rw16-studio-chromium|rw17-save-chromium|batch03-groves-chromium|batch04-studio-chromium|batch05-geometry-chromium|batch06-yards-chromium|batch07-packs-chromium|batch08-studio-chromium|batch09-grove-chromium|batch10-roads-chromium|batch11-terrain-chromium|batch12-images-chromium|batch13-themes-chromium|batch14-controls-chromium|batch15-cards-chromium|batch16-export-chromium|rst14c-browser-chromium)
               deps="$GITHUB_WORKSPACE/scripts/development/native-browser-deps"
               npm ci --prefix "$deps" --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
-              node "$deps/node_modules/playwright/cli.js" install --with-deps "${SUITE##*-}"
+              node "$deps/node_modules/playwright/cli.js" install --with-deps chromium
               echo "NODE_PATH=$deps/node_modules" >> "$GITHUB_ENV" ;;
             builds) python3 -m pip install playwright==1.62.0 psutil==7.2.2 Pillow==13.0.0 ;;
           esac

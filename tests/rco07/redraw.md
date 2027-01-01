@@ -18,7 +18,7 @@ python3 -Bu tests/rco07/redraw.py "$REF" "$C" "$H" "$E/redraw.json" \
 
 The Node adapter executes the original RV5 compare-ink assertions against RDA-20. Only access to the direct editor factory changes. Old Trails covers buildings, groups, streets, inclines and junctions. Bank Fit Bridges supplies a real bridge span. The original junction circle tolerance is confined to its small Skia seam. Both builds must still produce the same comparison transcript.
 
-The live test adds a temporary startup probe to each verified build and checks the browser-loaded inline script. Firefox and Chromium run offline at 1280 × 800 and DPR 1. The probe invokes editor state transitions synchronously so each comparison uses the same accepted revision and camera. Separate UI tests cover trusted pointer delivery.
+The live test adds a temporary startup probe to each verified build and checks the browser-loaded inline script. Chromium runs offline at 1280 × 800 and DPR 1. The probe invokes editor state transitions synchronously so each comparison uses the same accepted revision and camera. Separate UI tests cover trusted pointer delivery.
 
 For each browser and each of Old Trails and Westmarch, the probe checks hover, hover removal, building selection, a switch to a road, dismissal, group selection and group dismissal. The first five must exercise the real local restore path. The group cases require full restoration. The road transition uses multiple rectangles, with one clipped at the Old Trails viewport edge. No changed pixel may lie outside the reported rectangles during a local restore.
 

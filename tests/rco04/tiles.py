@@ -1,10 +1,9 @@
-"""Export native Add menu thumbnails for an offline RCO-04 evidence viewer."""
+"""Verify Chromium decoration thumbnails against an independent offline Add menu run."""
 from argparse import ArgumentParser
 import base64
 from io import BytesIO
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -17,9 +16,9 @@ common = runpy.run_path(str(Path(__file__).resolve().parents[1]/'rco02/browser.p
 require = common['require']
 REFERENCE = '8c31d6f09366200c47fb395a951cbae4b79e11e69c7ee805dc0d149728d47bb0'
 
-# Firefox toDataURL can round semi-transparent colors differently from getImageData.
+# Canvas toDataURL can round semi-transparent colors differently from getImageData.
 # Store the exact measured unpremultiplied bytes in a lossless RGBA PNG.
-EXPORT = """async buttons => {
+EXPORT = """async (buttons,current) => {
     const u32 = n => Uint8Array.of(n>>>24,n>>>16,n>>>8,n);
     const crcTable = Uint32Array.from({length:256},(_,n)=>{
         for(let bit=0;bit<8;bit++) n=(n>>>1)^((n&1)?0xedb88320:0);
@@ -62,7 +61,8 @@ EXPORT = """async buttons => {
         const raw = tile.getContext('2d').getImageData(0,0,width,height).data;
         const hash = await crypto.subtle.digest('SHA-256',raw);
         const rgba = Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
-        return {kind,name:button.textContent,rgba,png:await encode(width,height,raw)};
+        const name = current ? button.querySelector('span').textContent : button.textContent;
+        return {kind,name,rgba,png:await encode(width,height,raw)};
     }));
 }"""
 
@@ -72,8 +72,26 @@ def export(args):
     require(sha256(data).hexdigest() == args.sha256, 'Wrong editor')
     raw = args.report.read_bytes()
     baseline = json.loads(raw)
-    require(baseline['passed'] and baseline['browser']=='firefox' and
-            baseline['sha256'] in (args.sha256, REFERENCE), 'Expected verified Firefox report')
+    require(baseline['passed'] and baseline['browser']=='chromium' and baseline['version'],
+            'Expected a verified Chromium report')
+    tests = Path(__file__).resolve().parents[1]
+    current = args.sha256 == runpy.run_path(str(tests/'current_preview.py'))['preview_pin']()
+    if current:
+        spec = json.loads((tests/'rw08/categories.json').read_bytes())
+        require(baseline['sha256']==args.sha256 and baseline['legacyPreferences'] and
+                baseline['navigationPassed'] and not baseline['externalRequests'] and not baseline['errors'],
+                'Missing current decoration evidence')
+        menu = {}
+        for category, label, kinds in spec:
+            rows = baseline['catalog'][category]
+            require([row['kind'] for row in rows]==kinds and
+                    all((row['width'],row['height'])==(248,144) for row in rows),
+                    'Wrong catalogue order or dimensions in '+label)
+            menu[category] = [{k:r[k] for k in ('kind','name','rgba')} for r in rows]
+        require(list(menu)==list(baseline['catalog']), 'Unexpected categories')
+    else:
+        require(baseline['sha256'] in (args.sha256, REFERENCE), 'Expected verified RCO-04 report')
+        menu = baseline['menu']
     scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', data.decode(), re.I|re.S)
     require(len(scripts)==1, 'Expected one inline script')
     expected = sha256(scripts[0].replace('\r\n','\n').replace('\r','\n').encode()).hexdigest()
@@ -83,8 +101,8 @@ def export(args):
         editor = Path(folder).resolve()/'decorations.html'
         editor.write_bytes(data)
         url = editor.as_uri()
-        browser = pw.firefox.launch(executable_path=os.getenv('FIREFOX'))
-        require(browser.version == baseline['version'], 'Firefox version changed')
+        browser = common['launch'](pw,'chromium')
+        require(browser.version == baseline['version'], 'Chromium version changed')
         context = browser.new_context(offline=True, service_workers='block',
                                       viewport=dict(width=1432,height=1000), device_scale_factor=1)
         context.on('request', lambda r: errors.append(r.url)
@@ -95,7 +113,9 @@ def export(args):
         page.set_default_timeout(90000)
         page.add_init_script(script=common['OBSERVE_MOUNT'])
         try:
-            page.goto(url)
+            response = page.goto(url)
+            require(response.body()==data, 'Wrong navigation bytes')
+            page.locator('#nw-startup').wait_for(state='detached')
             loaded = page.evaluate(common['LOADED'])
             require(loaded['scriptSha256']==expected and loaded['editorStarts']==1
                     and loaded['mounts']==[1]*4, 'Unexpected loaded script or mount')
@@ -104,10 +124,10 @@ def export(args):
             page.locator('.decor-grid.home button').first.click()
             picker = page.locator('#nw-decor-category')
             cats = picker.locator('option').evaluate_all('options=>options.map(o=>o.value).filter(Boolean)')
-            require(cats == list(baseline['menu']), 'Decoration categories changed')
+            require(cats == list(menu), 'Decoration categories changed')
             for category in cats:
                 picker.select_option(category)
-                items = page.locator('.decor-grid .decor-use').evaluate_all(EXPORT)
+                items = page.locator('.decor-grid .decor-use').evaluate_all(EXPORT, current)
                 for row in items:
                     kind = row['kind']
                     require(kind not in tiles, 'Duplicate decoration '+kind)
@@ -118,15 +138,15 @@ def export(args):
                         require(image.mode=='RGBA' and image.size==(248,144)
                                 and sha256(image.tobytes()).hexdigest()==row['rgba'], 'PNG pixels '+kind)
                     tiles[kind] = dict(name=row['name'], category=category, rgba=row['rgba'], png=png)
-                require(items == baseline['menu'][category], 'Tile order, names or artwork changed in '+category)
-                print('PASS', category, len(items), 'Firefox thumbnail digests and PNG decodes')
+                require(items == menu[category], 'Tile order, names or artwork changed in '+category)
+                print('PASS', category, len(items), 'Chromium thumbnail digests and PNG decodes')
             require(not errors and page.url==url and len(context.pages)==1, str(errors))
             require(editor.read_bytes()==data==args.html.read_bytes(), 'Editor bytes changed')
         finally:
             context.close()
             browser.close()
-    require(len(tiles)==159, 'Incomplete Add menu')
-    return dict(sha256=args.sha256, browser='firefox', version=baseline['version'], passed=True,
+    require(len(tiles)==(168 if current else 159), 'Incomplete Add menu')
+    return dict(sha256=args.sha256, browser='chromium', version=baseline['version'], passed=True,
                 reportSha256=sha256(raw).hexdigest(), tiles=tiles)
 
 

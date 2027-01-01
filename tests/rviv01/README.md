@@ -8,7 +8,7 @@ A skipped full call still costs one unit for visiting the pair and one unit for 
 
 ## Focused reproduction
 
-Use the project's Node 24.24.0 toolchain and both Playwright browsers outside the export. Run from the maintained root or the extracted Source folder. Supply the trusted RFX-02 HTML via REF for before/after tests. The two independent pins are checked before executing either editor. Optional additional archived inputs are selected by RVIV_AURELIS and RVIV_CROWN. CHROMIUM may point to a local executable.
+Use the project's Node 24.24.0 toolchain and Playwright Chromium outside the export. Run from the maintained root or the extracted Source folder. Supply the trusted RFX-02 HTML via REF for before/after tests. The two independent pins are checked before executing either editor. Optional additional archived inputs are selected by RVIV_AURELIS and RVIV_CROWN. CHROMIUM may point to a local executable.
 
 ```sh
 set -eu
@@ -18,8 +18,8 @@ app=artifacts/preview/MappoStudio-RVIV-01.html
 pin=$(node -p "require('./tests/rviv01/reference.json').sha256")
 node --expose-internals tests/rviv01/terrain.cjs "$app"
 node --expose-internals tests/batch11/world.cjs "$app" "$pin"
-node tests/rviv01/controls.cjs "$app" firefox handoff
-for browser in firefox chromium
+node tests/rviv01/controls.cjs "$app" chromium handoff
+for browser in chromium
 do
   node tests/rviv01/controls.cjs "$app" "$browser" labels
   node tests/rviv01/controls.cjs "$app" "$browser" reload
@@ -32,7 +32,7 @@ Use the following additional comparisons with the prior editor. Keep scored timi
 node --expose-internals tests/rviv01/compare.cjs "$REF" "$app" timing West Old Fernford Small
 node --expose-internals tests/rviv01/compare.cjs "$REF" "$app" profile West Old
 node --expose-internals tests/rviv01/compare.cjs "$REF" "$app" verify Fernford Small Old West
-for browser in firefox chromium
+for browser in chromium
 do
   node tests/rviv01/pixels.cjs "$REF" "$app" "$browser"
   node tests/rviv01/interleave.cjs "$REF" "$app" "$browser" A

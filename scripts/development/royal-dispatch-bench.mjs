@@ -1,3 +1,4 @@
+import {requireSupportedBrowser, chromiumExecutable} from './native-browser-policy.mjs';
 // External driver. Usage: fixtureDir baseline.html pilot.html browser mode output pairs
 import {readFileSync,appendFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -12,6 +13,7 @@ const combined=process.argv[9]==='combined',regional=process.argv[12];
 const region=combined||process.argv[9]==='region';
 const follow=region||process.argv[9]==='display',prior=process.argv[10];
 const [dir,entry,pilot,engine,mode,out,n='10']=process.argv.slice(2);
+requireSupportedBrowser(engine);
 const art=region&&process.argv[11]==='art';
 const {record,bytes}=loadScene(dir,art?'illustrated':'connected'),doc=JSON.parse(bytes);
 const q=art?{targetId:record.actions[0],dx:0,dy:0.5}:record.actions[0],target=doc.project.world.entities.find(e=>e.id===q.targetId).geometry.transform;
@@ -22,8 +24,8 @@ if(combined)assert.equal(rdRegionBuild(readFileSync(entry,'utf8')),readFileSync(
 assert.equal((combined?rdCombinedBuild:region?rdRegionBuild:follow?rdDisplayBuild:rdBuild)(readFileSync(entry,'utf8')),readFileSync(pilot,'utf8'));
 assert(!existsSync(out)&&['direct','edit'].includes(mode)&&Number.isInteger(+n)&&+n>0);
 const log=row=>appendFileSync(out,JSON.stringify(row)+'\n');
-const type=(await import('playwright'))[engine];
-const browser=await type.launch({headless:true,...(engine==='chromium'&&process.env.RS08_CHROMIUM?{executablePath:process.env.RS08_CHROMIUM}:{})});
+const type=(await import('playwright')).chromium;
+const browser=await type.launch({headless:true,...(chromiumExecutable(process.env.RS08_CHROMIUM)?{executablePath:process.env.RS08_CHROMIUM}:{})});
 const faults=[],pages={};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const time=()=>performance.now();

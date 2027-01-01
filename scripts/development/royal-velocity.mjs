@@ -1,3 +1,4 @@
+import {requireSupportedBrowser, chromiumExecutable} from './native-browser-policy.mjs';
 // node scripts/development/royal-velocity.mjs chromium fixtures out.jsonl 10 entry.html candidate.html
 // Fixtures are the eight frozen chromium-*.json saves from RCV-12.
 import assert from 'node:assert/strict';
@@ -5,13 +6,14 @@ import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 
 const [engine,fixtures,out,count,...files]=process.argv.slice(2);
+requireSupportedBrowser(engine);
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const builds=files.map(file=>({url:pathToFileURL(resolve(file)).href,sha:hash(readFileSync(file))}));
 assert(builds.length>=1&&builds.length<=2&&Number.isInteger(+count)&&+count>0);
-const browser=await ({chromium,firefox})[engine].launch({executablePath:process.env.RV_BROWSER||undefined});
+const browser=await chromium.launch({executablePath:chromiumExecutable(process.env.RV_BROWSER)});
 const scenes=['capital','hamlet','township','metropolis','sparse','irregular','connected','illustrated'];
 function observe(){
  const map=()=>document.getElementById('nw-map'),raf=requestAnimationFrame.bind(window);

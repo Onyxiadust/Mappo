@@ -1,7 +1,7 @@
 'use strict';
-const fs=require('node:fs'),pw=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
-const [file,map,engine='firefox']=process.argv.slice(2);
+const [file,map,engine='chromium']=process.argv.slice(2);
 const input=JSON.parse(fs.readFileSync(map)),url=pathToFileURL(file).href;
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const errors=[];
@@ -38,7 +38,7 @@ async function db(p,op){
  }),op);
 }
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  console.log(engine,b.version(),sha(fs.readFileSync(file)));
  const fresh=()=>b.newContext({offline:true,viewport:{width:1366,height:768},deviceScaleFactor:1.25});
  try{

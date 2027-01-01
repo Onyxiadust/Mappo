@@ -22,11 +22,8 @@ app=artifacts/preview/MappoStudio-RW-09.html
 pin=$(node -p 'require("./tests/rw09/reference.json").sha256')
 node --expose-internals tests/rw09/cache.cjs "$app" "$pin" --rw09
 mkdir ../motion-results
-for engine in firefox chromium
-do
-  python3 -Bu tests/rw09/first-motion.py "$engine" "$PREVIOUS" "../motion-results/old-$engine.json" --baseline
-  python3 -Bu tests/rw09/first-motion.py "$engine" "$app" "../motion-results/new-$engine.json" --rw09
-done
+python3 -Bu tests/rw09/first-motion.py "chromium" "$PREVIOUS" "../motion-results/old-chromium.json" --baseline
+python3 -Bu tests/rw09/first-motion.py "chromium" "$app" "../motion-results/new-chromium.json" --rw09
 ```
 
 The deterministic check runs the compiled camera code with a controlled event loop and mock canvases. It covers overview delivery, gestures that interrupt preparation, saved maps, timer fallback, the completed base, disposal, old worker messages and memory pressure.

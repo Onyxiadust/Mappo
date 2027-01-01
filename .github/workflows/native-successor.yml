@@ -109,7 +109,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      # Scout uses 23 test jobs plus one independent reference job. Grand retains 16.
+      # Scout uses 33 test jobs plus one independent reference job. Grand retains 16.
       max-parallel: 33
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -218,11 +218,11 @@ jobs:
         run: |
           source scripts/development/native-proof.sh
           case "$MAPPO_BROWSER_LANE" in
-            scout|scout-firefox) MAPPO_INACTIVE_TWO_K_OFFLOAD=1 proof_node scripts/development/native-browser-scout.mjs ;;
-            inactive-chromium|inactive-firefox) proof_node scripts/development/native-inactive-browser-worker.mjs "$MAPPO_BROWSER_LANE" ;;
+            scout) MAPPO_INACTIVE_TWO_K_OFFLOAD=1 proof_node scripts/development/native-browser-scout.mjs ;;
+            inactive-chromium) proof_node scripts/development/native-inactive-browser-worker.mjs "$MAPPO_BROWSER_LANE" ;;
             current-*|palette-rp10-*) proof_node scripts/development/native-current-worker.mjs "$MAPPO_BROWSER_LANE" ;;
             native-f-*) proof_node scripts/development/native-inactive-browser-worker.mjs "$MAPPO_BROWSER_LANE" ;;
-            coronation-chromium-*|coronation-firefox-*) proof_node scripts/development/native-inactive-browser-worker.mjs "$MAPPO_BROWSER_LANE" ;;
+            coronation-chromium-*) proof_node scripts/development/native-inactive-browser-worker.mjs "$MAPPO_BROWSER_LANE" ;;
             *) exit 1 ;;
           esac
       - name: Execute full same-run native browser harness
@@ -484,7 +484,7 @@ jobs:
         with:
           name: fast-route-${{ github.run_id }}-${{ needs.plan.outputs.plan_attempt }}
           path: fast-route
-      - name: Check the reconstructed runtime scope in both offline browsers
+      - name: Check the reconstructed runtime scope in offline Chromium
         env:
           MAPPO_PREVIEW_MODE: scout
           MAPPO_INACTIVE_TWO_K_OFFLOAD: '1'

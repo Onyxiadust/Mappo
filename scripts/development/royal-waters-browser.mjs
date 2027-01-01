@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {proveTerrainGestures} from './royal-elevation-browser.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {createHash} from 'node:crypto';
@@ -12,7 +13,7 @@ import {nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 export function watersBrowserInputs(){let n=960000;const h=nwCreateEditorHost({entropy:()=>String(++n).padStart(32,'0'),now:()=> '2026-12-07T00:00:00.000Z'});h.generate({preset:'small',seed:42,name:'Royal Waters'});const occupied=structuredClone(h.view().document),empty=structuredClone(occupied);empty.project.world.entities=[];empty.project.world.relations=[];empty.project.world.policies.rules=[];empty.project.world.policies.locks=[];return {occupied,empty,inputSha256:createHash('sha256').update(JSON.stringify({occupied,empty})).digest('hex')};}
 export function verifyWatersReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-rw02');for(const key of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[key],m[key]);assert(['chromium','firefox'].includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.applies,5);assert.equal(r.proofs.length,5);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-rw02');for(const key of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[key],m[key]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.applies,5);assert.equal(r.proofs.length,5);
  for(const flag of ['canvasLake','riverRoute','ocean','island','reshape','cancel','history','saveOpen','conflictAtomic'])assert.equal(r[flag],true);
  for(const proof of r.proofs){for(const [key,limit]of [['review',2000000],['apply',4000000]]){assert.equal(proof[key].success,true);assert.equal(proof[key].limit,limit);assert(proof[key].spent<=limit);}assert.equal(proof.independent.status,'passed');assert.equal(proof.independent.limit,6000000);assert(proof.independent.spent<=6000000);}
  assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
@@ -41,4 +42,4 @@ export async function qualifyWatersBrowser(browser,engine,directory='artifacts/n
   r.elapsedMs=performance.now()-start;verifyWatersReceipt(r,{...manifest,engine,inputSha256:inputs.inputSha256,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-waters-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_WATERS_BROWSER '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await writeFile(resolve(directory,'royal-waters-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(e.stack??e)},null,2));await page.screenshot({path:resolve(directory,'royal-waters-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2],types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await proveTerrainGestures(browser,engine,'artifacts/native-preview',watersBrowserInputs().empty);await qualifyWatersBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await proveTerrainGestures(browser,engine,'artifacts/native-preview',watersBrowserInputs().empty);await qualifyWatersBrowser(browser,engine);}finally{await browser.close();}}

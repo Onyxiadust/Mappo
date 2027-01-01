@@ -12,27 +12,23 @@ This is a local, offline MappoStudio 0.4.0-dev preview for Schema 12. The releas
 
 ## Reproduction
 
-Use Node 24, Playwright with Firefox and Chromium, and @napi-rs/canvas. CHROMIUM may select the local executable. Set BEFORE to a verified RVX-10 standalone file and OUT to an empty result directory. The supplied rollback patch can produce the earlier source in a separate copy. Run timing pairs serially on a quiet host.
+Use Node 24, Playwright with Chromium, and @napi-rs/canvas. CHROMIUM may select the local executable. Set BEFORE to a verified RVX-10 standalone file and OUT to an empty result directory. The supplied rollback patch can produce the earlier source in a separate copy. Run timing pairs serially on a quiet host.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RVXI-10.html
 for test in taps wide mountain pose pan modes; do
-  for browser in firefox chromium; do
-    node tests/rvxi10/$test.cjs "$browser" "$BEFORE" "$OUT/$test-before-$browser.json"
-    node tests/rvxi10/$test.cjs "$browser" "$app" "$OUT/$test-verified-$browser.json"
-  done
+  node tests/rvxi10/$test.cjs "chromium" "$BEFORE" "$OUT/$test-before-chromium.json"
+  node tests/rvxi10/$test.cjs "chromium" "$app" "$OUT/$test-verified-chromium.json"
 done
 node tests/rvxi10/compare.cjs "$OUT"
 for test in surfaces camera habitat; do
   node tests/rvxi10/$test.cjs "$BEFORE" "$app"
 done
 node tests/rvxi10/recorder.cjs "$app"
-for browser in firefox chromium; do
-  node tests/rvxi10/interaction.cjs "$browser" "$app"
-  node tests/rvxi10/browser.cjs "$browser" "$app"
-done
+node tests/rvxi10/interaction.cjs "chromium" "$app"
+node tests/rvxi10/browser.cjs "chromium" "$app"
 ```
 
 Taps time ten successive 0.01 m steps on the western High Pass mountain at 1.23× on a 2046 × 998 viewport at 125% scale. They include input settling through enabled Apply. Royal Watch separately measures each review interval. Wide and mountain check 60 intervals each at 1.23× and 3.09×. Pose checks 60 wheel intervals and exact restored pixels. Pan measures 16 wide pointer reversals at 3.08× including two frame callbacks per command and automation overhead. Its duration is not a single-frame time. These synthetic fixtures approximate the supplied RVX-10 diagnostics. No user map, machine or exact gesture sequence is assumed.

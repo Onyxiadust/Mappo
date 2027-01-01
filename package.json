@@ -32,7 +32,12 @@
     "verify:history": "node scripts/development/rrs/build.mjs --verify",
     "build:preview": "node scripts/development/consolidation/build.mjs --preview",
     "verify:preview": "node scripts/development/consolidation/build.mjs --preview --verify",
-    "pack:preview": "node scripts/development/consolidation/package.mjs"
+    "pack:preview": "node scripts/development/consolidation/package.mjs",
+    "build:rox": "node scripts/development/consolidation/build.mjs --rox",
+    "verify:kernel": "node rox/kernel.mjs --check",
+    "verify:trial": "node rox/verify-trial.mjs",
+    "test:rox": "node tests/rox01/ci.mjs",
+    "verify:rox": "node scripts/development/consolidation/build.mjs --rox --verify"
   },
   "engines": {
     "node": ">=22"

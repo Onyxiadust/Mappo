@@ -1,5 +1,7 @@
 # RW-10 · Full detail after camera movement
 
+For the [current editor](../rst17/README.md), run `bash tests/rco08/ci.sh zoom-chromium`. It runs first movement, settling, priority and artwork directly on the selected preview. The latter three standalone commands take `--current`. The archived examples below require their original source and matching HTML files.
+
 When a pan or zoom ends in the live Artistic relief editor, MappoStudio first tries the existing camera caches. If a fresh drawing is necessary, the motion artwork stays visible while [restore.js](../../src/consolidation/camera/travel/restore.js) prepares the new view. Moving again invalidates the old request. Only the current scene and camera can publish a finished image. The regular presentation path handles cropping, labels, overlays and picking. No redraw or motion buffer is saved with the project.
 
 The [map worker](../../src/consolidation/camera/travel/worker.js) uses the native full-detail renderer. The latest camera request takes priority over the next overview tile. An in-flight paint can finish, but its obsolete bitmap is closed. The first request can wait behind a busy tile. Restored views have their own in-memory cache of up to four images with a combined target of 12 million pixels. One larger view of up to 16.6 million pixels can occupy the cache alone. Scene and appearance changes dispose of these images. The 8192-pixel overview and the RW-09 movement cache keep their existing limits.
@@ -8,7 +10,7 @@ A small clip test compares the browser's canvas implementations. When they diffe
 
 ## Reproduce
 
-To recreate this historical checkpoint, use the RW-10 source package. For the current preview see [RW-12](../rw12/README.md). [RW-11](../rw11/README.md) covers camera priority. The current test runner accepts `--rw10` with the RW-10 editor and its original RW-09 reference.
+To recreate this historical checkpoint, use the RW-10 source package. [RW-11](../rw11/README.md) covers camera priority. The current test runner accepts `--rw10` with the RW-10 editor and its original RW-09 reference.
 
 Use Node 24.24.0 and the [offline preview environment](../rco08/README.md). Run from the source root. Use fresh output paths. PREVIOUS points to the verified RW-09 editor and REFERENCES to the directory of RCO-08 zoom baseline reports. The historical files are comparison inputs only.
 
@@ -27,18 +29,15 @@ node --expose-internals tests/rw10/restore.cjs "$app" "$pin"
 out=../redraw-results
 mkdir "$out"
 node --expose-internals tests/rw06/geometry.cjs "$app" "$pin" "$out/geometry.json"
-for engine in firefox chromium
-do
-  python3 -Bu tests/rw10/settle.py "$engine" "$PREVIOUS" "$out/previous-$engine.json" --baseline
-  python3 -Bu tests/rw10/settle.py "$engine" "$app" "$out/settle-$engine.json" --reference "$out/previous-$engine.json"
-  python3 -Bu tests/rw09/first-motion.py "$engine" "$app" "$out/first-$engine.json"
-  python3 -Bu tests/rw02/zoom.py "$engine" "$app" "$pin" "$out/zoom-$engine.json" --reference "$REFERENCES/baseline-$engine.json"
-done
-python3 -Bu tests/rw04/startup.py firefox "$app" "$out/launch-firefox.json" --blocked
+python3 -Bu tests/rw10/settle.py "chromium" "$PREVIOUS" "$out/previous-chromium.json" --baseline
+python3 -Bu tests/rw10/settle.py "chromium" "$app" "$out/settle-chromium.json" --reference "$out/previous-chromium.json"
+python3 -Bu tests/rw09/first-motion.py "chromium" "$app" "$out/first-chromium.json"
+python3 -Bu tests/rw02/zoom.py "chromium" "$app" "$pin" "$out/zoom-chromium.json" --reference "$REFERENCES/baseline-chromium.json"
+python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-idle.json" --blocked
 python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-chromium.json"
-python3 -Bu tests/rw05/pan.py firefox "$app" "$out/pan-firefox.json"
+python3 -Bu tests/rw05/pan.py chromium "$app" "$out/pan-chromium.json"
 python3 -Bu tests/rw05/layers.py chromium "$app" "$out/layers-chromium"
-python3 -Bu tests/rw06/loaded.py firefox "$app" "$out/loaded-firefox"
+python3 -Bu tests/rw06/loaded.py chromium "$app" "$out/loaded-chromium"
 ```
 
 In the source handoff, Evidence/browser includes the two previous-editor reports and the zoom baselines. Use those as references on matching browser versions. The editor builds without historical HTML. See the preview guide for full-checkout tests that require archived references.

@@ -2,13 +2,15 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
+import runpy
 import re
 import subprocess
 import tempfile
 
 from playwright.sync_api import sync_playwright
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[1]/'rdg05/browser_policy.py'))
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKER_OBSERVER = ROOT / 'tests/rco01/workers/observe.js'
@@ -69,6 +71,11 @@ def require(ok, reason):
         raise RuntimeError(reason)
 
 
+def launch(pw, engine):
+    require(engine == 'chromium', 'Unsupported browser')
+    return BROWSER_POLICY['launch'](pw.chromium)
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -101,10 +108,8 @@ def exercise(browser, path, report, expected, reference):
     try:
         response = page.goto(url)
         require(page.url == url, 'Document redirected')
-        # Firefox does not always expose the navigation body on file URLs.
-        if browser.browser_type.name == 'chromium':
-            report['responseSha256'] = digest(response.body())
-            require(report['responseSha256'] == report['sha256'], 'Page bytes changed')
+        report['responseSha256'] = digest(response.body())
+        require(report['responseSha256'] == report['sha256'], 'Page bytes changed')
         loaded = page.evaluate(LOADED)
         require(loaded['scriptSha256'] == report['expectedScriptSha256'], 'Wrong running script')
         require(page.evaluate("""() => typeof window.__rco02?.automaticGround === 'function' &&
@@ -184,10 +189,7 @@ def run(args, report):
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         path = Path(folder).resolve() / 'pilot.html'
         path.write_bytes(data)
-        opts = {'executable_path': os.getenv(args.browser.upper())}
-        if args.browser == 'chromium':
-            opts['args'] = ['--disable-gpu', '--disable-dev-shm-usage']
-        browser = getattr(pw, args.browser).launch(**opts)
+        browser = launch(pw, args.browser)
         report['version'] = browser.version
         try:
             exercise(browser, path, report, expected, reference)
@@ -199,7 +201,7 @@ def run(args, report):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('browser', choices=['firefox', 'chromium'])
+    parser.add_argument('browser', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('sha256')
     parser.add_argument('reference', type=Path)

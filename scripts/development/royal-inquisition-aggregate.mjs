@@ -1,3 +1,6 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
+import {verifyNativePreview} from './native-playable.mjs';
+import {verifyNativeRuntime} from './native-browser-runtime.mjs';
 // Same-run coverage gate; missing, duplicate or incomplete lane evidence fails closed.
 import {mkdir,readFile,writeFile,readdir,copyFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -15,9 +18,15 @@ const p=plan(profile),dir='artifacts/royal-inquisition',root='inquisition-lanes'
 if(!/^[a-f0-9]{40}$/.test(source??'')||!/^\d+$/.test(run??'')||attempt!=='1')throw Error('Exact hosted investigation required');
 await mkdir(dir,{recursive:true});
 const errors=[],engine={version:3,source,profile,plannedScenarios:p.count,randomStepsPerScenario:p.steps,chainStepsPerScenario:p.steps/2,cases:[],failures:[],refusals:[],work:[],sensitivity:[],urban:[],coverage:{reversible:{},chain:{},network:{},presets:{}},lanes:[]};
-const browser={version:3,source,profile,plannedCases:p.browserCount*2,keyTrialsPerCase:p.keyTrials,cases:[],lanes:[]};
+const manifest=await verifyNativePreview();
+const browser={version:4,source,profile,runId:run,attempt,sha256:manifest.sha256,
+ plannedCases:p.browserCount*SUPPORTED_BROWSERS.length,keyTrialsPerCase:p.keyTrials,cases:[],lanes:[]};
 const fail=(label,message)=>errors.push({label,message}),seen=new Set(),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]??0),0);
-for(const [kind,lanes] of [['engine',p.engine],['browser',p.browsers]]){
+const inventory=[['engine',p.engine],['browser',p.browsers]];
+const expectedFolders=inventory.flatMap(([kind,lanes])=>lanes.map(({lane})=>
+ 'inquisition-'+run+'-'+attempt+'-'+kind+'-'+lane)).sort();
+if(!equal((await readdir(root)).sort(),expectedFolders))fail('browser inventory','Unexpected or missing investigation lanes');
+for(const [kind,lanes] of inventory){
  for(const lane of lanes){
   const label=kind+'-'+lane.lane,folder=join(root,'inquisition-'+run+'-'+attempt+'-'+label),dest=kind==='engine'?engine:browser;
   let names=[];
@@ -27,19 +36,25 @@ for(const [kind,lanes] of [['engine',p.engine],['browser',p.browsers]]){
    if(exit!=='0')fail(label,'Process exit '+exit);
    const r=JSON.parse(await readFile(join(folder,kind+'-report.json'),'utf8'));
    if(r.source!==source||r.profile!==profile||r.lane!==lane.lane||!equal(r.assignedCases,lane.cases))throw Error('Report identity differs from plan');
-   if(kind==='browser'&&r.engine!==lane.engine)throw Error('Browser identity differs from plan');
+   if(kind==='browser'){
+    if(r.version!==3||r.runId!==run||r.attempt!==attempt||r.sha256!==manifest.sha256||
+     r.engine!==lane.engine||r.keyTrialsPerCase!==p.keyTrials||r.plannedCases!==lane.cases.length)
+     throw Error('Browser identity differs from plan');
+    verifyNativeRuntime(r.runtime);
+   }
    if(!Array.isArray(r.cases))throw Error('Missing case records');
    const cases=new Set();
    for(const row of r.cases){
     if(!lane.cases.includes(row.case)||cases.has(row.case)||!['passed','failed'].includes(row.status))throw Error('Invalid or duplicate case');
     cases.add(row.case);
     if(kind==='engine'&&(row.seed!==seedFor(row.case)||row.preset!==presetFor(row.case)))throw Error('Case seed/preset differs from plan');
-    if(kind==='browser'&&(row.engine!==lane.engine||row.seed!==42+row.case*7919))throw Error('Mounted case identity differs');
+    if(kind==='browser'&&(row.engine!==lane.engine||row.seed!==42+row.case*7919||row.skip||row.skipped||row.todo))throw Error('Mounted case identity differs');
    }
    if(cases.size!==lane.cases.length||!r.summary)fail(label,'Incomplete cases or final summary');
    if(r.cases.some(x=>x.status!=='passed'))fail(label,'One or more cases failed');
    dest.cases.push(...r.cases);
    const info={lane:lane.lane,assigned:lane.cases,exit,completed:cases.size,summary:r.summary??null};
+   if(kind==='browser')info.runtime=r.runtime;
    if(kind==='engine'){
     try{info.progress=JSON.parse(await readFile(join(folder,'engine-progress.json'),'utf8'));}catch{}
     engine.failures.push(...r.failures);engine.refusals.push(...r.refusals);engine.work.push(...r.work);
@@ -534,7 +549,7 @@ for(const [kind,lanes] of [['engine',p.engine],['browser',p.browsers]]){
    }else if(!r.summary||r.summary.failed||r.summary.committed+r.summary.canceled!==lane.cases.length*p.keyTrials)fail(label,'Mounted coverage gate');
    dest.lanes.push(info);
   }catch(e){fail(label,String(e.message));}
-  for(const name of names.filter(n=>/^(?:engine-\d+-(?:initial|failure|refusal-\d+|urban-\d+-(?:initial|failure))\.mappo\.json|(?:chromium|firefox)-\d+-failure\.(?:png|mappo\.json))$/.test(n))){
+  for(const name of names.filter(n=>/^(?:engine-\d+-(?:initial|failure|refusal-\d+|urban-\d+-(?:initial|failure))\.mappo\.json|chromium-\d+-failure\.(?:png|mappo\.json))$/.test(n))){
    if(seen.has(name)){fail(label,'Duplicate evidence '+name);continue;}seen.add(name);await copyFile(join(folder,name),join(dir,name));
   }
  }

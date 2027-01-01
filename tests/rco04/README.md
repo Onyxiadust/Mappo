@@ -16,7 +16,7 @@ The original profile remains independently reproducible. The new profile selects
 
 ## Rebuild and test
 
-Use Linux, Node 24.24.0 with its bundled Acorn 8.19.0, Git, Python 3.12 with assertions, @napi-rs/canvas 0.1.100, Pillow 13.0.0, Playwright 1.62.0 and its Chromium and Firefox browsers. See ../rco01/README.md for dependency setup. The browser drivers accept CHROMIUM and FIREFOX executable overrides. The in-memory comparisons execute trusted editor code. Browser checks open unmodified, hash-checked HTML.
+Use Linux, Node 24.24.0 with its bundled Acorn 8.19.0, Git, Python 3.12 with assertions, @napi-rs/canvas 0.1.100, Pillow 13.0.0, Playwright 1.62.0 and its Chromium browser. See ../rco01/README.md for dependency setup. The browser drivers accept CHROMIUM executable overrides. The in-memory comparisons execute trusted editor code. Browser checks open unmodified, hash-checked HTML.
 
 Run these commands from a clean project root. Make a second independent copy at ../Source-B before creating any outputs. Use new evidence paths for each run.
 
@@ -56,15 +56,12 @@ do
 done
 node --expose-internals "$T/ownership.cjs" "$C" "$H" "$E/compare.json" "$E/ownership.json"
 python3 -Bu "$T/controls.py" "$D" "$E/controls.json"
-for engine in firefox chromium
-do
-  python3 -Bu "$T/browser.py" "$engine" "$J" "$L" "$E/history-$engine.json"
-  python3 -Bu "$T/browser.py" "$engine" "$C" "$H" "$E/direct-$engine.json"
-  python3 -B "$T/browser_compare.py" "$E/history-$engine.json" "$E/direct-$engine.json" "$H" "$E/paired-$engine.json"
-  python3 -Bu tests/rco03/browser.py "$engine" "$J" "$L" "$E/workers-history-$engine.json"
-  python3 -Bu tests/rco03/browser.py "$engine" "$C" "$H" "$E/workers-direct-$engine.json"
-done
-python3 -Bu "$T/tiles.py" "$C" "$H" "$E/direct-firefox.json" "$E/tiles.json"
+python3 -Bu "$T/browser.py" "chromium" "$J" "$L" "$E/history-chromium.json"
+python3 -Bu "$T/browser.py" "chromium" "$C" "$H" "$E/direct-chromium.json"
+python3 -B "$T/browser_compare.py" "$E/history-chromium.json" "$E/direct-chromium.json" "$H" "$E/paired-chromium.json"
+python3 -Bu tests/rco03/browser.py "chromium" "$J" "$L" "$E/workers-history-chromium.json"
+python3 -Bu tests/rco03/browser.py "chromium" "$C" "$H" "$E/workers-direct-chromium.json"
+python3 -Bu "$T/tiles.py" "$C" "$H" "$E/direct-chromium.json" "$E/tiles.json"
 python3 -B "$T/check_evidence.py" "$E"
 ```
 

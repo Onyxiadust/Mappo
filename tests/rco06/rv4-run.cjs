@@ -37,6 +37,13 @@ switch(name){
  case 'travel-check':
   binding('extract','key=>selected.parts[key]');
   replace('source.slice(start,end)','selected.travel');
+  if(selected.documentCopy){
+   // Observe the real world and foreground blits in place of the old DOM
+   // presenter callback. Keep all original geometry and model assertions.
+   replace('presentLayer(i,x,y,scale,w,h,below){','copied(i,x,y,scale,w,h,below){');
+   const render='api.show(c,{scene,view},{...opts,motion,...over})';
+   replace(render,'if(over.copied)observeCopy(c,near,api.sheets.get(c).world,over.copied,()=>'+render+');else '+render);
+  }
   break;
  case 'base-check':
   binding('code','selected.code');
@@ -72,7 +79,24 @@ function assertions(text){
  }});
  return calls;
 }
+function observeCopy(ctx,near,world,copied,draw){
+ const images=[],original=ctx.drawImage;
+ ctx.drawImage=function(...args){
+  const {a,b,c,d,e,f}=this.getTransform();
+  assert.deepEqual([a,b,c,d,e,f],[1,0,0,1,0,0]);
+  images.push(args);
+  return original.apply(this,args);
+ };
+ try{draw()}finally{ctx.drawImage=original}
+ assert.equal(images.length,2);
+ assert.equal(images[0][0],world.surface);
+ const [image,left,top,width,height]=images[1];
+ assert.equal(image,near.surface);
+ const scale=width/near.w;
+ assert.equal(scale,height/near.h);
+ copied(near,-left/scale,-top/scale,scale,ctx.canvas.width,ctx.canvas.height,images[0][0]);
+}
 const before=assertions(source);
 assert(before.length>0);
 assert.deepEqual(assertions(code),before);
-compileFunction(code,['require','__dirname','selected'],{filename:file})(require,dir,selected);
+compileFunction(code,['require','__dirname','selected','observeCopy'],{filename:file})(require,dir,selected,observeCopy);

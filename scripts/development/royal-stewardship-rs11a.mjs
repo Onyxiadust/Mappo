@@ -1,6 +1,7 @@
+import {requireSupportedBrowser} from './native-browser-policy.mjs';
 // Offline RS-11A comparison. Capture whole-canvas RGBA and ordered picker
-// rows on the same Chromium or Firefox version for both builds.
-import {chromium,firefox} from 'playwright';
+// rows on the same Chromium version for both builds.
+import {chromium} from 'playwright';
 import {readFileSync,appendFileSync,existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -9,11 +10,12 @@ import {rcv04Fixture} from './royal-canvas-rcv04.mjs';
 import {hash,loadScene} from './royal-stewardship-rs08-fixtures.mjs';
 
 const [dir,entry,html,engine,output,scope='all']=process.argv.slice(2);
+requireSupportedBrowser(engine);
 assert(!existsSync(output),'Choose a new output file');
 const path=[entry,html],sha256=path.map(f=>hash(readFileSync(f)));
 assert.equal(sha256[0],'f86a397242fa917f888c78b8b0f11968b9578a2a01150434e263da5a681cc401');
 assert.notEqual(sha256[1],sha256[0]);
-const browser=await ({chromium,firefox})[engine].launch(),failures=[];
+const browser=await chromium.launch(),failures=[];
 const record=x=>appendFileSync(output,JSON.stringify(x)+'\n');
 record({engine,version:browser.version(),sha256});
 async function fresh(file,dpr=1){

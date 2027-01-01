@@ -1,13 +1,15 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Q07/Q11 on the real offline HTML. No test-only application hooks.
 import assert from 'node:assert/strict';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {rs06City} from './royal-stewardship-rs06-city.mjs';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const city=rs06City(),ids=city.project.world.entities.map(e=>e.id),targetId=ids[5];
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch({headless:true});
  try{
   const page=await browser.newPage({offline:true,viewport:{width:1440,height:960}});

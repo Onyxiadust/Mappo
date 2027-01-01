@@ -7,9 +7,9 @@ const {pathToFileURL}=require('node:url');
 const [file,engine]=process.argv.slice(2),pin=require('./reference.json').sha256;
 const check=()=>assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),pin);
 check();
-assert(['chromium','firefox'].includes(engine));
+assert.equal(engine,'chromium');
 (async()=>{
- const browser=await require('playwright')[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const errors=[];
  try{
   const p=await browser.newPage({offline:true,viewport:{width:1440,height:900}});

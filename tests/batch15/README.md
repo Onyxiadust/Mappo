@@ -14,7 +14,6 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-BATCH-15.html
 pin=$(node -p 'require("./tests/batch15/reference.json").sha256')
 node --expose-internals tests/batch15/world.cjs "$app" "$pin"
-node --expose-internals tests/batch15/browser.cjs "$app" "$pin" firefox
 node --expose-internals tests/batch15/browser.cjs "$app" "$pin" chromium
 ```
 
@@ -29,4 +28,4 @@ node --expose-internals tests/batch15/browser.cjs "$app" "$pin" chromium
 | GEO-13 | Check the pending 4.5 m proposal while the road and deck remain 4 m. Exercise both Cancel and Apply. |
 | GEO-15 | Verify the slider, number and archived millimetres after arrow keys, Plus and direct entry at fractional elevations. |
 
-The full checkout also tests bridge lifecycle and handle geometry. The three direct suites are batch15-placement, batch15-cards-firefox and batch15-cards-chromium. The touch cases use browser emulation.
+The full checkout also tests bridge lifecycle and handle geometry. The two direct suites are batch15-placement and batch15-cards-chromium. The touch cases use browser emulation.

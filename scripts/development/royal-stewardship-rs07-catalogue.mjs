@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Independent requirements, never inferred from the set of returned files.
 import assert from 'node:assert/strict';
 import cases from './royal-stewardship-rs07-cases.json' with {type:'json'};
@@ -10,7 +11,7 @@ import {RP10_LANES,RP10_ACTIONS} from './royal-palette-rp10-browser.mjs';
 import {RP10_PRESSURE,RP10_NEGATIVES} from './royal-palette-rp10-supplement.mjs';
 
 export const keyOf=r=>[r.tier,r.engine,r.feature,r.scenario].join('/');
-const engines=['chromium','firefox'];
+const engines=SUPPORTED_BROWSERS;
 const refusal=new Set(['invalidPreserved','invalidAtomic','collisionRefusal','refusal','liveOwnerRefusal',
  'interiorEndRefusal','boundsRefusal','wetRefusal','widgetRefusal','conflictAtomic','invalidImport',
  'invalidMoveRefused','staleFile','staleImport','staleSession','packDefaultsStale','oldReaderRefusal','cancelAndInvalidAtomic','staleRead','staleSelection','stale','invalid','unknown','scaleError']);
@@ -41,7 +42,7 @@ export async function catalogue(){
   };
  }
  for(const engine of engines){
-  const session=engine==='firefox'?'scout-firefox':'scout';
+  const session='scout';
   const api='current-api-'+engine,law='current-law-'+engine,blockers='current-blockers-'+engine;
   const scout=(lane,stem,feature=stem)=>family('scout',engine,lane,stem+'-'+engine+'.json',feature);
   for(const part of ['gestures','survey','coast','legacy','watershed','mountains','embassy'])

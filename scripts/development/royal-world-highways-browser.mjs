@@ -86,7 +86,7 @@ export async function qualifyHighwayBrowser(browser,engine,directory){
   await load(JSON.stringify(river));
   await a('places').waitFor({state:'visible'});await ready();
   assert.match(await a('region-result').innerText(),/37 of 37 linked/);
-  // Compare actual route geometry across Node, Firefox and Chromium.
+  // Compare actual route geometry across Node and Chromium.
   const routes=doc=>norm(doc.world.entities.filter(e=>['road','junction','bridgeSpan'].includes(e.kind)));
   const wet=await page.evaluate(text=>JSON.parse(Mappo.world.previewLandscape({text}).archive).project,await save());
   assert.equal(routes(wet),routes(reference));

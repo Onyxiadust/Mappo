@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Single-building and batch routes. Use the native editor as an independent
 // oracle, including the allocation high-water marks retained by Undo.
 import assert from 'node:assert/strict';
@@ -12,13 +13,13 @@ const env=process.env,[engine,route]=process.argv.slice(2),out='artifacts/rd04d'
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
 const large=route.startsWith('rotate-'),batch=large||route.startsWith('batch-'),mode=large?'rotate':route.replace(/^batch-/,'');
-assert(['firefox','chromium'].includes(engine)&&(batch?['move','rotate','resize','copy','delete']:['resize','copy','delete']).includes(mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&(batch?['move','rotate','resize','copy','delete']:['resize','copy','delete']).includes(mode));
 mkdirSync(out,{recursive:true});
 const log=row=>appendFileSync(out+'/events.jsonl',JSON.stringify(row)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',standard=readFileSync(entry,'utf8');
 const html=rdAuthorityBuild(standard),candidate=out+'/pilot.html';writeFileSync(candidate,html);
 const hash=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const doc=waters2kInputs().document,buildings=doc.project.world.entities.filter(e=>e.kind==='building');
 const target=buildings.at(-1),id=target.id,t=target.geometry.transform;
 const meta={engine,mode,version:browser.version(),source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,
@@ -91,7 +92,7 @@ async function sample(build,round,text,q,probe=false){
   const base=await digest();
   if(probe){
    // Handle the expected native refusal inside the browser. An uncaught
-   // rejection of an async Playwright evaluation is also a Firefox pageerror.
+   // rejection of an async Playwright evaluation can also produce a pageerror.
    const result=await page.evaluate(async({q,worker})=>{
     if(!worker){
      try{Mappo.edit.preview(q);}

@@ -204,7 +204,7 @@ assert(mountSource.bytes.toString().includes(after.source.slice(replay.start,rep
 // Compare each scoped provider to the emitted declaration as well as
 // checking its enclosing function in the top-level inventory.
 for(const [path,parent,keys,pin] of [
-  ['camera/navigation/queue.js','nwMountPreview',['scrollPace','mapFrames'],candidate.cameraQueue],
+  ['camera/navigation/queue.js','nwMountPreview',['mapFrames'],candidate.cameraQueue],
   ['landscape/forest/admission.js','nwCreatePreviewHost',
    ['decodeForOpen','scatterDocument','scatterHistoryEntry'],candidate.forestAdmission],
   ['decorations/editor/placement.js','nwMountPreview',['mountDecorPlacement','decorations'],candidate.decorPlacement],

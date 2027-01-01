@@ -15,7 +15,7 @@ This is the approved Royal Diversity D15 extension to the Schema 12 preview. The
 
 ## Local checks
 
-Run from the source directory using Node 24.24.0. The two browser commands also require Playwright with its browser binaries. An installed Chromium can be selected with the CHROMIUM environment variable. The Studio comparison requires @napi-rs/canvas 0.1.100.
+Run from the source directory using Node 24.24.0. The browser command also requires Playwright with Chromium. An installed Chromium can be selected with the CHROMIUM environment variable. The Studio comparison requires @napi-rs/canvas 0.1.100.
 
 ```sh
 set -eu
@@ -26,12 +26,10 @@ pin=$(node -p 'require("./tests/rdg07/reference.json").sha256')
 for test in rdg07/storage rdg07/props rdg06b/scatter; do
   node --expose-internals "tests/$test.cjs" "$app" "$pin"
 done
-for engine in firefox chromium; do
-  node tests/rdg07/browser.cjs "$app" "$pin" "$engine"
-done
+node tests/rdg07/browser.cjs "$app" "$pin" "chromium"
 out=$(mktemp -d)
 node --expose-internals tests/rw15/generation.cjs "$app" "$out/generation.json"
 node --expose-internals tests/rw15/studio.cjs "$app" "$out/studio.json"
 ```
 
-The Wildmere comparison starts both edit paths from the same saved world. It moves the same automatic item by 0.125 m and compares the edit with an explicit full snapshot, including the exact positions of every untouched item. Newly generated world IDs can change the count of surrounding props. The required record increase is always one for the single move. The full checkout schedules the props, props-firefox and props-chromium suites independently.
+The Wildmere comparison starts both edit paths from the same saved world. It moves the same automatic item by 0.125 m and compares the edit with an explicit full snapshot, including the exact positions of every untouched item. Newly generated world IDs can change the count of surrounding props. The required record increase is always one for the single move. The full checkout schedules the props and props-chromium suites independently.

@@ -3,7 +3,7 @@
 Use a fresh disposable Schema 12 city and a separate copy of any important save. Record the exact artifact commit, browser, viewport, seed/archive, and settings. Baseline 61e56e739c3d00b592b8cae4d00b0a6b1cb8c3ad; owner inspection remains **pending**. This checklist is not a claim of successful manual QA.
 
 ## 1 — Workspace and selection
-- [ ] Open the exact qualified HTML offline in Firefox; generate a city and roads-only playground.
+- [ ] Open the qualified HTML offline in Chromium. Generate a city and a roads-only playground.
 - [ ] Select a building, parcel, road, junction, region and settlement individually; confirm immediate inspector/transform feedback.
 - [ ] Shift-select and deselect multiple roots; cycle overlapping objects with C and contextual menu.
 - [ ] Confirm primary actions are accessible and secondary commands appear in More commands; verify no controls become inaccessible.
@@ -46,7 +46,7 @@ Use a fresh disposable Schema 12 city and a separate copy of any important save.
 - [ ] Undo/redo successful transformations, ring edits, replication and topology edits.
 - [ ] Save, reopen, verify identities, holes, rotations, roads, access state and administrative links.
 - [ ] Cancel unfinished drafts, check that Save native exports accepted state only. Attempt older-schema import using a disposable city; it must refuse.
-- [ ] Repeat representative cases in Chromium and at the intended ultrawide layout; record any obscured controls or inaccessible commands.
+- [ ] Repeat representative cases in a laptop window and on an ultrawide display. Record obscured controls or inaccessible commands. For desktop changes, repeat the file and recovery checks in the packaged Electron app using a disposable profile.
 
 ## Finding record
 

@@ -1,0 +1,2 @@
+# Historical ledger hashes are over the original LF file bytes.
+*.txt text eol=lf

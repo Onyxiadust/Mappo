@@ -2,13 +2,13 @@
 
 [Reference](reference.md) · [Manifest](manifest.json) · [Integration guide](integration.md)
 
-Use the nested terraces example below with an empty fixture. The Studio example only previews. Run the other examples in a disposable map.
-
 ## Before you begin
 
-Open the qualified offline native Mappo HTML in Firefox or Chromium, wait for the city to render, then open the browser developer console. Use a **disposable separate instance** of Mappo, not your working city. All tutorials intentionally replace its current world. Export important work first. API access is same-page JavaScript, not a remote HTTP endpoint. The examples are async functions only because human approval and event delivery may be asynchronous.
+Export important work first. Open a **separate, disposable copy** of the offline native Mappo HTML in Chromium. Wait for the city to render, then open the developer console for that page. The API runs in the page as `window.Mappo`. The examples use async functions to allow time for your approval and for event delivery.
 
-To run any numbered example, paste its complete function expression (including parentheses) after `const run = ` in the console, then invoke it with the following arguments. Use a fresh console scope or a different variable name for another tutorial. Confirm the world replacement separately before calling it. The approval callback displays the actual effects; inspect them rather than approving automatically. Closing/canceling the prompt refuses the review. The check callback throws if an expected result differs.
+**Examples 1–5 replace the current city.** The nested terraces example requires an empty city. The Studio example previews a new city and cancels the preview.
+
+To run a numbered example, paste its complete function expression, including parentheses, after `const run = ` in the console. Use a fresh console scope or a different variable name for each example. Confirm the city replacement before calling `run`. Read the effects in each approval prompt. Cancel or close the prompt to refuse the review. The check callback throws if an expected result differs.
 
 ```js
 const api = window.Mappo;
@@ -21,7 +21,7 @@ const check = (condition, label) => { if (!condition) throw Error(label); };
 // if (window.confirm('Replace the disposable city?')) await run(api, approve, check);
 ```
 
-The tutorial functions use a deterministic small preset and seed, but generated world identities are fresh each time. Do not hard-code IDs. The operation examples are tested verbatim by the native public API suite against the real facade and native host; the browser adapter and UI paths have their own Native Preview suite. A valid request can still fail on different geometry, permissions or work limits.
+The numbered examples use a fixed small preset and seed. Each generated city gets fresh IDs, so look them up each time. The native public API suite runs the tutorial code against the API and native host. Separate Chromium checks exercise the browser adapter and editor controls. A valid request can still fail on different geometry, permissions or work limits.
 
 ## 1. Generate, inspect, review, apply, undo and redo
 

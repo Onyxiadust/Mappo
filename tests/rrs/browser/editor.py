@@ -1,16 +1,18 @@
 """RRS-05 offline check based on the RDA-20 Wayfarers browser fixture.
-Run with python -Bu editor.py <firefox|chromium> <html> <fixture directory>.
+Run with python -Bu editor.py chromium <html> <fixture directory>.
 The candidate runs unmodified. Temporary file edits only set a startup camera.
 """
 import hashlib
 import json
-import os
 import sys
 from collections import Counter
 from pathlib import Path
+import runpy
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright, expect
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'rdg05/browser_policy.py'))
 
 CAMERA = {'x': 107.5, 'y': 61.75, 'zoom': 31}
 PARCEL = 'e:94b39a817a5b4a1393fcc37787ccbee7:21'
@@ -206,17 +208,13 @@ def exercise(page, tmp, app, source):
 def main(engine, candidate, maps):
     if not __debug__:
         raise RuntimeError('Run with Python assertions enabled')
+    if engine != 'chromium':
+        raise ValueError('Expected chromium')
     app = Path(candidate).resolve()
     fixture = Path(maps).resolve() / 'Wayfarers-RDA-17.mappo.json'
     print(app.name, hashlib.sha256(app.read_bytes()).hexdigest())
     with TemporaryDirectory() as td, sync_playwright() as pw:
-        if engine == 'firefox':
-            browser = pw.firefox.launch(executable_path=os.environ.get('FIREFOX'))
-        elif engine == 'chromium':
-            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
-                                         args=['--disable-gpu', '--disable-dev-shm-usage'])
-        else:
-            raise ValueError('Expected firefox or chromium')
+        browser = BROWSER_POLICY['launch'](pw.chromium)
         print(engine, browser.version)
         try:
             page = browser.new_page(viewport={'width': 1440, 'height': 900}, device_scale_factor=1,

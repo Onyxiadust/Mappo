@@ -8,20 +8,18 @@ The sheet reads the applied preferences every time it opens. Unsaved changes in 
 
 ## Local verification
 
-Run from Source with Node 24.24.0 and Playwright 1.62.1. Use installed Firefox and Chromium browsers and set CHROMIUM for a custom executable if needed. Tests open isolated offline profiles.
+Run from Source with Node 24.24.0 and Playwright 1.62.1. Use the installed Chromium browser and set CHROMIUM for a custom executable if needed. Tests open isolated offline profiles.
 
 ```bash
 set -eu
 npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-13.html
-for e in firefox chromium; do
-  node tests/rl13/controls.cjs "$f" "$e"
-  node tests/rl11/layout.cjs "$f" "$e"
-  node tests/rl11/journey.cjs "$f" "$e"
-done
+node tests/rl13/controls.cjs "$f" "chromium"
+node tests/rl11/layout.cjs "$f" "chromium"
+node tests/rl11/journey.cjs "$f" "chromium"
 ```
 
-The dedicated test checks accessible names, all 24 term and definition pairs, key labels, focus return, map command isolation, text entry, active dragging, vertex mode, custom bindings, reset, reload, Generation Studio and seven viewport sizes per browser. Small windows retain a visible close button while the list scrolls. The two existing suites check the Quick start layout and the full first-use journey including generation, placement, movement, saving, reopening and PNG export.
+The dedicated test checks accessible names, all 24 term and definition pairs, key labels, focus return, map command isolation, text entry, active dragging, vertex mode, custom bindings, reset, reload, Generation Studio and seven viewport sizes in Chromium. Small windows retain a visible close button while the list scrolls. The two existing suites check the Quick start layout and the full first-use journey including generation, placement, movement, saving, reopening and PNG export.
 
 These are automated Linux checks with an inspection of the browser accessibility tree. They do not establish screen-reader compatibility on every platform or certify each individual shortcut in every tool. Native Windows and Edge qualification remain open.

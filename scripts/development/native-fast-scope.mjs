@@ -2,7 +2,7 @@
 // Keep the original Scout for broad edits and anything outside this list.
 const profiles={
  controls:['preferences','tools','vertices','editor-commands'],
- // The water witness runs the full terrain gesture trial in both browsers.
+ // The water witness runs the full terrain gesture trial in Chromium.
  water:['water','terrain'], stamps:['assets'], imagery:['imagery'],
  palette:['palette'], ground:['ground','ground-paint'],
  exchange:['style-exchange'], handbook:['creator-handbook'], scatter:['scatter','scatter-editor'],

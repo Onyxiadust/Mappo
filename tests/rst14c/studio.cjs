@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const {launch}=require('./browser.cjs');
+const {checkTownExamples}=require('../rst17/generation.cjs');
+assert.equal(process.argv.length,4);
 const [engine,file]=process.argv.slice(2);
 (async()=>{
  const {browser}=await launch(engine,file);
@@ -14,6 +16,7 @@ const [engine,file]=process.argv.slice(2);
  await p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup')&&document.querySelector('#nw-map').dataset.rwMotion==='false');
  const project=()=>p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project);
  const original=await project();
+ await checkTownExamples(p);
  await p.click('#nw-generation-studio');
  const studio=p.locator('#nw-studio'),map=studio.locator('#earth-map');
  const rec=structuredClone(require('../rdensity01/world.json'));

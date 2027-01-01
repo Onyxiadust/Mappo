@@ -1,11 +1,11 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
 const [engine,file,out]=process.argv.slice(2);
 const prior=file.includes('RVX-10'),hash=sha(fs.readFileSync(file));
 assert.equal(hash,require(prior?'../rvx10/reference.json':'./reference.json').sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
  const p=await b.newPage({offline:true,viewport:{width:2046,height:998},deviceScaleFactor:1.25,reducedMotion:"reduce"});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

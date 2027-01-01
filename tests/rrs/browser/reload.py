@@ -2,11 +2,13 @@
 Run after the timed checks. Compare both editor versions at an identical camera.
 """
 from pathlib import Path
+import runpy
 import json
-import os
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright, expect
 from editor import CAMERA
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'rdg05/browser_policy.py'))
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -82,8 +84,7 @@ if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Enable Python assertions')
     with sync_playwright() as pw, TemporaryDirectory() as folder:
-        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
-                                     args=['--disable-gpu', '--disable-dev-shm-usage'])
+        browser = BROWSER_POLICY['launch'](pw.chromium)
         observations = []
         for version in ['RDA-20', 'RRS-05']:
             page = browser.new_page(viewport={'width':1440,'height':900}, offline=True)

@@ -77,8 +77,8 @@ export function nwPlacementReason(message,code=''){
  return code?'That change didn’t work. Try a smaller change.':'That won’t fit here. Try a different spot.';
 }
 
-// Cancel the draft immediately, not the Firefox worker compiling the offline
-// bundle. Keep one message in flight and only the newest unsent preview.
+// Cancel the draft immediately while the worker finishes loading. Keep
+// one message in flight and only the newest unsent preview.
 export function nwPlacementChecks(receive,create=url=>{if(!url)throw Error('Placement worker unavailable');return new Worker(url,{name:'Mappo Placement'});}){
  let port,url,loaded,flight,wanted,watch,idle,delay,serial=0;
  function stop(){

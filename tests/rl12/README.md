@@ -8,7 +8,7 @@ Map and checkpoint versions, property uses, appearance settings, placement guida
 
 ## Local verification
 
-Use Node 24.24.0 and Playwright 1.62.1 with local Firefox and Chromium binaries. Set CHROMIUM to override the Chromium binary. Run these checks from Source with the supplied synthetic map fixture in Evidence. Tests use isolated offline browser profiles. The last check interrupts only a disposable Chromium renderer.
+Use Node 24.24.0 and Playwright 1.62.1 with local Chromium binary. Set CHROMIUM to override the Chromium binary. Run these checks from Source with the supplied synthetic map fixture in Evidence. Tests use isolated offline browser profiles. The last check interrupts only a disposable Chromium renderer.
 
 ```bash
 set -eu
@@ -16,15 +16,13 @@ npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-12.html
 fixture=../Evidence/river.json
-for browser in firefox chromium; do
-  node tests/rl12/language.cjs "$f" "$browser"
-  node tests/rl13/controls.cjs "$f" "$browser"
-  node tests/rl11/layout.cjs "$f" "$browser"
-  node tests/rl11/journey.cjs "$f" "$browser"
-  node tests/rl10/integrity.cjs "$f" "$fixture" "$browser"
-  node tests/rl10/tabs.cjs "$f" "$browser"
-  node tests/rl10/recovery.cjs "$f" "$fixture" "$browser"
-done
+node tests/rl12/language.cjs "$f" "chromium"
+node tests/rl13/controls.cjs "$f" "chromium"
+node tests/rl11/layout.cjs "$f" "chromium"
+node tests/rl11/journey.cjs "$f" "chromium"
+node tests/rl10/integrity.cjs "$f" "$fixture" "chromium"
+node tests/rl10/tabs.cjs "$f" "chromium"
+node tests/rl10/recovery.cjs "$f" "$fixture" "chromium"
 node tests/rl10/interruption.cjs "$f" "$fixture"
 ```
 

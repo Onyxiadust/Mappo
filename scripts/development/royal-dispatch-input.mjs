@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // RD-04D. External driver on GitHub Actions only. Both test copies report
 // the camera actually presented. No probes enter the distributed HTML.
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
 const env=process.env,[engine,mode]=process.argv.slice(2);
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-assert(['firefox','chromium'].includes(engine)&&/^(preview|apply)-(wheel|pan)$/.test(mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&/^(preview|apply)-(wheel|pan)$/.test(mode));
 const [op,input]=mode.split('-'),out='artifacts/rd04d';
 mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
@@ -19,7 +20,7 @@ const standard=readFileSync('artifacts/native-preview/mappo-new-world.html','utf
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const doc=waters2kInputs().document,city=out+'/city.json',target=doc.project.world.entities.filter(e=>e.kind==='building').at(-1).id;
 writeFileSync(city,JSON.stringify(doc));
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const meta={engine,mode,version:browser.version(),source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,
  standard:hash(standard),authority:hash(authority),fixture:hash(JSON.stringify(doc))};
 log({phase:'meta',...meta});

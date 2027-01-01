@@ -1,12 +1,14 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Offline editing integrity checks for the original Royal Siege cases.
 import assert from 'node:assert/strict';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {automaticBridgesInputs} from './royal-automatic-bridges-browser.mjs';
 
+browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
-const engine={chromium,firefox}[process.argv[2]],browser=await engine.launch();
+const engine=chromium,browser=await engine.launch();
 async function test(name,run,width=1600,height=1000){
  const p=await browser.newPage({offline:true,acceptDownloads:true,viewport:{width,height}});
  const errors=[],get=id=>p.locator('#nw-'+id),click=id=>get(id).click();

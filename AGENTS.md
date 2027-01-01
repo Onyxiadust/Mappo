@@ -32,6 +32,7 @@ Ship a dependency-free, offline HTML file with one inline script. The compiler a
 | --- | --- |
 | Current playable editor | `npm run build:preview` and `npm run verify:preview` |
 | Fresh buildable source export | `npm run pack:preview -- NEW_DIRECTORY` |
+| Isolated Rust trial | `npm run verify:trial -- --build` and [the ROX tests](ROX-LOCAL.md) |
 | Separate native build | `npm run build` and `npm run verify` |
 | Historical reproduction only | `npm run build:history` and `npm run verify:history` |
 
@@ -67,7 +68,7 @@ Assign each item one primary category in the twelve-category [Add menu](src/cons
 
 Start with the [focused testing guide](docs/development/reports/royal-express-re05.md). Identify what could break and reproduce the reported failure when possible. Include relevant negative cases, large fixtures and dependent journeys. Use small representative local samples for geography work. Keep extended censuses and heavy benchmarks in their approved scope. Verify documentation links, commands, claims, whitespace and diff scope for prose changes.
 
-Test affected desktop, laptop and ultrawide interactions in **Firefox and Chromium** using the offline `file://` build. Cover mouse, trackpad, keyboard, focus and precise numeric controls where relevant. Preserve map context and avoid forced onboarding. Routine phone and tablet QA remains optional. Keep competitor names out of shipped builds.
+Test affected desktop, laptop and ultrawide interactions in **Chromium** using the offline `file://` build. For packaging changes, also exercise the [real Electron application](desktop/README.md) on Windows and Linux. Keep browser and desktop evidence separate. Cover mouse, trackpad, keyboard, focus and precise numeric controls where relevant. Preserve map context and avoid forced onboarding. Routine phone and tablet QA remains optional. Keep competitor names out of shipped builds.
 
 Keep the following checks active. Use their guides for exact fixtures, versions and acceptance criteria.
 
@@ -85,7 +86,7 @@ Use at least 10 actions per build for a median and 40 for p95. For continuous pa
 Apply the [Native Coverage Charter](docs/contributing/native-coverage-charter.md) before selecting tests or claiming completion. Use the smallest sufficient existing tier. Keep the current [native CI cadence](docs/contributing/development-rules.md#native-ci-cadence) and [routing rules](scripts/development/native-push-routing.mjs).
 
 - **Development.** Run focused checks on the affected code, its consumers and the reported failure. Follow the build rules for any editor delivery.
-- **Integration.** For an authorized ordinary push, use the [RDG-04 routes](tests/rdg04/README.md). Verify the standalone, dependencies, affected systems and Security Sentinel. Reviewed preview changes run the relevant direct suites in Firefox and Chromium. Use the full push range. Escalate sensitive, unclassified or uncertain scope to qualification.
+- **Integration.** For an authorized ordinary push, use the [RDG-04 routes](tests/rdg04/README.md). Verify the standalone, dependencies, affected systems and Security Sentinel. Reviewed preview changes run the relevant direct suites in Chromium. Reject an unsupported browser before launch. Preserve earlier browser names only for reading old evidence and diagnostics, replaying frozen inputs and testing refusal. Use the full push range. Escalate sensitive, unclassified or uncertain scope to qualification.
 - **Qualification.** Completed batches require `[native-batch]` and full native qualification. Saved data, archive compatibility, history, Undo/Redo and physical geometry changes also require full native qualification. Preserve historical and preview checks. Grand requires separate approval.
 - Follow [RDG-05](tests/rdg05/README.md) for preview regression tests. Build frozen history once per required toolchain and run, then independently verify it before distribution. Check each job’s private copy against the producer, inputs and original hashes. Test current behavior directly. Keep old renderers available for investigation and preserve historical, compatibility and source-integrity controls.
 - Related lightweight checks may share an existing runner when measured durations leave enough time within its deadline. Give expensive workloads dedicated shards. Preserve existing coverage, deadlines, assignments and replay. Measure actual hosted workloads before combining or retiring any existing jobs. Use standard GitHub Actions runners only. Compare the exact plan and timing roster against the last qualified batch before pushing. For CI configuration changes run the affected planner locally with the proposed revision, range and event. For inventory or weight changes regenerate the proposal and verify exact coverage.

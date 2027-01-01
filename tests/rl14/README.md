@@ -8,20 +8,18 @@ Generation Studio keeps its estimated stage progress and elapsed time. It shows 
 
 ## Focused local checks
 
-Run under Node 24.24.0 and Playwright 1.62.1 with installed Firefox and Chromium. Set CHROMIUM for a custom binary. Use the supplied local fixture from Evidence. From Source run the following commands.
+Run under Node 24.24.0 and Playwright 1.62.1 with installed Chromium. Set CHROMIUM for a custom binary. Use the supplied local fixture from Evidence. From Source run the following commands.
 
 ```bash
 set -eu
 npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-14.html
-for engine in firefox chromium; do
-  node tests/rl14/feedback.cjs "$f" "$engine"
-  node tests/rl14/studio.cjs "$f" "$engine"
-  node tests/rl11/journey.cjs "$f" "$engine"
-  node tests/rl10/integrity.cjs "$f" ../Evidence/river.json "$engine"
-  node tests/rl10/recovery.cjs "$f" ../Evidence/river.json "$engine"
-done
+node tests/rl14/feedback.cjs "$f" "chromium"
+node tests/rl14/studio.cjs "$f" "chromium"
+node tests/rl11/journey.cjs "$f" "chromium"
+node tests/rl10/integrity.cjs "$f" ../Evidence/river.json "chromium"
+node tests/rl10/recovery.cjs "$f" ../Evidence/river.json "chromium"
 ```
 
 The feedback test delays a file read and a PNG callback in isolated offline pages. It checks each startup step, stale reads, invalid files, actionable import guidance, preview errors and recovery, and malformed presets. The Studio test opens a fixed recipe, cancels handoff, then uses the same preview. The journey and recovery tests exercise real file downloads, editor and Studio changes, unsaved edits, checkpoint restoration, damaged records and storage failures.

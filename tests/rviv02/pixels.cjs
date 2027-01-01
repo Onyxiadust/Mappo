@@ -1,6 +1,6 @@
 // Compare raw settled canvas pixels on the identical imported world.
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const [reference,candidate,engine]=process.argv.slice(2);
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -11,7 +11,7 @@ const dx=points.reduce((s,p)=>s+p.x,0)/points.length,dy=points.reduce((s,p)=>s+p
 doc.workspace={schemaVersion:2,view:{camera:{x:a.x+Math.cos(a.rotation)*dx-Math.sin(a.rotation)*dy,y:a.y+Math.cos(a.rotation)*dy+Math.sin(a.rotation)*dx,zoom:14},fitOnLoad:false}};
 async function exercise(file,pin){
  assert.equal(sha(fs.readFileSync(file)),pin);
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  try{
   const p=await br.newPage({offline:true,viewport:{width:1280,height:800}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

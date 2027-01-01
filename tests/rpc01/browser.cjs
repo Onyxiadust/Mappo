@@ -1,11 +1,11 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
 const [engine,file,mode='candidate',size='1366x768']=process.argv.slice(2);
 const baseline=mode==='baseline',fallback=mode==='fallback';
 assert.equal(sha(fs.readFileSync(file)),require(baseline?'../rpt01/reference.json':'./reference.json').sha256);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
   const [width,height]=size.split('x').map(Number),p=await b.newPage({offline:true,viewport:{width,height}});
   p.setDefaultTimeout(60000);

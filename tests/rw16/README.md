@@ -10,19 +10,18 @@ Enter 4294967296 as the building seed. The previous world stays visible, but Use
 
 ## Reproduce
 
-From the project root or the delivered Source directory, use Node 24.24.0. The build and recipe tests run offline. The two browser tests need Playwright with the Firefox and Chromium executables installed. CHROMIUM may point to a compatible local executable. Each browser runs in its own process.
+From the project root or the delivered Source directory, use Node 24.24.0. The build and recipe tests run offline. The browser test needs Playwright with the Chromium executable installed. CHROMIUM may point to a compatible local executable.
 
 ```sh
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-16.html
-pin=$(node -p 'require("./tests/rw16/reference.json").sha256')
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+pin=$(node -p 'require("./scripts/development/current-preview.cjs").currentPreview().reference.sha256')
 node --test tests/rw16/recipe.test.mjs
-node --expose-internals tests/rw16/studio.cjs "$app" "$pin" firefox
 node --expose-internals tests/rw16/studio.cjs "$app" "$pin" chromium
 ```
 
-Each browser checks the local edit, the old city and its downloaded copy, correction and recovery, Undo, terrain-only installation and an intentional return to regional editing. It compares all six assigned seeds to the completed preview and exported recipe for an immediate and a subsequent reroll. For the available land, water and plan locks it checks the new assignments, cancels the pending generation and checks the restored seeds and lock. It also enters invalid fields, exercises disabled rerolls, corrects the fields, and fails on uncaught browser errors or network requests. Run the two browser commands one at a time on memory-constrained hosts.
+Chromium checks the local edit, the old city and its downloaded copy, correction and recovery, Undo, terrain-only installation and an intentional return to regional editing. It compares all six assigned seeds to the completed preview and exported recipe for an immediate and a subsequent reroll. For the available land, water and plan locks it checks the new assignments, cancels the pending generation and checks the restored seeds and lock. It also enters invalid fields, exercises disabled rerolls, corrects the fields, and fails on uncaught browser errors or network requests.
 
-The full workflow runs rw16-studio-firefox and rw16-studio-chromium in separate jobs. The package check for the older RDG-06 export is independent. This batch does not change older groves, history budgets or the file-open workflow.
+The full workflow runs rw16-studio-chromium. The package check for the older RDG-06 export is independent. This batch does not change older groves, history budgets or the file-open workflow.

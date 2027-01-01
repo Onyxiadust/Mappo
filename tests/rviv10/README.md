@@ -16,7 +16,7 @@ Run the scoring commands alone on a quiet host. Compare the four browser and bui
 set -eu
 D=tests/rviv10
 node --expose-internals "$D/terrain.cjs" "$A" "$B" score
-for browser in firefox chromium;do
+for browser in chromium;do
   for order in AB BA;do
     for i in 0 1;do
       side=${order:$i:1}
@@ -25,7 +25,7 @@ for browser in firefox chromium;do
   done
 done
 node --expose-internals "$D/terrain.cjs" "$A" "$B" controls
-for browser in firefox chromium;do
+for browser in chromium;do
   for side in A B;do
     node --expose-internals "$D/studio.cjs" "${!side}" "$side" "$browser" trace > "trace-$browser-$side"
     node --expose-internals "$D/studio.cjs" "${!side}" "$side" "$browser" fallback

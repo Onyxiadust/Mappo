@@ -1,6 +1,6 @@
 # Generation Studio integration
 
-Use [the reference](reference.md) to discover the fields. Read a .generation.json file as text, then call `Mappo.world.inspectGenerationPreset({text})`. Its returned text can be saved as a portable preset. Assigned packs can contain artwork. Review them before sharing.
+Read a current `.generation.json` town preset as text, then call `Mappo.world.inspectGenerationPreset({text})`. You can save the returned text as a portable preset. Keep `formatVersion` at 58 and preserve the landscape settings when editing [town recipes](reference.md#current-town-presets). Use `townVersion` to select recipe features. Assigned packs can contain artwork. Review them before sharing.
 
 A preview is a detached editable archive. Render or inspect it before requesting a replacement decision from the user. Keep the ID with its original preview. In the following example the application supplies `chooseReplacement`, a function that returns true only after the user agrees to discard the current map and its history.
 

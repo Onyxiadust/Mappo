@@ -31,11 +31,8 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RWATCH-04.html
 node tests/rwatch04/flowers.cjs "$BEFORE" "$app"
 node tests/rwatch04/recorder.cjs "$app"
-for browser in firefox chromium
-do
-  node tests/rwatch04/browser.cjs "$browser" "$app"
-  node tests/rwatch04/cost.cjs "$browser" "$app"
-done
+node tests/rwatch04/browser.cjs "chromium" "$app"
+node tests/rwatch04/cost.cjs "chromium" "$app"
 ```
 
 The flower check counts actual habitat submissions for the four-house example, 100 residential placements in total and matching rural controls. In the 10 m residential zone, 4 m cells retain wildflowers at a deterministic 15% rate. Other eligible flower locations use grass. The rule only affects automatic terrain drawing. Individual gardens and saved decorations remain untouched.

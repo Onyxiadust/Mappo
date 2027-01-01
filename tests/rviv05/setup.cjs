@@ -1,10 +1,17 @@
 'use strict';
-const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {opened}=require('../rco01/common.cjs');
 async function launch(file,side,engine,probe=false){
  const pin=(side==='A'?require('../rviv04/reference.json'):require('./reference.json')).sha256;
+ return openVerified(file,pin,engine,probe);
+}
+function currentFixtures(file){
+ const {reference}=require('../../scripts/development/current-preview.cjs').currentPreview();
+ return openVerified(file,reference.sha256,'chromium',false);
+}
+async function openVerified(file,pin,engine,probe){
  assert.equal(opened(file).sha256,pin);
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  const p=await br.newPage({offline:true,viewport:{width:1440,height:900},deviceScaleFactor:1});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));
  p.setDefaultTimeout(120000);
@@ -59,4 +66,4 @@ async function launch(file,side,engine,probe=false){
  const close=async()=>{const fault=await p.evaluate(()=>Mappo.edit.lastFault());await br.close();assert(!fault,JSON.stringify(fault));assert.deepEqual(errors,[])};
  return {br,p,ui,settle,ready,load,center,close,pin,version:br.version()};
 }
-module.exports={launch};
+module.exports={launch,currentFixtures};

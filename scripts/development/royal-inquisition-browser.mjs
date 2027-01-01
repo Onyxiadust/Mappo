@@ -1,23 +1,31 @@
+import {observeNativeBrowser} from './native-browser-runtime.mjs';
+import {requireSupportedBrowser, browserArgument} from './native-browser-policy.mjs';
 // Independent mounted editor exploration, not the normal browser Scout.
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {nwCanonicalWorldBytes} from '../../src/native/world-archive.js';
 import {assignment} from './royal-inquisition-plan.mjs';
 import {runPointer} from './royal-inquisition-pointer.mjs';
 import {pointerTrials} from './royal-inquisition-pointer-plan.mjs';
+if(import.meta.main)browserArgument();
 const profiles={focused:1,standard:2,deep:3},profile=process.env.MAPPO_INQUISITION_PROFILE;
 if(!Object.hasOwn(profiles,profile))throw Error('Explicit bounded investigation profile required');
 const lane=assignment(profile,'browser',process.env.MAPPO_INQUISITION_LANE),count=lane.cases.length,dir='artifacts/royal-inquisition',keyTrials={focused:4,standard:8,deep:12}[profile];
 function random(seed){let state=seed>>>0;return n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*n);};}
 function keys(n,rng){const result=[];while(result.length<n){const batch=['a','d','w','s'];for(let i=3;i>0;i--){const j=rng(i+1);[batch[i],batch[j]]=[batch[j],batch[i]];}result.push(...batch);}return result.slice(0,n);}
-await mkdir(dir,{recursive:true});await verifyNativePreview();
-const report={version:2,source:process.env.GITHUB_SHA??null,profile,lane:lane.lane,assignedCases:lane.cases,engine:lane.engine,plannedCases:count,keyTrialsPerCase:keyTrials,cases:[]};
+await mkdir(dir,{recursive:true});
+const manifest=await verifyNativePreview();
+const report={version:3,source:manifest.source,sha256:manifest.sha256,
+ runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,profile,lane:lane.lane,assignedCases:lane.cases,engine:lane.engine,plannedCases:count,keyTrialsPerCase:keyTrials,cases:[]};
 const save=()=>writeFile(dir+'/browser-report.json',JSON.stringify(report,null,2)+'\n');
-for(const engine of [lane.engine==='chromium'?chromium:firefox]){
+requireSupportedBrowser(lane.engine);
+for(const engine of [chromium]){
  const browser=await engine.launch({headless:true});
- try{for(const i of lane.cases){
+ try{
+  report.runtime=observeNativeBrowser(browser);
+  for(const i of lane.cases){
   const row={engine:engine.name(),case:i,seed:42+i*7919,viewport:[{width:1600,height:900},{width:3840,height:1080},{width:1280,height:800}][i],trace:[],keys:[],pointer:[]},context=await browser.newContext({viewport:row.viewport,offline:true,acceptDownloads:true}),page=await context.newPage();
   page.setDefaultTimeout(10000);const errors=[],network=[];
   page.on('pageerror',e=>errors.push(String(e.message)));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});

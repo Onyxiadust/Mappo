@@ -76,7 +76,7 @@ def check(page, report, archived=False):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine',choices=['firefox','chromium'])
+    parser.add_argument('engine',choices=['chromium'])
     parser.add_argument('html',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--rw03', action='store_true', help='Check the archived RW-03 preview')

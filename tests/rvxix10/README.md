@@ -19,7 +19,7 @@ Build from Source with Node 24.24.0. The preview is the independently verifiable
 
 ## Reproduce
 
-Use local Playwright with installed Firefox and Chromium. Set CHROMIUM to a local executable if needed. Run timing observations sequentially with no concurrent qualification. From an extracted Source directory, use the following commands.
+Use local Playwright with installed Chromium. Set CHROMIUM to a local executable if needed. Run timing observations sequentially with no concurrent qualification. From an extracted Source directory, use the following commands.
 
 ```bash
 npm run build:preview
@@ -30,13 +30,12 @@ map=../Evidence/river.json
 d=$(mktemp -d)
 node "$t/crossings.cjs" "$app" "$map"
 node "$t/survey.cjs" "$app" "$map"
-TRACE="$d/firefox.json" node "$t/browser.cjs" firefox "$app" "$map" 1707 1020 1.5
-TRACE="$d/fw.json" node "$t/browser.cjs" firefox "$app" "$map" 3440 1440 1
+TRACE="$d/scaled.json" node "$t/browser.cjs" chromium "$app" "$map" 1707 1020 1.5
 TRACE="$d/cw.json" node "$t/browser.cjs" chromium "$app" "$map" 3440 1440 1
 EXERCISE=1 TRACE="$d/chrome.json" node "$t/browser.cjs" chromium "$app" "$map" 1366 768 1
 FALLBACK=1 TRACE="$d/fallback.json" node "$t/browser.cjs" chromium "$app" "$map" 1366 768 1
 cd "$t"
-sed 's/RVXVII-10/RVXIX-10/g' ../rvxvii10/browser.cjs | node - firefox "../../$app"
+sed 's/RVXVII-10/RVXIX-10/g' ../rvxvii10/browser.cjs | node - chromium "../../$app"
 node - chromium "../../$app" <../rpt01/browser.cjs
 ```
 

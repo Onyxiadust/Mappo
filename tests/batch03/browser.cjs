@@ -1,4 +1,4 @@
-// node --expose-internals tests/batch03/browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/batch03/browser.cjs HTML SHA256 chromium
 // Always exercise the picker. MAPPO_AURELIS adds the unchanged owner fixture.
 'use strict';
 const assert=require('node:assert/strict');
@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {opened,sha}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
 const [file,pin,engine]=process.argv.slice(2);
-assert(process.argv.length===5&&['firefox','chromium'].includes(engine));
+assert(process.argv.length===5&&engine==='chromium');
 const input=opened(file);
 assert.equal(input.sha256,pin);
 const {prefix,suffix}=select(input).cuts;
@@ -46,8 +46,7 @@ function inspect(d){
 const initial=inspect(original);
 assert.equal(initial.count,aurelis?206:11);assert.equal(initial.overlaps,0);
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const errors=[];
  try{
   const page=await browser.newPage({offline:true,acceptDownloads:true,viewport:{width:1440,height:960}});

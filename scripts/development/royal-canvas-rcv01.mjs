@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Detached baseline tooling only. No runtime source, format, meter or CI changes.
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -63,7 +64,7 @@ export async function rcv01BuildProbe(directory){
  return {path,productionSha256:rcv01Hash(production),productionBytes:Buffer.byteLength(production),probeSha256:rcv01Hash(html),engineManifestSha256:rcv01Hash(JSON.stringify(manifest))};
 }
 export async function rcv01Baseline(engine='chromium',counts=RCV01_COUNTS){
- assert(['chromium','firefox'].includes(engine));const directory=resolve(root,'artifacts/royal-canvas-rcv01'),build=await rcv01BuildProbe(directory),source=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),pw=await import('playwright'),browser=await pw[engine].launch({headless:true});
+ assert(SUPPORTED_BROWSERS.includes(engine));const directory=resolve(root,'artifacts/royal-canvas-rcv01'),build=await rcv01BuildProbe(directory),source=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),pw=await import('playwright'),browser=await pw.chromium.launch({headless:true});
  const deadline=setTimeout(()=>{void browser.close();},900000);
  const result={producerSha256:rcv01Hash(await readFile(new URL(import.meta.url))),version:1,kind:'RCV-01 detached local baseline',qualification:false,source,build,environment:{engine,browser:browser.version(),node:process.version,platform:os.platform(),release:os.release(),cpu:os.cpus()[0]?.model,cpuCount:os.cpus().length,systemMemoryBytes:os.totalmem(),viewport:{width:1280,height:720},dpr:1,headless:true,hardwareAcceleration:'not established; no hardware/GPU timing claim'},cases:[]};
  try{for(const count of counts)for(const styled of [false,true]){

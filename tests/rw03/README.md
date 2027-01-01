@@ -11,18 +11,16 @@ The active contour painter in `camera/labels/contours.js` separates the contour 
 Use the [maintained preview build](../rco08/README.md) and the [current checkpoint](../rw09/reference.json). With the preview test dependencies available, run these independent browser checks from the source root.
 
 ```sh
-bash tests/rco08/ci.sh rivers-firefox
 bash tests/rco08/ci.sh rivers-chromium
 ```
 
-To test an already verified file, use a new output path for each browser.
+To test an already verified file, use a new output path for each run.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-09.html
-python3 -Bu tests/rw03/rivers.py firefox "$app" ../firefox-rivers.json
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
 python3 -Bu tests/rw03/rivers.py chromium "$app" ../chromium-rivers.json
 ```
 
-To replay the [archived RW-03 checkpoint](reference.json), set `app` to the original HTML and add `--rw03` to both Python commands.
+To replay the [archived RW-03 checkpoint](reference.json), set `app` to the original HTML and add `--rw03` to the Python command.
 
 The test saves the bundled High Pass project and reopens it at River 2. It checks the water under each of six visible contours, the change in ink when contours are hidden, exact restoration when enabled again and the pointer reading at each crossing. A tolerance of 8 cm allows for pixel rounding. The project snapshot must remain unchanged. The separate [zoom tests](../rw02/README.md) cover navigation and the full-map cache.

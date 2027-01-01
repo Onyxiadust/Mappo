@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable} from './native-browser-policy.mjs';
 // Load real preset files through the offline Studio, then check the worker's
 // final draft independently of the progress bar and enabled Use world button.
 import {createRequire} from 'node:module';
@@ -10,13 +11,13 @@ import {nwEarthPreset} from '../../src/native/earth.js';
 import {NW_ARCHITECT_DEFAULTS} from '../../src/native/architecture-rules.js';
 import {cases,rv2Recipe} from './rv2-recipes.mjs';
 const require=createRequire(new URL('./native-browser-deps/package.json',import.meta.url));
-const {chromium,firefox}=require('playwright');
+const {chromium}=require('playwright');
 const url=pathToFileURL(resolve('artifacts/native-preview/mappo-new-world.html')).href;
 const html=createHash('sha256').update(readFileSync(new URL(url))).digest('hex');
 const names=process.argv.slice(2);
-for(const engine of ['firefox','chromium']){
- const browser=await (engine==='firefox'?firefox.launch():chromium.launch(process.env.CHROME_BIN?
-  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{}));
+for(const engine of SUPPORTED_BROWSERS){
+ const browser=await chromium.launch(chromiumExecutable(process.env.CHROME_BIN)?
+  {executablePath:process.env.CHROME_BIN,args:['--disable-gpu']}:{});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:945},offline:true});
   page.setDefaultTimeout(150000);

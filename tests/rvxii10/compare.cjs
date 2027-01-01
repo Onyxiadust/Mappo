@@ -1,15 +1,17 @@
 'use strict';
+const {requireIdentity}=require('../../scripts/development/preview-browser.cjs');
 const fs=require('node:fs'),{join}=require('node:path'),assert=require('node:assert/strict');
+assert.equal(process.argv.length,3);
 const dir=process.argv[2],round=x=>Math.round(10*x)/10;
 function median(values){
  const a=values.slice().sort((a,b)=>a-b);
  assert.equal(a.length,10);assert(a.every(Number.isFinite));return (a[4]+a[5])/2;
 }
-for(const engine of ['firefox','chromium']){
+for(const engine of ['chromium']){
  for(const task of ['taps','wide','mountain','pose','pan','sweep']){
   const read=(tag,ref)=>{
    const d=JSON.parse(fs.readFileSync(join(dir,task+'-'+tag+'-'+engine+'.json')));
-   assert.equal(d.engine,engine);assert.equal(d.hash,ref.sha256);
+   requireIdentity(d.engine,d.version);assert.equal(d.hash,ref.sha256);
    return d;
   };
   const a=read('before',require('../rvxi10/reference.json')),b=read('verified',require('./reference.json'));

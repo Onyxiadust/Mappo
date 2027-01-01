@@ -38,7 +38,7 @@ def measure(page, gesture, index, engine):
     require(last['rwRestore'] == 'ready' and int(last['rwApplied']) == index + 1 and
             int(last.get('rwDiscarded', 0)) == 0, 'Expected one new full-detail view')
     backend = last['rwBackend']
-    require(backend == ('worker' if engine == 'firefox' else 'document'), 'Unexpected redraw backend')
+    require(engine == 'chromium' and backend == 'document', 'Unexpected redraw backend')
 
     def one(kind):
         rows = [e for e in events if e['kind'] == kind]
@@ -49,21 +49,8 @@ def measure(page, gesture, index, engine):
     request = one('pending')['at']
     end = run['input'] + run['settled']['endMs']
     timing = {}
-    if backend == 'worker':
-        sent, reply = one('dispatch'), one('reply')
-        require(sent['id'] == reply['id'] and sent['applied'] == index and
-                abs(sent['zoom'] - last['zoom']) < .006 and
-                (reply['w'], reply['h']) == (last['width'], last['height']),
-                'Wrong worker response')
-        request = min(request, sent['at'])
-        require(request <= sent['at'] <= reply['at'] <= end, 'Unexpected worker order')
-        require(not any(e['kind'] == 'tile' and run['input'] < e['at'] < reply['at'] for e in events),
-                'Background work took priority over the camera')
-        timing.update(queueMs=sent['at']-request, workerMs=reply['at']-sent['at'],
-                      presentationMs=end-reply['at'])
-    else:
-        require(not any(e['kind'] in ('dispatch', 'reply') for e in events),
-                'Unexpected foreground worker job')
+    require(not any(e['kind'] in ('dispatch', 'reply') for e in events),
+            'Unexpected foreground worker job')
     require(anchor <= request <= end, 'Unexpected request timing')
     timing.update(totalMs=end-anchor, pendingToPresentMs=end-request)
     frame = page.locator('#nw-map').evaluate(BROWSER['FRAME'])
@@ -75,7 +62,7 @@ def measure(page, gesture, index, engine):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine', choices=['firefox', 'chromium'])
+    parser.add_argument('engine', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     archived = parser.add_mutually_exclusive_group()
@@ -85,11 +72,13 @@ def main():
     archived.add_argument('--rw15', action='store_true', help='Compare archived RW-15 against RW-14')
     parser.add_argument('--extended', action='store_true', help='Measure ten consecutive warm pans')
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--current', action='store_true', help='Check the verified current preview independently')
     mode.add_argument('--baseline', action='store_true')
     mode.add_argument('--reference', type=Path)
     args = parser.parse_args()
     digest = sha256(args.html.read_bytes()).hexdigest()
     candidate = next((tag for tag in ('rw12', 'rw13', 'rw14', 'rw15') if getattr(args, tag)), None)
+    require(not args.current or candidate is None, 'Current checks cannot select archived versions')
     prior = {'rw12':'rw11', 'rw13':'rw12', 'rw14':'rw13', 'rw15':'rw14', None:'rw14'}[candidate]
     require(digest == pin(prior if args.baseline else candidate), 'Wrong HTML')
     require(not args.output.exists(), 'Use a fresh output path')
@@ -104,7 +93,11 @@ def main():
                 page = ctx.new_page()
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.add_init_script(script=MOTION['PROBE'] + PRIORITY['OBSERVE'])
-                page.goto(args.html.resolve().as_uri(), timeout=60000)
+                url = args.html.resolve().as_uri()
+                page.on('request', lambda r: errors.append(r.url) if r.url!=url and
+                        not r.url.startswith(('blob:', 'data:')) else None)
+                response = page.goto(url, timeout=60000)
+                require(page.url == url and sha256(response.body()).hexdigest() == digest, 'Wrong navigation')
                 page.locator('#nw-startup').wait_for(state='detached', timeout=60000)
                 require(page.locator('#nw-map-name').inner_text().strip() == 'High Pass', 'Wrong map')
                 page.wait_for_function("document.querySelector('#nw-map').dataset.rwPrimed==='true'",

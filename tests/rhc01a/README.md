@@ -10,10 +10,7 @@ Build using Node 24.24.0. The two drawing checks additionally use @napi-rs/canva
 npm run build:preview
 npm run verify:preview
 node tests/rhc01a/banks.cjs
-for browser in firefox chromium
-do
-  node tests/rhc01a/browser.cjs "$BEFORE" artifacts/preview/MappoStudio-RHC-01A.html "$browser" "../comparison-$browser"
-done
+node tests/rhc01a/browser.cjs "$BEFORE" artifacts/preview/MappoStudio-RHC-01A.html "chromium" "../comparison-chromium"
 ```
 
 The isolated drawing test checks the maximum painted footprint and lighting alpha on a steep 50 px road in addition to the original material, direction and geometry cases. The offline browser check compares both releases using the same High Pass camera, road finish and viewport per case. Flat-road pixels must match. Inspect the earth, paved and vertical crops for visual scale. The wide case checks selection, Escape and wheel input.

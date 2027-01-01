@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {workers} from '../../scripts/development/native-retry.mjs';
+import {currentBrowserLanes} from '../../scripts/development/native-current-evidence.mjs';
 
 const adapter = fileURLToPath(new URL('../../scripts/development/native-proof.sh',import.meta.url));
 const workflow = readFileSync(new URL('../../.github/workflows/native-successor.yml',import.meta.url),'utf8');
@@ -25,10 +26,11 @@ test('plan compatibility is confined to evidence producers and preserves the act
 test('the workflow preserves worker names, verifies original inputs and seals outside the proof adapter', () => {
   const actual = [...workflow.matchAll(/^    name: (.*)$/gm)].map(match => match[1]
     .replace('${{ needs.plan.outputs.tier }}','scout')
-    .replace('${{ matrix.shard }}','1').replace('${{ matrix.lane }}','scout-firefox'));
+    .replace('${{ matrix.shard }}','1').replace('${{ matrix.lane }}','scout'));
   assert(actual.includes('Plan exact native qualification'));
   for (const {name} of [...workers({mode:'fast',browser:true}),
-    ...workers({tier:'scout',execution:{groups:[{shard:1}]}},['scout-firefox'])]) assert(actual.includes(name),name);
+    ...workers({tier:'scout',execution:{groups:[{shard:1}]}},currentBrowserLanes('scout'))
+      .filter(({slot})=>!slot.startsWith('browser:')||slot==='browser:scout')]) assert(actual.includes(name),name);
   const count = (text,n) => assert.equal(workflow.split(text).length-1,n,text);
   count('name: candidate-history-${{ github.run_id }}-${{ needs.plan.outputs.plan_attempt }}',4);
   count('name: successor-plan-${{ github.run_id }}-${{ needs.plan.outputs.plan_attempt }}',2);

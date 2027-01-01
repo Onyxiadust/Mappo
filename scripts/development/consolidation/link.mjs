@@ -53,7 +53,7 @@ export function nativeUnit(text,tree){
   return {text,statements};
 }
 
-export function linkProfile({root,source,order,nativeUnits,acorn,slots=null,landscape=false,camera=false,editor=false}){
+export function linkProfile({root,source,order,nativeUnits,acorn,slots=null,landscape=false,camera=false,editor=false,rox=false}){
   const directory=join(root,'src/consolidation/elevation');
   const profile=JSON.parse(source(join(directory,'profile.json')));
   const parse=code=>acorn.parse(code,{sourceType:'module',ecmaVersion:'latest'});
@@ -155,11 +155,14 @@ export function linkProfile({root,source,order,nativeUnits,acorn,slots=null,land
     available:motionBindings,globals:cameraGlobals}):null;
   const interaction=editor?slots({directory:'src/consolidation/editor',read,parse,analyze,
     available:new Map([...motionBindings,...motion.bindings]),globals:new Set([...cameraGlobals,'Intl'])}):null;
+  const trial=rox?slots({directory:'src/consolidation/rox',read,parse,analyze,
+    available:new Map([...motionBindings,...motion.bindings,...interaction.bindings]),
+    globals:new Set([...cameraGlobals,'Intl','WebAssembly','URLSearchParams','RangeError','TypeError'])}):null;
   // Pass the same lexical identity through each profile in dependency order.
   function followedBy(profile,next){
     return next?{resolve:(file,id,code)=>profile.resolve(file,id,code,next)}:profile;
   }
-  const overlay=followedBy(land,followedBy(motion,interaction));
+  const overlay=followedBy(land,followedBy(motion,followedBy(interaction,trial)));
   const used=new Set(),output=[];
   for(const file of order){
     const {text:input,statements}=nativeUnits.get(file),entry=entries.get(file);
@@ -208,6 +211,6 @@ export function linkProfile({root,source,order,nativeUnits,acorn,slots=null,land
   const program=parse(body); // Also catches duplicate top-level declarations.
   const cameraReport=motion?.finish(),free=references(program);
   for(const id of [...retired,...cameraReport?.retired??[]])assert(!free.includes(id),'Retired binding still used '+id);
-  return {body,editor:interaction?.finish(),camera:cameraReport,landscape:land?.finish(),extension:extension?.finish(),report:{owners:entries.size,providers:used.size,scoped:[...scopedKeys],
+  return {body,rox:trial?.finish(),editor:interaction?.finish(),camera:cameraReport,landscape:land?.finish(),extension:extension?.finish(),report:{owners:entries.size,providers:used.size,scoped:[...scopedKeys],
     retired:[...retired],modules:Object.fromEntries([...modules].map(([k,v])=>[k,v.units]))}};
 }

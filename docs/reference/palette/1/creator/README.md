@@ -98,4 +98,4 @@ For ground and water fills replace the slot and use world anchoring. For a shore
 
 ## Acceptance and limits
 
-RP-09 checks each independently assembled surface example by validating, importing and binding it through the actual UI at the documented repeat size. It also checks template downloads, a no-code image upload/export/import journey, actionable invalid-file refusal and offline Save/Open in Firefox and Chromium. Existing physical/rendering witnesses remain required. These creator checks do not claim the separately approved RP-10 large-city integrated campaign, nor authorize publishing/merging MappoStudio.
+RP-09 checks each independently assembled surface example by validating, importing and binding it through the actual UI at the documented repeat size. It also checks template downloads, a no-code image upload/export/import journey, actionable invalid-file refusal and offline Save/Open in Chromium. Existing physical/rendering witnesses remain required. These creator checks do not claim the separately approved RP-10 large-city integrated campaign, nor authorize publishing/merging MappoStudio.

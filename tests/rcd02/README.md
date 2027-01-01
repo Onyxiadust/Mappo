@@ -1,13 +1,12 @@
 # RCD-02 · Isolated slider previews
 
-From Source use Node 24 and Playwright with Firefox and Chromium.
+From Source use Node 24 and Playwright with Chromium.
 
 ```bash
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RCD-02.html
-node tests/rcd02/browser.cjs firefox "$app"
-CHROMIUM=/path/to/chromium node tests/rcd02/browser.cjs chromium "$app"
+node tests/rcd02/browser.cjs chromium "$app"
 bash tests/rcd02/regress.sh
 ```
 

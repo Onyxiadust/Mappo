@@ -3,7 +3,7 @@ const {input,read,assert}=require('./common.cjs');
 const {pathToFileURL}=require('node:url');
 const [a,b,order='AB',start='immediate']=process.argv.slice(2);
 (async()=>{
- const br=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch('chromium');
  try{
   for(const side of order){
    const file=side==='A'?a:b,pin=input(file,side).sha256;

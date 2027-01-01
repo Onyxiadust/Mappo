@@ -2,12 +2,14 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
+import runpy
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright, expect
+
+BROWSER_POLICY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'rdg05/browser_policy.py'))
 
 HERE = Path(__file__).resolve().parent
 RRS = HERE.parents[1] / 'rrs'
@@ -52,7 +54,7 @@ def exercise(browser, path, sha, script_sha, omit, report):
     try:
         response = page.goto(path.as_uri())
         check(page.url == path.as_uri(), 'Unexpected document URL')
-        # Firefox may omit a network response for file URLs. Hash the script
+        # Verify the navigation response and hash the script
         # actually loaded in each isolated page in addition to the staged file.
         report['loadedScriptSha256'] = page.evaluate("""async () => {
           const scripts = document.scripts;
@@ -63,9 +65,8 @@ def exercise(browser, path, sha, script_sha, omit, report):
         }""")
         check(report['loadedScriptSha256'] == script_sha, 'Loaded inline script hash mismatch')
         check(digest(path.read_bytes()) == sha, 'Staged file changed')
-        if browser.browser_type.name == 'chromium':
-            report['responseSha256'] = digest(response.body())
-            check(report['responseSha256'] == sha, 'Loaded document hash mismatch')
+        report['responseSha256'] = digest(response.body())
+        check(report['responseSha256'] == sha, 'Loaded document hash mismatch')
         page.get_by_role('button', name='Add to map', exact=True).click()
         page.locator('#nw-add-building').click()
         page.mouse.move(412, 440)
@@ -144,10 +145,8 @@ def run(args, report):
         # One byte-identical copy with no neighboring artifacts. Each page has its own context.
         path = Path(tmp).resolve() / 'index.html'
         path.write_bytes(data)
-        options = {'executable_path': os.getenv(args.browser.upper())}
-        if args.browser == 'chromium':
-            options['args'] = ['--disable-gpu', '--disable-dev-shm-usage']
-        browser = getattr(pw, args.browser).launch(**options)
+        check(args.browser=='chromium', 'Unsupported browser')
+        browser = BROWSER_POLICY['launch'](pw.chromium)
         report['version'] = browser.version
         try:
             exercise(browser, path, args.sha256, script_sha, False, report['positive'])
@@ -160,7 +159,7 @@ def run(args, report):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('html', type=Path)
-    parser.add_argument('--browser', choices=['chromium', 'firefox'], required=True)
+    parser.add_argument('--browser', choices=['chromium'], required=True)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()

@@ -1,16 +1,18 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Focused local reproduction. The longer waterfront journey remains in qualification.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {waters2kInputs} from './royal-waters-2k-browser.mjs';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const input=waters2kInputs().document;
 const file={name:'waterfront.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))};
 const fixture=createHash('sha256').update(file.buffer).digest('hex');
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch();
  try{
   const page=await browser.newPage({offline:true,viewport:{width:1600,height:1000}});

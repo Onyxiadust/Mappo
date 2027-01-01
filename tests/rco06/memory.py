@@ -1,4 +1,4 @@
-"""Serial Firefox / Old Trails peak PSS qualification. See memory.md for the fixed protocol."""
+"""Serial Chromium / Old Trails peak PSS qualification. See memory.md for the fixed protocol."""
 import argparse
 from collections import Counter
 from contextlib import ExitStack
@@ -14,7 +14,7 @@ import perf
 
 CHECKPOINT = perf.TESTS.parent / 'docs/development/checkpoints/royal-consolidation-06-v1.json'
 EXPECTED = json.loads(CHECKPOINT.read_bytes())['private']['sha256']
-VERSION = '153.0'
+VERSION = perf.BASE['BROWSER_POLICY']['bundled_version']()
 NAMES = dict(zip('AB', perf.APPS))
 ORDERS = ('ABBA', 'BAAB')
 CASE = 'old'
@@ -96,14 +96,14 @@ def compare(arms, scope):
     return stats, flags
 
 
-def analyze(arms, number, hashes):
+def analyze(arms, number, hashes, *, version=VERSION):
     order = orders(number)
     assert [a['build'] for a in arms] == [NAMES[ch] for ch in ''.join(order)]
     assert len({tuple(a['process']) for a in arms}) == len(arms)
     poses = {}
     previous = None
     for arm in arms:
-        assert arm['version'] == VERSION and arm['terminated'] is True
+        assert arm['version'] == version and arm['terminated'] is True
         assert arm['sha256'] == hashes[arm['build']]['sha256']
         start = datetime.fromisoformat(arm['started'])
         assert previous is None or previous <= start
@@ -138,9 +138,11 @@ def blocked(sessions):
     return [dict(scope=k, stat=s) for (k, s), count in counts.items() if count >= 2]
 
 
-def verify(report, hashes):
+def verify(report, hashes, *, historical=False):
     assert report['format'] == 1 and report['hashes'] == hashes
-    assert report['engine'] == 'firefox' and report['version'] == VERSION
+    # check_performance.py reconciles the original signed-off measurements.
+    engine, version = ('firefox', '153.0') if historical else ('chromium', VERSION)
+    assert report['engine'] == engine and report['version'] == version
     assert report['rounds'] == 2 and report['warmups'] == 1
     assert report['fixture'] == FIXTURE['sha256'] and report['probe'] == perf.digest(perf.PROBE.read_bytes())
     for key in ('viewport', 'dpr', 'events', 'spacingSeconds', 'samples'):
@@ -149,7 +151,7 @@ def verify(report, hashes):
     assert sessions and len(sessions) == (3 if sessions[0]['flags'] else 1)
     for n, s in enumerate(sessions, 1):
         assert s['number'] == n
-        for key, value in analyze(s['arms'], n, hashes).items():
+        for key, value in analyze(s['arms'], n, hashes, version=version).items():
             assert s[key] == value, key
     assert report['blocked'] == blocked(sessions)
     assert report['passed'] is (not report['blocked'])
@@ -186,7 +188,7 @@ def controls(report, hashes):
 
 
 def run(apps, hashes):
-    result = dict(format=1, started=perf.now(), engine='firefox', version=VERSION, fixture=FIXTURE['sha256'],
+    result = dict(format=1, started=perf.now(), engine='chromium', version=VERSION, fixture=FIXTURE['sha256'],
                   environment=perf.settings(), probe=perf.digest(perf.PROBE.read_bytes()),
                   rounds=2, warmups=1, hashes=hashes, sessions=[])
     for number in [1, 2, 3]:
@@ -195,7 +197,7 @@ def run(apps, hashes):
             arms = []
             for ch in ''.join(orders(number)):
                 name = NAMES[ch]
-                arms.append(record(driver, pw.firefox, name, apps[name], hashes[name]))
+                arms.append(record(driver, pw.chromium, name, apps[name], hashes[name]))
         session = dict(number=number, arms=arms, **analyze(arms, number, hashes))
         result['sessions'].append(session)
         print('Session', number, 'flags', session['flags'], flush=True)
@@ -230,7 +232,7 @@ def main():
     if not report['passed']:
         print('Persistent overages', report['blocked'])
         raise SystemExit(2)
-    print('PASS serial Firefox Old Trails peak PSS')
+    print('PASS serial Chromium Old Trails peak PSS')
 
 
 if __name__ == '__main__':

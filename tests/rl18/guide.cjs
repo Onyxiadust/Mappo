@@ -1,12 +1,11 @@
 'use strict';
 const assert = require('node:assert/strict');
-const pw = require('playwright');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL} = require('node:url');
 const {join} = require('node:path');
 const [editor,guide,engine,output] = process.argv.slice(2);
 (async()=>{
- const options = engine==='chromium' && process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {};
- const browser = await pw[engine].launch(options);
+ const browser = await previewBrowser.launch(engine);
  try {
   const page = await browser.newPage({offline:true,viewport:{width:1366,height:800}});
   page.setDefaultTimeout(10000);

@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -11,7 +12,7 @@ import {nwDecodeNativeDocument} from '../../src/native/engine/world-archive.js';
 import {nwCreateStructureMeter} from '../../src/native/engine/world-structure.js';
 export function bridgesBrowserInputs(){const document=structuredClone(watersBrowserInputs().empty);document.workspace={schemaVersion:2,view:{camera:{x:0,y:0,zoom:16},fitOnLoad:false}};return {document,inputSha256:createHash('sha256').update(JSON.stringify(document)).digest('hex')};}
 export function verifyBridgesReceipt(r,identity){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-rw03');for(const k of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[k],identity[k]);assert(['chromium','firefox'].includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.applies,8);assert.equal(r.proofs.length,8);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-rw03');for(const k of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[k],identity[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.applies,8);assert.equal(r.proofs.length,8);
  for(const flag of ['waterDraw','atomicWaterBridge','atomicRoadBridge','atomicPedestrianBridge','numericWidth','dragAbutment','moveSpan','wetRefusal','cancel','history','saveOpen','deliveredCoordinates'])assert.equal(r[flag],true);
  for(const p of r.proofs){for(const [k,limit]of [['review',2000000],['apply',4000000]]){assert.equal(p[k].success,true);assert.equal(p[k].limit,limit);assert(Number.isSafeInteger(p[k].spent)&&p[k].spent>=0&&p[k].spent<=limit);}assert.equal(p.independent.status,'passed');assert.equal(p.independent.limit,6000000);assert(Number.isSafeInteger(p.independent.spent)&&p.independent.spent>=0&&p.independent.spent<=6000000);}assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -43,4 +44,4 @@ export async function qualifyBridgesBrowser(browser,engine,directory='artifacts/
   r.elapsedMs=performance.now()-start;verifyBridgesReceipt(r,{...manifest,engine,inputSha256:inputs.inputSha256,runId:r.runId,attempt:r.attempt});await writeFile(resolve(directory,'royal-bridges-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');console.log('ROYAL_BRIDGES_BROWSER '+engine+' passed '+Math.round(r.elapsedMs)+'ms');return r;
  }catch(e){await writeFile(resolve(directory,'royal-bridges-'+engine+'-failed.json'),JSON.stringify({...r,failure:String(e.stack??e)},null,2));await page.screenshot({path:resolve(directory,'royal-bridges-'+engine+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2],types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await qualifyBridgesBrowser(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await qualifyBridgesBrowser(browser,engine);}finally{await browser.close();}}

@@ -7,7 +7,7 @@ const e=api(file,side),standard=world(e),wet=convert(e,standard);
 const flip=p=>Object.fromEntries(Object.entries(p).reverse());
 const viewport={width:1440,height:900};
 (async()=>{
- const br=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
  const p=await br.newPage({offline:true,serviceWorkers:'block',viewport,deviceScaleFactor:1}),errors=[];
  p.setDefaultTimeout(30000);

@@ -1,6 +1,6 @@
-"""Exercise real offline zoom reversals, including the live Firefox camera layer.
+"""Exercise real offline zoom reversals, and inspect every visible frame.
 
-Usage: python3 tests/rw02/zoom.py firefox EDITOR.html SHA256 NEW_REPORT.json
+Usage: python3 tests/rw02/zoom.py chromium EDITOR.html SHA256 NEW_REPORT.json
 Use --baseline to measure the frozen RCO-08 editor, then pass that report
 with --reference to check the new editor's settled pixels in the same browser.
 """
@@ -24,8 +24,7 @@ CAMERA = dict(x=0, y=0, zoom=20)
 STEPS = (-385, 385, 385, -385, -385, 385)
 
 # Zoom readout updates at the end of paint. Observe rather than pausing
-# animation or instrumenting the editor script. Firefox paints underneath
-# the transparent map, while Chromium normally presents directly to it.
+# animation or instrumenting the editor script. Inspect the visible map.
 OBSERVE = r"""() => {
   const map = document.querySelector('#nw-map'), zoom = document.querySelector('#nw-zoom');
   const small = document.createElement('canvas');
@@ -41,11 +40,7 @@ OBSERVE = r"""() => {
     const outer = map.getBoundingClientRect();
     c.setTransform(w / outer.width, 0, 0, h / outer.height, 0, 0);
     c.clearRect(0, 0, outer.width, outer.height);
-    const layers = document.querySelectorAll('.nw-camera-layer canvas');
-    for (const source of layers) {
-      const box = source.getBoundingClientRect();
-      c.drawImage(source, box.x - outer.x, box.y - outer.y, box.width, box.height);
-    }
+    if (document.querySelector('.nw-camera-layer')) throw Error('Unexpected camera overlay');
     c.drawImage(map, 0, 0, outer.width, outer.height);
     const pixels = c.getImageData(0, 0, w, h).data;
     let blank = 0, gaps = 0;
@@ -61,7 +56,7 @@ OBSERVE = r"""() => {
       blank += count;
       if (count === 64) gaps++;
     }
-    return {...state(), layers:layers.length, blankFraction:blank/(w*h), gaps};
+    return {...state(), blankFraction:blank/(w*h), gaps};
   }
   const frames = [], wheels = [];
   map.addEventListener('wheel', e => {
@@ -109,7 +104,7 @@ def cycle(page, label):
                                arg=target, timeout=15000)
         if label == 'baseline':
             # Historical RCO-08 has no motion flag. Its wheel quiet period
-            # is at most 600 ms; also require Firefox layer removal below.
+            # is at most 600 ms.
             page.wait_for_timeout(650)
         else:
             page.wait_for_function("zoomProbe.state().moving === 'false'", timeout=15000)
@@ -177,7 +172,7 @@ def exercise(page, report, baseline, compare=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine', choices=('firefox','chromium'))
+    parser.add_argument('engine', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('sha256')
     parser.add_argument('report', type=Path)

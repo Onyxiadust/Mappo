@@ -1,11 +1,12 @@
-"""Keep each transition event in a second, inclusive, Firefox comparison."""
+"""Keep each transition event in a second, inclusive comparison."""
 from pathlib import Path
 import argparse,json
 from performance import camera,APPS,samples,blocked
-from steady import verify, CASE, ENGINE
+from steady import verify, CASE, ENGINE, HISTORICAL_ENGINE
 
 
-def inclusive(arms):
+def inclusive(arms, *, historical=False):
+    engine = HISTORICAL_ENGINE if historical else ENGINE
     groups={b:{k:[] for k in ('hoverMs','openMs','switchMs','panSettleMs')} for b in APPS}
     poses,switches={},{}
     for arm in arms:
@@ -34,15 +35,16 @@ def inclusive(arms):
             ceiling=summary['reference'][metric][stat+'Ceiling']
             value=summary['candidate'][metric][stat]
             if value>ceiling:
-                flags.append(dict(engine=ENGINE,case=CASE,metric=metric,stat=stat,actual=value,limit=ceiling))
+                flags.append(dict(engine=engine,case=CASE,metric=metric,stat=stat,actual=value,limit=ceiling))
     return summary,flags
 
 
-def evaluate(data,original):
-    verify(data,original)
+def evaluate(data,original, *, historical=False):
+    verify(data,original,historical=historical)
+    engine = HISTORICAL_ENGINE if historical else ENGINE
     sessions=[]
     for session in data['sessions']:
-        summary,flags=inclusive(session['arms'][ENGINE])
+        summary,flags=inclusive(session['arms'][engine],historical=historical)
         sessions.append(dict(number=session['number'],summary=summary,flags=flags))
     failures=blocked(sessions)
     unresolved=len(sessions)<3 and bool(sessions[0]['flags'])

@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {referenceAdmission} from './property-reference.mjs';
 import {checkFlatWork,playLandRecords} from './flat-work.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
@@ -125,7 +126,7 @@ async function repeatPasteAndRetire(h){
  return {source,allocated,iterations:2,copiesMoved:2,sourcePreserved:true,exactReplay:true};
 }
 export async function runPlayabilitySession(browser,engine,scene,directory='artifacts/native-preview',mounted=null){
- assert(['chromium','firefox'].includes(engine));assert(['connected','sparse','edited-courtyard'].includes(scene));
+ assert(SUPPORTED_BROWSERS.includes(engine));assert(['connected','sparse','edited-courtyard'].includes(scene));
  const manifest=await verifyNativePreview(directory),h=mounted??await createHandsOnPage(browser,{directory,scene,engine,packedWitness:true});
  await h.page.evaluate(playabilityProbe);
  const receipt={version:2,kind:'royal-playability',engine,scene,source:manifest.source,sha256:manifest.sha256,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,inputSha256:h.input.inputSha256,initialCounts:h.input.counts,initialImports:1,snapshotWitnessTransport:'gzip lossless field tags with unchanged exact comparator',steps:[],proofs:h.proofs,qualification:false};
@@ -274,7 +275,7 @@ async function saveLoad(h){
 }
 export const PLAYABILITY_SCENES=Object.freeze(['connected','sparse','edited-courtyard']);
 export function verifyPlayabilityReceipt(r,m,{local=false}={}){
- assert.equal(r.version,2);assert.equal(r.kind,'royal-playability');for(const key of ['source','sha256','engine','scene','runId','attempt','inputSha256'])assert.equal(r[key],m[key]);if(local)assert.equal(r.source,null);else assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert(/^[a-f0-9]{64}$/.test(r.inputSha256));assert(['chromium','firefox'].includes(r.engine));assert(PLAYABILITY_SCENES.includes(r.scene));if(local){assert.equal(r.runId,null);assert.equal(r.attempt,null);}else assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.status,'passed');assert.equal(r.qualification,false);assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.initialImports,1);assert.equal(r.initialCounts.buildings,2048);assert.equal(r.finalCounts.buildings,2048);
+ assert.equal(r.version,2);assert.equal(r.kind,'royal-playability');for(const key of ['source','sha256','engine','scene','runId','attempt','inputSha256'])assert.equal(r[key],m[key]);if(local)assert.equal(r.source,null);else assert(/^[a-f0-9]{40}$/.test(r.source));assert(/^[a-f0-9]{64}$/.test(r.sha256));assert(/^[a-f0-9]{64}$/.test(r.inputSha256));assert(SUPPORTED_BROWSERS.includes(r.engine));assert(PLAYABILITY_SCENES.includes(r.scene));if(local){assert.equal(r.runId,null);assert.equal(r.attempt,null);}else assert(/^[1-9][0-9]*$/.test(r.runId)&&/^[1-9][0-9]*$/.test(r.attempt));assert.equal(r.status,'passed');assert.equal(r.qualification,false);assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.initialImports,1);assert.equal(r.initialCounts.buildings,2048);assert.equal(r.finalCounts.buildings,2048);
  const steps=['canvas-select','move-cancel-commit',...(r.scene==='connected'?['canvas-group-move','repeat-paste-retire']:[]),...(r.scene==='sparse'?['living-roads']:['cumulative-transforms','pivot-gesture','vertex-and-switch','visible-insertion']),'extended-rhythm','save-load'];assert.deepEqual(r.steps.map(x=>x.id),steps);
  const applyCounts={'canvas-select':0,'move-cancel-commit':1,'canvas-group-move':1,'repeat-paste-retire':6,'cumulative-transforms':r.scene==='connected'?4:6,'pivot-gesture':0,'vertex-and-switch':2,'visible-insertion':1,'living-roads':6,'extended-rhythm':12,'save-load':0};
  for(const s of r.steps){assert.equal(s.applies,applyCounts[s.id]);assert.equal(s.status,'passed');assert(/^[a-f0-9]{64}$/.test(s.before)&&/^[a-f0-9]{64}$/.test(s.after));assert(Number.isFinite(s.elapsedMs)&&s.elapsedMs>=0);assert(Number.isSafeInteger(s.applies)&&s.applies>=0);}
@@ -285,10 +286,12 @@ export function verifyPlayabilityReceipt(r,m,{local=false}={}){
  assert(r.timing.rows.length>100);assert(r.timing.rows.filter(x=>Number.isFinite(x.canvasMs)).length>=100);assert(r.timing.rows.filter(x=>Number.isFinite(x.handlerMs)).length>=100);assert(r.timing.frames.length>=10);assert.deepEqual(r.timingSummary,{handler:stats(r.timing.rows.map(x=>x.handlerMs)),inputToCanvas:stats(r.timing.rows.map(x=>x.canvasMs)),frameIntervals:stats(r.timing.frames.map(x=>x.ms))});for(const row of r.timing.rows){if(row.handlerMs!==null)assert(Number.isFinite(row.handlerMs)&&row.handlerMs>=0);if(row.canvasMs!==null)assert(Number.isFinite(row.canvasMs)&&row.canvasMs>=0);}return true;
 }
 export function verifyPlayabilityWorkers(receipts,manifest,identity,inputs){
- assert.equal(receipts.length,6);assert.deepEqual(receipts.map(r=>r.engine+':'+r.scene).sort(),['chromium','firefox'].flatMap(e=>PLAYABILITY_SCENES.map(s=>e+':'+s)).sort());
+ assert.equal(receipts.length,PLAYABILITY_SCENES.length*SUPPORTED_BROWSERS.length);assert.deepEqual(receipts.map(r=>r.engine+':'+r.scene).sort(),SUPPORTED_BROWSERS.flatMap(e=>PLAYABILITY_SCENES.map(s=>e+':'+s)).sort());
  for(const r of receipts)verifyPlayabilityReceipt(r,{...identity,sha256:manifest.sha256,engine:r.engine,scene:r.scene,inputSha256:inputs[r.scene]});return true;
 }
 export async function runPlayabilityScenes(browserType,engine,scenes,directory,{companion=null}={}){
+ assert(SUPPORTED_BROWSERS.includes(engine));
+ assert(scenes.length&&new Set(scenes).size===scenes.length&&scenes.every(scene=>PLAYABILITY_SCENES.includes(scene)));
  // Complete each offline mount before starting competing CPU-heavy evidence.
  // A pending navigation must not spend its unchanged15s timeout behind fixture
  // reconstruction. Each session still owns an independent browser/input state.
@@ -312,8 +315,8 @@ export async function measurePlayabilityEngine(){
  const summary=Object.fromEntries(['reviewMs','applyMs','undoMs','redoMs'].map(k=>[k,stats(rows.map(x=>x[k]))]));return {scope:'Synchronous Node engine execution, separate from mounted browser input and harness; twelve successive edits per admitted2K scene; no performance guarantee or baseline speedup claim',rows,summary};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
- const [engine,scene]=process.argv.slice(2);assert(['chromium','firefox'].includes(engine));assert(['connected','sparse','edited-courtyard'].includes(scene));
- const {chromium,firefox}=await import('playwright'),browser=await ({chromium,firefox})[engine].launch({headless:true});
+ const [engine,scene]=process.argv.slice(2);assert(SUPPORTED_BROWSERS.includes(engine));assert(['connected','sparse','edited-courtyard'].includes(scene));
+ const {chromium}=await import('playwright'),browser=await chromium.launch({headless:true});
  try{await mkdir('artifacts/native-preview',{recursive:true});await runPlayabilitySession(browser,engine,scene);}finally{await browser.close();}
 }
 

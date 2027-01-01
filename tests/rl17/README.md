@@ -21,13 +21,13 @@ The history is bounded by a 131,072-character row budget. Large requests, malfor
 
 ## Maintainer replay
 
-From Source, build the pinned editor using Node 24.24.0. Use Playwright 1.62.1 with installed Firefox or Chromium. Set CHROMIUM to a separate executable if needed.
+From Source, build the pinned editor using Node 24.24.0. Use Playwright 1.62.1 with installed Chromium. Set CHROMIUM to a separate executable if needed.
 
 ```bash
 npm run build:preview
 npm run verify:preview
 f=artifacts/preview/MappoStudio-RL-17.html
-node tests/rl17/replay.cjs "$f" /path/to/report.json firefox
+node tests/rl17/replay.cjs "$f" /path/to/report.json chromium
 ```
 
 The helper checks the build and attached revision, opens the supplied archive through the normal importer in a disposable offline browser, then submits only the latest supported request for preview. Indexed operations receive a fresh vertex reference. It compares the error code and exact engine message and checks project and Undo integrity. If the preview succeeds it is cancelled. No request is applied. Reports are input data only.
@@ -37,10 +37,8 @@ The helper checks the build and attached revision, opens the supplied archive th
 ```bash
 set -eu
 f=artifacts/preview/MappoStudio-RL-17.html
-for browser in firefox chromium; do
-  node tests/rl17/report.cjs "$f" "$browser"
-  bash tests/rl17/previous.sh "$browser"
-done
+node tests/rl17/report.cjs "$f" "chromium"
+bash tests/rl17/previous.sh "chromium"
 ```
 
 The offline checks cover a real Q-drag collision, a later edit, replay on the earlier map, rejection of a mismatched revision, bounded history, stale permissions, independent attachments, keyboard dismissal, clipboard fallback, narrow layout, Clear, monitoring and map replacement. The second command runs the existing RL-16 diagnostics cases against the current milestone and pin, including consent, failed download, eight Studio seeds and redaction. Neither test sends a report.

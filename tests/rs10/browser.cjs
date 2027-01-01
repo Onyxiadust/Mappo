@@ -1,16 +1,19 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url');
 const {sha}=require('../rco01/common.cjs');
-const [engine,file]=process.argv.slice(2);
-assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
-(async()=>{
- const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+const [engine,file,...options]=process.argv.slice(2);
+const allowed=['--current','--large'];
+assert(options.every(key=>allowed.includes(key))&&new Set(options).size===options.length);
+const pin=options.includes('--current')?require('../../scripts/development/current-preview.cjs').currentPreview().reference:require('./reference.json');
+assert.equal(sha(fs.readFileSync(file)),pin.sha256);
+async function exercise(journey){
+ const browser=await previewBrowser.launch(engine);
  try{
  const p=await browser.newPage({offline:true,viewport:{width:1366,height:768}});
  p.setDefaultTimeout(60000);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
- const large=process.argv.includes('--large');
+ const large=options.includes('--large');
  await p.addInitScript(()=>{
   window.jobs=[];
   window.Worker=class extends Worker{
@@ -51,7 +54,12 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  const slider=studio.locator('#earth-local-roads');
  const sketch=studio.locator('#earth-street-sketch');
  const apply=studio.locator('#earth-local-apply');
- const image=async()=>sha(await map.evaluate(e=>e.toDataURL()));
+ const image=async()=>{
+  // Compare settled artwork. A projected preview can still be visible
+  // while the exact detail frame is being prepared.
+  await studio.locator('#earth-map[aria-busy="true"]').waitFor({state:'detached'});
+  return sha(await map.evaluate(e=>e.toDataURL()));
+ };
  const set=async v=>{
   const result=await slider.evaluate(async(e,v)=>{
    const start=performance.now(),root=e.getRootNode();
@@ -110,11 +118,27 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
  const compare=studio.locator('#earth-local-compare');
  await compare.click();assert.notEqual(await image(),high);
  await compare.click();assert.equal(await image(),high);
+ let exact=high;
+ if(large&&options.includes('--current')){
+  // Current capitals return a viewport-sized preview and Apply uses the
+  // worker's padded detail image. Re-render the proposal at the same pixel
+  // grid as Apply. Keep the original comparison above and require both
+  // unmodified views to survive a compare round trip byte for byte.
+  const width=await map.evaluate(c=>c.width);
+  for(const delta of [-2,0]){
+   await p.setViewportSize({width:1366+delta,height:768});
+   await studio.locator('#earth-map[width="'+(width+2*delta)+'"]:not([aria-busy="true"])').waitFor();
+  }
+  exact=await image();
+  assert.notEqual(exact,low);
+  await compare.click();assert.notEqual(await image(),exact);
+  await compare.click();assert.equal(await image(),exact);
+ }
  await apply.click();
  assert.equal(await slider.inputValue(),large?'100':'99');
- assert.equal(await image(),high);
+ assert.equal(await image(),exact);
  await studio.locator('#earth-local-close').click();
- if(engine==='chromium'){
+ if(journey==='handoff'){
   await studio.locator('#earth-use').click();
   if(await p.locator('#nw-replace').isVisible())await p.click('#nw-replace-discard');
   await studio.waitFor({state:'hidden'});
@@ -127,13 +151,19 @@ assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
    if(JSON.stringify(JSON.parse(Mappo.world.exportArchive()).project.world)!==JSON.stringify(world))throw Error('World changed on reopen');
    return world.entities.filter(e=>e.kind==='road').length;
   });
-  assert.equal(roads,large?131:39);
+  // Current survey totals were independently checked on RST-14C.
+  assert.equal(roads,options.includes('--current')?(large?268:45):(large?131:39));
   console.log('PASS Use world, edit, undo/redo, save and reopen',roads);
  }else{
   await studio.locator('#earth-undo-boundary').click();
   assert.deepEqual(await homes(),original);
  }
  assert.deepEqual(errors,[]);
- console.log('PASS',engine,browser.version(),large?'capital':'village','drag sketch, one job, compare and apply');
+ console.log('PASS',engine,browser.version(),journey,large?'capital':'village','drag sketch, one job, compare and apply');
  }finally{await browser.close()}
+}
+(async()=>{
+ // Each journey starts with its own browser, Studio and worker history.
+ await exercise('undo');
+ await exercise('handoff');
 })().catch(e=>{console.error(e);process.exitCode=1});

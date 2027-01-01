@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {isDeepStrictEqual} from 'node:util';
 // RW-05: one cumulative visible waterfront session in a fully admitted 2K city.
@@ -39,7 +40,7 @@ export function waters2kPaintProbe(){
  const frame=t=>{if(p.tracking&&p.last!==null&&p.frames.length<4096)p.frames.push(t-p.last);p.last=t;requestAnimationFrame(frame);};requestAnimationFrame(frame);
 }
 export function verifyWaters2kReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-2k');for(const k of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.counts.buildings,2048);assert.equal(r.counts.entities,8191);assert.equal(r.counts.relations,8448);assert.equal(r.initialAdmission.limit,6000000);assert.equal(r.initialAdmission.success,true);assert(Number.isSafeInteger(r.initialAdmission.spent)&&r.initialAdmission.spent>=0&&r.initialAdmission.spent<=6000000);assert.deepEqual(r.proofs.map(p=>p.label),WATERS_2K_ACTIONS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-waters-2k');for(const k of ['source','runId','attempt','sha256','engine','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.equal(r.counts.buildings,2048);assert.equal(r.counts.entities,8191);assert.equal(r.counts.relations,8448);assert.equal(r.initialAdmission.limit,6000000);assert.equal(r.initialAdmission.success,true);assert(Number.isSafeInteger(r.initialAdmission.spent)&&r.initialAdmission.spent>=0&&r.initialAdmission.spent<=6000000);assert.deepEqual(r.proofs.map(p=>p.label),WATERS_2K_ACTIONS);
  // The city is flat. Full land requests use the previous accepted inventory
  // (Batch 07). The two road operations retain the fixed work allowance.
  let prior=r.counts;

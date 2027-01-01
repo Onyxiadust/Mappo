@@ -43,7 +43,7 @@ node --expose-internals tests/rw10/restore.cjs "$app" "$pin"
 node --expose-internals tests/rw12/ground.cjs "$app"
 node --expose-internals tests/rw12/shadows.cjs "$app"
 node --expose-internals tests/rw13/water.cjs "$app" "$out/water.json" ../Evidence/browser/RW12-water.json --browsers
-for b in firefox chromium; do
+for b in chromium; do
   for t in high trees brush wildmere; do
     python3 -Bu tests/rw15/"$t".py "$b" "$app" "$out/$t-$b.json"
   done
@@ -51,10 +51,10 @@ for b in firefox chromium; do
   python3 -Bu tests/rw09/first-motion.py "$b" "$app" "$out/first-$b.json"
   python3 -Bu tests/rw02/zoom.py "$b" "$app" "$pin" "$out/zoom-$b.json"
 done
-python3 -Bu tests/rw04/startup.py firefox "$app" "$out/launch-firefox.json" --blocked
+python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-idle.json" --blocked
 python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-chromium.json"
 python3 -Bu tests/rw05/layers.py chromium "$app" "$out/layers-chromium"
-python3 -Bu tests/rw05/pan.py firefox "$app" "$out/pan-firefox.json"
+python3 -Bu tests/rw05/pan.py chromium "$app" "$out/pan-chromium.json"
 ```
 
 The Wildmere browser test opens the RW-14 fixture saved from the original diagnosis. It verifies a previously unclickable shrub and the exact site of a hidden shrub under an oak. To repeat the additional Old Trails conversion from an actual earlier build, pass `--rw14 PATH_TO_RW14_HTML` to trees.py with a fresh report path. Only that historical comparison needs the old editor.

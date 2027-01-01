@@ -12,8 +12,9 @@ function copy(from,to=from){
  assert.deepEqual(fs.readFileSync(target),bytes);
 }
 try{
- assert(['firefox','chromium'].includes(engine));
+ assert.equal(engine,'chromium');
  assert(['handoff','reload','labels'].includes(suite));
+ copy('../../scripts/development/preview-browser.cjs');copy('../../scripts/development/native-browser-policy.mjs');
  copy('reference.json');copy('../batch04/plateaus.json');
  copy('../rco01/common.cjs');copy('../rco06/rv4-select.cjs');
  copy('../rrs/performance/rv4/layer.js');

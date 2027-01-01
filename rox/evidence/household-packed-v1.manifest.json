@@ -1,0 +1,16 @@
+{
+  "source": "7bd8e59c18f287932b0e8cd9ec0e86cee680b7281e90766bffe44ba5ba14c1a3",
+  "corpus": {
+    "filename": "household-packed-v1.json.gz",
+    "sha256": "e1a84ff9ce3ae9ae777a23ec3056258e6290affb404d1ab369bbb319f985d32f",
+    "bytes": 7632596
+  },
+  "tally": {
+    "points": 444930,
+    "groups": 7439,
+    "staticClear": 14539,
+    "blockedByCenters": 10154,
+    "clear": 4385,
+    "rejected": 440545
+  }
+}

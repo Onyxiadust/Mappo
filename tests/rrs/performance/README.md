@@ -9,7 +9,7 @@ node tests/rrs/performance/picking.cjs artifacts/rrs/MappoStudio-RDA-20.html art
 python -B tests/rrs/performance/run.py artifacts/rrs/MappoStudio-RDA-20.html artifacts/rrs/MappoStudio-RRS-05.html artifacts/rrs/performance.json
 ```
 
-Use Node 22 or newer with `@napi-rs/canvas` and Python 3.12 with Playwright and its installed Firefox and Chromium. The browser driver honors `PLAYWRIGHT_BROWSERS_PATH` and an optional `CHROMIUM` executable path. Select one browser with `--browser firefox` or `--browser chromium`. Use `--rounds N` to vary the number of navigation trials per action. All three checks use the archived SHA-256 for RDA-20 and the picking and browser checks verify map digests. They execute editor code, so pass trusted local builds only.
+Use Node 22 or newer with `@napi-rs/canvas` and Python 3.12 with Playwright and its installed Chromium. The browser driver honors `PLAYWRIGHT_BROWSERS_PATH` and an optional `CHROMIUM` executable path. Select Chromium with `--browser chromium`. Use `--rounds N` to vary the number of navigation trials per action. All three checks use the archived SHA-256 for RDA-20 and the picking and browser checks verify map digests. They execute editor code, so pass trusted local builds only.
 
 ## Coverage
 

@@ -8,7 +8,7 @@ A byte request writes into a single output array after the size is known. The en
 
 ## Local checks
 
-Use Node 24.24.0. Set PRIOR to the absolute path of verified RVIV-07E and CURRENT to this preview. Browser tests require Playwright with Firefox and Chromium. Set CHROMIUM to the Chromium executable if needed. Run the following from the source root.
+Use Node 24.24.0. Set PRIOR to the absolute path of verified RVIV-07E and CURRENT to this preview. Browser tests require Playwright with Chromium. Set CHROMIUM to the Chromium executable if needed. Run the following from the source root.
 
 ```sh
 set -eu
@@ -16,9 +16,7 @@ d=tests/rviv08
 node --expose-internals "$d/limits.cjs" "$CURRENT"
 node --expose-internals "$d/contract.cjs" "$PRIOR" A
 node --expose-internals "$d/contract.cjs" "$CURRENT" B
-for browser in firefox chromium; do
-  node "$d/download.cjs" "$CURRENT" "$browser"
-done
+node "$d/download.cjs" "$CURRENT" "chromium"
 ```
 
 Compare the contract rows by name, excluding only side and input digest. The limits probe verifies exact work and failure outcomes, token and UTF-8 boundaries, very large fragments and interrupted writes. The download test saves through the editor and uses a fresh file input in another context. It checks the original normalized bytes including the workspace. Keep profiles separate from the quiet timing comparisons. See the checkpoint README for matched timing and broader regression commands.

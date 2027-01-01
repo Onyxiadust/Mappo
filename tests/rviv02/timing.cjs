@@ -1,7 +1,7 @@
 // Start with fully primed worlds and repeat clicks after two frames and state checks. No profiling, snapshots or screen reads
 // inside the scored interval. Each side has its own browser process.
 'use strict';
-const pw=require('playwright'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{opened}=require('../rco01/common.cjs');
 const [ref,app,engine,first,map]=process.argv.slice(2);
 const small=map==='Small';
@@ -14,7 +14,7 @@ const inputs={A:[ref,require('../rviv01/reference.json').sha256],B:[app,require(
 const log=v=>console.log(JSON.stringify({engine,first,map,...v})),instances=[],errors=[];
 async function start(side){
  const [file,pin]=inputs[side];assert.equal(opened(file).sha256,pin);
- const br=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const br=await previewBrowser.launch(engine);
  instances.push(br);
  const p=await br.newPage({offline:true,viewport:small?{width:1440,height:900}:{width:1280,height:800}});
  p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('crash'));

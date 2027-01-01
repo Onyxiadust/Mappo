@@ -13,7 +13,7 @@ function probe(){
    if(name==='setTransform'&&c.id==='nw-map'){
     const stack=new Error().stack.split('\n').filter(s=>s.trim()!=='Error');
     if(stack[1]?.includes('paintScene')){
-     // Firefox includes the asynchronous event registration stack.
+     // Older traces can include asynchronous event registration frames.
      // Only synchronous calls belong to the current paint.
      const cut=stack.findIndex(s=>s.includes('Callback*')||s.includes('EventHandlerNonNull*'));
      const call=x=>stack.slice(0,cut<0?stack.length:cut).some(s=>s.includes(x));

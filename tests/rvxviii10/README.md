@@ -1,6 +1,6 @@
 # Royal Velocity XVIII · River editing
 
-Use the offline preview in Firefox or Chromium. Select a river in the main editor, enter vertex mode with V and drag a bank point. With adaptive navigation enabled and a matching clean view, the previous bank stays visible underneath the moving edge. Blue shows water gained and sand shows exposed land. Release resolves the full map and crossings. Escape cancels the draft. Inspect a populated bank and try Apply, Undo and Redo.
+Use the offline preview in Chromium. Select a river in the main editor, enter vertex mode with V and drag a bank point. With adaptive navigation enabled and a matching clean view, the previous bank stays visible underneath the moving edge. Blue shows water gained and sand shows exposed land. Release resolves the full map and crossings. Escape cancels the draft. Inspect a populated bank and try Apply, Undo and Redo.
 
 ## Behavior and boundaries
 
@@ -13,7 +13,7 @@ Use the offline preview in Firefox or Chromium. Select a river in the main edito
 
 ## Reproduction
 
-From Source, use Node 24.24.0 with Playwright browsers available. Set CHROMIUM to a local executable if needed. Use a new directory for the generated test map.
+From Source, use Node 24.24.0 with Playwright Chromium available. Set CHROMIUM to a local executable if needed. Use a new directory for the generated test map.
 
 ```bash
 npm run build:preview
@@ -22,16 +22,13 @@ app=artifacts/preview/MappoStudio-RVXVIII-10.html
 t=tests/rvxviii10
 d=$(mktemp -d)
 node "$t/survey.cjs" "$app" "$d/map.json"
-EXERCISE=1 TRACE="$d/ff.json" node "$t/browser.cjs" firefox "$app" "$d/map.json"
+EXERCISE=1 TRACE="$d/default-exercise.json" node "$t/browser.cjs" chromium "$app" "$d/map.json"
 EXERCISE=1 TRACE="$d/ch.json" node "$t/browser.cjs" chromium "$app" "$d/map.json" 1366 768 1
-DRAW=1 node "$t/browser.cjs" firefox "$app" "$d/map.json" 1366 768 1
+DRAW=1 node "$t/browser.cjs" chromium "$app" "$d/map.json" 1366 768 1
 DRAW=1 node "$t/browser.cjs" chromium "$app" "$d/map.json"
-for engine in firefox chromium
-do
-  TRACE="$d/$engine-wide.json" node "$t/browser.cjs" "$engine" "$app" "$d/map.json" 3440 1440 1
-done
+TRACE="$d/chromium-wide.json" node "$t/browser.cjs" "chromium" "$app" "$d/map.json" 3440 1440 1
 (cd "$t" && node - chromium "../../$app" <../rpt01/browser.cjs)
-(cd "$t" && sed 's/RVXVII-10/RVXVIII-10/g' ../rvxvii10/browser.cjs | node - firefox "../../$app")
+(cd "$t" && sed 's/RVXVII-10/RVXVIII-10/g' ../rvxvii10/browser.cjs | node - chromium "../../$app")
 ```
 
 The exact synthetic fixture used for timing is also provided in Evidence/river.json. Use the RPC-01 standalone as the file argument for a baseline. The script checks the corresponding digest. Compare identical windows, scales and gestures only. The drag interval includes automation and animation scheduling. DRAW reports a separate instrumented run using the editor's scene timer. Release includes two animation callbacks. Apply measures the synchronous click. Each browser run contains twelve pointer movements, one release and one Apply. Individual release and Apply times are observations.

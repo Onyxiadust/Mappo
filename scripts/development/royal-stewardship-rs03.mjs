@@ -1,17 +1,19 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Offline RS-03 reproduction. Inspect real downloaded geometry, never private editor state.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {rcv07Fixture} from './royal-canvas-rcv07.mjs';
 import {rcv08cState} from './royal-canvas-rcv08c.mjs';
 import {rcv09b3Preset} from './royal-canvas-rcv09b3.mjs';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const file=(name,d)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
 const transfers=[];
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const browser=await engine.launch();
  try{
   const p=await browser.newPage({viewport:{width:1600,height:950},offline:true,acceptDownloads:true});
@@ -157,7 +159,7 @@ for(const engine of [chromium,firefox]){
   await click('undo');assert.equal((await state()).scatter,undefined);
   await click('redo');const replay=await save();
   for(const k of ['project','artwork','scatter'])assert.deepEqual(replay[k],finished[k]);
-  transfers.push({engine:engine===chromium?firefox:chromium,finished});
+  transfers.push({engine:chromium,finished});
   console.log(engine.name(),browser.version(),build.sha256,'Q01 Q04 Q12',id,lake.id);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
@@ -172,6 +174,6 @@ for(const {engine,finished} of transfers){
   const actual=await p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()));
   for(const key of ['project','artwork','scatter'])assert.deepEqual(actual[key],finished[key]);
   assert(await p.locator('#nw-map').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x!==0)));
-  console.log(engine.name(),'cross-browser reopen passed');
+  console.log(engine.name(),'fresh-process reopen passed');
  }finally{await browser.close();}
 }

@@ -13,10 +13,11 @@ The offline editor opens with a compass and a status message. The initial screen
 Follow the [clean build instructions and browser prerequisites](../rco08/README.md). With the preview built, run from the maintained source root.
 
 ```sh
-app=artifacts/preview/MappoStudio-RW-09.html
-python3 -Bu tests/rw04/startup.py firefox "$app" firefox-startup.json
-python3 -Bu tests/rw04/startup.py firefox "$app" firefox-idle.json --blocked
-python3 -Bu tests/rw04/startup.py chromium "$app" chromium-startup.json
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+pin=$(node -p 'require("./scripts/development/current-preview.cjs").currentPreview().reference.sha256')
+python3 -Bu tests/rw04/startup.py chromium "$app" chromium-worker.json
+python3 -Bu tests/rw04/startup.py chromium "$app" chromium-idle.json --blocked
+python3 -B tests/rw04/evidence.py "$app" "$pin" chromium-worker.json chromium-idle.json
 ```
 
-The test checks screen coverage, the absence of visible legacy controls, the first visible map, overview readiness and the tour toggle. The blocked run denies only the map cache worker. The [river](../rw03/README.md) and [zoom](../rw02/README.md) checks cover use after startup. The shell check pins the markup and verifies the original document after removing only the new opening element. The delivery archive includes actual browser captures and reports. Their times reflect concurrent local testing and are unsuitable for speed comparisons.
+The test checks screen coverage, the absence of visible legacy controls, the first visible map, overview readiness and the tour toggle. The blocked run denies only the map cache worker. The final command rejects missing or repeated paths, unverified editor or script bytes, browser version differences, a missing worker start, and a failed idle fallback. Use fresh, distinct report files for each run. The [river](../rw03/README.md) and [zoom](../rw02/README.md) checks cover use after startup. The shell check pins the markup and verifies the original document after removing only the new opening element. The delivery archive includes actual browser captures and reports. Their times reflect concurrent local testing and are unsuitable for speed comparisons.

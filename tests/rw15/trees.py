@@ -164,7 +164,7 @@ def exercise(page, report, doc, legacy):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('engine', choices=['chromium', 'firefox'])
+    parser.add_argument('engine', choices=['chromium'])
     parser.add_argument('html', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--rw14', type=Path, help='Also test a save from this pinned RW-14 HTML')

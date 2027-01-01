@@ -21,20 +21,22 @@ if __name__=='__main__':
     # A synthetic measurement slowdown must be flagged at both statistics.
     changed = []
     for pair in modified['trials']:
-        if pair['engine']=='firefox':
+        if pair['engine']=='chromium':
             pair['warm']['openMs'] += 100000
             changed.append(pair['warm']['openMs'])
-    modified['summary']['firefox']['warm']['openMs'] = summarize(changed, False)
+    modified['summary']['chromium']['warm']['openMs'] = summarize(changed, False)
     flags = compare(report, modified, REFERENCE)
     assert len(flags)==2 and {f['statistic'] for f in flags}=={'median','p95'}
-    assert all(f['metric']=='openMs' and f['state']=='warm' and f['engine']=='firefox' for f in flags)
+    assert all(f['metric']=='openMs' and f['state']=='warm' and f['engine']=='chromium' for f in flags)
     print('PASS deliberate slowdown detected by both median and p95')
-    for key in ('missing sample', 'invented memory', 'different browser'):
+    for key in ('missing sample', 'invented memory', 'different browser', 'retired engine'):
         modified = deepcopy(report)
         if key=='missing sample':
             modified['trials'].pop()
         elif key=='invented memory':
             modified['trials'][0]['cold']['peakPssMiB'] += 1
+        elif key=='retired engine':
+            modified['trials'][0]['engine'] = 'firefox'
         else:
             modified['trials'][0]['version'] = 'different'
         try:

@@ -1,10 +1,12 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Q05. Transfer the actual offline Save downloads without re-serializing them.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {lakeVariants,envelopeCases} from './royal-stewardship-rs04-fixtures.mjs';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const {A,B,C}=lakeVariants(),combined=envelopeCases()[7];
@@ -19,7 +21,7 @@ function comparable(d){
 }
 const sessions=[],errors=[];
 try{
- for(const engine of [chromium,firefox]){
+ for(const engine of [chromium]){
   const browser=await engine.launch();
   const s={browser,name:engine.name()};sessions.push(s);
   const p=await browser.newPage({viewport:{width:1600,height:950},offline:true,acceptDownloads:true});

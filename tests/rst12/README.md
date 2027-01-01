@@ -12,13 +12,15 @@ Timing labels cover process start to first window, renderer navigation to initia
 
 ## Local Windows runs
 
-Use a disposable standard Windows x64 account on a quiet PC, Python 3.11 or newer, the trusted source checkpoint and the matching candidate ZIP. Keep Windows protections on. The test host also needs the unmodified **electron-v45.8.2-win32-x64.zip** from the pinned Electron release. For the Chromium FFmpeg candidate, put **ffmpeg-v45.8.2-win32-x64.zip** from the same release beside that runtime ZIP. The runner verifies the candidate and both inputs. RST-09 comparison needs the frozen owner ZIP with SHA-256 3c81754d11ad7a3f32152554d2500c91112e7ec02661f9a99231df9d25c76f5a. Use the candidate checkpoint's own Evidence/distribution.json. When running from a repository, pass --receipt with the matching trusted distribution record.
+Use a disposable standard Windows x64 account on a quiet PC, Python 3.11 or newer, Node 24.24.0 for editor identity verification, the trusted source checkpoint and the matching RST-17 candidate ZIP. Keep Windows protections on. The test host also needs the unmodified **electron-v45.8.2-win32-x64.zip** from the pinned Electron release. For the Chromium FFmpeg candidate, put **ffmpeg-v45.8.2-win32-x64.zip** from the same release beside that runtime ZIP. The runner verifies the candidate and both inputs. RST-09 comparison needs the frozen owner ZIP with SHA-256 3c81754d11ad7a3f32152554d2500c91112e7ec02661f9a99231df9d25c76f5a. Use the candidate checkpoint's own Evidence/distribution.json. When running from a repository, pass --receipt with the matching trusted distribution record.
 
-From the extracted Source folder, adjust paths for your local copies.
+Use the direct local distribution ZIP **MappoStudio-win32-x64.zip**. From the extracted Source folder, adjust paths for your local copies.
+
+**Window visibility.** The `verify` command checks the files without launching the application. Interactive tests including `smoke` and `launches` can open visible windows and take focus. Use a dedicated test session for these runs.
 
 ```powershell
 $test = 'desktop/tests/qualification/windows.py'
-$zip = 'C:\QA\MappoStudio-RST-16E-Windows-x64.zip'
+$zip = 'C:\QA\MappoStudio-win32-x64.zip'
 $runtime = 'C:\QA\electron-v45.8.2-win32-x64.zip'
 $prior = 'C:\QA\MappoStudio-RST-09-Windows-x64.zip'
 py -3 -B $test verify $zip $runtime --baseline $prior

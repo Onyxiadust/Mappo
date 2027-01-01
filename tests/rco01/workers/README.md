@@ -1,6 +1,6 @@
 # Offline worker proof
 
-Run with Python 3.12 and Playwright 1.62.0. Use Playwright's Firefox and Chromium packages or set `FIREFOX` and `CHROMIUM` to their executable paths. Use a fresh report filename for each run. From the project root, repeat the command with `--browser firefox` and a different output path.
+Run with Python 3.12 and Playwright 1.62.0. Use Playwright's Chromium package or set `CHROMIUM` to the local executable path. Use a fresh report filename for each run.
 
 ```sh
 python -Bu tests/rco01/workers/check.py \

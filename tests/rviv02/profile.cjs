@@ -1,11 +1,11 @@
 // Diagnostic sampling only. Never mix this run with scored timings.
 'use strict';
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{opened}=require('../rco01/common.cjs');
 const [file]=process.argv.slice(2),pin=require('./reference.json').sha256;
 assert.equal(opened(file).sha256,pin);
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const browser=await previewBrowser.launch('chromium');
  try{
   const p=await browser.newPage({offline:true,viewport:{width:1280,height:800}});
   const errors=[];

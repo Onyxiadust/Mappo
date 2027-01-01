@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // Additive witnesses on the two existing current-api lanes; no new workers.
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -14,7 +15,7 @@ export async function rcv02WitnessIdentity(){
 export function verifyRcv02WorkflowWitness(receipt,expected){
  assert.equal(receipt.version,1);assert.equal(receipt.kind,'royal-canvas-rcv02-worker');
  for(const key of ['source','sha256','bytes','runId','attempt','engine','producerSha256','inputSha256'])assert.equal(receipt[key],expected[key],key);
- assert(/^[a-f0-9]{40}$/.test(receipt.source));assert(/^[1-9][0-9]*$/.test(receipt.runId));assert(/^[1-9][0-9]*$/.test(receipt.attempt));assert(['chromium','firefox'].includes(receipt.engine));
+ assert(/^[a-f0-9]{40}$/.test(receipt.source));assert(/^[1-9][0-9]*$/.test(receipt.runId));assert(/^[1-9][0-9]*$/.test(receipt.attempt));assert(SUPPORTED_BROWSERS.includes(receipt.engine));
  const r=receipt.witness;assert.equal(r.kind,'RCV-02 mounted local witness');assert.equal(r.engine,receipt.engine);assert.equal(r.fixtureSha256,receipt.inputSha256);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);
  assert.deepEqual(r.modes.map(x=>x.mode),['artistic','hybrid','physical','artistic']);
  for(const row of r.modes){assert.match(row.sha256,/^[a-f0-9]{64}$/);for(const key of ['physicalExact','pickingExact','historyExact','cameraExact'])assert.equal(row[key],true,key);}

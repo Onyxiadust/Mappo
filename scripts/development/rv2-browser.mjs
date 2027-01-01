@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, chromiumExecutable, browserArgument} from './native-browser-policy.mjs';
 // Offline UI-10 default World. Load test dependencies from the browser QA package.
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
@@ -5,16 +6,17 @@ import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+if(import.meta.main)browserArgument();
 const require=createRequire(new URL('./native-browser-deps/package.json',import.meta.url));
-const {firefox,chromium}=require('playwright');
+const {chromium}=require('playwright');
 const file=resolve('artifacts/native-preview/mappo-new-world.html');
 const html=createHash('sha256').update(readFileSync(file)).digest('hex');
 const viewport={width:1600,height:945};
 const repeats=Number(process.env.REPEATS||3);
 assert(Number.isSafeInteger(repeats)&&repeats>0);
-for(let run=1;run<=repeats;run++)for(const engine of ['firefox','chromium']){
- const custom=process.env.CHROME_BIN;
- const browser=await (engine==='firefox'?firefox.launch():chromium.launch(custom?{executablePath:custom,args:['--disable-gpu']}:{}));
+for(let run=1;run<=repeats;run++)for(const engine of SUPPORTED_BROWSERS){
+ const custom=chromiumExecutable(process.env.CHROME_BIN);
+ const browser=await chromium.launch(custom?{executablePath:custom,args:['--disable-gpu']}:{});
  try{
   const page=await browser.newPage({viewport,offline:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));

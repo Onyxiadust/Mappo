@@ -1,3 +1,4 @@
+import {recordNativeBrowser} from './native-browser-runtime.mjs';
 // Draft-only browser smoke. Qualification continues to use the original Scout.
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -68,6 +69,11 @@ async function core(browser,engine,contract,features){
   },nwExpectedApiInventory(contract));
   assert.deepEqual(surface,{render:true,api:contract.apiVersion,schema:contract.schemaVersion,diagnostic:contract.diagnosticVersion,
    frozen:true,methods:true,capabilities:true});
+  // Smoke the default editor first. Manual pointer review and the complete
+  // control inventory use the same full workbench link as the Scout journey.
+  await page.goto(new URL('mappo-new-world.html?layout=full-controls',dir).href);
+  await page.waitForFunction(()=>document.getElementById('nw-status').textContent==='Native city generated');
+  assert(await get('nw-auto-commit-gesture').isChecked());
   await get('nw-auto-commit-gesture').uncheck();
   await get('nw-all-controls').click();
   const base=await snapshot(),download=page.waitForEvent('download');
@@ -113,18 +119,21 @@ async function core(browser,engine,contract,features){
 }
 
 export async function runFastBrowser(plan){
+ assert.equal(process.env.MAPPO_BROWSER_LANE,undefined,'Fast browser smoke takes no lane override');
  const checks=await prepareFastFeatures(plan);
  if(plan.browserScope.mode==='scout'){
   await import('./native-browser-scout.mjs');
   return;
  }
- const {chromium,firefox}=await import('playwright');
+ const {chromium}=await import('playwright');
  const contract=JSON.parse(await readFile(new URL('../../docs/api/0.75.0/manifest.json',import.meta.url),'utf8'));
  const manifest=await verifyNativePreview(),results=[],representativeRotation=[],features=[];
  assert.equal(manifest.source,plan.source);
- for(const type of [chromium,firefox]){
+ let runtime;
+ for(const type of [chromium]){
   const engine=type.name(),browser=await type.launch(),start=performance.now();
   try{
+   runtime=recordNativeBrowser(dir,browser,'fast-browser');
    const {controlReceipt,rotation,result}=await core(browser,engine,contract,checks);
    representativeRotation.push(rotation);
    results.push(result);
@@ -138,7 +147,7 @@ export async function runFastBrowser(plan){
  assert.deepEqual(await verifyNativePreview(),manifest);
  verifyScoutWitnesses(results);
  verifyRotationWitnesses(representativeRotation,'scout');
- const report={version:1,tier:'fast',mode:'focused',qualification:false,source:plan.source,runId:plan.runId,
+ const report={version:2,runtime,tier:'fast',mode:'focused',qualification:false,source:plan.source,runId:plan.runId,
   attempt:plan.attempt,paths:plan.paths,manifest,results,representativeRotation,features};
  verifyFastFeatures(plan,report,manifest,checks);
  await writeFile(new URL('browser-scout-evidence.json',dir),JSON.stringify(report,null,2)+'\n');

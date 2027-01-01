@@ -17,23 +17,21 @@ In Generation Studio, zoom twice, return one step, pan and choose Fit. An immedi
 
 ## Reproduce
 
-Use Node 24 and Playwright with Firefox and Chromium. CHROMIUM can specify a local Chromium executable. Run from Source with an empty preview output directory. For comparisons set RGS02 to a separately rebuilt RGS-02 standalone. The rollback patch and instructions are in the archive.
+Use Node 24 and Playwright with Chromium. CHROMIUM can specify a local Chromium executable. Run from Source with an empty preview output directory. For comparisons set RGS02 to a separately rebuilt RGS-02 standalone. The rollback patch and instructions are in the archive.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 node tests/rvxiii10/worker.mjs
 html=artifacts/preview/MappoStudio-RVXIII-10.html
-for browser in firefox chromium; do
-  node tests/rvxiii10/camera.cjs "$browser" "$RGS02" baseline trace
-  node tests/rvxiii10/camera.cjs "$browser" "$html" candidate trace
-  node tests/rvxiii10/camera.cjs "$browser" "$html" fallback
-  node tests/rvxiii10/fidelity.cjs "$browser" "$RGS02" "$html"
-  node tests/rvxiii10/survey.cjs "$browser" "$html"
-  node tests/rvxiii10/browser.cjs "$browser" "$html"
-done
+node tests/rvxiii10/camera.cjs "chromium" "$RGS02" baseline trace
+node tests/rvxiii10/camera.cjs "chromium" "$html" candidate trace
+node tests/rvxiii10/camera.cjs "chromium" "$html" fallback
+node tests/rvxiii10/fidelity.cjs "chromium" "$RGS02" "$html"
+node tests/rvxiii10/survey.cjs "chromium" "$html"
+node tests/rvxiii10/browser.cjs "chromium" "$html"
 ```
 
 The paired trace uses the same saved World preset at 2046 × 998 and device scale 1.25. It records each isolated zoom and 72 intervals per continuous gesture. The first zoom measures the longest interval during a single action. The window includes a 350 ms observation floor. The final deliberate diagnostic stall runs outside those windows. Worker wait runs from dispatch through reply and excludes the settle delay. The shorter camera test omits trace and uses an eight-step drag. Parallel functional runs are separate from the sequential traces.
 
-The fidelity check compares all accepted entity geometries after normalizing fresh local references within each browser. It checks exact same-draft view returns and compares two rendered views across versions at 1366 × 768. Water textures vary with fresh world IDs. The cross-build limits are a mean maximum per-channel difference under one level and fewer than 1% of pixels changing by more than 15 levels. This is focused local evidence for one preset. It does not establish a universal frame rate or hosted qualification.
+The fidelity check compares all accepted entity geometries after normalizing fresh local references in Chromium. It checks exact same-draft view returns and compares two rendered views across versions at 1366 × 768. Water textures vary with fresh world IDs. The cross-build limits are a mean maximum per-channel difference under one level and fewer than 1% of pixels changing by more than 15 levels. This is focused local evidence for one preset. It does not establish a universal frame rate or hosted qualification.

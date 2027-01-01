@@ -1,14 +1,16 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Focused offline qualification after npm run build. Use a disposable real
 // profile so that closing and reopening tests disk persistence, not a mock.
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {chromium,firefox} from 'playwright';
+import {chromium} from 'playwright';
 import {verifyNativePreview} from './native-playable.mjs';
 import {rcv01Fixture} from './royal-canvas-rcv01.mjs';
 import {nwCreateEditorHost} from '../../src/native/engine/preview-host.js';
 
+if(import.meta.main)browserArgument();
 const build=await verifyNativePreview();
 const url=new URL('../../artifacts/native-preview/mappo-new-world.html',import.meta.url).href;
 const keys=['mappo.native.recovery.v1','mappo.native.recovery.alternate.v2'];
@@ -16,7 +18,7 @@ const scenes=new Map([100,1000,2000].map(n=>{
  const d=rcv01Fixture(n).document;d.project.world.name='Harbor '+n;return [n,d];
 }));
 const city=name=>{const d=structuredClone(scenes.get(100));d.project.world.name=name;return JSON.stringify(d);};
-for(const engine of [chromium,firefox]){
+for(const engine of [chromium]){
  const profile=await mkdtemp(join(tmpdir(),'rs02-')),errors=[];
  let context,p;
  const start=async()=>{

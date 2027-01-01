@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 import {nwReadMountedArchive,nwCaptureCameraFrame,nwFramePoint} from './native-browser-helpers.mjs';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import {verifyNativePreview} from './native-playable.mjs';
 export {paletteBrowserIdentity} from './royal-palette-fixture.mjs';
 export const PALETTE_READS=Object.freeze(['pack','state','style','override','junction']);
 export function verifyPaletteReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-palette-rp01');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),PALETTE_READS);for(const p of r.proofs){assert.equal(p.work.success,true);assert.equal(p.work.limit,p.label==='pack'?2000000:6000000);assert(Number.isSafeInteger(p.work.spent)&&p.work.spent>0&&p.work.spent<=p.work.limit);}for(const f of ['contract','immutable','readOnly','noInstalledPalette','invalidAtomic','actualJunction','noApplyAuthority','localOverrides'])assert.equal(r[f],true,f);assert.equal(r.acceptedEdits,0);assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-palette-rp01');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(p=>p.label),PALETTE_READS);for(const p of r.proofs){assert.equal(p.work.success,true);assert.equal(p.work.limit,p.label==='pack'?2000000:6000000);assert(Number.isSafeInteger(p.work.spent)&&p.work.spent>0&&p.work.spent<=p.work.limit);}for(const f of ['contract','immutable','readOnly','noInstalledPalette','invalidAtomic','actualJunction','noApplyAuthority','localOverrides'])assert.equal(r[f],true,f);assert.equal(r.acceptedEdits,0);assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
 export async function qualifyPaletteBrowser(browser,engine,directory='artifacts/native-preview'){
  const manifest=await verifyNativePreview(directory),input=await paletteBrowserInput(),identity=await paletteBrowserIdentity(),page=await browser.newPage({viewport:{width:1600,height:1000},offline:true}),start=performance.now(),r={version:1,kind:'royal-palette-rp01',...manifest,...identity,engine,runId:process.env.GITHUB_RUN_ID??null,attempt:process.env.GITHUB_RUN_ATTEMPT??null,offline:true,errors:[],network:[],proofs:[],acceptedEdits:0};page.on('pageerror',e=>r.errors.push(e.message));page.on('request',q=>{if(/^https?:/.test(q.url()))r.network.push(q.url());});
@@ -854,7 +855,7 @@ export {creatorBrowserIdentity} from './royal-palette-fixture.mjs';
 export function verifyCreatorReceipt(receipt,expected){
  assert.equal(receipt.version,1);assert.equal(receipt.kind,'royal-palette-rp09');
  for(const key of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(receipt[key],expected[key],key);
- assert(['chromium','firefox'].includes(receipt.engine));
+ assert(SUPPORTED_BROWSERS.includes(receipt.engine));
  assert.deepEqual(receipt.slots,['ground.fill','road.surface','road.edge','path.surface','path.edge','junction.surface','water.river.fill','water.lake.fill','water.ocean.fill','water.shore','bridge.wood.deck','bridge.wood.edge','bridge.stone.deck','bridge.stone.edge','bridge.iron.deck','bridge.iron.edge']);
  for(const key of ['handbook','templates','starter','documentedScale','noCode','authorship','exportImport','invalidAtomic','history','reopened','physicalExact','packDefaults','packDefaultsCancel','packDefaultsScopes','packDefaultsChoice','packDefaultsStale'])assert.equal(receipt[key],true,key);
  assert.deepEqual(receipt.errors,[]);assert.deepEqual(receipt.network,[]);

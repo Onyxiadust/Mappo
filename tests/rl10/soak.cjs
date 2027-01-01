@@ -2,7 +2,7 @@
 // Bounded long-map exercise. One offline Chromium page, with no script
 // injection into the application or workers. Excludes worker and GPU heaps.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const {pathToFileURL}=require('node:url'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {sha}=require('../rco01/common.cjs');
 const [file,fixture]=process.argv.slice(2);
 const archive=JSON.parse(fs.readFileSync(fixture));
@@ -11,9 +11,8 @@ const homes=world.entities.filter(e=>e.kind==='building'&&e.payload.functionalCl
 assert(world.entities.length>=1500&&homes.length>300);
 const cycles=Number(process.env.SOAK_CYCLES||12),heaps=[],errors=[];
 assert(Number.isInteger(cycles)&&cycles>=3&&cycles<=40);
-const opts=process.env.CHROMIUM||(fs.existsSync('/tmp/chromium')?'/tmp/chromium':undefined);
 (async()=>{
- const b=await chromium.launch({executablePath:opts});
+ const b=await previewBrowser.launch('chromium');
  const guard=setTimeout(()=>{console.error('FAIL soak exceeded time budget');process.exitCode=1;b.close().catch(()=>{})},150000+cycles*25000);
  try{
   console.log('RL-08/10 Chromium',b.version(),sha(fs.readFileSync(file)),world.entities.length,'entities',homes.length,'access-required buildings');

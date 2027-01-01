@@ -37,7 +37,7 @@ def validate(run):
     require(isinstance(c, dict), 'Missing conditions')
     for field in ('version', 'fixture', 'host', 'scenario'):
         require(isinstance(c.get(field), str) and c[field].strip(), 'Missing ' + field)
-    require(c.get('browser') in ('firefox', 'chromium'), 'Unsupported browser')
+    require(c.get('browser') == 'chromium', 'Unsupported browser')
     require(c.get('cache') in ('warm', 'cold'), 'Separate cold and warm observations')
     require(c.get('kind') in ('latency', 'motion'), 'Unknown metric kind')
     view = c.get('viewport')

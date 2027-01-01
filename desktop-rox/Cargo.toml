@@ -1,0 +1,24 @@
+[package]
+name = "mappostudio-rox"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Local, isolated Royal Oxidation WebView2 experiment"
+
+[build-dependencies]
+tauri-build = {version = "=2.8.1", default-features = false, features = ["config-json"]}
+
+[dependencies]
+tauri = {version = "=2.13.1", default-features = false, features = ["wry", "custom-protocol", "compression"]}
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+debug = 0
+opt-level = "s"
+incremental = false
+strip = "symbols"
+
+[workspace]

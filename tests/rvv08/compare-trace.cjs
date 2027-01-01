@@ -1,4 +1,5 @@
 // The private recording stays outside the package. Derive only aggregate evidence.
+const {requireIdentity}=require('../../scripts/development/preview-browser.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const [file,...runs]=process.argv.slice(2);
 const input=JSON.parse(fs.readFileSync(file));
@@ -12,8 +13,10 @@ assert(windowRows.every(i=>i.map.entities===268&&i.map.relationships===231));
 const matched=windowRows.filter(i=>i.cache.terrainRebuilt&&i.cache.roofMisses===79);
 assert.equal(matched.length,53);
 console.log('Original capture',incidents.length,'slow intervals,',pans.length,'pan,',matched.length,'terrain rebuilds with 79 roof misses between review and transaction.');
-for(const engine of ['firefox','chromium']){
- const [before,after]=runs.map(f=>JSON.parse(fs.readFileSync(f))).filter(r=>r.engine===engine);
+for(const engine of ['chromium']){
+ assert.equal(runs.length,2,'Expected exactly one matched before/after pair');
+ const [before,after]=runs.map(f=>JSON.parse(fs.readFileSync(f)));
+ for(const entry of [before,after])requireIdentity(entry.engine,entry.version);
  assert.equal(before.hash,require('../rwatch04/reference.json').sha256);
  assert.equal(after.hash,require('./reference.json').sha256);
  assert.equal(before.version,after.version);

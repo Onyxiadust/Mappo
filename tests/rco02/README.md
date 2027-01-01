@@ -21,7 +21,7 @@ The original preview still uses its own entry and unchanged startup sequence. Bo
 
 ## Replay the checks
 
-Use the test environment described in [the reference guide](../rco01/README.md), including @napi-rs/canvas 0.1.100 and Playwright 1.62.0 with Firefox and Chromium. The native compiler needs neither of them. On Linux the browser scripts honor PLAYWRIGHT_BROWSERS_PATH, FIREFOX and CHROMIUM. Supply fresh report paths. The following commands assume the private build above has passed. Only run trusted local editor files.
+Use the test environment described in [the reference guide](../rco01/README.md), including @napi-rs/canvas 0.1.100 and Playwright 1.62.0 with Chromium. The native compiler needs neither of them. On Linux the browser scripts honor PLAYWRIGHT_BROWSERS_PATH and CHROMIUM. Supply fresh report paths. The following commands assume the private build above has passed. Only run trusted local editor files.
 
 ```sh
 set -eu
@@ -37,10 +37,7 @@ npm run test:rrs -- integrity
 node scripts/development/native-playable.mjs
 node scripts/development/native-playable.mjs --verify
 node --expose-internals "$T/reference.cjs" artifacts/rrs/MappoStudio-RRS-05.html "$E/reference.json"
-for engine in firefox chromium
-do
-  python3 -Bu "$T/browser.py" "$engine" "$C" "$H" "$E/reference.json" "$E/$engine.json"
-done
+python3 -Bu "$T/browser.py" "chromium" "$C" "$H" "$E/reference.json" "$E/chromium.json"
 cp artifacts/consolidation/receipt.json "$E/"
 ```
 
@@ -57,7 +54,7 @@ For a quick consistency check on the supplied results run `python3 -B tests/rco0
 
 ## Interpretation
 
-- The model comparison opens the fixed Ground Detail fixture with RRS-05. Every one of 214 items is evaluated at all 101 levels. Two additional UTF-16 keys cover a zero index and composed and decomposed Unicode. Both browsers check the full matrix, explicit zero, manual 73 and restored Auto in the actual compiled pilot.
+- The model comparison opens the fixed Ground Detail fixture with RRS-05. Every one of 214 items is evaluated at all 101 levels. Two additional UTF-16 keys cover a zero index and composed and decomposed Unicode. Chromium checks the full matrix, explicit zero, manual 73 and restored Auto in the actual compiled pilot.
 - The reference adapter uses the original card handlers with small DOM and commit doubles. It compares their values and labels with the source resolver. It draws each eligible item through the RRS-05 renderer twice, first with the normal row and then with the module's resolved percentage. The test checks raw RGBA equality and visible positive controls. A separate comparison checks the arguments of the later activity brush. This is focused evidence for the calculation. The candidate's complete card and drawing integration is still pending.
 - Browser checks require a single running classic script and editor mount, no external requests, a real Placement preview and both terrain and regional results from the Studio worker. Mappo Ground is a later worker. It remains covered in the restored reference by RCO-01.
 - The isolated controls remove the module, break bindings and dependencies, corrupt the output and stale its receipt. A successful source-only edit with identical private names in two modules changes a live result from 31% to 32%. Restoring source must restore every output byte. The modified copy is deleted.

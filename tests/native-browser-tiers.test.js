@@ -1,3 +1,5 @@
+import {SUPPORTED_BROWSERS, requireSupportedBrowser, chromiumExecutable, browserArgument} from '../scripts/development/native-browser-policy.mjs';
+import {NATIVE_BROWSER} from '../scripts/development/native-browser-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,10 +15,26 @@ test('Swift Preview defaults to Scout; explicit tiers are distinct and invalid m
  for(const msg of ['[native-preview-other]','[native-preview-forge] [native-preview-scout]','[native-preview-grand] [native-preview-grand]'])assert.throws(()=>nativePreviewTier(msg),/Invalid or ambiguous/);
  assert.throws(()=>nativePreviewMode('other'));
 });
-test('Scout evidence requires both actual browser identities and every explicit witness',()=>{
- const rows=['chromium','firefox'].map(engine=>({engine,...Object.fromEntries(SCOUT_WITNESSES.map(k=>[k,true]))}));
+test('Scout evidence requires one Chromium result and every explicit witness',()=>{
+ assert.deepEqual(SUPPORTED_BROWSERS,['chromium']);assert(Object.isFrozen(SUPPORTED_BROWSERS));
+ assert.equal(requireSupportedBrowser('chromium'),'chromium');
+ assert.equal(browserArgument([]),'chromium');
+ assert.equal(browserArgument(['chromium']),'chromium');
+ for(const values of [['chromium','firefox'],['firefox','chromium'],['chromium','chromium'],['*'],['all'],[''],[undefined],null]){
+  assert.throws(()=>browserArgument(values));
+ }
+ for(const value of [undefined,null,'','*','all','both','firefox','webkit','chromium,firefox','constructor']){
+  assert.throws(()=>requireSupportedBrowser(value));
+ }
+ for(const path of ['chrome','headless_shell','C:\\apps\\chrome.exe','/bin/chromium-browser','/opt/Chromium']){
+  assert.equal(chromiumExecutable(path),path);
+ }
+ for(const path of ['firefox','/usr/bin/firefox','C:\\apps\\Firefox.exe','webkit','*','browser','']){
+  assert.throws(()=>chromiumExecutable(path));
+ }
+ const rows=['chromium'].map(engine=>({engine,...Object.fromEntries(SCOUT_WITNESSES.map(k=>[k,true]))}));
  assert(verifyScoutWitnesses(rows));
- for(const mutate of [r=>r.pop(),r=>r[0].engine='firefox',r=>delete r[0].archive,r=>r[1].review=false,r=>r[1].extra=true]){
+ for(const mutate of [r=>r.pop(),r=>r[0].engine='firefox',r=>delete r[0].archive,r=>r.push(r[0]),r=>r[0].review=false,r=>r[0].extra=true,r=>r[0].skip=true,r=>r[0].todo=true]){
   const bad=structuredClone(rows);mutate(bad);assert.throws(()=>verifyScoutWitnesses(bad));
  }
 });
@@ -41,9 +59,9 @@ test('Vanguard rotation is explicit and never silently substitutes for full brow
  assert.deepEqual(rotationWorlds('vanguard'),[['small',42]]);
  for(const scope of ['grand','vanguard']){
   const trials=rotationWorlds(scope).flatMap(([preset,seed])=>['parcels','first-building','last-building','building-provider','roads','junctions'].flatMap(group=>[15,90,-135,180].map(angleDegrees=>({preset,seed,group,angleDegrees,accepted:true,strategy:'direct',effects:[]}))));
-  const results=['chromium','firefox'].map(browser=>({browser,trials:structuredClone(trials)}));
-  assert.equal(verifyRotationWitnesses(results,scope),scope==='grand'?144:48);
-  for(const mutate of [r=>r[0].trials.pop(),r=>r[0].trials[0].angleDegrees=10,r=>r[1].trials[0].accepted=false,r=>r[1].browser='chromium']){
+  const results=['chromium'].map(browser=>({browser,trials:structuredClone(trials)}));
+  assert.equal(verifyRotationWitnesses(results,scope),scope==='grand'?72:24);
+  for(const mutate of [r=>r[0].trials.pop(),r=>r[0].trials[0].angleDegrees=10,r=>r[0].trials[0].accepted=false,r=>r[0].browser='firefox',r=>r.push(r[0]),r=>r.pop(),r=>r[0].trials[0].todo=true]){
    const bad=structuredClone(results);mutate(bad);assert.throws(()=>verifyRotationWitnesses(bad,scope));
   }
  }
@@ -59,8 +77,9 @@ test('Scout rotation is exactly the previously mandatory accepted building witne
  const cases=rotationCases('scout');
  assert.deepEqual(cases,[{preset:'small',seed:42,group:'first-building',angleDegrees:90}]);
  assert.equal(rotationCases('vanguard').length,24);assert.equal(rotationCases('grand').length,72);
- const results=['chromium','firefox'].map(browser=>({browser,trials:cases.map(c=>({...c,accepted:true,strategy:'direct',effects:[]}))}));
- assert.equal(verifyRotationWitnesses(results,'scout'),2);
+ const results=['chromium'].map(browser=>({browser,trials:cases.map(c=>({...c,accepted:true,strategy:'direct',
+  effects:[{kind:'building',action:'rotate'}],reviewWork:1,applyWork:1,elapsedMs:1}))}));
+ assert.equal(verifyRotationWitnesses(results,'scout'),1);
  for(const row of results)row.trials[0].accepted=false;
  assert.throws(()=>verifyRotationWitnesses(results,'scout'),/must succeed/);
  assert(SCOUT_WITNESSES.includes('rotation'));
@@ -106,7 +125,20 @@ test('Push routing reads complete Git rename and deletion ranges and rejects mal
 test('Ordinary push routing selects reviewed relevant cohorts and reserves browsers for runtime changes',async()=>{
  const {derivePushRoute}=await import('../scripts/development/native-push-routing.mjs'),{readFileSync}=await import('node:fs'),{fileURLToPath}=await import('node:url'),root=fileURLToPath(new URL('../',import.meta.url)),catalog=JSON.parse(readFileSync(root+'scripts/development/native-fast-catalog.json')),base={source:'a'.repeat(40),before:'b'.repeat(40),runId:'42',attempt:'1',message:'ordinary repair',catalog,read:p=>readFileSync(root+p,'utf8')},docs=derivePushRoute({...base,paths:['docs/plans/note.md']}),ui=derivePushRoute({...base,paths:['src/native/preview-handles.js']}),help=derivePushRoute({...base,paths:['src/native/studio-help.js']});assert.equal(docs.mode,'fast');assert.equal(docs.browser,false);assert.equal(docs.selections.length,catalog.baseline.length);assert.equal(ui.mode,'fast');assert.equal(ui.browser,true);assert(ui.selections.some(s=>s.file==='tests/native-preview-handles.test.js'));assert.equal(help.mode,'fast');assert(help.selections.some(s=>s.file==='tests/native-workbench.test.js'));assert(help.selections.every(s=>!s.titles.some(t=>t.startsWith('Inactive native F '))));assert.equal(help.qualification,false);assert.equal(help.currentProfiles,false);
  const water=derivePushRoute({...base,paths:['src/native/preview-water.js']});assert.equal(water.mode,'fast');assert.equal(water.browser,true);assert.equal(water.qualification,false);assert(water.selections.find(s=>s.file==='tests/native-workbench.test.js').titles.filter(t=>t.startsWith('RCV-04 ')).length===3);
- const {execFileSync}=await import('node:child_process'),prior=p=>execFileSync('git',['show','7a1e11a1baef67f903a5b2972a0daed9e652596a:'+p],{encoding:'utf8'}),stampBase={...base,catalog:JSON.parse(execFileSync('git',['show','79620c49213858a3987ed9b2617910423ebb6e27:scripts/development/native-fast-catalog.json'],{encoding:'utf8'})),read:p=>execFileSync('git',['show','79620c49213858a3987ed9b2617910423ebb6e27:'+p],{encoding:'utf8'})},paths=['src/native/preview-assets.js','scripts/development/native-fast-catalog.json','scripts/development/native-push-routing.mjs','scripts/development/royal-assets-browser.mjs','tests/native-current-engine.test.js','tests/native-browser-tiers.test.js','docs/api/0.51.0/quickstart.md'],stamp=derivePushRoute({...stampBase,paths,readBefore:prior});assert.equal(stamp.mode,'fast');assert.equal(stamp.qualification,false);assert.equal(stamp.browser,true);for(const file of ['tests/native-assets.test.js','tests/native-current-engine.test.js'])assert(stamp.selections.some(r=>r.file===file));for(const extra of ['src/native/engine/world-land.js','src/native/public-api.js','.github/workflows/native-fast.yml','docs/api/0.51.0/manifest.json','scripts/development/native-node-weights-20261207.json'])assert.equal(derivePushRoute({...stampBase,paths:[...paths,extra],readBefore:prior}).mode,'complete');assert.equal(derivePushRoute({...stampBase,paths,readBefore:prior,message:'[native-batch]'}).mode,'complete');assert.equal(derivePushRoute({...stampBase,paths,readBefore:p=>p==='scripts/development/native-push-routing.mjs'?stampBase.read(p):prior(p)}).mode,'complete');const missing=structuredClone(stampBase.catalog);missing.suites[0].fast.pop();assert.equal(derivePushRoute({...stampBase,paths,catalog:missing,readBefore:prior}).mode,'complete');
+ const {execFileSync}=await import('node:child_process');
+ // Read each immutable Git blob once even when several route checks trace
+ // the same dependency graph.
+ const snapshot=commit=>{
+  const files=new Map();
+  return path=>{
+   if(!files.has(path))files.set(path,execFileSync('git',['show',commit+':'+path],{encoding:'utf8'}));
+   return files.get(path);
+  };
+ };
+ const prior=snapshot('7a1e11a1baef67f903a5b2972a0daed9e652596a');
+ const readStamp=snapshot('79620c49213858a3987ed9b2617910423ebb6e27');
+ const stampBase={...base,catalog:JSON.parse(readStamp('scripts/development/native-fast-catalog.json')),read:readStamp};
+ const paths=['src/native/preview-assets.js','scripts/development/native-fast-catalog.json','scripts/development/native-push-routing.mjs','scripts/development/royal-assets-browser.mjs','tests/native-current-engine.test.js','tests/native-browser-tiers.test.js','docs/api/0.51.0/quickstart.md'],stamp=derivePushRoute({...stampBase,paths,readBefore:prior});assert.equal(stamp.mode,'fast');assert.equal(stamp.qualification,false);assert.equal(stamp.browser,true);for(const file of ['tests/native-assets.test.js','tests/native-current-engine.test.js'])assert(stamp.selections.some(r=>r.file===file));for(const extra of ['src/native/engine/world-land.js','src/native/public-api.js','.github/workflows/native-fast.yml','docs/api/0.51.0/manifest.json','scripts/development/native-node-weights-20261207.json'])assert.equal(derivePushRoute({...stampBase,paths:[...paths,extra],readBefore:prior}).mode,'complete');assert.equal(derivePushRoute({...stampBase,paths,readBefore:prior,message:'[native-batch]'}).mode,'complete');assert.equal(derivePushRoute({...stampBase,paths,readBefore:p=>p==='scripts/development/native-push-routing.mjs'?stampBase.read(p):prior(p)}).mode,'complete');const missing=structuredClone(stampBase.catalog);missing.suites[0].fast.pop();assert.equal(derivePushRoute({...stampBase,paths,catalog:missing,readBefore:prior}).mode,'complete');
 
 });
 
@@ -116,7 +148,10 @@ test('Completed batches activation release and unclassified pushes retain comple
 });
 
 test('Fast evidence requires every selected case and cannot claim complete qualification',async()=>{
- const {verifyFastTestEvents,verifyFastEvidence}=await import('../scripts/development/native-fast.mjs'),{resolve}=await import('node:path'),p={mode:'fast',qualification:false,source:'a'.repeat(40),runId:'42',attempt:'1',browser:false,selections:[{file:'tests/native-browser-tiers.test.js',titles:['selected']}]},events=[{event:'test:pass',file:resolve('tests/native-browser-tiers.test.js'),name:'selected',nesting:0,skip:false,todo:false}],manifest={source:p.source},node={version:1,kind:'native-fast-checks',qualification:false,source:p.source,runId:p.runId,attempt:p.attempt,plan:p,manifest,passed:1,events};assert.equal(verifyFastTestEvents(p,events),1);const receipt=verifyFastEvidence(p,node,null,manifest);assert.equal(receipt.kind,'native-fast-change-checks');assert.equal(receipt.qualification,false);assert.equal(receipt.fullExperimentalCorpus,false);assert.equal(receipt.legacyGateCredit,false);for(const mutate of [x=>x.pop(),x=>x.push(x[0]),x=>x[0].skip=true,x=>x[0].todo=true,x=>x[0].event='test:fail',x=>x[0].name='unknown']){const bad=structuredClone(events);mutate(bad);assert.throws(()=>verifyFastTestEvents(p,bad));}assert.throws(()=>verifyFastEvidence({...p,browser:true},node,null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,qualification:true},null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,source:'b'.repeat(40)},null,manifest));
+ const {verifyFastTestEvents,verifyFastEvidence}=await import('../scripts/development/native-fast.mjs'),{resolve}=await import('node:path'),p={mode:'fast',qualification:false,source:'a'.repeat(40),runId:'42',attempt:'1',browser:false,selections:[{file:'tests/native-browser-tiers.test.js',titles:['selected']}]},events=[{event:'test:pass',file:resolve('tests/native-browser-tiers.test.js'),name:'selected',nesting:0,skip:false,todo:false}],manifest={source:p.source},node={version:1,kind:'native-fast-checks',qualification:false,source:p.source,runId:p.runId,attempt:p.attempt,plan:p,manifest,passed:1,events};assert.equal(verifyFastTestEvents(p,events),1);
+ assert.throws(()=>verifyFastTestEvents({...p,selections:[]},[]),/Missing/);
+ assert.throws(()=>verifyFastTestEvents({...p,selections:[...p.selections,...p.selections]},events),/Duplicate/);
+ const receipt=verifyFastEvidence(p,node,null,manifest);assert.equal(receipt.kind,'native-fast-change-checks');assert.equal(receipt.qualification,false);assert.equal(receipt.fullExperimentalCorpus,false);assert.equal(receipt.legacyGateCredit,false);for(const mutate of [x=>x.pop(),x=>x.push(x[0]),x=>x[0].skip=true,x=>x[0].todo=true,x=>x[0].event='test:fail',x=>x[0].name='unknown']){const bad=structuredClone(events);mutate(bad);assert.throws(()=>verifyFastTestEvents(p,bad));}assert.throws(()=>verifyFastEvidence({...p,browser:true},node,null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,qualification:true},null,manifest));assert.throws(()=>verifyFastEvidence(p,{...node,source:'b'.repeat(40)},null,manifest));
 });
 
 test('RE-11 dispatches once and keeps fast and complete evidence mutually exclusive',async()=>{
@@ -169,7 +204,7 @@ test('RE-11 dispatches once and keeps fast and complete evidence mutually exclus
 });
 
 test('Exact isolated push protocol produces and independently verifies fast evidence while deferring qualification cases',async()=>{
- const {mkdtemp,readFile,writeFile,rm,mkdir}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),{fileURLToPath}=await import('node:url'),{execFileSync,spawnSync}=await import('node:child_process'),root=fileURLToPath(new URL('../',import.meta.url)),dir=await mkdtemp(join(tmpdir(),'native-fast-push-protocol-')),git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();try{execFileSync('git',['clone','--shared','--quiet',root,dir],{encoding:'utf8'});for(const file of ['native-push-routing.mjs','preview-push-routing.mjs','native-fast.mjs','native-fast-reporter.mjs'])await writeFile(join(dir,'scripts/development',file),await readFile(join(root,'scripts/development',file)));await writeFile(join(dir,'tests/fast-fixture.test.js'),"import test from 'node:test';import assert from 'node:assert/strict';\ntest('selected success',()=>assert.equal(1,1));\ntest('deferred qualification',()=>assert.fail('must not execute on fast push'));\n");const catalog={version:1,baseline:['tests/fast-fixture.test.js'],suites:[{file:'tests/fast-fixture.test.js',fast:['selected success'],deferred:['deferred qualification']}]};await writeFile(join(dir,'scripts/development/native-fast-catalog.json'),JSON.stringify(catalog));git('add','.');git('-c','user.name=Fast test','-c','user.email=fast-test@example.invalid','commit','-qm','fixture baseline');const before=git('rev-parse','HEAD');await mkdir(join(dir,'docs/fast-protocol'),{recursive:true});await writeFile(join(dir,'docs/fast-protocol/note.md'),'documentation');git('add','.');git('-c','user.name=Fast test','-c','user.email=fast-test@example.invalid','commit','-qm','ordinary documentation push');const source=git('rev-parse','HEAD'),event={before,after:source,ref:'refs/heads/feature/new-world-native-foundation',head_commit:{id:source,message:'ordinary documentation push'}};await writeFile(join(dir,'event.json'),JSON.stringify(event));const env={...process.env,GITHUB_EVENT_NAME:'push',GITHUB_EVENT_PATH:join(dir,'event.json'),GITHUB_REF_NAME:'feature/new-world-native-foundation',GITHUB_SHA:source,GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1'};delete env.GITHUB_OUTPUT;const run=args=>{const r=spawnSync(process.execPath,['scripts/development/native-fast.mjs',...args],{cwd:dir,env,encoding:'utf8',timeout:30000});assert.equal(r.error,undefined);assert.equal(r.status,0,r.stderr||r.stdout);return r;};run(['plan','plan.json']);const plan=JSON.parse(await readFile(join(dir,'plan.json')));assert.equal(plan.mode,'fast');run(['run','plan.json','node.json']);run(['verify','plan.json','node.json','none','evidence.json']);const e=JSON.parse(await readFile(join(dir,'evidence.json')));assert.equal(e.passed,1);assert.equal(e.qualification,false);assert.equal(e.kind,'native-fast-change-checks');await writeFile(join(dir,'plan.json'),JSON.stringify({...plan,paths:[]}));const bad=spawnSync(process.execPath,['scripts/development/native-fast.mjs','run','plan.json','bad.json'],{cwd:dir,env,encoding:'utf8',timeout:30000});assert.notEqual(bad.status,0);
+ const {mkdtemp,readFile,writeFile,rm,mkdir}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),{fileURLToPath}=await import('node:url'),{execFileSync,spawnSync}=await import('node:child_process'),root=fileURLToPath(new URL('../',import.meta.url)),dir=await mkdtemp(join(tmpdir(),'native-fast-push-protocol-')),git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();try{execFileSync('git',['clone','--shared','--quiet',root,dir],{encoding:'utf8'});for(const file of ['native-push-routing.mjs','preview-push-routing.mjs','native-fast.mjs','native-fast-reporter.mjs','native-fast-features.mjs','native-browser-policy.mjs','native-browser-runtime.mjs'])await writeFile(join(dir,'scripts/development',file),await readFile(join(root,'scripts/development',file)));await writeFile(join(dir,'tests/fast-fixture.test.js'),"import test from 'node:test';import assert from 'node:assert/strict';\ntest('selected success',()=>assert.equal(1,1));\ntest('deferred qualification',()=>assert.fail('must not execute on fast push'));\n");const catalog={version:1,baseline:['tests/fast-fixture.test.js'],suites:[{file:'tests/fast-fixture.test.js',fast:['selected success'],deferred:['deferred qualification']}]};await writeFile(join(dir,'scripts/development/native-fast-catalog.json'),JSON.stringify(catalog));git('add','.');git('-c','user.name=Fast test','-c','user.email=fast-test@example.invalid','commit','-qm','fixture baseline');const before=git('rev-parse','HEAD');await mkdir(join(dir,'docs/fast-protocol'),{recursive:true});await writeFile(join(dir,'docs/fast-protocol/note.md'),'documentation');git('add','.');git('-c','user.name=Fast test','-c','user.email=fast-test@example.invalid','commit','-qm','ordinary documentation push');const source=git('rev-parse','HEAD'),event={before,after:source,ref:'refs/heads/feature/new-world-native-foundation',head_commit:{id:source,message:'ordinary documentation push'}};await writeFile(join(dir,'event.json'),JSON.stringify(event));const env={...process.env,GITHUB_EVENT_NAME:'push',GITHUB_EVENT_PATH:join(dir,'event.json'),GITHUB_REF_NAME:'feature/new-world-native-foundation',GITHUB_SHA:source,GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1'};delete env.GITHUB_OUTPUT;const run=args=>{const r=spawnSync(process.execPath,['scripts/development/native-fast.mjs',...args],{cwd:dir,env,encoding:'utf8',timeout:30000});assert.equal(r.error,undefined);assert.equal(r.status,0,r.stderr||r.stdout);return r;};run(['plan','plan.json']);const plan=JSON.parse(await readFile(join(dir,'plan.json')));assert.equal(plan.mode,'fast');run(['run','plan.json','node.json']);run(['verify','plan.json','node.json','none','evidence.json']);const e=JSON.parse(await readFile(join(dir,'evidence.json')));assert.equal(e.passed,1);assert.equal(e.qualification,false);assert.equal(e.kind,'native-fast-change-checks');await writeFile(join(dir,'plan.json'),JSON.stringify({...plan,paths:[]}));const bad=spawnSync(process.execPath,['scripts/development/native-fast.mjs','run','plan.json','bad.json'],{cwd:dir,env,encoding:'utf8',timeout:30000});assert.notEqual(bad.status,0);
  // Exercise immutable before-file comparison through the real CLI, not just
  // the pure classifier. Retained deferred qualification must stay deferred.
  await writeFile(join(dir,'tests/fast-fixture.test.js'),(await readFile(join(dir,'tests/fast-fixture.test.js'),'utf8'))+"test('new appended success',()=>assert.equal(2,2));\n");catalog.suites[0].fast.push('new appended success');await writeFile(join(dir,'scripts/development/native-fast-catalog.json'),JSON.stringify(catalog));git('add','tests/fast-fixture.test.js','scripts/development/native-fast-catalog.json');git('-c','user.name=Fast test','-c','user.email=fast-test@example.invalid','commit','-qm','routine appended test');const next=git('rev-parse','HEAD');env.GITHUB_SHA=next;await writeFile(join(dir,'event.json'),JSON.stringify({before:source,after:next,ref:event.ref,head_commit:{id:next,message:'routine appended test'}}));run(['plan','append-plan.json']);const appended=JSON.parse(await readFile(join(dir,'append-plan.json')));assert.equal(appended.mode,'fast');assert.deepEqual(appended.selections[0].titles,['selected success','new appended success']);run(['run','append-plan.json','append-node.json']);run(['verify','append-plan.json','append-node.json','none','append-evidence.json']);assert.equal(JSON.parse(await readFile(join(dir,'append-evidence.json'))).passed,2);
@@ -218,23 +253,24 @@ test('Royal Express measures browser work without hiding failures or mixing atte
  const clock=browserClock('law',manifest,env,()=>ms);
  ms+=4;
  assert.equal(await clock.measure('case','chromium',async()=>{ms+=6;return 42;}),42);
- await clock.measure('case','firefox',()=>{ms+=12;});
+ await clock.measure('second','chromium',()=>{ms+=12;});
+ for(const engine of ['both','firefox','unknown'])await assert.rejects(clock.measure('other',engine,()=>{ms++;}));
  ms+=3;
  const row=clock.report(true),lanes=Array.from({length:23},(_,i)=>'lane-'+i);
  const rows=lanes.map(lane=>({...row,lane}));
  const summary=timingSummary(rows,lanes,identity);
  assert.equal(summary.length,23);
  assert.equal(summary[0].otherMs,7);
- assert.deepEqual(summary[0].largest,{name:'case',engine:'firefox',durationMs:12,offsetMs:10,passed:true});
+ assert.deepEqual(summary[0].largest,{name:'second',engine:'chromium',durationMs:12,offsetMs:10,passed:true});
  const check=changed=>timingSummary([changed],['law'],identity);
  for(const override of [{attempt:'1'},{source:'c'.repeat(40)},{runId:'66'},{sha256:null},{groups:[]},{passed:false},{durationMs:21}])
   assert.throws(()=>check({...row,...override}));
- for(const override of [{durationMs:-1},{offsetMs:9},{engine:'chromium'},{engine:'unknown'},{name:null},{passed:false}])
+ for(const override of [{durationMs:-1},{offsetMs:9},{name:'case'},{engine:'firefox'},{engine:'unknown'},{name:null},{passed:false}])
   assert.throws(()=>check({...row,groups:[row.groups[0],{...row.groups[1],...override}]}));
  assert.throws(()=>timingSummary(rows.slice(1),lanes,identity));
  assert.throws(()=>timingSummary([row,row],['law','law'],identity));
  const error=new Error('original failure');
- await assert.rejects(clock.measure('negative','both',async()=>{ms++;throw error;}),e=>e===error);
+ await assert.rejects(clock.measure('negative','chromium',async()=>{ms++;throw error;}),e=>e===error);
  assert.equal(clock.report(false).groups.at(-1).passed,false);
  assert.throws(()=>check(clock.report(true)));
 });
@@ -249,29 +285,31 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
  assert.equal(rows.length,177);
  assert.equal(rows.filter(r=>r[0]!==r[5]).length,41);
  for(const col of [0,5]){
-  assert.deepEqual([...new Set(rows.map(r=>r[col]))].sort(),lanes.slice(0,23).sort());
+  const original=[...new Set(rows.map(r=>r[col]))].sort();
+  assert.equal(original.length,23);
+  assert.deepEqual(original.filter(lane=>!lane.includes('firefox')),lanes.slice(0,12).sort());
   assert.equal(new Set(rows.map(r=>[r[col],r[1],r[2]].join('/'))).size,177);
  }
- assert.equal(canvasAssignments().length,80);
- assert.equal(imagery.length,6);
- assert.equal(new Set(imagery.map(t=>t.lane)).size,6);
+ assert.equal(canvasAssignments().length,40);
+ assert.equal(imagery.length,3);
+ assert.equal(new Set(imagery.map(t=>t.lane)).size,3);
  for(const t of imagery)assert.equal(t.lane,'current-imagery-'+t.engine+'-'+t.layout);
  // Compare the new producers with the frozen RE-01 inventory, including
  // the imagery session whose engine differs from its receiving worker.
- const reference=rows.filter(r=>r[3]).map(([,engine,group,file,,lane])=>({engine,group,file,lane}));
- assert.equal(reference.length,80);
+ const historical=rows.filter(r=>r[3]).map(([,engine,group,file,,lane])=>({engine,group,file,lane}));
+ assert.equal(historical.length,80);
  // Keep the RE-02 ledger frozen. Exactly four supplement locations change.
  for(const [engine,id,from,to] of [
   ['firefox','08d','irregular','supplement'],['firefox','08e','connected','sparse'],
   ['firefox','09b2','supplement','sparse'],['chromium','09b2','supplement','sparse']
  ]){
-  const row=reference.find(r=>r.file==='royal-canvas-rcv'+id+'-'+engine+'-supplement.json');
+  const row=historical.find(r=>r.file==='royal-canvas-rcv'+id+'-'+engine+'-supplement.json');
   const prefix='palette-rp10-'+engine+'-';
   assert.equal(row.lane,prefix+from);
   row.lane=prefix+to;
  }
  // Map each frozen evidence name independently of the production router.
- for(const row of reference){
+ for(const row of historical){
   const {engine,file}=row;
   if(file.startsWith('royal-imagery-2k-'))row.lane='current-imagery-'+file.slice(17,-5);
   else if(file.endsWith('-supplement.json'))row.lane='current-supplement-'+engine+'-'+row.group.slice(10);
@@ -280,9 +318,10 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
  }
  const updated=rows.map(r=>{
   const task=tasks.find(t=>t.file===r[3]);
-  const name=task?.id?canvasTimingName(task):r[2];
+  const suffix=r[3].endsWith('-supplement.json')?'-supplement':r[3].endsWith('-law.json')?'-law':'';
+  const name=task?.id?canvasTimingName(task):r[2]+suffix;
   assert.equal(name,r[2]+(r[3].endsWith('-supplement.json')?'-supplement':r[3].endsWith('-law.json')?'-law':''));
-  let lane=task?.lane??r[5];
+  let lane=task?.lane??historical.find(t=>t.file===r[3])?.lane??r[5];
   if(name==='scoutSession'&&r[1]==='firefox')lane='scout-firefox';
   if(name==='qualifyBridgeMatrixBrowser')lane='current-matrix-'+r[1];
   if(name==='qualifyHandsOnBrowser')lane='current-editing-'+r[1];
@@ -298,19 +337,27 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
  const expected=[...updated,...['chromium','firefox'].flatMap(e=>['current-api-'+e+'/'+e+'/qualifyParity','current-base-'+e+'/'+e+'/qualifyCurrentApiBase','current-direct-'+e+'/'+e+'/qualifyHandsOnDirect'])];
  assert.deepEqual(Object.entries(roster).flatMap(([lane,groups])=>groups.map(g=>lane+'/'+g)).sort(),expected.sort());
  for(const engine of ['chromium','firefox'])for(const [group,lane] of [['api','current-canvas-'+engine],['law','current-canvas-law-'+engine],['supplement','current-supplement-'+engine+'-09c3a']]){
-  reference.push({engine,group:'qualifyRcv09d',file:'royal-canvas-rcv09d-'+engine+'-'+group+'.json',lane});
+  historical.push({engine,group:'qualifyRcv09d',file:'royal-canvas-rcv09d-'+engine+'-'+group+'.json',lane});
   roster[lane].push(engine+'/qualifyRcv09d'+(group==='api'?'':'-'+group));
  }
  const sample={runId:'1',attempt:'1',source:'a'.repeat(40),sha256:'b'.repeat(64)};
  const {timingRoster}=await import('../scripts/development/royal-express-timing.mjs');
- const split=timingRoster();
+ const split=timingRoster('studio');
  const additions=['chromium','firefox'].flatMap(e=>['gestures','survey','coast','legacy','watershed','mountains','embassy'].map(p=>e+'/terrain-'+p));
  for(const [lane,groups] of Object.entries(timingRoster('sculpt')))assert.deepEqual(split[lane],groups);
  assert.deepEqual(Object.values(split).flat().sort(),[...Object.values(roster).flat(),...additions,'chromium/qualifyDelugeBrowser','firefox/qualifyDelugeBrowser','chromium/qualifyWaterwaysBrowser','firefox/qualifyWaterwaysBrowser','chromium/qualifySurveyBrowser','firefox/qualifySurveyBrowser','chromium/qualifyFoundingBrowser','firefox/qualifyFoundingBrowser','chromium/qualifyRegionalBrowser','firefox/qualifyRegionalBrowser','chromium/qualifyHighwayBrowser','firefox/qualifyHighwayBrowser','chromium/qualifyStreetBrowser','firefox/qualifyStreetBrowser','chromium/qualifyParcelBrowser','firefox/qualifyParcelBrowser','chromium/qualifyDensityBrowser','firefox/qualifyDensityBrowser','chromium/qualifyDivideBrowser','firefox/qualifyDivideBrowser','chromium/qualifyBuildingsBrowser','firefox/qualifyBuildingsBrowser','chromium/qualifyPopulatedBrowser','firefox/qualifyPopulatedBrowser','chromium/qualifyPropertiesBrowser','firefox/qualifyPropertiesBrowser','chromium/qualifyKingdomBrowser','firefox/qualifyKingdomBrowser','chromium/qualifyCivilBrowser','firefox/qualifyCivilBrowser','chromium/qualifyWildBrowser','firefox/qualifyWildBrowser','chromium/qualifySculptBrowser','firefox/qualifySculptBrowser','chromium/qualifyStudioBrowser','firefox/qualifyStudioBrowser'].sort());
- const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:split[lane].map((key,i)=>{
+ const reference=historical.filter(t=>t.engine==='chromium');
+ assert.equal(reference.length,43);
+ const current=timingRoster();
+ const projection=Object.fromEntries(Object.entries(split).filter(([lane])=>!lane.includes('firefox')));
+ assert.deepEqual(projection.scout,['chromium/scoutSession','both/royalStewardship01']);
+ projection.scout[1]='chromium/royalStewardship01';
+ assert.deepEqual(current,projection);
+ assert.equal(Object.values(current).flat().length,120);
+ const clocks=lanes.map(lane=>({...sample,version:1,lane,durationMs:100,passed:true,groups:current[lane].map((key,i)=>{
   const [engine,name]=key.split('/');return {engine,name,passed:true,offsetMs:i,durationMs:1};
  })}));
- assert.equal(scoutTimingSummary(clocks,sample).length,172);
+ assert.equal(scoutTimingSummary(clocks,sample).length,86);
  for(const mutate of [a=>a.pop(),a=>a[0].name='substitution',a=>a[0].engine='firefox',a=>a[1].name=a[0].name]){
   const bad=structuredClone(clocks);mutate(bad.find(r=>r.lane==='current-api-chromium').groups);
   assert.throws(()=>scoutTimingSummary(bad,sample));
@@ -328,8 +375,9 @@ test('Royal Express keeps every browser group and rejects missing duplicate or m
   assert.throws(()=>verifyScheduledFiles([...rest,{...t,lane:'scout'}],imagery));
  }
  assert.throws(()=>canvasLane('09b1','unknown','law'));
- assert.throws(()=>canvasLane('09b1','firefox','unknown'));
- assert.throws(()=>canvasLane('05','firefox','supplement'));
+ assert.throws(()=>canvasLane('09b1','firefox','api'));
+ assert.throws(()=>canvasLane('09b1','chromium','unknown'));
+ assert.throws(()=>canvasLane('05','chromium','supplement'));
 });
 
 test('Swift Messenger scopes reviewed browser changes and preserves broad and completed checks',async()=>{
@@ -381,16 +429,18 @@ test('Swift Messenger rejects incomplete cross-run or substituted offline eviden
   selections:[{file,titles:['selected']}]};
  const node={...identity,version:1,kind:'native-fast-checks',qualification:false,manifest,plan,passed:1,
   events:[{event:'test:pass',file:resolve(file),name:'selected',nesting:0,skip:false,todo:false}]};
- const engines=['chromium','firefox'],browser={...identity,version:1,mode:'focused',tier:'fast',qualification:false,
+ const engines=['chromium'],browser={...identity,version:2,runtime:NATIVE_BROWSER,mode:'focused',tier:'fast',qualification:false,
   paths:plan.paths,manifest,results:engines.map(engine=>({engine,...Object.fromEntries(SCOUT_WITNESSES.map(k=>[k,true]))})),
-  representativeRotation:engines.map(browser=>({browser,trials:rotationCases('scout').map(t=>({...t,accepted:true}))})),
+  representativeRotation:engines.map(browser=>({browser,trials:rotationCases('scout').map(t=>({...t,accepted:true,
+   strategy:'direct',effects:[{kind:'building',action:'rotate'}],reviewWork:1,applyWork:1,elapsedMs:1}))})),
   features:engines.map(engine=>({engine,profile:'controls',receipt:{selection:true,staleRejected:true,shortcut:true,rebound:true}}))};
  const checks=await prepareFastFeatures(plan);
  const verify=b=>verifyFastEvidence(plan,node,b,manifest,checks);
  assert.equal(verify(browser).qualification,false);
- for(const mutate of [b=>b.features.pop(),b=>b.features.reverse(),b=>b.features.push(b.features[0]),
-  b=>b.features[0].receipt.rebound=false,b=>b.features[1].profile='water',b=>b.results[0].offline=false,
-  b=>b.results.pop(),b=>b.representativeRotation[0].trials[0].accepted=false,b=>b.qualification=true,
+ for(const mutate of [b=>b.features.pop(),b=>b.features[0].engine='firefox',b=>b.features[0].skip=true,b=>b.features[0].todo=true,b=>b.version=1,b=>b.runtime.browserVersion='unknown',b=>delete b.runtime,b=>b.todo=true,b=>b.features.push(b.features[0]),
+  b=>b.features[0].receipt.rebound=false,b=>b.features[0].profile='water',b=>b.results[0].offline=false,
+  b=>b.results.pop(),b=>b.representativeRotation[0].trials[0].effects=[],b=>delete b.representativeRotation[0].trials[0].reviewWork,
+  b=>b.representativeRotation[0].trials[0].accepted=false,b=>b.qualification=true,
   b=>b.mode='scout',b=>b.source='c'.repeat(40),b=>b.runId='99',b=>b.attempt='2',
   b=>b.manifest.sha256='0'.repeat(64),b=>b.paths=[]]){
   const changed=structuredClone(browser);
@@ -464,16 +514,16 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  const lanes=currentBrowserLanes(),order=browserDispatch(lanes,'scout');
  assert.deepEqual([...order].sort(),[...lanes].sort());
  const {first,later}=browserWaves(lanes,'scout');
- assert.equal(first.length,82);assert.equal(later.length,90);
+ assert.equal(first.length,32);assert.equal(later.length,54);
  assert.deepEqual([...first,...later],order);
  assert.deepEqual(browserWaves([...lanes].reverse(),'scout'),{first,later});
  assert.deepEqual(browserWaves(currentBrowserLanes('grand'),'grand'),{first:currentBrowserLanes('grand'),later:[]});
- for(const name of ['current-blockers-chromium','current-base-firefox','current-editing-firefox',
-  'palette-rp10-chromium-sparse','current-playability-chromium-edited-courtyard','current-playability-firefox-edited-courtyard']){
+ for(const name of ['current-blockers-chromium','current-base-chromium','current-editing-chromium',
+  'palette-rp10-chromium-sparse','current-playability-chromium-edited-courtyard','current-playability-chromium-connected']){
   assert(first.includes(name),name);
  }
- assert.equal(order[0],'current-blockers-firefox');
- assert(order.indexOf('current-supplement-firefox-08b')<30);
+ assert.equal(order[0],'current-imagery-chromium-sparse');
+ assert.equal(order.indexOf('current-supplement-chromium-08b'),56);
  assert.throws(()=>browserDispatch(lanes.slice(1),'scout'));
  assert.throws(()=>browserDispatch([...lanes,lanes[0]],'scout'));
  assert.deepEqual(browserDispatch(currentBrowserLanes('grand'),'grand'),currentBrowserLanes('grand'));
@@ -484,7 +534,13 @@ test('RE-09 census separates cancelled runner time and rejects incomplete or mix
  add('Successor scout independent references');
  for(const {shard} of jobs)add('Successor scout Node (shard '+shard+')');
  for(const lane of currentBrowserLanes())add('Successor scout offline browser witnesses ('+lane+')');
- assert.equal(current.jobs.length,208);
+ assert.equal(current.jobs.length,122);
+ const historical=structuredClone(current);
+ const {timingRoster}=await import('../scripts/development/royal-express-timing.mjs');
+ for(const lane of Object.keys(timingRoster('studio')).filter(lane=>lane.includes('firefox'))){
+  historical.jobs.push({...worker,name:'Successor scout offline browser witnesses ('+lane+')',id:historical.jobs.length+1});
+ }
+ assert.equal(historical.jobs.length,208);assert(jobCensus(historical).elapsedSec>0);
  const elapsed=jobCensus(current).observedRunnerSec;
  for(const name of ['Build and change-relevant unit checks','Relevant runtime offline browser smoke','Fast change checks complete (not qualification)']){
   add(name,{conclusion:'skipped',steps:[],started_at:null,completed_at:null});

@@ -1,3 +1,4 @@
+import {requireSupportedBrowser} from './native-browser-policy.mjs';
 // Exercise the ordinary standalone file in each offline browser.
 import {readFile} from 'node:fs/promises';
 import {verifyTerrainBuild} from './royal-elevation-candidate.mjs';
@@ -166,10 +167,10 @@ async function gestures({page,engine,get,open,read,empty,directory,path,errors})
  }
  assert.deepEqual((await read()).project,saved.project);
  console.log('EL06–09 mounted refusals',engine,JSON.stringify(rejected));
- // Open the actual saved bytes in the other engine in this job, edit the
+ // Open the actual saved bytes in a fresh Chromium process, edit the
  // reopened parent and return its saved document to the first browser.
- const peerName=engine==='chromium'?'firefox':'chromium';
- const peer=await (await import('playwright'))[peerName].launch({headless:true});
+ requireSupportedBrowser(engine);
+ const peer=await (await import('playwright')).chromium.launch({headless:true});
  try{
   const other=await peer.newPage({viewport:{width:1600,height:900},offline:true});other.setDefaultTimeout(12000);
   await other.goto(pathToFileURL(path).href+'?layout=full-controls');

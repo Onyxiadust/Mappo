@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // RE-02. Schedule whole verified groups. The worker name never selects the
 // browser for a 2K imagery session. Its own engine and layout do.
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ export const canvasIds=Object.freeze([
 ]);
 
 export function canvasLane(id,engine,group){
- assert(['chromium','firefox'].includes(engine));
+ assert(SUPPORTED_BROWSERS.includes(engine));
  assert(canvasIds.includes(id)||(id==='05'&&group==='api'));
  switch(group){
   case 'api':return 'current-canvas-'+engine;
@@ -24,7 +25,7 @@ export function canvasTimingName({id,group}){
 
 export function canvasAssignments(){
  const tasks=[];
- for(const engine of ['chromium','firefox']){
+ for(const engine of SUPPORTED_BROWSERS){
   for(const group of ['api','law','supplement']){
    for(const id of group==='api'?['05',...canvasIds]:canvasIds){
     const file='royal-canvas-rcv'+id+'-'+engine+(id==='05'?'':'-'+group)+'.json';
@@ -44,8 +45,8 @@ export function scheduledReceipts(imagery){
 // copies in an unexpected worker, even if the intended worker has a valid one.
 export function verifyScheduledFiles(files,imagery){
  const expected=scheduledReceipts(imagery);
- assert.equal(expected.length,86);
- assert.equal(new Set(expected.map(t=>t.file)).size,86);
+ assert.equal(expected.length,43);
+ assert.equal(new Set(expected.map(t=>t.file)).size,43);
  const managed=/^(?:royal-canvas-rcv(?:05|08[b-e]|09)|royal-imagery-2k-).*\.json$/;
  const actual=files.filter(t=>managed.test(t.file));
  const key=t=>t.lane+'/'+t.file;

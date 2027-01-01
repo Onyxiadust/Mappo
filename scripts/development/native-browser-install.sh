@@ -2,10 +2,14 @@
 # The npm lock pins Playwright. Verify the installed browser bytes independently
 # before opening the offline artifact. Each job gets a new, private directory.
 set -euo pipefail
+if (( $# )); then
+  echo 'The native Chromium installer accepts no arguments.' >&2
+  exit 2
+fi
 : "${RUNNER_TEMP:?}" "${GITHUB_ENV:?}"
 export PLAYWRIGHT_BROWSERS_PATH
 PLAYWRIGHT_BROWSERS_PATH=$(mktemp -d "$RUNNER_TEMP/native-browsers.XXXXXXXX")
-scripts/development/node_modules/.bin/playwright install --only-shell chromium firefox
+scripts/development/node_modules/.bin/playwright install --only-shell chromium
 cd "$PLAYWRIGHT_BROWSERS_PATH"
 verify_payload() {
   local dir=$1 expected=$2 actual
@@ -21,6 +25,5 @@ verify_payload() {
   echo "Verified $dir"
 }
 verify_payload chromium_headless_shell-1194 fb496bf36fef3a30dbcf481f47685b851f6a636c7c751efd81bc81847a4ac11e
-verify_payload firefox-1495 b613dbcee14f0ceed7a0f6ac3710912c4f365fc6d17482783e2962d190aa2d4a
 verify_payload ffmpeg-1011 eef14684de544e7efe80ebb38a4c68adbd4a0b105659f942432632054974285c
 printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"

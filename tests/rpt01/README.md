@@ -25,7 +25,6 @@ app=artifacts/preview/MappoStudio-RPT-01.html
 node tests/rpt01/properties.cjs "$app"
 node tests/rpt01/properties.cjs "$app" large
 node --expose-internals tests/rpt01/placement.cjs "$app"
-node tests/rpt01/browser.cjs firefox "$app"
 node tests/rpt01/browser.cjs chromium "$app"
 (cd tests/rpt01 && for test in ../rsc01/character.cjs ../rex13/terrain.cjs ../rex14/roads.cjs; do node - "../../$app" < "$test" || exit 1; done)
 ```

@@ -36,5 +36,5 @@ jobs:
           npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
           ln -s native-browser-deps/node_modules scripts/development/node_modules
           bash scripts/development/native-browser-install.sh
-      - name: Open the preview in Firefox and Chromium
+      - name: Open the preview in Chromium
         run: node scripts/development/rda12b/browser.mjs "$RUNNER_TEMP/residential.html"

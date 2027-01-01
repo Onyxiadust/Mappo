@@ -6,7 +6,7 @@ New Studio worlds and public landscape previews use 70% decoration density and 7
 
 ## Run the checks
 
-Use Node 24.24.0. The sequence and Plateaus cases use @napi-rs/canvas 0.1.100. Browser cases use Playwright with Firefox and Chromium installed. Set CHROMIUM for an alternative Chromium executable. Run from the project root with the test dependencies available on the Node module path.
+Use Node 24.24.0. The sequence and Plateaus cases use @napi-rs/canvas 0.1.100. Browser cases use Playwright with Chromium installed. Set CHROMIUM for an alternative Chromium executable. Run from the project root with the test dependencies available on the Node module path.
 
 ```sh
 set -eu
@@ -18,10 +18,7 @@ for caseName in water sequence plateaus
 do
   node --expose-internals tests/batch04/world.cjs "$app" "$pin" "$caseName"
 done
-for engine in firefox chromium
-do
-  node --expose-internals tests/batch04/browser.cjs "$app" "$pin" "$engine"
-done
+node --expose-internals tests/batch04/browser.cjs "$app" "$pin" "chromium"
 ```
 
 - GEN-01 exercises all default lakes and rivers separately and repeats with 0%, 1% and 75% wild cover.

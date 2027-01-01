@@ -15,9 +15,14 @@ REF='f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a'
 def historical_source(name):
     # The immutable ledger uses the logical paths from the original checkout.
     # Read the copies that belong to that revision after an editor update.
+    if name in ('tests/rrs/browser/editor.py', 'tests/rrs/performance/run.py'):
+        # Read only as historical bytes. Browser checks run the maintained
+        # drivers under tests/rrs, independent of this provenance inventory.
+        return HERE/'frozen'/(Path(name).name+'.txt')
     if name in ('scripts/development/rda12b/elevation.mjs',
                 'src/native/engine/world-land.js', 'src/native/engine/world-transformation.js',
                 'src/native/preview-app.js', 'src/native/studio-regenerate.js',
+                'src/native/preview-placement.js', 'src/native/preview-workbench.js',
                 'src/native/mountains.js',
                 'src/native/wild-country.js',
                 'src/native/generation-foundation.js',
@@ -37,7 +42,7 @@ def read(p):
     return json.loads(p.read_bytes())
 
 def new_json(p,data):
-    with p.open('x',encoding='utf-8') as f:
+    with p.open('x',encoding='utf-8',newline='\n') as f:
         json.dump(data,f,ensure_ascii=False,indent=2)
         f.write('\n')
 

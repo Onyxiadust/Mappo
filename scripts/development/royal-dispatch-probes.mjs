@@ -1,3 +1,4 @@
+import {requireSupportedBrowser, chromiumExecutable} from './native-browser-policy.mjs';
 // Additional one-shot functional checks and Linux memory diagnostics.
 // Arguments: frozen directory, entry path, detached path, browser.
 import {readFileSync,readdirSync} from 'node:fs';
@@ -12,13 +13,14 @@ import {rdCombinedBuild} from './royal-dispatch-combined.mjs';
 import {rdRegionBuild} from './royal-dispatch-region.mjs';
 import {rdDisplayBuild} from './royal-dispatch-display.mjs';
 const [dir,entry,lab,engine]=process.argv.slice(2);
+requireSupportedBrowser(engine);
 const html=readFileSync(lab,'utf8');
 const build=new Map([['combined',rdCombinedBuild],['region',rdRegionBuild],['display',rdDisplayBuild]]).get(process.argv[6])??rdBuild;
 assert.equal(build(readFileSync(entry,'utf8')),html);
 const {bytes,record}=loadScene(dir,'connected');
 const q=record.actions[0];
-const type=(await import('playwright'))[engine];
-const opts=engine==='chromium'&&process.env.RS08_CHROMIUM?{executablePath:process.env.RS08_CHROMIUM}:{};
+const type=(await import('playwright')).chromium;
+const opts=chromiumExecutable(process.env.RS08_CHROMIUM)?{executablePath:process.env.RS08_CHROMIUM}:{};
 const log=r=>console.log(JSON.stringify({engine,html:hash(html),...r}));
 function rss(pid){
  const map=new Map();

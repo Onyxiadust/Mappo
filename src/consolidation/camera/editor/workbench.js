@@ -28,8 +28,7 @@ export function nwCreateWorkbench(doc,win,{busy,onBlocked,onLayout,onToolChange=
  body.nw-show-all .map-wrap{display:grid;grid-template-rows:minmax(0,1fr) 148px}
  body.nw-show-all #nw-review-strip{position:static;margin:6px 8px;overflow:auto;min-height:0}
  body.nw-show-all.nw-inspector-hidden main{grid-template-columns:minmax(0,1fr)}
- main{display:block;min-height:0}.map-wrap{height:100%;width:100%}#nw-map{height:100%;width:100%} .nw-camera-layer+#nw-map{position:relative}
- .nw-camera-layer>canvas{position:absolute;left:0;top:0;width:auto;height:auto;max-width:none;max-height:none;transform-origin:0 0;will-change:transform;pointer-events:none}
+ main{display:block;min-height:0}.map-wrap{height:100%;width:100%}#nw-map{height:100%;width:100%}
  #nw-map:focus-visible{outline:2px solid #087b83;outline-offset:-3px}
  aside{position:absolute;z-index:5;right:max(16px,calc((100vw - 1888px)/2));top:12px;bottom:12px;width:320px;box-sizing:border-box;resize:horizontal;min-width:280px;max-width:420px;padding:14px;border:1px solid #b8c0ac;border-radius:8px;box-shadow:0 2px 12px #303b3215}
  aside h2{margin-bottom:8px}aside p{margin:7px 0}aside button{padding:5px 7px}aside summary{cursor:pointer;font-weight:600;padding:7px 0}

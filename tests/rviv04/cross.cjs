@@ -74,16 +74,14 @@ async function exercise(file,side,snapshot=false){
 }
 (async()=>{
  const a=await exercise(ref,'A'),b=await exercise(app,'B');
- if(engine==='chromium'){
-  const split=await exercise(ref,'A',true);
-  // Match every live and final pixel with equivalent raster boundaries.
-  assert.deepEqual(b,split);
-  for(const [i,r] of a.entries()){
-   if(['hover','low','high','reverse'].includes(r.action)){
-    assert.deepEqual({...b[i],image:r.image},r);
-    console.log('Live preview',r.action,'identical to uninstrumented A',b[i].image===r.image);
-   }else assert.deepEqual(b[i],r);
-  }
- }else assert.deepEqual(b,a);
+ const split=await exercise(ref,'A',true);
+ // Match every live and final pixel with equivalent raster boundaries.
+ assert.deepEqual(b,split);
+ for(const [i,r] of a.entries()){
+  if(['hover','low','high','reverse'].includes(r.action)){
+   assert.deepEqual({...b[i],image:r.image},r);
+   console.log('Live preview',r.action,'identical to uninstrumented A',b[i].image===r.image);
+  }else assert.deepEqual(b[i],r);
+ }
  console.log('PASS',engine,'matched Fernford');
 })();

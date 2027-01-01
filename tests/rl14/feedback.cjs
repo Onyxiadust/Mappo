@@ -1,11 +1,11 @@
 'use strict';
 // Use ordinary editor controls. Delay a file read and a PNG callback to exercise
 // races without depending on the speed of a particular machine.
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
-const [file,engine='firefox']=process.argv.slice(2);
+const [file,engine='chromium']=process.argv.slice(2);
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  console.log(engine,b.version(),sha(fs.readFileSync(file)));
  try{
   const p=await b.newPage({offline:true,viewport:{width:1366,height:768}});

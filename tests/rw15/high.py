@@ -19,7 +19,7 @@ def check(page, report):
     prior['check'](page,report,False)
 
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('engine',choices=['firefox','chromium'])
+parser.add_argument('engine',choices=['chromium'])
 parser.add_argument('html',type=Path)
 parser.add_argument('output',type=Path)
 args=parser.parse_args()

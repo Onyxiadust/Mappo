@@ -43,6 +43,8 @@ const views=new Map([
  ['preview-theme-update-editor.js','c1e97eb90d043a270278790aa780ef69995be8351bf316377433f2ba11d507b3'],
  ['preview-imagery.js','dc9be553c3a01e48803b88f202e945110bce2fe6aed44ee16835b42cb9b9458c'],
  ['preview-app.js','022a469d33e0be9adce7b7aacb7b92e7d4cdfe9b15997e9ae618ab00f2d1009d'],
+ ['preview-placement.js','ddcd0435350c6632a4dab8d9b2212f6d731e91fd4b35ecb9605c003a4728cbc3'],
+ ['preview-workbench.js','0cb0834748aebacc5fa301e0322cab016c97c3cd9522dfb49bb6cec599dcdeca'],
  ['property-survey.js','9082f81657c86fd3e8670367fd142a23c23730fe6a54bd0706887e86afe47401'],
  ['preview-property.js','4d125a420f1bc62c5061cb01533f9ac84c4e0af11e20b2bf1baf7259cc038589'],
  ['studio-regenerate.js','7e2ce662916e91c7caad1cd5e374bde839420009af1ff322e5b5263722b48d59'],

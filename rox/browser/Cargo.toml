@@ -1,0 +1,11 @@
+[package]
+name = "rox-browser"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rox-geometry = { path = "../geometry" }

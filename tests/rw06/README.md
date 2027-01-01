@@ -21,14 +21,11 @@ Use the [preview build and dependency instructions](../rco08/README.md). Run fro
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-09.html
-pin=$(node -p 'require("./tests/rw09/reference.json").sha256')
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+pin=$(node -p 'require("./scripts/development/current-preview.cjs").currentPreview().reference.sha256')
 node --expose-internals tests/rw06/geometry.cjs "$app" "$pin" geometry.json
-for engine in firefox chromium
-do
-  python3 -Bu tests/rw06/open.py "$engine" "$app" "fit-$engine.json"
-  python3 -Bu tests/rw06/loaded.py "$engine" "$app" "loaded-$engine"
-done
+python3 -Bu tests/rw06/open.py "chromium" "$app" "fit-chromium.json"
+python3 -Bu tests/rw06/loaded.py "chromium" "$app" "loaded-chromium"
 ```
 
 The browser checks open real files in the offline editor. The first check opens the original generated file directly and verifies the automatically fitted view before touching any settings. They compare High Pass before and after saving, generated terraces after opening and navigating, an authored 12 m plateau and a 35% slope. They sample all eleven intermediate metres on the slope against independently calculated coordinates. They also compare project contents after saving and require toggling back to reproduce the same pixels.

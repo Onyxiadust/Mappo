@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, requireSupportedBrowser, chromiumExecutable} from './native-browser-policy.mjs';
 // RP-10 mounted cumulative journeys. No production runtime imports this file.
 import assert from 'node:assert/strict';
 import {cpus,totalmem,release} from 'node:os';
@@ -17,7 +18,7 @@ import {waters2kCanonicalProject} from './royal-waters-2k-browser.mjs';
 import {createRp10MeasuredMirror} from './royal-palette-rp10-meter.mjs';
 import {waters2kPaintProbe} from './royal-waters-2k-browser.mjs';
 export const RP10_ACTIONS=Object.freeze(Array.from({length:30},(_,i)=>'A'+String(i+1).padStart(2,'0')));
-export const RP10_LANES=Object.freeze(['chromium','firefox'].flatMap(engine=>RP10_SCENES.map(scene=>({lane:'palette-rp10-'+engine+'-'+scene,engine,scene}))));
+export const RP10_LANES=Object.freeze(SUPPORTED_BROWSERS.flatMap(engine=>RP10_SCENES.map(scene=>({lane:'palette-rp10-'+engine+'-'+scene,engine,scene}))));
 export async function rp10ProducerIdentity(){return {producerSha256:rp10Hash(await Promise.all(['royal-palette-rp10-browser.mjs','royal-palette-rp10-fixture.mjs','royal-palette-rp10-meter.mjs','royal-palette-rp10-intent.mjs'].map(p=>readFile(new URL(p,import.meta.url),'utf8'))))};}
 const resources=d=>{const es=d.project.world.entities,p=nwValidatePaletteState(d.palette,d.project).summary,physicalPixels=es.reduce((n,e)=>n+(e.payload.imagery?e.payload.imagery.width*e.payload.imagery.height:0),0);return {...p,physicalPixels,totalDecodedPixels:p.totalDecodedPixels+physicalPixels,combinedRecords:es.length+p.plannedRecords,relationships:d.project.world.relations.length,paintOperations:d.palette.paintLayers.reduce((n,l)=>n+l.operations.length,0),effectiveRecipes:d.palette.libraries.reduce((n,l)=>n+l.pack.recipes.length+(l.retained?.length??0),0)};};
 const canonical=d=>({project:waters2kCanonicalProject(d.project),palette:d.palette??null});
@@ -25,7 +26,7 @@ const logical=d=>{const c=canonical(d);return {...c,project:{...c.project,world:
 export function verifyRp10Primary(r,m){
  assert.equal(r.version,1);assert.equal(r.kind,'royal-palette-rp10-primary');
  for(const k of ['source','sha256','engine','runId','attempt','scene','inputSha256','producerSha256'])assert.equal(r[k],m[k],k);assert.match(r.producerSha256,/^[a-f0-9]{64}$/);
- assert(RP10_SCENES.includes(r.scene));assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);
+ assert(RP10_SCENES.includes(r.scene));assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);
  assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.proofs.map(x=>x.action),RP10_ACTIONS);
  assert.deepEqual(r.initialCamera,{x:r.scene==='village'?30:-1170,y:0,zoom:3},'Declared matrix starting camera');assert.equal(r.startBuildings,r.scene==='village'?13:2048);assert.equal(r.finalBuildings,r.startBuildings);
  assert.deepEqual(r.destinationProofs.map(p=>p.action),['D01','D02','D03','D04']);
@@ -175,4 +176,4 @@ export async function qualifyRp10Primary(browser,engine,scene,directory='artifac
   await writeFile(resolve(directory,'royal-palette-rp10-'+engine+'-'+scene+'.json'),JSON.stringify(r,null,2)+'\n');return r;
  }catch(e){await writeFile(resolve(directory,'royal-palette-rp10-'+engine+'-'+scene+'-failed.json'),JSON.stringify({...r,message:e.message,stack:e.stack},null,2));await page.screenshot({path:resolve(directory,'royal-palette-rp10-'+engine+'-'+scene+'-failed.png')}).catch(()=>{});throw e;}finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',scene=process.argv[3]??'village',types=await import('playwright'),browser=await types[engine].launch({headless:true,...(process.env.RP10_CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.RP10_CHROMIUM_PATH,args:['--no-sandbox']}: {})});try{await qualifyRp10Primary(browser,engine,scene);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=requireSupportedBrowser(process.argv[2]??'chromium'),scene=process.argv[3]??'village',types=await import('playwright'),browser=await types.chromium.launch({headless:true,...(chromiumExecutable(process.env.RP10_CHROMIUM_PATH)?{executablePath:process.env.RP10_CHROMIUM_PATH,args:['--no-sandbox']}: {})});try{await qualifyRp10Primary(browser,engine,scene);}finally{await browser.close();}}

@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS, browserArgument} from './native-browser-policy.mjs';
 import {checkFlatProof,stampRecords} from './flat-work.mjs';
 import {openReplacingCity} from './native-replacement-actions.mjs';
 // RFS-03: cumulative mounted-player sessions; fixture setup is never an action.
@@ -15,7 +16,7 @@ export const FUNCTIONAL_2K_ACTIONS=Object.freeze(['capture','import-functional',
 const hash=x=>createHash('sha256').update(x).digest('hex');
 export function functional2kIdentity(){return {inputSha256:hash(JSON.stringify(FUNCTIONAL_ASSET_LAYOUTS.map(layout=>functionalAssets2kInput(layout).inputSha256)))};}
 export function verifyFunctional2kReceipt(r,m){
- assert.equal(r.version,1);assert.equal(r.kind,'royal-functional-assets-2k');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(['chromium','firefox'].includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.sessions.map(s=>s.layout),m.layouts??FUNCTIONAL_ASSET_LAYOUTS);
+ assert.equal(r.version,1);assert.equal(r.kind,'royal-functional-assets-2k');for(const k of ['source','sha256','engine','runId','attempt','inputSha256'])assert.equal(r[k],m[k]);assert(SUPPORTED_BROWSERS.includes(r.engine));assert.equal(r.offline,true);assert.deepEqual(r.errors,[]);assert.deepEqual(r.network,[]);assert.deepEqual(r.sessions.map(s=>s.layout),m.layouts??FUNCTIONAL_ASSET_LAYOUTS);
  for(const s of r.sessions){const input=functionalAssets2kInput(s.layout);assert.equal(s.inputSha256,input.inputSha256);assert.deepEqual(s.counts,input.counts);assert.deepEqual(s.proofs.map(p=>p.label),FUNCTIONAL_2K_ACTIONS);assert.equal(s.buildings,2051);for(const flag of ['sourcePreserved','freshIds','destinationAccess','cancel','refusal','history','saveOpen','deliveredCoordinates','previewKeys'])assert.equal(s[flag],true);for(const [i,p] of s.proofs.entries()){checkFlatProof(p,stampRecords[i]);assert(/^[a-f0-9]{64}$/.test(p.projectSha256));}assert.equal(s.paint.length,3);for(const p of s.paint){assert.equal(p.trusted,true);for(const k of ['eventToCanvasMs','eventToFrameOpportunityMs','hostMs','automationAndTransportRemainderMs'])assert(Number.isFinite(p[k])&&p[k]>=0);}assert.deepEqual(s.presentation,waters2kSummary(s.paint.map(p=>p.eventToFrameOpportunityMs)));assert(s.frameSamples.length>0&&s.frameSamples.length<=4096);assert.deepEqual(s.frameIntervals,waters2kSummary(s.frameSamples));assert.equal(s.stallsOver50Ms,s.frameSamples.filter(x=>x>50).length);}
  assert(Number.isFinite(r.elapsedMs)&&r.elapsedMs>0);return true;
 }
@@ -50,4 +51,4 @@ export async function qualifyFunctional2kBrowser(browser,engine,directory='artif
  }
  r.elapsedMs=performance.now()-start;verifyFunctional2kReceipt(r,{...manifest,...functional2kIdentity(),engine,runId:r.runId,attempt:r.attempt,layouts});await writeFile(resolve(directory,'royal-functional-assets-2k-'+engine+(layouts.length===1?'-'+layouts[0]:'')+'.json'),JSON.stringify(r,null,2)+'\n');console.log('RFS03_2K_BROWSER '+JSON.stringify({engine,layouts:r.sessions.length,actions:r.sessions.reduce((n,s)=>n+s.proofs.length,0),elapsedMs:r.elapsedMs}));return r;
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',{[engine]:type}=await import('playwright'),b=await type.launch({headless:true});try{await qualifyFunctional2kBrowser(b,engine);}finally{await b.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),{chromium:type}=await import('playwright'),b=await type.launch({headless:true});try{await qualifyFunctional2kBrowser(b,engine);}finally{await b.close();}}

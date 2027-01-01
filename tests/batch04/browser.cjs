@@ -1,14 +1,16 @@
-// node --expose-internals tests/batch04/browser.cjs HTML SHA256 firefox|chromium
+// node --expose-internals tests/batch04/browser.cjs HTML SHA256 chromium
 'use strict';
 const assert=require('node:assert/strict');
 const {opened,sha}=require('../rco01/common.cjs');
 const {pathToFileURL}=require('node:url');
+assert([5,6].includes(process.argv.length));
+const mode=process.argv[5]??'all';
+assert(['all','edits','reset'].includes(mode));
 const [file,pin,engine]=process.argv.slice(2),input=opened(file);
 assert.equal(input.sha256,pin);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 (async()=>{
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const errors=[];
  try{
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:800}});
@@ -55,8 +57,6 @@ assert(['firefox','chromium'].includes(engine));
    return {text,coverage:c.groundCoverage,detail:c.groundDetail,density:c.decorationDensity,
     plants:c.decorations.filter(r=>['spruce','oak','shrub','birch'].includes(r.kind)).map(r=>[r.kind,r.x,r.y,r.turn,r.scale,r.size]).sort()};
   },preview);
-  const mode=process.argv[5]??'all';
-  assert(['all','edits','reset'].includes(mode));
   if(mode!=='reset'){
    await open();await ready();await sel('file').setInputFiles(require('./world42.cjs'));await ready();
    await pick(277.816,-368.003);await sel('lake-size').fill('90');await apply();

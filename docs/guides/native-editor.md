@@ -154,7 +154,7 @@ One family may track32 entries/32 resources. Keep the original pack: the saved c
 
 ## Start safely
 
-Download the standalone HTML from the exact successful Native Qualification browser artifact, extract it and open in Firefox or Chromium. It runs offline. Use a disposable city or a backup for experiments. Generate a seeded city or enable the roads-only playground. Generate and Open native replace the current world; save important work first. Use Save native to export the accepted project as JSON. Open native accepts only Schema 12; no older-save migration. Undo/redo is bounded session history, not a substitute for portable backups.
+Download the standalone HTML from the exact successful Native Qualification browser artifact, extract it and open in Chromium. It runs offline. Use a disposable city or a backup for experiments. Generate a seeded city or enable the roads-only playground. Generate and Open native replace the current world; save important work first. Use Save native to export the accepted project as JSON. Open native accepts only Schema 12; no older-save migration. Undo/redo is bounded session history, not a substitute for portable backups.
 
 ## Editing model
 

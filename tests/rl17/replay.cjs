@@ -1,7 +1,7 @@
 'use strict';
 // Local maintainer tool. Treat a tester report only as data. Use a trusted,
 // pinned HTML build, an isolated browser context and a read-only preview.
-const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
 const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
 const pin=require('./reference.json');
 async function replay(browser,file,data){
@@ -41,9 +41,9 @@ async function replay(browser,file,data){
 }
 module.exports=replay;
 if(require.main===module)(async()=>{
- const [file,report,engine='firefox']=process.argv.slice(2);
+ const [file,report,engine='chromium']=process.argv.slice(2);
  assert(fs.statSync(report).size<40*1024*1024,'Oversized diagnostic file');
  const data=JSON.parse(fs.readFileSync(report));
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{await replay(b,file,data)}finally{await b.close()}
 })().catch(error=>{console.error(error.message.slice(0,300));process.exitCode=1;});

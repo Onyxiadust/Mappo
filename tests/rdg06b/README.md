@@ -14,7 +14,7 @@ Mixed forests spend one suppression record per reserved cell. A source that woul
 
 ## Reproduce locally
 
-Use Node 24.24.0, Playwright and its Firefox and Chromium binaries. Set CHROMIUM to an installed executable when needed. The Studio comparison additionally requires @napi-rs/canvas 0.1.100. Keep dependencies outside the source export.
+Use Node 24.24.0, Playwright and its Chromium binary. Set CHROMIUM to an installed executable when needed. The Studio comparison additionally requires @napi-rs/canvas 0.1.100. Keep dependencies outside the source export.
 
 ```sh
 set -eu
@@ -23,14 +23,13 @@ npm run verify:preview
 app=artifacts/preview/MappoStudio-RDG-06B.html
 pin=$(node -p 'require("./tests/rdg06b/reference.json").sha256')
 node --expose-internals tests/rdg06b/scatter.cjs "$app" "$pin"
-node tests/rdg06b/browser.cjs "$app" "$pin" firefox
 node tests/rdg06b/browser.cjs "$app" "$pin" chromium
 out=$(mktemp -d)
 node --expose-internals tests/rw15/generation.cjs "$app" "$out/generation.json"
 node --expose-internals tests/rw15/studio.cjs "$app" "$out/studio.json"
 ```
 
-The full checkout provides the dedicated scatter, scatter-firefox and scatter-chromium suites. The browser tests use the offline application, a real stroke, Cancel, repeated repaints, Apply, history, hide, deletion, file download, reopen, restore and PNG export.
+The full checkout provides the dedicated scatter and scatter-chromium suites. The browser tests use the offline application, a real stroke, Cancel, repeated repaints, Apply, history, hide, deletion, file download, reopen, restore and PNG export.
 
 ## RDG-07 preparation
 

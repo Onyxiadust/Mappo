@@ -128,6 +128,7 @@ def validate(row, html, expected, behavior=False):
 
 
 def behavior_report(row):
+    require(row['browser']=='chromium' and row['version'], 'Unexpected browser identity')
     # Replay every effect and every restoration. The first full-detail
     # frame is the control even if the implementation no longer schedules
     # a particular private callback for its background work.

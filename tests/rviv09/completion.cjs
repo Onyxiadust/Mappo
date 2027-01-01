@@ -5,7 +5,7 @@ const {pin,fixtures:read}=require('./common.cjs');
 const [file,side,engine,map,mode='time']=process.argv.slice(2);
 const input=pin(file,side),high=map==='High Pass',target=high?1:2;
 (async()=>{
- const browser=await require('playwright')[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM}:{});
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const p=await browser.newPage({offline:true,viewport:{width:1280,height:800},deviceScaleFactor:1});
   p.setDefaultTimeout(150000);

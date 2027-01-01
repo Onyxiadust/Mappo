@@ -10,12 +10,12 @@ Revert the single change in `src/consolidation/elevation/editor/mount.js` with i
 
 ## Measurements
 
-Use Node 24 and Playwright with Firefox and Chromium. Set CHROMIUM for a separate Chromium binary. Use absolute paths for A and B. From the Source directory, run each timing measurement alone on a quiet host. Use a separate output folder for each experiment. The packaged drivers record each result under a distinct name.
+Use Node 24 and Playwright with Chromium. Set CHROMIUM for a separate Chromium binary. Use absolute paths for A and B. From the Source directory, run each timing measurement alone on a quiet host. Use a separate output folder for each experiment. The packaged drivers record each result under a distinct name.
 
 ```bash
 set -eu
 D=tests/rviv09
-for browser in firefox chromium; do
+for browser in chromium; do
   for order in AB BA; do
     node "$D/launch.cjs" "$A" "$B" "$browser" "$order" 5
   done
@@ -40,7 +40,7 @@ done
 ## Functional checks
 
 ```bash
-for browser in firefox chromium; do
+for browser in chromium; do
   node "$D/focus.cjs" "$A" "$B" "$browser"
   node "$D/focus.cjs" "$A" "$B" "$browser" 2560 720
   node "$D/focus.cjs" "$A" "$B" "$browser" 1366 768 idle

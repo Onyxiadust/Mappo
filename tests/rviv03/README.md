@@ -16,7 +16,7 @@ An editor canvas can round its backing dimensions up when the CSS width or heigh
 
 ## Reproduction
 
-Use Node 24.24.0 with Playwright and a local Firefox and Chromium installation. REF names the trusted RVIV-02 HTML. Set CHROMIUM when using a custom executable. From the source root run the following commands.
+Use Node 24.24.0 with Playwright and a local Chromium installation. REF names the trusted RVIV-02 HTML. Set CHROMIUM when using a custom executable. From the source root run the following commands.
 
 ```sh
 set -eu
@@ -25,19 +25,16 @@ npm run verify:preview
 APP="$PWD/artifacts/preview/MappoStudio-RVIV-03.html"
 S=tests/rviv03
 node "$S/guards.cjs" "$APP"
-for browser in firefox chromium
-do
-  node "$S/trace.cjs" "$REF" "$browser" A
-  node "$S/trace.cjs" "$APP" "$browser" B
-  node "$S/trace.cjs" "$APP" "$browser" matrix
-  node "$S/pixels.cjs" "$REF" "$APP" "$browser"
-  node "$S/controls.cjs" "$APP" "$browser" labels
-  node "$S/controls.cjs" "$APP" "$browser" reload
-done
-node "$S/controls.cjs" "$APP" firefox handoff
+node "$S/trace.cjs" "$REF" "chromium" A
+node "$S/trace.cjs" "$APP" "chromium" B
+node "$S/trace.cjs" "$APP" "chromium" matrix
+node "$S/pixels.cjs" "$REF" "$APP" "chromium"
+node "$S/controls.cjs" "$APP" "chromium" labels
+node "$S/controls.cjs" "$APP" "chromium" reload
+node "$S/controls.cjs" "$APP" chromium handoff
 for first in A B
 do
-  for browser in firefox chromium
+  for browser in chromium
   do
     for map in Small Westmarch Fernford
     do

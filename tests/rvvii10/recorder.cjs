@@ -14,7 +14,7 @@ const key='mappo.royal-watch.v1';
 function create(use=storage,real=false){
  let now=0,frame,handle=0,report,change,store;
  const doc={hidden:false,addEventListener:(k,f)=>events[k]=f},events={};
- const win={navigator:{userAgent:'Firefox/153'},innerHeight:800,innerWidth:1280,localStorage:use,
+ const win={navigator:{userAgent:'Chrome/151.0.0.0'},innerHeight:800,innerWidth:1280,localStorage:use,
   requestAnimationFrame:f=>{frame=f;return ++handle},cancelAnimationFrame:()=>frame=null,queueMicrotask:f=>f(),
   setTimeout:()=>1,clearTimeout(){},performance:{now:real?()=>performance.now():()=>now},
   addEventListener:doc.addEventListener};

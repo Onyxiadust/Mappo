@@ -1,10 +1,10 @@
-const pw=require('playwright'),fs=require('fs'),{pathToFileURL}=require('url'),assert=require('assert/strict');
+const previewBrowser=require('../../scripts/development/preview-browser.cjs'),fs=require('fs'),{pathToFileURL}=require('url'),assert=require('assert/strict');
 const {sha}=require('../rco01/common.cjs');
 const [engine,file]=process.argv.slice(2);
 assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
 const key='mappo.royal-watch.v1';
 (async()=>{
- const b=await pw[engine].launch(engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+ const b=await previewBrowser.launch(engine);
  try{
  const p=await b.newPage({offline:true,viewport:{width:1366,height:768},acceptDownloads:true});
  p.setDefaultTimeout(18000);

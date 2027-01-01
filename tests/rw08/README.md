@@ -31,14 +31,11 @@ Follow the [preview guide](../rco08/README.md) for dependencies. Run from the so
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-09.html
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
 node --expose-internals tests/rw08/catalog.cjs "$PREVIOUS" "$app" catalog.json
 node --expose-internals tests/rw08/preferences.cjs "$PREVIOUS" "$app" preferences.json
-for browser in firefox chromium
-do
-  python3 -Bu tests/rw08/browser.py "$browser" "$app" "decor-$browser"
-  python3 -Bu tests/rw05/layers.py "$browser" "$app" "layers-$browser"
-done
+python3 -Bu tests/rw08/browser.py "chromium" "$app" "decor-chromium"
+python3 -Bu tests/rw05/layers.py "chromium" "$app" "layers-chromium"
 ```
 
 The reports include the order of every item, all 472 style selections checked in both menu orders, rotated placement and access checks, preference recovery and rejection of malformed menus. Browser checks cover all tiles, counts, item previews, global search, navigation, favorites, recent choices, a rotated placement, saving and reopening. The 390 × 670 view scrolls slightly to reach the bottom of the grid. To replay the archived [RW-08 build](reference.json), add `--rw08` to the catalog, preferences and decoration browser commands. From the extracted RW-08 archive root run `python3 -B Evidence/views/compare.py a` to verify all 168 original and current names and thumbnail pixel hashes separately for each browser.

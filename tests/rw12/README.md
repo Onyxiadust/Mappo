@@ -1,5 +1,7 @@
 # RW-12 · Artwork reuse
 
+For the [current editor](../rst17/README.md), run `bash tests/rco08/ci.sh zoom-chromium`. It runs first movement, settling, priority and artwork directly on the selected preview. The latter three standalone commands take `--current`. The archived examples below require their original source and matching HTML files.
+
 Open High Pass in Artistic view, zoom out and pan sideways twice once the view sharpens. Grass, gravel, shoreline vegetation and cliff edges should retain their appearance. A new scale, changed cliff depth or genuinely new area can still require fresh artwork. The overview remains available during movement.
 
 ## What changed
@@ -10,7 +12,7 @@ Open High Pass in Artistic view, zoom out and pan sideways twice once the view s
 
 ## Local verification
 
-Use the RW-12 handoff for the archived commands below. [Current checks](../rw15/README.md) default to RW-15. Use `--rw12` on both runs of artwork.py to reproduce the RW-11 to RW-12 comparison.
+Use the RW-12 handoff for the archived commands below. Use `--rw12` on both runs of artwork.py to reproduce the RW-11 to RW-12 comparison.
 
 Use the [preview guide](../rco08/README.md) for dependencies and source isolation. Run from the Source directory with a fresh output path. The comparison uses RW-11 reports included in the source handoff. Set CHROMIUM if a separate Chromium binary is needed. Match the browser versions in the reports. For new baselines use artwork.py with the original verified RW-11 HTML and --baseline instead of --reference.
 
@@ -32,17 +34,14 @@ node --expose-internals tests/rw12/shadows.cjs "$app"
 node --expose-internals tests/rw09/cache.cjs "$app" "$pin"
 node --expose-internals tests/rw10/restore.cjs "$app" "$pin"
 node --expose-internals tests/rw06/geometry.cjs "$app" "$pin" "$out/geometry.json"
-for b in firefox chromium
-do
-  python3 -Bu tests/rw12/artwork.py "$b" "$app" "$out/artwork-$b.json" --reference "$ref/RW11-artwork-$b.json"
-  python3 -Bu tests/rw10/settle.py "$b" "$app" "$out/settle-$b.json" --reference "$ref/RW11-settle-$b.json"
-  python3 -Bu tests/rw02/zoom.py "$b" "$app" "$pin" "$out/zoom-$b.json" --reference "$ref/baseline-$b.json"
-  python3 -Bu tests/rw09/first-motion.py "$b" "$app" "$out/first-$b.json"
-done
+python3 -Bu tests/rw12/artwork.py "chromium" "$app" "$out/artwork-chromium.json" --reference "$ref/RW11-artwork-chromium.json"
+python3 -Bu tests/rw10/settle.py "chromium" "$app" "$out/settle-chromium.json" --reference "$ref/RW11-settle-chromium.json"
+python3 -Bu tests/rw02/zoom.py "chromium" "$app" "$pin" "$out/zoom-chromium.json" --reference "$ref/baseline-chromium.json"
+python3 -Bu tests/rw09/first-motion.py "chromium" "$app" "$out/first-chromium.json"
 python3 -Bu tests/rw11/priority.py "$app" "$out/priority.json"
-python3 -Bu tests/rw05/pan.py firefox "$app" "$out/pan-firefox.json"
+python3 -Bu tests/rw05/pan.py chromium "$app" "$out/pan-chromium.json"
 python3 -Bu tests/rw05/layers.py chromium "$app" "$out/layers-chromium"
-python3 -Bu tests/rw04/startup.py firefox "$app" "$out/launch-firefox.json" --blocked
+python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-idle.json" --blocked
 python3 -Bu tests/rw04/startup.py chromium "$app" "$out/launch-chromium.json"
 ```
 

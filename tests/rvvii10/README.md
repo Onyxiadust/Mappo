@@ -19,14 +19,14 @@ The build keeps schema 12 and the same validation and history rules. No changes 
 
 ## Focused local checks
 
-Use Node 24, Playwright with Firefox and Chromium, and @napi-rs/canvas for the image checks. CHROMIUM can select a local Chromium executable. Set BEFORE to the verified MappoStudio-RVVI-09.html from the prior checkpoint. The old HTML is a comparison fixture only. Use a fresh output folder. Run timed workloads serially.
+Use Node 24, Playwright with Chromium, and @napi-rs/canvas for the image checks. CHROMIUM can select a local Chromium executable. Set BEFORE to the verified MappoStudio-RVVI-09.html from the prior checkpoint. The old HTML is a comparison fixture only. Use a fresh output folder. Run timed workloads serially.
 
 ```sh
 npm run build:preview
 npm run verify:preview
 app=artifacts/preview/MappoStudio-RVVII-10.html
 out=$(mktemp -d)
-for b in firefox chromium; do
+for b in chromium; do
   for task in pace nudge zoom replay; do
     node tests/rvvii10/$task.cjs "$b" "$BEFORE" "$out/$task-before-$b.json"
     node tests/rvvii10/$task.cjs "$b" "$app" "$out/$task-$b.json"

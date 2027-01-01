@@ -4,36 +4,36 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {appendFileSync} from 'node:fs';
 import locator from './current-preview.cjs';
+import {SUPPORTED_BROWSERS as engines} from './native-browser-policy.mjs';
 
-const engines=['firefox','chromium'];
-const pairs=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
+const browserSuites=names=>names.flatMap(name=>engines.map(engine=>name+'-'+engine));
 const features=['zoom','rivers','startup','layers','contours','valleys','decor'];
 const hostAndBrowsers=['scatter','props'];
-const decorationHistory=['history-dense','history-legacy','history-mixed',...pairs(['history'])];
-const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...pairs(['rdg10-brush']),
+const decorationHistory=['history-dense','history-legacy','history-mixed',...browserSuites(['history'])];
+const capacityChecks=['rdg10-brush-wild','rdg10-brush-harvest',...browserSuites(['rdg10-brush']),
  'rdg10-capacity','rdg10-scenery','rdg10-crown','rdg11-crown'];
-const saveChecks=['rw17-capacity',...pairs(['rw17-save'])];
-const rstChecks=pairs(['rst14c-browser']);
-const extentChecks=['batch16-bounds',...pairs(['batch16-export'])];
-const placementChecks=['batch15-placement',...pairs(['batch15-cards'])];
-const commandChecks=['batch14-routing',...pairs(['batch14-controls'])];
-const appearanceChecks=['batch13-appearance',...pairs(['batch13-themes'])];
-const imageHistoryChecks=['batch12-history',...pairs(['batch12-images'])];
-const terrainChecks=['batch11-survey',...pairs(['batch11-terrain'])];
-const roadChecks=['batch10-sites',...pairs(['batch10-roads'])];
-const plantingChecks=['batch09-trees',...pairs(['batch09-grove'])];
-const studioChecks=['batch08-census','batch08-markers','batch08-water',...pairs(['batch08-studio'])];
-const undoChecks=['batch07-small','batch07-1024','batch07-2048',...pairs(['batch07-packs'])];
-const parcelChecks=['batch06-transport',...pairs(['batch06-yards'])];
-const boundaryChecks=['batch05-towns','batch05-lake',...pairs(['batch05-geometry'])];
-const handoffChecks=['batch04-water','batch04-sequence','batch04-plateaus',...pairs(['batch04-studio'])];
-const groveChecks=['batch03-history',...pairs(['batch03-groves'])];
+const saveChecks=['rw17-capacity',...browserSuites(['rw17-save'])];
+const rstChecks=browserSuites(['rst14c-browser']);
+const extentChecks=['batch16-bounds',...browserSuites(['batch16-export'])];
+const placementChecks=['batch15-placement',...browserSuites(['batch15-cards'])];
+const commandChecks=['batch14-routing',...browserSuites(['batch14-controls'])];
+const appearanceChecks=['batch13-appearance',...browserSuites(['batch13-themes'])];
+const imageHistoryChecks=['batch12-history',...browserSuites(['batch12-images'])];
+const terrainChecks=['batch11-survey',...browserSuites(['batch11-terrain'])];
+const roadChecks=['batch10-sites',...browserSuites(['batch10-roads'])];
+const plantingChecks=['batch09-trees',...browserSuites(['batch09-grove'])];
+const studioChecks=['batch08-census','batch08-markers','batch08-water',...browserSuites(['batch08-studio'])];
+const undoChecks=['batch07-small','batch07-1024','batch07-2048',...browserSuites(['batch07-packs'])];
+const parcelChecks=['batch06-transport',...browserSuites(['batch06-yards'])];
+const boundaryChecks=['batch05-towns','batch05-lake',...browserSuites(['batch05-geometry'])];
+const handoffChecks=['batch04-water','batch04-sequence','batch04-plateaus',...browserSuites(['batch04-studio'])];
+const groveChecks=['batch03-history',...browserSuites(['batch03-groves'])];
 const core=['isolation','inventory','input',...engines,'interaction','redraw'];
 export const directSuites=Object.freeze([
- 'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...pairs(features),
- 'undo-accounting','undo-depth',...pairs(['undo']),
- ...hostAndBrowsers.flatMap(name=>[name,...pairs([name])]),...decorationHistory,...capacityChecks,
- ...pairs(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks,...boundaryChecks,...parcelChecks,...undoChecks,...studioChecks,...plantingChecks,...roadChecks,...terrainChecks,...imageHistoryChecks,...appearanceChecks,...commandChecks,...placementChecks,...extentChecks,...rstChecks
+ 'isolation','inventory','builds','maps','input',...engines,'artistic','interaction','redraw',...browserSuites(features),
+ 'undo-accounting','undo-depth',...browserSuites(['undo']),
+ ...hostAndBrowsers.flatMap(name=>[name,...browserSuites([name])]),...decorationHistory,...capacityChecks,
+ ...browserSuites(['rw16-studio']),...saveChecks,...groveChecks,...handoffChecks,...boundaryChecks,...parcelChecks,...undoChecks,...studioChecks,...plantingChecks,...roadChecks,...terrainChecks,...imageHistoryChecks,...appearanceChecks,...commandChecks,...placementChecks,...extentChecks,...rstChecks
 ]);
 
 // Exact existing owners only. Never infer safety from a directory, an
@@ -47,28 +47,28 @@ function group(suites,modules){
   owners.set(file,{suites,pin});
  }
 }
-group(['artistic',...pairs(['zoom','startup','layers','contours'])],{
+group(['artistic',...browserSuites(['zoom','startup','layers','contours'])],{
  'camera/camera/atlas':'cameraAtlas','camera/camera/frames':'cameraFrames','camera/camera/pan':'panArtwork',
  'camera/camera/stills':null,'camera/camera/uncached':null,
  'camera/navigation/queue':'cameraQueue','camera/navigation/scheduler':'cameraScheduler',
- 'camera/navigation/wheel':null,'camera/navigation/zoom':null,
+ 'camera/navigation/zoom':null,
  'camera/travel/restore':'travelRestore','camera/travel/raster':'travelRaster',
  'camera/travel/overview':'travelOverview','camera/travel/presentation':'travelPresentation',
  'camera/travel/pyramid':'travelPyramid','camera/travel/worker':'travelWorker',
- 'camera/travel/motion':null,'camera/terrain/motion':null,'camera/editor/firefox-layer':null
+ 'camera/travel/motion':null,'camera/terrain/motion':null
 });
-group(['maps','artistic',...pairs(['zoom','rivers','layers','contours','valleys'])],{
+group(['maps','artistic',...browserSuites(['zoom','rivers','layers','contours','valleys'])],{
  'camera/terrain/cliff-stamps':'cliffStamps','camera/terrain/water':'waterRenderer',
  'camera/labels/contours':'terrainLabels','editor/render/contours':'worldContours',
  'editor/render/feedback':'riverRenderer','elevation/render/terrace-style':'terraceStyle'
 });
-group(['maps','artistic',...pairs(['zoom','layers','contours','decor'])],{
+group(['maps','artistic',...browserSuites(['zoom','layers','contours','decor'])],{
  'editor/labels/collect':null,'editor/labels/layout':null,'editor/labels/paint':null,'editor/labels/trade':null,
  'editor/layers/kinds':'layerKinds','editor/layers/labels':'layerLabels',
  'camera/labels/settlements':null,'camera/labels/measurement':null,'camera/labels/trade':null
 });
-group(['artistic',...pairs(['zoom','startup','layers'])],{'editor/startup/screen':null});
-group(['maps','artistic',...pairs(['layers','decor'])],{
+group(['artistic',...browserSuites(['zoom','startup','layers'])],{'editor/startup/screen':null});
+group(['maps','artistic',...browserSuites(['layers','decor'])],{
  'decorations/editor/tooltip':null,'decorations/editor/library':'decorLibrary',
  'landscape/catalog/search':null,'landscape/catalog/menu':'decorMenu',
  ...Object.fromEntries([
@@ -80,15 +80,16 @@ group(['maps','artistic',...pairs(['layers','decor'])],{
 // Every admitted regression script must actually execute in this plan.
 // Changes to the shared browser harness also exercise all its consumers.
 const regressions=new Map([
- ['tests/rco08/browser.py',['artistic',...pairs(features)]],
+ ['tests/rco08/browser.py',['artistic',...browserSuites(features)]],
  ['tests/rco08/browser-artistic.py',['artistic']],
  ...['rco06/live-render.js','rco07/browser.py','rco07/redraw.py','rw08/preferences.cjs',
      'rw09/cache.cjs','rw10/restore.cjs','rw12/ground.cjs','rw12/shadows.cjs','rw13/water.cjs']
    .map(file=>['tests/'+file,[]]),
- ...Object.entries({'rw02/zoom':'zoom','rw03/rivers':'rivers','rw04/startup':'startup',
+ ...Object.entries({'rw02/zoom':'zoom','rw03/rivers':'rivers','rw04/startup':'startup','rw04/evidence':'startup',
      'rw05/layers':'layers','rw05/pan':'layers','rw06/open':'contours','rw06/loaded':'contours',
-     'rw07/valleys':'valleys','rw08/browser':'decor'})
-   .map(([file,suite])=>['tests/'+file+'.py',pairs([suite])])
+     'rw07/valleys':'valleys','rw08/browser':'decor','rco04/tiles':'decor',
+     'rw09/first-motion':'zoom','rw10/settle':'zoom','rw11/priority':'zoom','rw12/artwork':'zoom'})
+   .map(([file,suite])=>['tests/'+file+'.py',browserSuites([suite])])
 ]);
 const {milestone,referencePath:reference}=locator.locatePreview();
 const digest=text=>createHash('sha256').update(text).digest('hex');
@@ -151,16 +152,26 @@ export function previewRoute(plan){
  // Keep all existing supplemental coverage for native source changes, even
  // when the native workflow can select a focused browser smoke test.
  if(plan.mode==='complete'||plan.paths.some(p=>p.startsWith('src/native/'))){
+  // A supplied matrix cannot be ignored when a native change or a
+  // qualification request promotes the route to full coverage.
+  if(Object.hasOwn(plan,'preview'))assert.deepEqual(plan.preview,directSuites);
   return {tier:'full',direct:directSuites};
  }
  if(plan.preview){
   assert(Array.isArray(plan.preview));
   assert.deepEqual(plan.preview,directSuites.filter(s=>plan.preview.includes(s)));
   assert(core.every(s=>plan.preview.includes(s)));
-  for(const feature of [...features,...hostAndBrowsers]){
-   assert.equal(plan.preview.includes(feature+'-firefox'),plan.preview.includes(feature+'-chromium'));
+  // Recompute required feature coverage from the reviewed owners. A
+  // syntactically valid subset must not drop its only browser assertion.
+  assert(plan.paths.some(path=>owners.has(path)),'Missing reviewed preview owner');
+  for(const path of plan.paths){
+   if(draftDocument(path)||path===reference)continue;
+   const required=owners.get(path)?.suites??regressions.get(path);
+   assert(required&&required.every(s=>plan.preview.includes(s)),'Missing required coverage for '+path);
   }
-  for(const name of hostAndBrowsers)assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-firefox'));
+  for(const name of hostAndBrowsers)for(const engine of engines){
+   assert.equal(plan.preview.includes(name),plan.preview.includes(name+'-'+engine));
+  }
   for(const group of [decorationHistory,capacityChecks,saveChecks,groveChecks,handoffChecks,boundaryChecks,parcelChecks,undoChecks,studioChecks,plantingChecks,roadChecks,terrainChecks,imageHistoryChecks,appearanceChecks,commandChecks,placementChecks,extentChecks,rstChecks]){
    if(group.some(s=>plan.preview.includes(s)))assert(group.every(s=>plan.preview.includes(s)));
   }

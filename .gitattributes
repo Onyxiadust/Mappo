@@ -1,0 +1,7 @@
+# Preview receipts, replay fixtures and installer pins compare exact bytes.
+# Preserve the existing LF sources on Windows as well as on Linux.
+* text=auto eol=lf
+*.gz binary
+*.ico binary
+*.png binary
+*.wasm binary

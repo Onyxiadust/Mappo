@@ -1,3 +1,4 @@
+import {browserArgument} from './native-browser-policy.mjs';
 // Detached read/one-edit diagnostic. Never earns cumulative RP-10 credit.
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
@@ -27,4 +28,4 @@ export async function profileRp10(browser,engine,directory='artifacts/native-pre
   await writeFile(resolve(directory,'rp10-detached-profile-'+engine+'.json'),JSON.stringify(r,null,2)+'\n');return r;
  }finally{await page.close();}
 }
-if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=process.argv[2]??'chromium',types=await import('playwright'),browser=await types[engine].launch({headless:true});try{await profileRp10(browser,engine);}finally{await browser.close();}}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){const engine=browserArgument(),types=await import('playwright'),browser=await types.chromium.launch({headless:true});try{await profileRp10(browser,engine);}finally{await browser.close();}}

@@ -1,17 +1,14 @@
 # RCO-06 offline camera checks
 
-Use a trusted independently verified RRS-05 comparison file and a fresh build from maintained source. The test reads both and serves neither over a network. Use Python 3, Playwright with Chromium and Firefox, and Pillow for the shared RCO-05 helpers. Set `CHROMIUM` or `FIREFOX` if using a compatible non-default executable.
+Use a trusted independently verified RRS-05 comparison file and a fresh build from maintained source. The test reads both and serves neither over a network. Use Python 3, Playwright with Chromium, and Pillow for the shared RCO-05 helpers. Set `CHROMIUM` if using a compatible non-default executable.
 
 From the repository root, set `REF` and `CANDIDATE` to the HTML paths. Set `CANDIDATE_SHA` to the independently verified build digest. Set `OUT` to an empty report directory outside the source tree.
 
 ```bash
 REFERENCE_SHA=f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a
-for engine in chromium firefox
-do
-  python3 tests/rco06/live.py "$engine" "$REF" "$REFERENCE_SHA" "$OUT/live-reference-$engine.json" || exit 1
-  python3 tests/rco06/live.py "$engine" "$CANDIDATE" "$CANDIDATE_SHA" "$OUT/live-$engine.json" \
-    --reference "$OUT/live-reference-$engine.json" --reference-html "$REF" || exit 1
-done
+python3 tests/rco06/live.py "chromium" "$REF" "$REFERENCE_SHA" "$OUT/live-reference-chromium.json" || exit 1
+python3 tests/rco06/live.py "chromium" "$CANDIDATE" "$CANDIDATE_SHA" "$OUT/live-chromium.json" \
+  --reference "$OUT/live-reference-chromium.json" --reference-html "$REF" || exit 1
 ```
 
 ## What the checks cover
@@ -20,7 +17,7 @@ Each run uses fresh offline browser contexts with service workers blocked. It ch
 
 - **Actual editor.** Two contexts open unmodified HTML from disk. One allows real dedicated workers. The other refuses the named ground worker constructor. Both open Wayfarers, change coverage, undo and drag. They must agree on saved camera coordinates and raw canvas pixels after each step.
 - **Worker lifecycle.** An initialization script observes Blob URL revocation, geometry transfers, job keys, trusted reply packets and tile cache insertions. It holds the first completed batch until Old Trails has queued replacement work. Old rows must stay out and new rows must enter. The test invokes the actual 30-second idle callback early, then replays a retired port callback while a new port is busy. A synthetic error exercises cancellation and cleanup. Navigation must keep working without repeated worker creation.
-- **Navigation.** The test reopens Old Trails, reverses pans, steps zoom in and out, reverses trusted wheel inputs, resizes the viewport and cycles display modes. The wheel sequence uses the browser's reduced-motion setting. This fixes each endpoint because the regular navigator drops unfinished easing when direction changes. The test checks overlay removal at rest, live camera layer creation in Firefox, and unchanged world state. JSON records the saved camera and raw RGBA SHA-256 of each settled canvas. Comparison is exact at each named step, including the first view and the post-undo view independently.
+- **Navigation.** The test reopens Old Trails, reverses pans, steps zoom in and out, reverses trusted wheel inputs, resizes the viewport and cycles display modes. The wheel sequence uses the browser's reduced-motion setting. This fixes each endpoint because the regular navigator drops unfinished easing when direction changes. The test checks overlay removal at rest, absence of the retired presentation layer, and unchanged world state. JSON records the saved camera and raw RGBA SHA-256 of each settled canvas. Comparison is exact at each named step, including the first view and the post-undo view independently.
 - **Full rendering.** A separate disposable copy contains a test-only startup hook. It compares cold, offset and returned camera images to the corresponding crops from a fresh full native render using identical scene, padding and raster dimensions at pixel ratios 1, 1.5 and 2. It requires one capture and two cache hits per case. A separate check delays browser animation callbacks beyond the quiet deadline, verifying motion followed by a single restore with one yielded frame.
 
 Worker scheduling can affect job counts, so the test validates every response and each admission rule within a run. The two builds must agree on lifecycle outcomes, late-frame ordering, input sequences, saved coordinates and fresh renders. These are correctness checks. They establish no performance threshold or GPU qualification.

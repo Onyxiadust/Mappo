@@ -1,12 +1,13 @@
-// node tests/rdg07/browser.cjs HTML EXPECTED_SHA256 firefox|chromium
+// node tests/rdg07/browser.cjs HTML EXPECTED_SHA256 chromium
 // Real offline UI. Only the initial map fixture is adjusted, before opening.
 'use strict';
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const {pathToFileURL}=require('node:url');
+assert.equal(process.argv.length,5);
 const [file,expected,engine]=process.argv.slice(2);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 assert.equal(digest(readFileSync(file)),expected);
 
@@ -147,8 +148,7 @@ async function exercise(page){
 }
 
 async function run(){
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  try{
   const page=await browser.newPage({offline:true,serviceWorkers:'block',viewport:{width:1432,height:1000}});
   const errors=[],url=pathToFileURL(file).href;

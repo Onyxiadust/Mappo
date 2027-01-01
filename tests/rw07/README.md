@@ -18,11 +18,8 @@ Follow the [preview guide](../rco08/README.md) for Node and browser dependencies
 set -eu
 npm run build:preview
 npm run verify:preview
-app=artifacts/preview/MappoStudio-RW-09.html
-for browser in firefox chromium
-do
-  python3 -Bu tests/rw07/valleys.py "$browser" "$app" "valley-$browser"
-done
+app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
+python3 -Bu tests/rw07/valleys.py "chromium" "$app" "valley-chromium"
 ```
 
 For a matched baseline, run the same browser check with the verified RW-06 file and append `--rw06`. The browser reads visible colors, checks the negative label and layer visibility, reverses a zoom, toggles annotations and checks saved project equality. From the extracted handoff root, run `python3 -B Evidence/views/compare.py a` to verify the archived camera positions, screenshots, label sets and unchanged water, meadow and raised land samples. The original generated and hand-drawn terrain tests remain in [RW-06](../rw06/README.md).

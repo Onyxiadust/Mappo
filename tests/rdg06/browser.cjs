@@ -1,4 +1,4 @@
-// node --expose-internals tests/rdg06/browser.cjs HTML EXPECTED_SHA256 firefox|chromium
+// node --expose-internals tests/rdg06/browser.cjs HTML EXPECTED_SHA256 chromium
 // Runs against the unchanged standalone via file://, with no network access.
 'use strict';
 const assert=require('node:assert/strict');
@@ -6,8 +6,9 @@ const {join}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {opened}=require('../rco01/common.cjs');
 const {select}=require('../rco06/rv4-select.cjs');
+assert.equal(process.argv.length,5);
 const [file,expected,engine]=process.argv.slice(2);
-assert(['firefox','chromium'].includes(engine));
+assert.equal(engine,'chromium');
 const app=opened(file);
 assert.equal(app.sha256,expected);
 const recipe=opened(join(__dirname,'../fixtures/crownreach-max.generation.json'));
@@ -116,8 +117,7 @@ async function depth(){
 
 async function run(){
  const source=fixture();
- const config=engine==='chromium'&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
- const browser=await require('playwright')[engine].launch(config);
+ const browser=await require('../../scripts/development/preview-browser.cjs').launch(engine);
  const report={engine,version:browser.version(),sha256:expected};
  const errors=[];
  try{

@@ -3,7 +3,7 @@ import {
   countryCoverage,
 } from "../../landscape/ground/coverage.js";
 import {
-  nwCameraImages, nwCameraStill,
+  nwCameraStill,
 } from "./stills.js";
 import {
   nwCameraUncached,
@@ -68,10 +68,6 @@ export function nwCameraPresentation(ctx,frame,options){
  const old=nwAtlases.get(ctx);
  if(old?.timer){clearTimeout(old.timer);old.timer=null}
  if(old?.idle!=null){globalThis.cancelIdleCallback?.(old.idle);old.idle=null}
- // A live Firefox layer already spans the world. Replaying exact tiles
- // into the top canvas here would repeatedly tear down that layer.
- if(options.motion&&options.travelSheet&&options.presentLayer)
-  return nwCameraUncached(ctx,frame,options);
  const {selected,live,hover,marquee,roofDraft,mountainDraft,yardUI}=options;
  if(!ctx.resetTransform||!ctx.canvas.ownerDocument||options.allowPreview===false||
     view.mode!=='artistic'||scene.draft||live||hover||marquee||roofDraft||mountainDraft||
@@ -158,12 +154,6 @@ export function nwCameraPresentation(ctx,frame,options){
    if(tile.rects.length>12)tile.rects.shift();
    touch(id,tile);
   });
- }
- // Preserve Firefox's live drag layer for a nearby full-size still.
- if(options.motion&&options.presentLayer){
-  const prior=nwCameraStill.get(ctx)??nwCameraImages.get(ctx)?.images.find(i=>i.original);
-  if(prior?.padded&&prior.camera.zoom===camera.zoom&&prior.key[0]===scene&&
-     nwPreviewCrop(prior,camera,width,height))return nwCameraUncached(ctx,frame,options);
  }
  const patches=[];
  let left=w,top=h,right=0,bottom=0;

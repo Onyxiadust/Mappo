@@ -17,7 +17,7 @@ The latest declarations replace the provisional feedback and inspection paths on
 
 ## Rebuild and test
 
-Start in a clean source tree. Use Node 24.24.0, bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Playwright 1.62.0, psutil and Pillow. The scripts execute trusted local code. Browser executables can be set via CHROMIUM and FIREFOX. Use a fresh output directory. Repeat the build commands on a second clean tree, including an extracted copy for a package handoff. Compare both HTML files and the private receipt byte for byte. The previous RCO profiles and native preview have separate commands in ../rco06/README.md.
+Start in a clean source tree. Use Node 24.24.0, bundled Acorn 8.19.0, @napi-rs/canvas 0.1.100, Python 3.12 with assertions, Playwright 1.62.0, psutil and Pillow. The scripts execute trusted local code. Browser executables can be set via CHROMIUM. Use a fresh output directory. Repeat the build commands on a second clean tree, including an extracted copy for a package handoff. Compare both HTML files and the private receipt byte for byte. The previous RCO profiles and native preview have separate commands in ../rco06/README.md.
 
 ```sh
 set -eu

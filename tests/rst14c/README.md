@@ -8,16 +8,15 @@ Local development build, 0.4.0-dev and Schema 12. No changes to project, preset 
 
 ## Focused checks
 
-RST-15 adds two independent direct-preview jobs. Each runs Studio and diagnostics against the same verified current editor. Both scripts check the selected editor digest before launch. A failure stops the job. No frozen reference build is needed.
+See [RST-17](../rst17/README.md) for the current preview selector. The rst14c-browser-chromium job runs the Studio, diagnostics and manual wealth checks against the verified editor. Every script checks the selected digest before launch. A failure stops the job. Historical report checks retain their original browser labels and camera counters.
 
-For a focused run, use npm run build:preview and npm run verify:preview. Run the following from the source root with Playwright and both browsers installed. CHROMIUM optionally selects a local Chromium executable.
+For a focused run, use npm run build:preview and npm run verify:preview. Run the following from the source root with Playwright and Chromium installed. CHROMIUM optionally selects a local Chromium executable.
 
 ```sh
 app=artifacts/preview/$(node scripts/development/current-preview.cjs filename)
-for engine in firefox chromium; do
-  node tests/rst14c/studio.cjs "$engine" "$app" || exit 1
-  node tests/rst14c/diagnostics.cjs "$app" "$engine" || exit 1
-done
+node tests/rst14c/studio.cjs "chromium" "$app" || exit 1
+node tests/rst14c/diagnostics.cjs "$app" chromium || exit 1
+node tests/rsc01/browser.cjs chromium "$app" --current || exit 1
 npm --prefix desktop test
 ```
 

@@ -4010,8 +4010,8 @@ function paintRoadProfile(view,live,vertexLive,width,height){
  recovery.observe(()=>{clearRecoveryConsent();notice='';syncRecovery()});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)flushRecovery(queued)});
  win.addEventListener('pagehide',()=>flushRecovery(queued));
- // Firefox can restore checkbox state across reloads. A new page must
- // never inherit opt-in or replacement consent from a previous session.
+ // A restored form must never inherit opt-in or replacement consent
+ // from a previous session.
  for(const id of ['nw-recovery-enable','nw-recovery-consent','nw-report-world'])el(id).setAttribute('autocomplete','off');
  win.addEventListener('pageshow',event=>{
   el('nw-recovery-enable').checked=recoveryEnabled;resetMapConsent();syncLeaveGuard();

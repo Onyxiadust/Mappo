@@ -1,3 +1,4 @@
+import {SUPPORTED_BROWSERS} from './native-browser-policy.mjs';
 // RD-04D. Compare rolling recovery with a continuously running native editor.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync,appendFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ import {rdAuthorityBuild} from './royal-dispatch-authority.mjs';
 const [engine,mode]=process.argv.slice(2),env=process.env,out='artifacts/rd04d';
 assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='Onyxiadust/Mappo'&&
  env.GITHUB_REF==='refs/heads/feature/new-world-native-foundation'&&env.GITHUB_RUN_ID);
-assert(['firefox','chromium'].includes(engine)&&['history','history-2k'].includes(mode));
+assert(SUPPORTED_BROWSERS.includes(engine)&&['history','history-2k'].includes(mode));
 const big=mode==='history-2k',doc=big?waters2kInputs().document:buildUnitedCityDocument(4,{columns:4}).document;
 doc.project=waters2kCanonicalProject(doc.project);
 const buildings=doc.project.world.entities.filter(e=>e.kind==='building'),target=buildings.at(-1);
@@ -21,7 +22,7 @@ mkdirSync(out,{recursive:true});
 const log=x=>appendFileSync(out+'/events.jsonl',JSON.stringify(x)+'\n');
 const entry='artifacts/native-preview/mappo-new-world.html',standard=readFileSync(entry,'utf8');
 const html=rdAuthorityBuild(standard),candidate=out+'/pilot.html';writeFileSync(candidate,html);
-const browser=await (await import('playwright'))[engine].launch({headless:true});
+const browser=await (await import('playwright')).chromium.launch({headless:true});
 const meta={engine,mode,version:browser.version(),source:env.GITHUB_SHA,run:env.GITHUB_RUN_ID,
  standard:hash(standard),authority:hash(html),fixture:hash(doc),buildings:buildings.length};
 const errors=[];
