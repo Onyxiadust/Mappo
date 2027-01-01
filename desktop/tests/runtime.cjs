@@ -264,6 +264,7 @@ app.on('browser-window-created',(_,win)=>{
      await click('generation-studio');
      const find=id=>'((function find(r){return r.querySelector("#earth-'+id+'")||[...r.querySelectorAll("*")].map(t=>t.shadowRoot).filter(Boolean).map(find).find(Boolean)})(document))';
      const use=find('use');
+     const character=find('character-seed'),save=find('save');
      const small=require('./seed.json');small.width=360;small.height=300;small.regionPlan.count=6;
      await wait(find('file'));
      for(const seed of [123,456]){
@@ -274,14 +275,14 @@ app.on('browser-window-created',(_,win)=>{
         fs.writeFileSync(preset,JSON.stringify(target));
         dialog.showOpenDialog=async()=>({filePaths:[preset]});
         await run(find('load')+'.click()');
-        await sleep(250);
        }
-       await wait(use+' && !'+use+'.disabled',55000);
+       // The previous preview can still be enabled until the native picker answers.
+       await wait(character+'?.valueAsNumber==='+seed+' && !'+use+'.disabled && !'+save+'.disabled',55000);
      }
      const saved=path.join(folder,'saved.mountain.json');
      dialog.showSaveDialog=async()=>({filePath:saved});
-     await run(find('save')+'.click()');
-     for(let n=0;n<70&&!fs.existsSync(saved);n++)await sleep(80);
+     await run(save+'.click()');
+     await wait(save+'.getRootNode().getElementById("studio-feedback").textContent==="Saved saved.mountain.json"',5600);
      assert.equal(JSON.parse(fs.readFileSync(saved)).settlementCharacter.seed,456);
      console.log('PASS native preset import and export');
      await confirmStay();
