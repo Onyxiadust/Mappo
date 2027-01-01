@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "1537feece30d227f37c922da72491a523848b375",
+  "build": "d6fb4fcefe8e18978389cad1730284cfd5ce20f831c5be9a377df6d0fe7ad8ed",
+  "baseline": "45fbd7c029fb2b325a1490c46d946b1bc4ae8acbbbc1bac99845cacce3047171",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "0ce6f90b9271d7a1268bd3ed5297731f7deec258f681487b645742ab174475aa",
+    "scripts/development/consolidation/compile.mjs": "713a193f13bb3e6a7e4ab1a4164d29d5dd58f6c5047748fc0ed33bb558a9d165",
+    "scripts/development/preview-push-routing.mjs": "36058fe7cf922fe74836e97e54c01342edd7855c8c10dfb28b7b90c0a91d3e96",
+    "scripts/development/rda12b/frozen-engine.mjs": "2c4e7cc40a4e250282fc49cc4a01b7bcb4c8b7bab45c717178a0480710cfbddd",
+    "scripts/development/rda12b/frozen/preview-artwork-pack-editor.js.txt": "559f91475371f3845bd193a2b2fdbf98b855d6352c477963ec8ae1b505ce7957",
+    "scripts/development/rda12b/frozen/world-artwork-pack.js.txt": "c7d5886281b8c162059fe07a0db4463249ad89536772cefccc5d436e283fd166",
+    "scripts/development/rda12b/frozen/world-artwork-updates.js.txt": "ea87facaeebff81e653a18cd3689175a0740a677c4f72efa8f7934fc7ea9b634",
+    "src/consolidation/elevation/transactions/validate-review.js": "9e55fdf88c6ed3b9db32c2da07e37b1ff5088686778d4d401b8f394c3b561dd5",
+    "src/native/engine/manifest.json": "f806139357e9c409eb82a1f7e48c7e48e4322005f9a177805e58650e42b10f1b",
+    "src/native/engine/preview-host.js": "6a31068da2c5c2cedcf04293f41ebd1e9823d1cc5149933fed3fe1da337af255",
+    "src/native/engine/world-artwork-pack.js": "faea74fa9de1332dbc9d03164b9606385cc469a206f927003cf20e3d18bc3598",
+    "src/native/engine/world-artwork-updates.js": "02a2649a4519fa411b28992a0d8626f88a41db71a28d91815dd01bcbb7769704",
+    "src/native/preview-artwork-pack-editor.js": "534334dd581f55bb88e8f8faa448d7086d154c4b7aa959c6d8401b06b0191042",
+    "tests/batch07/README.md": "d60392900c0d2009ddb7f9ea41b996305384a07bd8387512214323a90c3a9471",
+    "tests/batch07/browser.cjs": "faecd2f7aa3c45c4f6ef8077843c4a1aee85dd0654c2adee9166687bea2c4a1e",
+    "tests/batch07/crown.cjs": "b5beefe849e7fac2e2e9503e0976cb1d67ff502b68e2693c633c5a165a922cbe",
+    "tests/batch07/native.json": "66e81556da8fc71a7d7acfb4d9a4d5b2157c4eaee92356cdecd5c936a188e904",
+    "tests/batch07/reference.json": "3faf4e0ba0f5c69d693d6c461f0f428e3eb1003fbbbadf084de249969be66b73",
+    "tests/current-preview.json": "b14de143762980db1fb40f50c834ca48f0887f7cc4a366a2eefc20b0d393583e",
+    "tests/native-workbench.test.js": "b432aed89f3ce509873a9858cacb3f9fe34d57622887681f87b607c2002ea78d",
+    "tests/rco08/README.md": "2be226553339c1ef0e546cb7e8b414238a681d23379f5a62d72fa9f16d6279ca",
+    "tests/rco08/ci.sh": "5f81ac421257091148836fd687d518f24a23083487d65320443500a0770bfe27",
+    "tests/rdg04/README.md": "54bc0819668633e7ce70cf70a93793423d31d8536c5d3ed1e4f5943342e378fb",
+    "tests/rdg04/routing.test.mjs": "ac37cbc3c6307cf86ab614dd44128b6214554ba0ac0f900301785662d40fa301",
+    "tests/rdg05/README.md": "9a17ad56f65b56152c477d4ee6660153cffcb4b0b154f06c8c357ac510cce776",
+    "tests/rdg05/evidence.test.mjs": "c1106fb3ee71c1a729e0d4352e8cbd5bc3b6f75092a7649e4f9cfd3b1f0906ba"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "577040a1ce7b723e8a3d4479bb888a469dda97d15302b6ac22088cf865881503",
+    "sourceAndTests": 614,
+    "cases": [
+      "HIS-01",
+      "HIS-02",
+      "HIS-20"
+    ],
+    "tests": {
+      "native": 7,
+      "compatibility": 40,
+      "mixed": 6,
+      "controls": 38
+    }
+  },
+  "milestone": "BATCH-07",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 07 · Make large-map edits and Undo predictable",
+  "persistenceChanged": false,
+  "scope": [
+    "Account for tracked preset canvas sharing by frozen identity while charging tracking data.",
+    "Use the accepted world and operation for a bounded allowance and reuse the validated canvas on label-only changes.",
+    "Simulate the retained artwork entry and show total, delta and eviction before acceptance."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch07/crown.cjs HTML SHA256 small",
+    "node --expose-internals tests/batch07/crown.cjs HTML SHA256 1024",
+    "node --expose-internals tests/batch07/crown.cjs HTML SHA256 2048",
+    "node --expose-internals tests/batch07/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch07/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "All three issues reproduced on Batch 06. Both small and 1024-lot fixtures retained all 32 steps, with 12949066 bytes on the city. Undo, Redo, eviction, branch, rejection and independent recount passed.",
+    "The same 2048-lot rename succeeded live and after reopen. A separate copy exhausted its original work allowance while preserving Redo.",
+    "Firefox and Chromium predicted and charged 2761 bytes. After an eviction the predicted and actual total was 106500 bytes.",
+    "All historical hashes, source coverage, 7 native checks, 40 accounting and compatibility checks, 6 mixed history checks, a Crownreach bench, parcel regressions, 38 routing checks and 12 assessment checks passed.",
+    "Source export and extracted archive produced identical HTML and receipts. Missing source failed closed."
+  ],
+  "limits": [
+    "Large flat land changes use 160 units per record within the existing bounds. Ordinary edits keep their limits. The 32-step window remains subject to byte limits.",
+    "No GitHub push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-07-source-and-tests.zip": {
+      "sha256": "00231e2bc254b5d01ddf5fca672e8deea5e780134b22a0d3ccd4608b96a42ef3",
+      "bytes": 2994405
+    },
+    "MappoStudio-BATCH-07.html": {
+      "sha256": "d6fb4fcefe8e18978389cad1730284cfd5ce20f831c5be9a377df6d0fe7ad8ed",
+      "bytes": 4655364
+    }
+  }
+}

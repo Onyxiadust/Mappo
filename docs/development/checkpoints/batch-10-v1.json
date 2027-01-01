@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "3a83befcf7fc626bbcb53d3afef672f38d51f1da",
+  "build": "45f28044774bf103798bce9fca53c57e0a43e64457da06f3a6bb956c494c3095",
+  "baseline": "435d093747a8aad95efbad1f797c17b96437f3bf1f93a720de666f2471a40465",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "fabf8bba0b74afc15cfb7ffeae06e2e522c3252a94c903f01091ad6effd0d38c",
+    "scripts/development/consolidation/compile.mjs": "e784a529e7be6eb3fba2a103b3dd3ebd3481d5f9ad8c3025e0f3483d60d1e7ca",
+    "scripts/development/preview-push-routing.mjs": "95860ef7df368ffbc86ddb8b57f2a26f17002156ff2ac367bef5d329a083615e",
+    "src/consolidation/elevation/bridges/refit.js": "9af985e2d0fe76706b3c1de3de053911bb6abd1261a19dc6f2d14bd0272f669f",
+    "src/consolidation/elevation/persistence/mountain-style.js": "cac463bf48b173ccbb85c52651c693e5ea07883d627dd93fd75426197affdbda",
+    "src/consolidation/elevation/profile.json": "4d83f1fab97426eae187e02a264b1e342a84674f3203f1cfad6e32c83070d5dc",
+    "src/consolidation/elevation/roads/crossroads.js": "f5d5afd5cd3fb858d7b6305cdf74fa827a381c5b529b5fb530d94b29d8bc7076",
+    "src/consolidation/elevation/roads/reconstruction.js": "470fc9fdddf9015176c271a528189f74f41590a4bd9e863d8f1b1e25583d2cfd",
+    "src/consolidation/elevation/roads/split-merge.js": "cf3665ce43da24158a4e9775217523dc200bd96a295f0b475653e66dcc5f4098",
+    "src/consolidation/elevation/transactions/validate-apply.js": "0c171a5dc791b616d4e74fcfaa78ff5ba88951307e6b9a1576ef6ea96e4de8d1",
+    "src/consolidation/elevation/transactions/validate-review.js": "70b8f152701de68dc8db617faaf518c31e42f78aaf2774f96c8695fbfb9f11df",
+    "src/consolidation/elevation/validation/junction-sites.js": "501b1fbe8d377e8a9abd18efe0876fd2f61f992be2aaa97de35950e84586d1a9",
+    "tests/batch10/README.md": "522544652a1ab63f01a230c7cdd7fa49bd18313d511c5cc8a9d68bba7694d159",
+    "tests/batch10/browser.cjs": "be05cc8820a785701a8fc069e1d067d169c2a5dca797bf0e3d5910b1dbe19df5",
+    "tests/batch10/native.json": "48a368c4d603c7613ea2e978e29b05829c1c424bf47a4c686ebfff27065027b7",
+    "tests/batch10/reference.json": "64ad35cb30e100c214a7ecf5d1fe870522cc9883e229fc4fe0acfd5a84c4971e",
+    "tests/batch10/world.cjs": "f0c7db812b55caafd617e7379dcf63bfa1e2ce3a298af573a45cf273ecf7614b",
+    "tests/current-preview.json": "896fc40a3a4114d5b54c96abc48d8c6c81e1b881bf33d577ad9b869ef1ee6bf0",
+    "tests/rco05/maps-rows.cjs": "39ce2a4ff808fec28afa6a47912f3ff549361f79f0856eb85657c39228212907",
+    "tests/rco05/old-trails-parents.json": "b68e8a9c8bbf2d1f66b45e5517fb31cd8ca35d0971c3f93808781ddc930bd825",
+    "tests/rco05/shoreline.cjs": "261e48d2c03bc42d045ec407d0b96d7f87b4cb08c8422718abbf8dc23599eb19",
+    "tests/rco08/README.md": "262cb7ad129e31d5a7571423adbe3ed68addb1ef5a989d6192d58f5d6282e294",
+    "tests/rco08/ci.sh": "9509a74bc850d1bda49749cc3f2061010fae6c49e2abedb968340a71e6a6ae47",
+    "tests/rco08/coverage.cjs": "c9a1b38e043a5e048793e1bcca7c437890a9407e5b53f937a5aec9347b7c8356",
+    "tests/rdg04/README.md": "2cda9d0f1805bb83260a2dd4e02859e8fa0382145121d4c3939c5ae29ff2b770",
+    "tests/rdg04/routing.test.mjs": "064827e2d2d18d67384dec1ca777e8cdc8a84f1e6745897a7e67edfa55168ae3",
+    "tests/rdg05/README.md": "a2ba4e93298845d895ba71863b9192ddd312a9e6e3ef3cc94f88fa363085134e",
+    "tests/rdg05/evidence.test.mjs": "514211febc2aa0a801418b2a1d866b183bcedb6f0393bc344232598d8f1ee2c8"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "0662947bdb6b716c2066d6e1bb93e13e4d851a5642fc0c3f2bdb591d3a4ae55a",
+    "sourceAndTests": 614,
+    "cases": [
+      "GEO-04",
+      "GEO-09",
+      "GEO-10",
+      "GEO-11",
+      "GEO-16"
+    ],
+    "tests": {
+      "controls": 38
+    }
+  },
+  "milestone": "BATCH-10",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 10 · Preserve road connections and automatic crossings",
+  "persistenceChanged": false,
+  "scope": [
+    "Check final junction, road and building contacts at Review and Apply.",
+    "Carry the current segment finish through composite splits.",
+    "Recompute surviving automatic crossings after water removal."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch10/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch10/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch10/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "All five findings reproduced on Batch 09. Both browsers passed the offline journeys and 25 additional Node geometry cases passed.",
+    "Crownreach 2048, town boundaries, transport and world markers passed. Old Trails first conversion matches Batch 09, with a separate replay for the 1384 earlier placements.",
+    "Clean export and extracted package reproduced the editor and receipt. Full routing and 38 + 12 local controls passed."
+  ],
+  "limits": [
+    "A manually entered bridge that matches the prior automatic fit within construction tolerance is indistinguishable.",
+    "No hosted qualification or GitHub push."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-10-source-and-tests.zip": {
+      "sha256": "835f155168910b7dd2c55e85f1ba83e626d1f4df60f4a8cf5ce27c3666fe8f57",
+      "bytes": 2987749
+    },
+    "MappoStudio-BATCH-10.html": {
+      "sha256": "45f28044774bf103798bce9fca53c57e0a43e64457da06f3a6bb956c494c3095",
+      "bytes": 4668743
+    }
+  }
+}

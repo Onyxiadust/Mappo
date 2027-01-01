@@ -1,0 +1,94 @@
+FFmpeg source for MappoStudio on Windows x64 | Chromium configuration
+Electron 45.8.2  |  Chromium 156.0.8078.159  |  29 December 2026
+
+This archive accompanies the unmodified ffmpeg.dll from Electron's
+separate ffmpeg-v45.8.2-win32-x64.zip. This Chromium configuration omits
+the FFmpeg H.264 and AAC decoders.
+
+Upstream ZIP SHA-256
+4b751554d9d914290c8292622df5997cfa8fd5055b63d1704b601bcf051418f1
+ffmpeg.dll SHA-256 (1,676,288 bytes)
+22996d33741bc8eeea2417d739d22b73fe810647303c14b5843196268c8ba4d7
+
+Source and changes
+
+* src/third_party/ffmpeg is Chromium's complete FFmpeg fork at
+  9db86ce5b5b454dfc96c435f9f0723012980c37f with Electron's nine
+  patches already applied. See src/electron/patches/ffmpeg/.patches
+  for their order. Each patch records authorship, date and changes.
+  CHANGES.txt lists the affected files. MappoStudio made no additional
+  library changes. The full tree contains optional features outside
+  the shipped configuration.
+* src/third_party/opus is Chromium's Opus tree, including local changes.
+  src/third_party/nasm includes the assembly rules and license. The
+  development checkout supplies the NASM build tool.
+* src/third_party/ffmpeg/COPYING.LGPLv2.1, LICENSE.md, CREDITS.chromium
+  and individual source headers describe applicable terms. See also
+  src/third_party/opus/src/COPYING, src/LICENSE and src/electron/LICENSE.
+  Preserve third-party permissions and notices.
+* Build arguments, module interfaces, GN rules, export generation
+  scripts and upstream build instructions are included. The surrounding
+  Chromium checkout and development toolchain are external prerequisites.
+  Use the tag below for the full build environment.
+
+Building the library
+
+Use a short, fresh work path on Windows x64. Read the included
+src/docs/windows_build_instructions.md and
+src/electron/docs/development/build-instructions-{windows,gn}.md.
+Follow Chromium's version-specific prerequisites if the guides differ.
+Use Visual Studio 2026 with C++ tools, Windows SDK 10.0.28000.2270 and
+debugging tools, Git, Node.js and Chromium depot_tools on PATH. The
+checkout supplies Chromium's Clang toolchain and other dependencies.
+Use a separate developer checkout. Do not run gclient in this archive.
+
+From a new directory in cmd.exe, with a local Windows toolchain
+
+  set DEPOT_TOOLS_WIN_TOOLCHAIN=0
+  gclient config --name "src/electron" --unmanaged https://github.com/electron/electron
+  git clone --branch v45.8.2 --depth 1 https://github.com/electron/electron src/electron
+  gclient sync --with_branch_heads --with_tags
+  cd src
+
+The Electron DEPS hooks apply the patches. Do not apply a second time.
+Compare the resulting third_party/ffmpeg and third_party/opus files
+against this archive, excluding checkout metadata. For local changes,
+edit these two directories in the developer checkout before building.
+Avoid a further sync that could reset your edits. Run from src.
+
+  gn gen out/ffmpeg --args="import(\"//electron/build/args/ffmpeg.gn\") target_cpu=\"x64\""
+  autoninja -C out/ffmpeg electron:electron_ffmpeg_zip
+
+This target packages //third_party/ffmpeg:ffmpeg in out/ffmpeg/ffmpeg.zip.
+Electron's build/args/ffmpeg.gn imports all.gn and overrides the defaults.
+Check the effective settings with gn args out/ffmpeg --list --short.
+They include is_component_ffmpeg=true, ffmpeg_branding="Chromium" and
+proprietary_codecs=false. Use the Windows x64 configuration under
+third_party/ffmpeg/chromium/config/Chromium/win/x64. The regular
+Electron release.gn builds the stock Chrome configuration, which
+includes different decoders.
+
+Check the module exports against chromium/ffmpeg.sigs in the FFmpeg
+tree. Build flags, tool versions and profile data can affect the bytes.
+The distributor verified source inputs and interfaces, without an
+independent Windows rebuild.
+
+Using a compatible replacement
+
+Close the app. Make a separate writable copy of the complete application
+folder. Keep an untouched backup. Place your compatible x64 ffmpeg.dll
+from out/ffmpeg/ffmpeg.zip beside MappoStudio.exe in the copy.
+Replace only that library. Leave system directories and the original
+installation alone.
+Run the copy and confirm that a media operation loads the intended DLL.
+To revert, close the copy and return to your original installation.
+
+Sources
+
+https://github.com/electron/electron/releases/tag/v45.8.2
+https://github.com/electron/electron/blob/v45.8.2/.github/actions/build-electron/action.yml
+https://github.com/electron/electron/tree/v45.8.2
+https://chromium.googlesource.com/chromium/src/+/156.0.8078.159/
+https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/9db86ce5b5b454dfc96c435f9f0723012980c37f/
+https://chromium.googlesource.com/chromium/tools/depot_tools.git
+https://ffmpeg.org/legal.html

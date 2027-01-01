@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "f5adf2b5f4572dc86d8b480ff19ff71c974757b8",
+  "build": "bd6259aa4b709e4421b26400c7bfa2d15041090288d5963986b5abaa6bfe2503",
+  "baseline": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+  "browsers": {
+    "firefox": {
+      "engine": "firefox",
+      "version": "153.0",
+      "sha256": "bd6259aa4b709e4421b26400c7bfa2d15041090288d5963986b5abaa6bfe2503",
+      "passed": [
+        "UI-19",
+        "HIS-19",
+        "HIS-03"
+      ],
+      "studio": {
+        "clean": false,
+        "preview": false,
+        "edited": true,
+        "undone": false,
+        "closed": false
+      }
+    },
+    "chromium": {
+      "engine": "chromium",
+      "version": "158.0.8127.0",
+      "sha256": "bd6259aa4b709e4421b26400c7bfa2d15041090288d5963986b5abaa6bfe2503",
+      "passed": [
+        "UI-19",
+        "HIS-19",
+        "HIS-03"
+      ],
+      "studio": {
+        "clean": false,
+        "preview": false,
+        "edited": true,
+        "undone": false,
+        "closed": false
+      }
+    }
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "e5296a5489799b8d002aa93ec350c47fd66a52d60c6b463b930c378a7dbdde89",
+    "scripts/development/consolidation/compile.mjs": "c3990a018169d76c8b688ae0f840c0e675b91ad3deebfee1134cf579a48b2a8c",
+    "scripts/development/preview-push-routing.mjs": "f3ee1e71acbeb281417789dfe0eb470f51e5d496d960848383deb88b1f9f7818",
+    "scripts/development/rda12b/frozen-engine.mjs": "0e52cef1334e86e4f895e89e678123105f641fad2fb2118071eb43da379dfd37",
+    "scripts/development/rda12b/frozen/preview-editor-commands.js.txt": "15d7ac2274ec63b57e160bddcc884e3a9407d4e16940375bf67aa476a886eed9",
+    "scripts/development/rda12b/frozen/public-api.js.txt": "cbf76fd73990965025282709b77b347dbfcf6c18e0e6023f2b2e94613b9b9987",
+    "scripts/development/rda12b/frozen/world-structure.js.txt": "b5f5d262602661b7e9f1439ea95c36d63ce04f5c59472de2403e43aca98978cb",
+    "src/consolidation/elevation/editor/mount.js": "413cc4cedf9f120337f5bfd8f6d046cfe84a7a192a0b012889eda071011c464d",
+    "src/consolidation/landscape/forest/admission.js": "af7030fd20995ff3696d8c481fceb432b3db03f398c26c9c5f553e65917ec9bb",
+    "src/consolidation/landscape/studio/dialog.js": "5f23b8417990d27f45e70be498a153f47e48a0a18c279664339fddce2e7ab03f",
+    "src/native/engine/manifest.json": "3eb31e37990eb9f81a8c839e96a9ed0428039f2be6390328913cd419cd19de57",
+    "src/native/engine/preview-host.js": "984c1c69972ab532f146be01605297df4db34adfdbeac8935e3d9c05a3bd1fa9",
+    "src/native/engine/world-archive.js": "6b06fa572b5868aea166636cbebaa99512ab7416a2a61ea5fc8b7bef6a7adbd8",
+    "src/native/engine/world-structure.js": "b948880f8ae1632911d8a3d4180807c434ae24c4e8c34f2a39be7157b1089dbb",
+    "src/native/mountains.js": "a39e87dae45a5039f9c5f89ed252d47c4b13997da7698beab276ccca2b8fca62",
+    "src/native/preview-editor-commands.js": "6ec5962cf28f02606d12714fcdbde2f83f6b713809aa4fc719abf44f6b3c6dff",
+    "src/native/public-api.js": "655963146507a90ea1939609ec552c41a7c10994ea888fbdaeb3fc9edc28af2e",
+    "tests/current-preview.json": "5896f04380ce093ceb064a0c5c6ecb9d66c77ac3b0566d18b726b3c7d871a211",
+    "tests/rco01/inventory/join.py": "91db70226ddf192d8bb15f04be0259c3b746379a97db36cefef40e38f48cd6f9",
+    "tests/rco08/README.md": "f8d31bdf0f6f00d19db6207b6e1e58ec5a8c2ae2902cf7f269d259091b6e62e2",
+    "tests/rco08/ci.sh": "2149cc78814201e0ca6db13e2d68136e5e05fba077ec412e104c79a92611337a",
+    "tests/rdg04/README.md": "89ce33c36bfb6c6a2f5cf20c3ca97f6a3830938b37535a913caee2bdedefd175",
+    "tests/rdg04/routing.test.mjs": "25282beb5f972061daa2a1d75ab8a59c031b02196a45360c31dfe3f4bc9532fa",
+    "tests/rdg05/README.md": "575560a53eb82699b3f2ecaf7c6a3fa092dfa0ae23a173b9503870fe355f2ad4",
+    "tests/rdg05/evidence.test.mjs": "b05c6147ded3ab4d73fac9839a9dcc066e7c96e539522b4112b43883d394ead6",
+    "tests/rw17/README.md": "a0e7014db97b917b45ada63a5ff7e3574a51a31a8783443e9f1d1e241cb211a2",
+    "tests/rw17/browser.cjs": "1f28a2a6d9ed75e2d8caaba922b442d40235165abcc7f04808f637aa27d51f9e",
+    "tests/rw17/capacity.cjs": "3531089f4dff233c9c1cb5f4f6fea4917e0dd5494ef95dae7645aa52c857d819",
+    "tests/rw17/guard.test.mjs": "e72f188fd0b34adc669a4d0c8b63ba32d2f7c78a0c874dbf63fe6da4a20a794e",
+    "tests/rw17/name.cjs": "04cc7dc698ab0be22ccde484e44032ca8ebd051613c15673df4422ec0a00c40e",
+    "tests/rw17/native.json": "d5a0d102d9da445852afcd4bed7a5bef47b82a249358db4d303497fb49e4f559",
+    "tests/rw17/reference.json": "2fc9208c137736215c898cfde78b51e3ca125aff71639cfcd9c078c8b88ec5ea",
+    "tests/rw17/studio.cjs": "ceef7998628879881fbecff64dc45c04f6e25e4c75f93068a246edf77b115281"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "ea98f63e6ad13888fa8bc5a92bb48da874d164666f753e8f4070c68f414f919a",
+    "sourceAndTests": 616,
+    "cases": [
+      "HIS-03",
+      "HIS-04",
+      "HIS-08",
+      "HIS-19",
+      "UI-19"
+    ],
+    "bytes": 4638911,
+    "node": "v24.24.0",
+    "playwright": "1.62.1"
+  },
+  "milestone": "RW-17",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Repair plan batch 02",
+  "persistenceChanged": false,
+  "scope": [
+    "Warn on reload for accepted changes and editor or Studio drafts",
+    "Warn when saving with staged artwork",
+    "Check current workspace against the 20 MiB writer limit before accepting edits",
+    "Refuse malformed generated names before adoption",
+    "Require fresh map and recovery choices"
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --test tests/rw17/guard.test.mjs",
+    "node --expose-internals tests/rw17/name.cjs HTML SHA256",
+    "node --expose-internals tests/rw17/capacity.cjs HTML SHA256",
+    "node --expose-internals tests/rw17/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/rw17/browser.cjs HTML SHA256 chromium",
+    "node --expose-internals tests/rw17/studio.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/rw17/studio.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Local browser checks passed with canceled navigation preserving Spa and Undo. Clean reload and clean Undo were quiet.",
+    "The file at exactly 20,971,520 bytes reopened. A file one byte over and the original overflowing roof change were refused with Redo intact.",
+    "The clean export and the extracted package both reproduced the editor and its receipt. A missing public API module stopped the build.",
+    "Historical build and verification, source coverage, 7 native checks, 38 routing checks and 12 assessment controls passed locally."
+  ],
+  "limits": [
+    "The browser decides whether to display exit prompts. Download preparation does not certify a disk save.",
+    "Recovery remains opt-in at 1 MiB. Longer camera values can still make a later Save exceed the limit.",
+    "One RW-16 Firefox reload comparison crashed during startup. The oversized case reproduced silent loss, and both final browsers passed the complete suite.",
+    "No hosted submission or remote qualification."
+  ],
+  "delivery": {
+    "MappoStudio-RW-17-source-and-tests.zip": {
+      "sha256": "c14bb4af431c968bf87b63a471b440162e965d6865e4ecf3570e5e64bd49d6f2",
+      "bytes": 3024622
+    },
+    "MappoStudio-RW-17.html": {
+      "sha256": "bd6259aa4b709e4421b26400c7bfa2d15041090288d5963986b5abaa6bfe2503",
+      "bytes": 4638911
+    }
+  }
+}

@@ -1,0 +1,413 @@
+name: Mappo Royal Restoration
+# Supplemental coverage for the standalone preview. Native qualification runs independently.
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+permissions:
+  contents: read
+jobs:
+  # Use the actual push range, including both sides of renames. A truncated
+  # path filter cannot decide whether this candidate needs qualification.
+  route:
+    name: Plan exact preview coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tier: ${{ steps.route.outputs.tier }}
+      desktop: ${{ steps.route.outputs.desktop }}
+      live: ${{ steps.route.outputs.live }}
+      comparisons: ${{ steps.route.outputs.comparisons }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.5'
+      - name: Check dispatch controls before routing
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          node --test tests/rdg04/routing.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs tests/rf03/*.test.mjs
+          python3 -B tests/rf03/distribution_test.py
+          python3 -B tests/rdg03/test_assess.py
+          python3 -B tests/rw04/test_evidence.py
+          python3 -B tests/rdg05/test_browser_policy.py
+      - name: Verify the current preview locator
+        run: node --test tests/rdg11/locator.test.mjs
+      - name: Verify work and history bounds
+        run: node --test tests/rdg11/bounds.test.mjs
+      - name: Select exact restoration and direct suites
+        id: route
+        run: node scripts/development/native-push-routing.mjs preview
+
+  # Build one immutable history set per toolchain. The independent verifier
+  # replays all 52 stages in a clean tree before either job publishes files.
+  history:
+    name: Verify frozen history for restoration
+    needs: route
+    if: needs.route.outputs.tier == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HISTORY_NODE: '22.23.5'
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps: &history_steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.HISTORY_NODE }}
+      - name: Reproduce the frozen chain and independently verify every checkpoint
+        id: publish
+        run: |
+          test "$(node --version)" = "v$HISTORY_NODE"
+          if [[ "$HISTORY_NODE" == 22.23.5 ]]; then test "$(npm --version)" = 10.9.9; fi
+          npm run build:history
+          npm run verify:history
+          node scripts/development/preview-evidence.mjs publish history "$RUNNER_TEMP/publish"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.publish.outputs.artifact }}
+          path: ${{ runner.temp }}/publish/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  references:
+    name: Verify frozen history for preview comparisons
+    needs: route
+    if: needs.route.outputs.comparisons != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HISTORY_NODE: '24.24.0'
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps: *history_steps
+
+  preview:
+    name: Verify independent standalone builds
+    needs: route
+    if: needs.route.outputs.tier != 'fast' || needs.route.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.publish.outputs.artifact }}
+      digest: ${{ steps.publish.outputs.digest }}
+      attempt: ${{ steps.publish.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Build from maintained sources and compare a fresh source export
+        id: publish
+        run: |
+          test "$(node --version)" = v24.24.0
+          npm run build:preview
+          npm run verify:preview
+          src="$RUNNER_TEMP/source"
+          npm run pack:preview -- "$src"
+          (cd "$src" && npm run build:preview && npm run verify:preview)
+          diff -qr artifacts/preview "$src/artifacts/preview"
+          node scripts/development/preview-evidence.mjs publish preview "$RUNNER_TEMP/publish"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.publish.outputs.artifact }}
+          path: ${{ runner.temp }}/publish/
+          if-no-files-found: error
+          retention-days: 1
+
+  standalone:
+    needs: [route, history]
+    if: needs.route.outputs.tier == 'full'
+    name: Royal Restoration / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [integrity, decor, history, maps, velocity, world, browsers]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.history.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-history
+      - name: Verify the producer and every frozen file
+        env:
+          MAPPO_PRODUCER_ATTEMPT: ${{ needs.history.outputs.attempt }}
+          MAPPO_ARTIFACT_DIGEST: ${{ needs.history.outputs.digest }}
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+          node scripts/development/preview-evidence.mjs restore history "$RUNNER_TEMP/verified-history"
+      - name: Run the selected restoration suite with verified Linux canvas packages
+        if: matrix.suite != 'browsers'
+        env:
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # @napi-rs/canvas 0.1.100 has no other runtime dependencies on Linux x64.
+          # Pin both npm tarballs before extraction. No lifecycle scripts run.
+          export NODE_PATH="$RUNNER_TEMP/rrs-deps/node_modules"
+          install_canvas_package() {
+            local module="$1" expected="$2" version=0.1.100
+            local dest="$NODE_PATH/@napi-rs/$module" file="$RUNNER_TEMP/$module.tgz"
+            curl --fail --silent --show-error --retry 3 --output "$file" \
+              "https://registry.npmjs.org/@napi-rs/$module/-/$module-$version.tgz"
+            test "$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" = "$expected"
+            mkdir -p "$dest"
+            tar -xzf "$file" --strip-components=1 --no-same-owner -C "$dest"
+          }
+          install_canvas_package canvas 'xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA=='
+          install_canvas_package canvas-linux-x64-gnu '1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg=='
+          npm run test:rrs -- "$SUITE"
+      - name: Install and verify the repository's pinned Chromium
+        if: matrix.suite == 'browsers'
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm ci --prefix scripts/development/native-browser-deps --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ln -s native-browser-deps/node_modules scripts/development/node_modules
+          bash scripts/development/native-browser-install.sh
+      - name: Open RRS-05 and its Studio density control in Chromium
+        if: matrix.suite == 'browsers'
+        run: node scripts/development/rda12b/browser.mjs artifacts/rrs/MappoStudio-RRS-05.html
+
+  direct:
+    needs: [route, preview]
+    if: needs.route.outputs.tier != 'fast'
+    name: Direct preview / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.route.outputs.live) }}
+    steps: &preview_steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-preview
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: env.HISTORY_ARTIFACT != ''
+        with:
+          name: ${{ env.HISTORY_ARTIFACT }}
+          path: ${{ runner.temp }}/verified-history
+      - name: Install test-only dependencies
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          python3 -m venv "$RUNNER_TEMP/rco-python"
+          source "$RUNNER_TEMP/rco-python/bin/activate"
+          echo "$RUNNER_TEMP/rco-python/bin" >> "$GITHUB_PATH"
+          case "$SUITE" in
+            chromium|artistic|interaction|redraw|zoom-chromium|rivers-chromium|startup-chromium|layers-chromium|contours-chromium|valleys-chromium|decor-chromium)
+              python3 -m pip install playwright==1.62.0 Pillow==13.0.0 psutil==7.2.2
+              python3 -m playwright install --with-deps chromium ;;
+            undo-chromium|scatter-chromium|props-chromium|history-chromium|rdg10-brush-chromium|rw16-studio-chromium|rw17-save-chromium|batch03-groves-chromium|batch04-studio-chromium|batch05-geometry-chromium|batch06-yards-chromium|batch07-packs-chromium|batch08-studio-chromium|batch09-grove-chromium|batch10-roads-chromium|batch11-terrain-chromium|batch12-images-chromium|batch13-themes-chromium|batch14-controls-chromium|batch15-cards-chromium|batch16-export-chromium|rst14c-browser-chromium)
+              deps="$GITHUB_WORKSPACE/scripts/development/native-browser-deps"
+              npm ci --prefix "$deps" --include=dev --omit=optional --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+              node "$deps/node_modules/playwright/cli.js" install --with-deps chromium
+              echo "NODE_PATH=$deps/node_modules" >> "$GITHUB_ENV" ;;
+            builds) python3 -m pip install playwright==1.62.0 psutil==7.2.2 Pillow==13.0.0 ;;
+          esac
+          case "$SUITE" in
+            maps|input|redraw|inventory|batch04-sequence|batch04-plateaus) ;;
+            *) exit 0 ;;
+          esac
+          # @napi-rs/canvas 0.1.100 has no other runtime dependencies on Linux x64.
+          # Pin both npm tarballs before extraction. No lifecycle scripts run.
+          export NODE_PATH="$RUNNER_TEMP/rrs-deps/node_modules"
+          install_canvas_package() {
+            local module="$1" expected="$2" version=0.1.100
+            local dest="$NODE_PATH/@napi-rs/$module" file="$RUNNER_TEMP/$module.tgz"
+            curl --fail --silent --show-error --retry 3 --output "$file" \
+              "https://registry.npmjs.org/@napi-rs/$module/-/$module-$version.tgz"
+            test "$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" = "$expected"
+            mkdir -p "$dest"
+            tar -xzf "$file" --strip-components=1 --no-same-owner -C "$dest"
+          }
+          install_canvas_package canvas 'xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA=='
+          install_canvas_package canvas-linux-x64-gnu '1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg=='
+          echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
+      - name: Qualify the source-only preview
+        env:
+          SUITE: ${{ matrix.suite }}
+          MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+          MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+        run: bash tests/rco08/ci.sh "$SUITE"
+
+  comparisons:
+    needs: [route, preview, references]
+    env:
+      HISTORY_ARTIFACT: ${{ needs.references.outputs.artifact }}
+      MAPPO_HISTORY_ATTEMPT: ${{ needs.references.outputs.attempt }}
+      MAPPO_HISTORY_DIGEST: ${{ needs.references.outputs.digest }}
+    if: needs.route.outputs.comparisons != '[]'
+    name: Direct preview / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.route.outputs.comparisons) }}
+    steps: *preview_steps
+
+  desktop-linux:
+    name: Linux Electron / verified editor
+    outputs:
+      asar: ${{ steps.smoke.outputs.asar }}
+    needs: [route, preview]
+    if: needs.route.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: artifacts/preview
+      - name: Authenticate the shared editor and locked desktop dependencies
+        run: |
+          set -euo pipefail
+          node scripts/development/preview-evidence.mjs restore preview artifacts/preview
+          node desktop/packaging/identity.cjs
+          node desktop/ci/dependencies.cjs
+      - name: Install isolated build tools and fetch the pinned Electron archive
+        run: |
+          set -euo pipefail
+          npm ci --prefix desktop --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          deps="$GITHUB_WORKSPACE/scripts/development/native-browser-deps"
+          npm ci --prefix "$deps" --include=dev --omit=optional --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          node "$deps/node_modules/playwright/cli.js" install --with-deps --only-shell chromium
+          echo "NODE_PATH=$deps/node_modules" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/desktop-python"
+          "$RUNNER_TEMP/desktop-python/bin/python" -m pip install psutil==7.2.2
+          echo "$RUNNER_TEMP/desktop-python/bin" >> "$GITHUB_PATH"
+          node desktop/ci/fetch-runtime.cjs linux "$RUNNER_TEMP/archives"
+      - name: Package and exercise sandboxed Electron on disposable profiles
+        id: smoke
+        run: bash desktop/ci/linux.sh "$RUNNER_TEMP/archives" "$RUNNER_TEMP/desktop"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desktop-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop/desktop.json
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-package:
+    name: Verify reproducible Windows package
+    needs: [route, preview]
+    if: needs.route.outputs.tier == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MAPPO_PRODUCER_ATTEMPT: ${{ needs.preview.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    outputs:
+      digest: ${{ steps.pack.outputs.distribution }}
+      attempt: ${{ steps.pack.outputs.producer }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.preview.outputs.artifact }}
+          path: artifacts/preview
+      - name: Verify the same editor and build two clean Windows packages
+        id: pack
+        run: |
+          set -euo pipefail
+          node scripts/development/preview-evidence.mjs restore preview artifacts/preview
+          node desktop/packaging/identity.cjs
+          node desktop/ci/dependencies.cjs
+          npm ci --prefix desktop --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          node desktop/ci/fetch-runtime.cjs win32 "$RUNNER_TEMP/archives"
+          python3 -B desktop/packaging/distribution.py "$RUNNER_TEMP/archives" "$RUNNER_TEMP/distribution"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/distribution/MappoStudio-win32-x64.zip
+            ${{ runner.temp }}/distribution/distribution.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows-smoke:
+    name: Windows executable and save compatibility
+    needs: [route, preview, windows-package, desktop-linux]
+    if: needs.route.outputs.tier == 'full'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      LINUX_ASAR_DIGEST: ${{ needs.desktop-linux.outputs.asar }}
+      DISTRIBUTION_DIGEST: ${{ needs.windows-package.outputs.digest }}
+      DISTRIBUTION_ATTEMPT: ${{ needs.windows-package.outputs.attempt }}
+      MAPPO_ARTIFACT_DIGEST: ${{ needs.preview.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows-input-${{ github.run_id }}-${{ needs.windows-package.outputs.attempt }}
+          path: ${{ runner.temp }}/distribution
+      - name: Fetch the pinned Windows test runtime
+        run: node desktop/ci/fetch-runtime.cjs win32 "$env:RUNNER_TEMP/archives"
+      - name: Check the actual executable and exercise maps on Windows
+        run: python -B desktop/packaging/windows.py "$env:RUNNER_TEMP/archives" "$env:RUNNER_TEMP/distribution" "$env:RUNNER_TEMP/check"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/check/windows.json
+            ${{ runner.temp }}/distribution/distribution.json
+          if-no-files-found: error
+          retention-days: 7

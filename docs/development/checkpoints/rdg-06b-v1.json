@@ -1,0 +1,382 @@
+{
+  "milestone": "RDG-06B",
+  "date": "2026-12-25",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "base": "5a6a91c86baad33adc5105c1036de83c6ca40710",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Approved local scatter consolidation and tests. Existing limits and Schema 12 unchanged. No publication.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "a2db3c5de37afe02951f3632cf61b65cc89b27bd54387ebafd82e5fee783778d",
+    "README.md": "c1074313df44c378fa3b5de589eec17f9b6ddd0f85194e3f925463e385a37060",
+    "scripts/development/consolidation/build.mjs": "090060d04536e426dbe5fb94c1d896f5941ddb2db0203355d480c0ecf2bcbfd0",
+    "scripts/development/consolidation/compile.mjs": "519314cb701a97712c2cd869bda8f1c09bafff7c532453481913f96fa10a41dc",
+    "scripts/development/preview-evidence.mjs": "8c3201ad0eef47dec4f6837d3fdb04f901d4aecaaa63c8df123c35afb867eebf",
+    "scripts/development/preview-push-routing.mjs": "51f66350fefb10e8a1e72d8d96833856e6d7d06b74ae6e940062e3be18f38f5f",
+    "src/consolidation/editor/render/scene.js": "3b3cd941ebf1ca88e841e36686eafb9bfeea73ea35e0f5b706d1d74ca88025b7",
+    "src/consolidation/landscape/editor/acceptance.js": "9b7cadad16b83e2ab80b9430a7d28b8d81dce367bd19e1b01ed20f011b44c83c",
+    "src/consolidation/landscape/editor/scatter.js": "1304e6a29a174e02e8270e45238172c05685f9b95389cdb6b6560def1a773e31",
+    "src/consolidation/landscape/forest/admission.js": "9360e6189a88147602742c91c9166e7e5659f75e88cee2d3c0cf2efd118d10cf",
+    "src/consolidation/landscape/forest/picking.js": "43debd0a1484577bb2506bcb462cc1183e46698d0e829d7d6894e6deebf5e816",
+    "src/consolidation/landscape/forest/scatter.js": "0c75c75fc004ddc68235dcb60edb45225ec665e2356fdd3f248bf5baf42ac364",
+    "src/consolidation/landscape/forest/stands.js": "04f989534f7cc199b897fa0e622d44e197b5f0b5c4008e12d5bb30226bc8c2d6",
+    "src/consolidation/landscape/forest/trees.js": "19578b3861369c707294399b1a42a6c85d8c30a76f31297d071299850e47342a",
+    "src/native/engine/manifest.json": "60dcec69445d02b3b68e996fbc1ce9b15269a07472723919f5caf86074155834",
+    "src/native/engine/preview-host.js": "b2451509288cb2655a0d00fc13403f4dc2ca02cb6645db959d6ad8964b6787f8",
+    "tests/native-current-engine.test.js": "fe2f1a0f0f2940596f3e489dcc2ef2ab1b8b6deca0e1ff6d61463c12cee268c8",
+    "tests/native-palette-rp10.test.js": "db894fef1c690d40e7c4ad419b432aacaa6e76792885e756aa711d3552739927",
+    "tests/rco02/controls.py": "642b45c3475aaf98e4b8ed58454ce694c612e0fbf3887eb699134bdb0eb3b916",
+    "tests/rco05/maps-appearance.cjs": "76793da5f1f40185290659375caf4745aa31779e314aa0310be9c380cfde626c",
+    "tests/rco05/shoreline.cjs": "5842e65fcb11f7aac59b76cf40db97046bb39c2900537239a1384faceb827100",
+    "tests/rco07/browser.py": "4feb3d6cedc916908b4fbb8c33768c5b4cc6bae1318279e553754153a4a7ef5a",
+    "tests/rco07/picking.cjs": "63082c756397bcc5ff6c6a92d970691bfd2a8c02ec5d31a2b8621ceafe5ba4a6",
+    "tests/rco07/redraw.cjs": "b49127f5c76c14533d5d708c739a5b991373a15383c4ed73fc2395c5dc77e30b",
+    "tests/rco07/redraw.py": "fa608906d9ca8275d94ff7673844e2732f646c6584cb25ddc1df58711fef02db",
+    "tests/rco08/README.md": "5fef0620fac3358fafe60a8eb2939fe6f7092b7134935eddb55c26613c7e18e8",
+    "tests/rco08/build_resources.py": "3e9cc5f0ec1eb9f2b96fbc089f5321c525270a7ca96139812f8c8f301311fcd8",
+    "tests/rco08/ci.sh": "55270f0b2d74a402eb412c6e8aba18be09fa83c1362797525fc54596551f032e",
+    "tests/rco08/coverage.cjs": "7cdb77601e2ce28a177f395370a8b0e4f1a99fd25ddd2c6f5b8b9be91ae6933b",
+    "tests/rco08/isolation.py": "5412280a45ebbf4a35ad8644fc50a6dbd5485c1199992cafb79ea7c82a2d318d",
+    "tests/rco08/maps-extra.cjs": "f32a86a0a9402fb5356f854b09ef826ba74c78ccf19da4a497cc6e479deed0eb",
+    "tests/rco08/maps.md": "83a78fd7b10cb1758e452a18df38a9009c0f6df946e3927a5d9e8b4f1149e165",
+    "tests/rco08/structure.cjs": "92da5267cfee9aa4d26c3ec1a5d5b58e9d3d966337fa79955f7e47a7b0e469c9",
+    "tests/rdg04/README.md": "e45e900449a1a43caae8170682439b689b94ae6990f8c00447f56a3e462d6d18",
+    "tests/rdg04/routing.test.mjs": "6af3a1ff81935ece64e7f9e7e14abe72d489b2da508ce70033106dadb0e9be20",
+    "tests/rdg05/README.md": "89d163ef5a35d3eb71e5d921dffa02bf6414ad18270e6495661be99dde4f26c1",
+    "tests/rdg05/evidence.test.mjs": "a2e4270be6c7d33e832f2ada2407e4c67fb8dccf1d95a745294638aa64a61098",
+    "tests/rdg06/README.md": "a08ebf7d9d694557169f7443b933cce6a8a0d6886eec1658e692f7ef8968e57c",
+    "tests/rdg06/depth.mjs": "3e493de6cc5bbebd0cc0ec96350398ce6d14e4e0a83c46be87b4dbefa7a0c1cc",
+    "tests/rdg06b/README.md": "c4fbb31fda0c4ce1612fa9ccb9867a635be336bec11726468390ad43923f5596",
+    "tests/rdg06b/browser.cjs": "7bb357a137e47246fb03718b2564a6e2f4638b6394d22e4a8e7d8b59cbe150c0",
+    "tests/rdg06b/native.json": "a571a4bc31b49c3d3cbb60a67ba94944abb3fda605936d94fcb0113a6312b6cb",
+    "tests/rdg06b/reference.json": "bbe8481345e1e48a98c65b095d0478ef2d4dfda3c30708a1182a1543f67dc523",
+    "tests/rdg06b/scatter.cjs": "aed37ffe6323620f02954d8f03daf74d831234c7dc9358665029cd304f61511d",
+    "tests/rw02/idle.py": "9c5e06c075ea55c4b050ef51876d4f5df338c948dcc858ac993560daf39699cc",
+    "tests/rw03/rivers.py": "6e5541cb2f133b7f379e73d238dd54533ac1be275987bcc50c4839f7952ed140",
+    "tests/rw04/startup.py": "9822cdd2a6a61be7bc78fce97ed4dda8002f0e24ea20f9c21b16b50d7de8d450",
+    "tests/rw05/layers.py": "ab46358cab2ad5a6ff6038080148e262a7e052e3388fa1240c2959eabf39e214",
+    "tests/rw05/pan.py": "5b92ffdf6dd9aa547e79ed9511024fe220b961e9044a48c5b3a1e01aee6c2ddb",
+    "tests/rw06/geometry.cjs": "9ad86d9d9c11c4b2e0b7709e1185ab8962ea85e89795e8769fbee68d75d1266a",
+    "tests/rw06/loaded.py": "958068fe1a5469d9d5d27e42621d7c302a42423ad137950bf8d8f0b73d9a0599",
+    "tests/rw06/open.py": "176742e67aeb4fd8ea39a1e9942ccca2aa638f7c5dedaef03446c8696afc333e",
+    "tests/rw06/reference_view.py": "7794acd5bc869bb2e74f8517c63afabaf304a7d41d49dbb135c215f3adc9fb6d",
+    "tests/rw07/valleys.py": "97d05ea86c1fb8dcda1e17bdde530ce3529b4e634e9fbbc853ec3cca89a0492c",
+    "tests/rw08/browser.py": "d10ce6971b16f1f3c71fd4e3ec1b3c74325127f362614173d72e515e63f7c9a4",
+    "tests/rw08/catalog.cjs": "b5b5c60ebf976aa49dcb1b6e96c3b5ee30870ff13fc6190f32c2eb496b54152a",
+    "tests/rw08/preferences.cjs": "43565a0d93e58ecbef0836de95072f0b7334d9cf4beb4020683b870899a2ee8b",
+    "tests/rw09/cache.cjs": "8e4f236d5cd688f1d7cd0c703f73a277a80ca31eef9f1edd4b391b237d218c95",
+    "tests/rw09/first-motion.py": "98cf3be43b23c0faaa46e6c77dc27e51d426a53082588c651ff50280cbd3804c",
+    "tests/rw10/restore.cjs": "a0749ce4794aba6fff8b6b8264b9f8d4468378a254c16d811bdb22caed09b9d5",
+    "tests/rw10/settle.py": "217114f58b21f6b8b845e625733c9c6fab8a675c9f9c91c9d0306c8385404791",
+    "tests/rw12/artwork.py": "2681a6a6262ab60e0846f85606515117463f606eeb5f813ab38072abdee784c0",
+    "tests/rw12/ground.cjs": "afb758253473e8f1c4c24d00a3f25dbb09718a4522abf5fadfd2f0ac319f728b",
+    "tests/rw12/shadows.cjs": "bb92d2b662f5c79b64b18a691aac90068aafbb19d6419d7715f2587ca8e0441e",
+    "tests/rw13/water.cjs": "3cfe5f982d1b45608c1907808eabdfc42318616a1206cd9d48b9030b70f31c50",
+    "tests/rw15/README.md": "122764668eb8404b8da59847a000a70fcc183d820a730fd195dd71f76a49b05a",
+    "tests/rw15/brush.py": "78b701e9925824a2fc055c8471dfb27f7f55d19f10f737cf629274b8af29bde1",
+    "tests/rw15/camera.py": "fc2654faf578d0a59f29db77af03be5ada1c27c6fee51315e121da6696cb62bb",
+    "tests/rw15/generation.cjs": "82339d37e9c58ffee3c22430d3c1cce28052824eba9975b7a39de440d9257d84",
+    "tests/rw15/high.py": "95d19cfe5ac7e0e4e50a76f601cef374e38003847e6f9fd5ccfd6a4f78276d42",
+    "tests/rw15/studio.cjs": "fbc88045766d5985eb5f98dba05ac3c584f9891c1dc065ccd6af1ad952abe050",
+    "tests/rw15/trees.py": "5692cba31bc1be9c3231f3b4a4bef80c06c069c9a3d3fe528f09a9520ddd0cc9",
+    "tests/rw15/wildmere.py": "292cee98655df70a1acac72ad4fe41bf3f168d6ea6a9f0bef2a40f91ff09b056"
+  },
+  "sourceTreeBeforeCheckpoint": "feb5fd7eab03e2b5385c8bf502212156a7332779",
+  "decisions": [
+    "Keep the seeded placement engine, live prop recipes and independently edited Decor. Suppress consumed mixed cells with the existing identity list. Retain prior conversion for legacy painted maps.",
+    "Validate the projected result before publication. Reuse it for display and independently verify Apply. Preserve Redo on no-ops.",
+    "Retain empty profiles, user-hidden prop consent, immutable receipts, obstacle clearance, stored plant edits and automatic forest-floor detail."
+  ],
+  "artifact": {
+    "file": "MappoStudio-RDG-06B.html",
+    "sha256": "8946b647af6b71f7ba4a08bf92982c2afaa352e075a480bb846292700e42e958",
+    "bytes": 4606402,
+    "receipt": "94a83eb9cd7805c1b17bdb58db8bbcd85c3f4556aefd39d6b8af468998b2a494",
+    "sourceBundle": "MappoStudio-RDG-06B-source-and-tests.zip",
+    "sourceBundleSha256": "a9578469899504ee8bb22ea422eacd3e6caa39d3f8803efd982c17f8179dc057"
+  },
+  "checks": [
+    "npm run build:preview and npm run verify:preview",
+    "npm run pack:preview twice, independent fresh and extracted rebuild, identical HTML and receipt, missing trees.js rejected",
+    "20 scatter tests in repository and extracted Source, 20 routing/evidence/history accounting tests, 12 native scatter checks, 2 native identity controls, declaration coverage, module structure",
+    "RW-15 generation and Studio, ground workers, cache, restore, shoreline and shadow controls",
+    "Firefox and Chromium mixed brush and PNG, existing maps, clearing, layer visibility and camera restoration at 1536x838 and 3840x1440",
+    "Local full-range planner for native batch and dedicated scatter jobs. Hosted qualification not run."
+  ],
+  "local": {
+    "browsers": {
+      "firefox": {
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "8946b647af6b71f7ba4a08bf92982c2afaa352e075a480bb846292700e42e958",
+        "first": "5 planted · 6 live instances · 88742 history bytes · 539/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "hiding": "0 planted · 5 live instances · 2585 history bytes · 540/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "restoring": "0 planted · 6 live instances · 2585 history bytes · 538/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "planted": 5,
+        "live": 6,
+        "history": 88742,
+        "combined": 539,
+        "hiddenId": "grove-1:42:-32:6",
+        "deletedOak": [
+          -258.784,
+          52.065
+        ],
+        "pngBytes": 3519002,
+        "pngDigest": "a3eaf0d11655a819a96077874c8ba0166b30283c7fb70960bc3e314ea2011870"
+      },
+      "chromium": {
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "8946b647af6b71f7ba4a08bf92982c2afaa352e075a480bb846292700e42e958",
+        "first": "5 planted · 6 live instances · 88742 history bytes · 539/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "hiding": "0 planted · 5 live instances · 2585 history bytes · 540/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "restoring": "0 planted · 6 live instances · 2585 history bytes · 538/9285 joint records · 0/4194304 pixels. Preview only — Apply or Cancel.",
+        "planted": 5,
+        "live": 6,
+        "history": 88742,
+        "combined": 539,
+        "hiddenId": "grove-1:42:-32:6",
+        "deletedOak": [
+          -258.784,
+          52.065
+        ],
+        "pngBytes": 4076832,
+        "pngDigest": "fb95958464d3e38a60a048eaeb3c6a9e11cbf6a65fefc3d2c819afb70a56f28e"
+      }
+    },
+    "studio": {
+      "passed": true,
+      "sha256": "8946b647af6b71f7ba4a08bf92982c2afaa352e075a480bb846292700e42e958",
+      "fixture": "deeb0598e9a8ac1189415c8cde59348eedf0076f03c11d3323441538e71aa3de",
+      "method": "nwDrawStudioScene with raw Wildmere layout on Node canvas. Compared seeded and companion trees and shrubs on separate transparent surfaces with nwPaintYardItems after Use world. Full-frame equality is diagnostic only.",
+      "width": 960,
+      "height": 640,
+      "density": 70,
+      "seededTrees": 2231,
+      "seededShrubs": 652,
+      "companions": {
+        "oak": 495,
+        "spruce": 0,
+        "shrub": 2333
+      },
+      "independentTrees": 2726,
+      "independentShrubs": 2985,
+      "treeInstances": 0,
+      "shrubInstances": 0,
+      "rockInstances": 83,
+      "freeRows": 6399,
+      "sameFreeRows": true,
+      "cacheRepeatEqual": true,
+      "sourceUnchanged": true,
+      "shots": [
+        {
+          "pose": {
+            "name": "overview",
+            "x": 0,
+            "y": 0,
+            "zoom": 1.1
+          },
+          "studio": "a32e9f9e01a855aca2feb4a2765bb0d8c8e5d64fbb0a2d240c090140f8820222",
+          "trees": {
+            "covered": 14970,
+            "digest": "21f25a0a113950a4c8b644d619c06bb29cabf6b4bce39ac86911b54c3cc19abc"
+          },
+          "shrubs": {
+            "covered": 413,
+            "digest": "97457d85fc667fd1066eef9611a72eb5a8f8d77fe45cd7c5908524567be78749"
+          },
+          "companionTrees": {
+            "covered": 2957,
+            "digest": "10903751527cdfa7ce3d3f42f42ffd1f46c1d206cc53fc9cf2480c4d8605a347"
+          },
+          "companionShrubs": {
+            "covered": 1665,
+            "digest": "137f0fd2b6182a897df5808f7184cf38b1f16d21e0b7cddc64c1221bc250ee2a"
+          },
+          "sameShrubPixels": true,
+          "sameTreePixels": true,
+          "accepted": "be44b4bf5028a83144f1fc3dec3ec3bd6befa7533dfa2ceb5682e6a325ed29e2",
+          "samePixels": false
+        },
+        {
+          "pose": {
+            "name": "oak",
+            "zoom": 16,
+            "x": -320.777,
+            "y": -23.319
+          },
+          "studio": "060fc7864fa6bdeaeb8a99eca88614094d5864cb3af8b644fd6c4b9ef020306f",
+          "trees": {
+            "covered": 85130,
+            "digest": "5d7e5d1ad4b7ab952b9cef89de25769c07312fdb231288eb64c3cc64bf7f5645"
+          },
+          "shrubs": {
+            "covered": 5962,
+            "digest": "fbd6b149235ffd5f4a7bea158055386f97d0192febc573fa8947d1c3096a5c79"
+          },
+          "companionTrees": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "companionShrubs": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "sameShrubPixels": true,
+          "sameTreePixels": true,
+          "accepted": "1290dbce660b2351327e9f47ace8241f8b7d59cc4d4f9099be5d759cc87d5737",
+          "samePixels": false
+        },
+        {
+          "pose": {
+            "name": "pine",
+            "zoom": 16,
+            "x": -315.458,
+            "y": -14.843
+          },
+          "studio": "67ea04af8eb470ac8dd3575eca2047a4b79c95013c8fbfcb59535588dd00fded",
+          "trees": {
+            "covered": 101157,
+            "digest": "bc546040b6f7f9108dda7bec0ee387c5ec0c81d0315b516eb1047a42fb262133"
+          },
+          "shrubs": {
+            "covered": 5958,
+            "digest": "50ff455e6d3f12a564b4ee178ffe8612cef2f725ddbd6f50133e8ef11b38469d"
+          },
+          "companionTrees": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "companionShrubs": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "sameShrubPixels": true,
+          "sameTreePixels": true,
+          "accepted": "2957eaa99d241b92539356674fa086ce79bedec15e6f4900c2a105d87f31d88d",
+          "samePixels": false
+        },
+        {
+          "pose": {
+            "name": "shrub",
+            "zoom": 16,
+            "x": -319.226,
+            "y": -17.657
+          },
+          "studio": "25817181edfd4eadae3a99d77419d01a7e9587051b9665db8b550fca7e697192",
+          "trees": {
+            "covered": 89752,
+            "digest": "18ed9c6afcce8b188cf3622ad28966362c9c49658e02c47e2ccf3717f393fa56"
+          },
+          "shrubs": {
+            "covered": 5975,
+            "digest": "67e9e6dedae258323d1290c0beaa7255a828374bd6e403422e95434f371f1df7"
+          },
+          "companionTrees": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "companionShrubs": {
+            "covered": 0,
+            "digest": "54f980b5b3be8ce80cb6490c527e38d681deade50f239f2cb7d23cf9d0108c37"
+          },
+          "sameShrubPixels": true,
+          "sameTreePixels": true,
+          "accepted": "0141ec4b9e62fba764d78db41c9cc7cefbe85e3d2828247a55475a86d8bf7836",
+          "samePixels": false
+        }
+      ]
+    },
+    "generation": {
+      "passed": true,
+      "sha256": "8946b647af6b71f7ba4a08bf92982c2afaa352e075a480bb846292700e42e958",
+      "fixture": "deeb0598e9a8ac1189415c8cde59348eedf0076f03c11d3323441538e71aa3de",
+      "archived": {
+        "fixture": "e377ad34cb7d20cbdc120578eb78ac3fe626611b171e0802da25ae3fc7d59a11",
+        "counts": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 652
+        },
+        "companions": {
+          "oak": 495,
+          "spruce": 0,
+          "shrub": 2370
+        },
+        "retained": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 303
+        },
+        "legacyCompanions": {
+          "oak": 526,
+          "spruce": 0,
+          "shrub": 2356
+        },
+        "overlap": 355,
+        "prior": 658,
+        "removedWithoutRegrowth": 5
+      },
+      "standard": {
+        "density": 70,
+        "counts": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 652
+        },
+        "companions": {
+          "oak": 495,
+          "spruce": 0,
+          "shrub": 2333
+        },
+        "removedWithoutRegrowth": 4,
+        "treeInstances": 0,
+        "shrubInstances": 0,
+        "otherInstances": 83,
+        "freeRows": 6416,
+        "combinedBefore": 6453,
+        "combinedAfter": 6449,
+        "fullCombined": 7154,
+        "capacity": 9305,
+        "savedBytes": 982646,
+        "rowsDigest": "9bd08d5fce480136a3897a42ef2cb01050a30b66fab19f432fe4b7bc8b6d40fb"
+      },
+      "dense": {
+        "density": 100,
+        "counts": {
+          "oak": 1537,
+          "spruce": 633,
+          "shrub": 639
+        },
+        "companions": {
+          "oak": 788,
+          "spruce": 0,
+          "shrub": 2321
+        },
+        "removedWithoutRegrowth": 4,
+        "treeInstances": 0,
+        "shrubInstances": 0,
+        "otherInstances": 158,
+        "freeRows": 8245,
+        "combinedBefore": 6716,
+        "combinedAfter": 6712,
+        "fullCombined": 9033,
+        "capacity": 9379,
+        "savedBytes": 1175082,
+        "rowsDigest": "9eab8e415423281f0ca95df756a1232569d5bff1a40781b1d5313a2c4560db89"
+      }
+    }
+  },
+  "resolved": [
+    "Review formerly exhausted its work budget at exact capacity. Use already measured byte differences.",
+    "Restore reintroduced a removed plant. Keep consumed slots hidden. Exclude these slots from forest-floor clearing rules for matching preview and Apply.",
+    "Legacy painted, blocked pure groves remained active. Consume them while retaining presets with no paint.",
+    "The parallel Chromium interruption trial did not observe a discarded redraw. Isolated rerun passed on the same file.",
+    "Discarded runs with overlapping builds or browser crashes under concurrent load. Repeated against isolated, verified input.",
+    "First source bundle lacked the RV4 test fixtures. Included them and repeated the build and all 20 host checks from the extracted package."
+  ],
+  "limits": "The existing 4,096 suppression allowance and joint record budget apply. Pre-RW15 first-open conversion keeps the old layout. No performance timing claim.",
+  "next": "RDG-07 entity and vegetation capacity, subject to separate approval. Measure automatic scenery promotion and stable edit identity before any persistence changes.",
+  "rollback": "Revert only this local RDG-06B batch and rebuild RDG-06 from maintained source. Preserve existing projects and backups."
+}

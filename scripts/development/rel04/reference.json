@@ -1,0 +1,43 @@
+{
+  "node": "v24.24.0",
+  "mode": "reference",
+  "samples": [
+    {
+      "prepareMs": 489.754,
+      "firstMs": 794.209,
+      "repeatMs": 908.539,
+      "heapBytes": 2118840,
+      "editMs": 214.481,
+      "editedQueryMs": 674.098,
+      "meshMs": 13.817,
+      "footprintMs": 9.236,
+      "roadMs": 32.437,
+      "sum": 327024600.625
+    },
+    {
+      "prepareMs": 445.678,
+      "firstMs": 718.93,
+      "repeatMs": 564.92,
+      "heapBytes": 2096304,
+      "editMs": 288.526,
+      "editedQueryMs": 630.406,
+      "meshMs": 36.207,
+      "footprintMs": 6.242,
+      "roadMs": 28.265,
+      "sum": 327024600.625
+    },
+    {
+      "prepareMs": 537.423,
+      "firstMs": 871.071,
+      "repeatMs": 650.861,
+      "heapBytes": 1837248,
+      "editMs": 278.087,
+      "editedQueryMs": 523.261,
+      "meshMs": 9.726,
+      "footprintMs": 6.122,
+      "roadMs": 36.934,
+      "sum": 327024600.625
+    }
+  ],
+  "peakKiB": 127300
+}

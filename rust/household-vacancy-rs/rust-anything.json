@@ -1,0 +1,43 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "rox/migration/household-vacancy.js",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "household-vacancy-rs",
+  "exports": [
+    {
+      "name": "householdVacancy",
+      "file": "rox/migration/household-vacancy.js",
+      "line": 10,
+      "params": [
+        {
+          "name": "lot",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "radius",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true
+}

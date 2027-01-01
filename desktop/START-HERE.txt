@@ -1,0 +1,90 @@
+MappoStudio  |  Windows x64
+Copyright © 2026 Jeremy Europe
+
+If you received a ZIP, use Extract All in a new folder. Keep the files
+together and open MappoStudio.exe to edit maps offline. This Windows
+app is unsigned. Check the source and keep Windows protections enabled.
+
+Your first map
+
+1. Open Generation Studio to create a world, or use File > Open map
+   (Ctrl+O) to open an existing project.
+2. In Generation Studio, choose Use world to bring the draft into the
+   editor. Save preset keeps settings and seeds only. To keep hand edits,
+   save the resulting map.
+3. Choose File > Save map (Ctrl+S). Use a name such as Harbor.mappo.json
+   in a local folder outside the application. Wait for confirmation.
+
+Save updates the file you opened. To work on a copy, choose File > Save As
+(Ctrl+Shift+S) and give it a new name. Cancel keeps the current file selected.
+
+To share an image, choose File > Export PNG, then Preview and Save PNG.
+Keep the .mappo.json file for editing. File > View export lets you inspect
+a PNG or a diagnostics report.
+
+You can sell finished maps, including maps in books, games and paid
+campaigns. Read MAP-USAGE.txt for the full terms and the rules for
+imported content and standalone artwork.
+
+If a save fails
+
+Keep the map open and use Save As with a new name in a writable local
+folder, preferably on an NTFS drive. If another program changed the file,
+keep both versions. Avoid simultaneous edits and folders that are syncing.
+
+Recover an earlier save
+
+Choose File > Recent maps, then Previous copy beside the map, if available.
+Check the folder if two names match. The previous copy opens separately.
+Use Save As to keep it under a new name.
+
+Recent maps lists up to ten files. Clear history keeps maps and backups.
+MappoStudio keeps one previous version per file path. Repeated saves and
+camera movements alone preserve that backup. Keep independent copies of
+important projects.
+
+After an unexpected shutdown
+
+1. Choose Review recovery if prompted, or open Settings > Map recovery.
+2. Check the map name and time. Save any open work you want to keep.
+3. Select Replace my open map with a checkpoint. Choose Restore latest
+   or Restore previous and confirm the replacement if prompted.
+4. Check the restored map and use Save As to keep a separate copy.
+
+Automatic checkpoints start enabled. You can change this in Map recovery.
+The two most recent completed checkpoints are shared across all maps in
+this desktop profile. They cover applied edits only. Recent changes and
+Generation Studio drafts can be lost.
+
+Updates and compatibility
+
+This version opens Schema 12 projects. It cannot convert older maps.
+Before updating, save, close MappoStudio and back up your maps. Extract ZIP
+updates to a fresh folder. Test a map copy in the new version before
+removing the old app.
+
+The desktop profile is in %APPDATA%\MappoStudio-RST-02. Keep this folder
+when updating. It holds recovery data, recent file locations and the
+Previous maps folder. A compatible standalone browser edition can open a
+saved map. It downloads copies and uses separate recovery storage.
+
+Diagnostics and privacy
+
+Settings > Diagnostics offers two local reports.
+
+- Save desktop report writes system, display, memory and timing details
+  to a new text file. It omits map contents and file paths.
+- Export diagnostics includes map counts, actions, error codes and timings.
+  Up to 500 lag spikes with timestamps and action names can persist across
+  sessions. Choose Clear to remove stored spikes.
+
+Use Settings > Report a bug to add notes. Maps, failed action details and
+generation seeds are optional attachments. An earlier map may include
+content you have since removed. Reports stay local until you share them.
+Review each file before sending it.
+
+Third-party software
+
+Open THIRD-PARTY-NOTICES.txt in the application folder for a guide to
+the included licenses and credits. MappoStudio uses FFmpeg. The notice
+lists its companion source archive and where to find the license text.

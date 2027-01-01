@@ -1,0 +1,41 @@
+{
+  "milestone": "RW-07",
+  "sha256": "d778be4e5c7a8e0506f6b16ce97da44983c6fa2d7b0d6d4c76835108034b4118",
+  "bytes": 4563599,
+  "shellSha256": "162ea4ee4c868dab1ddb6b58afbc095a6aba14b81cfee9097347870cfa58a8e1",
+  "changed": [
+    "layout10d",
+    "fit",
+    "shadeRoad",
+    "slopedSurface",
+    "baseSurface",
+    "terraceTile",
+    "rel10dDraw",
+    "yardModel",
+    "nwTravelLand",
+    "nwTravelMotion",
+    "nwTravelPresentation",
+    "nwRenderPresentation",
+    "nwMountDisplay",
+    "NW_ADMIN_LAYERS",
+    "names"
+  ],
+  "added": [
+    "nwContourField",
+    "nwDrawWorldContours",
+    "nwTravelRaster",
+    "nwTravelPyramid",
+    "@nwMountPreview.mapWorker"
+  ],
+  "riverRenderer": "f31c5ff07b567a329fd4cd92eb06493ad29bc5f49efc3adee489c076add0fb87",
+  "yardEditor": "82fc1b54f8aac9c29e3c9006e79a07415606eb58e2fd40a21f2f9738b09e2015",
+  "layerKinds": "ee6089c955aec1b24827400e28a2447896835f694412f048d022bf20f43ca550",
+  "layerLabels": "ad76ce14148a17cf3bad75e4a568aca93ceaac3b04576cebb4be89676481f6a4",
+  "presentation": "d10059c39324e44ef4d89544d9ab8c191828273cb2f5d820ce84447d8f21545f",
+  "scene": "0b67f6b35fb915e90c0786e359c34e0ab78007546f928c816999db9b1e900b58",
+  "contourField": "202175dcdef262d7f528e05e1594376d3c77905717350dd2f9732e36d69ac00d",
+  "worldContours": "37848dec12f6881032b144d8b3a69cb9d23b16a329ab2c5fa26a32da573b4a4f",
+  "present": "d0dd832eead593304f69a89704473da43147b2de4d3819f257940f7836d9cfa2",
+  "travelOverview": "070c19e02f6234d659d556578046cf9a5a489c5a0df482c9fdb5e00080c4294a",
+  "terraceStyle": "af8ca0405ef97019a11b9cd2de2adff81c23d3dd4bbb95c467e391494d619cb3"
+}

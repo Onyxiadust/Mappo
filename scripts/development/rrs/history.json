@@ -1,0 +1,674 @@
+[
+  {
+    "stage": "RDA-12B",
+    "change": "Residential yards and 24 additional placement choices",
+    "sha256": "417285c9fd9aa62c3dcf48bde4d27a8e1e6f2b94c6cc51b54a7d1dd3cd23a21b",
+    "bytes": 4307365,
+    "catalog": 159,
+    "autoModes": 58
+  },
+  {
+    "stage": "RDA-12C",
+    "change": "Street furniture and public squares",
+    "sha256": "d7a6fbe27aaa78fe7f35aa50e0328184672ded8eea5733820e8ec74cd294ee9b",
+    "bytes": 4311763,
+    "catalog": 159,
+    "autoModes": 67,
+    "module": "recovered/RDA-12C.mjs"
+  },
+  {
+    "stage": "RDA-12D",
+    "change": "Markets, merchants and trade goods",
+    "sha256": "d75ac735726ac6988337ee2e7ce6e0ec03195c6e366143752ca3b35124023e94",
+    "bytes": 4315600,
+    "catalog": 159,
+    "autoModes": 70,
+    "module": "recovered/RDA-12D.mjs"
+  },
+  {
+    "stage": "RDA-12E",
+    "change": "Farm plots, crops and livestock",
+    "sha256": "e4086e3fa5cd7e104c31a99af5fdaafe4acb1e3e6c490a922c196eb02f44e7d7",
+    "bytes": 4318881,
+    "catalog": 159,
+    "autoModes": 83,
+    "module": "recovered/RDA-12E.mjs"
+  },
+  {
+    "stage": "RDA-12F",
+    "change": "Artisan yards and generated workshop labels",
+    "sha256": "e6ede61a72b49b7e1062b02f2334850a21952071a12b5a0f0aad7c572bc09351",
+    "bytes": 4324861,
+    "catalog": 159,
+    "autoModes": 103,
+    "module": "recovered/RDA-12F.mjs"
+  },
+  {
+    "stage": "RDA-12G",
+    "change": "Sacred grounds, graveyards and memorials",
+    "sha256": "1f9f8f8c86716ef5c74c5ebaf1ba7c4058d0796f7dbb0fff9ca4804df6f737a2",
+    "bytes": 4330184,
+    "catalog": 159,
+    "autoModes": 111,
+    "module": "recovered/RDA-12G.mjs"
+  },
+  {
+    "stage": "RDA-12H",
+    "change": "Estates, formal gardens and court ornaments",
+    "sha256": "3145c0045014460dc58467c0328c07cd179dc5d58e56b3d3a4167454ba166bb8",
+    "bytes": 4334088,
+    "catalog": 159,
+    "autoModes": 128,
+    "module": "recovered/RDA-12H.mjs"
+  },
+  {
+    "stage": "RDA-12I",
+    "change": "Garrisons, defenses and military property labels",
+    "sha256": "15eaecc03351bd915b0a01e3fdaf44340f738d4a47cc4353ac0d058a2667f38a",
+    "bytes": 4339902,
+    "catalog": 159,
+    "autoModes": 148,
+    "module": "recovered/RDA-12I.mjs"
+  },
+  {
+    "stage": "RDA-12J",
+    "change": "Wilderness details, ruins and public monuments",
+    "sha256": "8c31d6f09366200c47fb395a951cbae4b79e11e69c7ee805dc0d149728d47bb0",
+    "bytes": 4343421,
+    "catalog": 159,
+    "autoModes": 159,
+    "module": "recovered/RDA-12J.mjs"
+  },
+  {
+    "stage": "RDA-13",
+    "change": "Object ground art and wilderness variations",
+    "sha256": "fa4afc0145572e6fbdd678711b4e5097883dde01a785db3d9b3f7c20e7c9cc9d",
+    "bytes": 4348460,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda13/build.cjs",
+    "inputs": [
+      "rda13/build.cjs",
+      "rda13/ground.js"
+    ]
+  },
+  {
+    "stage": "RDA-13A",
+    "change": "Map and Studio ground detail controls",
+    "sha256": "03a13e6cf4d901e7ff95167daf0fc7577d43c95b75c67bdadde77c69c34d66a0",
+    "bytes": 4350393,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda13a/build.cjs",
+    "inputs": [
+      "rda13a/build.cjs"
+    ]
+  },
+  {
+    "stage": "RDA-13B",
+    "change": "Saved ground detail on the map and individual decorations",
+    "sha256": "9fc5c2417136f8f6a1a8373654aa5216cf717eff3e7f9ffc5238adf412daa5a0",
+    "bytes": 4353317,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda13b/build.cjs",
+    "inputs": [
+      "rda13b/build.cjs"
+    ]
+  },
+  {
+    "stage": "RDA-13C",
+    "change": "Lower typical ground detail with stable variation per item",
+    "sha256": "4d444f2078321f557408613279ed75c5abf144c6c99b9434a48ebaa140fd20d7",
+    "bytes": 4353830,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda14/build.cjs",
+    "inputs": [
+      "rda14/build.cjs"
+    ]
+  },
+  {
+    "stage": "RDA-14",
+    "change": "Living ground and saved map coverage",
+    "sha256": "7509b1136296665f8205b683d4c9685f1556ac77a79c7c24932884384ee68735",
+    "bytes": 4363986,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "living14/build.cjs",
+    "inputs": [
+      "living14/build.cjs",
+      "living14/country.js"
+    ]
+  },
+  {
+    "stage": "RV4-02",
+    "change": "Reuse generated decoration placements across compatible edits",
+    "sha256": "1ed3fc96faf523ddcdc80c5eca7e19d5eb43285f74f4e5c024df8ce32e9b6030",
+    "bytes": 4365238,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv402/build.cjs",
+    "inputs": [
+      "rv402/build.cjs"
+    ]
+  },
+  {
+    "stage": "RV4-03",
+    "change": "Reuse padded terrain imagery during navigation",
+    "sha256": "483ebcc5bd48fc6f49ce37b0bcbfc496db4ae64de22fc44812caa16b4f5ae27d",
+    "bytes": 4368924,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv403/build.py",
+    "inputs": [
+      "rv403/build.py",
+      "rv403/motion.js"
+    ]
+  },
+  {
+    "stage": "RV4-03B",
+    "change": "Adapt moving terrain resolution and cache yard artwork",
+    "sha256": "10aefdc0e2cfd76b747eb8f697cf6197e0ecda84e8243f7ff294a9d5a5ecbbe8",
+    "bytes": 4371212,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv403b/build.py",
+    "inputs": [
+      "rv403b/build.py",
+      "rv403b/yards.js"
+    ]
+  },
+  {
+    "stage": "RV4-04",
+    "change": "Skip offscreen decorations using world bounds",
+    "sha256": "b9cce4479355874fe0d3cf5e97234067b7161e91426d2a4ceca43cf9445627c2",
+    "bytes": 4372973,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv404/build.py",
+    "inputs": [
+      "rv404/base.sha256",
+      "rv404/build.py",
+      "rv404/visible.js"
+    ]
+  },
+  {
+    "stage": "RV4-04B",
+    "change": "Reuse composite map artwork across camera gestures",
+    "sha256": "4032f5b55e3fc68e9ac1d2b9e400f5a2118efaf44d8e48bb89ec0ccecb4efb87",
+    "bytes": 4378025,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv404b/build.py",
+    "inputs": [
+      "rv404b/base.sha256",
+      "rv404b/build.py",
+      "rv404b/camera.js"
+    ]
+  },
+  {
+    "stage": "RV4-05",
+    "change": "Limit water copies and elevation work to visible bounds",
+    "sha256": "0666032d5b9d479dca2029aa6cedf902981b94a8248866634cd3bc75e3e7a155",
+    "bytes": 4379176,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv405/build.py",
+    "inputs": [
+      "rv405/base.sha256",
+      "rv405/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-06",
+    "change": "Schedule full detail after pan and zoom",
+    "sha256": "3eca061c6131e149abef31a24349925b73c0c99c08a11847401a2741fa27ae28",
+    "bytes": 4381340,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv406/build.py",
+    "inputs": [
+      "rv406/base.sha256",
+      "rv406/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07",
+    "change": "Cache projected cliff shadows",
+    "sha256": "a3a402e3f8c139ea04b9e076c6015a885596e22bfd754f62336235999a1a0b40",
+    "bytes": 4385448,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407/build.py",
+    "inputs": [
+      "rv407/base.sha256",
+      "rv407/build.py",
+      "rv407/shadow.js"
+    ]
+  },
+  {
+    "stage": "RV4-07B",
+    "change": "Avoid a redundant preview at zoom end",
+    "sha256": "1743c2ef914a18d65e55daf4ce6e8322eb0b52d94de746587ce3169363c0e84a",
+    "bytes": 4387057,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407b/build.py",
+    "inputs": [
+      "rv407b/base.sha256",
+      "rv407b/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07C",
+    "change": "Reuse full detail after short pans",
+    "sha256": "4aaf59242fc55f7c62f46ab3eb304fd29dc128fa0b0e7a195ff8d05fc3398981",
+    "bytes": 4390482,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407c/build.py",
+    "inputs": [
+      "rv407c/base.sha256",
+      "rv407c/build.py",
+      "rv407c/pan.js"
+    ]
+  },
+  {
+    "stage": "RV4-07D",
+    "change": "Delay redraws during drags and retain the return zoom",
+    "sha256": "daed48d6022b7c59f7d44d43db79873a42a10be9a4f364deede715318c495707",
+    "bytes": 4392689,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407d/build.py",
+    "inputs": [
+      "rv407d/base.sha256",
+      "rv407d/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07E",
+    "change": "Share terrain noise calculations along rows",
+    "sha256": "1431297a3598cd145c8bf19d4b6701d396203eda4902ebe95416f90627c84095",
+    "bytes": 4394146,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407e/build.py",
+    "inputs": [
+      "rv407e/base.sha256",
+      "rv407e/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07F",
+    "change": "Skip redundant control updates during navigation",
+    "sha256": "090548d381aa80f85b4205e2391377faacf96d55a8912b201c40dfcf415c2c57",
+    "bytes": 4395969,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407f/build.py",
+    "inputs": [
+      "rv407f/base.sha256",
+      "rv407f/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07G",
+    "change": "Move the artwork canvas via Firefox CSS transforms",
+    "sha256": "4aa0d15ecd199424512b36390ab6301e75f28179a990b8b52326b8f2658dd7d5",
+    "bytes": 4397959,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407g/build.py",
+    "inputs": [
+      "rv407g/base.sha256",
+      "rv407g/build.py",
+      "rv407g/layer.js"
+    ]
+  },
+  {
+    "stage": "RV4-07H",
+    "change": "Reuse elevation previews and building text measurements",
+    "sha256": "c7d25c61c7647ec30fd7941282e59354a480f43ce5c6c8d26333956226ab7095",
+    "bytes": 4398851,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407h/build.py",
+    "inputs": [
+      "rv407h/base.sha256",
+      "rv407h/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07I",
+    "change": "Prepare terrain margins before a pan",
+    "sha256": "39dc76b3299d910aaa69afec12a7a5cbcbc26dfe0f343483d089fc7afc8d7925",
+    "bytes": 4399282,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407i/build.py",
+    "inputs": [
+      "rv407i/base.sha256",
+      "rv407i/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07J",
+    "change": "Reposition elevation labels independently of cached terrain",
+    "sha256": "4d540d70df8abed59d8d3232f0a1d5f8489d4442f90136907d1004bf4559a9a3",
+    "bytes": 4400589,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407j/build.py",
+    "inputs": [
+      "rv407j/base.sha256",
+      "rv407j/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07K",
+    "change": "Reuse border paths and sign faces during movement",
+    "sha256": "7b444e1f359b57dc2f1739dc07c6eb008a4d59c7573d09fdb0dc7408cf435bda",
+    "bytes": 4403384,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407k/build.py",
+    "inputs": [
+      "rv407k/base.sha256",
+      "rv407k/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-07L",
+    "change": "Reuse dashed settlement outlines while panning in Firefox",
+    "sha256": "ba1a7e52c03d8c75f30714531da1f5a6243d922b276b363ac27fd5648f160d38",
+    "bytes": 4406172,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv407l/build.py",
+    "inputs": [
+      "rv407l/base.sha256",
+      "rv407l/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-08",
+    "change": "Reuse full images for settled repaints",
+    "sha256": "d2a625bfa22a26ef0b0fa3c1b475c51aa89b432a42ba7b30f6237f5d172d0170",
+    "bytes": 4406823,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv408/build.py",
+    "inputs": [
+      "rv408/base.sha256",
+      "rv408/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-08B",
+    "change": "Cache a terrain and water base for upper layer changes",
+    "sha256": "1c29941f39ccfe7915624249e5da4231c4d1eeefff7dc7efbde9eb984ebbedf5",
+    "bytes": 4409423,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv408b/build.py",
+    "inputs": [
+      "rv408b/base.js",
+      "rv408b/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-08C",
+    "change": "Capture the terrain base on first draw",
+    "sha256": "50852acf414fda1375c5d67ed212c7d3c85be9cc1a61c315512352f9974bc8f3",
+    "bytes": 4409634,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv408c/build.py",
+    "inputs": [
+      "rv408c/base.js",
+      "rv408c/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-09",
+    "change": "Tighten shadow buffers and spare image margins",
+    "sha256": "4b2024e6e5579ea8cb4a25c0c0c1a752dc3b704b27f33273a09cc12d23a25907",
+    "bytes": 4410745,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv409/build.py",
+    "inputs": [
+      "rv409/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-10",
+    "change": "Prepare procedural ground in a background worker",
+    "sha256": "1c895f9911c103e1a1e6fc29d9cd92b0fb40fa66e64f4ab98d15194f79a578c0",
+    "bytes": 4415523,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv410/build.py",
+    "inputs": [
+      "rv410/build.py",
+      "rv410/worker.js"
+    ]
+  },
+  {
+    "stage": "RV4-11",
+    "change": "Cache visited map tiles at multiple zoom levels",
+    "sha256": "0fecb4da0b4d391f5e633de57d8abcd1e88c07215f68f2391befcfc821ba69b3",
+    "bytes": 4424695,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv411/build.py",
+    "inputs": [
+      "rv411/atlas.js",
+      "rv411/build.py"
+    ]
+  },
+  {
+    "stage": "RV4-11A",
+    "change": "Blend a map overview with sharp imagery during long gestures",
+    "sha256": "110511034373651c27d07ca07b3e592f9afbb9ee797cba9300a15d090a0ad3a1",
+    "bytes": 4433492,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv411fix/build.py",
+    "inputs": [
+      "rv411fix/build.py",
+      "rv411fix/travel.js"
+    ]
+  },
+  {
+    "stage": "RV4-11B",
+    "change": "Isolate Firefox sign measurement and handle late frames",
+    "sha256": "d5e782335b16d2215c18769d1e32e720db0d5e2a52f6694584ee5827e4193ed0",
+    "bytes": 4436777,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv411b/build.py",
+    "inputs": [
+      "rv411b/build.py"
+    ]
+  },
+  {
+    "stage": "RDA-15",
+    "change": "Woodland floor, clearings and understory placement",
+    "sha256": "ceda7a6b0e9bc15291adc96eaacb9906ba60c1bf3333fae6b0b5c66b2e34b734",
+    "bytes": 4450251,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda15/build.py",
+    "inputs": [
+      "rda15/build.py",
+      "rda15/undergrowth.js",
+      "rda15/wood.js"
+    ]
+  },
+  {
+    "stage": "RDA-15A",
+    "change": "Meadow fill cleanup and tree clearance at cliffs",
+    "sha256": "71603d95c86d83d4d76187dc4e8677b5e265c1db2f279d07752f30da6c276284",
+    "bytes": 4455961,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rda15a/build.py",
+    "inputs": [
+      "rda15a/build.py",
+      "rda15a/clearance.js",
+      "rda15a/meadow.js",
+      "rda15a/retry.js"
+    ]
+  },
+  {
+    "stage": "RV5-05",
+    "change": "RV5-02 to 05 combined. Reuse artwork, reduce hover and popup work, cache picking and correct bridge rendering",
+    "sha256": "8e2b2432ef92cfd32584a8f60cdb213978fe8fde50ebb2fe3c8154e0360bec5d",
+    "bytes": 4462405,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv505/build.py",
+    "inputs": [
+      "rv505/build.py",
+      "rv505/hover.js",
+      "rv505/present.js",
+      "rv5card/card.py"
+    ]
+  },
+  {
+    "stage": "RV5-06",
+    "change": "Index picking, prioritize roofs and repair Studio handoff",
+    "sha256": "78bde32d9faceaefd92cdeb98b9bb5d76e08c2d253f64601ccea53331f64f74f",
+    "bytes": 4466321,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv506/build.py",
+    "inputs": [
+      "rv506/build.py",
+      "rv506/picking.js"
+    ]
+  },
+  {
+    "stage": "RV5-07",
+    "change": "Reuse selection indexes and defer hidden popup controls",
+    "sha256": "c46b35409dc83fbb9d750f636e82e8ffc9c3980159332b0eb7f21a19564c1cc7",
+    "bytes": 4470825,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv507/build.py",
+    "inputs": [
+      "rv507/build.py",
+      "rv507/card.py"
+    ]
+  },
+  {
+    "stage": "RV5-08",
+    "change": "Redraw only affected areas for eligible pointer feedback",
+    "sha256": "4d5a1499a410f601a3748b7f61d35662eabdc11ada99398a7c9e603842856a87",
+    "bytes": 4481493,
+    "catalog": 159,
+    "autoModes": 159,
+    "builder": "rv508/build.py",
+    "inputs": [
+      "rv508/build.py",
+      "rv508/ink.js",
+      "rv508/labels.py"
+    ]
+  },
+  {
+    "stage": "RDA-16",
+    "change": "Banks, shores, dune grass, shells and river stones",
+    "sha256": "2c73ac2418a05a696507c1c236751a9e0c85d75c00d279b219ca8d11a47b7e79",
+    "bytes": 4503897,
+    "catalog": 162,
+    "autoModes": 162,
+    "builder": "rda16/build.py",
+    "inputs": [
+      "rda16/art.py",
+      "rda16/build.py",
+      "rda16/habitat.js",
+      "rda16/lilies.js",
+      "rda16/paint.js",
+      "rda16/place.js",
+      "rda16/shoreart.js",
+      "rda16/water.py"
+    ]
+  },
+  {
+    "stage": "RDA-17",
+    "change": "Road surfaces, weathering, roadside details and fork signs",
+    "sha256": "3513bde1cd873e89e10e82de49ad5d8f7fee72bcba7411aabb12c54bc7819129",
+    "bytes": 4566983,
+    "catalog": 166,
+    "autoModes": 166,
+    "builder": "rda17/build.py",
+    "inputs": [
+      "rda17/build.py",
+      "rda17/controls.py",
+      "rda17/curbs.js",
+      "rda17/network.js",
+      "rda17/popup.js",
+      "rda17/road-placement.js",
+      "rda17/road-props.js",
+      "rda17/road-stops.js",
+      "rda17/road-trough.js",
+      "rda17/roadside.py",
+      "rda17/studio.py",
+      "rda17/surfaces.js",
+      "rda17/verges.js"
+    ]
+  },
+  {
+    "stage": "RDA-18",
+    "change": "Bedrock, loose stone, high ground and local tree lines",
+    "sha256": "d435f7d00405e6e16b27ebc6951129b213a3e0a4ff5bbceca80d8c6e7cef793a",
+    "bytes": 4588340,
+    "catalog": 168,
+    "autoModes": 168,
+    "builder": "rda18/build.py",
+    "inputs": [
+      "rda18/art.py",
+      "rda18/build.py",
+      "rda18/grow.js",
+      "rda18/highlands.js",
+      "rda18/stone.js"
+    ]
+  },
+  {
+    "stage": "RDA-19",
+    "change": "Ground wear around houses, farms, markets and workshops",
+    "sha256": "0b4f8056cd8ff6bb2cb0acbe69ff2524c28f6b5f143394abafaa3b1eebc68a7a",
+    "bytes": 4609732,
+    "catalog": 168,
+    "autoModes": 168,
+    "builder": "rda19/build.py",
+    "inputs": [
+      "rda19/activity.js",
+      "rda19/brush.js",
+      "rda19/build.py",
+      "rda19/land.js",
+      "rda19/paint.js"
+    ]
+  },
+  {
+    "stage": "RDA-20",
+    "change": "Transitions at cliffs, wet banks, property edges and roads",
+    "sha256": "cc1eaec0656c092d9d19e2e389f6c098bf0be4ec9605f9fc11a87237cd8e5b33",
+    "bytes": 4632436,
+    "catalog": 168,
+    "autoModes": 168,
+    "builder": "rda20/build.py",
+    "inputs": [
+      "rda20/border.js",
+      "rda20/build.py",
+      "rda20/canopy/crowns.js",
+      "rda20/canopy/patch.py",
+      "rda20/marks.js",
+      "rda20/paint.js",
+      "rda20/texture.js"
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "batch": "RD04A",
+  "source": "bb559a7005f50748eab2f10b41cdd1764167b3b5",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scout": "49180593945",
+  "sentinel": "49180593969",
+  "aggregateSha256": "c03ca01ca1e29fe22c287d013abc65ce99986466eed2cce8e1598aa01a8416ee",
+  "html": "b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756",
+  "tests": 1421,
+  "observations": 1934,
+  "grandExcluded": 288,
+  "release": false
+}

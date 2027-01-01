@@ -1,0 +1,234 @@
+{
+  "version": 2,
+  "kind": "royal-canvas-rcv07",
+  "date": "2026-12-10 Pacific",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "approval": "Owner approved RCV07 and then explicitly ratified the persistent scatter format proposal after compatibility and single-file-save discussion.",
+  "baselineSource": "e29a436bbc17f7e9bb907a805da6d4eb69136a1a",
+  "baselineQualification": {
+    "run": 48654367535,
+    "jobs": 41,
+    "conclusion": "success"
+  },
+  "candidate": {
+    "sha256": "7779ae78e0e62943c299d03863cbdabe8faffc5440c63fb51ea382f35277bcbb",
+    "bytes": 1644605,
+    "baselineSha256": "abb217840d7c9983665c3dc3587bd92f661bafb19aa570fbbc0fe18e6d026b4a",
+    "reason": "Owner-approved live filled polygon previews, E finish-only, retained pending masks and north-up builtin pine presentation; no data or physical-law change."
+  },
+  "status": "RCV07 including drawing controls passed exact-source qualification41/41. Owner separately approved returning to deferred RCV05.",
+  "scope": [
+    "Deterministic painted distributions and weighted built-in/decorative-stamp variants",
+    "Conservative physical/protected/custom exclusions, ordered erasing and stable suppression",
+    "Atomic source Review/Apply/history and explicit normal-pipeline physical conversion",
+    "One-file scatter1/envelope3 persistence, API0.63.0, Schema12/Palette1 unchanged"
+  ],
+  "evidence": {
+    "paletteNode": 57,
+    "retainedNode": 335,
+    "historyRoutingNode": 61,
+    "browsers": {
+      "chromium": {
+        "elapsedMs": 7555.701537999999,
+        "counts": {
+          "paintedInstances": 11,
+          "savedInstances": 7,
+          "sourceRecords": 1
+        },
+        "render": {
+          "worldAnchors": true,
+          "highDpr": true,
+          "physicalModeExact": true,
+          "stampAppearance": true,
+          "illustratedStamp": true,
+          "ceilingInstances": 8192,
+          "ceilingReview": {
+            "success": true,
+            "limit": 2000000,
+            "spent": 766498,
+            "remaining": 1233502
+          },
+          "ceilingApply": {
+            "success": true,
+            "limit": 4000000,
+            "spent": 774933,
+            "remaining": 3225067
+          },
+          "ceilingDrawMs": 73.20000000018626,
+          "timings": {
+            "technicalMs": 125.30000000074506,
+            "detailMs": 31.700000000186265
+          }
+        },
+        "history": {
+          "limit": 32,
+          "byteLimit": 16777216
+        }
+      },
+      "firefox": {
+        "elapsedMs": 7955.588018,
+        "counts": {
+          "paintedInstances": 11,
+          "savedInstances": 7,
+          "sourceRecords": 1
+        },
+        "render": {
+          "worldAnchors": true,
+          "highDpr": true,
+          "physicalModeExact": true,
+          "stampAppearance": true,
+          "illustratedStamp": true,
+          "ceilingInstances": 8192,
+          "ceilingReview": {
+            "success": true,
+            "limit": 2000000,
+            "spent": 766816,
+            "remaining": 1233184
+          },
+          "ceilingApply": {
+            "success": true,
+            "limit": 4000000,
+            "spent": 775413,
+            "remaining": 3224587
+          },
+          "ceilingDrawMs": 79,
+          "timings": {
+            "technicalMs": 40,
+            "detailMs": 29
+          }
+        },
+        "history": {
+          "limit": 32,
+          "byteLimit": 16777216
+        }
+      }
+    },
+    "ceilingSize": {
+      "archiveBytes": 20664,
+      "sourceBytes": 19965,
+      "historyBytes": 19969,
+      "records": 97,
+      "derivedRows": 8192,
+      "derivedJsonBytes": 1799742,
+      "derivedRasterBytes": 0,
+      "candidates": 12800,
+      "undo": {
+        "direction": "undo",
+        "success": true,
+        "limit": 4000000,
+        "spent": 256,
+        "remaining": 3999744,
+        "scopes": []
+      },
+      "redo": {
+        "direction": "redo",
+        "success": true,
+        "limit": 4000000,
+        "spent": 754610,
+        "remaining": 3245390,
+        "scopes": []
+      }
+    },
+    "retainedBrowserPixelComparisons": 32,
+    "retainedIllustratedBrowsers": [
+      "chromium",
+      "firefox"
+    ],
+    "historicalEngineAndRp10Node": 19,
+    "finalFrozenChecks": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "scope": "Final candidate/reference seals, unchanged 2K former-blocker producer, RP10 immutable reference, mandatory scatter receipt"
+    },
+    "distinctTargetedNode": 472,
+    "resolvedIntermediateIssue": "A long producer test overlapped runtime edits and detected different start/end compiled HTML. Final immutable-tree rerun passed; no test or guard altered."
+  },
+  "ci": "Existing39 workers; new mandatory same-source RCV07 evidence in both current API lanes and aggregate; no lane/deadline change.",
+  "limitations": [
+    "Conservative single-operation full-canopy coverage can omit candidates at joins",
+    "Within-source spacing; independent sources can overlap",
+    "Full bounded reevaluation can refuse work before count ceilings in complex cities",
+    "Static Canvas2D; scatter exchange and later Canvas batches deferred",
+    "RCV05 roads remains pending",
+    "Hosted qualification and owner visual review pending"
+  ],
+  "report": "../reports/royal-canvas-rcv07.md",
+  "rollback": "Revert this bounded batch. Preserve new-format saves and use a compatible reader; old readers safely refuse envelope3.",
+  "hostedCorrection": {
+    "failedSource": "884ae0863f3d14cdadcb9622ee6aa3abd81c56c6",
+    "failedRun": 48667778264,
+    "failure": "Both API browser lanes refused git show of the frozen RCV06 baseline due to container checkout ownership; all16 Node shards passed.",
+    "fix": "Frozen history helper scopes Git safe.directory and -C to the resolved repository for each read, including renderer substitution; no global trust or workflow change.",
+    "regression": "Existing RP10 ownership regression now reconstructs exact frozen RCV06 candidate and reference from an unrelated cwd with ownership mismatch and global configuration disabled; ordinary unscoped Git still refuses afterwards.",
+    "runtime": "Standalone remains byte-identical at0c481cdf821fca73c9226e31690e44d49d612176e06aec94816bb8f0b267c409. Previously supplied HTML remains current.",
+    "status": "Local ownership regression1/1 and both real offline browser journeys passed under simulated mismatched ownership. Replacement exact-source qualification pending."
+  },
+  "originalCandidate": {
+    "sha256": "0c481cdf821fca73c9226e31690e44d49d612176e06aec94816bb8f0b267c409",
+    "bytes": 1642315
+  },
+  "windingCorrection": {
+    "cause": "UI polygon drawing retained clockwise click order; strict mask admission requires counterclockwise outer rings. Reported five-point polygon has signed area -507.392464 square metres.",
+    "fix": "Copy and normalize the local authored outer-ring winding before adding paint/erase/custom-exclusion masks; unchanged strict Palette geometry validation still rejects malformed/crossing/degenerate/out-of-bounds/over-limit shapes.",
+    "local": "21 workbench cases passed; both real browser journeys now exercise clockwise polygon erase and assert canonical saved winding. Exact reported polygon reproduced against attached90-entity save; fixed Review/Apply/Undo/Redo/Save/Open preserve physical city. Historical seals2/2 and all32 retained pixel comparisons passed.",
+    "privacy": "User save remains local input only, not a committed test fixture. Regression stores only the five reported polygon vertices.",
+    "status": "Replacement source qualification pending.",
+    "recoveredCopy": {
+      "sources": 2,
+      "operations": [
+        4,
+        1
+      ],
+      "points": [
+        [
+          54,
+          5,
+          21,
+          60
+        ],
+        [
+          83
+        ]
+      ],
+      "derivedInstances": 92,
+      "archiveBytes": 60965,
+      "physicalExact": true,
+      "originalFileUnchanged": true,
+      "storage": "Private owner deliverable; no user save or draft committed to repository."
+    }
+  },
+  "drawingControls": {
+    "approval": "Owner explicitly selected all four recommended behaviors: filled cursor-following polygon, E finish-only, persistent pending areas, global north-up builtin pine appearance.",
+    "scope": [
+      "Live filled polygon and cursor-following edge",
+      "E/Enter/Finish shape completes drawing without Review or Apply",
+      "Pending paint/erase/exclusion overlays remain after pointer release and Stop drawing; Apply/Cancel/reload clears pending overlays",
+      "Cancel returns to accepted source settings",
+      "Builtin pine appearance always north-up; pine rotation controls display locked0; other variants retain rotation"
+    ],
+    "preserved": "Accepted scatter state and derived positions/identities/angles, physical city, formats, caps, renderer references and all39 workers remain. Pine orientation is presentation-only; existing stored angle ranges are retained.",
+    "node": {
+      "workbench": 22,
+      "historicalSeals": 2,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "status": "Local22 workbench plus2 historical checks, both real browser journeys and all32 retained pixel comparisons passed; exact published-source hosted qualification pending.",
+    "browsers": [
+      "chromium",
+      "firefox"
+    ],
+    "pixelComparisons": 32
+  },
+  "qualification": {
+    "source": "ec85357c7a770c1205ecebd1e4e690b1303c72d5",
+    "run": 48674585177,
+    "jobs": 41,
+    "conclusion": "success",
+    "url": "https://github.com/xbwtyz/Mappo/actions/runs/48674585177"
+  }
+}

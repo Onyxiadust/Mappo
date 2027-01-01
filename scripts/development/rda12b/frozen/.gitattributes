@@ -1,0 +1,2 @@
+# Historical snapshot has a space-only line. Preserve exact bytes for SHA-256 replay.
+preview-app.js.txt -text -diff

@@ -1,0 +1,33 @@
+{
+  "milestone": "RCO-07",
+  "source": "09bf4802d06791925ef13eab1246653d3fbb6b73",
+  "previous": "RCO-06A",
+  "restored": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a",
+  "private": {
+    "sha256": "6b89ac9c3c79e1e705d96f3435d059370d88a0fd6c870eacb964d657991a8086",
+    "bytes": 4529564
+  },
+  "orderedBody": "de8b1cc2d9545a1863e9e0a8479877cdcdf1bb4f4f78b5b295d08729a5590b96",
+  "profile": "f5b93734db6c15b0d7af95464ca5534f6c2e9595c2ebc9f4c9685a292b4aa91e",
+  "stages": [
+    "RV5-05",
+    "RV5-06",
+    "RV5-07",
+    "RV5-08"
+  ],
+  "modules": 35,
+  "owners": 10,
+  "providers": 60,
+  "scoped": 47,
+  "editorSourceOrder": "ff9273f3df19d74f6c52eedce7caadc86e94ed0ae90272e9d295734a5f657cc8",
+  "picks": {
+    "n": 3388,
+    "nonempty": 2966,
+    "bridges": 52,
+    "edges": 3121,
+    "pruned": 3388,
+    "signature": "388ba4699e1034f8b5549903ae7917bbc3bfc2dbe326ebb27fd747fb60fddee0"
+  },
+  "next": "RCO-08",
+  "activated": false
+}

@@ -1,7 +1,7 @@
 # Mappo 0.2A — Preservation contract and QA matrix
 
 > Preservation contract for the owner-authorized 0.2A implementation, started 2026-11-18.
-> [0.2A plan](../history/0.2/roads/milestone-0-2a-plan.md) · [0.2 roadmap](../history/0.2/README.md)
+> [0.2A plan](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/0.2/roads/milestone-0-2a-plan.md) · [0.2 roadmap](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/0.2/README.md)
 
 ## 1. Immutable accepted state
 
@@ -61,7 +61,7 @@ Do not use a merely parseable road graph as proof of a **Safe** city. The depend
 | District and defenses | District reference invalidation, wall/gate/tower dependencies | Affected records listed, not silently replaced |
 | Persistence | Existing format-1/schema-9 saves; old project fixtures | No preview persistence; opening/closing does not alter saved city |
 | Input safety | NaN, extreme coordinates, over-complex maps | Bounded validation and actionable rejection |
-| UI | Mouse, keyboard, touch; desktop/ultrawide/tablet/phone; Firefox + Chromium | No page errors; preview/reset/cancel and accessibility pass |
+| UI | Mouse, keyboard and trackpad in Chromium at laptop, desktop and ultrawide sizes | No page errors. Verify preview, reset, cancel and accessible inputs. |
 
 ## 5. Non-goals for 0.2A
 
@@ -75,7 +75,7 @@ Do not use a merely parseable road graph as proof of a **Safe** city. The depend
 
 - Node tests for pure geometry, parity, identity and report semantics.
 - Compile reproducibility with a versioned `dist/` standalone HTML (and root distribution as used in 0.1).
-- Browser QA in Firefox and Chromium across desktop, ultrawide, tablet and phone.
+- Run Chromium QA at laptop, desktop and ultrawide sizes. Retain existing touch and small-screen regression cases where present.
 - Impact report examples for unchanged/safe, needs-review, invalid and special protected connections.
 - Explicit review of any modified JSON schema, migration or history behavior.
 - PR gate: automated tests complete and **owner separately approves merging**.

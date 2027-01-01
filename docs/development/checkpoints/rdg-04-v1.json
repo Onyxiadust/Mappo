@@ -1,0 +1,43 @@
+{
+  "milestone": "RDG-04",
+  "date": "2026-12-25",
+  "base": "5eea27eff9d58cf3a419c5a36779ab220ef9212a",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Risk-based draft CI and independent native job retries. Preserve the original evidence, verified standalone builds, security and qualification requirements.",
+  "files": {
+    ".github/workflows/native-successor.yml": "450cdad6cdd416fc7ae2faf66bc7440de69e2d452ee23c2c2640a618596a5bd9",
+    ".github/workflows/royal-restoration.yml": "97f734c40bb41f7849f58d23fccd680cb5426fea0a450c8fb0e574f31f7dd41f",
+    "AGENTS.md": "858264d6323bf2b10009cad5e2b029a227a45e35934ab8a6908176e46064a734",
+    "docs/contributing/development-rules.md": "4c912a6383b85ad3d3cedc003cd7513f291e688aa90a75b7faa67a81887a6cbe",
+    "scripts/development/native-proof.sh": "820cf2aec33eefd1d498e978dbb6d9c81938273c90bd279bc30b169ab0911dae",
+    "scripts/development/native-push-routing.mjs": "cc2020a10d3cb96584224edeec615ce0e996c6b4f173a1f4e388cdabf0eac233",
+    "scripts/development/native-retry-jobs.mjs": "5c2f69037c8949f1ead8db8019c605b1e5c9afcce249a31b797701f1d1985a31",
+    "scripts/development/native-retry.mjs": "0ba3a66459bbf0e8584c99dcfc1792bba2e0f976ef9a4997ecb950d2e049ca76",
+    "scripts/development/preview-push-routing.mjs": "3152893e3d757c6a0665a31603970db164fc851253685a4de27f4fc51a22b552",
+    "tests/native-browser-tiers.test.js": "1957b15207bad09aeda6339dfa7ff1ba662a7214b41c8afd840d66f4ae92e28a",
+    "tests/rdg04/README.md": "88f1ebb78e8375618bde54d80060edb0e7c17b601a68a511e0098bfb9a4fac50",
+    "tests/rdg04/jobs.test.mjs": "80b664122fc97265eeb4e184952f9414215bbad179d2b8de93375b9de5de982b",
+    "tests/rdg04/retry.test.mjs": "aee43cec9e0d7b0b6e9d09840a47e32707b34063a59cc8db3b625a9d2eb68e5b",
+    "tests/rdg04/routing.test.mjs": "f213ddcca95b2ad0bccaa3f697fbc6b1ce2d346aaacefb9b0b42e11f037e1a5a",
+    "tests/rdg04/workflow.test.mjs": "f1fa4b08daeb64a73308c18c8d1de55bb9223837460c168c433ed6b900de1c33"
+  },
+  "localReview": [
+    "Node 24.24.0 and npm 11.21.3. Passed 28 RDG-04 controls, 61 existing tests across the browser tiers, security and successor regression suites, the RP-10 workflow assignment check and 12 RDG-03 assessment controls. Counts are separate and include repeat coverage.",
+    "Checked both workflow files as YAML and parsed all 63 shell steps with Bash after substituting expressions. All new guide links resolve. Two pre-existing history links in the development catalog remain outside this change.",
+    "In an isolated documentation-only fixture, ran the real fast workflow commands for plan 1, worker attempt 2 and final verification 3. All 41 selected tests passed. Verified that the result retained its non-qualifying status. The runner identity and job history were simulated.",
+    "Replayed 422 public job records from run 51825229755. The actual run replaced the whole plan. A local simulation retaining the original run and only the shard 17 and combined retries selected 205 earlier workers and the replacement job 160223241345. Removing the replacement blocked acceptance. Worker files for this replay were synthetic.",
+    "Verified exact-range dispatch in a clean proposed checkout. Compared the Scout plan with RW-15 revision 1d39e3d6ce1d4ce45d3f86c0210138a6bf03dd06. All 115 test files, 33 Node assignments, timing weights, 172 browser assignments in both waves and the reference job were preserved. The supplemental plan selected all 7 history and 24 direct jobs.",
+    "Verified native standalone at 3584862 bytes with SHA-256 d95e6add0b178422319c502e2645d0809f1f75075b0d66183f4acbd43d5f10bb. No editor or build input changed."
+  ],
+  "commands": [
+    "node --test tests/rdg04/*.test.mjs",
+    "node --test tests/native-browser-tiers.test.js tests/native-security.test.js tests/native-successor-regression.test.js",
+    "node --test --test-name-pattern='^RE-14 preserves' tests/native-palette-rp10.test.js",
+    "python3 -B tests/rdg03/test_assess.py",
+    "See tests/rdg04/README.md and docs/development/reports/royal-express-re05.md for the exact push event and both planner commands."
+  ],
+  "hostedQualification": "No push or manual workflow action. The hosted Node 22 toolchain, partial rerun artifact access, protected settings and qualification remain unverified.",
+  "rollback": "Revert the RDG-04 commit as one unit, restoring the prior routing and single-attempt verification together.",
+  "next": "RDG-05 requires separate approval."
+}

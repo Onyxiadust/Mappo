@@ -1,0 +1,18 @@
+{
+  "milestone": "RW-02",
+  "sha256": "d94e71239da292bde90319612f68f18a03ad0f1c36f520ec3e63879698066c43",
+  "bytes": 4542833,
+  "changed": [
+    "shadeRoad",
+    "slopedSurface",
+    "baseSurface",
+    "nwTravelLand",
+    "nwTravelMotion",
+    "nwTravelPresentation"
+  ],
+  "added": [
+    "nwTravelRaster",
+    "nwTravelPyramid",
+    "@nwMountPreview.mapWorker"
+  ]
+}

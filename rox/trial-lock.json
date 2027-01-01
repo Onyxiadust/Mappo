@@ -1,0 +1,55 @@
+{
+  "source": "f80869f9a104eb05b1380e06704a12f0c9880f4a",
+  "control": {
+    "bytes": 5517114,
+    "sha256": "3c47ac77da107654e0579db0a6d734192e6bd76470492dee15d95e72c51ad888",
+    "receipt": "19f2af364e11a563e912b9cfca9492a25ec6071fcd7a3c4314613571ef11887c"
+  },
+  "trial": {
+    "bytes": 5559778,
+    "sha256": "dba41fa0cf2b31d517a1dd6112ca5abac4d9227e0957d69c03153522213105cb",
+    "receipt": "17d067602991ffb92e1ecbb391a06a699a2b791e7d4bb767c12d586a9da1c7a8",
+    "wasm": "6b82ce841f82f6250600549e8d0afe20e3802beb70812b475a021b3449e27e5f"
+  },
+  "review": {
+    "src/native/studio-worker.js": "34010be801860e17f41fe692132ae8930c9fa94643cfc46d3850fc0076c4134d",
+    "src/consolidation/decorations/placement/households.js": "ae0608b580e74e64a0b08b6af41f9188a56d8674ecf729a3220e98be52fcf2e5",
+    "src/consolidation/decorations/placement/parcels.js": "8a869b2c1a30b93e432691f00d4298142753798090b028a5a145724a4521417f",
+    "src/consolidation/editor/diagnostics/recorder.js": "5fa754d2f3856f9c4df5f4cca283c13cac1a1993a6d6cbadd925ef67ddab4c5d",
+    "src/consolidation/rox/profile.json": "462cede91f9f266402751fd4dc417c2aa86f7c24f172f9203535e8310d0d150d",
+    "src/consolidation/rox/worker.js": "8a6d6aa94d2cfcf3ce0ddc38d50ac1fa4d952da3f42243b3d62a7e0ea40040b6",
+    "src/consolidation/rox/placement/households.js": "c8f46118f0681c5d81b218bb058c14f85d63711a3d5248feb93dffadcd03ea48",
+    "src/consolidation/rox/placement/parcels.js": "24b0a745566bebe0673a8c208f2f07fd37b2b6217b97a36dafc9abec3fb453e4",
+    "src/consolidation/rox/diagnostics/recorder.js": "d3f73c3db25fb76a0abb8e064b929c3fa2335946a7ce48d236c0dd3f0a56e6dd"
+  },
+  "providers": {
+    "owners": 3,
+    "providers": 7,
+    "modules": {
+      "kernel.js": [
+        "roxKernel"
+      ],
+      "engine.js": [
+        "roxEngine"
+      ],
+      "worker.js": [
+        "nwStudioBundle"
+      ],
+      "placement/batch.js": [
+        "roxPrepareHousehold"
+      ],
+      "placement/households.js": [
+        "placeHousehold"
+      ],
+      "placement/parcels.js": [
+        "placeYards"
+      ],
+      "diagnostics/recorder.js": [
+        "nwMountPreview/royalWatch"
+      ]
+    },
+    "scoped": [
+      "nwMountPreview/royalWatch"
+    ]
+  }
+}

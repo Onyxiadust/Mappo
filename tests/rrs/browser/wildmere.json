@@ -1,0 +1,74 @@
+{
+  "format": "mappo-mountain-preset",
+  "formatVersion": 30,
+  "tuningBase": 29,
+  "adjustments": {
+    "groveSize": -100,
+    "treeDensity": 15,
+    "peaks": -65
+  },
+  "name": "Wildmere",
+  "seed": 1508768855,
+  "form": "plateaus",
+  "width": 660,
+  "height": 530,
+  "intensity": "low",
+  "roughness": 49,
+  "locked": false,
+  "baseVersion": 17,
+  "water": {
+    "mode": "mixed",
+    "seed": 1654740927,
+    "width": 6,
+    "count": 1,
+    "lakes": 2,
+    "coasts": 0,
+    "shore": "natural",
+    "density": "exact",
+    "locked": false
+  },
+  "regionPlan": {
+    "town": "living",
+    "seed": 1800712999,
+    "count": 3,
+    "pin": null,
+    "locked": false,
+    "streetSeed": 1946685071,
+    "parcelSeed": 2092657143,
+    "buildingSeed": 2238629215,
+    "density": {
+      "0": 32,
+      "1": 32
+    },
+    "architecture": {
+      "family": "auto",
+      "complexity": 75,
+      "variety": 85,
+      "layout": "auto",
+      "trade": "auto",
+      "share": 61,
+      "stage": 3,
+      "profile": "auto",
+      "material": "auto",
+      "labels": false,
+      "charter": null,
+      "pack": null
+    }
+  },
+  "stage": 25,
+  "wildBase": 27,
+  "wild": {
+    "seed": 2384601287,
+    "cover": 100,
+    "farms": 0
+  },
+  "sculptBase": 28,
+  "sculpt": {
+    "area": 100000,
+    "height": 5,
+    "grade": 8,
+    "water": false,
+    "protect": [],
+    "groves": {}
+  }
+}

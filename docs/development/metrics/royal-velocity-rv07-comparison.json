@@ -1,0 +1,191 @@
+{
+  "builds": [
+    "d8b05d7dc187657554f150f39f7cd7cc343336fb1af59d61a4a35cfee3e49b24",
+    "d75f825d41198b18bc8d45346cd7fece1fa7d5e5a4433069b9d81b25020fdce6"
+  ],
+  "rounds": 10,
+  "results": [
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "id": "illustrated",
+      "dpr": 2,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "png": "cb0b036500b17966990c902b3729d9d09698a8a293495d6638b19a427408a477",
+      "entry": {
+        "median": 68,
+        "p95": 89,
+        "settleMedian": 473,
+        "settle95": 491,
+        "extraFrames": 0,
+        "pixels": 7589886
+      },
+      "candidate": {
+        "median": 56,
+        "p95": 75,
+        "settleMedian": 384,
+        "settle95": 430,
+        "extraFrames": 0,
+        "pixels": 7589856
+      },
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "id": "metropolis",
+      "dpr": 2,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "png": "d24fbb11c11014ab37c1ab311babbd89c62dd596c7d02e3d9c636205ef3e6b90",
+      "entry": {
+        "median": 87,
+        "p95": 114,
+        "settleMedian": 548,
+        "settle95": 612,
+        "extraFrames": 0,
+        "pixels": 3859456
+      },
+      "candidate": {
+        "median": 59,
+        "p95": 105,
+        "settleMedian": 400,
+        "settle95": 451,
+        "extraFrames": 0,
+        "pixels": 3859456
+      },
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "id": "connected",
+      "dpr": 2,
+      "input": "9675cf18b2f791b8c62c33bea3029e1a4e5bb72be196357cf0e2cec1f928a492",
+      "png": "a72ad29e40c1219fd3cb59a055d2799c7c0d94d0eed28cefed77e2ba553fc834",
+      "entry": {
+        "median": 65,
+        "p95": 85,
+        "settleMedian": 373,
+        "settle95": 394,
+        "extraFrames": 0,
+        "pixels": 3867648
+      },
+      "candidate": {
+        "median": 50,
+        "p95": 74,
+        "settleMedian": 287,
+        "settle95": 355,
+        "extraFrames": 0,
+        "pixels": 3867648
+      },
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "id": "irregular",
+      "dpr": 2,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "png": "792a70f6092046ef6f1922e76140a094f0ffd4ecdef35d83c545c78312e26c05",
+      "entry": {
+        "median": 64,
+        "p95": 87,
+        "settleMedian": 381,
+        "settle95": 448,
+        "extraFrames": 0,
+        "pixels": 3867648
+      },
+      "candidate": {
+        "median": 48,
+        "p95": 68,
+        "settleMedian": 288,
+        "settle95": 356,
+        "extraFrames": 0,
+        "pixels": 3867648
+      },
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "version": "141.0.7390.0",
+      "id": "metropolis",
+      "dpr": 2,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "png": "689464c9c514aa3ef1080abc3198919fe3039863130b69a4881938f5338e5f44",
+      "entry": {
+        "median": 32.9,
+        "p95": 108.1,
+        "settleMedian": 478.2,
+        "settle95": 553.8,
+        "extraFrames": 0,
+        "pixels": 3796096
+      },
+      "candidate": {
+        "median": 32.7,
+        "p95": 112.3,
+        "settleMedian": 351.6,
+        "settle95": 462,
+        "extraFrames": 1,
+        "pixels": 3796096
+      },
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "version": "141.0.7390.0",
+      "id": "illustrated",
+      "dpr": 2,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "png": "5244ab4d1c66cfda09fd185d3f997906827e31470ea60e38631a11de212bef5f",
+      "entry": {
+        "median": 36.7,
+        "p95": 98,
+        "settleMedian": 542.6,
+        "settle95": 649.5,
+        "extraFrames": 0,
+        "pixels": 7463166
+      },
+      "candidate": {
+        "median": 39.8,
+        "p95": 100.9,
+        "settleMedian": 472.9,
+        "settle95": 571.9,
+        "extraFrames": 0,
+        "pixels": 7463166
+      },
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "id": "irregular",
+      "dpr": 1,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "png": "d7580b72d6e679e6464d1913aeb0fa19c1ffee53ecbec5763b82f3ba67c55f18",
+      "entry": {
+        "median": 46,
+        "p95": 62,
+        "settleMedian": 320,
+        "settle95": 353,
+        "extraFrames": 0,
+        "pixels": 1141728
+      },
+      "candidate": {
+        "median": 48,
+        "p95": 64,
+        "settleMedian": 260,
+        "settle95": 330,
+        "extraFrames": 0,
+        "pixels": 1141728
+      },
+      "goal": true,
+      "investigate": false
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "milestone": "BATCH-09",
+  "sha256": "435d093747a8aad95efbad1f797c17b96437f3bf1f93a720de666f2471a40465",
+  "bytes": 4663930,
+  "shellSha256": "162ea4ee4c868dab1ddb6b58afbc095a6aba14b81cfee9097347870cfa58a8e1",
+  "changed": [
+    "nwEvaluateScatter",
+    "nwKeepSettlementHomes",
+    "@NW_CANVAS_SCHEMA.properties.decorations",
+    "nwCanvasEmpty",
+    "nwValidateCanvas",
+    "nwCanvasChanges",
+    "nwCanvasAfterPhysical",
+    "layout10d",
+    "fit",
+    "shadeRoad",
+    "slopedSurface",
+    "baseSurface",
+    "terraceTile",
+    "rel10dDraw",
+    "nwCreatePreviewHost",
+    "nwOccupiedDraft",
+    "nwRegenerateSettlementSteps",
+    "nwWoodland",
+    "nwScatterPresentation",
+    "yardSurveyKey",
+    "yardModel",
+    "yardUpdate",
+    "nwDrawWaterScene",
+    "nwPanArtwork",
+    "nwTravelLand",
+    "nwTravelMotion",
+    "nwTravelPresentation",
+    "r20Field",
+    "r20Paint",
+    "nwRenderPresentation",
+    "nwPngBounds",
+    "nwStudioDialog",
+    "nwWildCountry",
+    "nwRegionalSteps",
+    "nwMountainWorld",
+    "nwStudioRoadSteps",
+    "decoratedWorld",
+    "nwDrawStudioScene",
+    "nwPlacementReason",
+    "decorTabs",
+    "decorCategoryLabels",
+    "decorCategoryHelp",
+    "previousGardenTabs",
+    "decorBook",
+    "nwMountAddMenu",
+    "nwCreateScatterDraft",
+    "nwMountScatterEditor",
+    "nwCreateWorkbench",
+    "nwCreateMapFrames",
+    "nwMountDisplay",
+    "NW_ADMIN_LAYERS",
+    "names"
+  ],
+  "added": [
+    "nwForestTree",
+    "nwPlantTrees",
+    "@NW_CANVAS_SCHEMA.properties.decorationEdits",
+    "rel10dLabels",
+    "nwContourField",
+    "nwDrawWorldContours",
+    "autoDecorationSources",
+    "markAutoDecoration",
+    "projectDecorationEdits",
+    "nwForestInputs",
+    "yardTransaction",
+    "nwTravelRaster",
+    "nwTravelPyramid",
+    "nwTravelRestore",
+    "@nwMountPreview.mapWorker"
+  ],
+  "riverRenderer": "b9fb549757f67dce56709dbad62b93cdabd3fb2b20835b9499eb9396c5364a8d",
+  "yardEditor": "92908b5b955dcf44d34c5177635fea2a5d12431b117b5fe58cae4cdc4b1a1969",
+  "layerKinds": "ee6089c955aec1b24827400e28a2447896835f694412f048d022bf20f43ca550",
+  "layerLabels": "ad76ce14148a17cf3bad75e4a568aca93ceaac3b04576cebb4be89676481f6a4",
+  "presentation": "6763156c8a90a5eb90bee90688492ff44b5a80d7ac09d8dca8f32107abf0dda6",
+  "scene": "3b3cd941ebf1ca88e841e36686eafb9bfeea73ea35e0f5b706d1d74ca88025b7",
+  "contourField": "202175dcdef262d7f528e05e1594376d3c77905717350dd2f9732e36d69ac00d",
+  "worldContours": "37848dec12f6881032b144d8b3a69cb9d23b16a329ab2c5fa26a32da573b4a4f",
+  "present": "d61176731dc084c8c30eb3cee89033652d8c451cce0d48ae7f1a7cea547d84ae",
+  "travelOverview": "070c19e02f6234d659d556578046cf9a5a489c5a0df482c9fdb5e00080c4294a",
+  "terraceStyle": "af8ca0405ef97019a11b9cd2de2adff81c23d3dd4bbb95c467e391494d619cb3",
+  "decorMenu": "2541607e0bd0d8a30959a9778a90eaad1924664537d705a1c0d00c40c69def82",
+  "decorChoices": "436961c7f81887539ea46ce898d4f2bd0bb1a2c082b040619dc985066917c337",
+  "decorLibrary": "b1021dea2771f6ae66a0e57ec20a69bd6d5412a38593e5ea9fce122f07440572",
+  "travelPyramid": "7f2f025941c39ba2541ca182001489b0df5e61828a9c2ff103a8d7ef5106d0bc",
+  "terrainLabels": "41f7a03f90bb04f4db96191736eed2c427afeac3b2f8139b8848e98a3249a8f0",
+  "cameraAtlas": "34e331bcfc117fbe362853d35e9bc84de1e7e55170a14e123ccfeb0f11322afc",
+  "cameraFrames": "e8076acfa76493396d5936682a1f0ad7f220a5990a87d03b68321eba65cfc300",
+  "panArtwork": "4f6ac7ec7665dbfa52a9b3fdd38c32020d345ce3c3baddad4df01ef7580ce84e",
+  "travelPresentation": "0373b70b5bfe2b48f3e8413829ab435e218b9091d39d741f9c069f317b620aa1",
+  "travelRestore": "6cfef119a279149764a8a4fe5ce8d9ff765e39b20b5edb73b45d4e42c8c20ccd",
+  "travelWorker": "2c454d81f947abe0ae366c3f581aefde54b97659ed9fa89345302557c2276e91",
+  "cameraQueue": "891f4a328a1033785e7e4814ca4973c6542f26e848593bc39def033d1a2e21f7",
+  "cameraScheduler": "962f1a9dd07152b3c6150b9597e90d745416f3770475864967f18f90511241ce",
+  "travelRaster": "a0cc91ff65bacf3344626df66618ce910ffd15d4c3e9d37382424b74220cd7ce",
+  "cliffStamps": "6440b167a869ae0ce7cc6345993e31af5749b67245fe404b2440e02e08970cc3",
+  "habitatField": "c946e6d664433fa413307ed46bf8eea8ba98133d4efda2f61ceff3c1ca6b670f",
+  "habitatPaint": "d5df6321c9297e94fd1378ff9821b157ce5fcf1696eb51b017654d2f7720a6a1",
+  "waterRenderer": "74f89b256d0cac482b2b4dd83560b2e41abc175a9670b2828a90b1c6a4b2e92e",
+  "forestAdmission": "08f4f1e16dfdeefd6f091c04ce5063f1e20ac3db24c5365e21f22e7e038702d9",
+  "forestTrees": "f2eb297f6b8971c715c4cfd7b2cc884f1bd43a45fb352073e2eb3d47dcd081b3",
+  "forestStands": "04f989534f7cc199b897fa0e622d44e197b5f0b5c4008e12d5bb30226bc8c2d6",
+  "forestPicking": "43debd0a1484577bb2506bcb462cc1183e46698d0e829d7d6894e6deebf5e816",
+  "pngBounds": "8baaee38a354a7f14ae9a91d430b79a49360283ae5f1b1391154f8b0025cc27d",
+  "studioWorld": "0ce2515fe6773c23265a1115f68bf0d082e03451e80dff1cbe5e5dfa2f191c07",
+  "editorReopen": "72f12d9dae809f908d14ebde1c472f78a64a9e3d689cd6d358ea7c08d6fb806e",
+  "studioRenderer": "62d36c0556601ae39c5d1ee33eb363d25b101812c5e4aed7dd910a1020dd5f9d",
+  "yardCommit": "9005411dbea83b57266659399748228661d07d01514b01599d73d8b0ebd920bc",
+  "decorPlacement": "3eb02881a9ab1b4ea56bd8876d2a4a349f183a39641e62e49ad205916824c5e2",
+  "scatterEditor": "5b2d4906c600bc94b81a2ac7dd7ddc91535f8679449b8ff9f3065eb8f5c5afdd",
+  "scatterAcceptance": "9b7cadad16b83e2ab80b9430a7d28b8d81dce367bd19e1b01ed20f011b44c83c",
+  "surveyCache": "54d987eb1d913f06a8799eeb4a0f9f60959b8099ff60c8927948a21dac4eb8d1",
+  "landscapeProfile": "e16008826d69d9cb98ce0d5d83d34f11d1b00cde005f0e8d5dd17fe6ff9d8697",
+  "landscapeBindings": "88b9b828a93c7baceceb960891b375e5887f9caefa80bd8c33a6dbc82ce645e4",
+  "undergrowth": "f4c50238e1d6048d2ef1f56f8717e85198b373ec7e9411316faf7592553d4b0d",
+  "highlands": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
+  "nativeOwners": {
+    "src/native/engine/manifest.json": "f806139357e9c409eb82a1f7e48c7e48e4322005f9a177805e58650e42b10f1b",
+    "src/native/engine/preview-host.js": "6a31068da2c5c2cedcf04293f41ebd1e9823d1cc5149933fed3fe1da337af255",
+    "src/native/engine/world-archive.js": "6b06fa572b5868aea166636cbebaa99512ab7416a2a61ea5fc8b7bef6a7adbd8",
+    "src/native/engine/world-history-bytes.js": "57e6058a898f6a7ead1b6d7075cc25a0783818a581e99c5f1f90fd3cf0f8080d",
+    "src/consolidation/elevation/transactions/validate-review.js": "9e55fdf88c6ed3b9db32c2da07e37b1ff5088686778d4d401b8f394c3b561dd5",
+    "src/native/engine/world-artwork.js": "2ea12684eac33a7de1847d36c06827db859713b9c51bce2194e111f1d943d921",
+    "src/native/engine/world-canvas.js": "c969de40b6b2c299f56e124603f4f1a0d561972a411802f96211e9516db6dabd",
+    "src/native/engine/world-replication.js": "116312cb1c8041432da157764abe2c8df093cf945cb5d516f3ad139c08d6a70c",
+    "src/native/engine/world-scatter.js": "f3d0e558bec41a18b672e17c9268d61b180de7aba49fa586013dfa867ac7ce44",
+    "src/native/preview-creator-handbook.js": "955df34fed35ad963cb0e7e40c051c95b92752d1c37f5946920b2ab888c73b71",
+    "src/native/preview-diagnostics.js": "d3ce6ff35be55e169516809400a5673ea98883e3b7b1eb26eb802ad6aa595524",
+    "src/consolidation/elevation/editing/placement.js": "b82992dfb73746dc79633bf8c9bca97777bccbef11f413e343757f3712c3e233",
+    "src/consolidation/elevation/editor/mount.js": "bb7ef1bd05639af825dc315a0ed04b15ca5e19142d96ecf3b5c2a2e4d3f1eb56",
+    "src/consolidation/landscape/forest/admission.js": "08f4f1e16dfdeefd6f091c04ce5063f1e20ac3db24c5365e21f22e7e038702d9",
+    "src/consolidation/landscape/forest/scatter.js": "c1014ab5473f11140e26d0eae52283f1e3287806eb3e5012f782173dc1156887",
+    "src/consolidation/landscape/placement/overrides.js": "7ea9d3d28424ac5391898a74bead870e869e2b6f3c785cde50b100fab1bbfdb7",
+    "src/consolidation/landscape/placement/survey-cache.js": "54d987eb1d913f06a8799eeb4a0f9f60959b8099ff60c8927948a21dac4eb8d1",
+    "src/consolidation/landscape/placement/roadside.js": "2024a86ccf787280876c9628ddacd5e7659906f767ab61bb2881a1e5e678438f",
+    "src/consolidation/landscape/placement/highlands.js": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
+    "src/consolidation/landscape/placement/public-space.js": "b33105bf23c773a0305f44dbfc3bb7672462c353347883bff59b4dbeab940d7f",
+    "src/consolidation/landscape/editor/scatter.js": "5b2d4906c600bc94b81a2ac7dd7ddc91535f8679449b8ff9f3065eb8f5c5afdd",
+    "src/native/mountains.js": "8c9c053ca536433ffa6e9bd4b23076b0e9805ab5ad90f9fee2909eb1f544c6c3",
+    "src/native/settlement-plan.js": "351ba23799e4199e51d3c42ceddcaae944d62b1d0935d8378e0849c881def687",
+    "src/consolidation/landscape/studio/dialog.js": "5f23b8417990d27f45e70be498a153f47e48a0a18c279664339fddce2e7ab03f",
+    "src/native/engine/world-structure.js": "b948880f8ae1632911d8a3d4180807c434ae24c4e8c34f2a39be7157b1089dbb",
+    "src/native/public-api.js": "a37133b9ffc525b2554e925fd14dae64f1034a92f74c91dc03b99b2dd36c4b65",
+    "src/native/preview-editor-commands.js": "6ec5962cf28f02606d12714fcdbde2f83f6b713809aa4fc719abf44f6b3c6dff",
+    "src/native/generation-foundation.js": "791b15d18fedd0eb3250aed3bae88147d12154981812b72d32d100a63a176a92",
+    "src/native/wild-country.js": "6939a37cfffa83bbdf4769c4a3f4830e23e3676b76e33888a79e3bdabbfc3f16",
+    "src/consolidation/landscape/forest/trees.js": "f2eb297f6b8971c715c4cfd7b2cc884f1bd43a45fb352073e2eb3d47dcd081b3",
+    "src/consolidation/landscape/placement/wilderness.js": "7ed1282c3482ef05cd50febd2acf075edd80e14f588576c703c70ed621a86f0c",
+    "src/consolidation/landscape/studio/roads.js": "72d3a0fc64bbce93a5658d03c7ebcf6fa9814e355515ded12880ee1c4b69744e",
+    "src/consolidation/landscape/studio/world.js": "0ce2515fe6773c23265a1115f68bf0d082e03451e80dff1cbe5e5dfa2f191c07",
+    "src/consolidation/editor/render/studio.js": "62d36c0556601ae39c5d1ee33eb363d25b101812c5e4aed7dd910a1020dd5f9d",
+    "src/native/engine/world-relationships.js": "e986a15704b7dd2621627cbd114b646340f4f6db106c551bec5c9a1d1a5426b8",
+    "src/consolidation/elevation/validation/terrace-homes.js": "7915633e060357f65b35f0211cd5ce10b7e425c468e42455407c2c6e3a362a79",
+    "src/consolidation/decorations/studio/density.js": "b4113ceafa876c3d2238f36ab106835edd9d0efc0f0e9f36658f9db956db2e30",
+    "src/consolidation/landscape/studio/wilderness.js": "9f94d006241314e7b56948d9bc703012ffa6bb9594e86a7db20c83208a0a84eb",
+    "src/native/engine/world-artwork-pack.js": "faea74fa9de1332dbc9d03164b9606385cc469a206f927003cf20e3d18bc3598",
+    "src/native/engine/world-artwork-updates.js": "02a2649a4519fa411b28992a0d8626f88a41db71a28d91815dd01bcbb7769704",
+    "src/native/preview-artwork-pack-editor.js": "534334dd581f55bb88e8f8faa448d7086d154c4b7aa959c6d8401b06b0191042",
+    "src/native/studio-regenerate.js": "e3e8f48d462dd62aa1d22a814bab65769155ebddb451ac287376dd242e6ec2ca",
+    "src/consolidation/elevation/generation/regenerate.js": "4afddceb13b5f6dbc2db170fe0d3d1f094ea075963453c408c558032ab77a1a9",
+    "src/consolidation/elevation/generation/mountains.js": "0aa6ea6903334b4d60eb03e7fb2b3f594542d5b68a246ac8f148c693812313d9",
+    "src/consolidation/decorations/generation/regeneration.js": "4b9481aab6fc62c07c96047364d4eafa95f9ded804777434d95a963f9c416396"
+  },
+  "nativeEdits": {
+    "src/native/engine/preview-host.js": {
+      "changed": [
+        "nwCreatePreviewHost"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-archive.js": {
+      "changed": [
+        "nwArchiveWriter",
+        "nwOrderedRecords",
+        "nwArchiveEnvelope",
+        "nwEncodeNativeDocument",
+        "nwCheckCombinedPaletteArchive"
+      ],
+      "added": [
+        "NW_PROJECT_RECORD_ENDS",
+        "nwProjectRecordEnds",
+        "nwCheckArchiveBounds",
+        "nwCreateAppearanceAdmission",
+        "nwCanonicalArchiveSections"
+      ]
+    },
+    "src/native/engine/world-history-bytes.js": {
+      "changed": [
+        "nwPackSnapshots",
+        "nwHistoryStorage"
+      ],
+      "added": [
+        "nwRetainHistory",
+        "nwHistoryInventory"
+      ]
+    },
+    "src/native/engine/world-artwork.js": {
+      "changed": [
+        "nwValidateArtwork"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-canvas.js": {
+      "changed": [
+        "nwCanvasStructural"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-replication.js": {
+      "changed": [
+        "nwRepContextBody"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-scatter.js": {
+      "changed": [
+        "nwScatterArray",
+        "nwValidateScatterState"
+      ],
+      "added": []
+    },
+    "src/native/preview-diagnostics.js": {
+      "changed": [
+        "nwDiagnosticGuidance",
+        "nwDiagnosticAdvice",
+        "nwDiagnosticExplanation"
+      ],
+      "added": [
+        "nwCapacityIssue"
+      ]
+    },
+    "src/native/preview-creator-handbook.js": {
+      "changed": [
+        "NW_CREATOR_GUIDE"
+      ],
+      "added": []
+    },
+    "src/native/settlement-plan.js": {
+      "changed": [
+        "nwRegionRecipe"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-structure.js": {
+      "changed": [
+        "nwAccelerationOriginalnwValidateStructure",
+        "nwEmptyProject"
+      ],
+      "added": [
+        "nwValidWorldName"
+      ]
+    },
+    "src/native/public-api.js": {
+      "changed": [
+        "nwCreatePublicApi"
+      ],
+      "added": []
+    },
+    "src/native/preview-editor-commands.js": {
+      "changed": [
+        "nwCreateReplacementCoordinator"
+      ],
+      "added": []
+    },
+    "src/native/mountains.js": {
+      "changed": [
+        "nwSettlementEditSteps",
+        "nwLakeEditSteps",
+        "nwWaterEditSteps",
+        "nwMountainRecipe",
+        "nwRollLandscape",
+        "nwMountainBands"
+      ],
+      "added": [
+        "nwWaterAmbiguous",
+        "nwLayerPreset",
+        "nwWaterBase"
+      ]
+    },
+    "src/native/generation-foundation.js": {
+      "changed": [
+        "nwOpenStudioDraft",
+        "nwStartGeneration",
+        "nwRestoreStudioSurvey"
+      ],
+      "added": []
+    },
+    "src/native/wild-country.js": {
+      "changed": [
+        "nwForestOutline",
+        "nwForestPreview",
+        "nwForestSteps"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-relationships.js": {
+      "changed": [
+        "nwSettlementHomes"
+      ],
+      "added": [
+        "nwCheckSettlementChange"
+      ]
+    },
+    "src/native/engine/world-artwork-pack.js": {
+      "changed": [
+        "nwSharedPrepareArtworkPack"
+      ],
+      "added": []
+    },
+    "src/native/engine/world-artwork-updates.js": {
+      "changed": [],
+      "added": [
+        "nwArtworkHistoryEntry"
+      ]
+    },
+    "src/native/preview-artwork-pack-editor.js": {
+      "changed": [
+        "nwMountArtworkPackEditor"
+      ],
+      "added": []
+    },
+    "src/native/studio-regenerate.js": {
+      "changed": [],
+      "added": [
+        "nwStudioSummary",
+        "nwStudioCenter"
+      ]
+    }
+  },
+  "scatterDistribution": "c1014ab5473f11140e26d0eae52283f1e3287806eb3e5012f782173dc1156887",
+  "decorationBindings": "3021e92caf7298dcbc2e6e738b6e335f0e299903ab06c368e8cc0a6302ec12ef",
+  "decorationProfile": "6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501",
+  "sceneryOwners": {
+    "src/consolidation/decorations/profile.json": "6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501",
+    "src/consolidation/landscape/profile.json": "e16008826d69d9cb98ce0d5d83d34f11d1b00cde005f0e8d5dd17fe6ff9d8697",
+    "src/consolidation/decorations/persistence/yard-schema.js": "d25d6bf511fbd28319104ea1a4bc4dd569c9b8eac3b2f0259b661e1df0cde34a",
+    "src/consolidation/decorations/editing/commit.js": "9005411dbea83b57266659399748228661d07d01514b01599d73d8b0ebd920bc",
+    "src/consolidation/decorations/placement/fields.js": "967c3cab606a29a3c87a758eab78781d7be9357ca1c9289e5ddb4b2a6a1cf366",
+    "src/consolidation/decorations/placement/woodland.js": "cbd90ad30ddf7bd5640c3ddc2100f6396d5ccd94d45eab8c449f724069c95ee4",
+    "src/consolidation/decorations/editor/placement.js": "3eb02881a9ab1b4ea56bd8876d2a4a349f183a39641e62e49ad205916824c5e2",
+    "src/consolidation/landscape/settlement/activity.js": "99dd680fcfa04e4412c11353c468a94e26d0e8c911c684838ce801d8257a2b07",
+    "src/consolidation/landscape/persistence/canvas.js": "66bfa127d0ee5549bee9cb7f27a62e7811d995631e2253e06f3df691a0473e53",
+    "src/consolidation/landscape/placement/identity.js": "947a415640c463aa1d234fc6d592e881be785e56d580231d9b260452388db7f3",
+    "src/consolidation/landscape/placement/overrides.js": "7ea9d3d28424ac5391898a74bead870e869e2b6f3c785cde50b100fab1bbfdb7",
+    "src/consolidation/landscape/placement/survey-cache.js": "54d987eb1d913f06a8799eeb4a0f9f60959b8099ff60c8927948a21dac4eb8d1",
+    "src/consolidation/landscape/ground/item.js": "2f810876e26e0df383e29c96b837dd1fe089d0b0afdf31bc5161eedcbf3768cd",
+    "src/consolidation/landscape/placement/streets.js": "f6f20d1031ad181a017815c32eaa2ca53b07ca293eb218b0fb550026b90d0323",
+    "src/consolidation/landscape/placement/public-areas.js": "2cf64c265d7a07a06bd7a0a91c5145f1b31a635ffdf12e075ded0b92cfadc5b8",
+    "src/consolidation/landscape/placement/roadside.js": "2024a86ccf787280876c9628ddacd5e7659906f767ab61bb2881a1e5e678438f",
+    "src/consolidation/landscape/placement/highlands.js": "7d48b621c58486b52867d392ca01b8398b327fe6249624b8b7dd05631d71202c",
+    "src/consolidation/landscape/placement/wilderness.js": "7ed1282c3482ef05cd50febd2acf075edd80e14f588576c703c70ed621a86f0c",
+    "src/consolidation/landscape/placement/undergrowth.js": "f4c50238e1d6048d2ef1f56f8717e85198b373ec7e9411316faf7592553d4b0d",
+    "src/consolidation/landscape/placement/public-space.js": "b33105bf23c773a0305f44dbfc3bb7672462c353347883bff59b4dbeab940d7f",
+    "src/consolidation/editor/picking/yard.js": "92908b5b955dcf44d34c5177635fea2a5d12431b117b5fe58cae4cdc4b1a1969"
+  },
+  "parcelAppearance": "98fe1fec4d61511c6e25fe4d93fdcdcf17bfcf5a4033e457ef858c8c0508de09",
+  "parcelReview": "6c2099e9d04eab67e0368a042b5c1e503b9a613374b13b6a56d09fbc59c4efaf"
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "High Pass map",
+    "type": "json",
+    "sha256": "b3cfff1154d8a1708875f60b32e292999efe12eab3775848a51c570801f212fb"
+  },
+  {
+    "name": "Willowmere thumbnail",
+    "type": "webp",
+    "sha256": "46696828d263d927d4708f3d3f837b3eb5424b6a02a3f45fa59a018b50ec08b9"
+  },
+  {
+    "name": "Willowmere map",
+    "type": "gzip",
+    "sha256": "2d2d9f0111a80acf652efcbab59790db33f2feafcec1adee68d3735b52c4e4d9"
+  },
+  {
+    "name": "Cairnwick thumbnail",
+    "type": "webp",
+    "sha256": "c83cd8343d70b1bea711835ee3308e219975575214310d608ab26fef039c6f2f"
+  },
+  {
+    "name": "Cairnwick map",
+    "type": "gzip",
+    "sha256": "d6557bfea153225184baa43fbb76f294884a707c316166a9721a75d47b78603e"
+  },
+  {
+    "name": "Stonefall Crossing thumbnail",
+    "type": "webp",
+    "sha256": "3037040bfe2a6e393a6a404a68c6b66fef3d2ce020ae1f12f637f35ee93d1133"
+  },
+  {
+    "name": "Stonefall Crossing map",
+    "type": "gzip",
+    "sha256": "189a67c83df386614435cc1ed87dd7abde56686c9cf88b9bcf98417154e8af65"
+  },
+  {
+    "name": "Saltwind Bay thumbnail",
+    "type": "webp",
+    "sha256": "bab68ae0f136a784975fddb39de6c453d66ff3f487675f6354a7e47a85c693f8"
+  },
+  {
+    "name": "Saltwind Bay map",
+    "type": "gzip",
+    "sha256": "fa6fd4c26b5d49ed37f3ec73685c676ab5c4b686497760da7287deb11bd0c936"
+  }
+]

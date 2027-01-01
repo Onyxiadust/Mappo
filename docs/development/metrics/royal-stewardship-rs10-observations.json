@@ -1,0 +1,2683 @@
+{
+  "baseline": "97ee7ddb65d40a2cbb81cd4765602a171c8749c7",
+  "baselineSha256": "6988f61c5f8e57c375298c44c1090775154b88a49f309dc1c15c148f7764e0ce",
+  "candidate": {
+    "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "bytes": 2149173
+  },
+  "reference": {
+    "htmlSha256": "aea6a1b224a6841e20b1deaddce9e2d9f0107b08db961dd808935acabbf4d1f9"
+  },
+  "host": [
+    {
+      "buildings": 128,
+      "inputSha256": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+      "method": "previewMove",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "entry": {
+        "review": {
+          "work": 1731342,
+          "indexReview": false,
+          "setup": null,
+          "spans": [
+            [
+              "review-candidate",
+              797760,
+              true
+            ],
+            [
+              "relationships",
+              794085,
+              true
+            ],
+            [
+              "geometry",
+              47161,
+              true
+            ],
+            [
+              "review-proof",
+              5219,
+              true
+            ],
+            [
+              "render-plan",
+              4090,
+              true
+            ],
+            [
+              "canonical",
+              923762,
+              true
+            ],
+            [
+              "relationships",
+              842348,
+              true
+            ],
+            [
+              "geometry",
+              74518,
+              true
+            ]
+          ]
+        },
+        "apply": 2441192,
+        "refusal": null
+      },
+      "review": {
+        "work": 73839,
+        "indexReview": true,
+        "setup": 144036,
+        "spans": [
+          [
+            "review-candidate",
+            59440,
+            true
+          ],
+          [
+            "relationships",
+            55764,
+            true
+          ],
+          [
+            "geometry",
+            44699,
+            true
+          ],
+          [
+            "review-proof",
+            5219,
+            true
+          ],
+          [
+            "render-plan",
+            4090,
+            true
+          ],
+          [
+            "canonical",
+            5080,
+            true
+          ]
+        ]
+      },
+      "repeat": 73839,
+      "apply": {
+        "work": 202373,
+        "spans": [
+          [
+            "apply-reconstruction",
+            112037,
+            true
+          ],
+          [
+            "relationships",
+            108361,
+            true
+          ],
+          [
+            "geometry",
+            71769,
+            true
+          ],
+          [
+            "apply-proof",
+            5238,
+            true
+          ],
+          [
+            "canonical",
+            5080,
+            true
+          ],
+          [
+            "canonical",
+            32889,
+            true
+          ],
+          [
+            "relationships",
+            28569,
+            true
+          ],
+          [
+            "geometry",
+            17498,
+            true
+          ],
+          [
+            "render-plan",
+            4090,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    },
+    {
+      "buildings": 128,
+      "inputSha256": "c7307461a4a10932e6eb70feb2b73c7a72bc5c264a26ccf7c08f5e2ccdc329c2",
+      "method": "previewCoordinated",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "operation": "coordinated-move",
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false
+      },
+      "entry": {
+        "review": {
+          "work": 69563,
+          "indexReview": true,
+          "setup": 193948,
+          "spans": [
+            [
+              "geometry",
+              44387,
+              true
+            ],
+            [
+              "relationships",
+              21989,
+              true
+            ],
+            [
+              "geometry",
+              11119,
+              true
+            ],
+            [
+              "review-candidate",
+              52644,
+              true
+            ],
+            [
+              "coordinator-candidate",
+              40386,
+              true
+            ],
+            [
+              "relationships",
+              35446,
+              true
+            ],
+            [
+              "coordinator-proof",
+              3141,
+              true
+            ],
+            [
+              "review-proof",
+              5219,
+              true
+            ],
+            [
+              "render-plan",
+              4090,
+              true
+            ],
+            [
+              "canonical",
+              7071,
+              true
+            ],
+            [
+              "relationships",
+              1992,
+              true
+            ]
+          ]
+        },
+        "apply": 202373,
+        "refusal": null
+      },
+      "review": {
+        "work": 69563,
+        "indexReview": true,
+        "setup": 193948,
+        "spans": [
+          [
+            "geometry",
+            44387,
+            true
+          ],
+          [
+            "relationships",
+            21989,
+            true
+          ],
+          [
+            "geometry",
+            11119,
+            true
+          ],
+          [
+            "review-candidate",
+            52644,
+            true
+          ],
+          [
+            "coordinator-candidate",
+            40386,
+            true
+          ],
+          [
+            "relationships",
+            35446,
+            true
+          ],
+          [
+            "coordinator-proof",
+            3141,
+            true
+          ],
+          [
+            "review-proof",
+            5219,
+            true
+          ],
+          [
+            "render-plan",
+            4090,
+            true
+          ],
+          [
+            "canonical",
+            7071,
+            true
+          ],
+          [
+            "relationships",
+            1992,
+            true
+          ]
+        ]
+      },
+      "repeat": 69555,
+      "apply": {
+        "work": 202373,
+        "spans": [
+          [
+            "apply-reconstruction",
+            112037,
+            true
+          ],
+          [
+            "relationships",
+            108361,
+            true
+          ],
+          [
+            "geometry",
+            71769,
+            true
+          ],
+          [
+            "apply-proof",
+            5238,
+            true
+          ],
+          [
+            "canonical",
+            5080,
+            true
+          ],
+          [
+            "canonical",
+            32889,
+            true
+          ],
+          [
+            "relationships",
+            28569,
+            true
+          ],
+          [
+            "geometry",
+            17498,
+            true
+          ],
+          [
+            "render-plan",
+            4090,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    },
+    {
+      "buildings": 512,
+      "inputSha256": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+      "method": "previewMove",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "entry": {
+        "review": {
+          "work": 2000000,
+          "indexReview": false,
+          "setup": null,
+          "spans": [
+            [
+              "review-candidate",
+              1997953,
+              false
+            ],
+            [
+              "relationships",
+              1983334,
+              false
+            ],
+            [
+              "geometry",
+              374521,
+              true
+            ]
+          ]
+        },
+        "apply": null,
+        "refusal": "RESOURCE_EXHAUSTED"
+      },
+      "review": {
+        "work": 293789,
+        "indexReview": true,
+        "setup": 577684,
+        "spans": [
+          [
+            "review-candidate",
+            237436,
+            true
+          ],
+          [
+            "relationships",
+            222816,
+            true
+          ],
+          [
+            "geometry",
+            179015,
+            true
+          ],
+          [
+            "review-proof",
+            20723,
+            true
+          ],
+          [
+            "render-plan",
+            16378,
+            true
+          ],
+          [
+            "canonical",
+            19242,
+            true
+          ]
+        ]
+      },
+      "repeat": 293789,
+      "apply": {
+        "work": 809327,
+        "spans": [
+          [
+            "apply-reconstruction",
+            448817,
+            true
+          ],
+          [
+            "relationships",
+            434197,
+            true
+          ],
+          [
+            "geometry",
+            287685,
+            true
+          ],
+          [
+            "apply-proof",
+            20742,
+            true
+          ],
+          [
+            "canonical",
+            19242,
+            true
+          ],
+          [
+            "canonical",
+            130823,
+            true
+          ],
+          [
+            "relationships",
+            113877,
+            true
+          ],
+          [
+            "geometry",
+            70070,
+            true
+          ],
+          [
+            "render-plan",
+            16378,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    },
+    {
+      "buildings": 512,
+      "inputSha256": "bcdd018fdaf7a2dd0b82aab3afeaac1bc0c8639d157095f18ae2fbd328edcfb1",
+      "method": "previewCoordinated",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "operation": "coordinated-move",
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false
+      },
+      "entry": {
+        "review": {
+          "work": 273003,
+          "indexReview": true,
+          "setup": 778916,
+          "spans": [
+            [
+              "geometry",
+              178175,
+              true
+            ],
+            [
+              "relationships",
+              88769,
+              true
+            ],
+            [
+              "geometry",
+              45163,
+              true
+            ],
+            [
+              "review-candidate",
+              207890,
+              true
+            ],
+            [
+              "coordinator-candidate",
+              159474,
+              true
+            ],
+            [
+              "relationships",
+              140422,
+              true
+            ],
+            [
+              "coordinator-proof",
+              12405,
+              true
+            ],
+            [
+              "review-proof",
+              20723,
+              true
+            ],
+            [
+              "render-plan",
+              16378,
+              true
+            ],
+            [
+              "canonical",
+              25937,
+              true
+            ],
+            [
+              "relationships",
+              6696,
+              true
+            ]
+          ]
+        },
+        "apply": 809327,
+        "refusal": null
+      },
+      "review": {
+        "work": 273003,
+        "indexReview": true,
+        "setup": 778916,
+        "spans": [
+          [
+            "geometry",
+            178175,
+            true
+          ],
+          [
+            "relationships",
+            88769,
+            true
+          ],
+          [
+            "geometry",
+            45163,
+            true
+          ],
+          [
+            "review-candidate",
+            207890,
+            true
+          ],
+          [
+            "coordinator-candidate",
+            159474,
+            true
+          ],
+          [
+            "relationships",
+            140422,
+            true
+          ],
+          [
+            "coordinator-proof",
+            12405,
+            true
+          ],
+          [
+            "review-proof",
+            20723,
+            true
+          ],
+          [
+            "render-plan",
+            16378,
+            true
+          ],
+          [
+            "canonical",
+            25937,
+            true
+          ],
+          [
+            "relationships",
+            6696,
+            true
+          ]
+        ]
+      },
+      "repeat": 272995,
+      "apply": {
+        "work": 809327,
+        "spans": [
+          [
+            "apply-reconstruction",
+            448817,
+            true
+          ],
+          [
+            "relationships",
+            434197,
+            true
+          ],
+          [
+            "geometry",
+            287685,
+            true
+          ],
+          [
+            "apply-proof",
+            20742,
+            true
+          ],
+          [
+            "canonical",
+            19242,
+            true
+          ],
+          [
+            "canonical",
+            130823,
+            true
+          ],
+          [
+            "relationships",
+            113877,
+            true
+          ],
+          [
+            "geometry",
+            70070,
+            true
+          ],
+          [
+            "render-plan",
+            16378,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    },
+    {
+      "buildings": 2048,
+      "inputSha256": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+      "method": "previewMove",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1
+      },
+      "entry": {
+        "review": {
+          "work": 2000000,
+          "indexReview": false,
+          "setup": null,
+          "spans": [
+            [
+              "review-candidate",
+              1991809,
+              false
+            ],
+            [
+              "relationships",
+              1933414,
+              false
+            ],
+            [
+              "geometry",
+              1933414,
+              false
+            ]
+          ]
+        },
+        "apply": null,
+        "refusal": "RESOURCE_EXHAUSTED"
+      },
+      "review": {
+        "work": 1173587,
+        "indexReview": true,
+        "setup": 2312750,
+        "spans": [
+          [
+            "review-candidate",
+            949420,
+            true
+          ],
+          [
+            "relationships",
+            891024,
+            true
+          ],
+          [
+            "geometry",
+            716279,
+            true
+          ],
+          [
+            "review-proof",
+            82739,
+            true
+          ],
+          [
+            "render-plan",
+            65530,
+            true
+          ],
+          [
+            "canonical",
+            75888,
+            true
+          ]
+        ]
+      },
+      "repeat": 1173587,
+      "apply": {
+        "work": 3238469,
+        "spans": [
+          [
+            "apply-reconstruction",
+            1795937,
+            true
+          ],
+          [
+            "relationships",
+            1737541,
+            true
+          ],
+          [
+            "geometry",
+            1151349,
+            true
+          ],
+          [
+            "apply-proof",
+            82758,
+            true
+          ],
+          [
+            "canonical",
+            75888,
+            true
+          ],
+          [
+            "canonical",
+            522557,
+            true
+          ],
+          [
+            "relationships",
+            455109,
+            true
+          ],
+          [
+            "geometry",
+            280358,
+            true
+          ],
+          [
+            "render-plan",
+            65530,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    },
+    {
+      "buildings": 2048,
+      "inputSha256": "7e040215dda0558b8d3dfeffd0c82e1a351aaaf90a91a64d66628f505226cb17",
+      "method": "previewCoordinated",
+      "request": {
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false,
+        "allowReconstruction": false
+      },
+      "effects": [
+        {
+          "id": "e:00000000000000000000000000000002:72",
+          "kind": "building",
+          "action": "translate"
+        },
+        {
+          "id": "e:00000000000000000000000000000002:73",
+          "kind": "accessPath",
+          "action": "reshape"
+        }
+      ],
+      "intent": {
+        "operation": "coordinated-move",
+        "targetId": "e:00000000000000000000000000000002:72",
+        "dx": 0,
+        "dy": 1,
+        "allowClearance": false
+      },
+      "entry": {
+        "review": {
+          "work": 1085857,
+          "indexReview": true,
+          "setup": 3119262,
+          "spans": [
+            [
+              "geometry",
+              713327,
+              true
+            ],
+            [
+              "relationships",
+              355889,
+              true
+            ],
+            [
+              "geometry",
+              181339,
+              true
+            ],
+            [
+              "review-candidate",
+              827970,
+              true
+            ],
+            [
+              "coordinator-candidate",
+              635826,
+              true
+            ],
+            [
+              "relationships",
+              560326,
+              true
+            ],
+            [
+              "coordinator-proof",
+              49461,
+              true
+            ],
+            [
+              "review-proof",
+              82739,
+              true
+            ],
+            [
+              "render-plan",
+              65530,
+              true
+            ],
+            [
+              "canonical",
+              101399,
+              true
+            ],
+            [
+              "relationships",
+              25512,
+              true
+            ]
+          ]
+        },
+        "apply": 3238469,
+        "refusal": null
+      },
+      "review": {
+        "work": 1085857,
+        "indexReview": true,
+        "setup": 3119262,
+        "spans": [
+          [
+            "geometry",
+            713327,
+            true
+          ],
+          [
+            "relationships",
+            355889,
+            true
+          ],
+          [
+            "geometry",
+            181339,
+            true
+          ],
+          [
+            "review-candidate",
+            827970,
+            true
+          ],
+          [
+            "coordinator-candidate",
+            635826,
+            true
+          ],
+          [
+            "relationships",
+            560326,
+            true
+          ],
+          [
+            "coordinator-proof",
+            49461,
+            true
+          ],
+          [
+            "review-proof",
+            82739,
+            true
+          ],
+          [
+            "render-plan",
+            65530,
+            true
+          ],
+          [
+            "canonical",
+            101399,
+            true
+          ],
+          [
+            "relationships",
+            25512,
+            true
+          ]
+        ]
+      },
+      "repeat": 1085849,
+      "apply": {
+        "work": 3238469,
+        "spans": [
+          [
+            "apply-reconstruction",
+            1795937,
+            true
+          ],
+          [
+            "relationships",
+            1737541,
+            true
+          ],
+          [
+            "geometry",
+            1151349,
+            true
+          ],
+          [
+            "apply-proof",
+            82758,
+            true
+          ],
+          [
+            "canonical",
+            75888,
+            true
+          ],
+          [
+            "canonical",
+            522557,
+            true
+          ],
+          [
+            "relationships",
+            455109,
+            true
+          ],
+          [
+            "geometry",
+            280358,
+            true
+          ],
+          [
+            "render-plan",
+            65530,
+            true
+          ]
+        ]
+      },
+      "replayed": true
+    }
+  ],
+  "mounted": [
+    "chromium 141.0.7390.37 b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "Refusals and recovery GEOMETRIC_CONFLICT GEOMETRIC_CONFLICT RELATIONSHIP_CONFLICT INVALID_INPUT CONSENT_REQUIRED STALE_REVIEW STALE_REVIEW STALE_REVIEW",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 73786 73786 202270",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 69559 69551 202270",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 293580 293580 808912",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 272999 272991 808912",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 1172754 1172754 3236806",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 1085853 1085845 3236806",
+    "firefox 153.0 b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "Refusals and recovery GEOMETRIC_CONFLICT GEOMETRIC_CONFLICT RELATIONSHIP_CONFLICT INVALID_INPUT CONSENT_REQUIRED STALE_REVIEW STALE_REVIEW STALE_REVIEW",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 73757 73757 202211",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 69549 69541 202211",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 293455 293455 808661",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 272912 272904 808661",
+    "translate-direct e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 1172245 1172245 3235787",
+    "translate e:00000000000000000000000000000002:72 e:00000000000000000000000000000002:73 1085631 1085623 3235787"
+  ],
+  "timing": [
+    {
+      "machine": {
+        "phase": "machine",
+        "engine": "chromium",
+        "kind": "direct",
+        "session": 0,
+        "version": "141.0.7390.37",
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "manifest": {
+          "source": null,
+          "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+          "bytes": 2149173,
+          "stage": "NW-09 development preview"
+        },
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cores": 9,
+        "os": "6.18.64",
+        "totalmem": 10451398656,
+        "free": 6036865024,
+        "load": [
+          7,
+          2.08,
+          1.06
+        ],
+        "at": "2026-12-12T17:47:40.535Z"
+      },
+      "startup": {
+        "phase": "startup",
+        "dpr": 1,
+        "driver": 721.7921280000003,
+        "navigation": 639.3999999994412,
+        "heap": 11900000,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "plan": {
+        "phase": "plan",
+        "input": "bdefbd1a4391c949808fd2e97c2218ac28dc3f8c62a1288aa56d3dc520c0882d",
+        "plan": {
+          "q": {
+            "operation": "translate-direct",
+            "targetId": "e:00000000000000000000000000000002:9998",
+            "dx": 0,
+            "dy": 1
+          },
+          "approved": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:9999"
+          ],
+          "camera": {
+            "x": 607,
+            "y": 2416,
+            "zoom": 4
+          },
+          "order": [
+            "import",
+            "select",
+            "preview",
+            "apply",
+            "verify"
+          ]
+        },
+        "actions": "d1470a77e1d5e15dd67bf21f7fad1efce67f2b1e34f5c6ac20528e5f28b901f5"
+      },
+      "end": {
+        "phase": "end",
+        "at": "2026-12-12T17:49:20.532Z",
+        "free": 4284207104,
+        "load": [
+          9.27,
+          4.15,
+          1.9
+        ]
+      },
+      "columns": [
+        "phase",
+        "index",
+        "openMs",
+        "reviewHandlerMs",
+        "reviewTwoFramesMs",
+        "reviewDriverMs",
+        "applyHandlerMs",
+        "applyTwoFramesMs",
+        "applyDriverMs",
+        "reviewUnits",
+        "applyUnits"
+      ],
+      "trials": [
+        [
+          "cold",
+          -3,
+          2141.8,
+          1348.6,
+          1413,
+          1790.1,
+          1603,
+          1678.1,
+          1764.2,
+          1189088,
+          3244931
+        ],
+        [
+          "warmup",
+          -2,
+          1564.9,
+          850.1,
+          879,
+          985.6,
+          875.6,
+          892.5,
+          956,
+          1189088,
+          3244931
+        ],
+        [
+          "warmup",
+          -1,
+          1516.6,
+          896.4,
+          918.2,
+          1019.9,
+          1063.9,
+          1098.3,
+          1267.6,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          0,
+          1598.5,
+          1257.6,
+          1287.1,
+          1477.4,
+          1094.8,
+          1121.1,
+          1168.9,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          1,
+          1652.5,
+          840,
+          871,
+          964.6,
+          948.4,
+          978.6,
+          1016.5,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          2,
+          1575.5,
+          1235.7,
+          1271.4,
+          1327.7,
+          1044,
+          1066.1,
+          1202.1,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          3,
+          1626.7,
+          793.1,
+          814.1,
+          906.5,
+          1086,
+          1113.2,
+          1155.9,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          4,
+          1314.8,
+          1108.2,
+          1134.6,
+          1296.9,
+          805,
+          823.4,
+          926.1,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          5,
+          1786.5,
+          957.3,
+          982.5,
+          1064,
+          748.5,
+          769.2,
+          878.3,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          6,
+          1254.4,
+          890.5,
+          917.3,
+          975.6,
+          988.4,
+          1012.6,
+          1134.5,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          7,
+          1344.9,
+          618.8,
+          634.5,
+          700.1,
+          900.9,
+          978.9,
+          1082.6,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          8,
+          939.2,
+          840.5,
+          888.9,
+          965.9,
+          713.4,
+          737.4,
+          819.4,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          9,
+          957.4,
+          760.9,
+          786.5,
+          1027.2,
+          749.6,
+          767.4,
+          927.1,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          10,
+          2047.5,
+          1601.1,
+          1648.6,
+          1741.1,
+          1043.2,
+          1066.1,
+          1181.7,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          11,
+          1333.3,
+          1136.6,
+          1155.4,
+          1243.5,
+          1245.9,
+          1278.2,
+          1415,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          12,
+          1645.8,
+          911.7,
+          934.1,
+          992.5,
+          957.9,
+          977.9,
+          1077.9,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          13,
+          1181,
+          851,
+          876.8,
+          914.7,
+          839.5,
+          863,
+          939.9,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          14,
+          1420.2,
+          1192,
+          1214,
+          1318.6,
+          1022.9,
+          1050.4,
+          1095,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          15,
+          1626.1,
+          1105.5,
+          1134.1,
+          1328.6,
+          1092,
+          1117.9,
+          1217.1,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          16,
+          1581.6,
+          1066.4,
+          1095.8,
+          1170.1,
+          966,
+          991.6,
+          1094,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          17,
+          1402.1,
+          1026.2,
+          1056.4,
+          1201.7,
+          965.3,
+          1000,
+          1139.2,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          18,
+          1923.6,
+          1008,
+          1044.1,
+          1111,
+          928.7,
+          953.3,
+          1007.3,
+          1189088,
+          3244931
+        ],
+        [
+          "measured",
+          19,
+          1535.5,
+          1016.6,
+          1044.3,
+          1189.4,
+          1069.2,
+          1113.9,
+          1156.7,
+          1189088,
+          3244931
+        ]
+      ]
+    },
+    {
+      "machine": {
+        "phase": "machine",
+        "engine": "firefox",
+        "kind": "direct",
+        "session": 0,
+        "version": "153.0",
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "manifest": {
+          "source": null,
+          "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+          "bytes": 2149173,
+          "stage": "NW-09 development preview"
+        },
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cores": 9,
+        "os": "6.18.64",
+        "totalmem": 10451398656,
+        "free": 5876031488,
+        "load": [
+          7,
+          2.08,
+          1.06
+        ],
+        "at": "2026-12-12T17:47:41.127Z"
+      },
+      "startup": {
+        "phase": "startup",
+        "dpr": 1,
+        "driver": 1273.6502619999997,
+        "navigation": 1045,
+        "heap": null,
+        "renderer": null
+      },
+      "plan": {
+        "phase": "plan",
+        "input": "bdefbd1a4391c949808fd2e97c2218ac28dc3f8c62a1288aa56d3dc520c0882d",
+        "plan": {
+          "q": {
+            "operation": "translate-direct",
+            "targetId": "e:00000000000000000000000000000002:9998",
+            "dx": 0,
+            "dy": 1
+          },
+          "approved": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:9999"
+          ],
+          "camera": {
+            "x": 607,
+            "y": 2416,
+            "zoom": 4
+          },
+          "order": [
+            "import",
+            "select",
+            "preview",
+            "apply",
+            "verify"
+          ]
+        },
+        "actions": "d1470a77e1d5e15dd67bf21f7fad1efce67f2b1e34f5c6ac20528e5f28b901f5"
+      },
+      "end": {
+        "phase": "end",
+        "at": "2026-12-12T17:49:32.871Z",
+        "free": 4296364032,
+        "load": [
+          8.92,
+          4.24,
+          1.95
+        ]
+      },
+      "columns": [
+        "phase",
+        "index",
+        "openMs",
+        "reviewHandlerMs",
+        "reviewTwoFramesMs",
+        "reviewDriverMs",
+        "applyHandlerMs",
+        "applyTwoFramesMs",
+        "applyDriverMs",
+        "reviewUnits",
+        "applyUnits"
+      ],
+      "trials": [
+        [
+          "cold",
+          -3,
+          1168,
+          915,
+          936,
+          1082.3,
+          1060,
+          1074,
+          1249.6,
+          1188587,
+          3243928
+        ],
+        [
+          "warmup",
+          -2,
+          1143,
+          967,
+          973,
+          1088.9,
+          1289,
+          1295,
+          1409.9,
+          1188587,
+          3243928
+        ],
+        [
+          "warmup",
+          -1,
+          1498,
+          996,
+          1009,
+          1112.9,
+          1524,
+          1529,
+          1654.6,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          0,
+          2136,
+          1198,
+          1211,
+          1305.9,
+          1570,
+          1576,
+          1666.4,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          1,
+          1807,
+          1060,
+          1072,
+          1196.5,
+          1222,
+          1237,
+          1318.9,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          2,
+          1617,
+          1093,
+          1107,
+          1200.3,
+          1379,
+          1389,
+          1467.6,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          3,
+          1273,
+          759,
+          764,
+          842.3,
+          1213,
+          1226,
+          1302.3,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          4,
+          1922,
+          1437,
+          1445,
+          1554.8,
+          1528,
+          1535,
+          1651.8,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          5,
+          1886,
+          1547,
+          1564,
+          1663.1,
+          1519,
+          1524,
+          1602.5,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          6,
+          2204,
+          1105,
+          1117,
+          1232.7,
+          1210,
+          1225,
+          1300.3,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          7,
+          1358,
+          1090,
+          1095,
+          1364.2,
+          1783,
+          1796,
+          1877,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          8,
+          2209,
+          799,
+          810,
+          903.2,
+          1543,
+          1561,
+          1653.1,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          9,
+          1419,
+          1013,
+          1016,
+          1229.1,
+          1429,
+          1441,
+          1559.7,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          10,
+          1056,
+          853,
+          865,
+          948.5,
+          1305,
+          1312,
+          1393.9,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          11,
+          1378,
+          1174,
+          1181,
+          1302,
+          1613,
+          1662,
+          1755.6,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          12,
+          1570,
+          1110,
+          1127,
+          1216.5,
+          1461,
+          1485,
+          1581.8,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          13,
+          1325,
+          1153,
+          1165,
+          1240.8,
+          1735,
+          1745,
+          1830.3,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          14,
+          1754,
+          1282,
+          1294,
+          1397,
+          1558,
+          1567,
+          1684.2,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          15,
+          1239,
+          795,
+          812,
+          883.6,
+          1116,
+          1120,
+          1211.8,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          16,
+          1489,
+          966,
+          973,
+          1090.7,
+          1314,
+          1327,
+          1494,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          17,
+          1404,
+          1074,
+          1088,
+          1172,
+          755,
+          760,
+          863.3,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          18,
+          904,
+          1062,
+          1076,
+          1143.1,
+          1284,
+          1291,
+          1443.9,
+          1188587,
+          3243928
+        ],
+        [
+          "measured",
+          19,
+          1311,
+          883,
+          889,
+          994.2,
+          1035,
+          1045,
+          1134.2,
+          1188587,
+          3243928
+        ]
+      ]
+    },
+    {
+      "machine": {
+        "phase": "machine",
+        "engine": "chromium",
+        "kind": "edit",
+        "session": 0,
+        "version": "141.0.7390.37",
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "manifest": {
+          "source": null,
+          "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+          "bytes": 2149173,
+          "stage": "NW-09 development preview"
+        },
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cores": 9,
+        "os": "6.18.64",
+        "totalmem": 10451398656,
+        "free": 5259747328,
+        "load": [
+          9.72,
+          4.49,
+          2.05
+        ],
+        "at": "2026-12-12T17:49:35.244Z"
+      },
+      "startup": {
+        "phase": "startup",
+        "dpr": 1,
+        "driver": 793.1241960000002,
+        "navigation": 690.0999999996275,
+        "heap": 11200000,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "plan": {
+        "phase": "plan",
+        "input": "bdefbd1a4391c949808fd2e97c2218ac28dc3f8c62a1288aa56d3dc520c0882d",
+        "plan": {
+          "q": {
+            "targetId": "e:00000000000000000000000000000002:9998",
+            "dx": 0,
+            "dy": 1,
+            "allowClearance": false,
+            "allowReconstruction": false
+          },
+          "approved": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:9999"
+          ],
+          "camera": {
+            "x": 607,
+            "y": 2416,
+            "zoom": 4
+          },
+          "order": [
+            "import",
+            "select",
+            "preview",
+            "apply",
+            "verify"
+          ]
+        },
+        "actions": "c342146b5d24022045a05515a5fd44b48cd69db32a25c6654a3eb5f98835ee69"
+      },
+      "end": {
+        "phase": "end",
+        "at": "2026-12-12T17:51:36.497Z",
+        "free": 7899799552,
+        "load": [
+          6.69,
+          5.68,
+          2.82
+        ]
+      },
+      "columns": [
+        "phase",
+        "index",
+        "openMs",
+        "reviewHandlerMs",
+        "reviewTwoFramesMs",
+        "reviewDriverMs",
+        "applyHandlerMs",
+        "applyTwoFramesMs",
+        "applyDriverMs",
+        "reviewUnits",
+        "applyUnits"
+      ],
+      "trials": [
+        [
+          "cold",
+          -3,
+          3729.5,
+          2873.6,
+          3027.7,
+          3740.2,
+          2389.3,
+          2477.3,
+          2633.1,
+          1152786,
+          3244931
+        ],
+        [
+          "warmup",
+          -2,
+          1530.7,
+          1886.4,
+          1921.5,
+          2148.5,
+          1480.3,
+          1512,
+          1588,
+          1152786,
+          3244931
+        ],
+        [
+          "warmup",
+          -1,
+          2077.5,
+          1790,
+          1829.8,
+          2106.2,
+          2041.3,
+          2073.5,
+          2153.6,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          0,
+          1910.4,
+          1675.5,
+          1710.4,
+          1883.8,
+          2352.2,
+          2381.8,
+          2463.8,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          1,
+          1881.5,
+          2091.1,
+          2129,
+          2380.1,
+          1654,
+          1739.9,
+          1833.4,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          2,
+          2154.8,
+          1353.6,
+          1378,
+          1466.3,
+          1068,
+          1089.4,
+          1210.1,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          3,
+          1885.4,
+          1376.4,
+          1406.3,
+          1487.3,
+          1611.3,
+          1680.8,
+          1854.5,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          4,
+          1751.9,
+          1444.3,
+          1481.8,
+          1591,
+          1299.6,
+          1326.9,
+          1391.6,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          5,
+          2516.2,
+          1727.5,
+          1760.5,
+          1868.3,
+          904.6,
+          925,
+          1094.4,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          6,
+          2111.4,
+          968.3,
+          998.8,
+          1082.4,
+          2085,
+          2105.5,
+          2387.9,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          7,
+          2393.1,
+          1738.2,
+          1765.7,
+          1847.4,
+          1260.9,
+          1291.9,
+          1391.6,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          8,
+          1456.8,
+          932.9,
+          955.7,
+          1041.6,
+          1162.7,
+          1182.7,
+          1240.1,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          9,
+          1018.8,
+          1566.9,
+          1596.9,
+          1698.1,
+          922.9,
+          949.4,
+          1013.2,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          10,
+          1453.7,
+          931,
+          956.2,
+          1052.4,
+          1238.1,
+          1255.7,
+          1362.7,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          11,
+          1053.5,
+          842,
+          859.7,
+          1005.3,
+          898.9,
+          916.7,
+          972,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          12,
+          1202.7,
+          1608,
+          1635.5,
+          1722.2,
+          1195.2,
+          1215.8,
+          1262.2,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          13,
+          1338.7,
+          1110.4,
+          1132.6,
+          1203.5,
+          1042.5,
+          1064.2,
+          1168.9,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          14,
+          1335.6,
+          984.5,
+          1010.1,
+          1086.5,
+          1417.8,
+          1434.2,
+          1489.9,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          15,
+          1104.3,
+          1004.6,
+          1022.3,
+          1098.1,
+          737.8,
+          754.4,
+          779.7,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          16,
+          1385.8,
+          716,
+          737.9,
+          802.6,
+          1311.1,
+          1331.7,
+          1382.9,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          17,
+          933.4,
+          1064,
+          1081.6,
+          1171.7,
+          802,
+          819.8,
+          893.8,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          18,
+          1293,
+          708.4,
+          728.6,
+          772.9,
+          827.5,
+          847.8,
+          944.8,
+          1152786,
+          3244931
+        ],
+        [
+          "measured",
+          19,
+          1017.9,
+          771.5,
+          788.6,
+          852.5,
+          806.9,
+          828.8,
+          930.9,
+          1152786,
+          3244931
+        ]
+      ]
+    },
+    {
+      "machine": {
+        "phase": "machine",
+        "engine": "firefox",
+        "kind": "edit",
+        "session": 0,
+        "version": "153.0",
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "manifest": {
+          "source": null,
+          "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+          "bytes": 2149173,
+          "stage": "NW-09 development preview"
+        },
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cores": 9,
+        "os": "6.18.64",
+        "totalmem": 10451398656,
+        "free": 5236805632,
+        "load": [
+          9.72,
+          4.49,
+          2.05
+        ],
+        "at": "2026-12-12T17:49:35.670Z"
+      },
+      "startup": {
+        "phase": "startup",
+        "dpr": 1,
+        "driver": 2508.2621449999997,
+        "navigation": 2050,
+        "heap": null,
+        "renderer": null
+      },
+      "plan": {
+        "phase": "plan",
+        "input": "bdefbd1a4391c949808fd2e97c2218ac28dc3f8c62a1288aa56d3dc520c0882d",
+        "plan": {
+          "q": {
+            "targetId": "e:00000000000000000000000000000002:9998",
+            "dx": 0,
+            "dy": 1,
+            "allowClearance": false,
+            "allowReconstruction": false
+          },
+          "approved": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:9999"
+          ],
+          "camera": {
+            "x": 607,
+            "y": 2416,
+            "zoom": 4
+          },
+          "order": [
+            "import",
+            "select",
+            "preview",
+            "apply",
+            "verify"
+          ]
+        },
+        "actions": "c342146b5d24022045a05515a5fd44b48cd69db32a25c6654a3eb5f98835ee69"
+      },
+      "end": {
+        "phase": "end",
+        "at": "2026-12-12T17:51:47.846Z",
+        "free": 8424497152,
+        "load": [
+          5.89,
+          5.54,
+          2.81
+        ]
+      },
+      "columns": [
+        "phase",
+        "index",
+        "openMs",
+        "reviewHandlerMs",
+        "reviewTwoFramesMs",
+        "reviewDriverMs",
+        "applyHandlerMs",
+        "applyTwoFramesMs",
+        "applyDriverMs",
+        "reviewUnits",
+        "applyUnits"
+      ],
+      "trials": [
+        [
+          "cold",
+          -3,
+          2211,
+          2282,
+          2316,
+          2909.7,
+          2837,
+          2849,
+          3013.5,
+          1153708,
+          3243928
+        ],
+        [
+          "warmup",
+          -2,
+          2376,
+          1246,
+          1262,
+          1344.4,
+          1974,
+          1986,
+          2069.4,
+          1153708,
+          3243928
+        ],
+        [
+          "warmup",
+          -1,
+          3486,
+          1726,
+          1731,
+          1861.3,
+          1536,
+          1566,
+          1659.9,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          0,
+          2413,
+          3954,
+          3977,
+          4167.3,
+          2246,
+          2274,
+          2866.3,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          1,
+          2380,
+          1772,
+          1787,
+          1895.7,
+          1738,
+          1761,
+          1929.1,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          2,
+          1846,
+          2379,
+          2392,
+          2555.1,
+          1388,
+          1407,
+          1513,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          3,
+          1709,
+          2108,
+          2113,
+          2232.9,
+          2191,
+          2217,
+          2330.4,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          4,
+          1474,
+          1942,
+          1951,
+          2078.9,
+          2065,
+          2104,
+          2525.3,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          5,
+          1934,
+          935,
+          952,
+          1029.3,
+          1191,
+          1274,
+          1451.7,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          6,
+          1191,
+          1656,
+          1673,
+          1741.8,
+          1178,
+          1197,
+          1277.2,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          7,
+          1423,
+          1997,
+          2013,
+          2095.8,
+          1934,
+          1944,
+          2051.2,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          8,
+          1225,
+          1584,
+          1592,
+          1709.3,
+          1476,
+          1493,
+          1565.1,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          9,
+          1113,
+          1806,
+          1815,
+          1909,
+          905,
+          909,
+          1016.2,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          10,
+          1132,
+          1443,
+          1460,
+          1548.7,
+          920,
+          927,
+          981.4,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          11,
+          1392,
+          860,
+          864,
+          942.3,
+          1580,
+          1607,
+          1742.2,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          12,
+          1287,
+          951,
+          963,
+          1066.3,
+          1282,
+          1296,
+          1353.1,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          13,
+          973,
+          1210,
+          1248,
+          1315.2,
+          815,
+          831,
+          899.3,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          14,
+          1513,
+          891,
+          897,
+          986.2,
+          1361,
+          1377,
+          1444.1,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          15,
+          1178,
+          958,
+          964,
+          1128.7,
+          916,
+          929,
+          979.9,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          16,
+          1007,
+          907,
+          913,
+          977.6,
+          1017,
+          1032,
+          1104.4,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          17,
+          1399,
+          830,
+          846,
+          916.4,
+          1155,
+          1163,
+          1230.1,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          18,
+          981,
+          1087,
+          1098,
+          1168.1,
+          1026,
+          1032,
+          1104.2,
+          1153708,
+          3243928
+        ],
+        [
+          "measured",
+          19,
+          1177,
+          814,
+          829,
+          906.7,
+          857,
+          862,
+          1058.5,
+          1153708,
+          3243928
+        ]
+      ]
+    }
+  ]
+}

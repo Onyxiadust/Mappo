@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mappostudio:canvas-appearance:1:rcv08a-review",
+  "$comment": "Canvas appearance with optional Royal Character fields. Semantic, contextual and archive admission are also required.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "mappo-canvas-state"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "requiredDomains": {
+      "const": [
+        "mappo.canvas-appearance/1"
+      ]
+    },
+    "defaults": {
+      "$ref": "#/$defs/city"
+    },
+    "regions": {
+      "type": "array",
+      "maxItems": 9216,
+      "items": {
+        "type": "object",
+        "properties": {
+          "regionId": {
+            "$ref": "#/$defs/entityId"
+          },
+          "settings": {
+            "$ref": "#/$defs/scoped"
+          }
+        },
+        "required": [
+          "regionId",
+          "settings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "objects": {
+      "type": "array",
+      "maxItems": 9216,
+      "items": {
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "$ref": "#/$defs/entityId"
+          },
+          "settings": {
+            "$ref": "#/$defs/objectSettings"
+          }
+        },
+        "required": [
+          "targetId",
+          "settings"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "formatVersion",
+    "requiredDomains",
+    "defaults",
+    "regions",
+    "objects"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "opaqueColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}ff$"
+    },
+    "entityId": {
+      "type": "string",
+      "pattern": "^e:[0-9a-f]{32}:[1-9][0-9]{0,15}$"
+    },
+    "ground": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "variation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "road": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "enum": [
+            "worn-stone",
+            "packed-earth"
+          ]
+        },
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "variation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rimColor": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "rimInsetMetres": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "bridge": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "variation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rimColor": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "rimInsetMetres": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "water": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "variation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bankColor": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "bankStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "roof": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "enum": [
+            "auto",
+            "flat",
+            "gabled",
+            "hipped"
+          ]
+        },
+        "material": {
+          "enum": [
+            "auto",
+            "tile",
+            "slate",
+            "thatch",
+            "stone"
+          ]
+        },
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "visualHeightMetres": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "lighting": {
+      "type": "object",
+      "properties": {
+        "directionDegrees": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "color": {
+          "$ref": "#/$defs/opaqueColor"
+        },
+        "shadows": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "surfaces": {
+      "type": "object",
+      "properties": {
+        "ground.background": {
+          "$ref": "#/$defs/ground"
+        },
+        "ground.settlement": {
+          "$ref": "#/$defs/ground"
+        },
+        "ground.region": {
+          "$ref": "#/$defs/ground"
+        },
+        "ground.parcel": {
+          "$ref": "#/$defs/ground"
+        },
+        "road": {
+          "$ref": "#/$defs/road"
+        },
+        "path": {
+          "$ref": "#/$defs/road"
+        },
+        "water.river": {
+          "$ref": "#/$defs/water"
+        },
+        "water.lake": {
+          "$ref": "#/$defs/water"
+        },
+        "water.ocean": {
+          "$ref": "#/$defs/water"
+        },
+        "bridge.wood": {
+          "$ref": "#/$defs/bridge"
+        },
+        "bridge.stone": {
+          "$ref": "#/$defs/bridge"
+        },
+        "bridge.iron": {
+          "$ref": "#/$defs/bridge"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "scoped": {
+      "type": "object",
+      "properties": {
+        "surfaces": {
+          "$ref": "#/$defs/surfaces"
+        },
+        "roof": {
+          "$ref": "#/$defs/roof"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "city": {
+      "type": "object",
+      "properties": {
+        "surfaces": {
+          "$ref": "#/$defs/surfaces"
+        },
+        "roof": {
+          "$ref": "#/$defs/roof"
+        },
+        "lighting": {
+          "$ref": "#/$defs/lighting"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "character": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/opaqueColor"
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
+        "profile": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "enum": [
+                  "flat",
+                  "gabled",
+                  "hipped"
+                ]
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
+        "material": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "enum": [
+                  "tile",
+                  "slate",
+                  "thatch",
+                  "stone"
+                ]
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
+        "visualHeightMetres": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "variation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "influence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "objectSettings": {
+      "type": "object",
+      "properties": {
+        "surfaces": {
+          "$ref": "#/$defs/surfaces"
+        },
+        "roof": {
+          "$ref": "#/$defs/roof"
+        },
+        "character": {
+          "$ref": "#/$defs/character"
+        },
+        "generatedRoofFields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "profile",
+              "material",
+              "visualHeightMetres"
+            ]
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    }
+  }
+}

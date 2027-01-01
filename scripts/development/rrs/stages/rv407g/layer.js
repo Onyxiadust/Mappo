@@ -1,0 +1,29 @@
+ // The editor canvas retains its layout, pointer capture, and screen-space
+ // overlays. Place the existing map buffer beneath it for navigation only.
+ let cameraLayer=null,layerShown=false;
+ function dropCameraLayer(){
+  if(!cameraLayer)return;
+  cameraLayer.remove();
+  cameraLayer.replaceChildren();
+  cameraLayer=null;
+ }
+ function presentCameraLayer(image,x,y,scale,width,height){
+  const {surface,ratio}=image;
+  if(!canvas.isConnected||surface.ownerDocument!==doc||!win.CSS?.supports?.('transform','translate3d(0px,0px,0px)')||
+     surface.getContext('2d')?.isContextLost?.()||!(ratio>0&&scale>0))return false;
+  if(!cameraLayer){
+   cameraLayer=doc.createElement('div');
+   cameraLayer.className='nw-camera-layer';
+   cameraLayer.setAttribute('aria-hidden','true');
+   cameraLayer.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;contain:strict;width:'+width+'px;height:'+height+'px';
+   canvas.before(cameraLayer);
+  }
+  if(cameraLayer.style.width!==width+"px")cameraLayer.style.width=width+"px";
+  if(cameraLayer.style.height!==height+"px")cameraLayer.style.height=height+"px";
+  if(cameraLayer.firstChild!==surface)cameraLayer.replaceChildren(surface);
+  const transform='translate3d('+(-x*scale)+'px,'+(-y*scale)+'px,0) scale('+(scale/ratio)+')';
+  if(surface.style.transform!==transform)surface.style.transform=transform;
+  ctx.save();ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
+  layerShown=true;
+  return true;
+ }

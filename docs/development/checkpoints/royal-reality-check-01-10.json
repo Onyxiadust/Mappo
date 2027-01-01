@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "kind": "royal-reality-check-implementation",
+  "date": "2026-12-07 Pacific",
+  "parent": "4181456ab16afb16edb8e57ae33ad8b2f69e09a7",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "ownerApproval": "alright, approved, all green",
+  "goal": "Audit actual editing usability at2K; fix demonstrated bounded blockers rather than optimize benchmarks",
+  "tasks": [
+    {
+      "id": "01",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "02",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "03",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "04",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "05",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "06",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "07",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "08",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "09",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    },
+    {
+      "id": "10",
+      "implementation": "complete",
+      "hostedQualification": "pending"
+    }
+  ],
+  "artifact": {
+    "sha256": "d0588683fea4a1288431ae68a57ffd234d610cbabf7fb80c56d4d6334cf4241e",
+    "bytes": 1171577
+  },
+  "baselineQualification": {
+    "runId": "47903978450",
+    "tests": 907,
+    "files": 94,
+    "status": "success"
+  },
+  "defects": [
+    "2K direct and unified parcel move exhausted existing allowances",
+    "Focus during Review centered accepted rather than displayed proposed geometry"
+  ],
+  "localAcceptance": [
+    "22 actual2K editing trials",
+    "Copied parcel move rotate resize chain;8replays;branch/reopen",
+    "Fresh original-law decode of accepted2K parcel move",
+    "Pose locks preserved in both movement modes",
+    "Focus overlay regression;retired-root fallback",
+    "Existing59-law corpus passed",
+    "Compiled exact candidate former blockers and40-edit/64-replay protocol passed",
+    "All11 focused editor/reality tests passed"
+  ],
+  "hostedEvidence": "New two-browser actual-control and API receipts pending exact-head complete gate",
+  "limitsChanged": false,
+  "rectangleChanged": false,
+  "rollback": "Explicit revert to qualified4181456;pre-F rollback unchanged",
+  "nextAction": "Verify exact-head complete qualification;then owner hands-on usability review",
+  "mergeReleaseDeployment": false,
+  "testInventoryFiles": 95,
+  "firstSubmittedSource": "e24dfb368f83876f8a52188038a844de5b0c6b26",
+  "firstAttempt": {
+    "runId": "47910936170",
+    "status": "failed-node-browser-pending",
+    "failedShard": 8,
+    "cause": "Historical E build consumed current presentation modules; two original98940d4d hash assertions failed.",
+    "correction": "Freeze E presentation dependencies from the same original archived Git anchor as its engine. Keep all original tests/assertions and current playable bytes unchanged.",
+    "targetedValidation": "Both failing tests passed locally; exact playable seal verified unchanged."
+  },
+  "secondAttempt": {
+    "source": "936ba5df91ad4eaae3cc89ee3066ed91dfb7fc96",
+    "runId": "47911869013",
+    "status": "failed",
+    "nodeShardsPassed": 16,
+    "browserFailures": [
+      "current-api-firefox",
+      "current-api-chromium"
+    ],
+    "cause": "New chain producer compared archive-reopened projects using raw JSON object-key order. Exact compiled public API reproduces Chain reopen differs even though full deep value equality passes.",
+    "correction": "Portable producer compares every value with sorted object keys, retaining array order except existing explicit entity/relation archive sorting. Add exact compiled API regression plus coordinate and missing-relation corruption rejection.",
+    "playableChanged": false,
+    "qualification": "pending corrected exact head"
+  },
+  "thirdAttempt": {
+    "source": "4a14c750c8e0c5f98fddad4e1d879f37e918a583",
+    "runId": "47914191049",
+    "status": "failed",
+    "nodeShardsPassed": 16,
+    "cause": "New camera probe used default public export workspace, which does not contain the live mounted editor camera. Both browsers refused Invalid mounted camera frame before mouse selection.",
+    "correction": "Extract and reuse the existing actual Save-button camera serializer; intercept download transport only and restore hooks in finally. Use it for frame, pan, zoom and pending-Review focus observations. Retain invalid-camera rejection.",
+    "validation": "All6 Reality tests plus3 existing Fireproof tests pass locally; playable unchanged. Mounted acceptance still pending."
+  }
+}

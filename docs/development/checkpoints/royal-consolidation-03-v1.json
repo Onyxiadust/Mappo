@@ -1,0 +1,48 @@
+{
+  "checkpointVersion": 1,
+  "project": "MappoStudio",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "datePacific": "2026-12-24",
+  "milestone": "RCO-03",
+  "branch": "feature/new-world-native-foundation",
+  "source": "09bf4802d06791925ef13eab1246653d3fbb6b73",
+  "previous": "royal-consolidation-02-v1.json",
+  "status": "Local private source build. No engine pin, schema, hosted check, deployment or release change.",
+  "private": {
+    "path": "artifacts/consolidation-elevation/MappoStudio-RCO-03-private.html",
+    "bytes": 3960705,
+    "sha256": "f371ca4bf6fe041883f80ee18fc2fca3108ca56d84abe64576a72974d86ce40b"
+  },
+  "historicalElevation": "89151978a8c54f15734175351d4c6f825a3a07023070f7383b3aaaabbfca74d4",
+  "orderedBody": "595d267844d1bf6e03a23eadc8c5d7bfba47979cc594f906b211204bb460ffa5",
+  "restored": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a",
+  "restoredBytes": 4633316,
+  "native": "d95e6add0b178422319c502e2645d0809f1f75075b0d66183f4acbd43d5f10bb",
+  "rollback": "84e50b8eaa7383a0816fd8419ec86daa6c26a320015f0850dde45e68fd84d2d3",
+  "guide": "tests/rco03/README.md",
+  "paths": ["package.json","scripts/development/consolidation/","src/consolidation/elevation/","tests/rco03/","docs/development/checkpoints/royal-consolidation-03-v1.json"],
+  "pass": {
+    "mappedSections": 287,
+    "originalFiles": 45,
+    "protectedFilesTouchedByHistory": 20,
+    "protectedFilesModified": 0,
+    "providerModules": 72,
+    "declarationsAndInitializers": 221,
+    "orderedStatements": 2320,
+    "acceptedCases": 49,
+    "refusedCases": 32,
+    "textureViews": 18,
+    "identicalFullFramesPerBrowserAgainstREL16E": 12,
+    "browsers": ["Firefox 153.0","Chromium 158.0.8127.0"],
+    "workers": ["Mappo Placement","Mappo Generation Studio"],
+    "controls": 10
+  },
+  "limits": [
+    "REL-16E is the full-frame comparator. RRS-05 includes subsequent landscape and cache changes and is the edit, save and isolated terrain reference.",
+    "Extra Chromium test on the existing RRS-05 editor finds a 25-pixel difference between an edited slope and reopening it. Full interaction sequence passes RV4-07H and fails from RV4-07I. Shorter sequence first diverges at RV4-07J. Identical project and appearance. Preserve this exact test for RCO-06 before cutover.",
+    "Only private entry points use these modules. Layers assigned to RCO-04 onward and the separate Ground worker are outside this checkpoint."
+  ],
+  "revert": "Reverse only RCO-03.patch on the exact local checkpoint. The native build, prior pilot and historical preview retain their original identities.",
+  "next": "RCO-04 requires separate approval."
+}

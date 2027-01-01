@@ -1,0 +1,23 @@
+[
+  {
+    "triangles": 8,
+    "prepareMs": 0.638,
+    "pointMs": 0.0881,
+    "footprintMs": 0.5599,
+    "routeMs": 1.1597
+  },
+  {
+    "triangles": 32,
+    "prepareMs": 11.16,
+    "pointMs": 0.0815,
+    "footprintMs": 1.6067,
+    "routeMs": 4.6214
+  },
+  {
+    "triangles": 128,
+    "prepareMs": 160.202,
+    "pointMs": 0.2652,
+    "footprintMs": 10.8411,
+    "routeMs": 37.3688
+  }
+]

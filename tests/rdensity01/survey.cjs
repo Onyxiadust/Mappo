@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
+const {pathToFileURL}=require('node:url');
+const {sha}=require('../rco01/common.cjs');
+const [engine,file]=process.argv.slice(2);
+assert.equal(sha(fs.readFileSync(file)),require('./reference.json').sha256);
+(async()=>{
+ const b=await previewBrowser.launch(engine);
+ try{
+  const p=await b.newPage({offline:true,viewport:{width:1366,height:860}});
+  p.setDefaultTimeout(10000);
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});p.on('crash',()=>errors.push('crash'));
+  await p.goto(pathToFileURL(file).href);
+  await p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup')&&document.querySelector('#nw-map').dataset.rwMotion==='false');
+  const studio=p.locator('#nw-studio'),map=studio.locator('#earth-map');
+  const snapshot=()=>p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project.world);
+  const before=await snapshot();
+  const open=async()=>{await p.click('#nw-generation-studio');await map.waitFor()};
+  const el=id=>studio.locator('#earth-'+id);
+  const ready=()=>studio.locator('#earth-use:enabled').waitFor({timeout:30000});
+  await open();
+  const terrain={format:'mappo-mountain-preset',formatVersion:15,name:'Survey',seed:42,form:'flat',width:720,height:560,intensity:'medium',roughness:55,locked:false};
+  await el('file').setInputFiles({name:'terrain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(terrain))});
+  await ready();
+  await el('open-seeds').click();
+  const visible=()=>el('page-seeds').locator('input[type=number]:visible').evaluateAll(fields=>fields.map(e=>e.id));
+  assert.deepEqual(await visible(),['earth-seed']);
+  await el('find').click();
+  await el('found').click();
+  await ready();
+  assert.deepEqual(await visible(),['earth-town-seed']);
+  await el('town-seed').fill('12345');
+  await ready();
+  const download=p.waitForEvent('download');
+  await el('save').click();
+  assert.equal(JSON.parse(fs.readFileSync(await (await download).path(),'utf8')).founding.seed,12345);
+  await el('return').click();
+  assert.deepEqual(await visible(),['earth-seed']);
+  await el('close').click();
+  await studio.waitFor({state:'hidden'});
+  assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(errors,[]);
+  console.log('PASS',engine,'survey, first settlement seed, return to terrain');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -28,3 +28,13 @@ yarn-debug.log*
 yarn-error.log*
 
 # Deliberately NOT ignored: index.html, dist/, tests/fixtures/, docs/images/
+
+# Generated immutable historical-test link; never a maintained engine graph
+/src/native/inactive-2k
+
+# Local desktop packaging and disposable test profiles
+/desktop/out/
+/desktop/archives/
+/desktop/profiles/
+/desktop/*.zip
+/desktop/tests/__pycache__/

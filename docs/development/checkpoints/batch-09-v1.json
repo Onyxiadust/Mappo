@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "a64effbb23df54dbf57bfa343ce18445e6b41107",
+  "build": "435d093747a8aad95efbad1f797c17b96437f3bf1f93a720de666f2471a40465",
+  "baseline": "a3780596177526e9bb746762f37d9a709feb8146642a7d93a2c732eee3e8d7f9",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "7d9b15361a67a4b052c579c1c55730d7f500d6094819eda32aa4b5f476f86c80",
+    "scripts/development/preview-push-routing.mjs": "ba80ab13c8e74af5c998c770b0d57b46776d75fedabf4df238d12c3ee45d69ee",
+    "src/consolidation/landscape/editor/scatter.js": "5b2d4906c600bc94b81a2ac7dd7ddc91535f8679449b8ff9f3065eb8f5c5afdd",
+    "src/consolidation/landscape/forest/admission.js": "08f4f1e16dfdeefd6f091c04ce5063f1e20ac3db24c5365e21f22e7e038702d9",
+    "src/consolidation/landscape/forest/scatter.js": "c1014ab5473f11140e26d0eae52283f1e3287806eb3e5012f782173dc1156887",
+    "src/consolidation/landscape/forest/trees.js": "f2eb297f6b8971c715c4cfd7b2cc884f1bd43a45fb352073e2eb3d47dcd081b3",
+    "tests/batch03/history.cjs": "336c7f4fb8124dc01c085d51ea0578112b8daba1c8ab07d19d56bcbbff5296be",
+    "tests/batch09/README.md": "63eb0bdc44da3067c78695b69704772026b49a9e3e2dde3108ec685ac27dc721",
+    "tests/batch09/browser.cjs": "ea25b1e789d3029e48c3b019c1db935eeff9ed98c0b30cb51b936ebebe171da8",
+    "tests/batch09/native.json": "cd082d518f9c95a163ea5d3c3ff8274255cb3fe3f9bbd3278461b955104a118c",
+    "tests/batch09/reference.json": "6e63cd49cba3a748bcacd769c1d721acc5cb6fa3e40f3dca04d5e1d6337c86ef",
+    "tests/batch09/world.cjs": "d57d4bd22a43501565c9fc4c890a3897bcb0b96c24eb544ffe859e3abed7e1d4",
+    "tests/current-preview.json": "935752ff9aca6b5cc3a5f79c0d1b6c69e3be5931723720c738043dfb7c787125",
+    "tests/rco08/README.md": "12ddfc1e3f2eb746cd2c3476cf076e7a84e0c1e19a75916636f4342c837c2d39",
+    "tests/rco08/ci.sh": "0f5bb409477f324f064e7486bb8f53aa6819e4964527b547f7735128b2a56b6b",
+    "tests/rdg04/README.md": "052a9003615a186edf9321c2defe0d9bd55f3634331d19b422e0130b5ffaf618",
+    "tests/rdg04/routing.test.mjs": "cbef195dba48ca566cc30fcc20a27b6e327f25b3c8ad86af80690c79bfb86c09",
+    "tests/rdg05/README.md": "58028b742a266b0f105e01479cad3bd12c8a0763e69245bf416d4d4969958d66",
+    "tests/rdg05/evidence.test.mjs": "f96e8830ad2bac5e31370d1318f18f2699ff078284d8365115440ea16c7441a0"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "0492069403dac928d2e768fe7a648bdcbae8afb8644a9049d6937d335ac2cd83",
+    "sourceAndTests": 616,
+    "cases": [
+      "GEN-08",
+      "UI-04",
+      "UI-05",
+      "UI-18"
+    ],
+    "tests": {
+      "controls": 38,
+      "history": 6,
+      "props": 6,
+      "groves": 4,
+      "storage": 5
+    }
+  },
+  "milestone": "BATCH-09",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 09 · Make planting repeatable and faithful to controls",
+  "persistenceChanged": false,
+  "scope": [
+    "Retain the Studio seed rule verified on the original replay. Stabilize newly persisted companion coordinates and turns before their first use as woodland parents.",
+    "Face new brush spruces north, retaining authored decorations. Limit brush scale to the existing 5.4 m radius and refuse oversized requests during Review."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch09/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch09/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch09/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Four independent seed-42 worlds in each browser agreed on 988 plants. Changing the vegetation seed to 43 produced 1462 plants. Studio reset at 35% and 70% passed.",
+    "Firefox and Chromium agreed on the original and converted Aurelis and Wildmere files to 1 mm. Earlier edited copies retained exact origins, removed sites, saved spruce turns and moved ferns.",
+    "All five brush spruces faced north. Radius, minimum spacing, refused Review, Redo retention, reopen and worker checks passed. Updated measured history fixture from 2012 to 1978 bytes and verified actual charges across eviction.",
+    "The package reproduces both the editor and receipt byte for byte."
+  ],
+  "limits": [
+    "Automatic understory on first conversion of a raw grove can differ from the previous build. Existing saved coordinates and RDG-07 key interpretation are unchanged.",
+    "Studio and editor vegetation layers match. Whole-frame diagnostics differ. No hosted qualification or GitHub push."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-09-source-and-tests.zip": {
+      "sha256": "c509fc260e141ba9c785f824dae228bb013399399ac54029b42ea82b91d364ff",
+      "bytes": 3018001
+    },
+    "MappoStudio-BATCH-09.html": {
+      "sha256": "435d093747a8aad95efbad1f797c17b96437f3bf1f93a720de666f2471a40465",
+      "bytes": 4663930
+    }
+  }
+}

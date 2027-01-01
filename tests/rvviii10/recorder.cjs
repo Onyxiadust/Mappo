@@ -1,0 +1,75 @@
+'use strict';
+// Exercise the verified recorder with a controllable foreground clock. Only
+// the UI, animation scheduler and browser storage are test doubles.
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {sha,script}=require('../rco01/common.cjs');
+const html=fs.readFileSync(process.argv[2]);assert.equal(sha(html),require('./reference.json').sha256);
+const {source}=script(html.toString());
+const code=source.slice(source.indexOf('function watchStorage('),source.indexOf('function watchPanel('))+
+ source.slice(source.indexOf('const royalWatch=(()=>'),source.indexOf('})();',source.indexOf('const royalWatch=(()=>'))+5);
+assert(code.includes('return api;'));
+const factory=new Function('doc','win','host','watchPanel','nwLedgerMeasure','canvas','camera','lastSize',code+';return royalWatch;');
+const data=new Map(),storage={setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),getItem:k=>data.get(k)};
+const key='mappo.royal-watch.v1';
+function create(use=storage,real=false){
+ let now=0,frame,handle=0,report,change,store;
+ const doc={hidden:false,addEventListener:(k,f)=>events[k]=f},events={};
+ const win={navigator:{userAgent:'Chrome/151.0.0.0'},innerHeight:800,innerWidth:1280,localStorage:use,
+  requestAnimationFrame:f=>{frame=f;return ++handle},cancelAnimationFrame:()=>frame=null,queueMicrotask:f=>f(),
+  setTimeout:()=>1,clearTimeout(){},performance:{now:real?()=>performance.now():()=>now},
+  addEventListener:doc.addEventListener};
+ const watch=factory(doc,win,{view:()=>null},(s,c,r)=>{store=s;report=r;change=c;return ()=>{}},{},{},null,null);
+ return {watch,store,report,events,change,doc,frame:()=>frame?.(),advance:n=>now+=n,step(n){now+=n;frame?.()}};
+}
+const a=create();for(const ms of [19,20,49,50,99,100,249,250,499,500,999,1000])a.step(ms);
+assert.deepEqual(a.report().frameCounts,[2,2,2,2,2,1]);assert.equal(a.report().incidents.length,9);
+a.doc.hidden=true;a.events.visibilitychange();a.step(9999);a.doc.hidden=false;a.events.visibilitychange();a.step(17);
+assert.equal(a.report().incidents.length,9);
+a.store.state.intensive=true;a.change();
+const x=a.watch.begin('review');a.advance(5);
+const y=a.watch.begin('geometry');a.advance(33);a.watch.end(y);a.advance(4);a.watch.end(x);a.step(18);
+const test=a.report().incidents.at(-1);
+assert.deepEqual(test.selfMs,{review:9,geometry:33});assert.equal(test.unaccountedMs,18);assert.equal(test.trace.length,3);
+for(let i=0;i<520;i++){a.watch.note('SecretLabel');a.watch.note('pan');a.step(110)}
+a.store.flush();
+const rows=a.report().incidents;assert.equal(rows.length,500);assert.equal(rows[0].index,30);assert.equal(rows.at(-1).index,529);
+assert.equal(data.size,26);
+assert.deepEqual(create().report().incidents,rows);
+const dirty=JSON.parse(data.get(key+'.0'));dirty[0].unwanted='SecretLabel';dirty[0].recent.push({action:'SecretLabel',agoMs:4});
+data.set(key+'.0',JSON.stringify(dirty));data.set(key+'.1','invalid');
+assert(!JSON.stringify(create().report()).includes('SecretLabel'));
+const blocked=create({getItem(){throw Error('denied')},setItem(){throw Error('quota')},removeItem(){throw Error('denied')}});
+blocked.step(500);blocked.store.flush();assert(!blocked.store.available());assert.equal(blocked.report().incidents.length,1);
+a.store.clear();assert.equal(data.size,1);assert.equal(create().report().incidents.length,0);
+console.log('PASS all thresholds, hidden pause, nested exclusive spans, 500-slot wrap, recovery, corrupted and blocked storage, clear');
+const probe=create();
+probe.watch.describe('artistic','review','navigate','access-move');
+probe.watch.route('motion');probe.watch.count('draftMotion');
+probe.advance(18);const part=probe.watch.begin('draft-replay');probe.advance(12);probe.watch.end(part);
+probe.step(30);probe.store.flush();
+const snapshot=create().report().incidents[0];
+assert.deepEqual(snapshot.render,{mode:'artistic',state:'review',stage:'navigate',path:'motion',edit:'move',beforeWorkMs:18,afterWorkMs:30});
+assert.equal(snapshot.cache.draftMotion,1);assert.equal(snapshot.unaccountedMs,48);
+const list=JSON.parse(data.get(key+'.0'));
+list[0].render.edit='SecretLabel';list[0].render.link='file:///private';list[0].render.inputDelayMs=-1;
+list[0].build='RWATCH-04';data.set(key+'.0',JSON.stringify(list));
+const prior=create().report().incidents[0];assert.equal(prior.build,'RWATCH-04');
+assert(!('inputDelayMs' in prior.render));assert(!('edit' in prior.render));assert(!('link' in prior.render));
+console.log('PASS render context, diagnostic boundaries, private fields excluded and previous build recovery');
+list[0].build='RVVII-10';data.set(key+'.0',JSON.stringify(list));
+const next=create();assert.equal(next.report().incidents[0].build,'RVVII-10');
+const stages=['elevation-grid','elevation-shade','elevation-mesh','elevation-contours','elevation-slope'];
+const counters=['elevationHit','elevationPromoted','elevationGuide','elevationReview','elevationCells','elevationReused'];
+const terrain=next.watch.begin('terrain');
+for(const name of stages){
+ const part=next.watch.begin(name);next.advance(11);next.watch.end(part);
+}
+next.advance(3);next.watch.end(terrain);
+for(const name of counters)next.watch.count(name,2);
+next.step(2);next.store.flush();
+const recovered=create().report().incidents.at(-1);
+assert.equal(recovered.build,'RVVIII-10');
+assert.equal(recovered.selfMs.terrain,3);assert.equal(recovered.unaccountedMs,2);
+for(const name of stages)assert.equal(recovered.selfMs[name],11);
+for(const name of counters)assert.equal(recovered.cache[name],2);
+console.log('PASS previous milestone recovery, exclusive elevation phases and all six counters');

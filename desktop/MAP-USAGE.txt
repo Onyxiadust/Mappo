@@ -1,0 +1,39 @@
+MappoStudio  |  Map usage license  |  1.0
+
+Can I sell my maps?
+
+Yes. You can sell finished maps on their own, deliver commissioned maps,
+print them in books, publish them in games, use them on virtual tabletops
+and run paid campaigns. You owe MappoStudio no royalties or credit for the
+uses covered here. You retain your rights in your own contributions.
+
+What does this cover?
+
+To the extent the MappoStudio publisher controls the rights, it grants you
+a worldwide, nonexclusive, perpetual, royalty-free license to use and adapt
+the built-in map artwork in your maps. This includes terrain, decorations,
+buildings, roads, textures, The Wild Kingdom colors and maps you make by
+adapting the included examples.
+
+You may copy, edit, display, publish, distribute and sell your finished
+maps, including PNG exports, alone or as part of other works. You can
+authorize clients, collaborators, printers and distributors to do the same
+with those maps. You may share editable project files to work together
+or deliver a map to a client.
+
+What stays separate?
+
+This permission does not cover extracting and reselling proprietary
+artwork separately, including as sprites, tiles, textures, stamps or asset
+packs. It does not license the software, the app icon, trademarks or the
+original sample files for separate redistribution. Do not imply endorsement.
+
+Existing permissions still apply. Material explicitly marked CC0, including
+Harbor Slate, Sunbaked Borough and Pine March, remains available under CC0
+even when used separately. See https://creativecommons.org/publicdomain/zero/1.0/.
+Nothing here limits rights you already have under law, in public domain
+material or under a separate license.
+
+Check the terms of fonts, images, maps and other content you import or get
+from others. You are responsible for any permissions those items require.
+For the licenses covering bundled software, see THIRD-PARTY-NOTICES.txt.

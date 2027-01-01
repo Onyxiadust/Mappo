@@ -1,0 +1,905 @@
+{
+  "builds": [
+    "9b70d93185b09938c657cde36411e57c4b83b0defbe18fcc6088e146e2558146",
+    "d8b05d7dc187657554f150f39f7cd7cc343336fb1af59d61a4a35cfee3e49b24"
+  ],
+  "rounds": 10,
+  "results": [
+    {
+      "engine": "chromium",
+      "id": "capital",
+      "dpr": 1,
+      "input": "3f8994be2277a6c22101001e97cbcac4a6d86cb9b77aa8f004dd4030131a0e03",
+      "version": "141.0.7390.0",
+      "png": "80880e0daabbbb1effa4c742e351b82dfed459eba972acb9ab558db24874812f",
+      "measurements": [
+        {
+          "p50": 226.20000000018626,
+          "p95": 448.69999999925494,
+          "frame95": 309.70000000018626,
+          "settle95": 368.70000000018626,
+          "peakPixels": 2035072,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 32.09999999962747,
+          "p95": 294,
+          "frame95": 272.19999999925494,
+          "settle95": 535,
+          "peakPixels": 2035072,
+          "peakHeap": 10600000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "capital",
+      "dpr": 2,
+      "input": "3f8994be2277a6c22101001e97cbcac4a6d86cb9b77aa8f004dd4030131a0e03",
+      "version": "141.0.7390.0",
+      "png": "3ae3d469484d3966af98365b002ccd50ecee6b6edc8cca98ab967e69ff8ddd71",
+      "measurements": [
+        {
+          "p50": 338,
+          "p95": 1168,
+          "frame95": 1098.7999999998137,
+          "settle95": 490.79999999981374,
+          "peakPixels": 7391872,
+          "peakHeap": 11200000
+        },
+        {
+          "p50": 31.59999999962747,
+          "p95": 789.7999999998137,
+          "frame95": 612.1000000005588,
+          "settle95": 877.1000000005588,
+          "peakPixels": 7391872,
+          "peakHeap": 10000000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "hamlet",
+      "dpr": 1,
+      "input": "9b327f10467906f50958a2f7853f9b1b317812a1f0536a26216d2eb15a581151",
+      "version": "141.0.7390.0",
+      "png": "f6277e0bb5238ba7cd654880127758f4259d606b0be8b743b8c6bc598a2eeef9",
+      "measurements": [
+        {
+          "p50": 33.5,
+          "p95": 66.09999999962747,
+          "frame95": 35.5,
+          "settle95": 53.59999999962747,
+          "peakPixels": 2903808,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 34.89999999944121,
+          "p95": 84.09999999962747,
+          "frame95": 52.59999999962747,
+          "settle95": 173.79999999981374,
+          "peakPixels": 2903808,
+          "peakHeap": 10000000
+        }
+      ],
+      "goal": true,
+      "investigate": true
+    },
+    {
+      "engine": "chromium",
+      "id": "hamlet",
+      "dpr": 2,
+      "input": "9b327f10467906f50958a2f7853f9b1b317812a1f0536a26216d2eb15a581151",
+      "version": "141.0.7390.0",
+      "png": "9b9957e8450e9094398e125a27347d20563bcfd4a655e8ea0b1bc502b4db5726",
+      "measurements": [
+        {
+          "p50": 96,
+          "p95": 190.29999999981374,
+          "frame95": 123.70000000018626,
+          "settle95": 177.20000000018626,
+          "peakPixels": 10939008,
+          "peakHeap": 10600000
+        },
+        {
+          "p50": 18.299999999813735,
+          "p95": 130.79999999981374,
+          "frame95": 111.6000000005588,
+          "settle95": 269.09999999962747,
+          "peakPixels": 10939008,
+          "peakHeap": 11200000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "township",
+      "dpr": 1,
+      "input": "e3ec2fc7279c014d430eebb7911b1d9e52d80558d0b587c6a4a0eefb682e2524",
+      "version": "141.0.7390.0",
+      "png": "f5aafa4be26473b0e8bbbe6b963f3453afe8ade25108d3396a3cbfbacfe67881",
+      "measurements": [
+        {
+          "p50": 36.299999999813735,
+          "p95": 72.8999999994412,
+          "frame95": 38.200000000186265,
+          "settle95": 58.5,
+          "peakPixels": 2901248,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 35.09999999962747,
+          "p95": 70.80000000074506,
+          "frame95": 42.799999999813735,
+          "settle95": 93.29999999981374,
+          "peakPixels": 2901248,
+          "peakHeap": 10000000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "township",
+      "dpr": 2,
+      "input": "e3ec2fc7279c014d430eebb7911b1d9e52d80558d0b587c6a4a0eefb682e2524",
+      "version": "141.0.7390.0",
+      "png": "11855eaddbf4bf5f77e38570c7270d3ceb167cdd7c088537632939de54273a10",
+      "measurements": [
+        {
+          "p50": 76.40000000037253,
+          "p95": 150.5,
+          "frame95": 96.20000000018626,
+          "settle95": 121,
+          "peakPixels": 10936448,
+          "peakHeap": 10600000
+        },
+        {
+          "p50": 20.5,
+          "p95": 105.3999999994412,
+          "frame95": 85.59999999962747,
+          "settle95": 230.40000000037253,
+          "peakPixels": 10936448,
+          "peakHeap": 10600000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "metropolis",
+      "dpr": 1,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "version": "141.0.7390.0",
+      "png": "e3edc0b83d48935db5fcc1c449a9fef42811b59d52d1e75e9812c610145ffdc3",
+      "measurements": [
+        {
+          "p50": 32.89999999944121,
+          "p95": 205.70000000018626,
+          "frame95": 171.40000000037253,
+          "settle95": 474.20000000018626,
+          "peakPixels": 1117696,
+          "peakHeap": 11200000
+        },
+        {
+          "p50": 31.700000000186265,
+          "p95": 75.90000000037253,
+          "frame95": 150.20000000018626,
+          "settle95": 484.40000000037253,
+          "peakPixels": 1117696,
+          "peakHeap": 10600000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "metropolis",
+      "dpr": 2,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "version": "141.0.7390.0",
+      "png": "689464c9c514aa3ef1080abc3198919fe3039863130b69a4881938f5338e5f44",
+      "measurements": [
+        {
+          "p50": 36,
+          "p95": 286.5,
+          "frame95": 224.09999999962747,
+          "settle95": 650.5,
+          "peakPixels": 3796096,
+          "peakHeap": 11200000
+        },
+        {
+          "p50": 35.40000000037253,
+          "p95": 113.79999999981374,
+          "frame95": 207.90000000037253,
+          "settle95": 629,
+          "peakPixels": 3796096,
+          "peakHeap": 10600000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "sparse",
+      "dpr": 1,
+      "input": "7c0c52b85854a276f07c2dcf1e84762f635e147540edb6eb03abe7bc24728ca3",
+      "version": "141.0.7390.0",
+      "png": "b08698d50f70d326d4d077ae610457030da9b65559577ee307a74497a75854a1",
+      "measurements": [
+        {
+          "p50": 29.5,
+          "p95": 146.5,
+          "frame95": 62.799999999813735,
+          "settle95": 297.09999999962747,
+          "peakPixels": 1125888,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 27.300000000745058,
+          "p95": 64.79999999981374,
+          "frame95": 52.09999999962747,
+          "settle95": 248.20000000018626,
+          "peakPixels": 1125888,
+          "peakHeap": 10600000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "sparse",
+      "dpr": 2,
+      "input": "7c0c52b85854a276f07c2dcf1e84762f635e147540edb6eb03abe7bc24728ca3",
+      "version": "141.0.7390.0",
+      "png": "8c7e428c616cebbe8016a204560b1d317cd277ebabe27ce15a97b513a8e25801",
+      "measurements": [
+        {
+          "p50": 31.799999999813735,
+          "p95": 184.40000000037253,
+          "frame95": 77,
+          "settle95": 317.90000000037253,
+          "peakPixels": 3804288,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 30.100000000558794,
+          "p95": 91.6000000005588,
+          "frame95": 58.5,
+          "settle95": 350,
+          "peakPixels": 3804288,
+          "peakHeap": 11200000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "irregular",
+      "dpr": 1,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "version": "141.0.7390.0",
+      "png": "a57ea87e039e3bc24bc74eb7e8a3d899d69847c3e7318e6b42b97ecd2da05b70",
+      "measurements": [
+        {
+          "p50": 28.299999999813735,
+          "p95": 146.20000000018626,
+          "frame95": 63.299999999813735,
+          "settle95": 427.5,
+          "peakPixels": 1125888,
+          "peakHeap": 11200000
+        },
+        {
+          "p50": 27.5,
+          "p95": 73.1000000005588,
+          "frame95": 51.5,
+          "settle95": 276.79999999981374,
+          "peakPixels": 1125888,
+          "peakHeap": 11200000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "irregular",
+      "dpr": 2,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "version": "141.0.7390.0",
+      "png": "fdd2368a4c53ade42d11d156ad8b43bbb728017fe9a907530b485ad3cf2d2383",
+      "measurements": [
+        {
+          "p50": 32.59999999962747,
+          "p95": 179.09999999962747,
+          "frame95": 65.5,
+          "settle95": 340.79999999981374,
+          "peakPixels": 3804288,
+          "peakHeap": 11200000
+        },
+        {
+          "p50": 30.799999999813735,
+          "p95": 83.8999999994412,
+          "frame95": 55.60000000055879,
+          "settle95": 257.20000000018626,
+          "peakPixels": 3804288,
+          "peakHeap": 10000000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "connected",
+      "dpr": 1,
+      "input": "9675cf18b2f791b8c62c33bea3029e1a4e5bb72be196357cf0e2cec1f928a492",
+      "version": "141.0.7390.0",
+      "png": "92e5805d5be6f2c8c72949c3fbfa4b0ca826538742208fcf9407eb7dd4aeb60d",
+      "measurements": [
+        {
+          "p50": 29,
+          "p95": 134.70000000018626,
+          "frame95": 66.5,
+          "settle95": 287.59999999962747,
+          "peakPixels": 1125888,
+          "peakHeap": 10600000
+        },
+        {
+          "p50": 30.90000000037253,
+          "p95": 72.70000000018626,
+          "frame95": 49.200000000186265,
+          "settle95": 249.40000000037253,
+          "peakPixels": 1125888,
+          "peakHeap": 11900000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "connected",
+      "dpr": 2,
+      "input": "9675cf18b2f791b8c62c33bea3029e1a4e5bb72be196357cf0e2cec1f928a492",
+      "version": "141.0.7390.0",
+      "png": "8b8cb8db9d97b8e5f75a826402d48f0558b7ee1b1dfc2667c6dc8711c6aeeadc",
+      "measurements": [
+        {
+          "p50": 30.300000000745058,
+          "p95": 170.3999999994412,
+          "frame95": 65.20000000018626,
+          "settle95": 310.69999999925494,
+          "peakPixels": 3804288,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 30.100000000558794,
+          "p95": 95,
+          "frame95": 54.299999999813735,
+          "settle95": 313.40000000037253,
+          "peakPixels": 3804288,
+          "peakHeap": 10000000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "illustrated",
+      "dpr": 1,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "version": "141.0.7390.0",
+      "png": "2ddf231f339a47264a4f9b0117dc60a8018827ef725bb5e7e393d037b62443ad",
+      "measurements": [
+        {
+          "p50": 36.59999999962747,
+          "p95": 255.5,
+          "frame95": 125.19999999925494,
+          "settle95": 401.1000000005588,
+          "peakPixels": 2106324,
+          "peakHeap": 10000000
+        },
+        {
+          "p50": 36.799999999813735,
+          "p95": 91.5,
+          "frame95": 99.80000000074506,
+          "settle95": 469.90000000037253,
+          "peakPixels": 2106324,
+          "peakHeap": 11900000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "chromium",
+      "id": "illustrated",
+      "dpr": 2,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "version": "141.0.7390.0",
+      "png": "5244ab4d1c66cfda09fd185d3f997906827e31470ea60e38631a11de212bef5f",
+      "measurements": [
+        {
+          "p50": 34.700000000186265,
+          "p95": 342.5,
+          "frame95": 277.29999999981374,
+          "settle95": 540.4000000003725,
+          "peakPixels": 7463166,
+          "peakHeap": 11900000
+        },
+        {
+          "p50": 37.700000000186265,
+          "p95": 105.3999999994412,
+          "frame95": 248.79999999981374,
+          "settle95": 597.2000000001863,
+          "peakPixels": 7463166,
+          "peakHeap": 11200000
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "capital",
+      "dpr": 1,
+      "input": "3f8994be2277a6c22101001e97cbcac4a6d86cb9b77aa8f004dd4030131a0e03",
+      "version": "153.0",
+      "png": "89f98196dd079bad431f6f3e2178afc4345b995336272f296495ea074dbdb2ab",
+      "measurements": [
+        {
+          "p50": 137,
+          "p95": 245,
+          "frame95": 230,
+          "settle95": 234,
+          "peakPixels": 2066752,
+          "peakHeap": null
+        },
+        {
+          "p50": 39,
+          "p95": 125,
+          "frame95": 155,
+          "settle95": 528,
+          "peakPixels": 2066752,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "capital",
+      "dpr": 2,
+      "input": "3f8994be2277a6c22101001e97cbcac4a6d86cb9b77aa8f004dd4030131a0e03",
+      "version": "153.0",
+      "png": "bfac3d637f0282cd9a6c61195558dd395f5d382c2c45a8a80e8675b704fadb2f",
+      "measurements": [
+        {
+          "p50": 217,
+          "p95": 303,
+          "frame95": 301,
+          "settle95": 302,
+          "peakPixels": 7518592,
+          "peakHeap": null
+        },
+        {
+          "p50": 70,
+          "p95": 230,
+          "frame95": 226,
+          "settle95": 580,
+          "peakPixels": 7518592,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "hamlet",
+      "dpr": 1,
+      "input": "9b327f10467906f50958a2f7853f9b1b317812a1f0536a26216d2eb15a581151",
+      "version": "153.0",
+      "png": "1fb8b5da8ca045d45b956014b77ffee901b94bb8f99c1e03e02a5c5c5cf69141",
+      "measurements": [
+        {
+          "p50": 28,
+          "p95": 48,
+          "frame95": 33,
+          "settle95": 51,
+          "peakPixels": 2951328,
+          "peakHeap": null
+        },
+        {
+          "p50": 27,
+          "p95": 48,
+          "frame95": 35,
+          "settle95": 69,
+          "peakPixels": 2951328,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "hamlet",
+      "dpr": 2,
+      "input": "9b327f10467906f50958a2f7853f9b1b317812a1f0536a26216d2eb15a581151",
+      "version": "153.0",
+      "png": "e2a55a0bf7ec3b5b5473ce339deb65f4a3ae5d48f110c12ec454c69f27677c7f",
+      "measurements": [
+        {
+          "p50": 90,
+          "p95": 157,
+          "frame95": 154,
+          "settle95": 157,
+          "peakPixels": 11129088,
+          "peakHeap": null
+        },
+        {
+          "p50": 37,
+          "p95": 79,
+          "frame95": 81,
+          "settle95": 333,
+          "peakPixels": 11129088,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "township",
+      "dpr": 1,
+      "input": "e3ec2fc7279c014d430eebb7911b1d9e52d80558d0b587c6a4a0eefb682e2524",
+      "version": "153.0",
+      "png": "52ed8e775c40c738c0e27b80b98d6d2916efccdd982a3feb5c388e12b8fe0080",
+      "measurements": [
+        {
+          "p50": 36,
+          "p95": 54,
+          "frame95": 46,
+          "settle95": 54,
+          "peakPixels": 2948768,
+          "peakHeap": null
+        },
+        {
+          "p50": 35,
+          "p95": 49,
+          "frame95": 43,
+          "settle95": 206,
+          "peakPixels": 2948768,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "township",
+      "dpr": 2,
+      "input": "e3ec2fc7279c014d430eebb7911b1d9e52d80558d0b587c6a4a0eefb682e2524",
+      "version": "153.0",
+      "png": "3381c2d471bb73e768d0d143d5af03252788f72066480910be7099849d73527c",
+      "measurements": [
+        {
+          "p50": 90,
+          "p95": 129,
+          "frame95": 132,
+          "settle95": 167,
+          "peakPixels": 11126528,
+          "peakHeap": null
+        },
+        {
+          "p50": 38,
+          "p95": 80,
+          "frame95": 84,
+          "settle95": 327,
+          "peakPixels": 11126528,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "metropolis",
+      "dpr": 1,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "version": "153.0",
+      "png": "05243375615a29bab96b1ad20f2fd8079447a486e7e7190b109ef151576606d8",
+      "measurements": [
+        {
+          "p50": 62,
+          "p95": 94,
+          "frame95": 199,
+          "settle95": 563,
+          "peakPixels": 1133536,
+          "peakHeap": null
+        },
+        {
+          "p50": 60,
+          "p95": 98,
+          "frame95": 162,
+          "settle95": 567,
+          "peakPixels": 1133536,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "metropolis",
+      "dpr": 2,
+      "input": "39d94813e743bfbfc782a4356fb4819e121729278045134b5470be01f466882c",
+      "version": "153.0",
+      "png": "d24fbb11c11014ab37c1ab311babbd89c62dd596c7d02e3d9c636205ef3e6b90",
+      "measurements": [
+        {
+          "p50": 94,
+          "p95": 139,
+          "frame95": 242,
+          "settle95": 610,
+          "peakPixels": 3859456,
+          "peakHeap": null
+        },
+        {
+          "p50": 90,
+          "p95": 131,
+          "frame95": 205,
+          "settle95": 648,
+          "peakPixels": 3859456,
+          "peakHeap": null
+        }
+      ],
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "sparse",
+      "dpr": 1,
+      "input": "7c0c52b85854a276f07c2dcf1e84762f635e147540edb6eb03abe7bc24728ca3",
+      "version": "153.0",
+      "png": "b8db3fc30309a8dcef7b1f217108804f7245ea2204c6d2636a2660cc9156e134",
+      "measurements": [
+        {
+          "p50": 48,
+          "p95": 84,
+          "frame95": 117,
+          "settle95": 424,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        },
+        {
+          "p50": 50,
+          "p95": 80,
+          "frame95": 112,
+          "settle95": 546,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "sparse",
+      "dpr": 2,
+      "input": "7c0c52b85854a276f07c2dcf1e84762f635e147540edb6eb03abe7bc24728ca3",
+      "version": "153.0",
+      "png": "facf203b2255514ff0d7d543d7331e418f692f6c96e7fee801f228d5d675904a",
+      "measurements": [
+        {
+          "p50": 64,
+          "p95": 104,
+          "frame95": 144,
+          "settle95": 431,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        },
+        {
+          "p50": 65,
+          "p95": 98,
+          "frame95": 126,
+          "settle95": 487,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "irregular",
+      "dpr": 1,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "version": "153.0",
+      "png": "d7580b72d6e679e6464d1913aeb0fa19c1ffee53ecbec5763b82f3ba67c55f18",
+      "measurements": [
+        {
+          "p50": 49,
+          "p95": 77,
+          "frame95": 129,
+          "settle95": 503,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        },
+        {
+          "p50": 49,
+          "p95": 81,
+          "frame95": 102,
+          "settle95": 421,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "irregular",
+      "dpr": 2,
+      "input": "648ea682945bad3b35b276460e142e22d47164b23fbb9a92e5d76a7e1182ad88",
+      "version": "153.0",
+      "png": "792a70f6092046ef6f1922e76140a094f0ffd4ecdef35d83c545c78312e26c05",
+      "measurements": [
+        {
+          "p50": 70,
+          "p95": 115,
+          "frame95": 188,
+          "settle95": 517,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        },
+        {
+          "p50": 67,
+          "p95": 116,
+          "frame95": 144,
+          "settle95": 474,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        }
+      ],
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "connected",
+      "dpr": 1,
+      "input": "9675cf18b2f791b8c62c33bea3029e1a4e5bb72be196357cf0e2cec1f928a492",
+      "version": "153.0",
+      "png": "53e115c6b718a1f8cf177e89ea1db1e7fb59e988d55c774d05c8f2b33bc4f2b3",
+      "measurements": [
+        {
+          "p50": 52,
+          "p95": 78,
+          "frame95": 132,
+          "settle95": 374,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        },
+        {
+          "p50": 50,
+          "p95": 77,
+          "frame95": 108,
+          "settle95": 446,
+          "peakPixels": 1141728,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "connected",
+      "dpr": 2,
+      "input": "9675cf18b2f791b8c62c33bea3029e1a4e5bb72be196357cf0e2cec1f928a492",
+      "version": "153.0",
+      "png": "a72ad29e40c1219fd3cb59a055d2799c7c0d94d0eed28cefed77e2ba553fc834",
+      "measurements": [
+        {
+          "p50": 68,
+          "p95": 111,
+          "frame95": 143,
+          "settle95": 502,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        },
+        {
+          "p50": 65,
+          "p95": 113,
+          "frame95": 130,
+          "settle95": 482,
+          "peakPixels": 3867648,
+          "peakHeap": null
+        }
+      ],
+      "goal": false,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "illustrated",
+      "dpr": 1,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "version": "153.0",
+      "png": "b279fbac1096ec919032193629cf93a63c6e421a5e61ad9c43f068dffb685f71",
+      "measurements": [
+        {
+          "p50": 57,
+          "p95": 89,
+          "frame95": 128,
+          "settle95": 421,
+          "peakPixels": 2138004,
+          "peakHeap": null
+        },
+        {
+          "p50": 57,
+          "p95": 87,
+          "frame95": 141,
+          "settle95": 439,
+          "peakPixels": 2138004,
+          "peakHeap": null
+        }
+      ],
+      "goal": true,
+      "investigate": false
+    },
+    {
+      "engine": "firefox",
+      "id": "illustrated",
+      "dpr": 2,
+      "input": "6442e701f0aaeac56bc412424eea6cb32a3eaf54faef7a62e659574c76c83cd0",
+      "version": "153.0",
+      "png": "cb0b036500b17966990c902b3729d9d09698a8a293495d6638b19a427408a477",
+      "measurements": [
+        {
+          "p50": 78,
+          "p95": 136,
+          "frame95": 219,
+          "settle95": 510,
+          "peakPixels": 7589886,
+          "peakHeap": null
+        },
+        {
+          "p50": 75,
+          "p95": 115,
+          "frame95": 188,
+          "settle95": 642,
+          "peakPixels": 7589886,
+          "peakHeap": null
+        }
+      ],
+      "goal": false,
+      "investigate": false
+    }
+  ]
+}

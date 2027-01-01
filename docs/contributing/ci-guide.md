@@ -1,55 +1,61 @@
-# Mappo CI and Repository Hygiene
+# Testing the New World draft
 
-The required `Mappo CI` runs full validation on review-ready PRs, explicitly requested draft PRs, main pushes, merge groups and manual dispatch. Lightweight `Mappo Fast Checks` run on feature branch pushes without an exact-head PR full-CI owner. Superseded checks for the same PR/ref are canceled.
+Use the [current policy](ci-policy.md) and [routing guide](../../tests/rdg04/README.md) on `feature/new-world-native-foundation`. Keep [PR #165](https://github.com/Onyxiadust/Mappo/pull/165) in draft. **Chromium** is the supported standalone browser. An Electron packaging change also needs checks using the packaged application.
 
-## Request full CI without making a PR review-ready
+## Choose the artifact
 
-On an open draft PR, push a commit with `[full-ci]` in its message to run all twenty suite runners; use `[full-ci-benchmark]` to add heavy C7 performance and stale-draft checks. A normal commit returns a draft to Fast Checks. A marker on a branch without an open PR still gets Fast Checks until a PR is opened. Ready PRs always get full CI. The markers are case-insensitive and benchmark takes precedence. Manual dispatch remains available. The routing job and aggregate are lightweight support jobs, not extra regression suites. Draft status and the separate merge/release/Pages approvals are unchanged.
+| Target | Local verification | What the check covers |
+| --- | --- | --- |
+| Current editor | `npm run build:preview` and `npm run verify:preview` | [RST-17](../../tests/current-preview.json) in `artifacts/preview/` is also the desktop editor. |
+| Native editor | `npm run build` and `npm run verify` | The independent Schema 12 build in `artifacts/native-preview/` has its own coverage plan. |
+| Desktop | [Packaging and local checks](../../desktop/README.md) | Electron on Linux and Windows uses the verified current editor, verified input hashes, a restricted application archive and Chromium FFmpeg. |
+| Rust experiment | `npm run verify:trial -- --build` and [ROX playback](../../ROX-LOCAL.md) | Check the WASM payload, replay recorded calls and exercise the original and all three trial modes. |
+| Historical control | [RRS instructions](../../scripts/development/rrs/README.md) | Reproduce the 52 frozen stages, retain original digests and compare the current editor independently. |
 
-## Request a focused benchmark on a draft PR
+Use Node 24.24.0 and npm 11.21.3 for the preview, desktop and ROX. Native checks use Node 22.23.5 and npm 10.9.9. Use the [restoration workflow](../../.github/workflows/royal-restoration.yml) for history toolchains and Linux canvas package digests.
 
-Use `[benchmark-f4]` for the F4 building benchmark, `[benchmark-c7]` for the C7 road benchmark, or both tokens to run the two benchmark jobs in parallel. Normal Fast Checks still run. Each benchmark checks out the exact draft head, verifies standalone parity, uses the matching Playwright environment, and uploads its own diagnostic artifacts. No other regression suite runs for these markers alone. Full markers or a ready-for-review PR take precedence; ordinary full CI still runs F4 and the existing C7 correctness tests. These diagnostic results cannot replace the required full gate. A branch without an open PR gets normal Fast Checks until a PR opens.
+## Run locally
 
-## Twenty concurrent full CI test jobs
-
-| Runner | Responsibilities |
-| --- | --- |
-| Node shards 1–16 | Compile the exact offline standalone; execute measured file assignments under the native Node runner, check byte parity and retain per-file timing reports |
-| Browser desktop | 6 independent scripts |
-| Browser roads | 10 independent scripts |
-| Browser property | 11 independent scripts |
-| Browser integration | 10 independent scripts |
-
-All twenty regression jobs must pass. The unchanged required `Build, Node tests and browser QA` aggregate independently verifies all 16 same-run/attempt Node reports against the exact checkout and complete file inventory. Routing and aggregate are support jobs, not extra regression suites. Browser runners retain Playwright v1.56.1-noble, Chromium and Firefox, and all 37 scripts in the independently checked `scripts/browser-suites.json` manifest. Timings and actual executed file evidence are uploaded. The first Node shard produces the manual acceptance package and standalone artifacts. `npm test` remains the complete native local inventory; the two older npm shard commands below are historical/reference tools, not the hosted CI architecture. New files receive conservative estimated weights automatically; the live tracked inventory, not the historical timing snapshot, determines coverage. A pilot is not a mandatory full gate.
-
-
-H2 adds frozen 3A.2–3E.5 historical save migration and nonmutation tests to the Node matrix, plus real Chromium/Firefox Project-menu import, rejection and re-export for representative schemas in the desktop browser group. `npm run test:browser:h2` runs that focused browser suite.
-
-H4 adds real IndexedDB-backed browser recovery acceptance in both desktop browsers: two distinct Project-menu imports, successive saved snapshots, actual reload, explicit latest/previous restoration, preserved authored geometry, and portable download/reopen. Run `npm run test:browser:h4` for this focused test. Existing G4 and H2 tests provide cross-editor and historical-save gates, rather than duplicating them.
-
-Node and build do not need npm installation. For local testing:
+Check the [current preview guide](../../tests/rco08/README.md) for the Python and canvas dependencies. Install JavaScript Playwright from its own lock. Use a clean environment without executable overrides. The following Bash commands select only the headless Chromium shell.
 
 ```bash
-npm run build
-npm test
-npm run check
-npm run test:node:shard:1
-npm run test:node:shard:2
-npm run test:browser                 # after Playwright browser setup
-npm run test:browser:desktop
-npm run test:browser:g4
-npm run test:browser:h4                 # recovery across browser reloads
+set -euo pipefail
+deps="$PWD/scripts/development/native-browser-deps"
+npm ci --prefix "$deps" --include=dev --omit=optional --ignore-scripts --no-fund --no-audit
+export NODE_PATH="$deps/node_modules${NODE_PATH:+:$NODE_PATH}"
+node "$deps/node_modules/playwright/cli.js" install --only-shell chromium
 ```
 
-Browser setup: `npm install --no-save --no-package-lock playwright@1.56.1`; `npx playwright install chromium firefox` (with dependencies on Linux).
+For the hosted native and Rust jobs the [installer](../../scripts/development/native-browser-install.sh) uses a fresh destination and checks the complete Linux payloads for Chromium shell 1194 and FFmpeg 1011. Python preview tests use Playwright 1.62.0 with its own Chromium. Keep the two installations separate.
 
-## Artifacts and deployment
+Run focused tests first. For a routing change run these Node 22 checks, then reproduce the full proposed push range and inspect every scheduled case. Some tests need real symlinks on Linux.
 
-CI's first Node shard uploads the compiled `index.html` and matching `dist/mappo-<APP_VERSION>.html` (for H5, `dist/mappo-0.2.0.html`); each browser suite uploads independent screenshots and QA evidence, retained 14 days. G4 stores machine context and Small/Large draw and road preview results in `artifacts/g4/desktop-acceptance.json` / `.md`. Wall-clock results on shared CI hardware are comparative diagnostics, not physical-device measurements.
+```bash
+node scripts/development/velocity-catalog.mjs --check
+node --test tests/rdg04/*.test.mjs tests/rdg05/*.test.mjs tests/rf02/*.test.mjs tests/rf03/*.test.mjs
+node --test tests/native-security.test.js
+```
 
-CI uses `contents: read`; it never commits, tags or publishes. The separate `release.yml` is manual-only on `main` and rejects development versions, missing release notes, absent green CI for the exact commit, and existing immutable tags. Passing CI never publishes a release. The separate `pages.yml` uses **manual dispatch on main only**; merging a PR doesn't publish Pages. The optional heavy C7 browser benchmark is run only by selecting `run_c7_benchmark` on a manual Mappo CI dispatch using the `[full-ci-benchmark]` PR head commit marker, or using `[benchmark-c7]` on an ordinary draft PR.
+With the preview toolchain installed and a fresh destination, verify the portable export independently. Rebuild from the extracted archive as well if you deliver a ZIP.
 
-See [G4 acceptance](../history/0.2/workspace/g4-acceptance-report.md), [current roadmap](../plans/README.md) and [desktop implementation plan](../history/0.2/workspace/g1-g4-implementation-plan.md).
+```bash
+npm run build:preview
+npm run verify:preview
+name=$(node scripts/development/current-preview.cjs filename)
+npm run pack:preview -- ../fresh-preview
+(cd ../fresh-preview && npm run build:preview && npm run verify:preview)
+cmp "artifacts/preview/$name" "../fresh-preview/artifacts/preview/$name"
+cmp artifacts/preview/receipt.json ../fresh-preview/artifacts/preview/receipt.json
+```
 
+## Read the hosted results
 
-Ordinary Fast Checks adapt from one to sixteen Node runners using the selected file weights. A parallel run is only green when every selected shard and the focused completeness check pass. Neither light nor parallel focused evidence substitutes for full CI.
+- [Draft routing](../../.github/workflows/ci.yml) checks the candidate and draft state. The [push planner](../../scripts/development/native-push-routing.mjs) chooses the native route. Ordinary checks can escalate. Completed batches request `[native-batch]`.
+- [Native Qualification](../../.github/workflows/native-successor.yml) checks 33 Node shards and 86 Scout browser jobs. The first 32 and remaining 54 browser jobs follow the measured assignment order. The core receipts cover Scout, the current API and current blockers. Validate the combined report and the full set of supplemental results.
+- [Royal Restoration](../../.github/workflows/royal-restoration.yml) selects the [direct inventory](../../scripts/development/preview-push-routing.mjs). Full coverage includes seven history suites and 73 direct suites. Of the latter, 70 run against current inputs and three compare against frozen inputs. Check the platform jobs and their package identities when selected.
+- [Security Sentinel](../../.github/workflows/native-security-sentinel.yml) screens changed text, checks workflow safety and audits the two npm locks. Read the dependency findings even when the job passes.
+- [Royal Oxidation](../../.github/workflows/royal-oxidation.yml) runs when the isolated experiment, its shared sources, build inputs or behavioral checks change. Keep its proof separate from the default editor and desktop evidence.
+
+For every route, match the repository, commit, run, plan, artifact digests and applicable attempt. Reject missing, conflicting, skipped or stale work. [Retry rules](../../tests/rdg04/README.md) allow an unchanged job to count only with verified matching inputs. Keep the original failure and all attempt numbers. Confirm the standalone SHA-256 after copying.
+
+The [previous guide](https://github.com/Onyxiadust/Mappo/blob/f80869f9a104eb05b1380e06704a12f0c9880f4a/docs/contributing/ci-guide.md) records older CI names, markers and deployment procedures. Publication, activation, Grand and release actions each have separate approval gates.

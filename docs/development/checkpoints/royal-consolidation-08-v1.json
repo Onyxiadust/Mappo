@@ -1,0 +1,135 @@
+{
+  "milestone": "RCO-08",
+  "scope": "Local preview only",
+  "base": "09bf4802d06791925ef13eab1246653d3fbb6b73",
+  "previous": "royal-consolidation-07-v1.json",
+  "schema": 12,
+  "version": "0.4.0-dev",
+  "preview": {
+    "file": "artifacts/preview/MappoStudio-RCO-08.html",
+    "sha256": "c4ce3de48f1e5279bd4d27304b3944c320c74592e9f271e012eaca14b83ce09d",
+    "bytes": 4530731,
+    "inlineScripts": 1,
+    "body": "6fbbfce12a29bb3bf3f0f06a26bf82e559b89a2209512bd773d8a01742f1c71e",
+    "isolation": {
+      "staged": 568,
+      "htmlInputs": 0,
+      "readOnly": true
+    },
+    "historyApplications": 0
+  },
+  "historical": {
+    "stages": 52,
+    "sha256": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a",
+    "file": "artifacts/rrs/MappoStudio-RRS-05.html"
+  },
+  "declarations": {
+    "original": 2603,
+    "direct": 2629,
+    "identical": 2592,
+    "different": [
+      "streetPaint",
+      "nwCliffStamp",
+      "nwDrawNative",
+      "automaticGround",
+      "drawVerge",
+      "surveyParcelYards",
+      "nwCameraPresentation",
+      "nwDrawCameraFrame",
+      "r19Activity",
+      "nwMountEarth",
+      "nwMountPreview"
+    ],
+    "added": [
+      "paintWildDecoration",
+      "paintFortDecoration",
+      "paintRoyalDecoration",
+      "paintTradeDecoration",
+      "paintFarmDecoration",
+      "paintCivicDecoration",
+      "paintDailyDecoration",
+      "paintRoadsideDecoration",
+      "resolveGroundDetail",
+      "itemGroundDetail",
+      "yardClearance",
+      "createPlacementSpace",
+      "placeHousehold",
+      "placeStreetFurniture",
+      "placeFarmPlots",
+      "placeWoodlandEdges",
+      "placePublicAreas",
+      "placeWilderness",
+      "placeFreeDecorations",
+      "reserveSavedRows",
+      "placeYards",
+      "placeRoadside",
+      "placeHighlands",
+      "placeUndergrowth",
+      "placeShoreCompanions",
+      "highPassProject"
+    ]
+  },
+  "commands": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- NEW_DIRECTORY",
+    "npm run build:history",
+    "npm run verify:history"
+  ],
+  "qualification": "tests/rco08/README.md",
+  "beforeRepair": {
+    "file": "artifacts/preview/MappoStudio-RCO-08.html",
+    "sha256": "6b89ac9c3c79e1e705d96f3435d059370d88a0fd6c870eacb964d657991a8086",
+    "bytes": 4529564,
+    "inlineScripts": 1,
+    "body": "de8b1cc2d9545a1863e9e0a8479877cdcdf1bb4f4f78b5b295d08729a5590b96",
+    "isolation": {
+      "staged": 568,
+      "htmlInputs": 0,
+      "readOnly": true
+    },
+    "historyApplications": 0
+  },
+  "repair": {
+    "src/consolidation/editor/render/feedback.js": "c2d42c1a20db72c1ce116d79f03096fb080b9858590b65b71f0b080ce0d11a4a",
+    "src/consolidation/editor/redraw/present.js": "07611b7ff927fe30092cb583c36e0fe8da98b2d52f3f0330e886a180ef261f08"
+  },
+  "localAcceptance": {
+    "milestone": "RCO-08",
+    "scope": "Local preview only",
+    "date": "2026-12-24",
+    "candidate": "c4ce3de48f1e5279bd4d27304b3944c320c74592e9f271e012eaca14b83ce09d",
+    "authorizedBy": "Project owner",
+    "exceptions": [
+      [
+        "firefox",
+        "west",
+        "inclusive",
+        "switchMs",
+        "p95"
+      ],
+      [
+        "chromium",
+        "old",
+        "mixed",
+        "panSettleMs",
+        "p95"
+      ],
+      [
+        "firefox",
+        "west",
+        "matched",
+        "wheelDrawMs",
+        "p95"
+      ]
+    ],
+    "evidence": {
+      "qualification.json": "78e1667ce7c5a1d06a5320366ac76bb93ca26a5f88469442243d21c674b987e2",
+      "decision.json": "db175f2b1b216847576d7864534f630195bd64ea13651f240f6a00e3f8d03778",
+      "build-resources.json": "8614ff7e4e40a6ad27e5103b00de1984494729f1cff2d075423797298f70b6eb",
+      "A/receipt.json": "4093ee3909e19344c42272ca2f6499126566ca08dbad447cb70895046aff9f53",
+      "preview-inputs.json": "96d88ad20ba4b957d7a763c98e79f217019faa1bda07c7594335e0313c565088"
+    },
+    "disposition": "Accept exactly the three recorded p95 exceptions for this preview. Keep all thresholds and future checks unchanged."
+  }
+}

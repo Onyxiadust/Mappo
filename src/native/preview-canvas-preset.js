@@ -1,0 +1,8 @@
+import {NW_SHARED_CANVAS_PRESET_SCHEMA,nwSharedValidateCanvasPreset,nwSharedReadCanvasPreset,nwSharedWriteCanvasPreset,nwSharedExportCanvasPreset,nwSharedCanvasPresetFields,nwSharedPrepareCanvasPreset} from './engine/world-canvas-preset.js';
+export const NW_CANVAS_PRESET_SCHEMA=NW_SHARED_CANVAS_PRESET_SCHEMA;
+export const nwValidateCanvasPreset=nwSharedValidateCanvasPreset;
+export const nwReadCanvasPreset=nwSharedReadCanvasPreset;
+export const nwWriteCanvasPreset=nwSharedWriteCanvasPreset;
+export const nwExportCanvasPreset=nwSharedExportCanvasPreset;
+export const nwCanvasPresetFields=nwSharedCanvasPresetFields;
+export const nwPrepareCanvasPreset=nwSharedPrepareCanvasPreset;

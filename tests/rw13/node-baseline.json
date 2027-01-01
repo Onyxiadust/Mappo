@@ -1,0 +1,45 @@
+{
+  "sha256": "e9d585cd02cd2a6075c18c1d6341f6596be6c77ad8def636c42b1fd24aa4b737",
+  "baseline": true,
+  "results": {
+    "node": {
+      "hashes": {
+        "island": "f25c93d26b9165f1ee0389b506f9af5e0a6dca0fa9b0300cfb7b89cd2ad27b95",
+        "repeat": "f25c93d26b9165f1ee0389b506f9af5e0a6dca0fa9b0300cfb7b89cd2ad27b95",
+        "pan": "024a4738004e2c7b4839075c9b3aab5f32b09a3d759d37e57ff8c7464ff8818f",
+        "zoom": "87121c92728901ae9f8684f65aa8446fbea5c8b625caaa50d649d39701b654e1",
+        "world": "9114d3beb3760613467428103f8d1c484f405020e6db3a174dd31f34641ff730",
+        "style": "9246e07b250415918add068f5a3ce387399b0c18a17aa0fb774076dac7cdacb6",
+        "river": "afc56895ff9736c0c5665cad3d7570c528b0bb12025ad770d02dd5bcd7d24a4a",
+        "overlap": "8a510c7ceca47495245e016f796dfa7415e3f992a835b596c0a48533c4059f07",
+        "edge": "a407caa9c0f0fc6597093c4b330d48e01d32c2c778550625dbc60d378192ffb6",
+        "fractional": "ad72eb27f2f214c13b9347414d30da77dc9aa2db3513521f0d0f3954fd3dcfec",
+        "cascade": "cb02a47f5a70e5a4d2193f4d2bf112d1168dd66168f19d9c1919f4815cd252b2",
+        "plain": "a23a9104530ce7b7be7e06676151eb2e693677d648c408c103492acf3f181bcf",
+        "translated": "be9c75325aeb19081edeee57deac7cbb29ef01dadf1e9a0804011dfb27b77077",
+        "return": "f25c93d26b9165f1ee0389b506f9af5e0a6dca0fa9b0300cfb7b89cd2ad27b95"
+      },
+      "scratch": {
+        "island": 379904,
+        "repeat": 379904,
+        "pan": 379904,
+        "zoom": 379904,
+        "world": 379904,
+        "style": 379904,
+        "river": 379904,
+        "overlap": 379904,
+        "edge": 379904,
+        "fractional": 593600,
+        "cascade": 379904,
+        "plain": 379904,
+        "translated": 379904,
+        "return": 379904
+      },
+      "uniqueTiles": 22,
+      "retained": false,
+      "isolated": true,
+      "allocations": 22
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,534 @@
+{
+ "milliseconds": {
+  "tests/ci-node-timing.test.js": [
+   344,
+   375,
+   375
+  ],
+  "tests/native-assets.test.js": [
+   41411,
+   32342,
+   33400
+  ],
+  "tests/native-bridge-lifecycle-matrix.test.js": [
+   14819,
+   14886,
+   14730
+  ],
+  "tests/native-browser-tiers.test.js": [
+   77122,
+   65108,
+   73435
+  ],
+  "tests/native-current-engine.test.js": [
+   182066,
+   196974,
+   208872
+  ],
+  "tests/native-current-laws.test.js": [
+   196932,
+   116598,
+   195903
+  ],
+  "tests/native-editor-commands.test.js": [
+   35,
+   22,
+   26
+  ],
+  "tests/native-fireproof.test.js": [
+   24,
+   12,
+   12
+  ],
+  "tests/native-fluency-layouts.test.js": [
+   157449,
+   131402,
+   150469
+  ],
+  "tests/native-fluency-matrix.test.js": [
+   127176,
+   162428,
+   117919
+  ],
+  "tests/native-fluency-session.test.js": [
+   80048,
+   91924,
+   94935
+  ],
+  "tests/native-fluency.test.js": [
+   7676,
+   11481,
+   7487
+  ],
+  "tests/native-functional-assets-2k.test.js": [
+   85849,
+   107066,
+   89462
+  ],
+  "tests/native-hands-on.test.js": [
+   54744,
+   46455,
+   57207
+  ],
+  "tests/native-imagery.test.js": [
+   16996,
+   12604,
+   12582
+  ],
+  "tests/native-law-ii.test.js": [
+   934,
+   1440,
+   1273
+  ],
+  "tests/native-palette-rp10.test.js": [
+   32279,
+   36500,
+   37892
+  ],
+  "tests/native-palette.test.js": [
+   13070,
+   10654,
+   12990
+  ],
+  "tests/native-preview-diagnostics.test.js": [
+   103,
+   130,
+   106
+  ],
+  "tests/native-preview-handles.test.js": [
+   83,
+   155,
+   159
+  ],
+  "tests/native-preview.test.js": [
+   39454,
+   30423,
+   30242
+  ],
+  "tests/native-public-api-apply.test.js": [
+   40237,
+   59274,
+   39926
+  ],
+  "tests/native-public-api-copy.test.js": [
+   104611,
+   80017,
+   80261
+  ],
+  "tests/native-public-api-discovery.test.js": [
+   76718,
+   42300,
+   74692
+  ],
+  "tests/native-public-api-editor-profile.test.js": [
+   89865,
+   89449,
+   78659
+  ],
+  "tests/native-public-api-history-capacity.test.js": [
+   139434,
+   114430,
+   141161
+  ],
+  "tests/native-public-api-history.test.js": [
+   119025,
+   91820,
+   92397
+  ],
+  "tests/native-public-api-integration.test.js": [
+   122672,
+   167822,
+   116383
+  ],
+  "tests/native-public-api-locality.test.js": [
+   78491,
+   119903,
+   105243
+  ],
+  "tests/native-public-api-memory.test.js": [
+   11145,
+   13306,
+   11242
+  ],
+  "tests/native-public-api-native-two-k.test.js": [
+   141338,
+   223098,
+   194167
+  ],
+  "tests/native-public-api-performance-01.test.js": [
+   200345,
+   159465,
+   160979
+  ],
+  "tests/native-public-api-performance-02.test.js": [
+   164219,
+   163149,
+   148745
+  ],
+  "tests/native-public-api-performance-03.test.js": [
+   71476,
+   89694,
+   74006
+  ],
+  "tests/native-public-api-performance-04.test.js": [
+   47223,
+   72352,
+   63030
+  ],
+  "tests/native-public-api-performance-05.test.js": [
+   67141,
+   67024,
+   59763
+  ],
+  "tests/native-public-api-performance-06.test.js": [
+   68664,
+   55241,
+   68957
+  ],
+  "tests/native-public-api-performance-07.test.js": [
+   45874,
+   72282,
+   64789
+  ],
+  "tests/native-public-api-performance-08.test.js": [
+   43918,
+   54771,
+   45106
+  ],
+  "tests/native-public-api-performance-09.test.js": [
+   49004,
+   38026,
+   38554
+  ],
+  "tests/native-public-api-performance.test.js": [
+   34435,
+   39021,
+   41966
+  ],
+  "tests/native-public-api-roads.test.js": [
+   74136,
+   44381,
+   73579
+  ],
+  "tests/native-public-api-territory.test.js": [
+   64454,
+   48086,
+   49298
+  ],
+  "tests/native-public-api.test.js": [
+   3959,
+   5041,
+   4087
+  ],
+  "tests/native-reality-check.test.js": [
+   14076,
+   8338,
+   14419
+  ],
+  "tests/native-responsiveness.test.js": [
+   2729,
+   2208,
+   2772
+  ],
+  "tests/native-security.test.js": [
+   25,
+   33,
+   29
+  ],
+  "tests/native-successor-inventory.test.js": [
+   114,
+   74,
+   114
+  ],
+  "tests/native-successor-regression.test.js": [
+   157687,
+   155520,
+   142408
+  ],
+  "tests/native-town-generator.test.js": [
+   352,
+   292,
+   297
+  ],
+  "tests/native-useful-diagnostics.test.js": [
+   397,
+   383,
+   386
+  ],
+  "tests/native-waters.test.js": [
+   38002,
+   58601,
+   51774
+  ],
+  "tests/native-workbench.test.js": [
+   6855,
+   12606,
+   10481
+  ],
+  "tests/native-world-access-policy.test.js": [
+   169,
+   168,
+   157
+  ],
+  "tests/native-world-access-recovery-collection.test.js": [
+   333,
+   485,
+   419
+  ],
+  "tests/native-world-access-route-simplicity.test.js": [
+   1494,
+   1157,
+   1201
+  ],
+  "tests/native-world-access-service.test.js": [
+   360,
+   464,
+   407
+  ],
+  "tests/native-world-access-treasury.test.js": [
+   359,
+   295,
+   357
+  ],
+  "tests/native-world-access.test.js": [
+   140294,
+   172380,
+   145349
+  ],
+  "tests/native-world-archive.test.js": [
+   622,
+   649,
+   776
+  ],
+  "tests/native-world-authority.test.js": [
+   957,
+   766,
+   987
+  ],
+  "tests/native-world-cartography.test.js": [
+   127836,
+   72342,
+   127746
+  ],
+  "tests/native-world-clearance.test.js": [
+   686,
+   463,
+   552
+  ],
+  "tests/native-world-connectivity-policy.test.js": [
+   208,
+   226,
+   218
+  ],
+  "tests/native-world-coordinator.test.js": [
+   4628,
+   4290,
+   4003
+  ],
+  "tests/native-world-crossroads.test.js": [
+   331,
+   378,
+   390
+  ],
+  "tests/native-world-diagnostic.test.js": [
+   19,
+   36,
+   22
+  ],
+  "tests/native-world-displacement-large-2026.test.js": [
+   15,
+   10,
+   14
+  ],
+  "tests/native-world-displacement-large-42.test.js": [
+   7,
+   13,
+   8
+  ],
+  "tests/native-world-displacement-medium-2026.test.js": [
+   10,
+   9,
+   9
+  ],
+  "tests/native-world-displacement-medium-42.test.js": [
+   8,
+   16,
+   9
+  ],
+  "tests/native-world-displacement-small-2026.test.js": [
+   14,
+   14,
+   9
+  ],
+  "tests/native-world-displacement-support.test.js": [
+   1106,
+   1328,
+   1180
+  ],
+  "tests/native-world-facts.test.js": [
+   2312,
+   3939,
+   3878
+  ],
+  "tests/native-world-frontage-lifecycle.test.js": [
+   1336,
+   1645,
+   1383
+  ],
+  "tests/native-world-frontage.test.js": [
+   68568,
+   69176,
+   60601
+  ],
+  "tests/native-world-geometry.test.js": [
+   60515,
+   62532,
+   53698
+  ],
+  "tests/native-world-grand-qualification.test.js": [
+   811,
+   1029,
+   832
+  ],
+  "tests/native-world-group-clearance.test.js": [
+   288,
+   216,
+   309
+  ],
+  "tests/native-world-group-delta.test.js": [
+   231,
+   287,
+   306
+  ],
+  "tests/native-world-group-host.test.js": [
+   1881,
+   2842,
+   1813
+  ],
+  "tests/native-world-group-intent.test.js": [
+   182,
+   197,
+   248
+  ],
+  "tests/native-world-group-recovery.test.js": [
+   5523,
+   5710,
+   5082
+  ],
+  "tests/native-world-group-rotation.test.js": [
+   175,
+   174,
+   195
+  ],
+  "tests/native-world-group-translation.test.js": [
+   182,
+   93,
+   162
+  ],
+  "tests/native-world-land.test.js": [
+   739,
+   413,
+   718
+  ],
+  "tests/native-world-network-lifecycle.test.js": [
+   1849,
+   2120,
+   1618
+  ],
+  "tests/native-world-qualification-tiers.test.js": [
+   6,
+   11,
+   9
+  ],
+  "tests/native-world-relationships.test.js": [
+   56017,
+   79199,
+   70159
+  ],
+  "tests/native-world-road-edit.test.js": [
+   42348,
+   53164,
+   47447
+  ],
+  "tests/native-world-road-rotation.test.js": [
+   185,
+   154,
+   134
+  ],
+  "tests/native-world-rotated-entrance.test.js": [
+   77,
+   121,
+   92
+  ],
+  "tests/native-world-rotation-alternate.test.js": [
+   168,
+   199,
+   153
+  ],
+  "tests/native-world-rotation-clearance.test.js": [
+   119,
+   173,
+   162
+  ],
+  "tests/native-world-rotation-edit.test.js": [
+   256,
+   402,
+   242
+  ],
+  "tests/native-world-rotation-full-circle.test.js": [
+   4885,
+   5482,
+   6259
+  ],
+  "tests/native-world-rotation-movement.test.js": [
+   1097,
+   1347,
+   921
+  ],
+  "tests/native-world-rotation-recovery.test.js": [
+   2078,
+   2228,
+   2395
+  ],
+  "tests/native-world-rotation.test.js": [
+   44,
+   52,
+   59
+  ],
+  "tests/native-world-scale-recovery.test.js": [
+   3047,
+   2316,
+   3251
+  ],
+  "tests/native-world-scale.test.js": [
+   116,
+   83,
+   106
+  ],
+  "tests/native-world-structure.test.js": [
+   1257,
+   682,
+   832
+  ],
+  "tests/native-world-transform-lifecycle.test.js": [
+   1354,
+   1391,
+   1204
+  ],
+  "tests/native-world-transformation.test.js": [
+   1647,
+   1259,
+   1165
+  ],
+  "tests/native-world-vertices.test.js": [
+   739,
+   503,
+   531
+  ]
+ },
+ "runs": [
+  49042544810,
+  49044066611,
+  49045687847
+ ]
+}

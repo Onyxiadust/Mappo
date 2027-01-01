@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Royal Oxidation · MappoStudio</title>
+<link rel="icon" href="View/mark.svg" type="image/svg+xml">
+<style>
+:root{--paper:#f5f3eb;--ink:#162f30;--secondary:#4f6460;--evergreen:#115749;--gold:#e5ae55;--rule:#cbd2c8;--accent:#984520;font:16px/1.48 'Segoe UI',Arial,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,ol{margin:0}
+a{color:var(--evergreen);text-underline-offset:.18em}
+button,input{font:inherit}
+button,a{touch-action:manipulation}
+:focus-visible{outline:3px solid #d7762b;outline-offset:4px}
+header{background:#123636;color:#fff}
+.wrap{max-width:1240px;margin:auto;padding-left:clamp(18px,4vw,52px);padding-right:clamp(18px,4vw,52px)}
+.mast{display:flex;align-items:center;justify-content:space-between;padding-block:14px}
+.wordmark{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:650;letter-spacing:-.8px}
+.wordmark img{height:35px;width:35px}
+.mast small{color:#d5e8dc;font-size:13px;letter-spacing:.02em}
+.mast small:before{content:'';display:inline-block;width:7px;height:7px;background:#a9d5b7;border-radius:50%;margin:0 8px 2px 0}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-block:30px 24px}
+.overline{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:750;color:var(--accent)}
+h1,h2{font-family:Georgia,serif;font-weight:500}
+h1{font-size:clamp(38px,4.6vw,62px);line-height:1.13;letter-spacing:-.05em;margin-top:3px}
+.intro p:last-child{max-width:421px;color:var(--secondary);font-size:16px;padding-bottom:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.88fr) minmax(302px,1fr);gap:clamp(24px,3vw,42px);align-items:start}
+.compare{--split:40%;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;box-shadow:0 1px 1px #0d281f30;background:#ccba8a;aspect-ratio:1366/685}
+.compare>img,.route{position:absolute;display:block;width:100%;height:100%;inset:0;object-fit:cover;user-select:none;pointer-events:none}
+#first{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#split{cursor:ew-resize;position:absolute;width:100%;height:100%;inset:0;z-index:4;opacity:0;touch-action:pan-y;margin:0;appearance:none;background:transparent}
+#split::-webkit-slider-thumb{appearance:none;height:100%;width:1px}
+.compare:has(#split:focus-visible){outline:3px solid #d7762b;outline-offset:4px}
+.divider{position:absolute;top:0;bottom:0;width:3px;background:white;left:var(--split);transform:translateX(-50%);box-shadow:0 0 4px #13322f66}
+.divider span{background:white;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:39px;height:39px;border-radius:50%;box-shadow:0 2px 10px #13322f55;display:grid;place-items:center}
+.divider svg{width:23px;height:23px;stroke:var(--evergreen);fill:none;stroke-width:2}
+.route[hidden]{display:none}
+.route{filter:drop-shadow(0 2px 2px #15363270)}
+.maplabel{position:absolute;top:14px;background:#102f2ed9;color:white;border:1px solid #fff6;padding:4px 11px;border-radius:5px;letter-spacing:.02em;font-weight:600;font-size:13px}
+#left{left:14px}
+#right{right:14px}
+.maptools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 1px 15px;color:var(--secondary);font-size:13px}
+button{display:inline-flex;align-items:center;gap:6px;background:none;padding:3px 1px;border:none;color:var(--evergreen);font-weight:650;cursor:pointer}
+button:hover,a:hover{text-decoration:underline}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.choices{border-top:3px solid var(--evergreen);padding-top:15px}
+h2{font-size:29px;line-height:1.15;letter-spacing:-1px}
+.note{font-size:14px;color:var(--secondary);margin-top:8px}
+.links{display:grid;gap:0;margin-top:20px}
+.launch{display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;text-decoration:none;padding:14px 5px;min-height:77px;border-bottom:1px solid var(--rule);color:var(--ink)}
+.launch:hover{text-decoration:none;background:#e8ece2}
+.launch strong,.launch small{display:block}
+.launch strong{font-weight:650;letter-spacing:-.3px;font-size:17px;line-height:1.22}
+.launch small{font-size:13px;color:var(--secondary);margin-top:4px}
+.launch .glyph{display:grid;place-items:center;width:35px;height:35px;border:1px solid #9dafa5;border-radius:6px;font:600 12px/1 Consolas,monospace;color:var(--evergreen)}
+.arrow{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.feature{border-radius:8px;color:white;background:var(--evergreen);border:0;padding:16px;margin-bottom:5px}
+.feature:hover{background:#0b473c}
+.feature small{color:#d6ece4}
+.feature .glyph{color:#f9daa2;border-color:#e5be77}
+.instructions{border-top:1px solid var(--rule);padding-top:17px}
+ol{padding:9px 0 0 22px;font-size:15px}
+li{padding-left:5px;margin:5px 0}
+li::marker{font-weight:700;color:var(--accent)}
+strong,b{font-weight:650}
+.files{margin-top:16px;display:flex;flex-wrap:wrap;gap:9px 22px;font-size:14px}
+.files a{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.files svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+details{font-size:14px;color:var(--secondary);padding:16px 5px 0}
+summary{font-weight:650;color:var(--evergreen);cursor:pointer}
+details p{margin-top:9px}
+code{font-size:12px;overflow-wrap:anywhere}
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--rule);margin:26px 0 20px;padding:16px 0;color:var(--secondary);font-size:12px}
+@media (max-width:930px){.intro{align-items:flex-start;flex-direction:column;gap:8px}.intro p:last-child{max-width:660px}.layout{grid-template-columns:minmax(0,1.6fr) 304px}.launch small{font-size:12px}.maptools{flex-wrap:wrap}}
+@media (max-width:780px){.layout{grid-template-columns:1fr;gap:20px}.left{display:contents}.intro{padding:24px 0 20px}.choices{grid-row:2}.instructions{grid-row:3}.intro p:last-child{font-size:15px}.links{margin-top:15px}.maptools{padding-bottom:0}.mast small{font-size:12px}.launch{min-height:68px}.maplabel{font-size:11px;top:8px;padding:3px 6px}#left{left:8px}#right{right:8px}.foot{margin-top:20px}.overline{letter-spacing:1.6px}.maptools{gap:2px 12px}.wordmark{font-size:18px}.wordmark img{width:31px;height:31px}}
+@media (max-width:380px){.mast small span{display:none}.wordmark{gap:7px}.maptools{font-size:12px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</defs></svg>
+<header><div class="wrap mast">
+ <div class="wordmark"><img src="View/mark.svg" alt="">MappoStudio</div>
+ <small>Chromium <span>· Schema 12</span></small>
+</div></header>
+<main class="wrap">
+ <section class="intro" aria-labelledby="title">
+  <div><p class="overline">Local experiment &nbsp; / &nbsp; ROX-01</p><h1 id="title">Royal Oxidation</h1></div>
+  <p>Move one riverbank across a road and see the bridge it creates. Try the edit in Rust or JavaScript using the same two maps.</p>
+ </section>
+ <div class="layout">
+  <div class="left">
+   <figure>
+    <div class="compare" id="compare">
+     <img src="View/after.png" alt="The extended riverbank reaches the road beside the houses.">
+     <img src="View/before.png" alt="The original river stops short of the road." id="first">
+     <span class="maplabel" id="left">Before</span><span class="maplabel" id="right">After</span>
+     <div class="divider" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6m6-12 6 6-6 6"/></svg></span></div>
+     <svg class="route" id="route" viewBox="0 0 1366 685" hidden aria-hidden="true">
+      <path d="M683 342.5 755 192.5" fill="none" stroke="white" stroke-width="13" stroke-linecap="round"/>
+      <path d="M683 342.5 755 192.5" fill="none" stroke="#115749" stroke-width="7" stroke-dasharray="11 8"/>
+      <g fill="#113d38" stroke="white" stroke-width="5"><circle cx="683" cy="342.5" r="25"/><circle cx="755" cy="192.5" r="25"/></g>
+      <g font-family="Segoe UI, sans-serif" font-weight="700" font-size="28" text-anchor="middle" fill="white"><text x="683" y="352">1</text><text x="755" y="202">2</text></g>
+     </svg>
+     <input id="split" type="range" min="0" max="100" value="40" aria-label="Compare the two saved maps" aria-describedby="hint">
+    </div>
+    <figcaption class="maptools"><span id="hint">Drag the divider to compare the maps.</span>
+     <button id="path" aria-controls="route" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="m8 16 8-8"/></svg><span>Show drag path</span></button>
+    </figcaption>
+   </figure>
+   <section class="instructions" aria-labelledby="river">
+    <h2 id="river">Try the crossing</h2>
+    <ol>
+     <li>Open an editor. From <strong>File</strong>, open <strong>01 River crossing</strong> in the <strong>Maps</strong> folder.</li>
+     <li>Click the blue water near the middle of the map. Choose <strong>Edit banks</strong>.</li>
+     <li>Drag the upper-right corner of the water up to the narrow road. Use <strong>Show drag path</strong> above to see the two points.</li>
+     <li>Review the bridge, then choose <strong>Apply</strong>. Use <strong>Undo</strong> to go back, or open <strong>02 With bridge</strong> to inspect the saved result.</li>
+    </ol>
+    <div class="files">
+     <a href="Maps/01%20River%20crossing.mappo.json" download="01 River crossing.mappo.json"><svg aria-hidden="true"><use href="#download"/></svg>Before map</a>
+     <a href="Maps/02%20With%20bridge.mappo.json" download="02 With bridge.mappo.json"><svg aria-hidden="true"><use href="#download"/></svg>After map</a>
+    </div>
+   </section>
+  </div>
+  <aside class="choices" aria-labelledby="start">
+   <h2 id="start">Choose an editor</h2>
+   <p class="note">Each choice opens a fresh tab. Use the example maps or copies of your own files.</p>
+   <nav class="links" aria-label="Editor builds">
+    <a class="launch feature" data-mode="rust" target="_blank" rel="noopener" href="Editor/MappoStudio-ROX-01.html#rox=rust">
+     <span class="glyph" aria-hidden="true">RS</span><span><strong>Try Rust / WASM</strong><small>Requires the embedded module</small></span><svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
+    </a>
+    <a class="launch" data-mode="js" target="_blank" rel="noopener" href="Editor/MappoStudio-ROX-01.html#rox=js">
+     <span class="glyph" aria-hidden="true">JS</span><span><strong>Use JavaScript</strong><small>ROX-01 default · Rust disabled</small></span><svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
+    </a>
+    <a class="launch" data-mode="original" target="_blank" rel="noopener" href="Reference/MappoStudio-RST-17.html">
+     <span class="glyph" aria-hidden="true">17</span><span><strong>Open the standard editor</strong><small>RST-17 · reference build</small></span><svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
+    </a>
+    <a class="launch" data-mode="fallback" target="_blank" rel="noopener" href="Editor/MappoStudio-ROX-01.html#rox=fallback">
+     <span class="glyph" aria-hidden="true">↩</span><span><strong>Test fallback</strong><small>Simulate a load failure and use JS</small></span><svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
+    </a>
+   </nav>
+   <details><summary>What runs in Rust?</summary><p>Rust checks whether proposed yard decorations clear lot edges, roads, buildings and water. JavaScript picks final positions, handles bridges, draws the map and saves your work.</p>
+   <p>In the test, moving this corner 12 m east and 25 m north ran 367 Rust batches. To inspect your own run, enter <code>__ROX.stats()</code> in the browser console. The original editor has no counters.</p></details>
+  </aside>
+ </div>
+ <footer class="foot"><span>Two local maps · 462 parcels · 182 roads</span><span>Keep this file together with the Editor, Reference, Maps and View folders.</span></footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const split=byId('split');
+function show(){
+ const value=Number(split.value);
+ byId('compare').style.setProperty('--split',value+'%');
+ byId('left').hidden=value<20;
+ byId('right').hidden=value>80;
+ split.setAttribute('aria-valuetext',value+'% before, '+(100-value)+'% after');
+}
+split.addEventListener('input',show);
+show();
+byId('path').addEventListener('click',event=>{
+ const visible=event.currentTarget.getAttribute('aria-pressed')!=='true';
+ event.currentTarget.setAttribute('aria-pressed',visible);
+ event.currentTarget.querySelector('span').textContent=visible?'Hide drag path':'Show drag path';
+ byId('route').toggleAttribute('hidden',!visible);
+ if(visible){split.value=37;show()}
+});
+</script>
+</body>
+</html>

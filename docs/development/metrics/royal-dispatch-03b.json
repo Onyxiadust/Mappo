@@ -1,0 +1,643 @@
+{
+  "baseline": "b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756",
+  "prior": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+  "prototype": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+  "rows": {
+    "chromium direct": {
+      "raw": "d84e4939365aa4c77061febbf000f94df17c47955be182537d4fc4fb5b6c39c9",
+      "version": "141.0.7390.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 192.69999999925494,
+        "serialize": 52.899999998509884,
+        "characters": 4396277,
+        "load": 1677.6000000014901,
+        "workerLoad": 1665.8999999985099,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 1,
+          "compact": 0,
+          "full": 0,
+          "bytes": 3051520
+        }
+      },
+      "clockErrorMax": 1.11,
+      "A": {
+        "quiet": [
+          582.2,
+          810.1
+        ],
+        "varied": [
+          477.9,
+          897.8
+        ],
+        "frameGap": [
+          575.8,
+          805.4
+        ],
+        "wheel": [
+          628.5,
+          736.9
+        ],
+        "busy": [
+          653.6,
+          781.5
+        ],
+        "queue": [
+          546.2,
+          654.8
+        ]
+      },
+      "B": {
+        "quiet": [
+          480.8,
+          859.3
+        ],
+        "varied": [
+          589.2,
+          771.5
+        ],
+        "frameGap": [
+          143.2,
+          220.7
+        ],
+        "wheel": [
+          139.1,
+          248.8
+        ],
+        "busy": [
+          497.7,
+          765.3
+        ],
+        "queue": [
+          63.0,
+          177.7
+        ],
+        "quietCompute": 451.2,
+        "quietMessage": 0.8,
+        "quietDisplay": 27.6,
+        "variedCompute": 405.2,
+        "variedMessage": 0.6,
+        "variedDisplay": 168.6,
+        "early": 9
+      },
+      "C": {
+        "quiet": [
+          641.3,
+          1240.2
+        ],
+        "varied": [
+          535.8,
+          795.6
+        ],
+        "frameGap": [
+          130.5,
+          302.4
+        ],
+        "wheel": [
+          112.8,
+          177.3
+        ],
+        "busy": [
+          605.5,
+          891.7
+        ],
+        "queue": [
+          30.1,
+          47.9
+        ],
+        "quietCompute": 489.8,
+        "quietMessage": 0.6,
+        "quietDisplay": 138.2,
+        "variedCompute": 347.6,
+        "variedMessage": 0.9,
+        "variedDisplay": 146.6,
+        "early": 10
+      },
+      "partialRedraws": {
+        "quiet": 10,
+        "wheel": 9,
+        "varied": 10
+      }
+    },
+    "chromium edit": {
+      "raw": "b82a09fb8b8d7c7f82f0bd73f7f984098e5c870ba8033de0b0cf6dda6fe4aad9",
+      "version": "141.0.7390.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 193.30000000074506,
+        "serialize": 57.600000001490116,
+        "characters": 4396277,
+        "load": 1806.199999999255,
+        "workerLoad": 1791.7000000029802,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 1,
+          "compact": 0,
+          "full": 0,
+          "bytes": 3051520
+        }
+      },
+      "clockErrorMax": 1.52,
+      "A": {
+        "quiet": [
+          478.5,
+          1289.9
+        ],
+        "varied": [
+          480.5,
+          801.2
+        ],
+        "frameGap": [
+          473.2,
+          1286.3
+        ],
+        "wheel": [
+          594.4,
+          917.2
+        ],
+        "busy": [
+          625.0,
+          951.1
+        ],
+        "queue": [
+          512.3,
+          805.2
+        ]
+      },
+      "B": {
+        "quiet": [
+          357.2,
+          531.9
+        ],
+        "varied": [
+          507.2,
+          708.1
+        ],
+        "frameGap": [
+          164.6,
+          227.1
+        ],
+        "wheel": [
+          206.2,
+          378.6
+        ],
+        "busy": [
+          388.9,
+          690.9
+        ],
+        "queue": [
+          108.4,
+          245.3
+        ],
+        "quietCompute": 324.0,
+        "quietMessage": 0.5,
+        "quietDisplay": 30.2,
+        "variedCompute": 292.0,
+        "variedMessage": 0.5,
+        "variedDisplay": 178.7,
+        "early": 4
+      },
+      "C": {
+        "quiet": [
+          428.8,
+          474.6
+        ],
+        "varied": [
+          403.6,
+          507.9
+        ],
+        "frameGap": [
+          128.7,
+          171.8
+        ],
+        "wheel": [
+          154.6,
+          560.4
+        ],
+        "busy": [
+          618.1,
+          834.4
+        ],
+        "queue": [
+          23.9,
+          32.0
+        ],
+        "quietCompute": 288.5,
+        "quietMessage": 0.8,
+        "quietDisplay": 127.8,
+        "variedCompute": 280.2,
+        "variedMessage": 0.5,
+        "variedDisplay": 110.9,
+        "early": 7
+      },
+      "partialRedraws": {
+        "quiet": 10,
+        "wheel": 5,
+        "varied": 10
+      }
+    },
+    "firefox direct": {
+      "raw": "0aaa5333127477bc0549e21fc74bc530526499621f9465634056e094f93aa4b8",
+      "version": "153.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 185,
+        "serialize": 41,
+        "characters": 4396277,
+        "load": 1399,
+        "workerLoad": 1399,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 1,
+          "compact": 0,
+          "full": 0,
+          "bytes": 3102720
+        }
+      },
+      "clockErrorMax": 2.05,
+      "A": {
+        "quiet": [
+          555.0,
+          756
+        ],
+        "varied": [
+          637.0,
+          1088
+        ],
+        "frameGap": [
+          543.5,
+          747
+        ],
+        "wheel": [
+          817.5,
+          1311.3
+        ],
+        "busy": [
+          620.5,
+          1139
+        ],
+        "queue": [
+          723.5,
+          1171.3
+        ]
+      },
+      "B": {
+        "quiet": [
+          585.5,
+          908
+        ],
+        "varied": [
+          747.5,
+          974
+        ],
+        "frameGap": [
+          191.5,
+          485
+        ],
+        "wheel": [
+          219.2,
+          424.7
+        ],
+        "busy": [
+          610.5,
+          1238
+        ],
+        "queue": [
+          114.7,
+          274.7
+        ],
+        "quietCompute": 532.5,
+        "quietMessage": 1.0,
+        "quietDisplay": 34.0,
+        "variedCompute": 569.5,
+        "variedMessage": 1.0,
+        "variedDisplay": 171.0,
+        "early": 9
+      },
+      "C": {
+        "quiet": [
+          551.0,
+          706
+        ],
+        "varied": [
+          722.5,
+          1260
+        ],
+        "frameGap": [
+          121.5,
+          224
+        ],
+        "wheel": [
+          153.6,
+          806.4
+        ],
+        "busy": [
+          796.5,
+          1104
+        ],
+        "queue": [
+          16.4,
+          21.0
+        ],
+        "quietCompute": 417.5,
+        "quietMessage": 0.5,
+        "quietDisplay": 126.0,
+        "variedCompute": 540.5,
+        "variedMessage": 2.0,
+        "variedDisplay": 157.0,
+        "early": 9
+      },
+      "partialRedraws": {
+        "quiet": 10,
+        "wheel": 8,
+        "varied": 10
+      }
+    },
+    "firefox edit": {
+      "raw": "627a5fe54453cff0f08e9a7bdf03b8adfa576930ea0bafb1919d877db75d9688",
+      "version": "153.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 242,
+        "serialize": 82,
+        "characters": 4396277,
+        "load": 1227,
+        "workerLoad": 1227,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 1,
+          "compact": 0,
+          "full": 0,
+          "bytes": 3102720
+        }
+      },
+      "clockErrorMax": 1.78,
+      "A": {
+        "quiet": [
+          550.0,
+          962
+        ],
+        "varied": [
+          555.5,
+          1554
+        ],
+        "frameGap": [
+          536.0,
+          947
+        ],
+        "wheel": [
+          749.1,
+          1284.8
+        ],
+        "busy": [
+          575.0,
+          818
+        ],
+        "queue": [
+          644.6,
+          1082.8
+        ]
+      },
+      "B": {
+        "quiet": [
+          458.5,
+          811
+        ],
+        "varied": [
+          678.0,
+          839
+        ],
+        "frameGap": [
+          163.5,
+          349
+        ],
+        "wheel": [
+          145.6,
+          297.2
+        ],
+        "busy": [
+          558.5,
+          850
+        ],
+        "queue": [
+          52.9,
+          122.2
+        ],
+        "quietCompute": 427.0,
+        "quietMessage": 1.0,
+        "quietDisplay": 29.0,
+        "variedCompute": 435.0,
+        "variedMessage": 1.5,
+        "variedDisplay": 201.0,
+        "early": 9
+      },
+      "C": {
+        "quiet": [
+          597.0,
+          721
+        ],
+        "varied": [
+          543.5,
+          1014
+        ],
+        "frameGap": [
+          139.0,
+          332
+        ],
+        "wheel": [
+          146.3,
+          363.4
+        ],
+        "busy": [
+          704.0,
+          1272
+        ],
+        "queue": [
+          16.3,
+          24.3
+        ],
+        "quietCompute": 407.5,
+        "quietMessage": 1.0,
+        "quietDisplay": 138.5,
+        "variedCompute": 398.0,
+        "variedMessage": 0.5,
+        "variedDisplay": 159.5,
+        "early": 10
+      },
+      "partialRedraws": {
+        "quiet": 10,
+        "wheel": 8,
+        "varied": 10
+      }
+    }
+  },
+  "probes": [
+    {
+      "engine": "firefox",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "id": "A",
+      "peakRssKiB": 990928,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "firefox",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "id": "C",
+      "peakRssKiB": 1033188,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "firefox",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "pan-refusal",
+      "before": {
+        "x": 140,
+        "y": 0,
+        "zoom": 4.5
+      },
+      "after": {
+        "x": 132.22222222222223,
+        "y": 5.333333333333333,
+        "zoom": 4.5
+      }
+    },
+    {
+      "engine": "firefox",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "cancel-replace",
+      "ack": 57.18766600000163,
+      "replacementMs": 2110.4187280000006,
+      "stats": {
+        "state": "ready",
+        "dropped": 2,
+        "terminated": 2,
+        "completed": 6,
+        "hello": 242,
+        "serialize": 34,
+        "characters": 4396276,
+        "load": 817,
+        "workerLoad": 817,
+        "wait": 1036,
+        "roundTrip": 814,
+        "compute": 814,
+        "generation": 3,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 0,
+          "compact": 5,
+          "full": 0,
+          "rows": 2,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "engine": "firefox",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "session-replacement-blocked-startup-http-ready"
+    },
+    {
+      "engine": "chromium",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "id": "A",
+      "peakRssKiB": 642944,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "chromium",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "id": "C",
+      "peakRssKiB": 770328,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "chromium",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "pan-refusal",
+      "before": {
+        "x": 140,
+        "y": 0,
+        "zoom": 4.5
+      },
+      "after": {
+        "x": 132.22222222222223,
+        "y": 5.333333333333333,
+        "zoom": 4.5
+      }
+    },
+    {
+      "engine": "chromium",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "cancel-replace",
+      "ack": 91.7398119999998,
+      "replacementMs": 3064.905129999999,
+      "stats": {
+        "state": "ready",
+        "dropped": 2,
+        "terminated": 2,
+        "completed": 6,
+        "hello": 235.5,
+        "serialize": 50.70000000298023,
+        "characters": 4396276,
+        "load": 1303.7999999970198,
+        "workerLoad": 1291.800000000745,
+        "wait": 1541.2999999970198,
+        "roundTrip": 1282.1000000014901,
+        "compute": 1281.0999999977648,
+        "generation": 3,
+        "queued": false,
+        "display": {
+          "partial": 0,
+          "fullDraw": 0,
+          "captures": 0,
+          "compact": 5,
+          "full": 0,
+          "rows": 2,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "html": "2f19eb98f91ddf8a2400fc3f59a016748f42857aecd593598100b3219efea9a1",
+      "phase": "session-replacement-blocked-startup-http-ready"
+    }
+  ],
+  "visuals": {
+    "firefox": "f6584e3f3e8e3f8dd69853614a142b86dde9f64195f9335efc0336dfcc25ecaf",
+    "firefox artwork": "19a64c655b85a707736fe8ec1f46e31f6a0bfc298514ca39c63b475370c7a78c",
+    "chromium": "7d5e6da1d8e7bdb2f7dc611c174a9293a03d6275521ae2fe664b51b911322b6c",
+    "chromium artwork": "c3c6663afd65caadf8a15d2b1c96562a2589940a6cafa0a5e564c52f30569ba3"
+  }
+}

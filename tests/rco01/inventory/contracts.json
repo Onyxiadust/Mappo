@@ -1,0 +1,850 @@
+{
+  "REL-16E": {
+    "inputs": "Native plan, terrain bands, paths, road geometry, water, project records and commands",
+    "effects": "Changes schema validation, geometry admission, editor transactions, generated layouts, display and export",
+    "behavior": "Slope, landing and bridge geometry must agree between accepted edits, saved documents and rendered views",
+    "tests": [
+      "tests/rrs/rda17/persistence.cjs",
+      "tests/rrs/performance/rv4/cuts.cjs",
+      "tests/rrs/performance/rv5/compare-ink.cjs",
+      "tests/rrs/performance/picking.cjs"
+    ],
+    "overrides": "REL-16 and RDA extend the patched source. RV4 changes display costs and RV5 changes bridge feedback. These probes sample rendering and persistence and cannot certify every admission rule."
+  },
+  "rel16f1": {
+    "inputs": "Generated parcels, buildings, existing scatter and obstacle geometry",
+    "effects": "Builds a spatial grid and caches derived planting per plan",
+    "behavior": "Keep automatic plants in their owning yard and clear of houses, access routes, water and boundary holes",
+    "tests": [
+      "tests/rrs/residential.mjs",
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/browser/world.cjs"
+    ],
+    "overrides": "rel16f4a replaces the original drawing cache with editable yard models. RV4-02 adds reuse across compatible plans."
+  },
+  "rel16trees": {
+    "inputs": "Scatter appearance, camera, scale, tree shape and rotation",
+    "effects": "Generates reusable tree artwork and draws rotated instances",
+    "behavior": "Keep the correct species and orientation at different scales",
+    "tests": [
+      "tests/rrs/browser/world.cjs",
+      "tests/rrs/rda20/canopy.cjs"
+    ],
+    "overrides": "rel16style revises canopy rendering. RDA-15A and RDA-20 adjust woodland placement and displayed crown size."
+  },
+  "rel16f2": {
+    "inputs": "Parcel edges, vacant space, house seed and eligible garden types",
+    "effects": "Adds garden records to the yard survey and paints them before plants",
+    "behavior": "Preserve garden positions, ground orientation and spacing within generated lots",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/residential.mjs"
+    ],
+    "overrides": "rel16style replaces the garden painter. rel16f4a normalizes editable objects and RDA-02 expands garden variants."
+  },
+  "rel16style": {
+    "inputs": "Garden style, canopy design, sprite size and rotation",
+    "effects": "Changes garden tile resolution and reuse limits, tree shading and foliage texture",
+    "behavior": "Keep the garden tile and leaf artwork consistent between repeated draws and export",
+    "tests": [
+      "tests/rrs/browser/world.cjs",
+      "tests/rrs/rda20/canopy.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs"
+    ],
+    "overrides": "RDA-02 extends plant art. RV4-03B uses lower resolution during movement and RDA-20 tapers visible forest crowns."
+  },
+  "rel16f3": {
+    "inputs": "Parcel perimeter, path accesses, lot occupancy and seeded enclosure choice",
+    "effects": "Reserves boundary spans and emits fence and hedge records",
+    "behavior": "Leave approach gaps through fences while drawing boundary details behind other yard items",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/residential.mjs"
+    ],
+    "overrides": "rel16f4a adds yard editing. rda01b and rda01c add drawn lines, connections and gates. Matrix coverage is indirect."
+  },
+  "rel16f4a": {
+    "inputs": "Parcel canvas settings, relative coordinates, survey results, camera and editor selection",
+    "effects": "Registers yard records in the canvas schema and connects yard editing to the render pass",
+    "behavior": "Saved parcel contents replace automatic rows and remain associated with the parcel on reopen",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "rel16f4b extends the records and rel16f4c introduces independent decorations. RV5 revises selection and redraw."
+  },
+  "rel16f4b": {
+    "inputs": "Domestic item sizes and labels, building positions, available space and owner maps",
+    "effects": "Adds household object records and paints their individual shapes",
+    "behavior": "Keep household details out of the plant pass and preserve size, scale, orientation and parcel ownership",
+    "tests": [
+      "tests/rrs/residential.mjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda04 broadens household styles. rda12a replaces grouped placement and RDA-12B specializes household choices."
+  },
+  "rel16f4c": {
+    "inputs": "Selected kind, style and position, parcel anchors and top-level canvas decorations",
+    "effects": "Separates free-standing objects from parcel overrides and opens the placement menu",
+    "behavior": "Moving a manual item across parcel boundaries must not reroll unrelated lots",
+    "tests": [
+      "tests/rrs/edit.cjs",
+      "tests/rrs/shoreline.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda01a replaces the library UI. rda11 separates automatic landscape placement and explicit edits. RV4-02 reuses generated rows only."
+  },
+  "rda01a": {
+    "inputs": "Library entries, search aliases, preview image, style index and active tool",
+    "effects": "Builds thumbnails and passes the chosen style into creation and repeat placement",
+    "behavior": "Search and preview must select the same decoration and style that will be placed",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "rda02a regroups existing IDs. Later catalogs append kinds and rda12a adds the tag validator. Search itself needs a focused UI case."
+  },
+  "rda01b": {
+    "inputs": "Linear tool mode, ordered control points, closure flag and line style",
+    "effects": "Adds path records, drawing, preview, editing and line validation",
+    "behavior": "Maintain open and closed geometry and distinguish linear records from point artwork",
+    "tests": [
+      "tests/rrs/edit.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda01c adds gates and snapping. RDA-05 through RDA-10 extend the list of line types. Current checks sample schema and saved layouts."
+  },
+  "rda01c": {
+    "inputs": "Existing line vertices, zoom, pointer position, gates and target segment",
+    "effects": "Snaps to nearby vertices or edges, reserves gate openings and stores gate locations",
+    "behavior": "Preserve gate placement after line edits and avoid blocked snap positions",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "rda09 extends the gate and wall path. Existing edit tests do not cover every line join or gate drag."
+  },
+  "rda02": {
+    "inputs": "Plant style, garden item, bloom variant and line geometry",
+    "effects": "Adds garden sprites, border measurements and style-dependent painting",
+    "behavior": "Keep each plant variant and flower strip aligned with its visible footprint",
+    "tests": [
+      "tests/rrs/residential.mjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda06 and rda08 extend the plant list. RDA-12B uses bloom dimensions for clearance and generation."
+  },
+  "rda02a": {
+    "inputs": "Previous library IDs, names, tab labels and descriptions",
+    "effects": "Reorders the library while retaining existing records",
+    "behavior": "Preserve the three category groups, item identity and searchable labels",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "Later catalogs populate these groups. Catalog checks validate membership and tag counts but do not certify all wording."
+  },
+  "rda03": {
+    "inputs": "Street object type, dimensions, style and facing angle",
+    "effects": "Adds street painting, placement options and object size rules",
+    "behavior": "Keep benches, lamps, fountains and other street objects identifiable in the menu and on the map",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/rda17/road-check.cjs"
+    ],
+    "overrides": "rda03a replaces the lantern painter. RDA-12C adds automatic furniture and RDA-17 extends roadside props."
+  },
+  "rda03a": {
+    "inputs": "Lantern form, post position, scale and rotation",
+    "effects": "Paints lamp heads and offers distinct style selections",
+    "behavior": "Keep the selected lamp geometry and style across preview and placement",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "RDA-12C includes rotating lantern caps in clearance tests. Existing catalog and layout checks do not compare all lamp thumbnails."
+  },
+  "rda04": {
+    "inputs": "Daily item definitions, wood options, variants and stored item dimensions",
+    "effects": "Extends the menu, painting, record validation and style choices",
+    "behavior": "Keep the stored style within each kind's supported range and draw the corresponding household artwork",
+    "tests": [
+      "tests/rrs/residential.mjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "rda05 through rda10 merge more definitions into the same dispatch. RDA-12B turns on residential placement."
+  },
+  "rda05": {
+    "inputs": "Civic records, fabric colors, banner flags and line spacing",
+    "effects": "Adds civic artwork, flag and bunting palettes and validation of color counts",
+    "behavior": "Respect flag and festival fabric options and preserve spacing along paths",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda07 to rda09 extend fabric handling. RDA-12C and RDA-12J choose public-square objects. Color editing needs focused coverage."
+  },
+  "rda06": {
+    "inputs": "Farm definitions, crop bed width and depth, row control points and plant variants",
+    "effects": "Adds agricultural painting, dimensional validation and farm rows",
+    "behavior": "Keep crop beds within their dimension bounds and preserve orchard, vineyard and ditch geometry",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "RDA-12E builds complete farm layouts using these records. Generic fixtures sample saved forms rather than every size limit."
+  },
+  "rda07": {
+    "inputs": "Trade definitions, cargo line points, dye colors and cloth choices",
+    "effects": "Adds crate and cask lines and trade-specific fabric handling",
+    "behavior": "Retain the correct tint and cargo shape when saving or repainting commercial objects",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "RDA-12D selects trade goods automatically and RDA-12F adds workshop layouts."
+  },
+  "rda08": {
+    "inputs": "Court ornament definitions, garden kind, royal fabrics and style variants",
+    "effects": "Initializes royal plants before shared daily choices and adds formal art",
+    "behavior": "Keep plants searchable and preserve the selected court ornament style",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda09 extends heraldic fabric rules and RDA-12H adds generated estate layouts."
+  },
+  "rda09": {
+    "inputs": "Defensive wall paths, gate offsets, heraldic colors and fort definitions",
+    "effects": "Adds defenses to the fence group, paints fortifications and updates gates on edits",
+    "behavior": "Keep openings associated with the intended wall segment and preserve military styling",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "rda10 augments the boundary list. RDA-12I uses fort geometry for garrisons. Gate reprojection requires focused testing."
+  },
+  "rda10": {
+    "inputs": "Wild object definitions, wetland lines, ruins, style and control value",
+    "effects": "Extends catalog groups, line logic, painting and object controls",
+    "behavior": "Keep point and continuous wilderness decorations valid across user edits",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/rda16/check.cjs"
+    ],
+    "overrides": "RDA-12J places wilderness sites. RDA-13 revises ruins and ground art. RDA-16 adds bank habitat rules."
+  },
+  "rda11": {
+    "inputs": "Canvas decoration density, explicit landscape edits, existing items and owner map",
+    "effects": "Stores density and edited-state flags and fills eligible unsaved areas",
+    "behavior": "Respect zero density, authored rows and intentionally cleared landscapes across save and reopen",
+    "tests": [
+      "tests/rrs/shoreline.cjs",
+      "tests/rrs/rda16/check.cjs",
+      "tests/rrs/browser/editor.py"
+    ],
+    "overrides": "rda12a replaces the original grouped fitting heuristic. RDA-16 and RRS-04 extend the landscape pass while preserving these flags."
+  },
+  "rda12a": {
+    "inputs": "Catalog, semantic tags, site rules, role profiles, obstacles and candidate edges",
+    "effects": "Validates coverage, classifies buildings and selects placements by physical fit and profile",
+    "behavior": "Keep manual eligibility separate from automatic placement modes and enforce companion constraints",
+    "tests": [
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/residential.mjs",
+      "tests/rrs/rda17/road-check.cjs",
+      "tests/rrs/rda18/stone-check.cjs"
+    ],
+    "overrides": "RDA-12B through RDA-12J activate and specialize placements. RDA-17 and RDA-18 add kinds and RRS-04 revises scree tags."
+  },
+  "RDA-12B": {
+    "inputs": "House labels, shore proximity, occupied space, style choices, profile tags and seeded rolls",
+    "effects": "Enables 24 residential choices and ranks furniture, trees and flower borders for each parcel",
+    "behavior": "Keep approved household footprints inside the parcel, away from the house and off entrance paths",
+    "tests": [
+      "tests/rrs/residential.mjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "RDA-12D branches to trade roles and RDA-12F to specialized workshops. The residential check covers 180 rotated parcel inputs."
+  },
+  "RDA-12C": {
+    "inputs": "Town boundaries, road segments, public tags, remaining area and occupancy budget",
+    "effects": "Adds free-standing street furniture and checks rotating footprints around public centers",
+    "behavior": "Preserve the focus item and relative order of furniture without encroaching on access or existing items",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/rda17/road-check.cjs"
+    ],
+    "overrides": "RDA-12J adds monuments and RDA-17 adds rural roadside groups. Matrix and catalog give indirect coverage of square layouts."
+  },
+  "RDA-12D": {
+    "inputs": "Merchant role, frontage geometry, available cargo types, house obstacles and sales space",
+    "effects": "Fits commercial groups along parcel edges with multiple overlapping clearance samples",
+    "behavior": "Keep selling and loading areas free and rotate trade goods within their parcel",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/residential.mjs"
+    ],
+    "overrides": "RDA-12F specializes craft roles and RDA-19 paints activity wear. A busy frontage needs a targeted group-fit case."
+  },
+  "RDA-12E": {
+    "inputs": "Eligible fields, nearby farms, distance to barriers, selected crops and density",
+    "effects": "Stages strips, crop beds, loose items and livestock before committing a complete layout",
+    "behavior": "Keep required companions together and avoid partial layouts on blocked ground",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs"
+    ],
+    "overrides": "Later parcel profiles extend the same survey. RDA-19 adds activity marks. Matrix coverage samples layouts but does not exercise every rejected fit."
+  },
+  "RDA-12F": {
+    "inputs": "Workshop label, generated architecture, trade purpose, rotated object extents and frontage",
+    "effects": "Assigns generated workshop labels and evaluates sampled clearance and separation of craft equipment",
+    "behavior": "Preserve preassigned labels and stable equipment positions without occupying loading access",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/rda19/check.cjs"
+    ],
+    "overrides": "RDA-12G through RDA-12I add purpose-specific branches. RDA-19 layers wear around workshops. The saved-layout comparison is indirect."
+  },
+  "RDA-12G": {
+    "inputs": "Sacred property name, temple profile, parcel edges, open ground and style roll",
+    "effects": "Fits shrines, memorials, graves, pews or other coordinated sacred objects",
+    "behavior": "Preserve complete eligible groupings and their occupied footprints within the site",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs"
+    ],
+    "overrides": "RDA-12H shares common layout logic and RDA-12I extends purpose detection. Existing checks do not cover every temple variant."
+  },
+  "RDA-12H": {
+    "inputs": "Estate role, property label, edge orientation, finish and available garden space",
+    "effects": "Chooses formal gardens and court arrangements and factors out shared ground-layout checks",
+    "behavior": "Preserve the orientation and companions of ornaments, ponds, steps and planting beds",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs"
+    ],
+    "overrides": "RDA-12I adds military layouts to the placement hierarchy. Catalog and saved-layout checks are broad witnesses."
+  },
+  "RDA-12I": {
+    "inputs": "Military building and property labels, fort role, available edge lengths, vacancies and style",
+    "effects": "Fits training and garrison equipment and tries eligible ramparts with guarded openings",
+    "behavior": "Preserve guard-post exceptions, wall spans and military group clearances",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs"
+    ],
+    "overrides": "RDA-12J adds late wilderness and civic items. Existing fixtures do not isolate every conditional defense layout."
+  },
+  "RDA-12J": {
+    "inputs": "Terrain bounds, woodland shade, deterministic site rolls, existing placements and remaining capacity",
+    "effects": "Adds optional monuments, remnants, camps and wilderness clusters in unoccupied areas",
+    "behavior": "Commit complete tagged groups without disturbing prior rows or exceeding capacity",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/catalog.cjs",
+      "tests/rrs/browser/world.cjs"
+    ],
+    "overrides": "RDA-13 varies ruin geometry and mirrored offsets. RDA-15 through RDA-18 extend the landscape survey. The historical rows are sampled by the matrix."
+  },
+  "RDA-13": {
+    "inputs": "Positioned objects, terrain sample, camera, site roll, rotation and ruin geometry",
+    "effects": "Draws local ground marks and varies the dimensions and orientation of wilderness layouts",
+    "behavior": "Preserve object-relative soil, grass and rubble when panning and reopening a map",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/rda19/check.cjs"
+    ],
+    "overrides": "RDA-13A through RDA-13C replace uniform ground detail. RDA-19 and RDA-20 add settlement wear and transitions."
+  },
+  "RDA-13A": {
+    "inputs": "Ground detail setting, Studio scene, camera and display controls",
+    "effects": "Updates ground-detail sliders and invalidates Studio frames when the setting changes",
+    "behavior": "Keep object detail in sync between map and Studio and let zero remove fine marks",
+    "tests": [
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/edit.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RDA-13B persists map and per-item choices. RDA-13C scales automatic detail by identity."
+  },
+  "RDA-13B": {
+    "inputs": "Canvas settings, active decoration, saved detail field and popup value",
+    "effects": "Validates and saves map and item percentages and restores the inherited setting when the override is removed",
+    "behavior": "Keep explicit zero distinct from an absent override and preserve both cases on reload",
+    "tests": [
+      "tests/rrs/edit.cjs",
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/rda19/check.cjs"
+    ],
+    "overrides": "RDA-13C changes the inherited value to a seeded automatic one. RDA-19 consumes overrides in local activity paint."
+  },
+  "RDA-13C": {
+    "inputs": "Parcel ID, stable row index, decoration kind, global detail percentage and optional manual value",
+    "effects": "Computes repeatable automatic variation and updates the item control and ground painter",
+    "behavior": "Maintain relative detail after moves or rotations and let an explicit value override automatic variation",
+    "tests": [
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/rda19/check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RDA-19 carries detail into activity marks and RDA-20 includes detail in base invalidation. Add a focused numerical check during the pilot."
+  },
+  "RDA-14": {
+    "inputs": "Stored map coverage, terrain display mode, camera, scene and Studio request settings",
+    "effects": "Paints procedural country ground on relief views and carries coverage through saved state and Studio frames",
+    "behavior": "Keep global coverage separate from per-item detail and preserve the underlying map at zero",
+    "tests": [
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/performance/rv4/ground.cjs",
+      "tests/rrs/performance/rv4/worker-check.cjs",
+      "tests/rrs/rda20/edges.cjs"
+    ],
+    "overrides": "RV4-07E shares noise calculations. RV4-10 offloads sampling. RDA-15 through RDA-20 layer further surfaces using the original coverage control."
+  },
+  "RV4-02": {
+    "inputs": "Area, path and road geometry, bounds, world records, evaluated scatter and canvas settings",
+    "effects": "Caches the last compatible survey of generated parcel and independent rows across snapshots",
+    "behavior": "Replay only generated records and append wild rows after the live manual prefix. Exclude paint-only detail from the survey key.",
+    "tests": [
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/shoreline.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/rda19/check.cjs"
+    ],
+    "overrides": "RV4-03B and RV4-04 reuse drawing work without replacing the live item list. RDA-19 consumes that list for activity marks."
+  },
+  "RV4-03": {
+    "inputs": "Adaptive camera pose, plan, terrain mode, viewport and scale",
+    "effects": "Reuses a padded terrain image and projected depths for eligible moving frames",
+    "behavior": "Retain the direct paint path for edits, exports and full-detail draws",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/ground.cjs",
+      "tests/rrs/performance/rv4/cuts.cjs"
+    ],
+    "overrides": "RV4-03B adjusts sample resolution. RV4-07H through RV4-07J revise label handling. Later landscape work extends invalidation."
+  },
+  "RV4-03B": {
+    "inputs": "Terrain tile size, cached samples, moving viewport and immutable yard items",
+    "effects": "Borrow full tiles or create transient low-resolution samples, then cache a transparent yard image during motion",
+    "behavior": "Keep preview samples out of the final texture cache and preserve the live yard model for picking",
+    "tests": [
+      "tests/rrs/performance/rv4/ground.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/worker-check.cjs",
+      "tests/rrs/performance/picking.cjs"
+    ],
+    "overrides": "RV4-04 restricts paint to visible yard bounds. RV4-10 shares the numeric sampler between worker and local painting."
+  },
+  "RV4-04": {
+    "inputs": "Item anchors, transformed points, footprint padding, camera bounds and zoom",
+    "effects": "Caches world bounds per item array and limits painting to potentially visible items",
+    "behavior": "Keep crossing rows visible even when all vertices lie outside the window and preserve selection data",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/picking.cjs",
+      "tests/rrs/rda20/canopy.cjs"
+    ],
+    "overrides": "Later road and canopy artwork changes the visible footprint. Pan and selection tests are indirect for long crossing rows."
+  },
+  "RV4-04B": {
+    "inputs": "Scene, camera, quality settings, selection, draft status and overlay state",
+    "effects": "Captures clean composite artwork before the editor draws tools and labels",
+    "behavior": "Reuse only eligible frames and retain independent live hit testing, fallback paints and overlays",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/atlas-check.cjs",
+      "tests/rrs/performance/rv4/travel-check.cjs"
+    ],
+    "overrides": "RV4-07C adds padded stills. RV4-11 renames the preceding implementation to nwCameraUncached and retains it under the atlas."
+  },
+  "RV4-05": {
+    "inputs": "Visible water bounds, body polygons and holes, projected cliffs, road mouths and camera",
+    "effects": "Restricts water masks, scratch copies and offscreen elevation calculations",
+    "behavior": "Preserve full island geometry, antialiasing and road openings at the visible edge",
+    "tests": [
+      "tests/rrs/performance/rv4/cuts.cjs",
+      "tests/rrs/rda16/check.cjs"
+    ],
+    "overrides": "RV4-06 and RV4-07 add cliff bounds and shadow reuse. RV4-09 narrows copy buffers. RDA-16 adds bank detail."
+  },
+  "RV4-06": {
+    "inputs": "Gesture state, wheel timing, pointer anchor, camera budget and queued edits",
+    "effects": "Schedules full-detail restoration and retires stale navigation work on fresh input",
+    "behavior": "Keep cursor anchoring and finish at an exact pose without discarding pending ordinary edits",
+    "tests": [
+      "tests/rrs/performance/rv4/check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs",
+      "tests/rrs/performance/rv4/spike-check.cjs",
+      "tests/rrs/performance/run.py"
+    ],
+    "overrides": "RV4-07B and RV4-07D refine the last wheel and drag frames. RV4-11A and RV4-11B adjust quiet periods and retries."
+  },
+  "RV4-07": {
+    "inputs": "Projected cliff path including road openings, drop, zoom, transform and halo",
+    "effects": "Stores reusable unclipped shadow strokes and reapplies the current terrace clip",
+    "behavior": "Preserve the shadow shape on pans and recompute it when geometry or openings change",
+    "tests": [
+      "tests/rrs/performance/rv4/cuts.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RV4-07E revises extents. RV4-08 retains warm stamps and RV4-09 tightens backing-pixel limits."
+  },
+  "RV4-07B": {
+    "inputs": "Current preview crop, wheel direction, remaining zoom and available still images",
+    "effects": "Holds or refills an expensive moving image and suppresses a redundant last preview",
+    "behavior": "Preserve the wheel anchor and resume movement when a new event arrives before settling",
+    "tests": [
+      "tests/rrs/performance/rv4/check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs",
+      "tests/rrs/performance/rv4/spike-check.cjs"
+    ],
+    "overrides": "RV4-07D extends the policy to oversized views. RV4-11A and RV4-11B change settle cadence and retry behavior."
+  },
+  "RV4-07C": {
+    "inputs": "Padded pixel dimensions, camera pose, backing scale, static artwork and yard model",
+    "effects": "Stores full detail around the viewport and crops it during short pans",
+    "behavior": "Keep hover off the clean artwork and invalidate reuse after a real edit or display change",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RV4-07D limits margins. RV4-07I through RV4-07J account for viewport labels. RV4-08 extends still-image reuse."
+  },
+  "RV4-07D": {
+    "inputs": "Captured drag, cancellation, backing dimensions, return zoom and restored-image state",
+    "effects": "Limits padded surface size and schedules a single restoration on normal drag release",
+    "behavior": "Repaint on lost capture or cancellation and keep sharp artwork available after a zoom reversal",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/check.cjs",
+      "tests/rrs/performance/rv4/travel-check.cjs"
+    ],
+    "overrides": "RV4-08 broadens reuse and RV4-09 compacts the spare margins. RV4-11A adds a separate travel overview."
+  },
+  "RV4-07E": {
+    "inputs": "Ground tile origin, noise frequency, row samples, projected rim points and shadow buffers",
+    "effects": "Precomputes interpolation inputs across each row and refines shadow work bounds",
+    "behavior": "Keep double-precision interpolation order and identical sampled colors and cliff cutouts",
+    "tests": [
+      "tests/rrs/performance/rv4/ground.cjs",
+      "tests/rrs/performance/rv4/cuts.cjs",
+      "tests/rrs/performance/rv4/worker-check.cjs"
+    ],
+    "overrides": "RV4-09 refines the buffer bounds. RV4-10 uses the same sampler for background work."
+  },
+  "RV4-07F": {
+    "inputs": "Navigation state transitions, map control state, immutable roof geometry and live labels",
+    "effects": "Skips repeated control synchronization and reuses stable building bounds during gestures",
+    "behavior": "Synchronize the first, changed and restored frames while updating screen-space labels every time",
+    "tests": [
+      "tests/rrs/performance/rv4/labels.cjs",
+      "tests/rrs/performance/run.py",
+      "tests/rrs/performance/rv4/pan-check.cjs"
+    ],
+    "overrides": "RV4-07H caches text measurement. RV5-05 adds feedback-only rendering and RV5-06 reuses label coordinates."
+  },
+  "RV4-07G": {
+    "inputs": "Firefox capability choice, backing image, scale, viewport and camera offsets",
+    "effects": "Places a CSS-transformed map surface under the existing pointer and overlay canvas",
+    "behavior": "Align transformed pixels with live input, detach the layer on exit and preserve direct rendering elsewhere",
+    "tests": [
+      "tests/rrs/performance/rv4/layer.cjs",
+      "tests/rrs/performance/rv4/overlay.cjs",
+      "tests/rrs/performance/run.py"
+    ],
+    "overrides": "RV4-07J handles contours, RV4-07L adds border ink and RV4-11B revises layer persistence during zoom."
+  },
+  "RV4-07H": {
+    "inputs": "Terrain preview, viewport-dependent labels, building titles, text metrics and roof bounds",
+    "effects": "Reuses eligible elevation imagery and caches trade sign measurements while navigating",
+    "behavior": "Recompute collisions and settled screen positions when the viewport changes",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/labels.cjs",
+      "tests/rrs/performance/rv4/spike-check.cjs"
+    ],
+    "overrides": "RV4-07I and RV4-07J separate terrain labels. RV4-11B isolates text measurement and RV5-06 caches fitted signs at an exact pose."
+  },
+  "RV4-07I": {
+    "inputs": "Terrain band display, padded camera margins, true viewport and label insets",
+    "effects": "Draws the larger terrain area while constraining label layout to the inner viewport",
+    "behavior": "Preserve a sharp crop for a short pan and compute final labels for the settled pose",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs"
+    ],
+    "overrides": "RV4-07J separates contour placement where possible and retains the inset path when separation is unsafe."
+  },
+  "RV4-07J": {
+    "inputs": "Padded contour candidates, visible rectangle, label spacing, scale and movement offsets",
+    "effects": "Separates eligible contour labels into an overlay and recalculates their positions on a crop",
+    "behavior": "Keep labels in bounds across short pans, including mixed and manually labeled terrain",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RV4-07L excludes incompatible moving overlays. RV4-08 permits additional reuse and RV5-05 preserves full drawing for mixed labels."
+  },
+  "RV4-07K": {
+    "inputs": "Settlement polygon rings, allowed areas, zoom, camera offsets and sign layout",
+    "effects": "Caches projected boundary paths and small sign surfaces during motion",
+    "behavior": "Recompute screen hit boxes, collisions and labels as towns enter or leave the viewport",
+    "tests": [
+      "tests/rrs/performance/rv4/overlay.cjs",
+      "tests/rrs/performance/rv4/labels.cjs"
+    ],
+    "overrides": "RV4-07L adds a transparent border surface. RV4-11B revises sign reuse and RV5-06 caches layout at the same pose."
+  },
+  "RV4-07L": {
+    "inputs": "Captured movement, zoom, viewport dimensions, allowed settlement set and transient UI state",
+    "effects": "Reuses padded transparent settlement borders on eligible Firefox pans",
+    "behavior": "Keep border dashes and holes aligned while leaving label placement and hit regions live",
+    "tests": [
+      "tests/rrs/performance/rv4/overlay.cjs",
+      "tests/rrs/performance/rv4/layer.cjs",
+      "tests/rrs/rda20/guards.cjs"
+    ],
+    "overrides": "RV4-11B permits eligible wheel scaling of this layer. RV5-08 redraws separate feedback regions."
+  },
+  "RV4-08": {
+    "inputs": "Full-image identity, pose, padding, scale, contour mode and existing cliff stamps",
+    "effects": "Reuses full-quality images for additional settled repaints and preserves active shadow entries",
+    "behavior": "Never promote a scaled motion preview to final artwork",
+    "tests": [
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs",
+      "tests/rrs/performance/rv4/atlas-check.cjs"
+    ],
+    "overrides": "RV4-08B and RV4-08C add base-only reuse. RV4-11 wraps the existing renderer with tile lookup."
+  },
+  "RV4-08B": {
+    "inputs": "Opaque terrain and water pass, scene key, viewport, owner and nearby reuse state",
+    "effects": "Introduces the reusable lower layer below buildings and other upper artwork",
+    "behavior": "Allow eligible upper-layer edits to reuse a clean ground and water layer",
+    "tests": [
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RV4-08C explicitly replaces the delayed allocation and separate base render in rv408b/base.js with first-pass capture in rv408c/base.js."
+  },
+  "RV4-08C": {
+    "inputs": "First full draw, opaque canvas pixels, cliff depth data, pose, display settings and quality",
+    "effects": "Captures the base in the original draw before building shadows and allows exact-pixel crops",
+    "behavior": "Avoid an extra terrain render and invalidate on incompatible settings, dimensions, pose or context loss",
+    "tests": [
+      "tests/rrs/performance/rv4/base-check.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/rda19/check.cjs"
+    ],
+    "overrides": "RDA-17 changes road-detail sensitivity. RDA-19 accounts for active village edits and RDA-20 always includes verge detail in the base key."
+  },
+  "RV4-09": {
+    "inputs": "Projected stroke dimensions, blur, backing scale, crop region and available buffer space",
+    "effects": "Shrinks shadow buffers and spare margins and clips water composition to the copied area",
+    "behavior": "Retain the entire visible shadow and mask on large or high-DPI canvases",
+    "tests": [
+      "tests/rrs/performance/rv4/cuts.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs"
+    ],
+    "overrides": "RV4-11 and RV4-11A wrap this drawing path with tiles and travel imagery while preserving uncached rendering."
+  },
+  "RV4-10": {
+    "inputs": "Packed numeric segments, ground sample keys, active camera requests and worker messages",
+    "effects": "Builds ground samples in the Mappo Ground worker and transfers tile buffers back in batches",
+    "behavior": "Match local pixels, discard stale work, tear down idle resources and fall back if workers are unavailable",
+    "tests": [
+      "tests/rrs/performance/rv4/worker-check.cjs",
+      "tests/rrs/performance/rv4/ground.cjs",
+      "tests/rrs/performance/rv4/travel-check.cjs"
+    ],
+    "overrides": "RV4-11 uses the existing sampler beneath its atlas. RV4-11A defers settling and RDA-15 adds woodland painting after sampling."
+  },
+  "RV4-11": {
+    "inputs": "Physical-pixel tiles by zoom and phase, scene and style identities, roof edits and budget",
+    "effects": "Caches visited regions, evicts old tiles and handles partial refreshes around changed roofs",
+    "behavior": "Never cache interactive overlays or diagnostics. Preserve the underlying renderer when a tile cannot be reused.",
+    "tests": [
+      "tests/rrs/performance/rv4/atlas-check.cjs",
+      "tests/rrs/performance/rv4/travel-check.cjs",
+      "tests/rrs/performance/rv4/pan-check.cjs"
+    ],
+    "overrides": "RV4-11A wraps nwCameraPresentation with nwTravelPresentation. The preceding renderer survives as nwCameraUncached."
+  },
+  "RV4-11A": {
+    "inputs": "Camera history group, available sharp imagery, map geometry, motion state and quiet period",
+    "effects": "Blends a low-cost travel view with sharp cached areas and defers the expensive full render",
+    "behavior": "Keep exposed map regions visible on long gestures without contaminating the clean settled image",
+    "tests": [
+      "tests/rrs/performance/rv4/travel-check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs",
+      "tests/rrs/performance/rv4/spike-check.cjs"
+    ],
+    "overrides": "RV4-11B changes cadence and layer reuse. RV5-05 wraps the camera path for interactive feedback."
+  },
+  "RV4-11B": {
+    "inputs": "Wheel cadence, actual frame delays, offscreen font metrics, CSS layers and retry state",
+    "effects": "Isolates moving sign measurement and reuses navigation layers across delayed events",
+    "behavior": "Bound the retry window and ensure fresh edits cancel stale restoration without moving the pointer anchor",
+    "tests": [
+      "tests/rrs/performance/rv4/spike-check.cjs",
+      "tests/rrs/performance/rv4/check.cjs",
+      "tests/rrs/performance/rv4/boundary-check.cjs",
+      "tests/rrs/performance/rv4/labels.cjs",
+      "tests/rrs/performance/rv4/overlay.cjs"
+    ],
+    "overrides": "RV5-06 adds exact-pose label coordinate reuse. RV5-08 limits pointer damage separately from the navigation renderer."
+  },
+  "RDA-15": {
+    "inputs": "Scatter state, palette, woodland source polygons, tree positions, exclusions and ground coverage",
+    "effects": "Builds woodland plots, identifies clearings, paints the forest floor and adds understory items in the survey",
+    "behavior": "Keep woodland items clear of obstacles and invalidate placement and paint caches when the forest changes",
+    "tests": [
+      "tests/rrs/browser/world.cjs",
+      "tests/rrs/rda20/canopy.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "RDA-15A checks rim clearance and meadow treatment. RDA-20 tapers tree and ground marks and RRS-04 places companions after undergrowth."
+  },
+  "RDA-15A": {
+    "inputs": "Cliff rims, accepted forest candidates, occupied cells, suppressed areas and meadow recipe",
+    "effects": "Checks crown clearance after priority resolution and retries eligible cells with the original species and seed",
+    "behavior": "Avoid promoting a neighboring candidate, avoid treating a ledge as a clearing and preserve user exclusions",
+    "tests": [
+      "tests/rrs/browser/world.cjs",
+      "tests/rrs/rda20/canopy.cjs",
+      "tests/rrs/rda18/placement.cjs"
+    ],
+    "overrides": "RDA-18 extends the generated paint treatment to scree. RDA-20 changes displayed crown size and leaves physical size intact."
+  },
+  "RV5-05": {
+    "inputs": "Settled map surface, focus and hover state, plan, terrain labels, bridge outlines and card content",
+    "effects": "Reuses settled artwork for transient feedback, limits redundant control updates and exposes the water trace to cached bridge drawing",
+    "behavior": "Keep selected and hovered outlines, bridge shadows and warning order equivalent to a complete repaint",
+    "tests": [
+      "tests/rrs/performance/rv5/compare-ink.cjs",
+      "tests/rrs/performance/picking.cjs",
+      "tests/rrs/performance/run.py"
+    ],
+    "overrides": "Combines RV5-02 through RV5-05. RV5-06 revises picks and signs, RV5-07 defers hidden fields and RV5-08 restricts damage repair."
+  },
+  "RV5-06": {
+    "inputs": "Visible plan, point and zoom, building roof geometry, label boxes and proposed Studio document",
+    "effects": "Builds a spatial query window, retains original candidate order, reuses settled sign layouts and validates Studio handoff",
+    "behavior": "Preserve exact border and bridge hits, prioritize visible roofs and signs over yards and retain tool priority",
+    "tests": [
+      "tests/rrs/performance/picking.cjs",
+      "tests/rrs/performance/rv4/labels.cjs",
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/performance/rv5/index-check.cjs"
+    ],
+    "overrides": "RV5-07 adds selection lookups. RV5-08 revises label damage tracking and RDA-20 adds a separate tapered tree pick radius."
+  },
+  "RV5-07": {
+    "inputs": "Accepted immutable view, world entities and relations, actor, selection and card visibility",
+    "effects": "Caches selection lookup tables and authority indexes, limits handle layout to selected records and defers hidden controls",
+    "behavior": "Recompute permissions on the current selection and preserve independent validation, complete road sections and live button states",
+    "tests": [
+      "tests/rrs/performance/rv5/index-check.cjs",
+      "tests/rrs/performance/picking.cjs",
+      "tests/rrs/performance/run.py"
+    ],
+    "overrides": "RV5-08 reuses calculated grip information for feedback. RDA-17 introduces additional road card controls and previews."
+  },
+  "RV5-08": {
+    "inputs": "Previous and current highlights, signs, grips, selection, static artwork and canvas transform",
+    "effects": "Bounds affected rectangles, restores clean pixels, repaints feedback and discards invalid context data",
+    "behavior": "Erase old overlays and restore the whole frame when damage is fragmented, too large or unsafe to clip",
+    "tests": [
+      "tests/rrs/rda20/guards.cjs",
+      "tests/rrs/performance/rv5/compare-ink.cjs",
+      "tests/rrs/performance/rv5/index-check.cjs"
+    ],
+    "overrides": "RDA-20 guards check the retained ink implementation by literal source inclusion. A modular candidate needs equivalent behavioral assertions."
+  },
+  "RDA-16": {
+    "inputs": "Water polygons and islands, habitat tags, wet and dry directions, land obstacles and density",
+    "effects": "Replaces the previous bank survey with habitat-specific placement and adds shore art, dune grass, shells and river stones",
+    "behavior": "Keep entire rotated footprints on the intended surface and preserve bridge approaches, edits and density limits",
+    "tests": [
+      "tests/rrs/rda16/check.cjs",
+      "tests/rrs/shoreline.cjs",
+      "tests/rrs/matrix.cjs"
+    ],
+    "overrides": "The replacement drops the old shoreline scree call. RRS-04 restores eligible groups after existing rows. RDA-20 adds wet-edge paint."
+  },
+  "RDA-17": {
+    "inputs": "Road network, fork angles, entrances, gradients, settlement coverage, palette and local finish drafts",
+    "effects": "Adds road surfaces, curb and verge painting, roadside placements, popup controls and split appearance propagation",
+    "behavior": "Respect explicit finish overrides, restore the palette on Automatic and keep signs, rest areas and surfaces clear of excluded space",
+    "tests": [
+      "tests/rrs/rda17/road-check.cjs",
+      "tests/rrs/rda17/road-artcheck.cjs",
+      "tests/rrs/rda17/persistence.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs",
+      "tests/rrs/edit.cjs"
+    ],
+    "overrides": "RDA-19 and RDA-20 build ground wear and edges over these surfaces. The RV4-08C base now depends on road detail."
+  },
+  "RDA-18": {
+    "inputs": "Terrain bands, relative altitude, excavation and policy exclusions, density and existing land paint",
+    "effects": "Adds highland stone footprints, terrain textures and elevation-sensitive vegetation for newly generated sources",
+    "behavior": "Preserve authored scatter and paint, avoid blocked or low-grade sites and leave flat terrain unchanged",
+    "tests": [
+      "tests/rrs/rda18/stone-check.cjs",
+      "tests/rrs/rda18/placement.cjs",
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/browser/world.cjs"
+    ],
+    "overrides": "RDA-19 and RDA-20 add downstream layers. RRS-04 uses the separate shoreline companion rule and must preserve highland row order."
+  },
+  "RDA-19": {
+    "inputs": "Settlement parcels, custom ground, house and workshop activity, live yard drafts, coverage and item overrides",
+    "effects": "Draws ground wear from the same active item model in Studio and the editor and bypasses stale bases on drafts",
+    "behavior": "Moving or deleting a prop removes its old wear and canceling a draft restores the original ground without changing saved state",
+    "tests": [
+      "tests/rrs/rda19/check.cjs",
+      "tests/rrs/performance/rv4/base-check.cjs",
+      "tests/rrs/browser/editor.py",
+      "tests/rrs/browser/world.cjs"
+    ],
+    "overrides": "RDA-20 adds cross-surface marks and applies the detail cache key even outside a village."
+  },
+  "RDA-20": {
+    "inputs": "Surface boundaries, road and entrance geometry, water, cliffs, woodland marks and coverage settings",
+    "effects": "Adds transition textures, surveys tree exposure, applies visible crown radii to drawing and picking and reserves full PNG extents",
+    "behavior": "Keep tree positions and physical radii intact while visual scale, hit targets and selection rings agree at the current detail level",
+    "tests": [
+      "tests/rrs/rda20/edges.cjs",
+      "tests/rrs/rda20/canopy.cjs",
+      "tests/rrs/browser/world.cjs",
+      "tests/rrs/integrity.mjs"
+    ],
+    "overrides": "RRS-04 adds late rock groups while retaining the forest survey and both required canopy inputs. Preserve the RDA-19 historical comparison separately."
+  },
+  "RRS-04": {
+    "inputs": "Accepted bank boulders, orientation, dry offset, tag eligibility, density, guard set, free space and remaining capacity",
+    "effects": "Adds river and freshwater tags to scree and queues companion placements until existing rows and woodland guards are ready",
+    "behavior": "Append eligible Scattered rocks without shifting earlier rows. Old Trails must retain ten automatic groups and explicitly cleared layouts must stay empty.",
+    "tests": [
+      "tests/rrs/shoreline.cjs",
+      "tests/rrs/matrix.cjs",
+      "tests/rrs/rda20/canopy.cjs"
+    ],
+    "overrides": "Final correction after RDA-20. RRS-05 verifies this behavior. No further transformation is registered."
+  }
+}

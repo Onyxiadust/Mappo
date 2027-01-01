@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "b67d19f5ef8a0ba35a2c618290c593380dbfce4b",
+  "build": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+  "baseline": "3bc817be471db4db934b794795a9fdaa84a386925099230e626b6e67369b1d2d",
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "158.0.8127.0",
+      "sha256": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+      "passed": [
+        "GEN-10",
+        "GEN-12",
+        "GEN-09",
+        "GEN-13",
+        "GEN-16",
+        "GEN-20"
+      ]
+    },
+    "firefox": {
+      "engine": "firefox",
+      "version": "153.0",
+      "sha256": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+      "passed": [
+        "GEN-10",
+        "GEN-12",
+        "GEN-09",
+        "GEN-13",
+        "GEN-16",
+        "GEN-20"
+      ]
+    }
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "2017835972899a3ef53b50e8c0d6ba835dc2acd8a686d73d31f50c880e0c004e",
+    "scripts/development/consolidation/compile.mjs": "c7eac2c594585753c179c4d59a43e7bd85023b3726c7c780bf5300df170997ac",
+    "scripts/development/preview-push-routing.mjs": "b41a50ddb88f9481b2a7f8cdbfbcb17f7338f1bee51bd0183c82bb3b6d172f9b",
+    "scripts/development/rda12b/frozen-engine.mjs": "edcbc33d2c4b74cffba29fcf3c01320d71c02e734a7378fef9484b587c7b7acc",
+    "scripts/development/rda12b/frozen/mountains.js.txt": "be2e9ea5eaf909be854231ddff9a0b3e6a37dfce3e5b328c018d36d08e7bff1d",
+    "scripts/development/rda12b/frozen/settlement-plan.js.txt": "88b4eced3384f079564db23863df800748a811a06381a3bdf67cd83a8281be00",
+    "src/consolidation/elevation/editor/mount.js": "0d07ed6bd19eba57f4b72e1c94feffa5e0b8e227c06ced3387a1855ef8f92157",
+    "src/consolidation/landscape/studio/dialog.js": "196e6d927e1035878f14551de660c7514068a16871ee165b626f656f0a29fde2",
+    "src/native/mountains.js": "b11d63a6134b59fc91888aaa948d722ff0546c7747fbcfd5fd04b3d921e61fc0",
+    "src/native/settlement-plan.js": "351ba23799e4199e51d3c42ceddcaae944d62b1d0935d8378e0849c881def687",
+    "tests/current-preview.json": "ffff90e1b27a4bd2d5e065f80ea876e859378baeb0fa5aec7ad870fa98bf54b4",
+    "tests/rco01/inventory/join.py": "000eaa9133e46005779dba88cc9f0111ffbae4e5f841146e0929954c574ff9fe",
+    "tests/rco08/README.md": "e2a3381396b3603b7924abc7df16210d4f45b8ca85d7cc97577f40b257f86096",
+    "tests/rco08/ci.sh": "715665adfc41f7b4a8283c545837f87c8646f905bc5d8642ec5c5d32a4639185",
+    "tests/rco08/coverage.cjs": "1dfa05d02eac61c19f382284185f89b5af258dc57f681a400345170f81f88937",
+    "tests/rdg04/README.md": "51c6e5fa067a162ce9b0b6308305915bf5b23cf01d85a614a6419a7f17399642",
+    "tests/rdg04/routing.test.mjs": "6220cde1f207b1daf91aba9d025957144e634b805d768c73781003eb6e6f68d0",
+    "tests/rdg05/README.md": "dfa5978b55beacdc231d92a26ab268cf549a1c23afd84c6339f192ecf63e2a19",
+    "tests/rdg05/evidence.test.mjs": "6f17b4dd5ec4bd5ca66a982fc1f29a368d2d67099fd0ea95c5bd3bc528208188",
+    "tests/rw16/README.md": "c0071be92135bbbb8d66c7c8d68d5b1c8c3b354e79cdaf250ca20de8fcdf9075",
+    "tests/rw16/native.json": "a07eab7187f5115ec2eccede92165e9fa68d1446efa1e48b08184549423821e7",
+    "tests/rw16/recipe.test.mjs": "640dd6a803cb1656690fa6d32f6d53d4b6340421e53ba41ec81eeddacae0a3cd",
+    "tests/rw16/reference.json": "d10537edf9911636bcb4358cd916228891827c9571da5ebce81003503f8abcb9",
+    "tests/rw16/studio.cjs": "44a3fe5e4f82b340a4a0ac8e1e43e72d9885158a058bce1b09eaf5128ae682ec"
+  },
+  "verification": {
+    "recipe": 5,
+    "controls": 42,
+    "native": 7,
+    "bounds": 8,
+    "replacementRoutes": 18,
+    "historyStages": 52,
+    "editorSHA256": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+    "receiptSHA256": "81d9b009a19389f2990dca3225c2f653acc2f8d3e67b288a53f731ec64256a66",
+    "sourceFiles": 618,
+    "github": "local only, remote qualification pending"
+  },
+  "notes": [
+    "Earlier Firefox runs crashed when cancellation was requested rapidly. The cause is unresolved. The recorded run waited for actual generation progress before each cancellation and passed all checks. Firefox logged a pagehide timeout during forced context disposal. This does not establish a loss of work.",
+    "Separate sessions for the two groups of browser scenarios. Old-city protection through terrain installation runs in one session.",
+    "Parallel attempts also encountered memory pressure and tab crashes. The recorded successful runs used isolated browsers. The supplemental Chromium baseline stopped after the six symptoms were recorded.",
+    "UI-01, HIS-01 and HIS-02 are open follow-ups. Pre-existing behavior was compared on matching inputs. No saved data, persistence, schema or budget changes."
+  ],
+  "milestone": "RW-16",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Repair plan batch 01 and independent packaging batch 00",
+  "persistenceChanged": false,
+  "scope": [
+    "Retain Studio drafts through replacement consent",
+    "Stage-local Undo",
+    "Correct rejected inputs without losing edits",
+    "Hold all rerolled seeds through startup",
+    "Guard rerolls and report invalid fields"
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --test tests/rw16/recipe.test.mjs",
+    "node --expose-internals tests/rw16/studio.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/rw16/studio.cjs HTML SHA256 chromium",
+    "npm run build:history",
+    "npm run verify:history",
+    "tests/rw15/studio.cjs and tests/rw15/generation.cjs",
+    "Native module and rollback controls, exact declaration review, historical ownership inventory, source-only export and extracted rebuild",
+    "Complete plan dry run with 33 Node and 172 browser assignments, 49 direct suites and 7 historical suites."
+  ],
+  "limits": [
+    "No change to Schema 12, D15, older-file grove interpretation or history work allowances.",
+    "No hosted submission or remote qualification."
+  ],
+  "related": {
+    "earlyBaselines": [
+      "UI-01",
+      "HIS-01",
+      "HIS-02"
+    ],
+    "change": "No change to prior observed failures or positive controls",
+    "geometry": [
+      "Plateaus seed 17",
+      "Wildmere"
+    ],
+    "historicalArchive": "HIS-10 verified independently against RDG-06 in a clean extraction."
+  },
+  "delivery": {
+    "MappoStudio-RDG-06-HIS-10-v1-source-and-tests.zip": {
+      "sha256": "913b48a38cd4ee4a27ba43781bfdbe8fedf68d29d8e0466786625782344a9a84",
+      "bytes": 2924678
+    },
+    "MappoStudio-RW-16-source-and-tests.zip": {
+      "sha256": "559dbd1012a3abda5027981dbf3eaa63c644f8ec569eeb675974021b6497c16b",
+      "bytes": 3084987
+    },
+    "MappoStudio-RW-16.html": {
+      "sha256": "59066bcc0a5ab1cbe09b0710fd3a7d2933aea430aa104aceafc5174ebd120d50",
+      "bytes": 4634260
+    }
+  }
+}

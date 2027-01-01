@@ -1,42 +1,38 @@
 # Mappo continuous integration and test cadence
 
-## Policy
+## Current New World policy
 
-GitHub Actions runs the full automated suite at review and release gates.
-Use focused local tests when reproducing or diagnosing a failure. An incremental pass is **not** accepted for merge
-until the full validation passes for the exact review-ready revision.
+Use the [CI guide](ci-guide.md) for commands, supported toolchains and current job counts. The [development rules](../../AGENTS.md), [coverage charter](native-coverage-charter.md) and [RDG-04 routing rules](../../tests/rdg04/README.md) govern this draft. Keep PR #165 open in draft on `feature/new-world-native-foundation`.
 
-| Event | Checks |
+| Event | Evidence required |
 | --- | --- |
-| Feature/chore/fix/refactor/release branch push | Mappo Fast Checks: changed-JS syntax, reproducible standalone build and byte parity, representative Node smoke tests plus directly modified Node test files |
-| Branch push while an open PR is ready for review | Only a lightweight PR-state lookup on the fast workflow; full Mappo CI handles the substantive tests |
-| Draft PR, ordinary head commit | Full CI skips expensive validation; fast branch checks remain active |
-| Draft PR, head commit message contains `[benchmark-f4]` and/or `[benchmark-c7]` | Only the requested independent benchmark runners plus normal Fast Checks; full regression matrices and required aggregate remain skipped |
-| Draft PR, head commit message contains `[full-ci]` | Full twenty-runner CI on the exact PR head; skip duplicate fast tests |
-| Draft PR, head commit message contains `[full-ci-benchmark]` | Same full CI plus the heavy C7 benchmark; skip duplicate fast tests |
-| PR opened, updated or changed to ready-for-review status | Mappo CI: all Node tests, standalone reproducibility and Chromium/Firefox browser matrices |
-| Push to main / merge queue | Mappo CI: same full validation |
-| Manual Mappo CI dispatch | Same full validation with an optional C7 benchmark toggle |
+| Local edit | Reproduce the issue and check affected code, its consumers, failure behavior and the related user journeys. Verify every delivered standalone. |
+| Authorized ordinary push | Verify the complete change range, deterministic standalone, selected Node and Chromium checks, appropriate direct preview suites and Security Sentinel. |
+| Completed batch | Use `[native-batch]` for full Scout qualification. Require every planned job, the combined evidence and the applicable preview, historical and platform checks. |
+| Sensitive, missing or unclassified inputs | Escalate to full qualification. Changes to saved data, archives, physical geometry, Undo/Redo and history replay always require it. |
+| Experiment or shared inputs changed | Add the [Royal Oxidation checks](../../ROX-LOCAL.md) for the Rust payload, offline demonstration, replay and forced failure modes. Keep the ordinary editor independent. |
+| Pull request event | Confirm the exact draft head. Use the push workflows for qualification. |
 
-The full CI workflow's name **Mappo CI** and check name
-**Build, Node tests and browser QA** are deliberately retained to avoid
-breaking release-workflow compatibility or existing required status checks.
+### Browser execution environment and timing
 
-**Future legacy-save policy:** v0.2.0's historical schema 1–8 migrations and tests remain active. The owner has disabled a **standing obligation to support every older save in future versions**, not authorized deletion of existing code, tests or fixtures. Any future change to save support must have a separately approved data-policy/CI proposal, explicit safe rejection and appropriate new tests. See [Development Rules](development-rules.md) and [Project Format](../reference/PROJECT_FORMAT.md).
+Use Chromium from an offline `file://` URL at laptop, desktop and ultrawide sizes. Exercise mouse, trackpad, keyboard, focus, precision controls, workers and worker denial. Preserve current save/reopen, recovery, failure, editing and history coverage. Run each distinct journey, including paths that used to be split across engines. Use the [Electron checks](../../desktop/README.md) on the actual packaged application when desktop behavior is affected. Validate Linux and Windows independently.
 
-## Browser execution environment and timing
+Use [RDG-03](../../tests/rdg03/README.md) to assess matched responsiveness measurements on a quiet host. Keep different actions, versions, input maps, cache states, browser shells and packaged runs separate. Retain earlier results and failures under their original build and browser identity. Preserve the [restricted timing exceptions](../../tests/rco08/performance.md) with their original measurements.
 
-Four browser jobs use the official version-matched Playwright 1.56.1 Noble container, with the same test-only JS package. System dependencies and browser binaries are preinstalled; missing executables fail the job. Sixteen measured Node shards, four browser suites and the unchanged required aggregate gate comprise the full CI architecture. The authoritative browser assignment is scripts/browser-suites.json, guarded by an independent inventory test. The sequential timed runner records every script, reports any failure as nonzero, and saves artifacts/ci-timings/*.json plus job summaries. All existing scenarios remain scheduled. See [CI optimization plan](ci-optimization-0.2.19.md) for baseline, acceptance and rollback.
+### Security, retries and delivery
 
-## Desktop browser acceptance from 0.2G
+Every active workflow must have read-only permissions, pinned actions and disabled checkout credential persistence. Preserve reviewed browser payload checks and dependency locks. Sentinel screens the draft range for known credential formats. A separate bounded check opens the compressed trial fixtures and inspects the large recording for credentials and local profile paths. The two npm audits block high or critical findings and unavailable or malformed responses. Review lower-severity findings. This check has limited scope and does not cover all of Git history or replace independent review.
 
-The [desktop workspace plan](../history/0.2/workspace/milestone-0-2g-desktop-ui.md)
-sets the support target for 0.2G and subsequent updates. Cover desktop
-Chromium and Firefox at laptop, desktop, and ultrawide viewport sizes, with
-mouse, keyboard, and trackpad-style navigation. The workspace implementation
-has transitioned routine acceptance toward desktop/laptop/ultrawide viewports; phone/tablet QA and
-touch gesture acceptance are not current requirements. Historical acceptance reports record the coverage used for
-their releases.
+A retry must prove the same run, source, plan, inputs, artifacts and execution environment. Use the latest verified execution of each job and keep earlier failures. Never count an unselected route as test coverage. Stop on missing, conflicting or unverified evidence. Complete [Fireproof](../plans/0.4x/operation-fireproof.md) review before an authorized submission. Grand, manual workflows, activation, release, merge, tags and publication have separate approval requirements.
+
+### Policy history
+
+Earlier milestones used different job counts, environments and approval markers. The [full policy at the preceding revision](https://github.com/Onyxiadust/Mappo/blob/f80869f9a104eb05b1380e06704a12f0c9880f4a/docs/contributing/ci-policy.md) preserves those records, including coverage and resource decisions. Keep original fixtures, results and archival references under the [retention policy](../maintenance/BUILD_RETENTION_POLICY.md). Apply the current rules above to New World.
+
+<details>
+<summary>Historical scheduling, routing and coverage decisions</summary>
+
+The entries below describe earlier versions. Refer to the current policy above for all execution instructions.
 
 ## C7 performance runs
 
@@ -79,7 +75,7 @@ When source, template, style, worker bundling, build tooling or version changes 
 
 ## Historical P1 / performance issue status
 
-This CI change was originally developed alongside the junction worker in [PR #45](https://github.com/xbwtyz/Mappo/pull/45). [Issues #44 and #46](../history/0.2/release/h3-performance-audit.md) were subsequently closed after the measured H3 review. Heavy C7 benchmarking remains opt-in, and connected dead-end road editing is tracked separately as [#79](https://github.com/xbwtyz/Mappo/issues/79).
+This CI change was originally developed alongside the junction worker in [PR #45](https://github.com/xbwtyz/Mappo/pull/45). [Issues #44 and #46](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/0.2/release/h3-performance-audit.md) were subsequently closed after the measured H3 review. Heavy C7 benchmarking remains opt-in, and connected dead-end road editing is tracked separately as [#79](https://github.com/xbwtyz/Mappo/issues/79).
 
 
 ## Incremental research comparison partitioning (owner-approved November 25, 2026)
@@ -121,7 +117,7 @@ Owner approved the additional DEV-OPT batches on PR162. Use historical timing we
 An explicit [archive-ci] marker may request a lightweight path in Fast Checks only for a single-parent exact draft push from an independently verified substantive Fast Checks revision on the same branch. The entire push must consist of added regular JSON files under docs/research/evidence/ and/or added/modified regular Markdown directly in docs/plans/0.3x/ or docs/research/. Existing historical fixtures under tests/fixtures remain executable inputs and always use ordinary validation. No deletion, rename, chmod, symlink, CI/code/test change, mixed commit, benchmark/full/acceptance marker, ready PR or main qualifies. Unavailable/stale PR or source-run evidence routes to normal CI. The source check uses exact successful push run/attempt and job/step inventory; routing-only and archival-only predecessors are not qualifying. Initial implementation deliberately does not accept full-only predecessors or chained archive passes: ordinary CI remains the conservative fallback. Archive evidence v1 must name its exact source, run, attempt, completion job, successful source Node job and unique nonempty row IDs; parse and bound JSON, reject unsafe keys and nonfinite values, reject duplicate IDs across new files. Invalid evidence on eligible archival pushes fails closed. This verifies provenance references and data shape, not byte-for-byte replay of historical job logs. No runtime/build/test changes on eligible range; no rebuild or regression rerun on that path. ARCHIVE_CI log records exact archival head and source evidence, never promotes it to substantive focused/full qualification. Full review-ready, main, merge queue and release gates unchanged. Initial policy/tooling implementation must use normal CI; exercise real archival path only after that exact implementation revision qualifies. Rollback by reverting gate and tests; historical evidence retained.
 
 ## Project Deregulation — staged qualification authorization, implementation pending
-Owner approved R06/R08 in [Project Deregulation](../plans/0.3x/ares-project-deregulation.md). Implement Royal Scout, Royal Vanguard (all 32 locked successes plus declared targeted cases), and Grand Tournament (all 200 matched cases) through explicit versioned configuration, exact-head selected/executed case completeness, and machine-readable evidence. Retain existing smoke, full review-ready/main coverage and aggregate gates. No current selector or CI behavior is changed by this amendment; until independently qualified, use existing selection and all required wrappers for full rematches. Partial stages cannot qualify a Grand Tournament or release.
+Owner approved R06/R08 in [Project Deregulation](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.3x/ares-project-deregulation.md). Implement Royal Scout, Royal Vanguard (all 32 locked successes plus declared targeted cases), and Grand Tournament (all 200 matched cases) through explicit versioned configuration, exact-head selected/executed case completeness, and machine-readable evidence. Retain existing smoke, full review-ready/main coverage and aggregate gates. No current selector or CI behavior is changed by this amendment; until independently qualified, use existing selection and all required wrappers for full rematches. Partial stages cannot qualify a Grand Tournament or release.
 
 
 ## ARES bounded interactive draft routing (owner approved 2026-11-30)
@@ -130,3 +126,81 @@ For the ARES draft branch `feature/ares-p1-diagnostics`, the literal current-hea
 
 
 The detached ARES host allocation preflight `src/editor/ares-road-commit-plan.js` and its directly tracked regression file are included in the isolated ARES profile and bounded interactive allowlist. This pure preflight does not alter accepted identity core or the compiled editor; changes to shared allocator/transaction code retain the existing conservative policy unless separately reviewed and authorized.
+
+## New World isolated native foundation draft routing (owner approved)
+The owner canceled the broad NW-01c A Fast Checks and requested appropriate CI. On branch `feature/new-world-native-foundation`, literal exact-head `[native-foundation]` opts into the isolated native source route. It is valid only while fetched main and the branch merge base both equal the independently qualified Ascension baseline `66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9`, with a known exact push range and whole cumulative branch diff restricted to flat `src/native/*.js`, native and Schema 12 New World top-level test files, the selector and its own test, and Markdown documentation. Cumulative scope includes the canceled predecessor, so a routing-only correction runs all native foundation and calibration tests, not merely changed CI tests. All existing smoke, directly changed tests, selector regression, build and byte parity, exact plan reconstruction and execution completeness remain required. Native source changes automatically select all native/New World tests under this explicit marker; when CI tooling changes, its ordinary infrastructure profile is additive. Missing history, unknown/mounted/shared files anywhere in the cumulative range, deletion/type change, stale baseline, omitted marker, and unverifiable scope retain conservative selection; explicit invalid scope selects all Node tests. No full-review, main, merge queue, release, browser, or benchmark policy change; this route expires automatically when main changes or native code is mounted. No existing test is removed or modified to hide a failure. Canceled original run provides no qualification credit. No local CI. Future mounted integration requires appropriate cross-domain qualification.
+
+## NW-03 native preview qualification
+NW-03 introduced a separate offline build with an exact checkout and deterministic manifest. At the time, the native preview ran in both pinned Firefox and Chromium. The [current workflow](../../.github/workflows/native-preview.yml) runs the supported Chromium checks. The former selection and its evidence are preserved in the preceding policy revision.
+
+## Native displacement qualification cadence — owner approved
+2026-11-30: [PR #165 directive](https://github.com/xbwtyz/Mappo/pull/165#issuecomment-7298390183). Routine isolated native draft work uses Scout (16 V2 + 12 V1 = 28), significant cross-engine/geometry changes use Vanguard (96 + 24 = 120), and major milestones or explicitly requested large changes use Grand (288 + 72 = 360). Exact-head markers `[native-qualification-vanguard]` / `[native-qualification-grand]` select escalation alongside `[native-foundation]`; absent tier marker defaults to Scout only on independently established isolated route. Invalid/ambiguous tier fails closed. Full, fallback and ordinary non-isolated Node routes retain Grand. The exact focus plan records the tier, independently rederives it from commit and branch scope on each shard, and sets the child environment explicitly. All ordinary native, safety, smoke, build, directly changed and completeness tests remain selected. Only the designated V1/V2 experimental cohorts are sampled, with deterministic nested keys and exact per-group execution checks. No changed main/review/release gates, production code or budget. Allow only exact named passive evidence paths schema-12-nw10-cohort-v1.json and -v2.json in the isolated cumulative diff, not arbitrary JSON. Unknown paths still trigger fallback. The prior exact 4a3fb663 run accidentally selected all 1189 files (7531 tests, 753s) because V1 JSON was outside the allowlist; preserve the successful historical evidence but do not repeat that broad selection.
+
+## Renaissance exact documentation admission (owner approved)
+
+For the pinned isolated New World draft route only, admit these three non-runtime files in the cumulative branch/push scope: `AGENTS.md`, `docs/designs/royal-renaissance/desktop.svg`, and `docs/designs/royal-renaissance/ultrawide.svg`. Owner approved the narrow exception after R2 browser qualification exposed fallback to all Node tests/Grand. This is not a general SVG, governance-file, source or workflow exemption. Unknown paths and shared production changes retain conservative fallback; main/baseline movement expires isolation; deleted/missing tests and full review-ready/main requests retain complete coverage. Keep all native suites plus infrastructure checks for routing corrections and require exact-run completeness. The explicit Scout marker must resolve to the isolated Scout profile; never describe fallback/Grand as Scout.
+
+The R2 runtime source is unchanged by this routing amendment. Existing Native Preview evidence/artifact remains bound to its recorded source SHA; verify source/bundle identity when referencing it alongside the new exact-head Scout result. Do not relabel an old browser run or artifact as having run at a newer CI-only commit.
+
+
+## Fireproof exact native browser helper admission (owner approved December 2, 2026)
+The isolated New World route additionally admits the single test-only path `scripts/development/native-browser-helpers.mjs`. This corrects the accidental all/Grand fallback on Fast Checks 46984881994. No generic tooling exemption: all existing cumulative-path, pinned-main, baseline, deletion/type-change, inventory, exact-head and marker guards remain in force. Unknown/shared scripts still use conservative full inventory; normal full gates unchanged. Audit cumulative paths before every new tooling push; verify actual CI_FOCUS route and qualification tier. See [Fireproof evidence](../plans/0.4x/operation-fireproof.md). Qualification pending.
+
+
+## Housekeeping exact root navigation admission (2026-12-02)
+The owner canceled the accidental broad HK-01 Fast Checks 47020736978 and directed continuation. The exact root `README.md` is a non-runtime documentation path; add only this path to the pinned isolated native-foundation cumulative/push scope. Complete comparison of the pinned main and HK-01 trees found 237 changed paths, no removed blobs, and README.md as the sole non-admitted path. Keep all existing exact-range/baseline, deleted-test, inventory, parity and completeness checks; shared source, build, workflow and unknown root files still fall back. Qualify the corrective selector via the existing Scout route plus its infrastructure profile, not full CI; no full-gate or release changes. Canceled HK-01 has no qualification credit. Prior Native Preview evidence remains bound to its original SHA, whose runtime is unchanged. Qualification pending.
+
+
+## Housekeeping native lane scheduling (HK-03C1)
+On the exact independently established isolated native draft route only, partition the unchanged weighted selected inventory into audited exact native-only consumers and conservative shared consumers, with no increase to the existing shard-count cap. Unknown/new native-named files remain shared until audited. Single mixed runner, fallback and non-isolated scheduling remain unchanged. Reconstruct lane assignments in exact plan verification and preserve all report completeness checks. All existing legacy build steps remain active in this milestone; no merge/full/release gate change. This is scheduling only, qualification pending.
+
+
+## Housekeeping independently verified native shard build (HK-03C2)
+Owner green on HK-03C1. Admit exact `.github/workflows/ci-fast.yml` path to the pinned isolated route for this scoped implementation; other unknown workflows and shared files remain conservative. The fast workflow preflight and single-runner legacy parity remain mandatory. Parallel runner build lane is derived only after independent reconstruction of the exact push, plan, inventory, assignments and tier. A wholly audited native assignment in isolated non-broad native-foundation routing uses native standalone build and fresh byte verification; all other runners retain legacy build and clean parity. Missing/invalid shard fails, absent/non-native output is conservative legacy. Preserve same-attempt selected inventory and completeness, all existing tests, and full/main/review/merge/release gates. No general CI exemption. Qualification pending.
+
+
+## Housekeeping successor inventory admission (HK-04C1)
+Exact `scripts/development/native-successor-inventory.mjs` is admitted to the pinned isolated native draft route, with additive infrastructure profile and mandatory native inventory regression. No arbitrary successor script exemption. This tool only classifies a no-deletion checkout against the pinned archive tree; no changes to actual existing selection or full gates beyond the new test. Unknown/unclassified or missing files fail closed in the successor inventory. No full/Grand run authorized.
+
+
+## Housekeeping successor regression admission (HK-04C2)
+Exact `scripts/development/native-successor-regression.mjs` admitted to pinned isolated draft route, additive native/infrastructure checks. Successor plan/run/complete CLI requires explicit hosted branch/source/run/attempt/tier and complete exact inventory; no automatic invocation or change to existing full gates. Shared legacy parity remains mandatory in later hosted workflow. Full experimental corpus only with explicit Grand authorization. Qualification pending.
+
+
+## Swift Preview browser cadence (HK-04C3A)
+Owner approved Forge/Scout/Vanguard/Grand preview tiers. Exact native-browser-tiers.mjs and native-browser-scout.mjs are admitted native preview tools under existing pinned scope. Native Preview default Scout for relevant browser/runtime/build/API-manifest changes, generic Node-only tests no longer trigger. Forge build-only never browser qualification; explicit Vanguard conservative full suite until targeted partition qualifies; explicit Grand entire existing harness. Preserve full historical browser assertions and final successor full acceptance, do not equate Scout with full coverage. Artifacts explicitly identify tier. Existing main/review/full/release workflows untouched. No automatic Grand invocation.
+
+
+Swift Preview C3B: explicit `[native-preview-vanguard] [native-browser-rotation]` selects Scout plus 48 exact rotation trials, with distinct artifact/evidence identity. Category-less Vanguard and Grand retain original full harness; unsupported/ambiguous category markers fail closed. Exact native-browser-rotation.mjs admitted as native preview tooling; no general path exemption or full-gate credit.
+
+
+HK-04C3C/C4A: routine Scout has one known-good accepted mounted rotation per browser (nine witnesses); Vanguard reuses its corresponding case; Grand retains 144 trials. Exact `.github/workflows/native-successor.yml` is admitted as additive infrastructure under pinned draft scope. The successor candidate workflow only executes on matching successor-related push and explicit `[native-successor-scout]`, verifies exact open draft PR, runs fixed Scout, and qualifies Node evidence only. No full/main/review/release credit; no automatic Grand. Combined browser acceptance pending.
+
+
+HK-04C4B: bounded successor Scout completion independently checked original Node reports and same-source/run/attempt browser evidence v3, exact downloaded offline HTML parity and both browser witnesses/representative rotation. All three job groups must pass. Explicitly no full browser/experimental or legacy gate credit. First opt-in Scout proof requested; full/Grand remain separately authorized.
+
+
+## Royal Guard security amendment (owner approved)
+[Operation Royal Guard](../plans/0.4x/operation-royal-guard.md) precedes legacy retirement. Successor selected cases must pass rather than skip/TODO; independently reconcile all outcome totals. Explicit tier and exact-source proof do not substitute for protected trusted control plane. Preserve existing full acceptance; review broader coverage for geometry/relationship, archive, authority, API and CI/build changes, obtain deeper qualification approval before claiming completion. No automatic Grand, no silent production gate changes. Repository rules require owner-side configuration; do not claim protection before verification.
+
+
+RG-03A: ci-fast/native-preview/native-successor external actions use exact reviewed 40-character commit pins; Playwright image uses exact observed digest. Pin changes require provenance review and matching regression update. Existing full/release workflow supply-chain hardening remains separate; no bypass or new full/Grand invocation.
+
+
+RG-03B: exact `scripts/development/native-browser-deps/package.json` and `package-lock.json` are admitted native preview dependencies. Test-only Playwright graph locked to exact versions and integrity hashes, hosted npm ci disables lifecycle scripts and omits optional packages; root package/runtime unchanged. Separate vulnerability scanning planned; no generic directory admission or full CI change.
+
+
+RG-03C: all nine setup-node sites across the three active draft workflows use exact qualified Node 22.23.5 and assert bundled npm 10.9.9 immediately after setup. Update pins through reviewed qualification, not arbitrary drift. Exact version is not a cryptographic binary or hosted-runner image guarantee. Remaining historical/full/publishing workflow hardening or retirement is separate. No automatic full/Grand.
+
+
+RG-04: successor evidence requires exact envelope and artifact inventory, qualified Linux x64 Node identity, and actual bounded representative rotation receipt. Reject extra contradictory fields, foreign environments and malformed receipt evidence. Bounded successor Scout requested for integrated proof; no full or Grand credit. Candidate-controlled verification still requires protected review.
+
+
+## RG-05 Royal Coverage Charter
+
+Read [Native Coverage Charter](native-coverage-charter.md) for change-based minimum evidence, independent Node/browser tiers, pre-push impact review and completion criteria. Procedural policy; current selectors and production gates unchanged. Scout does not confer full or unrelated capability coverage. Obtain explicit deeper qualification approval where needed and separately authorize exact retirement batches; do not automatically run full/Grand.
+
+
+RG-06: separate bounded Security Sentinel is required for draft work in its branch scope. It checks changed text for recognizable secret patterns, active workflow policy and locked Linux test dependency advisories. High/critical findings or invalid/unavailable audit fail; low/moderate findings require review. No claim of whole-history, container, or comprehensive vulnerability coverage. Never print credential values or raw advisory responses. Do not substitute Sentinel for functional or full gates. No automatic Grand.
+
+</details>

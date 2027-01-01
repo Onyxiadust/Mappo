@@ -1,0 +1,42 @@
+{
+  "checkpointVersion": 1,
+  "project": "MappoStudio",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "datePacific": "2026-12-24",
+  "source": "98c198ac076f2465b88f5e5edca7bb16d794e744",
+  "branch": "feature/new-world-native-foundation",
+  "pr": "https://github.com/Onyxiadust/Mappo/pull/165",
+  "status": "local development preview",
+  "approval": "RRS-01 through RRS-05 locally. No GitHub write, Actions, merge, publication or release. Authorization ends with the approved work.",
+  "stages": {
+    "RRS-01": "Eight reconstructed source modules, audited byte equality through RDA-12J",
+    "RRS-02": "RDA-13 through RDA-15A including RV4",
+    "RRS-03": "RV5 and RDA-16 through RDA-20, verified before the fix",
+    "RRS-04": "Required canopy and declared inputs, corrupt-output detection and clearance-aware shoreline companions",
+    "RRS-05": "Clean build, save and artwork regression tests, browser interactions and performance comparison"
+  },
+  "reference": {
+    "file": "MappoStudio-RDA-20.html",
+    "sha256": "cc1eaec0656c092d9d19e2e389f6c098bf0be4ec9605f9fc11a87237cd8e5b33"
+  },
+  "artifact": {
+    "file": "MappoStudio-RRS-05.html",
+    "bytes": 4633316,
+    "sha256": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a"
+  },
+  "build": "npm run build:rrs -- --history",
+  "verification": ["npm run verify:rrs", "npm run test:rrs", "scripts/development/rrs/README.md"],
+  "evidence": {
+    "kind": "local automated",
+    "byteMatches": 52,
+    "maps": 22,
+    "catalog": 168,
+    "velocityProbes": 15,
+    "pickComparisons": 3388,
+    "browsers": ["Firefox 153", "Chromium 158"],
+    "hostedQualification": false
+  },
+  "rollback": "npm run build:rrs -- --through RDA-20",
+  "next": "Keep the source together. Recheck branch, planned checks and exact input identities before any separately authorized submission. Preserve the native qualification and publication gates."
+}

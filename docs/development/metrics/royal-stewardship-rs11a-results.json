@@ -1,0 +1,956 @@
+{
+  "build": {
+    "baseline": "77e20f224aa1f50049a5afa0e1dbaee5771fe480",
+    "baselineSha256": "f86a397242fa917f888c78b8b0f11968b9578a2a01150434e263da5a681cc401",
+    "candidate": {
+      "sha256": "878ae09e3d2991315f3e323c0b8ce91a99cad5115816d2617bf217e6ffbc0e82",
+      "bytes": 2159177
+    },
+    "reference": {
+      "htmlSha256": "10196c8ac0fdc18218967ff33bae793ac036a815c3983a1291c3cbf0abd567f0"
+    }
+  },
+  "graphSha256": "cd214eda81e79729c10c0742f181018528c0c1c353339d732d7fe67cbc87190e",
+  "fixtures": {
+    "sparse": {
+      "sha256": "4a9f66793046d40a947d61e0229fbf02131e7fefbe0e7c858d571dab6717a20f",
+      "bytes": 4409626,
+      "counts": {
+        "building": 2048,
+        "road": 767,
+        "waterBody": 0,
+        "bridgeSpan": 0,
+        "imageResource": 0,
+        "entities": 8191,
+        "relations": 8448,
+        "served": 2048
+      },
+      "camera": {
+        "x": 140,
+        "y": -12,
+        "zoom": 4
+      },
+      "actions": [
+        [
+          "previewCoordinated",
+          {
+            "targetId": "e:00000000000000000000000000000002:72",
+            "dx": 1,
+            "dy": 0,
+            "allowClearance": false,
+            "allowReconstruction": false
+          }
+        ],
+        [
+          "previewReplication",
+          {
+            "operation": "replicate",
+            "targetIds": [
+              "e:00000000000000000000000000000002:72"
+            ],
+            "mode": "copy",
+            "dx": 11,
+            "dy": 0
+          }
+        ],
+        [
+          "previewRoad",
+          {
+            "operation": "road-split",
+            "targetId": "e:00000000000000000000000000000002:70",
+            "distance": 24
+          }
+        ],
+        [
+          "previewRotation",
+          {
+            "operation": "rotate",
+            "targetIds": [
+              "e:00000000000000000000000000000002:71"
+            ],
+            "angleDegrees": 90
+          }
+        ]
+      ],
+      "actionSha256": "4841031f4f927cc2bbefc177c244674936347f8d49113f7836c9de90a923c729"
+    },
+    "connected": {
+      "sha256": "f5248c847a8bad66dc87418fd80d8da3bac0ddafea5477f8a2ee4b4516bcd518",
+      "bytes": 4396278,
+      "counts": {
+        "building": 2048,
+        "road": 767,
+        "waterBody": 0,
+        "bridgeSpan": 0,
+        "imageResource": 0,
+        "entities": 8191,
+        "relations": 8448,
+        "served": 2048
+      },
+      "camera": {
+        "x": 140,
+        "y": 0,
+        "zoom": 4.5
+      },
+      "actions": [
+        {
+          "targetId": "e:00000000000000000000000000000002:9998",
+          "dx": 0,
+          "dy": 1,
+          "allowClearance": false,
+          "allowReconstruction": false
+        },
+        {
+          "targetId": "e:00000000000000000000000000000002:88",
+          "dx": 0.1,
+          "dy": 0,
+          "allowClearance": false,
+          "allowReconstruction": false
+        },
+        "water-under-road",
+        "road-over-water",
+        "path-over-water",
+        "appearance",
+        "width",
+        "length",
+        "island",
+        "banks",
+        "carrier-bend",
+        "wet-split",
+        "water-away"
+      ],
+      "actionSha256": "8f2a9b8680bafbc6fcd6c57fa825e0a4f912438bfdee4b978dd64133d17f11e0"
+    },
+    "citywide": {
+      "sha256": "8fba5d85a04d13b36a20fd596b790856f61ee77d7c8d6ebb905f21668312926c",
+      "bytes": 4465092,
+      "counts": {
+        "building": 2048,
+        "road": 787,
+        "waterBody": 4,
+        "bridgeSpan": 6,
+        "imageResource": 1,
+        "entities": 8248,
+        "relations": 8448,
+        "served": 2048
+      },
+      "camera": {
+        "x": 13,
+        "y": 12,
+        "zoom": 4
+      },
+      "actions": [
+        "e:00000000000000000000000000000002:72",
+        "fit",
+        "wheel",
+        "local",
+        "hit",
+        "save",
+        "reopen"
+      ],
+      "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+    },
+    "illustrated": {
+      "sha256": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+      "bytes": 4463891,
+      "counts": {
+        "building": 2048,
+        "road": 787,
+        "waterBody": 4,
+        "bridgeSpan": 6,
+        "imageResource": 1,
+        "entities": 8248,
+        "relations": 8448,
+        "served": 2048
+      },
+      "camera": {
+        "x": 13,
+        "y": 12,
+        "zoom": 4
+      },
+      "actions": [
+        "e:00000000000000000000000000000002:72",
+        "fit",
+        "wheel",
+        "local",
+        "hit",
+        "save",
+        "reopen"
+      ],
+      "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+    },
+    "flat": {
+      "sha256": "db362fdc0840b39d72565897af8607137c1a68a55fa9f93ca713d3f799809515",
+      "bytes": 4463733,
+      "counts": {
+        "building": 2048,
+        "road": 787,
+        "waterBody": 4,
+        "bridgeSpan": 6,
+        "imageResource": 1,
+        "entities": 8248,
+        "relations": 8448,
+        "served": 2048
+      },
+      "camera": {
+        "x": 13,
+        "y": 12,
+        "zoom": 4
+      },
+      "actions": [
+        "e:00000000000000000000000000000002:72",
+        "fit",
+        "wheel",
+        "local",
+        "hit",
+        "save",
+        "reopen"
+      ],
+      "actionSha256": "6f3a577f591bc8ba0e1d38f8f6290d84ec1fcebf4ed8fb0423deca1e007715c7"
+    }
+  },
+  "browsers": {
+    "chromium": {
+      "version": "141.0.7390.37",
+      "interleaving": [
+        {
+          "case": "showHover",
+          "before": 2,
+          "after": 1,
+          "hover": "Hover: building \u00b7 4 overlapping \u00b7 C to cycle",
+          "pixelMatch": "99a09bcd662008e3ac990ba69630063ecb14cc277a2af9f6bf5e3828ac903def"
+        },
+        {
+          "case": "idleHover",
+          "before": 3,
+          "after": 2,
+          "hover": "Hover: junction \u00b7 12 overlapping \u00b7 C to cycle",
+          "pixelMatch": "33e1cf2c2bb39c4e77eb08b0cc79f1136793f56ab21d9050f974d8d692e1e910"
+        },
+        {
+          "case": "control",
+          "before": 2,
+          "after": 2,
+          "hover": "",
+          "pixelMatch": "0507a9ea918aec31085e89adcb9aa89d337668ba34d51ef153890acb0d7f135f"
+        },
+        {
+          "case": "newWheel",
+          "before": 2,
+          "after": 2,
+          "hover": "",
+          "pixelMatch": "39991f513a945674479149a510d7851aceb8291d121920cce890fdcf145c4279"
+        }
+      ],
+      "check": {
+        "exactCameraAndPixelPairs": 10
+      },
+      "late": {
+        "exactCameraAndPixelPairs": 4
+      },
+      "citywide": {
+        "activeDraws": 6,
+        "restoresAfterLastBurst": 1,
+        "exactPixels": "524627a9a8b42e37111141d77b31c5df97b4f217c33e6866a2ea4e5cbddfb940"
+      },
+      "densities": [
+        [
+          "nw-map",
+          4509,
+          1860
+        ],
+        [
+          "nw-map",
+          3200,
+          1320
+        ],
+        [
+          "nw-map",
+          1600,
+          660
+        ]
+      ],
+      "selection": {
+        "init": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            0
+          ],
+          "pixels": "d3f8e28741f96b7d4edb5a457c295499ddc6eb9eeb7c14399a6d7989fc05c75c"
+        },
+        "preview": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            0
+          ],
+          "pixels": "3f80b03b34b80143055bd8e2f4498633c91b76562813d908eceabe143366aabb",
+          "work": 1152786
+        },
+        "apply": {
+          "city": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            1,
+            0
+          ],
+          "pixels": "8952074af78d01a342eb0e85dbf502762cfe88d4afcf72a095e6e7fdcb703b8b",
+          "work": 3244931
+        },
+        "undo": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            1
+          ],
+          "pixels": "d3f8e28741f96b7d4edb5a457c295499ddc6eb9eeb7c14399a6d7989fc05c75c",
+          "work": 3244931
+        },
+        "redo": {
+          "city": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            1,
+            0
+          ],
+          "pixels": "8952074af78d01a342eb0e85dbf502762cfe88d4afcf72a095e6e7fdcb703b8b",
+          "work": 3244931
+        }
+      },
+      "exactShorelineImages": 96,
+      "journey": {
+        "build": "878ae09e3d2991315f3e323c0b8ce91a99cad5115816d2617bf217e6ffbc0e82",
+        "fixture": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+        "theme": "6339f8436260e1cff8856fe3134a40ac2642ad646249877df62f189fec83ed46",
+        "browser": "141.0.7390.37",
+        "transferTo": "153.0",
+        "status": "passed",
+        "errors": [],
+        "network": [],
+        "hostWork": {
+          "move": [
+            1823144,
+            3976617
+          ],
+          "water": [
+            1808663,
+            3753334
+          ],
+          "crossing": [
+            1391327,
+            3476496
+          ],
+          "roof": [
+            1509921,
+            3602170
+          ],
+          "theme": [
+            884966,
+            3241296
+          ],
+          "hidden edit": [
+            1389380,
+            3474555
+          ]
+        },
+        "revalidate": 124751,
+        "reviewSummary": "35 visual instances \u00b7 1610 source bytes \u00b7 3018 history bytes \u00b7 8281/9216 joint records \u00b7 8704/4194304 pixels. Preview only \u2014 Apply or Cancel.",
+        "scatterApply": 3104337,
+        "stale": "City changed. Drawing retained. Choose Revalidate and review.",
+        "pending": "Download prepared for revision 8. Pending edits were excluded.",
+        "finalHistory": {
+          "undo": 7,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 10377659,
+          "byteLimit": 16777216
+        },
+        "otherHistory": {
+          "undo": 0,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 0,
+          "byteLimit": 16777216
+        },
+        "undoBytes": 4464342,
+        "redoBytes": 4464544,
+        "redoSHA": "e75af7f8835c05c9543d5b69bcf3b3d1a63581d3b0e99d61a09c9cd49d4845f3",
+        "otherBrowserCopySHA": "fa4114fc28a8cdfbfa287f314230fe05fd323842a633909c054815ed3fec04a9",
+        "changedFieldsOnTransfer": [
+          "savedAt"
+        ],
+        "canvas": {
+          "action": "pixels",
+          "finalPixels": "6375fdab1255c4c4d8272a0420a9bb637abd958587fd6007bc9cca1adad2ea6e",
+          "undoPixels": "e2b17c1c60e3771f73ede79cd84b7311c1aba68f65876573ae5922ff209eafc1",
+          "redoPixels": "6375fdab1255c4c4d8272a0420a9bb637abd958587fd6007bc9cca1adad2ea6e"
+        },
+        "pixelsOnReopen": "8c3e3b14c15f4957682cf18a9bb61eb7f7b053c52b7f6da408aca9f48825a4c4",
+        "sameEngineIncomingMatchesOwnRedo": true
+      },
+      "navigation": {
+        "entry": {
+          "local": {
+            "work": {
+              "n": 300,
+              "median": 79.9,
+              "p95": 153.1,
+              "max": 246.3,
+              "sd": 29.36
+            },
+            "proxy": {
+              "n": 300,
+              "median": 88.2,
+              "p95": 167.2,
+              "max": 256,
+              "sd": 30.87
+            },
+            "coldWork": [
+              107.6,
+              91.4,
+              97.6
+            ],
+            "warmupWork": [
+              203.0,
+              175.3,
+              112.1,
+              78.8,
+              81.2,
+              89.7,
+              82.5,
+              82.0,
+              93.9
+            ],
+            "perSessionP95": [
+              181.9,
+              98.5,
+              140.4
+            ]
+          },
+          "fit": {
+            "work": {
+              "n": 300,
+              "median": 22.8,
+              "p95": 48.6,
+              "max": 227.3,
+              "sd": 17.72
+            },
+            "proxy": {
+              "n": 300,
+              "median": 42.5,
+              "p95": 78.7,
+              "max": 248.9,
+              "sd": 23.32
+            },
+            "coldWork": [
+              35.4,
+              37.0,
+              44.0
+            ],
+            "warmupWork": [
+              35.2,
+              35.3,
+              49.6,
+              37.4,
+              78.0,
+              24.0,
+              49.5,
+              40.5,
+              39.0
+            ],
+            "perSessionP95": [
+              33.2,
+              36.8,
+              61.7
+            ]
+          }
+        },
+        "candidate": {
+          "local": {
+            "work": {
+              "n": 300,
+              "median": 22.2,
+              "p95": 37.5,
+              "max": 70.4,
+              "sd": 8.61
+            },
+            "proxy": {
+              "n": 300,
+              "median": 40.4,
+              "p95": 68.8,
+              "max": 104.3,
+              "sd": 13.14
+            },
+            "coldWork": [
+              35.8,
+              32.0,
+              46.0
+            ],
+            "warmupWork": [
+              24.1,
+              31.5,
+              44.3,
+              23.9,
+              23.6,
+              28.7,
+              35.0,
+              34.3,
+              32.6
+            ],
+            "perSessionP95": [
+              31.5,
+              27.6,
+              46.7
+            ]
+          },
+          "fit": {
+            "work": {
+              "n": 300,
+              "median": 22.3,
+              "p95": 47.6,
+              "max": 100.6,
+              "sd": 11.2
+            },
+            "proxy": {
+              "n": 300,
+              "median": 43.1,
+              "p95": 84.3,
+              "max": 202.4,
+              "sd": 20.11
+            },
+            "coldWork": [
+              31.6,
+              37.6,
+              59.4
+            ],
+            "warmupWork": [
+              30.4,
+              26.8,
+              20.1,
+              39.7,
+              54.8,
+              22.3,
+              56.8,
+              62.5,
+              35.1
+            ],
+            "perSessionP95": [
+              29.5,
+              31.5,
+              57.3
+            ]
+          }
+        }
+      }
+    },
+    "firefox": {
+      "version": "153.0",
+      "interleaving": [
+        {
+          "case": "showHover",
+          "before": 2,
+          "after": 1,
+          "hover": "Hover: building \u00b7 4 overlapping \u00b7 C to cycle",
+          "pixelMatch": "0a7675982f8b822c42d08ae56d0eaa141b33a4b3309bf3c0c4ea34716c09cf4a"
+        },
+        {
+          "case": "idleHover",
+          "before": 3,
+          "after": 2,
+          "hover": "Hover: junction \u00b7 12 overlapping \u00b7 C to cycle",
+          "pixelMatch": "362b0fa5838211b5422ee428ad5bfea03b3d48fe4cdbe6c84f6271538c06d86d"
+        },
+        {
+          "case": "control",
+          "before": 2,
+          "after": 2,
+          "hover": "",
+          "pixelMatch": "05928da14a3329d741108d472f0eac8e2ffc7fc5e530ebc7a2e61d9e1bf976d6"
+        },
+        {
+          "case": "newWheel",
+          "before": 2,
+          "after": 2,
+          "hover": "",
+          "pixelMatch": "d752094cb6bb9d6ae25d6df9e857907a3274a24ac60359cac2f3e9f0a85ef4ae"
+        }
+      ],
+      "check": {
+        "exactCameraAndPixelPairs": 10
+      },
+      "late": {
+        "exactCameraAndPixelPairs": 4
+      },
+      "citywide": {
+        "activeDraws": 6,
+        "restoresAfterLastBurst": 1,
+        "exactPixels": "7573b73049555191a4ab7b30ab402dcf9e5bab61c21db2831c5e148ba67cd9c4"
+      },
+      "densities": [
+        [
+          "nw-map",
+          4472,
+          1875
+        ],
+        [
+          "nw-map",
+          3200,
+          1342
+        ],
+        [
+          "nw-map",
+          1600,
+          671
+        ]
+      ],
+      "selection": {
+        "init": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            0
+          ],
+          "pixels": "ccd65a4ef048d6bc8cda185481ae4dd3208bdd28877354236f57c8c20c6d5e5e"
+        },
+        "preview": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            0
+          ],
+          "pixels": "a812836d3d618bf073c7a37b2912a4811c79043ab4ced6c3c2274dc748594355",
+          "work": 1153708
+        },
+        "apply": {
+          "city": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            1,
+            0
+          ],
+          "pixels": "a74620c50bab5d79a9aeba8b508176f2df0b9d9d7f314a24847fdd95b1bb5426",
+          "work": 3243928
+        },
+        "undo": {
+          "city": "420e77f7552f15f6e746e4966da02a9e95c98c7284c8eda3aac2966a386f6621",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            0,
+            1
+          ],
+          "pixels": "ccd65a4ef048d6bc8cda185481ae4dd3208bdd28877354236f57c8c20c6d5e5e",
+          "work": 3243928
+        },
+        "redo": {
+          "city": "15807f269c36c42ea7464df897b3be082d80fabe3e37c6df6c4e93bea86e038d",
+          "options": "fcdd0b029456b1c0045d29cfeef32c44fa146ae3b317e7ff6464e9cc8a2dc8aa",
+          "selected": [
+            "e:00000000000000000000000000000002:9998",
+            "e:00000000000000000000000000000002:10052",
+            "e:00000000000000000000000000000002:10053"
+          ],
+          "history": [
+            1,
+            0
+          ],
+          "pixels": "a74620c50bab5d79a9aeba8b508176f2df0b9d9d7f314a24847fdd95b1bb5426",
+          "work": 3243928
+        }
+      },
+      "exactShorelineImages": 96,
+      "journey": {
+        "build": "878ae09e3d2991315f3e323c0b8ce91a99cad5115816d2617bf217e6ffbc0e82",
+        "fixture": "d244c89024b76c73542d68d2140c2272da81ac5eb1cbc2dcf85dd3a484c7a649",
+        "theme": "6339f8436260e1cff8856fe3134a40ac2642ad646249877df62f189fec83ed46",
+        "browser": "153.0",
+        "transferTo": "141.0.7390.37",
+        "status": "passed",
+        "errors": [],
+        "network": [],
+        "hostWork": {
+          "move": [
+            1822635,
+            3975493
+          ],
+          "water": [
+            1808155,
+            3752213
+          ],
+          "crossing": [
+            1390835,
+            3475385
+          ],
+          "roof": [
+            1509422,
+            3601056
+          ],
+          "theme": [
+            884958,
+            3201619
+          ],
+          "hidden edit": [
+            1388888,
+            3473450
+          ]
+        },
+        "revalidate": 124743,
+        "reviewSummary": "35 visual instances \u00b7 1610 source bytes \u00b7 3018 history bytes \u00b7 8281/9216 joint records \u00b7 8704/4194304 pixels. Preview only \u2014 Apply or Cancel.",
+        "scatterApply": 3064660,
+        "stale": "City changed. Drawing retained. Choose Revalidate and review.",
+        "pending": "Download prepared for revision 8. Pending edits were excluded.",
+        "finalHistory": {
+          "undo": 7,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 10377659,
+          "byteLimit": 16777216
+        },
+        "otherHistory": {
+          "undo": 0,
+          "redo": 0,
+          "limit": 32,
+          "bytes": 0,
+          "byteLimit": 16777216
+        },
+        "undoBytes": 4464342,
+        "redoBytes": 4464544,
+        "redoSHA": "818c6db0ad2cb95ca82ae9873fcee79dd18c05638a351b4d95f92f94245c8938",
+        "otherBrowserCopySHA": "05afcadc86f5509c6b5b79af47920a726a6857ebaa443611f231f6397bb8ccf7",
+        "changedFieldsOnTransfer": [
+          "savedAt"
+        ],
+        "canvas": {
+          "action": "pixels",
+          "finalPixels": "8c3e3b14c15f4957682cf18a9bb61eb7f7b053c52b7f6da408aca9f48825a4c4",
+          "undoPixels": "cc9bab010db69e9f0ee3877c2ec1b2116d1262d78e5f11c312c6350955ae56ad",
+          "redoPixels": "8c3e3b14c15f4957682cf18a9bb61eb7f7b053c52b7f6da408aca9f48825a4c4"
+        },
+        "pixelsOnReopen": "6375fdab1255c4c4d8272a0420a9bb637abd958587fd6007bc9cca1adad2ea6e",
+        "sameEngineIncomingMatchesOwnRedo": true
+      },
+      "navigation": {
+        "entry": {
+          "local": {
+            "work": {
+              "n": 300,
+              "median": 56,
+              "p95": 94,
+              "max": 207,
+              "sd": 20.54
+            },
+            "proxy": {
+              "n": 300,
+              "median": 69,
+              "p95": 106,
+              "max": 209,
+              "sd": 20.77
+            },
+            "coldWork": [
+              55,
+              67,
+              67
+            ],
+            "warmupWork": [
+              55,
+              68,
+              118,
+              58,
+              51,
+              46,
+              64,
+              69,
+              55
+            ],
+            "perSessionP95": [
+              69,
+              81,
+              110
+            ]
+          },
+          "fit": {
+            "work": {
+              "n": 300,
+              "median": 53,
+              "p95": 111,
+              "max": 202,
+              "sd": 23.98
+            },
+            "proxy": {
+              "n": 300,
+              "median": 67,
+              "p95": 128,
+              "max": 206,
+              "sd": 24.23
+            },
+            "coldWork": [
+              60,
+              77,
+              152
+            ],
+            "warmupWork": [
+              50,
+              60,
+              58,
+              58,
+              47,
+              46,
+              208,
+              139,
+              196
+            ],
+            "perSessionP95": [
+              75,
+              80,
+              136
+            ]
+          }
+        },
+        "candidate": {
+          "local": {
+            "work": {
+              "n": 300,
+              "median": 36,
+              "p95": 69,
+              "max": 205,
+              "sd": 17.27
+            },
+            "proxy": {
+              "n": 300,
+              "median": 50,
+              "p95": 82,
+              "max": 220,
+              "sd": 18.19
+            },
+            "coldWork": [
+              56,
+              57,
+              47
+            ],
+            "warmupWork": [
+              47,
+              48,
+              41,
+              31,
+              40,
+              36,
+              42,
+              40,
+              42
+            ],
+            "perSessionP95": [
+              85,
+              52,
+              69
+            ]
+          },
+          "fit": {
+            "work": {
+              "n": 300,
+              "median": 50,
+              "p95": 94,
+              "max": 192,
+              "sd": 21.06
+            },
+            "proxy": {
+              "n": 300,
+              "median": 64,
+              "p95": 107,
+              "max": 212,
+              "sd": 21.48
+            },
+            "coldWork": [
+              73,
+              118,
+              78
+            ],
+            "warmupWork": [
+              58,
+              75,
+              163,
+              104,
+              51,
+              45,
+              53,
+              49,
+              99
+            ],
+            "perSessionP95": [
+              72,
+              86,
+              103
+            ]
+          }
+        }
+      }
+    }
+  },
+  "timing": "All clocks in ms. Nearest-rank median and p95. Population SD. Work is handler plus moving draw. Separate two-frame proxy excludes idle restoration.",
+  "host": {
+    "matching": 31,
+    "fields": [
+      "label",
+      "input",
+      "action",
+      "effects",
+      "work",
+      "roundTrip",
+      "refused",
+      "saved",
+      "code"
+    ],
+    "digest": "9974f20e450ed7e5924d1e4035069ad5694cf6b749478921e36bffb6c8994461",
+    "roundtrips": 16
+  },
+  "observationsSha256": "84cc08fc74687147bc019fa6b4163bb7385c6f423abfdaa18656ae0bccca308e"
+}

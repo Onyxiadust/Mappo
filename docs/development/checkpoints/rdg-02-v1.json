@@ -1,0 +1,36 @@
+{
+  "milestone": "RDG-02",
+  "date": "2026-12-25",
+  "base": "b5f224c71b5a3ad94fa55f0af8246cb28d44f7dc",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Local development policy only. Owner approved RDG-02 in full. This approval grants no GitHub write access for this submission.",
+  "documents": {
+    "AGENTS.md": {
+      "section": 5,
+      "sha256": "a532cdc97f5ca77e88c1deab20037a88937341f5cb3eff08dc07b10fcc6d0158",
+      "bytes": 19447
+    }
+  },
+  "decisions": [
+    "An explicitly authorized GitHub submission covers its initial push and at most two verified, directly related corrective pushes in total. A narrower owner instruction controls.",
+    "Provide a verified standalone for a completed editor patch or a requested build. Work that leaves the playable editor unchanged requires no routine HTML attachment. All required tests and verification still apply."
+  ],
+  "localReview": {
+    "unchangedSections": [
+      1,
+      2,
+      3,
+      4,
+      6
+    ],
+    "relativeLinksAndAnchorsChecked": 38,
+    "packageCommandsChecked": 9,
+    "originalCatalogAndArchive": "Unchanged against RDG-01",
+    "scope": "Documentation only"
+  },
+  "editorDelivery": "No editor changes or build request. No build needed for this update.",
+  "hostedQualification": "Not run. No push authorized.",
+  "rollback": "Revert the RDG-02 documentation commit in isolation.",
+  "next": "RDG-03 performance criteria remain subject to separate approval."
+}

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "349613fdfda2021c8bf6dfd62fecb39c5fda03df",
+  "build": "0b5477b3a7c5f4801343917498e165dbfb10b6e3302464847c2bc44b079766aa",
+  "baseline": "413ec93858f47de661dbb872a08a7c0803e698785c70595e6019a694c0e600d9",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "5be8f58d08dea79bfcbcad17cefcc0eff879f19f9a6e5c3bf67608d2d37e9d8a",
+    "scripts/development/preview-push-routing.mjs": "785517531637dce96ab3a48484c77047578c0e2e1c5953487a553edb962a2f65",
+    "src/consolidation/decorations/editor/launch.js": "05a72ce24045e214b566670a78f95e4c0d94c7eb746f664e1c1812ca9a4dab54",
+    "src/consolidation/editor/cards/compact.js": "0a4a8fd76f01fbf27d7e896ce2fd0328e54f4c0406cba8f7bb61ab16ee65af14",
+    "src/consolidation/elevation/editor/mount.js": "f9e7a861555a5cddff0b5ddc6646abefd901182e95656cbd6920735ddd0c193d",
+    "src/consolidation/landscape/editor/controls.js": "d59d7f5362fbb613628fa84fcc03d8c08d0d6b729a07f734bbcb19c0c08d06bf",
+    "src/consolidation/landscape/editor/scatter.js": "215e2bca8603877db64c50b3dac83101c78694661f83c4bb2368b7d76c82166b",
+    "tests/batch14/README.md": "4501f20a135b6d4ba43b41f48481d0c931aa16e33f5a88cfb31e5a3c6b8a6ea7",
+    "tests/batch14/browser.cjs": "d9f04354a56464abcc28a7b263ffe9ae9af19ea14f9219cefb1d2760bf186a09",
+    "tests/batch14/native.json": "96c81122829c972469324c067253dd112cb0636a92e28e79e029fe2d4b27d2d4",
+    "tests/batch14/reference.json": "9f447a4c0d115f12a50dfd0768dced156e27e77954e82e0a5f071ef3cbba0c43",
+    "tests/batch14/world.cjs": "48312a75fdda6c05e4a63e53fb9babb425099047c0b625b2d2b89306ad6900f1",
+    "tests/current-preview.json": "4cfb20105326f1c3b90afe0f87b93f363182224d85c0f0655eeb972f17bb90fb",
+    "tests/rco08/README.md": "3095dd9f64d10eb404d730e0e7a018ff30564f9d707ddadd037625acdd23132a",
+    "tests/rco08/ci.sh": "d603c770f78f4ae85cd6517eed433b8735ceef7eb7014707ae5eedbc19aa7160",
+    "tests/rco08/coverage.cjs": "0b67f7f71e6648f734f204e7f56e98911b37ecbed9c072e6e4da612d81eed795",
+    "tests/rco08/structure.cjs": "fd7615204ca773dc4d0affe4d1436082629dc51d7596cecf2f53abc1b4e9546b",
+    "tests/rdg04/README.md": "885cd13b5835874ede04dac5bbdc1a72718c602b752efd48a9e62c34e6b6b8b3",
+    "tests/rdg04/routing.test.mjs": "31c8e73599b41c7ef9eed300bf922e58aa2a6a417338182c22079fc51d924ff7",
+    "tests/rdg05/README.md": "b018441084f5e778335131a4b7accdff56c88b9930b68cf79dceab9be7af7f44",
+    "tests/rdg05/evidence.test.mjs": "ee53653c8e1f82ede3ce40a0df770db8d77b2f6fb8449f70ec3be90961d42cc1"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "039312e69226c0be8fcefc9d7d13d0267af32ae856f143ff8ec29b688bf52e10",
+    "sourceAndTests": 614,
+    "cases": [
+      "UI-06",
+      "UI-07",
+      "UI-08",
+      "UI-09",
+      "UI-10",
+      "UI-14",
+      "UI-15",
+      "UI-20"
+    ],
+    "tests": {
+      "controls": 38,
+      "native": 7,
+      "unit": 251
+    }
+  },
+  "milestone": "BATCH-14",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 14 · Route commands to the active tool",
+  "persistenceChanged": false,
+  "scope": [
+    "Keep roof options mounted during label changes. Restore live numeric focus and route editing keys before camera actions.",
+    "Use active road bindings. Keep forest drafts reachable and respect modal Escape.",
+    "Enforce destination layer visibility, isolation and locks on building placement and forest painting."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch14/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch14/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch14/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced the eight cases and slope variant on Batch 13. Firefox and Chromium passed Batch 14 at three viewport sizes and the mixed forest regression.",
+    "Passed 251 editor and workbench checks, seven native checks and focused layer and shortcut tests.",
+    "Verified all historical checkpoints and RRS-05. The clean and extracted builds reproduced the editor and receipt. Local routing, 38 controls and 12 assessment checks passed."
+  ],
+  "limits": [
+    "Hidden Buildings must be shown before placement. Existing files and preferences keep their formats.",
+    "Automated local checks. Full hosted qualification awaits authorized submission."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-14-source-and-tests.zip": {
+      "sha256": "028ac7c43f9196e8ea57c6bda5d2711e42ae20c2644f56a69fef5b3bbe1a0d3b",
+      "bytes": 3003640
+    },
+    "MappoStudio-BATCH-14.html": {
+      "sha256": "0b5477b3a7c5f4801343917498e165dbfb10b6e3302464847c2bc44b079766aa",
+      "bytes": 4681439
+    }
+  }
+}

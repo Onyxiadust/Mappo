@@ -1,0 +1,635 @@
+{
+  "baseline": "b5163547fcea87ca819833ae144e75cf25da5d9badf26ef2f912c0bf0eb2b756",
+  "prior": "18ab89ec07581cb57fef1b3f05eb67eed500500dd65effab4d30432229df692c",
+  "prototype": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+  "rows": {
+    "chromium direct": {
+      "raw": "a81e6751f6179cc5452770f749056e97dd9f519a924679b42001322d36d88341",
+      "version": "141.0.7390.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 506.19999999925494,
+        "serialize": 40.69999999925494,
+        "characters": 4396277,
+        "load": 2209.599999997765,
+        "workerLoad": 2189.900000002235,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "hits": 0,
+          "misses": 0,
+          "compact": 0,
+          "full": 0,
+          "bytes": 0
+        }
+      },
+      "clockErrorMax": 2.36,
+      "A": {
+        "quiet": [
+          578.2,
+          696.5
+        ],
+        "varied": [
+          603.3,
+          838.4
+        ],
+        "frameGap": [
+          571.4,
+          692.7
+        ],
+        "wheel": [
+          642.8,
+          771.4
+        ],
+        "busy": [
+          668.1,
+          848
+        ],
+        "queue": [
+          553.4,
+          713.9
+        ]
+      },
+      "B": {
+        "quiet": [
+          601.7,
+          867
+        ],
+        "varied": [
+          516.9,
+          651.1
+        ],
+        "frameGap": [
+          187.1,
+          393.6
+        ],
+        "wheel": [
+          147.2,
+          317.9
+        ],
+        "busy": [
+          684.2,
+          856.7
+        ],
+        "queue": [
+          41.2,
+          116.2
+        ],
+        "quietCompute": 391.7,
+        "quietMessage": 37.1,
+        "quietDisplay": 166.1,
+        "variedCompute": 329.1,
+        "variedMessage": 42.7,
+        "variedDisplay": 160.3,
+        "early": 9
+      },
+      "C": {
+        "quiet": [
+          457.6,
+          639.4
+        ],
+        "varied": [
+          574.0,
+          835.1
+        ],
+        "frameGap": [
+          125.4,
+          352.6
+        ],
+        "wheel": [
+          143.1,
+          359.1
+        ],
+        "busy": [
+          409.8,
+          771.6
+        ],
+        "queue": [
+          65.8,
+          245.5
+        ],
+        "quietCompute": 428.2,
+        "quietMessage": 0.5,
+        "quietDisplay": 28.8,
+        "variedCompute": 353.4,
+        "variedMessage": 0.7,
+        "variedDisplay": 172.7,
+        "early": 9
+      },
+      "hits": {
+        "quiet": 10,
+        "wheel": 10,
+        "varied": 0
+      }
+    },
+    "chromium edit": {
+      "raw": "d57a6401f5e3ceef89dbeedea8015ad7164c7e5de6d6c88e9927fed9761ca112",
+      "version": "141.0.7390.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 536.4000000022352,
+        "serialize": 87.89999999850988,
+        "characters": 4396277,
+        "load": 1151.5,
+        "workerLoad": 1138.5,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "hits": 0,
+          "misses": 0,
+          "compact": 0,
+          "full": 0,
+          "bytes": 0
+        }
+      },
+      "clockErrorMax": 1.31,
+      "A": {
+        "quiet": [
+          422.9,
+          618.8
+        ],
+        "varied": [
+          499.2,
+          543
+        ],
+        "frameGap": [
+          418.1,
+          612.1
+        ],
+        "wheel": [
+          589.6,
+          799.0
+        ],
+        "busy": [
+          591.6,
+          833.5
+        ],
+        "queue": [
+          498.0,
+          731.3
+        ]
+      },
+      "B": {
+        "quiet": [
+          553.9,
+          655.7
+        ],
+        "varied": [
+          654.0,
+          899.8
+        ],
+        "frameGap": [
+          193.9,
+          613.4
+        ],
+        "wheel": [
+          190.2,
+          634.4
+        ],
+        "busy": [
+          567.8,
+          821.9
+        ],
+        "queue": [
+          86.2,
+          568.3
+        ],
+        "quietCompute": 338.4,
+        "quietMessage": 44.6,
+        "quietDisplay": 159.1,
+        "variedCompute": 430.5,
+        "variedMessage": 45.6,
+        "variedDisplay": 164.2,
+        "early": 7
+      },
+      "C": {
+        "quiet": [
+          346.0,
+          539.5
+        ],
+        "varied": [
+          580.0,
+          794.9
+        ],
+        "frameGap": [
+          154.2,
+          311.7
+        ],
+        "wheel": [
+          189.2,
+          660.8
+        ],
+        "busy": [
+          536.5,
+          1202.7
+        ],
+        "queue": [
+          94.9,
+          425.4
+        ],
+        "quietCompute": 318.2,
+        "quietMessage": 0.5,
+        "quietDisplay": 26.3,
+        "variedCompute": 363.6,
+        "variedMessage": 0.7,
+        "variedDisplay": 182.1,
+        "early": 9
+      },
+      "hits": {
+        "quiet": 10,
+        "wheel": 10,
+        "varied": 0
+      }
+    },
+    "firefox direct": {
+      "raw": "a8c83d97f4f81b658925f67f57c7c86764610a8f467c741a605062de55d92460",
+      "version": "153.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 285,
+        "serialize": 38,
+        "characters": 4396277,
+        "load": 1297,
+        "workerLoad": 1297,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "hits": 0,
+          "misses": 0,
+          "compact": 0,
+          "full": 0,
+          "bytes": 0
+        }
+      },
+      "clockErrorMax": 2.51,
+      "A": {
+        "quiet": [
+          595.0,
+          1266
+        ],
+        "varied": [
+          670.0,
+          1323
+        ],
+        "frameGap": [
+          586.0,
+          1235
+        ],
+        "wheel": [
+          619.8,
+          934.3
+        ],
+        "busy": [
+          509.0,
+          697
+        ],
+        "queue": [
+          528.8,
+          835.3
+        ]
+      },
+      "B": {
+        "quiet": [
+          735.5,
+          1401
+        ],
+        "varied": [
+          712.5,
+          1118
+        ],
+        "frameGap": [
+          221.0,
+          376
+        ],
+        "wheel": [
+          153.3,
+          1217.3
+        ],
+        "busy": [
+          820.5,
+          1175
+        ],
+        "queue": [
+          55.6,
+          1035.3
+        ],
+        "quietCompute": 494.0,
+        "quietMessage": 55.5,
+        "quietDisplay": 182.5,
+        "variedCompute": 479.5,
+        "variedMessage": 49.0,
+        "variedDisplay": 163.0,
+        "early": 8
+      },
+      "C": {
+        "quiet": [
+          539.0,
+          915
+        ],
+        "varied": [
+          647.0,
+          776
+        ],
+        "frameGap": [
+          144.0,
+          249
+        ],
+        "wheel": [
+          117.6,
+          203.8
+        ],
+        "busy": [
+          580.5,
+          1363
+        ],
+        "queue": [
+          24.8,
+          94.8
+        ],
+        "quietCompute": 470.5,
+        "quietMessage": 1.0,
+        "quietDisplay": 28.0,
+        "variedCompute": 505.5,
+        "variedMessage": 1.5,
+        "variedDisplay": 153.0,
+        "early": 10
+      },
+      "hits": {
+        "quiet": 10,
+        "wheel": 10,
+        "varied": 0
+      }
+    },
+    "firefox edit": {
+      "raw": "818d1666815162d0b91512c6b63d3fc639f095515d159254b98ff0ba670609e9",
+      "version": "153.0",
+      "setup": {
+        "state": "ready",
+        "dropped": 0,
+        "terminated": 1,
+        "completed": 0,
+        "hello": 476,
+        "serialize": 50,
+        "characters": 4396277,
+        "load": 983,
+        "workerLoad": 981,
+        "generation": 2,
+        "queued": false,
+        "display": {
+          "hits": 0,
+          "misses": 0,
+          "compact": 0,
+          "full": 0,
+          "bytes": 0
+        }
+      },
+      "clockErrorMax": 1.13,
+      "A": {
+        "quiet": [
+          494.0,
+          653
+        ],
+        "varied": [
+          500.5,
+          604
+        ],
+        "frameGap": [
+          481.5,
+          641
+        ],
+        "wheel": [
+          549.5,
+          1195.8
+        ],
+        "busy": [
+          469.5,
+          990
+        ],
+        "queue": [
+          486.5,
+          1079.8
+        ]
+      },
+      "B": {
+        "quiet": [
+          610.5,
+          917
+        ],
+        "varied": [
+          660.5,
+          872
+        ],
+        "frameGap": [
+          216.0,
+          379
+        ],
+        "wheel": [
+          140.9,
+          433.9
+        ],
+        "busy": [
+          648.5,
+          932
+        ],
+        "queue": [
+          36.3,
+          129.8
+        ],
+        "quietCompute": 349.5,
+        "quietMessage": 56.5,
+        "quietDisplay": 181.0,
+        "variedCompute": 400.5,
+        "variedMessage": 55.5,
+        "variedDisplay": 174.5,
+        "early": 9
+      },
+      "C": {
+        "quiet": [
+          422.5,
+          511
+        ],
+        "varied": [
+          573.0,
+          706
+        ],
+        "frameGap": [
+          156.0,
+          252
+        ],
+        "wheel": [
+          169.6,
+          499.3
+        ],
+        "busy": [
+          490.0,
+          760
+        ],
+        "queue": [
+          48.6,
+          309.3
+        ],
+        "quietCompute": 366.5,
+        "quietMessage": 0.0,
+        "quietDisplay": 33.5,
+        "variedCompute": 384.0,
+        "variedMessage": 1.5,
+        "variedDisplay": 161.5,
+        "early": 9
+      },
+      "hits": {
+        "quiet": 10,
+        "wheel": 10,
+        "varied": 0
+      }
+    }
+  },
+  "probes": [
+    {
+      "engine": "firefox",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "id": "A",
+      "peakRssKiB": 992948,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "firefox",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "id": "C",
+      "peakRssKiB": 1079920,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "firefox",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "pan-refusal",
+      "before": {
+        "x": 140,
+        "y": 0,
+        "zoom": 4.5
+      },
+      "after": {
+        "x": 132.22222222222223,
+        "y": 5.333333333333333,
+        "zoom": 4.5
+      }
+    },
+    {
+      "engine": "firefox",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "cancel-replace",
+      "ack": 56.25885299999936,
+      "replacementMs": 2834.327881000001,
+      "stats": {
+        "state": "ready",
+        "dropped": 2,
+        "terminated": 2,
+        "completed": 6,
+        "hello": 155,
+        "serialize": 27,
+        "characters": 4396276,
+        "load": 1113,
+        "workerLoad": 1112,
+        "wait": 1262,
+        "roundTrip": 1285,
+        "compute": 1284,
+        "generation": 3,
+        "queued": false,
+        "display": {
+          "hits": 1,
+          "misses": 4,
+          "compact": 5,
+          "full": 0,
+          "rows": 2,
+          "bytes": 4294400
+        }
+      }
+    },
+    {
+      "engine": "firefox",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "session-replacement-blocked-startup-http-ready"
+    },
+    {
+      "engine": "chromium",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "id": "A",
+      "peakRssKiB": 644544,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "chromium",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "id": "C",
+      "peakRssKiB": 755076,
+      "phase": "process-tree",
+      "reviews": 3
+    },
+    {
+      "engine": "chromium",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "pan-refusal",
+      "before": {
+        "x": 140,
+        "y": 0,
+        "zoom": 4.5
+      },
+      "after": {
+        "x": 132.22222222222223,
+        "y": 5.333333333333333,
+        "zoom": 4.5
+      }
+    },
+    {
+      "engine": "chromium",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "cancel-replace",
+      "ack": 54.886028000000806,
+      "replacementMs": 2882.841322,
+      "stats": {
+        "state": "ready",
+        "dropped": 2,
+        "terminated": 2,
+        "completed": 6,
+        "hello": 162.90000000223517,
+        "serialize": 79.29999999701977,
+        "characters": 4396276,
+        "load": 1332,
+        "workerLoad": 1317.9000000022352,
+        "wait": 1538.2999999970198,
+        "roundTrip": 1108.5,
+        "compute": 1106.5,
+        "generation": 3,
+        "queued": false,
+        "display": {
+          "hits": 1,
+          "misses": 4,
+          "compact": 5,
+          "full": 0,
+          "rows": 2,
+          "bytes": 4224000
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "html": "5a5baf0f4d7071ced2c1d128f583bb4808c939b3844070de839ec84da4fc0b98",
+      "phase": "session-replacement-blocked-startup-http-ready"
+    }
+  ],
+  "visuals": {
+    "firefox": "0d8977563275fe1f592e92d0985ed30f1a53bfeb01fc626780c22b004b62d82f",
+    "chromium": "b65f23d339d7b06a9f4d0ef06b5fb5fc6bccdcfd8a9ff513ac944cbe504b3262"
+  }
+}

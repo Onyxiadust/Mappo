@@ -1,0 +1,75 @@
+{
+  "milestone": "RDG-05",
+  "date": "2026-12-25",
+  "base": "a7f92a9cedfe202854b46ea6b41048f4c312e114",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Build and independently verify history once per toolchain per run, distribute immutable same-run files, and test current behavior directly. No editor, save, release, coverage inventory or frozen checkpoint changes.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "0f898b4b339e2061f374dcc26d034220026233f62cf4b9a447ba9ad1a676c192",
+    "AGENTS.md": "51ea6ca096ec4933efa0e93e0c59a91f1f6ee46a85fa51020943b0657fbded7d",
+    "scripts/development/frozen-history.mjs": "1f135bd3574c305dea1bdb70537b7202c94ca0ff09af04521d1c32497e132540",
+    "scripts/development/preview-evidence.mjs": "7bd77299152e77058dac688ba0b2f34a8c8795c0d3b0fd6a86ff6a03c96a96da",
+    "scripts/development/preview-push-routing.mjs": "018ca42055a55fc8c0949f73fcd1849898e549a39e14559e5a0c18628480475d",
+    "scripts/development/rrs/README.md": "70f732b665ebe3f2b852e7b3e8c7ff3a9fb352a3588e70f7f58c6e23b0d30e7c",
+    "tests/rco06/live.py": "167ed0c81700898d7721c294f4333da6f6bd30551466112256d00586884aebf2",
+    "tests/rco07/browser.py": "b068c46b115916e6ebde37e70d80bc9651e4aeaede78a44b74decdab087b78a3",
+    "tests/rco07/redraw.cjs": "dca87afa41ad1668220335044868ca4b9d5648a1bd0233356f95514998ec1b0a",
+    "tests/rco07/redraw.py": "40c3c06240768dd40899c33c991932b2fe1b18ff10c05e41c9438673b7196aa9",
+    "tests/rco08/README.md": "55cd3b8980dda502b1d6d51e2922a1d2aba8ba400f463f8017adda2ddc12a274",
+    "tests/rco08/browser-artistic.py": "6396efff87327fecaab40fcef6bca50497d51fd4908f8f4dcee0336c1734c31b",
+    "tests/rco08/browser.md": "16f9e52a081615f3d537637305c7ad3aa75dda288563b0b37556a122bdb661ee",
+    "tests/rco08/browser.py": "c74aba4be5eb49008d99d91694687c49977e0cbff5810922eef35e00368daa88",
+    "tests/rco08/ci.sh": "559bed39fc1b67df4cc4c869ea34b646f3b60b5e9cc7c87906b84d1397f5d85a",
+    "tests/rdg04/README.md": "acc9d043ebfac49aaf7fbd15eda9aa5aae474807e6eebdadff95224ce1deb989",
+    "tests/rdg04/routing.test.mjs": "8dfba6f4b36bed25f5f855ec4b1cf5ca785c218cdf05173412205d6c5415cf88",
+    "tests/rdg05/README.md": "c60c0175bd5edb6666484631acc10bcc4ece6af3fe95756bf0e34429aaf3ef4a",
+    "tests/rdg05/behavior_controls.py": "88eafae209bb1f6baca4ee46767692d4a7b2016245694ddd671567a590221dd2",
+    "tests/rdg05/evidence.test.mjs": "cc8c4b79a0f073ac74aafa79d51abf6595da6701272e28d870ab41ca9eaa62ce",
+    "tests/rdg05/history.test.mjs": "8c91bb8acc439165d4d9cc1f4108cefa7058967893d545d54bac09a3212bc999"
+  },
+  "fullPlan": {
+    "priorHistoryBuildAndVerificationPairs": 15,
+    "newHistoryBuildAndVerificationPairs": 2,
+    "independentCurrentBuilds": [
+      "checkout",
+      "fresh export"
+    ],
+    "restorationSuites": 7,
+    "currentOnlySuites": 21,
+    "comparisonSuites": [
+      "inventory",
+      "maps",
+      "input"
+    ],
+    "nativeFiles": 115,
+    "nativeNodeGroups": 33,
+    "nativeBrowserJobs": 172,
+    "nativeReferences": 1
+  },
+  "editor": {
+    "milestone": "RW-15",
+    "bytes": 4597636,
+    "sha256": "d45008939c1b5667f0d16d364691732bd11df28a3513dc3c9d55df81c579d036",
+    "receiptSha256": "89ebd2b8ddb73bdcebe3d68e47bb63f6b5c42f3d83cf461eb5a4da6ef5e0e449",
+    "delivery": "Byte-identical to the corrected RW-15 editor. CI and test work only."
+  },
+  "localReview": [
+    "Node 24.24.0, npm 11.21.3, Python 3.12.16. Built the preview from a clean checkout and a fresh exported source tree. Independently verified both and compared all output files.",
+    "A same-run rehearsal in a new checkout on simulated attempt 2 accepted producer attempt 1 and rejected a foreign run. Restored all 53 files byte for byte. The 233734039 input bytes compressed to 3008145. Integrity, inventory and isolation passed, including all 78 provenance rows and missing-source controls.",
+    "Passed 37 RDG-04 and RDG-05 Node controls, 12 RDG-03 controls and 14 selected native routing and security tests. Parsed both workflow matrices and the Bash steps. Compared all native assignments, timing weights and browser waves against the last accepted RW-15 plan.",
+    "Firefox 153.0 and Chromium 158.0.8127.0 passed Studio, planted and shared maps, PNGs, saved edits, camera, worker fallback, interaction and redraw. One combined trial reached a local 245-second cap. The corrected current-display camera sections ran separately and the full reports were verified with the Studio and world results. No single end-to-end rerun claimed.",
+    "All 56 redraw frames matched clean rendering. Chromium passed the 36-frame Artistic check. Rejected 19 altered observations. Retained historical paired comparison commands for investigation."
+  ],
+  "commands": [
+    "node --test tests/rdg04/*.test.mjs tests/rdg05/*.test.mjs",
+    "python3 -B tests/rdg03/test_assess.py",
+    "npm run build:history",
+    "npm run verify:history",
+    "npm run test:rrs -- integrity",
+    "See tests/rdg05/README.md for current checks and tests/rdg04/README.md for exact push planning."
+  ],
+  "hostedQualification": "No GitHub push or manual trigger. Hosted artifact transfer, Node 22.23.5, repository protection and overall hosted runtime remain unverified.",
+  "rollback": "Revert the RDG-05 commit as a unit to recover the prior independent job builds and paired checks. Frozen files and historical commands are unchanged.",
+  "next": "RDG-06 requires a technical proposal on computational work and history accounting before any engine or persistence changes."
+}

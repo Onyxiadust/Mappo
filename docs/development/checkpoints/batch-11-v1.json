@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "5d61067e0d8f16d25bebe5d5ba073e63cf4c4b49",
+  "build": "139930c87603c896526e9a8062ef80fd516f9696eaeeccf4a2341373d84a0bbc",
+  "baseline": "45f28044774bf103798bce9fca53c57e0a43e64457da06f3a6bb956c494c3095",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "8aefdac97f5ba32e77b6646d806436980da6a69c64397a5821962de5dbe31fbb",
+    "scripts/development/consolidation/compile.mjs": "32b5037a7594fa1bfcb636b066264acb0ae3615727959abd6b2556bfe409727f",
+    "scripts/development/preview-push-routing.mjs": "ec8ed336c4122fda94bbd8e1ed4fa7d0310a57b420b0762cd7164e02c20855f8",
+    "scripts/development/rda12b/frozen-engine.mjs": "cc08f7e6441e0d6c4588106810a8afd6574c403c2e0904601d96e8e131f13d73",
+    "scripts/development/rda12b/frozen/preview-property.js.txt": "4d125a420f1bc62c5061cb01533f9ac84c4e0af11e20b2bf1baf7259cc038589",
+    "scripts/development/rda12b/frozen/property-survey.js.txt": "9082f81657c86fd3e8670367fd142a23c23730fe6a54bd0706887e86afe47401",
+    "scripts/development/royal-waters-2k-browser.mjs": "8eeb693d6653f372c24b11a698254d92d5a6861f2a9182689febcd5f5ec3c6e5",
+    "src/consolidation/elevation/profile.json": "1182d3c1ccb5a863e991374b84d8b637017e74eea183c633cdfe9efbdbfbf6b1",
+    "src/consolidation/elevation/terrain/preparation.js": "f443f35ab620ac1f9cba1d08889f2fcc8a5d144aa6b55697b0ddd99fd74af808",
+    "src/consolidation/elevation/validation/terrace-homes.js": "f1c432e79a7749ac244ef14d553783a061b943a09fec81d8f00603b4ddd0018e",
+    "src/consolidation/elevation/validation/terrain-occupancy.js": "95486d597b2d862a96fbf2caa980cfc89e3ce5a148256994e161c81628558617",
+    "src/native/engine/manifest.json": "22ba3741eff49b1b8f5a86061d92c1f4b1b6814092dc94815d2c4f667eaa2416",
+    "src/native/engine/preview-host.js": "3ebe8a3c912851958e1a3bc0329e23787fc3405dc7b4f19ffe3b48261f849c74",
+    "src/native/preview-property.js": "9facb49c1411e47b41f8d0a25b6f800bd98ba768970e8678b9eb2906e732bd70",
+    "src/native/property-survey.js": "bbbd3d48eda9efca07d844db00fb74c511ae3d931177c1df92acb3ed025f3134",
+    "src/native/public-api.js": "210f408e34eb489e8dd574e756ad8db23a61a16ff7d89a8cb8e151fdcbeaa030",
+    "tests/batch11/README.md": "3b821f0153150af66b8d58a7d80b5cad599578a783f07e83899f14527cf35897",
+    "tests/batch11/browser.cjs": "809c5042043257fdae7094a32428118c6d99d93dc0089efb9c89e083b9637e5e",
+    "tests/batch11/native.json": "5293d8c5a0e5ccb28ca3d2cc8908c39fcb366b43d186b56829f4f07c43d860e4",
+    "tests/batch11/reference.json": "23f57987d0801529dd335de828860d16ee8f0f03e3b740a176e8011f2dacbac0",
+    "tests/batch11/world.cjs": "677e7ffe8801458c06fbb573ad33108665125199398683b93533c3540d5136ed",
+    "tests/current-preview.json": "6b857cdfba81db3cc86ae3f43396393c9814af8090f0ddccba41c66952f51f3b",
+    "tests/native-waters.test.js": "c2b1b9632b916f0d6c2b3c6b6fbd7e2fa8732b225af8fa4e2e4b58821e2ab8e7",
+    "tests/rco08/README.md": "a2f5acf9c8662933d299fdd7afde355f5e28d23f9aa943b40dc5bd052eb0a5d6",
+    "tests/rco08/ci.sh": "27d1604ed537d2a0074725ca3b3fb4cb6e00d3e647c6a6eaffed8e62289ee27b",
+    "tests/rco08/coverage.cjs": "81e896425bf1fa1172a8dc348583ec2ba6a474d29fb3804799e4f2763e79fe89",
+    "tests/rdg04/README.md": "c671c51514598ecff6c4025d90cae7e23e5abf1949b61f17ce6e5d3ce9ae0d5c",
+    "tests/rdg04/routing.test.mjs": "35dff2fdec1601490406208f2dd652420e6f4a20167cc0f57c22ef0bdedd86e2",
+    "tests/rdg05/README.md": "3b246693881d7c2b41ff8f85186fe90be20619c311f6472b2c699bf6a01b16d2",
+    "tests/rdg05/evidence.test.mjs": "282b6019c751c7413103977ae64bce3dcb3c81a88ea2f2d0747afdba11c10184"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "863985ce608ad71a7d759553e4003566f66fe582679c66a12f930fb28e87e8f4",
+    "sourceAndTests": 614,
+    "cases": [
+      "GEO-05",
+      "GEO-06",
+      "GEO-07",
+      "GEO-08",
+      "GEO-21"
+    ],
+    "tests": {
+      "controls": 38,
+      "waters": 124,
+      "native": 7,
+      "geometry": 27
+    }
+  },
+  "milestone": "BATCH-11",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 11 · Align terrain validation and property surveys",
+  "persistenceChanged": false,
+  "scope": [
+    "Recheck the change from walkable depression to cliff. Check mountain eligibility before reusing a validated canvas.",
+    "Expose effectiveHeightMm from the same calculation used by crossings. Preserve raw contours.",
+    "Exclude full bridge intervals and orient the driveway by endpoint roles."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch11/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch11/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch11/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "All five cases reproduced on Batch 10. Both browsers passed terrain, deck and driveway journeys and the previous Batch 10 tests.",
+    "Nested ground, bent driveways and segmented bridge footprints passed. Crownreach 2048, markers, transport and boundary checks passed.",
+    "Original 52 historical checkpoints, RRS-05 and native reference checks passed. The old survey sources are frozen only for replay. Water allowance checks retain actual spent-work ceilings.",
+    "Packaged and clean builds exactly reproduce the editor and receipt. Local full routing, 38 controls and 12 assessment checks passed."
+  ],
+  "limits": [
+    "Clear cells give a conservative estimate. Effective bank readings can include fractional millimetres.",
+    "No hosted qualification or GitHub push."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-11-source-and-tests.zip": {
+      "sha256": "c9ddfcc2d0f752eb7943e9c5521d6b068b2daa8c9b82cf6237b09c29da18e82c",
+      "bytes": 3009023
+    },
+    "MappoStudio-BATCH-11.html": {
+      "sha256": "139930c87603c896526e9a8062ef80fd516f9696eaeeccf4a2341373d84a0bbc",
+      "bytes": 4670290
+    }
+  }
+}

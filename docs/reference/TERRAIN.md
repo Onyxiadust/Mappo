@@ -1,6 +1,6 @@
 # Mountain terrain and road passes
 
-Mappo 3E.6 adds independent mountain features around and inside the city. Terrain remains separate from the water model, while sharing the existing planar arrangement and polygon utilities. Building inspection was completed in 3F; the current desktop workflow is described by [G4 acceptance](../history/0.2/workspace/g4-acceptance-report.md).
+Mappo 3E.6 adds independent mountain features around and inside the city. Terrain remains separate from the water model, while sharing the existing planar arrangement and polygon utilities. Building inspection was completed in 3F; the current desktop workflow is described by [G4 acceptance](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/0.2/workspace/g4-acceptance-report.md).
 
 ## Modules
 
@@ -37,4 +37,4 @@ Schema 9 adds optional `terrainFeatures`, `terrainPasses` and `terrainFaces`. Ol
 
 Walls store exact `terrainOpenings` with contributor IDs and wall-distance intervals. Their solid-segment, tower and gate routines respect water and terrain openings independently. The terrain defense adapter reuses generic polygon callbacks rather than introducing mountains into the water geometry registry. Corrupt terrain geometry, face references, pass spans and wall openings reject before replacing the current project.
 
-See the [historical QA checks](../history/QA-legacy.md) for automated coverage and the pending native Firefox checklist.
+See the [historical QA checks](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/QA-legacy.md) for historical coverage. Use the [current Chromium checklist](../guides/native-inspection.md) for New World.

@@ -1,0 +1,262 @@
+{
+  "milestone": "RDG-07",
+  "date": "2026-12-25",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "base": "947dc8c47aec7be6246b8c8f54de6108560e8332",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "scope": "Local automatic decoration overrides and independent placement. Royal Diversity D15 approved for these optional save changes. No publication.",
+  "files": {
+    ".github/workflows/royal-restoration.yml": "983c5e7ca5752b7b171e7bbb96034dce4581944cfcc36167ce6937f078cf2e53",
+    "README.md": "e357b98d1a4f80f5247c015ce3df0507452026c92b66d768510679e04592c9fa",
+    "scripts/development/consolidation/build.mjs": "b8467f8b5fe349bd9e82be1bd65f33020f3ca02aa7719694ef41d885a5e7cd14",
+    "scripts/development/consolidation/compile.mjs": "b5b36df495113eb2d345dfc56d0533a67b34bf91bc8b69f5643296617f212c24",
+    "scripts/development/preview-evidence.mjs": "913aad67861c6ec8803dc92c1a25812ded63a7d9ddd3afdf8b87b2f50900cd94",
+    "scripts/development/preview-push-routing.mjs": "fa15b595e7f2a1ce89b901265c56a6eca3c8f6b469dda0b67e62480810e368d3",
+    "src/consolidation/decorations/editing/commit.js": "9005411dbea83b57266659399748228661d07d01514b01599d73d8b0ebd920bc",
+    "src/consolidation/decorations/editor/placement.js": "3eb02881a9ab1b4ea56bd8876d2a4a349f183a39641e62e49ad205916824c5e2",
+    "src/consolidation/decorations/persistence/yard-schema.js": "d25d6bf511fbd28319104ea1a4bc4dd569c9b8eac3b2f0259b661e1df0cde34a",
+    "src/consolidation/decorations/placement/fields.js": "967c3cab606a29a3c87a758eab78781d7be9357ca1c9289e5ddb4b2a6a1cf366",
+    "src/consolidation/decorations/placement/woodland.js": "cbd90ad30ddf7bd5640c3ddc2100f6396d5ccd94d45eab8c449f724069c95ee4",
+    "src/consolidation/decorations/profile.json": "6191834a6529c06e70774013e704be9c9466d635e308b309f94e3c51aa5a7501",
+    "src/consolidation/editor/picking/yard.js": "92908b5b955dcf44d34c5177635fea2a5d12431b117b5fe58cae4cdc4b1a1969",
+    "src/consolidation/landscape/ground/item.js": "2f810876e26e0df383e29c96b837dd1fe089d0b0afdf31bc5161eedcbf3768cd",
+    "src/consolidation/landscape/persistence/canvas.js": "66bfa127d0ee5549bee9cb7f27a62e7811d995631e2253e06f3df691a0473e53",
+    "src/consolidation/landscape/placement/highlands.js": "8a33cab4bbd1a48a34830ffc8a69f40e86e29dfc3d0aace452621f366f7a4dfe",
+    "src/consolidation/landscape/placement/identity.js": "947a415640c463aa1d234fc6d592e881be785e56d580231d9b260452388db7f3",
+    "src/consolidation/landscape/placement/overrides.js": "d4d2a628d292cdfa5d7ab1249674c0892e5b9d914093c137991ae84cbe5b931f",
+    "src/consolidation/landscape/placement/public-areas.js": "2cf64c265d7a07a06bd7a0a91c5145f1b31a635ffdf12e075ded0b92cfadc5b8",
+    "src/consolidation/landscape/placement/public-space.js": "8f4a77957d1089328cab59f75f00970891119538d63812f5bbb1a63d12c6408b",
+    "src/consolidation/landscape/placement/roadside.js": "2da4cba41b732cae8526d96bbae2b40ca4e3cf794055afcafff2aa002262dbea",
+    "src/consolidation/landscape/placement/streets.js": "f6f20d1031ad181a017815c32eaa2ca53b07ca293eb218b0fb550026b90d0323",
+    "src/consolidation/landscape/placement/survey-cache.js": "14c15bb4290a71d6b93aea28d918c3217accd7b161c9fb76fcf6a77b82f92908",
+    "src/consolidation/landscape/placement/undergrowth.js": "f4c50238e1d6048d2ef1f56f8717e85198b373ec7e9411316faf7592553d4b0d",
+    "src/consolidation/landscape/placement/wilderness.js": "3468b772d3aa9f0fdfbd30defb1006468f29b46579454254e8414c9dcced992d",
+    "src/consolidation/landscape/profile.json": "e16008826d69d9cb98ce0d5d83d34f11d1b00cde005f0e8d5dd17fe6ff9d8697",
+    "src/consolidation/landscape/settlement/activity.js": "99dd680fcfa04e4412c11353c468a94e26d0e8c911c684838ce801d8257a2b07",
+    "tests/rco05/maps-appearance.cjs": "0ae800102b5a7c679cba107e3528fbdbc4a2ab0adb260328a37f3f7bb807cf31",
+    "tests/rco05/shoreline.cjs": "ec7e3f4827f49e10d21b60593f8708ba52feee9f732673e3ca9e3cc4fab3bafb",
+    "tests/rco07/browser.py": "d6373462b3faf479c07039fbe90dd27d86bc4600e34b3a44a875aa8dc296f971",
+    "tests/rco07/picking.cjs": "c20a5e499dfc5c55c57eb042b60ae283766930ca3297e2efb1fb39e18a087be5",
+    "tests/rco07/redraw.cjs": "1a7c3d0b93a0f44ba3a99a988f539fdd8dce810574d27040838216b96cd901fe",
+    "tests/rco07/redraw.py": "a236605cbece2075d81d821faac868f64c9bbc1349f286e6bf12fd4437d0b053",
+    "tests/rco08/README.md": "38b6ea8101a52cc3b2e052af7ba7dba5ae078a8f307a155c99370bdb07a686e7",
+    "tests/rco08/build_resources.py": "d00c6de22336e068bd8f1bbefc7ab0a318b82d684fd84e4f8a84454a6e2de41f",
+    "tests/rco08/ci.sh": "4b50da8efac0b0dbdc7c85350f753de3f1808d3548487f7ca74c8af2a0915cfa",
+    "tests/rco08/coverage.cjs": "63fad3a653b7b0519840af71390f44c3cab708fbd25e6cd7b91b28d816270af5",
+    "tests/rco08/isolation.py": "ab56944fc691337d8610f796225b3856b36ca8cd9b4f2c5c124a1966463eb928",
+    "tests/rco08/maps-extra.cjs": "9f7d7e0c62cad3c5259356a217eac0bcf9819b4df9d748e1225ef7c45396bbb6",
+    "tests/rco08/maps.md": "4922b5fe152bdd0c98809a4136368fe189bdd831b2ceee035951244b0883230e",
+    "tests/rco08/structure.cjs": "b2e59ccbe80eb3414a8b34acac10c954d88da127ae7d0aa97afa776e74280027",
+    "tests/rdg04/routing.test.mjs": "96b934435e0f224707b76f90ccf26949fe13239c86344bc233564e2bf414c445",
+    "tests/rdg05/evidence.test.mjs": "a392da1c5e23eba985ee7cae2de30dff6dd22f8e460931ebd056f1fd6c348e92",
+    "tests/rdg06/README.md": "89c97d279141c3aae50b2bb908940edfd98b556923c2302792c6fc122feb1f90",
+    "tests/rdg06/depth.mjs": "121f5ee03674b1d495d50eb40a305cccfb1358f9c807f3708baafc7dca12fd62",
+    "tests/rdg07/README.md": "4dfefed828cc23ee0d67314477a7fcc5ffdf1e85b100e73001d31df84585e2ec",
+    "tests/rdg07/browser.cjs": "0b6035f8a5e3f0879b82a69c0bbe2f840abeeba990158b2592a43da922813922",
+    "tests/rdg07/props.cjs": "66131ed2d033663f6b9ce4e35511fb35db250ca4b73d2f4e26b9ee4a536fd333",
+    "tests/rdg07/reference.json": "d798d5ee81cad2c300252b6ded0da5bc141559bc22259e8b3071d956717a69b6",
+    "tests/rdg07/storage.cjs": "c53ef3f12fd9256c49038007ef8da4da035c3effff331ddc4537cc23c6a814d7",
+    "tests/rw02/idle.py": "68acf62219460562c5a69e55c3b47b70583edc49636ac29e131c5bfd2461419b",
+    "tests/rw03/rivers.py": "bfb30f119141b748deb54144a61985a5ba60601ca1251d04caa8292016043d59",
+    "tests/rw04/startup.py": "d19cd097b15ac545075b585438f4974e4816a8d39929f341c20ed3b0f229f9a2",
+    "tests/rw05/layers.py": "2048bed58cbdf18047a9b5cae779408b551d91c453a56239437db7b357660c54",
+    "tests/rw05/pan.py": "406588e5de863f360dd58d657ec0b830f3625842df87908891786f96cc875369",
+    "tests/rw06/geometry.cjs": "f66ccea1b6ec539dce8f60eee9116b7576ac3d43d6ecd0568fc434590646b958",
+    "tests/rw06/loaded.py": "c4450fbd12af25bc4720433a7c9f2d7512805aada4f0f8715030ac924fdc8f4b",
+    "tests/rw06/open.py": "60c47f06144b1ba23740438317acb9d5c7adcad518ef06261f96b2ce3cae4e79",
+    "tests/rw06/reference_view.py": "06a7e9d446aeee160c4fe79877294379274263c9896349b7c99763c90534a850",
+    "tests/rw07/valleys.py": "9f38f10674e781c0b7c59a542ca538fa2e904d07cb0af07d273d5b7f9c02061a",
+    "tests/rw08/browser.py": "2c140dfc426e8ae126e43c3bd5ecef4c0a692c077742adc6c6bcf8acd98cc0b2",
+    "tests/rw08/catalog.cjs": "638e9ac6042cb9152a13ff34e1cac65ccd727fe9c6ef79324869b6dd24336053",
+    "tests/rw08/preferences.cjs": "10dae8b4e7c3f3ef71611b702c1b69f7a7f5ac105993fab1042ef31e12615b32",
+    "tests/rw09/cache.cjs": "43ab5c8e1c9b87ed50f8589ad8457c8ced159a244d8e7af74d938c951c295a39",
+    "tests/rw09/first-motion.py": "9fbcc64c338712aa7e7e1d1379cb8d34a3a3596d20d72d8f7e486a7fd6a15de6",
+    "tests/rw10/restore.cjs": "6fe36914610facc7b9923eeaf5f184351ecc69ccef1253410d10e5eecc3961f9",
+    "tests/rw10/settle.py": "ee61e8c866f435e219e54cf8eef4e70070af2e7c98fcfae12b0210299c6d00b3",
+    "tests/rw12/artwork.py": "982af79c0ed033136b7e211d97ad80d96c8b371c352d88cbc30a7aeaecee009a",
+    "tests/rw12/ground.cjs": "acdc8ba37191cb93ec83cdeba86c1cb8e48bb0a3eaac491a1d3ce74dacc2d674",
+    "tests/rw12/shadows.cjs": "fb2040d213f0d6fabe64c2f5b8e6ade04fecc34847699324da8740a0dbac48fa",
+    "tests/rw13/water.cjs": "177df4bdf5f583f073b5310c324aa23447731461f9697baae5c58976ec850879",
+    "tests/rw15/README.md": "5b8cf422625ba0c571a167c3447142d6f331909c107223f9e365626fdb1328df",
+    "tests/rw15/brush.py": "196a9304c50d4be1ced0e44bf251ee6fb93f1204f19fe14205bd2514aedf7039",
+    "tests/rw15/camera.py": "a95a5fe72d7a3ee75ae87091bce62de6167ef0c8f0742a2f35586477b6af1a90",
+    "tests/rw15/generation.cjs": "4783f86f1e7d552b5563f527c8fa1392ae6d34e640fcc064676dc31ac9de3e1b",
+    "tests/rw15/high.py": "910be477cea93c145a674eb1c010a2f5c8910a0d2574f02c28ab77223d829375",
+    "tests/rw15/studio.cjs": "52b5eace0d95d17969f6c6aa99060178c0697ddb6bb74d502cad749fabf3ce87",
+    "tests/rw15/trees.py": "763b757a67bd39161fa394b20b638829937612c9a0e14c9270901495fdf5e25b",
+    "tests/rw15/wildmere.py": "386f25dd2673cf04695145e91b9a8a5c3d1035821048b346853970539ad3bbf4"
+  },
+  "sourceTreeBeforeCheckpoint": "431482fb266e9cead8704099c4936158e70f832c",
+  "decisions": [
+    "Keep existing automatic placement, preserve original spacing and use one optional change per targeted source. Keep manual and planted items, parcel-local rows and legacy whole-landscape snapshots distinct.",
+    "Bind edits to a versioned candidate and original site. A changed or ambiguous location cannot inherit an old edit. A missing source does not discard user artwork.",
+    "Keep appearance and joint limits. Charge replacement or removal once. Existing snapshots and history retain their actual encoded cost.",
+    "Use the original survey ordinal for shading even if an independent item is inserted or an earlier prop removed."
+  ],
+  "artifact": {
+    "file": "MappoStudio-RDG-07.html",
+    "sha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+    "bytes": 4615106,
+    "receipt": "39b003e9b9e38d3bd65503fb2c819a423aa1ddc85c479683d8fdbef0d9411636",
+    "sourceBundle": "MappoStudio-RDG-07-source-and-tests.zip",
+    "sourceBundleSha256": "1a691e8874dbfbb98253d7458606370e490a4c88ac66455d99bb9815f4a21580"
+  },
+  "checks": [
+    "npm run build:preview and npm run verify:preview",
+    "npm run pack:preview twice, clean and extracted builds with identical HTML and receipt, missing overrides.js rejected",
+    "31 decoration, storage and forest checks in repository and extracted package. 41 routing, history and evidence checks. Full statement inventory and editor bindings.",
+    "Ordinary and dense Wildmere one-prop moves against the same saved map and legacy snapshot. Studio and saved planting, ground rendering, shadows, shoreline, cache, restore, capacity and preferences.",
+    "Firefox and Chromium automated offline edits, repeat edits, copy, delete, manual placement, history, reopen, PNG, scatter, layers, tree and shrub controls, decoration library.",
+    "Local full-range planning includes the three new suites. Hosted native and preview qualification pending separately authorized push."
+  ],
+  "resolved": [
+    "The original registry test equated free and parcel schema. Check the full D15 extension separately and verify every prior field, key order and all 472 choices against history."
+  ],
+  "local": {
+    "browsers": {
+      "firefox": {
+        "engine": "firefox",
+        "version": "153.0",
+        "sha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+        "source": "v1:summit:e:f6b0abcd7d2d323c3ab79bdba9dda909:14:0:0:0:tuft",
+        "origin": "7bfdb13019b70252c3a28e025413b5ec",
+        "initial": 515,
+        "edited": 516,
+        "copied": 517,
+        "deleted": 516,
+        "reopened": true,
+        "undo": true,
+        "redo": true,
+        "pngBytes": 3538418,
+        "pngDigest": "ba58e63447f6e081c99d1b659976747eea58e8047546e0df130610f9b2708b43"
+      },
+      "chromium": {
+        "engine": "chromium",
+        "version": "158.0.8127.0",
+        "sha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+        "source": "v1:summit:e:f6b0abcd7d2d323c3ab79bdba9dda909:14:0:0:0:tuft",
+        "origin": "7bfdb13019b70252c3a28e025413b5ec",
+        "initial": 515,
+        "edited": 516,
+        "copied": 517,
+        "deleted": 516,
+        "reopened": true,
+        "undo": true,
+        "redo": true,
+        "pngBytes": 4093030,
+        "pngDigest": "0f5fbcd1e6159757ae527f9348500d0b638af3c17ebe89765e52fcce9fd49777"
+      }
+    },
+    "matchedLayouts": [
+      "PARITY Highland-Crown-RDA-18 344 1349 unresolved 0 square,street,threshold,verge,base,rim,summit,plateau,wild,woods",
+      "PARITY Fernford-RDA-20 167 266 unresolved 0 farm,shore,street,fork,threshold,verge,base,rim,summit,plateau,wild,woods",
+      "PARITY Old-Trails-RDA-15A 416 1384 unresolved 0 farm,shore,square,street,threshold,stop,verge,base,rim,summit,plateau,wild,woods",
+      "PARITY Living-Shores-RDA-16 66 273 unresolved 0 shore,wild,woods",
+      "PARITY Wayfarers-RDA-17 212 407 unresolved 0 shore,street,fork,threshold,stop,verge,wild,woods",
+      "PARITY Harvest-Lanes-RDA-12E 416 1384 unresolved 0 farm,shore,square,street,threshold,stop,verge,base,rim,summit,plateau,wild,woods",
+      "PARITY Wildmere-RDA-20 5748 6466 unresolved 0 square,shore,street,threshold,stop,verge,base,rim,summit,plateau,wild,woods"
+    ],
+    "generation": {
+      "passed": true,
+      "sha256": "2dbd886faaa470445b1442bb4b6862e762f09bf9abfc112250391140703bd02b",
+      "fixture": "deeb0598e9a8ac1189415c8cde59348eedf0076f03c11d3323441538e71aa3de",
+      "archived": {
+        "fixture": "e377ad34cb7d20cbdc120578eb78ac3fe626611b171e0802da25ae3fc7d59a11",
+        "counts": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 652
+        },
+        "companions": {
+          "oak": 495,
+          "spruce": 0,
+          "shrub": 2370
+        },
+        "retained": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 303
+        },
+        "legacyCompanions": {
+          "oak": 526,
+          "spruce": 0,
+          "shrub": 2356
+        },
+        "overlap": 355,
+        "prior": 658,
+        "removedWithoutRegrowth": 5
+      },
+      "standard": {
+        "density": 70,
+        "counts": {
+          "oak": 1450,
+          "spruce": 781,
+          "shrub": 652
+        },
+        "companions": {
+          "oak": 495,
+          "spruce": 0,
+          "shrub": 2333
+        },
+        "removedWithoutRegrowth": 4,
+        "treeInstances": 0,
+        "shrubInstances": 0,
+        "otherInstances": 83,
+        "freeRows": 6415,
+        "combinedBefore": 6453,
+        "combinedAfter": 6449,
+        "comparison": {
+          "kind": "townwell",
+          "automatic": 704,
+          "records": 6450,
+          "growth": 294,
+          "legacyGrowth": 113016,
+          "history": 1526578,
+          "legacyHistory": 1639300
+        },
+        "fullCombined": 7153,
+        "capacity": 9305,
+        "savedBytes": 982646,
+        "rowsDigest": "15d582a0a857690627844a7176c3d96a775bca485736bbb8b65dc3a450d3a70c"
+      },
+      "dense": {
+        "density": 100,
+        "counts": {
+          "oak": 1537,
+          "spruce": 633,
+          "shrub": 639
+        },
+        "companions": {
+          "oak": 789,
+          "spruce": 0,
+          "shrub": 2327
+        },
+        "removedWithoutRegrowth": 4,
+        "treeInstances": 0,
+        "shrubInstances": 0,
+        "otherInstances": 158,
+        "freeRows": 8249,
+        "combinedBefore": 6723,
+        "combinedAfter": 6719,
+        "comparison": {
+          "kind": "townwell",
+          "automatic": 2328,
+          "records": 6720,
+          "growth": 292,
+          "legacyGrowth": 375872,
+          "history": 1657558,
+          "legacyHistory": 2033138
+        },
+        "fullCombined": 9047,
+        "capacity": 9379,
+        "savedBytes": 1176135,
+        "rowsDigest": "7dc5ad281d609e996ab5a20b4fd310f0537b93e604c33f7d55bb8070fbef345e"
+      }
+    }
+  },
+  "limits": "Prior fully stored maps retain their layout and cost. New optional fields require a reader that understands RDG-07. An overlapping or ambiguous source is protected. Undo still accounts for full retained appearance snapshots.",
+  "next": "Consider measuring retained appearance snapshots for repeated edits on dense vegetation maps. Any further optimization is separate.",
+  "rollback": "Keep original portable and recovery copies. Remove the local batch and rebuild RDG-06B only for compatible saves. Retain this reader to open edited maps."
+}

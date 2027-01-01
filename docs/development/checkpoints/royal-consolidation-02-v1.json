@@ -1,0 +1,59 @@
+{
+  "checkpointVersion": 1,
+  "datePacific": "2026-12-24",
+  "milestone": "RCO-02",
+  "project": "MappoStudio",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "branch": "feature/new-world-native-foundation",
+  "source": "09bf4802d06791925ef13eab1246653d3fbb6b73",
+  "previousLocal": "royal-consolidation-01-v1.json",
+  "scope": "Local private automatic ground detail pilot. No shipping entry, native engine, persisted data or hosted workflow changes.",
+  "files": [
+    "package.json",
+    "scripts/development/native-standalone.mjs",
+    "scripts/development/consolidation/",
+    "src/consolidation/",
+    "tests/rco02/",
+    "docs/development/checkpoints/royal-consolidation-02-v1.json"
+  ],
+  "instructions": "tests/rco02/README.md",
+  "commands": ["npm run build:rco", "npm run verify:rco", "npm run test:rco", "npm run build:rrs -- --history", "npm run verify:rrs", "npm run test:rrs -- integrity"],
+  "privatePilot": {
+    "entry": "src/consolidation/entry.js",
+    "module": "src/consolidation/landscape/ground-detail.js",
+    "path": "artifacts/consolidation/MappoStudio-RCO-02-private.html",
+    "bytes": 3586144,
+    "sha256": "a4db9a2bc3d136da9bda8ac6e2906be7944823f0a1b667eb71e9fb30cf512021",
+    "moduleSha256": "5886d78c9eb26d0096e0f65d97dc82993cbca37bd437db01469ac6f0b67e3f8b"
+  },
+  "playable": {
+    "path": "artifacts/rrs/MappoStudio-RRS-05.html",
+    "sha256": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a",
+    "bytes": 4633316,
+    "historicalMatches": 52
+  },
+  "nativeSha256": "d95e6add0b178422319c502e2645d0809f1f75075b0d66183f4acbd43d5f10bb",
+  "passed": {
+    "nativeModules": 179,
+    "enginePins": 57,
+    "existingDfsBackEdges": 35,
+    "automaticComparisonsPerBrowser": 21614,
+    "controls": 1134,
+    "pixelPairs": 1134,
+    "activityBrushPairs": 54,
+    "browsers": ["Firefox 153.0", "Chromium 158.0.8127.0"],
+    "offlineWorkers": ["Mappo Placement", "Mappo Generation Studio"],
+    "sourceEditPercent": [31, 32],
+    "sourceRestored": true,
+    "rejectedFaults": 10
+  },
+  "limits": [
+    "Ground detail is exposed in a private test entry only. The control, pixel and activity comparisons use isolated RRS-05 handlers and painters.",
+    "Full UI attachment belongs to RCO-05. Ground worker and later renderer behavior belong to RCO-06.",
+    "The native group keeps its existing shared scope. New pilot modules have private scopes and support a restricted set of static named imports and exports.",
+    "No complete candidate parity, performance qualification, hosted run or cutover is claimed."
+  ],
+  "rollback": "Revert the RCO-02 source-only patch, leaving RCO-01 intact. The ordinary native and restored preview commands have retained their original output identities.",
+  "next": "RCO-03 requires approval. Preserve Engine F pins and rollback verification when moving the elevation foundation."
+}

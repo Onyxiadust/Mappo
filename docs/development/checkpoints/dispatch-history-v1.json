@@ -1,0 +1,56 @@
+{
+  "checkpointVersion": 1,
+  "project": "MappoStudio",
+  "version": "0.4.0-dev",
+  "schema": 12,
+  "datePacific": "2026-12-24",
+  "source": "599be1198e411252a5398762da6be71931e363bb",
+  "branch": "feature/new-world-native-foundation",
+  "pr": "https://github.com/Onyxiadust/Mappo/pull/165",
+  "scope": "Local CodeQL correction and read-only merge investigation. No remote write, workflow change, Dispatch activation, merge or release.",
+  "status": "Local fix verified. Hosted CodeQL on the correction is pending.",
+  "alert": "https://github.com/Onyxiadust/Mappo/runs/159597047135",
+  "changes": "The detached Royal Dispatch worker uses explicit undo and redo calls for recovery and live events. A Node test exercises the handler with the native editor host.",
+  "localFileSha256": {
+    "scripts/development/royal-dispatch-authority.mjs": "48c18f6b6a3aebafaa12aa348f78ef844e47901685fe0d6089262d4e465995d6",
+    "scripts/development/royal-dispatch-authority-check.mjs": "e29296003f0812a8880c53c30ed7365b54b5edc4ecc7d2751be2e2984ac919f3"
+  },
+  "commands": [
+    "node --check scripts/development/royal-dispatch-authority.mjs",
+    "node --test scripts/development/royal-dispatch-authority-check.mjs",
+    "npm run build:rrs -- --history",
+    "npm run verify:rrs",
+    "npm run test:rrs -- integrity"
+  ],
+  "verification": {
+    "workerTestsPassed": 2,
+    "coverage": [
+      "fixed host calls",
+      "apply, undo, redo, live drawing and replay equality",
+      "invalid commands, stale revisions, invalid proofs"
+    ],
+    "historicalStagesMatched": 52,
+    "integrity": "passed",
+    "hostedCodeQLOnFix": false
+  },
+  "artifact": {
+    "file": "MappoStudio-RRS-05.html",
+    "bytes": 4633316,
+    "sha256": "f8be4c1dd4c07d184eadee434c4930d78d689b631f0cb132e5098388513df81a",
+    "result": "Byte-identical. The experimental worker is separate from the standalone."
+  },
+  "mergeInvestigation": {
+    "main": "4051b7959ab6c35346488b3f5e6c17c330defd0e",
+    "mergeBase": "66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9",
+    "ahead": 1112,
+    "behind": 1,
+    "type": "add/add",
+    "path": ".github/workflows/royal-inquisition.yml",
+    "mainBlob": "604a16651c96ab505a9b06d3182cfcc76f0da7c0",
+    "featureBlob": "9a92ca544880b28ae0a2af7987848acf3129f4c6",
+    "simulatedTreeKeepingFeature": "270dd5fd90cf00f69f8862b80dffe368dbc5742d",
+    "observed": "One conflict. Keeping the feature workflow reproduced the complete pre-fix feature tree."
+  },
+  "rollback": "Restore the previous worker from the source revision and remove its new check and this checkpoint.",
+  "next": "After separate owner authorization, recheck both branch tips, integrate main into the feature branch retaining its current workflow, then verify the exact candidate on GitHub. Keep the pull request in draft."
+}

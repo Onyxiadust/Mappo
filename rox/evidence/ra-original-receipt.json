@@ -1,0 +1,83 @@
+{
+  "unit": "rox/migration/household-vacancy.js",
+  "files": 1,
+  "fingerprint": "065fb7b209a2fe98",
+  "file_sha256": {
+    "rox/migration/household-vacancy.js": "6dd1b4348b3ad4b1ccd1878df08d2e44151b660daba4916d00db0f1559771471"
+  },
+  "closure": 2,
+  "producer": {
+    "version": "6.5.0",
+    "sha256": "17aafb75034e8890dfaa2fded0106ac8a5ca65eff58f7544a60c328c15d55bb1",
+    "target": "x86_64-windows"
+  },
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": "C.UTF-8",
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 7884,
+  "cases_hash": "1ed4cb37e9c1dc31",
+  "coverage": {
+    "lines": 114,
+    "reached": 114,
+    "files": [
+      {
+        "file": "rox/migration/household-vacancy.js",
+        "lines": 114,
+        "reached": 114,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 7884,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "reach": {
+    "outcomes": 0,
+    "reached": 0,
+    "unreached": [],
+    "never_evaluated": [],
+    "unread": [
+      "rox/migration/household-vacancy.js"
+    ],
+    "tried": 0,
+    "kept": 0
+  },
+  "runtime": {
+    "program": "node",
+    "version": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "icu": "78.3",
+    "unicode": "17.0",
+    "tz": "2026e",
+    "cldr": "48.0",
+    "intl_locale": "en-US"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/household-vacancy-rs",
+      "--inputs",
+      "artifacts/rox-inputs/household.jsonl",
+      "--messages",
+      "--from-tests",
+      "--",
+      "node",
+      "rox/migration/fixture-runner.mjs"
+    ],
+    "cwd": "../.."
+  }
+}

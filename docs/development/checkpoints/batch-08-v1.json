@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "3d299e6719b35303b0a1cd385cc52f4ee7246baa",
+  "build": "a3780596177526e9bb746762f37d9a709feb8146642a7d93a2c732eee3e8d7f9",
+  "baseline": "d6fb4fcefe8e18978389cad1730284cfd5ce20f831c5be9a377df6d0fe7ad8ed",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "692eff9a326860d0451bc08b2bff156560fac0803d51bfc0b4fa391f35bbc058",
+    "scripts/development/consolidation/compile.mjs": "be84973e57785d34dca4b977987829a2e4c6c41705b28abc2cc3a2a3c1e71010",
+    "scripts/development/preview-push-routing.mjs": "adca83259eac9d47835dd7906e5af6344b159a706ce4994208bdd760efe8ff7b",
+    "scripts/development/rda12b/frozen-engine.mjs": "bec1d2aa01dcb502ea61fb9e2c66da21f83e978f3d68a4c9d2dd79a2ebdc9048",
+    "scripts/development/rda12b/frozen/studio-regenerate.js.txt": "7e2ce662916e91c7caad1cd5e374bde839420009af1ff322e5b5263722b48d59",
+    "src/consolidation/decorations/generation/regeneration.js": "4b9481aab6fc62c07c96047364d4eafa95f9ded804777434d95a963f9c416396",
+    "src/consolidation/elevation/generation/mountains.js": "0aa6ea6903334b4d60eb03e7fb2b3f594542d5b68a246ac8f148c693812313d9",
+    "src/consolidation/elevation/generation/regenerate.js": "4afddceb13b5f6dbc2db170fe0d3d1f094ea075963453c408c558032ab77a1a9",
+    "src/consolidation/landscape/studio/world.js": "0ce2515fe6773c23265a1115f68bf0d082e03451e80dff1cbe5e5dfa2f191c07",
+    "src/native/mountains.js": "8c9c053ca536433ffa6e9bd4b23076b0e9805ab5ad90f9fee2909eb1f544c6c3",
+    "src/native/public-api.js": "a37133b9ffc525b2554e925fd14dae64f1034a92f74c91dc03b99b2dd36c4b65",
+    "src/native/studio-regenerate.js": "e3e8f48d462dd62aa1d22a814bab65769155ebddb451ac287376dd242e6ec2ca",
+    "tests/batch08/README.md": "817e3b6557437bb7b2e03368f299e0db159ae1ef4a200ab791492c06c218ab11",
+    "tests/batch08/browser.cjs": "1ce32ca5bf9d669979b3977f3a31c0d81ea87995666bcd63419882e9dbb73659",
+    "tests/batch08/native.json": "15cc8c5f194ddb2b6521271441b9f2cf6531685b3e170439fe30c277978a9316",
+    "tests/batch08/reference.json": "f82ccd96e85c59fa1daa25a825807af4b8e434dc643b4ecbdddb3c27d7e2705b",
+    "tests/batch08/world.cjs": "71c7edf388b26b1bc26d045ec1594df1d81bf796ac7fa47ccf2129106c08fb0e",
+    "tests/current-preview.json": "23ec39fbf79a8d2d5edcce941feb8629ee9020f97563a6b0cd5385550d38e69c",
+    "tests/rco08/README.md": "f094020d80ebb6275145f78a9688d9b2827c335dcbc9f08cbe94d7e1d00ff44a",
+    "tests/rco08/ci.sh": "6d84d78cfafff5eac18a56f1e9507b936855624c0d3f4f4e023b76cf21e08710",
+    "tests/rco08/coverage.cjs": "da0a998a5047481c340ede67da40a27d4e0d777a80de5288e11f7316058c26a2",
+    "tests/rdg04/README.md": "f5d25159cfac2c90b7674083edf3daa90633c5638ca199d06136aed02ece7ca3",
+    "tests/rdg04/routing.test.mjs": "e96321b6f31cc6938c1a0638e265cdc58093b3be528fc849308843ae90866f75",
+    "tests/rdg05/README.md": "c07df6e1175b5922d72b6c3853db4fefe1ff078999710a941c1746b12fdc3adc",
+    "tests/rdg05/evidence.test.mjs": "4d7ac7624e9e8d8c31e5a72d580e6b10623eb148ab87f121f4ada2ae23521709"
+  },
+  "verification": {
+    "inputs": 527,
+    "tooling": 10,
+    "receiptSHA256": "0daeee98ad3c3ed12fe45a4173932049f3397f1628bce2fb2d0db7b6f415c449",
+    "sourceAndTests": 613,
+    "cases": [
+      "GEN-11",
+      "GEN-14",
+      "GEN-15",
+      "GEN-17",
+      "GEN-18",
+      "GEN-22",
+      "GEN-23"
+    ],
+    "tests": {
+      "native": 7,
+      "controls": 38
+    }
+  },
+  "milestone": "BATCH-08",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 08 · Refresh Studio counts, markers and presets. Explicit Royal Diversity D15 approval for v31 water switches.",
+  "persistenceChanged": true,
+  "scope": [
+    "Recount settlement and rural parcels separately from functional homes and outbuildings after generation, edits, rerolls and Undo.",
+    "Update the marker and Inspect location from accepted geometry. Display effective local density.",
+    "Restore all three Nature controls from draft opening or preset load. Preserve ambiguous water switches in World preset v31."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch08/world.cjs HTML SHA256 census",
+    "node --expose-internals tests/batch08/world.cjs HTML SHA256 markers",
+    "node --expose-internals tests/batch08/world.cjs HTML SHA256 water",
+    "node --expose-internals tests/batch08/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch08/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Seven findings reproduced on Batch 07. The default draft and Undo agree on 146 settlement and 3 rural parcels. The third village at 0% has 1 home and 2 buildings. The Random reroll has 187 functional buildings and 50 outbuildings. Flat, Fjords and Hills match the admitted entities.",
+    "The capital changes from 69 homes and 113 buildings to 43 and 81, then back on Undo. All three markers remain inside on outline edits and regeneration. Concave and holed fixtures passed.",
+    "Firefox and Chromium passed local density, Undo, Nature Reset, disabled Rivers, legacy warning and invalid import. Clean source and extracted bundle reproduce both editor and receipt."
+  ],
+  "limits": [
+    "Map saves remain Schema 12. Older editors cannot load v31. Old ambiguous files retain amounts and prompt for review. Nature controls stay session-only.",
+    "Local checks and qualification routing only. No push or hosted qualification."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-08-source-and-tests.zip": {
+      "sha256": "3121a47ca52394300f28616afaa98da3393ccef5e9f61747646627efad2a268e",
+      "bytes": 2987014
+    },
+    "MappoStudio-BATCH-08.html": {
+      "sha256": "a3780596177526e9bb746762f37d9a709feb8146642a7d93a2c732eee3e8d7f9",
+      "bytes": 4662406
+    }
+  }
+}

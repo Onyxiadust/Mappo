@@ -1,0 +1,84 @@
+[
+  {
+    "name": "Flat 1",
+    "seed": 2253499551,
+    "sha256": "b85c28c7ad398325d740854e3692800c7fc8016ecf0f62c3f05f1ba4dc8543f5",
+    "snapshots": 1,
+    "calls": 444,
+    "uniquePerSnapshot": 277,
+    "onBand": 0,
+    "rimCalls": 0,
+    "triangles": [
+      0
+    ],
+    "vertices": 0,
+    "edgeSamples": 0,
+    "exactRims": 0
+  },
+  {
+    "name": "Plateaus 2",
+    "seed": 1530350304,
+    "sha256": "c1909a7cd12e06206e4624ccccc057d1147a1c04eed7ec1964597a52ccbc306e",
+    "snapshots": 2,
+    "calls": 5930,
+    "uniquePerSnapshot": 5444,
+    "onBand": 4171,
+    "rimCalls": 0,
+    "triangles": [
+      258,
+      261
+    ],
+    "vertices": 547,
+    "edgeSamples": 2735,
+    "exactRims": 173
+  },
+  {
+    "name": "Mountains 1",
+    "seed": 4015278091,
+    "sha256": "1d4e965c99ae9dc2dddc4fa2eaaf5aa2ef9fbadc269bb4d2c79eb9c6f1d96e32",
+    "snapshots": 1,
+    "calls": 2853,
+    "uniquePerSnapshot": 1478,
+    "onBand": 700,
+    "rimCalls": 0,
+    "triangles": [
+      666
+    ],
+    "vertices": 718,
+    "edgeSamples": 3590,
+    "exactRims": 237
+  },
+  {
+    "name": "Rivers 1",
+    "seed": 2326485587,
+    "sha256": "3f99d86b79b0286ceb117f0c00a149e14907b7383eb3fddd488d5d50ad8eca7c",
+    "snapshots": 2,
+    "calls": 3083,
+    "uniquePerSnapshot": 3023,
+    "onBand": 1223,
+    "rimCalls": 0,
+    "triangles": [
+      624,
+      627
+    ],
+    "vertices": 1327,
+    "edgeSamples": 6635,
+    "exactRims": 494
+  },
+  {
+    "name": "Hills 1",
+    "seed": 564707047,
+    "sha256": "a21b2a318f271aca3aabd266025129983077ee3e61a53c8f8110a7d78c5ac84c",
+    "snapshots": 1,
+    "calls": 2201,
+    "uniquePerSnapshot": 1209,
+    "onBand": 1103,
+    "rimCalls": 0,
+    "triangles": [
+      319
+    ],
+    "vertices": 359,
+    "edgeSamples": 1795,
+    "exactRims": 105
+  }
+]

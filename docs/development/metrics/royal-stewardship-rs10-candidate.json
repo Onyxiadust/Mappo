@@ -1,0 +1,11 @@
+{
+  "baseline": "97ee7ddb65d40a2cbb81cd4765602a171c8749c7",
+  "baselineSha256": "6988f61c5f8e57c375298c44c1090775154b88a49f309dc1c15c148f7764e0ce",
+  "candidate": {
+    "sha256": "b4a1480c6ff0498aec84496195d0941184361c54a218a5838472ca620d9b18e0",
+    "bytes": 2149173
+  },
+  "reference": {
+    "htmlSha256": "aea6a1b224a6841e20b1deaddce9e2d9f0107b08db961dd808935acabbf4d1f9"
+  }
+}

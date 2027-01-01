@@ -1,0 +1,482 @@
+{
+  "browser": {
+    "Chromium direct": {
+      "review": {
+        "entry": 528.4,
+        "candidate": 578.6,
+        "reduction": -9.5,
+        "wins": 2,
+        "maxima": [
+          734.2,
+          759.9
+        ]
+      },
+      "apply": {
+        "entry": 607.8,
+        "candidate": 589.9,
+        "reduction": 2.9,
+        "wins": 4,
+        "maxima": [
+          728.4,
+          608.9
+        ]
+      },
+      "undo": {
+        "entry": 616.7,
+        "candidate": 515.3,
+        "reduction": 16.4,
+        "wins": 5,
+        "maxima": [
+          689.7,
+          551.4
+        ]
+      },
+      "redo": {
+        "entry": 622.8,
+        "candidate": 614.5,
+        "reduction": 1.3,
+        "wins": 3,
+        "maxima": [
+          874.2,
+          624.7
+        ]
+      },
+      "applyWork": {
+        "entry": 3244931,
+        "candidate": 2695141,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3244931,
+          2695141
+        ]
+      }
+    },
+    "Chromium coordinated": {
+      "review": {
+        "entry": 643.4,
+        "candidate": 715.9,
+        "reduction": -11.3,
+        "wins": 1,
+        "maxima": [
+          708.3,
+          836.1
+        ]
+      },
+      "apply": {
+        "entry": 684.4,
+        "candidate": 660.1,
+        "reduction": 3.6,
+        "wins": 3,
+        "maxima": [
+          700.5,
+          698.1
+        ]
+      },
+      "undo": {
+        "entry": 614.7,
+        "candidate": 584.5,
+        "reduction": 4.9,
+        "wins": 4,
+        "maxima": [
+          642.8,
+          642.7
+        ]
+      },
+      "redo": {
+        "entry": 722.5,
+        "candidate": 576.9,
+        "reduction": 20.2,
+        "wins": 4,
+        "maxima": [
+          740.2,
+          723.4
+        ]
+      },
+      "applyWork": {
+        "entry": 3244931,
+        "candidate": 2695141,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3244931,
+          2695141
+        ]
+      }
+    },
+    "Firefox direct": {
+      "review": {
+        "entry": 631,
+        "candidate": 629,
+        "reduction": 0.3,
+        "wins": 3,
+        "maxima": [
+          844,
+          677
+        ]
+      },
+      "apply": {
+        "entry": 815,
+        "candidate": 661,
+        "reduction": 18.9,
+        "wins": 4,
+        "maxima": [
+          965,
+          763
+        ]
+      },
+      "undo": {
+        "entry": 663,
+        "candidate": 563,
+        "reduction": 15.1,
+        "wins": 4,
+        "maxima": [
+          694,
+          650
+        ]
+      },
+      "redo": {
+        "entry": 660,
+        "candidate": 636,
+        "reduction": 3.6,
+        "wins": 3,
+        "maxima": [
+          727,
+          665
+        ]
+      },
+      "applyWork": {
+        "entry": 3243928,
+        "candidate": 2694138,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3243928,
+          2694138
+        ]
+      }
+    },
+    "Firefox coordinated": {
+      "review": {
+        "entry": 696,
+        "candidate": 745,
+        "reduction": -7.0,
+        "wins": 1,
+        "maxima": [
+          809,
+          761
+        ]
+      },
+      "apply": {
+        "entry": 696,
+        "candidate": 748,
+        "reduction": -7.5,
+        "wins": 1,
+        "maxima": [
+          813,
+          863
+        ]
+      },
+      "undo": {
+        "entry": 630,
+        "candidate": 527,
+        "reduction": 16.3,
+        "wins": 4,
+        "maxima": [
+          743,
+          647
+        ]
+      },
+      "redo": {
+        "entry": 645,
+        "candidate": 530,
+        "reduction": 17.8,
+        "wins": 4,
+        "maxima": [
+          763,
+          686
+        ]
+      },
+      "applyWork": {
+        "entry": 3243928,
+        "candidate": 2694138,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3243928,
+          2694138
+        ]
+      }
+    }
+  },
+  "host": {
+    "copy": {
+      "review": {
+        "entry": 625.7,
+        "candidate": 646.1,
+        "reduction": -3.3,
+        "wins": 2,
+        "maxima": [
+          666.2,
+          779.8
+        ]
+      },
+      "apply": {
+        "entry": 832.2,
+        "candidate": 679.2,
+        "reduction": 18.4,
+        "wins": 5,
+        "maxima": [
+          953.5,
+          709.0
+        ]
+      },
+      "undo": {
+        "entry": 609.6,
+        "candidate": 467.7,
+        "reduction": 23.3,
+        "wins": 5,
+        "maxima": [
+          689.2,
+          583.6
+        ]
+      },
+      "redo": {
+        "entry": 695.5,
+        "candidate": 439.6,
+        "reduction": 36.8,
+        "wins": 5,
+        "maxima": [
+          806.7,
+          499.0
+        ]
+      },
+      "work": {
+        "entry": 3823004,
+        "candidate": 2989313,
+        "reduction": 21.8,
+        "wins": 5,
+        "maxima": [
+          3823004,
+          2989313
+        ]
+      },
+      "undoWork": {
+        "entry": 3632046,
+        "candidate": 2425287,
+        "reduction": 33.2,
+        "wins": 5,
+        "maxima": [
+          3632046,
+          2425287
+        ]
+      },
+      "redoWork": {
+        "entry": 3615834,
+        "candidate": 2409075,
+        "reduction": 33.4,
+        "wins": 5,
+        "maxima": [
+          3615834,
+          2409075
+        ]
+      }
+    },
+    "direct": {
+      "review": {
+        "entry": 524.4,
+        "candidate": 574.4,
+        "reduction": -9.6,
+        "wins": 2,
+        "maxima": [
+          642.5,
+          649.3
+        ]
+      },
+      "apply": {
+        "entry": 708.6,
+        "candidate": 571.2,
+        "reduction": 19.4,
+        "wins": 4,
+        "maxima": [
+          885.5,
+          760.5
+        ]
+      },
+      "undo": {
+        "entry": 690.1,
+        "candidate": 566.1,
+        "reduction": 18.0,
+        "wins": 4,
+        "maxima": [
+          864.7,
+          611.4
+        ]
+      },
+      "redo": {
+        "entry": 672.9,
+        "candidate": 485.4,
+        "reduction": 27.9,
+        "wins": 5,
+        "maxima": [
+          770.8,
+          519.4
+        ]
+      },
+      "work": {
+        "entry": 3246564,
+        "candidate": 2696774,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3246564,
+          2696774
+        ]
+      },
+      "undoWork": {
+        "entry": 3520012,
+        "candidate": 2314240,
+        "reduction": 34.3,
+        "wins": 5,
+        "maxima": [
+          3520012,
+          2314240
+        ]
+      },
+      "redoWork": {
+        "entry": 3520012,
+        "candidate": 2314240,
+        "reduction": 34.3,
+        "wins": 5,
+        "maxima": [
+          3520012,
+          2314240
+        ]
+      }
+    },
+    "coordinated": {
+      "review": {
+        "entry": 672.8,
+        "candidate": 665.6,
+        "reduction": 1.1,
+        "wins": 2,
+        "maxima": [
+          705.6,
+          874.5
+        ]
+      },
+      "apply": {
+        "entry": 647.3,
+        "candidate": 616.7,
+        "reduction": 4.7,
+        "wins": 3,
+        "maxima": [
+          723.9,
+          656.3
+        ]
+      },
+      "undo": {
+        "entry": 641.7,
+        "candidate": 530.1,
+        "reduction": 17.4,
+        "wins": 4,
+        "maxima": [
+          663.0,
+          647.3
+        ]
+      },
+      "redo": {
+        "entry": 575.2,
+        "candidate": 465.3,
+        "reduction": 19.1,
+        "wins": 5,
+        "maxima": [
+          769.8,
+          619.8
+        ]
+      },
+      "work": {
+        "entry": 3246564,
+        "candidate": 2696774,
+        "reduction": 16.9,
+        "wins": 5,
+        "maxima": [
+          3246564,
+          2696774
+        ]
+      },
+      "undoWork": {
+        "entry": 3520012,
+        "candidate": 2314240,
+        "reduction": 34.3,
+        "wins": 5,
+        "maxima": [
+          3520012,
+          2314240
+        ]
+      },
+      "redoWork": {
+        "entry": 3520012,
+        "candidate": 2314240,
+        "reduction": 34.3,
+        "wins": 5,
+        "maxima": [
+          3520012,
+          2314240
+        ]
+      }
+    }
+  },
+  "repeat": {
+    "review": {
+      "entry": 727.0,
+      "candidate": 818.5,
+      "reduction": -12.6,
+      "wins": 5,
+      "maxima": [
+        862,
+        880
+      ]
+    },
+    "apply": {
+      "entry": 750.5,
+      "candidate": 744.0,
+      "reduction": 0.9,
+      "wins": 5,
+      "maxima": [
+        875,
+        980
+      ]
+    },
+    "undo": {
+      "entry": 679.5,
+      "candidate": 563.5,
+      "reduction": 17.1,
+      "wins": 9,
+      "maxima": [
+        799,
+        650
+      ]
+    },
+    "redo": {
+      "entry": 695.5,
+      "candidate": 595.5,
+      "reduction": 14.4,
+      "wins": 10,
+      "maxima": [
+        763,
+        712
+      ]
+    },
+    "applyWork": {
+      "entry": 3243928.0,
+      "candidate": 2694138.0,
+      "reduction": 16.9,
+      "wins": 10,
+      "maxima": [
+        3243928,
+        2694138
+      ]
+    }
+  }
+}

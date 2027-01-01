@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "kind": "royal-playability-ci-repair",
+  "source": "c713117542b6c64fe0c40022b87ca2ce064fcd7f",
+  "branch": "feature/new-world-native-foundation",
+  "pr": 165,
+  "authorization": "Existing RP00\u201310 implementation, diagnosis and correction approval",
+  "failedRun": 47956394313,
+  "observed": {
+    "nodeShards": "16/16 passed",
+    "scout": "passed",
+    "blockerBrowsers": "2/2 passed",
+    "apiChromium": {
+      "job": 147107460005,
+      "failure": "Playability initial page.goto exceeded existing15s navigation timeout; retained API, responsiveness and Reality checks passed"
+    },
+    "apiFirefox": {
+      "job": 147107460084,
+      "failure": "10-minute job timeout during retained Reality checks; both new cumulative sessions had passed"
+    },
+    "aggregate": "correctly refused incomplete browser evidence"
+  },
+  "correction": [
+    "Reconstruct deterministic mixed prefix before any browser timer starts",
+    "Mount independent Playability session browsers before starting competing retained work",
+    "Move retained Reality checks to the existing Scout worker, in separate browsers per engine",
+    "Read both unchanged strict Reality receipts from Scout artifacts at aggregate time"
+  ],
+  "unchanged": [
+    "All prior and new tests and admission assertions",
+    "16 Node shards, five browser workers, max-parallel4",
+    "15-second browser action/navigation timeout and ten-minute browser job timeout",
+    "Standalone HTML runtime hash a9adf030185e70dfa4787d9e5d89ee6cd101c1f9159cc36ddb804354cd07dcce",
+    "Every runtime, work, history, archive, entity and relation limit"
+  ],
+  "status": "correction-pushed-for-full-qualification",
+  "rollback": "Reviewable revert of scheduling correction; no history rewriting",
+  "next": "Full exact-head CI requested now; do not wait for hosted CI. No qualification claim until all five workers and aggregate pass.",
+  "failedSource": "b598cea8bc5cf7f2b5dadeb1b2818c525d2131bb",
+  "localEvidence": {
+    "focusedTestsPassed": 15,
+    "apiFirefox": {
+      "source": "8fbbc2eedf38138d4209b82a06cbec71b0500e52",
+      "status": "passed",
+      "elapsedSeconds": 518.131806708,
+      "context": "local synthetic run1, not hosted qualification"
+    },
+    "isolatedFirefoxJourneys": {
+      "source": "46667a318fdfe778190a2066ec49b8e87aa82ef2",
+      "directMs": 133454.455288,
+      "realityMs": 160462.767147,
+      "status": "passed sequentially; not a complete Scout worker pass"
+    },
+    "parallelScout": "Local check failed with Firefox target crash while sharing environment with API worker; no passing credit",
+    "serialScoutVariant": "Rejected because measured combined duration leaves insufficient margin for the existing full Scout workload"
+  },
+  "publication": {
+    "implementationSource": "c713117542b6c64fe0c40022b87ca2ce064fcd7f",
+    "identicalLocalTreeSource": "8fbbc2eedf38138d4209b82a06cbec71b0500e52",
+    "fullTreeSha": "4c5e1018b61285fd3043fa6bcfb3ba232ab53c23"
+  }
+}

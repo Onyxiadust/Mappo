@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "059f66314bc084b8179e20bc14da89e0e8d58a9a",
+  "build": "f9da4e9d3af25a00746acfa756a764ebd74ec3fc3f7f27e84b7907c1c9aa439b",
+  "baseline": "139930c87603c896526e9a8062ef80fd516f9696eaeeccf4a2341373d84a0bbc",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "9ccabcae67e350318f9f868b267f89d0e3a08e2192097006f1c7af6ae7f8fef7",
+    "scripts/development/consolidation/compile.mjs": "20e11a671b4c8ee5aa99cdd39fa6ab68c74fffddc231b3f2e2bfc24ec302b208",
+    "scripts/development/preview-push-routing.mjs": "b50864487338abd4d3ce55bd442ab162d5b9ec45d84b58c5b689fab264ec4b04",
+    "scripts/development/rda12b/frozen-engine.mjs": "e914e35cf30a368649c2901a68a8fe9afd317004e09406fd238ece4c754cd9be",
+    "scripts/development/rda12b/frozen/.gitattributes": "2d6ce53b6aad38aa8a18ecdbe41e8d46619eccab097facd5cffb9b9a5474df23",
+    "scripts/development/rda12b/frozen/preview-app.js.txt": "022a469d33e0be9adce7b7aacb7b92e7d4cdfe9b15997e9ae618ab00f2d1009d",
+    "scripts/development/rda12b/frozen/preview-imagery.js.txt": "dc9be553c3a01e48803b88f202e945110bce2fe6aed44ee16835b42cb9b9458c",
+    "scripts/development/rda12b/frozen/world-land.js.txt": "07d1a7ab12513bfbc06ee325652ef42a47a8f054b8c2340960ff158b1f7dd8a7",
+    "scripts/development/rda12b/frozen/world-transformation.js.txt": "55bdd8f1ce35568ddd18b0cdb179703750c6ea11616e647e003bc9f78f97a7da",
+    "src/consolidation/elevation/editing/translation.js": "bb0dcf89e0f1f62c572c0c2eb1bf22e5d2697d2b817a81ab63ed2994f1d94806",
+    "src/consolidation/elevation/editor/mount.js": "c3d75b7657dc78340a28a9b02cd74d9270d77a9f4450700da4fab31dfc256578",
+    "src/native/engine/manifest.json": "cd490e1c03148e3f59a845467ff308d0478c2a488d26353f274050d33163fb93",
+    "src/native/engine/preview-host.js": "c5ae0cd652ad07a4c25cbc109f582ff9819024dc1116ba8fd9de75c64ce9bec5",
+    "src/native/engine/world-land.js": "865e893708057bca621e247920ab5def09e58beb535d109e2347676c412f7aad",
+    "src/native/engine/world-transformation.js": "3c293a833f4849c5c747b44fa297bf5859cf8973d44fa7b694bc8a0e0ac59f9a",
+    "src/native/preview-app.js": "0978fea785a0d3530ec6e22af3fa8962c8084bb9877052fc39eaa9ee3dcc5f02",
+    "src/native/preview-imagery.js": "771fd99407f5efc8f03e60293a96428db683e0d038ed9ff31be7340840d151b7",
+    "src/native/public-api.js": "f65b6daa28920eaf97cf42c56c74f27f90d0eb8de48472de7f5140965a206fd6",
+    "tests/batch12/README.md": "b2f6606b38e3571d570eb413d33a4e33eb097d85d487a9d561c57cd8ada9714c",
+    "tests/batch12/browser.cjs": "06d7693dcc2ddf501279100bd236853c79fac3e2d5ff91da908783a96b52b768",
+    "tests/batch12/native.json": "8bb00a84681dce5baae27673560fee2cf31c689b5d17210977cec514d2a75691",
+    "tests/batch12/reference.json": "0d2fe08ee79d0aedddc5bf3801efaea3764a2f2732efd813d9a8b65151a5b2d5",
+    "tests/batch12/world.cjs": "dcd6587a3b580750bfa44ead3fa9d319ac49505c9ecdfeb78a77282b989543c4",
+    "tests/current-preview.json": "e955e604b484f39ff2aab7f612a656686ef536b63e010f6bc08ebda1a047c8ad",
+    "tests/rco08/README.md": "44b3b92a269c3b4a088f6d23c9d0870668581d6323fe230fea0ff143fa4daa69",
+    "tests/rco08/ci.sh": "fdf06eebefe400ef76f3179cc9dbbf4bd7a1dfc03e45d582c932e077568abbd4",
+    "tests/rco08/coverage.cjs": "fd77db8274f09bf0d296898367988958e050ca8fbdfcfc59fc673a2441c3ccf6",
+    "tests/rco08/structure.cjs": "37473569c51f278b9e146b66d9fb0fc41b82ea660038020923b6ef987989ddc6",
+    "tests/rdg04/README.md": "8dd337122fe074e577dac7a1dc5d853fd51a0e1e34d7ecbe2b06de549b3b9eaa",
+    "tests/rdg04/routing.test.mjs": "ab73169e35fe4e2e55b1dbd7c7ce89d8f7c33238cc987533c2d752ded4e0f135",
+    "tests/rdg05/README.md": "2239bcdcc124921f7b8d75d1f8edc1533f50b081acd39ee9cee98130ac955b14",
+    "tests/rdg05/evidence.test.mjs": "3b259c975b1aba5f2f556cf4ca429e2ba3c7355739d2989d535245decef92533"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "707cb4bf3b847973cfc215e965452d7adad2c940b998b8eb8bcbdbc436d29518",
+    "sourceAndTests": 614,
+    "cases": [
+      "HIS-05",
+      "HIS-06",
+      "HIS-07",
+      "HIS-09"
+    ],
+    "tests": {
+      "controls": 38,
+      "native": 7,
+      "unit": 85,
+      "movement": 4
+    }
+  },
+  "milestone": "BATCH-12",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 12 · Preserve history on ineffective actions",
+  "persistenceChanged": false,
+  "scope": [
+    "Preserve Redo for unchanged artwork or alignment. Keep the stored image mapping when replacing pixels through Tools.",
+    "Keep pending reviews on refused Undo or Redo and expire them on successful replay.",
+    "Reject sub-precision translations with a geometric conflict before delta verification."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch12/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch12/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch12/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced all four cases on Batch 11. Firefox and Chromium passed the Batch 12 and Batch 11 journeys offline.",
+    "Passed image chunk, malformed input and translation cases, Crownreach 2048, 85 native history, imagery and movement tests, 4 rotation and movement tests and 7 native reference checks.",
+    "Verified historical checkpoints and RRS-05. Clean and extracted builds reproduced the editor and receipt. Local full routing, 38 controls and 12 assessment checks passed."
+  ],
+  "limits": [
+    "Automated local verification only. Full hosted qualification awaits authorized submission."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-12-source-and-tests.zip": {
+      "sha256": "792ea2f326ad7cfb08181c3d064cc6e556e687893100953b3123c3c58c40e6c5",
+      "bytes": 3133014
+    },
+    "MappoStudio-BATCH-12.html": {
+      "sha256": "f9da4e9d3af25a00746acfa756a764ebd74ec3fc3f7f27e84b7907c1c9aa439b",
+      "bytes": 4671930
+    }
+  }
+}

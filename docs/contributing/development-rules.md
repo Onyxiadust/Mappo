@@ -1,5 +1,7 @@
 # Mappo — Development Rules and AI Communication Policy
 
+> **New World development.** Start with the [active rulebook](../../AGENTS.md). This catalog preserves the original development and communication selections. Use the [native CI cadence](#native-ci-cadence) and the current New World instructions for the development branch. References below to the legacy repository, Schema 9, old build outputs, editor layout and runner counts describe their original scope. The [RDG-01 archive](../development/archive/rdg-01/README.md) records how those instructions fit together.
+
 > **Owner-approved policy**, effective once the documentation PR is separately approved and merged. Companion to [AGENTS.md](../../AGENTS.md). **Owner selections:** 48 of 51 development rules ON; 3 OFF. 41 of 48 output rules ON; 7 OFF. **Reporting mode: Adaptive.**
 
 ## 0. Scope, authority and interpretation
@@ -14,6 +16,16 @@
 ## Standing restriction-review policy (owner authorized 2026-11-26)
 
 When any project rule materially limits speed, cost, architecture or capability, raise the issue promptly rather than silently working around it. Explain why the rule exists, whether its original rationale still holds, the expected/measured cost of retaining it, alternatives, risks and safeguards. Ask for a decision before substantial avoidable workaround effort or a policy change; continue only within approved bounds. Preserve preservation, coverage, exact-revision verification, and separate merge/release approvals. This requirement supplements the original 51 development and 48 output selections; it does not automatically turn any existing rule off. The owner explicitly authorized documenting this requirement and investigating 16 Node shards on 2026-11-26. DEV-39 now specifies the owner-approved twenty-runner architecture (16 measured Node shards and four browser suites); implementation must pass the normal exact-candidate qualification before adoption.
+
+## Native CI cadence
+
+Use [RDG-04](../../tests/rdg04/README.md) for development, integration and qualification. Start with focused local tests. On authorized ordinary pushes run change-relevant Fast Checks, standalone verification and Security Sentinel. Include the selected browser checks and direct preview suites. The native and preview planners must use the same complete push range.
+
+When an individual native job is retried, verify its latest outcome and the unchanged workers against the original plan, input hashes, build and runner environment. Keep each execution identifiable. Retain earlier failures. Start a fresh plan if the evidence cannot be verified. Manual workflow actions still need owner authorization.
+
+When CI configuration changes, run the affected planner locally before pushing. Use the actual checked-in planner with the proposed revision, push range and relevant event inputs. For changes to shard weights or inventory, regenerate the stored proposal with the repository balancer and verify that the resulting plan assigns every required test file exactly once. Fix planner failures before launching hosted CI.
+
+Run full native qualification for completed batches and for changes that affect saved data or archive compatibility, Undo/Redo or history replay, or physical geometry. Keep the existing safeguards for unknown or sensitive changes and the separate activation, review and release gates. See the [Native Coverage Charter](native-coverage-charter.md) for qualification requirements.
 
 ## 1. Development preferences — complete owner selection (51 rules)
 
@@ -72,7 +84,7 @@ The table preserves every item in the original development checklist, with the o
 | ID | Status | Rule | Operational meaning |
 |---|---|---|---|
 | `DEV-29` | **ON** | Prioritize desktop/laptop and ultrawide interfaces | Design and test for supported desktop browser viewports; phone and tablet polish is not a standing target. |
-| `DEV-30` | **ON** | Support Firefox and Chromium | Verify meaningful browser behavior in both engines; do not substitute one browser's success for the other. |
+| `DEV-30` | **ON** | Support Chromium | Test the offline HTML in Chromium. Verify the packaged Electron app separately. Historical results remain attributed to their original engines. |
 | `DEV-31` | **ON** | Keep Generation, Add and Roads canonical | Reuse the three-tab desktop workspace unless a new information architecture is deliberately approved. |
 | `DEV-32` | **ON** | Use map-centered, property-first Inspector | Keep relevant selected-object facts, context and actions together; preserve map context during editing. |
 | `DEV-33` | **ON** | Support mouse, trackpad, keyboard and precise numeric controls | Maintain accessible focus and shortcuts, pan/zoom behavior, direct handles, and precise edit controls in supported desktop browsers. |
@@ -86,7 +98,7 @@ The table preserves every item in the original development checklist, with the o
 |---|---|---|---|
 | `DEV-37` | **ON** | Use targeted tests during development | Run focused tests to reproduce and fix changes; do not rerun the full suite at every small edit. |
 | `DEV-38` | **ON** | Run full CI on review-ready PRs and main | Use the required comprehensive CI gate before merge/release and after merging; `[full-ci]` / `[full-ci-benchmark]` may request draft qualification but cannot replace review-ready and exact-main gates. Do not treat a narrow smoke test as equivalent. |
-| `DEV-39` | **ON** | Keep twenty-runner parallel CI | Maintain 16 measured Node shards and desktop/roads/property/integration browser suites; require every exact-run, same-attempt suite plus complete unique Node execution evidence and the unchanged required aggregate. Changes to runner count or coverage require reviewed owner approval. |
+| `DEV-39` | **ON** | Keep parallel CI and complete evidence | The [New World plan](ci-guide.md) controls the current runner counts. Check each required suite against the same verified input and plan, preserving the original failures on retry. The original twenty-runner arrangement belongs to the legacy branch. |
 | `DEV-40` | **ON** | Require green CI for the exact review-ready revision | Verify check results match the candidate SHA; later commits require revalidation under the policy. |
 | `DEV-41` | **ON** | Test standalone and offline behavior | Include deterministic output checks, actual standalone file:// startup, and isolation from required network access. |
 | `DEV-42` | **ON** | Retain old-save and cross-editor regression coverage | Keep already-existing frozen fixtures and relevant regression coverage. Under the separate legacy-compatibility OFF rule, new format support and test expectations may change only by an approved plan; never silently bypass required CI. |
@@ -280,8 +292,8 @@ These are consequences of the ON development rules and current repository implem
 
 ### 4.5 CI, quality and support scope
 
-- Local development: focused syntax/Node/browser tests on affected domains. Gate: full required CI on ready-for-review PRs and `main`, with **16 Node shards, four browser suites and the combined `Build, Node tests and browser QA` result**.
-- Check deterministic compiled parity, offline `file://`, supported browser engines, representative cross-editor/Undo/save/recovery behavior, and any new schema policy when changed. Test failures must be fixed or explicitly reviewed as policy changes; don't quietly disable checks.
+- Use focused syntax, Node and Chromium tests during local development. Apply the [current qualification rules](#native-ci-cadence) to completed batches. Review, release, merge and publication gates are separate.
+- Check deterministic compiled parity, offline `file://` in Chromium, representative cross-editor/Undo/save/recovery behavior, and any new schema policy when changed. Test failures must be fixed or explicitly reviewed as policy changes; don't quietly disable checks.
 - Desktop/laptop/ultrawide with mouse/trackpad/keyboard are the support targets; phone/tablet acceptance is OFF by default. Heavy C7 performance benchmarking is explicit opt-in (manual dispatch or approved head-commit markers). Focused draft benchmark jobs do not replace mandatory full review and main gates. Do not chase benchmarks absent a reproducible user-facing regression.
 - The existing CI suite contains legacy-save tests despite optional future compatibility. **That is not an error in itself:** the shipped version must remain tested to its own published contract until an approved update changes supported behavior.
 
@@ -328,7 +340,7 @@ The owner approved these rules and authorized a **documentation-only PR**. The p
 - [Build Retention Policy](../maintenance/BUILD_RETENTION_POLICY.md)
 - [Project Persistence Contract](../reference/PROJECT_FORMAT.md)
 - [Road Editing Preservation Contract](../reference/road-edit-contract.md)
-- [Desktop UX plan](../history/0.2/workspace/milestone-0-2g-desktop-ui.md)
+- [Desktop UX plan](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/history/0.2/workspace/milestone-0-2g-desktop-ui.md)
 - [Published v0.2.0 Release Notes](../releases/v0.2.0.md)
 
 **Revision history:** owner-approved consolidation and documentation reconciliation, November 21, 2026. No runtime, schema, CI, release or Pages changes authorized.
@@ -336,4 +348,4 @@ The owner approved these rules and authorized a **documentation-only PR**. The p
 Owner explicitly agreed and approved the streamlined approval policy and standing authorization for the remainder of detached P5 nondestructive research on PR #164, branch feature/ares-p1-diagnostics. DEV-02 is satisfied for compatible experiments by the approved P5 architecture and this bounded scope: investigate failed experiments, implement and combine detached research techniques, add benchmarks and diagnostics, correct in-scope bugs/CI failures, document and archive evidence, and adjust proposal strategies within existing movement, displacement, scope, search and computational ceilings. A user continuation cue such as “green” directs exact-head verification, analysis and the next compatible batch; it is not evidence by itself, not permission to merge, not unattended execution. Preserve SAFE-01–15, Schema 11, qualified SRE/P4 fallback, current authorship/protection and topology permissions, independent verification, complete regression coverage, GitHub-first checks and full review-ready/exact-main gates. Read-only larger-cluster feasibility measurements do not grant movement authority. Continue until P5 acceptance, a mandatory stop, or owner withdrawal. Separate explicit approval remains required for increased movement/computational limits, changes to safety/permissions, architecture/schema/CI coverage, protected or unknown-authorship modification, destructive authority, new major phase (including P6), live integration, merge, release, tag or deployment. Raise genuine blockers promptly; do not ask again merely to continue an authorized research technique. This scope-specific amendment supersedes repeated micro-approval practice only; all historical approvals and other rules remain in force. Each batch records evidence, impact, scope and rollback; isolate high-risk changes and revert the diagnostic commit if needed while retaining research evidence.
 
 ## Project Deregulation — owner-approved amendment (2026-11-29 Pacific)
-See [Project Deregulation](../plans/0.3x/ares-project-deregulation.md) for the bounded R01–R04/R06–R09 authority on PR164. R05/Schema 12 is expressly excluded. DEV-19/21 preservation means preserve authored/unknown, hard infrastructure, selected intent and unaffected records; verified eligible ordinary generated content may be regionally replaced under authorized demolition/regeneration, with independent identity and complete-city proof. DEV-01/02 allow in-scope work under this recorded standing approval. DEV-37/50 permit qualified staged tournament selection and automated evidence. DEV-38–42, SAFE-01–15, GitHub-first, production integration and publishing boundaries remain operative; existing implementation/CI is unchanged until qualified replacements are introduced.
+See [Project Deregulation](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.3x/ares-project-deregulation.md) for the bounded R01–R04/R06–R09 authority on PR164. R05/Schema 12 is expressly excluded. DEV-19/21 preservation means preserve authored/unknown, hard infrastructure, selected intent and unaffected records; verified eligible ordinary generated content may be regionally replaced under authorized demolition/regeneration, with independent identity and complete-city proof. DEV-01/02 allow in-scope work under this recorded standing approval. DEV-37/50 permit qualified staged tournament selection and automated evidence. DEV-38–42, SAFE-01–15, GitHub-first, production integration and publishing boundaries remain operative; existing implementation/CI is unchanged until qualified replacements are introduced.

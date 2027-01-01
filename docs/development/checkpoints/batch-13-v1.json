@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "branch": "feature/new-world-native-foundation",
+  "base": "71e56470534d4e7721f828587df510229c7ac361",
+  "build": "413ec93858f47de661dbb872a08a7c0803e698785c70595e6019a694c0e600d9",
+  "baseline": "f9da4e9d3af25a00746acfa756a764ebd74ec3fc3f7f27e84b7907c1c9aa439b",
+  "browsers": {
+    "chromium": "158.0.8127.0",
+    "firefox": "153.0"
+  },
+  "reviewedChanges": {
+    ".github/workflows/royal-restoration.yml": "de103fe62685540679fbc975823f09487f4a839359e20fd6e795f14a56e8b645",
+    "scripts/development/consolidation/compile.mjs": "39882db6a7944b74086864c6d95931555c1b88b0d6ef5895af68a65522f57d99",
+    "scripts/development/preview-push-routing.mjs": "14a787a591442304d4d6a5ec28807b63161998d709d2861b4acfab91fae1084c",
+    "scripts/development/rda12b/frozen-engine.mjs": "7312c01b4f44603d287ed3965b6dd53b72196607ceddc313785f8da4790c9d77",
+    "scripts/development/rda12b/frozen/preview-appearance-editor.js.txt": "5c03f49280c0a01653b4c4e3eb3e6c0476b9257d0dbf319a05c4f6cff0a1d375",
+    "scripts/development/rda12b/frozen/preview-style-exchange.js.txt": "6ac2d10f11c007026616e0e681ecd3f5aca5b7e0a9091647dd6c1b77374780b3",
+    "scripts/development/rda12b/frozen/preview-theme-update-editor.js.txt": "c1e97eb90d043a270278790aa780ef69995be8351bf316377433f2ba11d507b3",
+    "scripts/development/rda12b/frozen/world-matching.js.txt": "fd86c7a728a88a63f78df14fc242d4ddff4026663885e38f5fc1cbff341b5835",
+    "scripts/development/rda12b/frozen/world-palette.js.txt": "a56e74f5b6aa6c9306010a92657b47ec78154e78a51223eba832d4785a0c56dc",
+    "src/native/engine/manifest.json": "7f64d1d0b7a2ebb177a1b0373d0dcc26696418fc0fc0fbb61647ade2c40fbecc",
+    "src/native/engine/world-matching.js": "7c85b807b269d51dccb73a65d98034bb32928ac69815132fffc0f2eaabec466d",
+    "src/native/engine/world-palette.js": "2dffad884bace0f0a29f1d4050084448861920d487c49422f126e7e53a9d2ce7",
+    "src/native/preview-appearance-editor.js": "867d600a0cbb0b83a55a941e84710a95889256f4292b1e730f8f00d22f096933",
+    "src/native/preview-style-exchange.js": "ffdfcd48ab721d05e86ed681fe7ade0d0b0f44ddd825d82fbc16073759756c3a",
+    "src/native/preview-theme-update-editor.js": "3f9b8401938569c8b19ecd87d6743e155e2562a59b31ad569edb28065afd1669",
+    "tests/batch13/README.md": "910066935499eb91eef22379c9d50d2b8b797f189373eb8bb810de9d156bc354",
+    "tests/batch13/browser.cjs": "3164bc274481e0f649d0b353df8f9e5f115224b3a667aaa97031a462bc202c4f",
+    "tests/batch13/native.json": "57f1672e10397b55db22e5dd2442d4996d46c0c5439921e685fc7790aa5f7f7b",
+    "tests/batch13/reference.json": "0f6e00787fb0f2621d5247f087c1b4e674e72344746382e70ba2a8b6d2fdbd3d",
+    "tests/batch13/world.cjs": "16708cbeae0e90a49c02975b8ce4136e5081cd331956149246df3423576cd07a",
+    "tests/current-preview.json": "af926c3359ac11c7c076f506d141480602e1287b7df6a51502db3de84fa02c1f",
+    "tests/rco08/README.md": "76a2df945b607e924e76d3360e0720dd15122e32461a2622a3bf496ee127d797",
+    "tests/rco08/ci.sh": "91459cbc11ca14ca407272b32ebb13538178fd69a8033962c56747c1c3239d39",
+    "tests/rdg04/README.md": "a31e1e2483d1afe9287f280bfe0341b42c7aeff3946f1a45c055cc6943e0ae98",
+    "tests/rdg04/routing.test.mjs": "75d588a3d5099550bce3f7332a1ca3c1a2af5fe4b3c10455dc884326e2cc51fc",
+    "tests/rdg05/README.md": "e3562e9d997d497e70a656ca4d67e71f47c91a0b5156947e88bc680440b011fe",
+    "tests/rdg05/evidence.test.mjs": "d41f571fcbfb3dea2cd71eea1c8baadb0caf99f5d5b561a92394be05169e4729"
+  },
+  "verification": {
+    "inputs": 528,
+    "tooling": 10,
+    "receiptSHA256": "a6c43bb5c1c2ed752d6ce0359776a61e55da236baeca50fd5f14c17f19bd9916",
+    "sourceAndTests": 614,
+    "cases": [
+      "HIS-11",
+      "HIS-12",
+      "HIS-13",
+      "HIS-14",
+      "HIS-15",
+      "HIS-16",
+      "HIS-17",
+      "HIS-18"
+    ],
+    "tests": {
+      "controls": 38,
+      "native": 7,
+      "unit": 126,
+      "workbench": 115
+    }
+  },
+  "milestone": "BATCH-13",
+  "project": "MappoStudio 0.4.0-dev",
+  "schema": 12,
+  "approval": "Batch 13 · Make appearance imports and reviews match their result",
+  "persistenceChanged": false,
+  "scope": [
+    "Keep new snapshots outside tracked updates. Respect explicit material decisions.",
+    "Offer cleanup before catalogue admission, protect shared images and identify manual artwork changes.",
+    "Resolve inherited building appearance, validate visible inputs and preserve attribution and file state."
+  ],
+  "rebuild": [
+    "npm run build:preview",
+    "npm run verify:preview",
+    "npm run pack:preview -- ../clean-preview"
+  ],
+  "checks": [
+    "node --expose-internals tests/batch13/world.cjs HTML SHA256",
+    "node --expose-internals tests/batch13/browser.cjs HTML SHA256 firefox",
+    "node --expose-internals tests/batch13/browser.cjs HTML SHA256 chromium"
+  ],
+  "results": [
+    "Reproduced HIS-11 through HIS-18 on Batch 12. Both browsers passed Batch 13 and Batch 07 import accounting offline.",
+    "Passed 126 imagery and palette cases, 115 appearance and workbench cases, seven native reference checks and the new connected artwork and material tests.",
+    "Verified historical checkpoints and RRS-05. Clean and extracted builds reproduced the editor and receipt. Local routing, 38 controls and 12 assessment checks passed."
+  ],
+  "limits": [
+    "Existing installations keep their recorded status because prior enrollment intent is unknown.",
+    "Local automated verification only. Full hosted qualification awaits authorized submission."
+  ],
+  "delivery": {
+    "MappoStudio-BATCH-13-source-and-tests.zip": {
+      "sha256": "7e98e66cc1a3f236ceffa7a222d9898d0de6296807ccf304640882bca9992051",
+      "bytes": 3032222
+    },
+    "MappoStudio-BATCH-13.html": {
+      "sha256": "413ec93858f47de661dbb872a08a7c0803e698785c70595e6019a694c0e600d9",
+      "bytes": 4675895
+    }
+  }
+}

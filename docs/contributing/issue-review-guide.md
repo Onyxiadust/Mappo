@@ -1,6 +1,6 @@
 # Mappo 0.2.x — Issue Review and GitHub Filing Guide
 
-> **Published tracking phase:** The owner authorized publishing the 17 remaining limitation issues (#94–#110) and updating #79. **Creating tracking issues is not permission to implement their proposed solutions.** The existing [Issue #79](https://github.com/xbwtyz/Mappo/issues/79) is the one exception to the new-issue numbering: use it directly for A01, not a duplicate. Its four architecture decisions are **owner-approved** (A/A/A/A); its [updated description](../plans/0.2x/issues/issue-79-update-draft.md) is **published** to the existing issue. The other 17 tracking issues are published; future implementation scopes still require review.
+> **Published tracking phase:** The owner authorized publishing the 17 remaining limitation issues (#94–#110) and updating #79. **Creating tracking issues is not permission to implement their proposed solutions.** The existing [Issue #79](https://github.com/xbwtyz/Mappo/issues/79) is the one exception to the new-issue numbering: use it directly for A01, not a duplicate. Its four architecture decisions are **owner-approved** (A/A/A/A); its [updated description](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.2x/issues/issue-79-update-draft.md) is **published** to the existing issue. The other 17 tracking issues are published; future implementation scopes still require review.
 
 ## One-issue review checklist
 
@@ -9,7 +9,7 @@
 3. **Scope:** Define positive examples and hard negative boundaries. A protective validator is not a defect just because it blocks something unsafe.
 4. **Architecture:** Identify the owning source modules, expected cross-system effects and whether a new data model/schema is necessary.
 5. **Preservation:** State exact authored data and protected features that must survive; spell out when owner consent is needed.
-6. **Tests:** Require deterministic positive/negative fixtures, no-mutation Cancel, atomic Apply, Undo/Redo, safe save/reopen and Firefox/Chromium desktop acceptance where applicable.
+6. **Tests:** Require deterministic positive/negative fixtures, no-mutation Cancel, atomic Apply, Undo/Redo, safe save/reopen and Chromium desktop acceptance and applicable Electron tests where applicable.
 7. **Dependencies:** Note previously approved issues/milestones to avoid competing engines and duplicate work.
 8. **Decision:** The published tracker is a starting point. Owner approval of the **implementation scope and target version** is needed before code; issue creation alone is **not** coding approval.
 
@@ -23,7 +23,7 @@ Only assign existing repository labels if verified; do not silently create a new
 
 ## Issue templates
 
-All 18 issue-linked planning records are in [`issues/`](../plans/0.2x/issues/). Each includes current behavior, proposed target, evidence/reproduction, acceptance criteria, dependencies, explicit open decisions and preservation gates. A01 refers to updated Issue #79, with a full [replacement text draft](../plans/0.2x/issues/issue-79-update-draft.md); D02 is investigation-only Issue #107 and should not be represented as a new confirmed bug without a fresh reproduction.
+All 18 issue-linked planning records are in [`issues/`](https://github.com/Onyxiadust/Mappo/tree/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.2x/issues). Each includes current behavior, proposed target, evidence/reproduction, acceptance criteria, dependencies, explicit open decisions and preservation gates. A01 refers to updated Issue #79, with a full [replacement text draft](https://github.com/Onyxiadust/Mappo/blob/66fbd5bf43e93c5724e9fe5e3dc7a1a8b41fa8f9/docs/plans/0.2x/issues/issue-79-update-draft.md); D02 is investigation-only Issue #107 and should not be represented as a new confirmed bug without a fresh reproduction.
 
 ## Mappo implementation protocol
 

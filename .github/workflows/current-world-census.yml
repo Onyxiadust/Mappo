@@ -1,0 +1,261 @@
+name: Mappo Current World Census
+on:
+  push:
+    branches: ['feature/new-world-native-foundation']
+    paths:
+      - 'scripts/development/current-world-census.mjs'
+      - '.github/workflows/current-world-census.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: git archive --format=tar.gz -o world-source.tar.gz "$GITHUB_SHA" src/native scripts/development/current-world-census.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: world-source
+          path: world-source.tar.gz
+          if-no-files-found: error
+  town-integration:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [profile, mountains, plaza, outline, connection]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs town ${{ matrix.case }}
+  minimum:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [auto, living, mixed, frontage, divide, fjords, watershed, plains]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs minimum ${{ matrix.case }}
+  hamlets:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [0, 15, 25]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs hamlet ${{ matrix.case }}
+  frontier:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [valleys, canyons, basins, ridges, frontier, density]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs frontier ${{ matrix.case }}
+      - if: matrix.case != 'density'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frontier-${{ matrix.case }}
+          path: frontier-${{ matrix.case }}.json
+          if-no-files-found: error
+  living:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [divide, watershed, fjords, plains]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs living ${{ matrix.case }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: living-${{ matrix.case }}
+          path: living-${{ matrix.case }}.json
+          if-no-files-found: error
+  natural:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [divide, watershed, fjords]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs natural ${{ matrix.case }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: natural-${{ matrix.case }}
+          path: natural-${{ matrix.case }}.json
+          if-no-files-found: error
+  relief:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [divide, watershed, fjords]
+        seed: [7, 29, 84]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs relief ${{ matrix.case }} ${{ matrix.seed }}
+  sample:
+    if: github.repository == 'Onyxiadust/Mappo'
+    runs-on: ubuntu-24.04
+    needs: source
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: world-source
+      - run: tar -xzf world-source.tar.gz
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - run: node scripts/development/current-world-census.mjs ${{ matrix.shard }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sample-${{ matrix.shard }}
+          path: census-${{ matrix.shard }}.json
+          if-no-files-found: error
+  collect:
+    needs: sample
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: sample-*
+          merge-multiple: true
+      - run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const seeds=new Set();
+          for(let i=0;i<200;i++){
+            const {source,rows}=require('./census-'+i+'.json');
+            assert.equal(source,process.env.GITHUB_SHA);
+            assert.equal(rows.length,5);
+            rows.forEach((r,g)=>{
+              assert.equal(r.id,100*g+i%100+(i>=100?500:0));
+              assert.equal(r.recipe.formatVersion,29);
+              assert(!seeds.has(r.recipe.seed));
+              seeds.add(r.recipe.seed);
+              assert(['complete','partial','refused','invalid','timeout'].includes(r.status));
+              if(['complete','partial'].includes(r.status))assert(r.vis&&r.preserved&&r.replay);
+            });
+          }
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-world-evidence
+          path: census-*.json
+          if-no-files-found: error
+  correction:
+    name: RGEO-16B terrain, timeout and settlement regression
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-world-evidence
+      - run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const rows=Array.from({length:200},(_,i)=>require('./census-'+i+'.json').rows).flat().sort((a,b)=>a.id-b.id);
+          const empty=rows.reduce((n,r)=>n+r.empty,0);
+          console.log({empty,complete:rows.filter(r=>r.status==='complete').length,stressMs:rows[999].totalMs});
+          for(const row of rows){
+            assert(['complete','partial'].includes(row.status),row.id+' '+row.reason);
+            assert(row.preserved&&row.replay);
+            assert.equal(row.placed,row.populations.length);
+            assert.equal(row.populations.reduce((a,b)=>a+b,0),row.homes);
+          }
+          assert(rows[925].bands>0);
+          assert.equal(rows[956].waterReport.counts.river,6);
+          assert.equal(rows[999].empty,0);
+          assert.equal(rows[319].empty,0);
+          assert(rows[900].empty<16);
+          assert(empty<559);
+          assert(empty<=72);
+          assert(rows.slice(0,900).every(r=>r.empty===0));
+          assert(rows.every(r=>r.homes===r.lots));
+          const complete=start=>rows.slice(start,start+100).filter(r=>r.status==='complete').length;
+          assert(complete(700)>=98);
+          assert(complete(800)>=99);
+          assert(rows.slice(0,900).every(r=>r.status==='complete'));
+          assert(rows.filter(r=>r.status==='complete').length>=990);
+          assert(rows.every(r=>r.buildings>0));
+          assert(empty<71);
+          assert(rows.every(r=>r.status==='complete'));
+          NODE

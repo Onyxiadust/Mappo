@@ -1,0 +1,120 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),previewBrowser=require('../../scripts/development/preview-browser.cjs');
+const {pathToFileURL}=require('node:url'),{sha}=require('../rco01/common.cjs');
+const [file,engine='chromium']=process.argv.slice(2);
+(async()=>{
+ const b=await previewBrowser.launch(engine);
+ try{
+  const html=fs.readFileSync(file);
+  console.log(engine,b.version(),sha(html));assert.equal(sha(html),require('./reference.json').sha256);
+  const fingerprint=sha(Buffer.from(html.toString().split('<script>')[1].split('</script>')[0]));
+  const p=await b.newPage({offline:true,viewport:{width:1366,height:768},deviceScaleFactor:1.25});
+  p.setDefaultTimeout(16000);
+  const faults=[],outbound=[];
+  p.on('pageerror',e=>faults.push(e.message));p.on('crash',()=>faults.push('crash'));
+  p.on('request',r=>{if(/^https?:/.test(r.url()))outbound.push(r.url())});
+  const el=n=>p.locator('#nw-lag-'+n);
+  const show=async()=>{
+   if(!await p.locator('#nw-settings-panel:popover-open').count())await p.click('#nw-settings');
+   if(!await p.locator('#nw-lag[open]').count())await p.click('#nw-lag summary');
+   await el('export').waitFor();
+  };
+  const close=()=>p.evaluate(()=>document.querySelector('#nw-settings-panel').hidePopover());
+  const read=async()=>{
+   const wait=p.waitForEvent('download');await el('export').click();
+   const d=await wait;assert.match(d.suggestedFilename(),/^MappoStudio-diagnostics-\d+\.json$/);
+   const data=JSON.parse(fs.readFileSync(await d.path()));
+   assert.equal(data.format,'MappoStudio.RoyalWatch.1');assert.equal(data.build,'RL-16');
+   assert.equal(data.alpha.scriptSha256,fingerprint);
+   assert(!await el('map').isChecked()&&!await el('seeds').isChecked());
+   return data;
+  };
+  const clean=data=>{
+   assert(!('archive' in data)&&!('reproduction' in data));
+   assert.doesNotMatch(JSON.stringify(data),/PrivateCottage|PrivateError|High Pass|e:[a-f0-9]{32}|file:\/\/|\.html|worldId|targetId|3967055299|1315942767|\bseed(s)?\b/i);
+  };
+  const idle=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const project=()=>p.evaluate(()=>JSON.parse(Mappo.world.exportArchive()).project);
+  const ready=()=>p.waitForFunction(()=>window.Mappo&&!document.querySelector('#nw-startup')&&document.querySelector('#nw-lag-enabled'));
+  await p.goto(pathToFileURL(file).href);await ready();await show();
+  assert(await el('seeds').isDisabled());await el('intensive').check();await el('clear').click();await close();
+  await p.evaluate(()=>{
+   const id=JSON.parse(Mappo.world.exportArchive()).project.world.entities.find(e=>e.kind==='building').id;
+   const e=Mappo.edit,r=e.preview({operation:'building-label',targetId:id,label:'PrivateCottage'});
+   e.apply(r.reviewId,[id]);e.undo();e.redo();
+   try{Mappo.world.importArchive({text:'PrivateError',replace:true})}catch{}
+   const stop=performance.now()+120;while(performance.now()<stop){}
+  });
+  await idle();const current=await project();await show();
+  const report=await read(),a=report.alpha;clean(report);
+  assert.equal(a.environment.browser,'Chromium');
+  assert(a.environment.major>0&&a.environment.viewportWidthCssPx>0&&a.environment.devicePixelRatio>1);
+  assert.equal(a.map.entities,current.world.entities.length);
+  assert.equal(a.map.relationships,current.world.relations.length);
+  assert.equal(a.map.byKind.building,current.world.entities.filter(e=>e.kind==='building').length);
+  assert(a.render.samples>0&&a.render.maxMs>=a.render.p95Ms);
+  assert.deepEqual(a.operations.map(x=>x.action),['apply','undo','redo']);
+  assert.equal(a.operations[0].operation,'building-label');
+  assert(a.errors.some(r=>r.code==='INVALID_INPUT'));
+  assert(report.incidents.some(r=>r.durationMs>=100&&r.trace.length));
+  console.log('PASS default redaction, exact script, browser, display, counts, actions, errors, timing and spike');
+  await el('map').check();await close();await show();assert(!await el('map').isChecked());
+  await el('map').check();const withMap=await read();
+  assert.deepEqual(withMap.archive.project,current);assert(!withMap.reproduction);clean(await read());
+  await close();
+  await p.evaluate(text=>Mappo.world.importArchive({text,replace:true}),JSON.stringify(withMap.archive));
+  assert.deepEqual(await project(),current);
+  console.log('PASS permission expires on close and export, map-only attachment reopens exactly');
+  await p.click('#nw-generation-studio');
+  await p.locator('#earth-file').setInputFiles({name:'PrivateError.json',mimeType:'application/json',buffer:Buffer.from('{"PrivateError":')});
+  await p.locator('#studio-feedback').waitFor();
+  const recipe={...require('../rdensity01/world.json'),width:360,height:300,formatVersion:32,characterBase:28,settlementCharacter:{seed:123,locked:true}};
+  recipe.regionPlan={...recipe.regionPlan,count:6};
+  const load=async()=>{
+   await p.locator('#earth-file').setInputFiles({name:'PrivateError.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
+   await p.locator('#earth-use:enabled').waitFor({timeout:90000});await idle();
+  };
+  await load();
+  p.on('dialog',d=>d.accept());
+  await p.locator('#earth-close').click();await p.locator('#nw-studio').waitFor({state:'hidden'});await show();
+  assert.match(await el('source').innerText(),/preview/);
+  await el('seeds').check();const draft=await read();
+  assert.equal(draft.reproduction.source,'preview');assert.equal(draft.reproduction.seeds.land,recipe.seed);
+  assert(!draft.archive);assert.deepEqual(await project(),current);await close();
+  console.log('PASS preview-only seeds distinguish an unapplied draft from the open map');
+  await p.click('#nw-generation-studio');await load();await p.locator('#earth-use').click();
+  await p.locator('#nw-studio').waitFor({state:'hidden',timeout:60000});await show();
+  const plain=await read();clean(plain);assert(plain.studio.commit?.total?.count&&plain.studioRuns.length);
+  assert(plain.alpha.errors.some(e=>e.stage==='preset'));
+  assert.equal(await el('seeds').isDisabled(),false);
+  await el('seeds').check();const only=await read();
+  const plan=recipe.regionPlan;
+  assert.deepEqual(only.reproduction,{source:'accepted',seeds:{land:recipe.seed,water:recipe.water.seed,plan:plan.seed,
+   street:plan.streetSeed,parcel:plan.parcelSeed,building:plan.buildingSeed,character:123,countryside:recipe.wild.seed}});
+  assert(!only.archive);assert.doesNotMatch(JSON.stringify(only),/PrivateError|PrivateCottage|\.mappo|New terrain/);
+  await el('seeds').check();await el('map').check();const both=await read();
+  assert.deepEqual(both.archive.project,await project());assert.deepEqual(both.reproduction,only.reproduction);
+  clean(await read());
+  const persisted=await p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('mappo.royal-watch'))));
+  assert.doesNotMatch(persisted,/PrivateCottage|PrivateError|3967055299|1315942767|reproduction|archive/);
+  console.log('PASS Studio timings, eight exact seeds, independent permissions, one-use attachments, private storage');
+  await close();await p.click('#nw-file');await p.click('#nw-file-samples');await p.getByText('Willowmere',{exact:true}).click();
+  await p.waitForFunction(()=>document.querySelector('header').innerText.includes('Willowmere')||document.querySelector('#nw-replace').open);
+  if(await p.locator('#nw-replace').isVisible())await p.click('#nw-replace-discard');
+  await show();assert(await el('seeds').isDisabled());
+  await el('map').check();
+  await p.evaluate(()=>{const make=URL.createObjectURL;URL.createObjectURL=()=>{URL.createObjectURL=make;throw new Error('PrivateError')};});
+  await el('export').click();await el('output').filter({hasText:'Could not prepare'}).waitFor();
+  assert(!await el('map').isChecked());clean(await read());
+  console.log('PASS failed export consumes consent and safe retry excludes attachments');
+  await el('enabled').uncheck();await el('clear').click();await close();
+  await p.evaluate(()=>{try{Mappo.world.importArchive({text:'PrivateError',replace:true})}catch{}});
+  await show();const off=await read();clean(off);
+  for(const records of [off.incidents,off.studioRuns,off.alpha.operations,off.alpha.errors])assert.deepEqual(records,[]);
+  assert.equal(off.alpha.render.samples,0);assert.deepEqual(off.studio,{});
+  await el('map').check();await p.reload();await ready();await show();
+  assert(!await el('enabled').isChecked());assert(!await el('map').isChecked());clean(await read());
+  assert.deepEqual(faults,[]);assert.deepEqual(outbound,[]);
+  console.log('PASS replacement, disable, clear and reload. No network requests or browser errors');
+ }finally{await b.close();}
+})().catch(error=>{console.error(error.stack.slice(0,1100));process.exitCode=1;});
