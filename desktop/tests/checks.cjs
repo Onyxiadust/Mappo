@@ -35,7 +35,8 @@ test('reject missing, truncated or modified resources',()=>{
 });
 const {EventEmitter}=require('node:events');
 const {manage}=require('../lifecycle.cjs');
-function mock(){
+const settled=()=>new Promise(resolve=>setImmediate(resolve));
+function mock(nativeBusy=()=>false){
  const owner=new EventEmitter(),session=new EventEmitter(),app=new EventEmitter();
  app.getPath=()=>'/test';let closed=false;
  const answers=[],warnings=[],prompts=[],loads=[];
@@ -44,10 +45,12 @@ function mock(){
  }};
  const page=owner.webContents=new EventEmitter();
  owner.isDestroyed=page.isDestroyed=()=>closed;
- owner.close=()=>{closed=true;owner.emit('closed')};
- page.mainFrame={url:p.home};page.getURL=()=>p.home;
+ owner.destroy=()=>{closed=true;owner.emit('closed')};
+ owner.close=()=>{if(!blocked(owner,'close'))owner.destroy()};
+ page.mainFrame={url:p.home,executeJavaScript:async()=>true};page.getURL=()=>p.home;
+ page.isLoadingMainFrame=()=>false;
  page.loadURL=async url=>loads.push(url);
- manage({app,owner,dialog,session,startFailed:assert.fail});
+ manage({app,owner,dialog,session,startFailed:assert.fail,nativeBusy});
  const newItem=()=>Object.assign(new EventEmitter(),{getFilename:()=> 'Test.json',getURL:()=>blob,setSaveDialogOptions(o){this.opts=o}});
  return {owner,session,app,answers,warnings,prompts,loads,page,newItem};
 }
@@ -64,15 +67,15 @@ test('admit only necessary local subresources',()=>{
  assert(p.permitted({...req,resourceType:'image'}));
  for(const url of [blob+'?a',blob+'#foo',blob.toUpperCase(),blob.replace('12345678','--------'),blob.replace(/1234/,'..')])assert(!p.localBlob(url));
 });
-test('reject unowned, frameless, unrelated or invalid downloads and broken dialogs',()=>{
+test('reject unowned, frameless, unrelated or invalid downloads and broken dialogs',async()=>{
  const {session,page,newItem,owner}=mock();
  for(const [source,frame] of [[page,null],[page,{}],[null,page.mainFrame],[{},page.mainFrame]])assert(blocked(session,'will-download',newItem(),source,frame));
  for(const overrides of [{getFilename:()=>'.png'},{getURL:()=>p.home},{setSaveDialogOptions(){throw Error('no destination')}}]){
   assert(blocked(session,'will-download',Object.assign(newItem(),overrides),page,page.mainFrame));
  }
- assert(!blocked(owner,'close'));
+ owner.close();await settled();assert(owner.isDestroyed());
 });
-test('pending copies block close, quit and session end until every transfer finishes',()=>{
+test('pending copies block close, quit and session end until every transfer finishes',async()=>{
  const {session,page,newItem,owner,app}=mock();
  const a=newItem(),b=newItem();
  for(const item of [a,b]){
@@ -81,13 +84,93 @@ test('pending copies block close, quit and session end until every transfer fini
  }
  for(const [e,k] of [[owner,'close'],[app,'before-quit'],[owner,'query-session-end']])assert(blocked(e,k));
  a.emit('done',{},'cancelled');assert(blocked(owner,'close'));
- b.emit('done',{},'completed');assert(!blocked(owner,'close'));assert(!blocked(app,'before-quit'));
- owner.close();assert.equal(app.listenerCount('before-quit'),0);assert.equal(session.listenerCount('will-download'),0);
+ b.emit('done',{},'completed');assert(blocked(app,'before-quit'));await settled();
+ assert(owner.isDestroyed());assert.equal(app.listenerCount('before-quit'),0);assert.equal(session.listenerCount('will-download'),0);
 });
-test('interrupted transfers warn and release the guard',()=>{
+test('interrupted transfers warn and release the guard',async()=>{
  const {session,page,newItem,owner,warnings}=mock();const item=newItem();
  blocked(session,'will-download',item,page,page.mainFrame);item.emit('done',{},'interrupted');
- assert.deepEqual(warnings,['Download interrupted']);assert(!blocked(owner,'close'));
+ assert.deepEqual(warnings,['Download interrupted']);owner.close();await settled();assert(owner.isDestroyed());
+});
+test('the live document decides protection and listener errors keep the window open',async()=>{
+ const {runInNewContext}=require('node:vm');
+ for(const state of ['clean','pending label','draft','error','initializing']){
+  const {page,owner,prompts,warnings,answers}=mock();
+  const window=Object.assign(new EventTarget(),{Mappo:{}});
+  let calls=0;
+  window.addEventListener('beforeunload',event=>{
+   calls++;
+   if(state==='pending label')event.preventDefault();
+   if(state==='error')window.dispatchEvent(new Event('error'));
+  });
+  window.addEventListener('beforeunload',event=>{if(state==='draft')event.preventDefault()});
+  const document={readyState:state==='initializing'?'loading':'complete'};
+  page.mainFrame.executeJavaScript=async code=>runInNewContext(code,{window,Event,document});
+  answers.push(0);owner.close();await settled();
+  assert.equal(calls,state==='initializing'?0:1);
+  assert.equal(owner.isDestroyed(),state==='clean');
+  assert.equal(prompts.length,['pending label','draft'].includes(state)?1:0);
+  assert.equal(warnings.length,['error','initializing'].includes(state)?1:0);
+ }
+});
+test('coalesce Quit and close before native unload, honor Stay, cancel and explicit discard',async()=>{
+ const {app,owner,page,prompts,answers}=mock();
+ const reply=Promise.withResolvers();let checks=0;
+ page.mainFrame.executeJavaScript=()=>{checks++;return reply.promise};
+ answers.push(0,-1,1);
+ assert(blocked(app,'before-quit'));owner.close();assert(blocked(owner,'query-session-end'));
+ assert.equal(checks,1);assert.equal(prompts.length,0);assert(!owner.isDestroyed());
+ reply.resolve(false);await settled();assert.equal(prompts.length,1);assert(!owner.isDestroyed());
+ owner.close();await settled();assert(!owner.isDestroyed());
+ owner.close();await settled();assert(owner.isDestroyed());assert.equal(prompts.length,3);
+});
+test('a missed deadline invalidates even a late clean response and permits a fresh check',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const {owner,page,warnings,answers,prompts}=mock();
+ const reply=Promise.withResolvers();
+ page.mainFrame.executeJavaScript=()=>reply.promise;
+ owner.close();t.mock.timers.tick(15000);
+ assert.deepEqual(warnings,['Editor not ready']);assert(!owner.isDestroyed());
+ answers.push(0);page.mainFrame.executeJavaScript=async()=>false;
+ owner.close();reply.resolve(true);await settled();
+ assert.equal(prompts.length,1);assert(!owner.isDestroyed());
+});
+test('renderer errors, invalid answers and unavailable documents cannot grant a close',async()=>{
+ for(const response of [()=>{throw Error('frame lost')},async()=>{throw Error('unavailable')},async()=>null,async()=>'true']){
+  const {owner,page,warnings}=mock();page.mainFrame.executeJavaScript=response;
+  owner.close();await settled();assert(!owner.isDestroyed());assert.deepEqual(warnings,['Editor not ready']);
+ }
+ for(const change of [p=>p.getURL=()=>'',p=>p.isLoadingMainFrame=()=>true,p=>p.mainFrame.url='about:blank']){
+  const {owner,page,warnings}=mock();let checked=false;change(page);
+  page.mainFrame.executeJavaScript=async()=>{checked=true;return true};
+  owner.close();await settled();assert(!owner.isDestroyed());assert(!checked);assert.equal(warnings.length,1);
+ }
+});
+test('navigation, renderer loss and frame replacement invalidate in-flight replies',async()=>{
+ for(const change of [p=>p.emit('did-start-navigation',{isMainFrame:true}),
+   p=>p.emit('render-process-gone',{},{reason:'crashed'}),p=>p.mainFrame={...p.mainFrame}]){
+  const {owner,page,answers,prompts}=mock();answers.push(0);
+  owner.close();change(page);await settled();
+  assert(!owner.isDestroyed());assert(!prompts.some(o=>o.title==='Unsaved work'));
+ }
+});
+test('native operations and downloads still block at reply and after explicit discard',async()=>{
+ let busy=true;
+ const {owner,page,answers,prompts,session,newItem}=mock(()=>busy);
+ page.mainFrame.executeJavaScript=async()=>false;
+ owner.close();busy=false;await settled();assert.equal(prompts.length,0);
+ owner.close();busy=true;await settled();assert.equal(prompts.length,0);
+ busy=false;
+ answers.push(()=>{busy=true;return 1},()=>{blocked(session,'will-download',newItem(),page,page.mainFrame);return 1});
+ owner.close();await settled();assert(!owner.isDestroyed());
+ busy=false;owner.close();await settled();assert(!owner.isDestroyed());assert.equal(prompts.length,2);
+});
+test('clean approval is consumed once and leaves the normal close veto intact',async()=>{
+ const {owner,page,prompts,answers}=mock();
+ let closeEvents=0;owner.on('close',event=>{closeEvents++;event.preventDefault()});
+ owner.close();await settled();assert.equal(closeEvents,2);assert(!owner.isDestroyed());
+ answers.push(0);page.mainFrame.executeJavaScript=async()=>false;
+ owner.close();await settled();assert.equal(closeEvents,3);assert.equal(prompts.length,1);assert(!owner.isDestroyed());
 });
 test('only explicit discard bypasses an editor veto, with a single prompt',()=>{
  const {page,prompts,answers,owner}=mock();

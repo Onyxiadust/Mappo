@@ -4,7 +4,8 @@
 const {app,dialog,BrowserWindow}=require('electron');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {once}=require('node:events');
+const {once,EventEmitter}=require('node:events');
+const prompts=new EventEmitter();
 const [archive,folder,mode]=process.argv.slice(-3);
 if(process.platform==='win32'){
   // The test-only host gets a disposable profile, including across restarts.
@@ -20,7 +21,10 @@ const durations={cycles:7200,mixed:15300,idle:29700};
 const timer=setTimeout(()=>die(Error('Timeout '+mode)),(durations[mode]||125)*1000);
 dialog.showErrorBox=(title,message)=>die(Error(title+' '+message));
 dialog.showMessageBox=async(_,o)=>{errors.push(o.message);console.error(o.message);return {response:0}};
-dialog.showMessageBoxSync=(_,o)=>{if(o.defaultId!==0||o.cancelId!==0||!choices.length)errors.push(o.message);closeEvents.push(o.title);return choices.shift()??0};
+dialog.showMessageBoxSync=(_,o)=>{
+ if(o.defaultId!==0||o.cancelId!==0||!choices.length)errors.push(o.message);
+ closeEvents.push(o.title);prompts.emit('shown');return choices.shift()??0;
+};
 app.on('browser-window-created',(_,win)=>{
  const page=win.webContents;
  page.on('console-message',(info)=>{if(info.level==='error'){console.error('Renderer:',info.message.slice(0,240));errors.push(info.message.slice(0,140))}});
@@ -58,9 +62,7 @@ app.on('browser-window-created',(_,win)=>{
  }
  async function confirmStay(){
     const n=closeEvents.length;
-    // close() returns before the renderer has answered beforeunload. Arm
-    // first so even a synchronous reply is observed on this exact page.
-    const prompted=once(page,'will-prevent-unload',{signal:AbortSignal.timeout(6000)});
+    const prompted=once(prompts,'shown',{signal:AbortSignal.timeout(6000)});
     choices.push(0);win.close();await prompted;
     assert.equal(closeEvents[n],'Unsaved work');
     assert.equal(closeEvents.length,n+1);assert(!win.isDestroyed());assert(!choices.length);
@@ -133,6 +135,10 @@ app.on('browser-window-created',(_,win)=>{
     assert.equal(await run('localStorage.getItem("mappo.desktop.unsaved")'),null);
     assert(!await run('!!document.getElementById("nw-resume")'));
     console.log('PASS clean restart retains checkpoint without a false reminder');
+    const closed=once(win,'closed',{signal:AbortSignal.timeout(6000)});
+    app.once('window-all-closed',event=>event.preventDefault());
+    win.close();await closed;assert.deepEqual(closeEvents,[]);
+    console.log('PASS clean editor closes without a prompt');
    }else if(mode==='locked'){
     assert.equal(process.platform,'win32');
     const target=path.join(folder,'Locked map.mappo.json'),before=await get();

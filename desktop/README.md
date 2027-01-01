@@ -47,6 +47,14 @@ Use both pairs of archives for a full runtime replay. With only one platform, al
 
 For [RST-15](../tests/rst14c/README.md), the Linux and Windows drivers run `labelGuard` followed by `cleanRestart` on the same disposable profile. This exercises close with a focused label, keyboard Save, Undo before and after a checkpoint, and a restart without a stale recovery prompt. Keep the recovery files between the two launches. The driver waits for the renderer's close decision with a six-second timeout and requires exactly one prompt. Missing scenarios or unknown modes fail verification.
 
+### Unsaved work on Close and Quit
+
+The desktop host cancels the initial close request and checks the verified editor's existing cancelable `beforeunload` listeners before Chromium starts its native unload timer. Repeated requests share one check. An unavailable editor, an invalid response or a 15-second timeout leaves the window open. The user can retry. A response from an earlier request or a replaced renderer cannot authorize a close.
+
+Clean documents follow the normal window close path. A protected edit or Studio draft opens one dialog with **Stay** as the default and cancel action. Only **Discard and leave** can close a protected document directly. Active file operations and downloads still block closing. Forced termination by the operating system can still lose unsaved changes.
+
+The headless Linux `guard.sh` test delays the renderer by 850 ms on both Quit and window Close. It verifies that Stay preserves the applied edit and the open Studio draft, then checks crash recovery. The separate smoke driver checks explicit discard and a clean close without a prompt.
+
 ## Draft CI
 
 Royal Restoration reuses the same sealed preview for direct browser suites and the Linux Electron worker. The desktop worker checks the exact commit, run, producer attempt, toolchain, inputs and artifact before installing the pinned tools. It uses isolated profiles and publishes only desktop.json with the verified identity, dependency digest, application archive hash, FFmpeg identity and test totals. No profile, map or executable is uploaded by this worker.

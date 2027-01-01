@@ -27,6 +27,20 @@ app.on('browser-window-created',(_,win)=>{
  const until=async f=>{for(let i=0;i<150;i++){if(await f())return;await sleep(80)}throw Error('Timeout '+f)};
  const ready=()=>until(()=>run('!!window.Mappo&&!document.querySelector("#nw-startup")'));
  const get=()=>run('JSON.parse(Mappo.world.exportArchive()).project');
+ // Exercise the real listeners beyond Chromium's native unload deadline,
+ // without a debugger or a change to the packaged editor.
+ async function slowStay(leave){
+  await run(`window.addEventListener('beforeunload',()=>{
+   const end=performance.now()+850;
+   while(performance.now()<end){}
+  },{once:true});true`);
+  const n=observed.length,start=performance.now();
+  queue.push(['Unsaved work',0]);leave();
+  await until(()=>observed.length>n);
+  assert(performance.now()-start>=800);
+  await sleep(300);
+  assert(!win.isDestroyed());assert.deepEqual(observed.slice(n),['Unsaved work']);
+ }
  const home='mappo://editor/index.html';
  const test=async()=>{
   await ready();const base=await get();
@@ -49,8 +63,7 @@ app.on('browser-window-created',(_,win)=>{
    for(const type of ['keyDown','keyUp'])page.sendInputEvent({type,keyCode,modifiers:keyCode==='R'?['control']:[]});
   }
   await sleep(250);assert.deepEqual(observed,[]);assert.deepEqual(await get(),edited);
-  queue.push(['Unsaved work',0]);app.quit();await until(()=>observed.length===1);
-  await sleep(220);assert(!win.isDestroyed());assert.deepEqual(await get(),edited);
+  await slowStay(()=>app.quit());assert.deepEqual(await get(),edited);
   console.log('PASS reload shortcuts protected and Quit → Stay retained unsaved change');
   await run('document.querySelector("#nw-generation-studio").click();true');
   const file='((function find(r){return r.querySelector("#earth-file")||[...r.querySelectorAll("*")].map(t=>t.shadowRoot).filter(Boolean).map(find).find(Boolean)})(document))';
@@ -59,8 +72,7 @@ app.on('browser-window-created',(_,win)=>{
   const target={...fixture,formatVersion:32,characterBase:28,settlementCharacter:{seed:456,locked:true}};
   await run('(()=>{const file='+file+';const dt=new DataTransfer();dt.items.add(new File(['+JSON.stringify(JSON.stringify(target))+'],"draft.mountain.json",{type:"application/json"}));file.files=dt.files;file.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
   await until(()=>run('!'+file+'.getRootNode().getElementById("earth-use").disabled'));
-  queue.push(['Unsaved work',0]);win.close();await until(()=>observed.length===2);
-  await sleep(300);assert.deepEqual(await get(),edited);
+  await slowStay(()=>win.close());assert.deepEqual(await get(),edited);
   assert(await run('document.querySelector("#nw-studio").open'));
   assert.deepEqual(observed,['Unsaved work','Unsaved work']);
   console.log('PASS simultaneous draft and editor change prompted once and Stay preserved both');
